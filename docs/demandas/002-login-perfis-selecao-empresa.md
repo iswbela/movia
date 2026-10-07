@@ -1,7 +1,7 @@
 ---
 id: 002
 titulo: Entrar no Movia com e-mail e senha e acessar a empresa certa, com o perfil certo
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [001]
 telas: ["Movia Login 1a (Login)", "Movia Login 3a (Seleção de empresa)", "Movia Login 2a (Carregamento)"]

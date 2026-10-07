@@ -2,7 +2,7 @@
 
 Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínuo**: escala, viagens, frota, manutenção, motoristas, medição mensal e financeiro. Cliente-piloto: Irmãos Lessa.
 
-**Status:** esqueleto pronto (demanda 001) e login com seleção de empresa (demanda 002).
+**Status:** esqueleto (001), login com seleção de empresa (002) e auditoria (003).
 
 ## Por onde começar
 
@@ -76,6 +76,12 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos comandos em todo PR e push na `
 - Sem empresa definida, o banco não devolve nem aceita nenhuma linha.
 - Jobs usam `ExecutorPorEmpresa`, que roda a tarefa em cada empresa ativa, uma transação por empresa.
 - Tabela nova com `empresa_id` sem RLS faz o `CatalogoRlsTest` falhar.
+
+### Histórico (auditoria)
+
+- Entidade com `@Auditavel("nome")` tem criação, alteração (antes → depois) e exclusão gravadas em `movia.historico`, na mesma transação. Campos com `@Sensivel` aparecem só como "valor alterado".
+- Operação que exige motivo: `Auditoria.exigirMotivo(...)` (422 "Informe o motivo.") e `auditoria.comMotivo(...)`.
+- Entradas, escolhas de empresa, saídas e sessões expiradas ficam no histórico da empresa. A aplicação não consegue alterar nem apagar o histórico.
 
 ## Fluxo de trabalho
 

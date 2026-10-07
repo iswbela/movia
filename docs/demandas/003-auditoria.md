@@ -1,7 +1,7 @@
 ---
 id: 003
 titulo: Registrar quem fez o quê, quando e por quê, com histórico imutável por empresa
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [001, 002]
 telas: []
@@ -105,8 +105,58 @@ Toda alteração em entidade auditável e todo acesso à empresa ficam registrad
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Decisão (CA-1):** tabela própria, não Envers (ADR-019).
+- **Módulo novo `auditoria`:**
+  - API pública: `@Auditavel`, `@Sensivel`, `Auditoria` (`exigirMotivo` e `comMotivo`), `Operacao`, `HistoricoDeRegistros` (consulta paginada) e `MotivoObrigatorioException`;
+  - interno: ouvinte do Hibernate (inserção, alteração e exclusão), gravador JDBC, ouvinte dos eventos de acesso, consulta e erro 422.
+- **Migração `V4__historico`:** tabela `historico` com `empresa_id`, RLS forçado, `sequencia` para ordem estável e alterações em `jsonb`. O papel da aplicação perde `UPDATE`, `DELETE` e `TRUNCATE` nela.
+- **Mudanças no módulo `empresas`:**
+  - eventos `AcessoNaEmpresa` (entrada, escolha de empresa, saída, sessão expirada);
+  - nome da tarefa no `ExecutorPorEmpresa`;
+  - log da falha de login com o e-mail mascarado;
+  - `LimpezaDeSessoes` no lugar da limpeza padrão do Spring Session.
+- **Dependência entre módulos:** `auditoria` depende de `empresas` (sessão, contexto, eventos). `empresas` não depende de `auditoria`, então não há ciclo.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/003-auditoria`.
+Branch: `demanda/003-auditoria`.
+
+**CA → teste**
+
+| CA | Teste |
+|---|---|
+| CA-1 | ADR-019 em `docs/decisoes.md` |
+| CA-2 | `HistoricoTest.ca2_*` |
+| CA-3 | `HistoricoTest.ca3_*` |
+| CA-4 | `HistoricoTest.ca4_*` (sem motivo, vazio e só espaços, pela API) |
+| CA-5 | `HistoricoTest.ca5_*` (update e delete nativos recusados) |
+| CA-6 | `HistoricoTest.ca6_*` (falha depois do histórico; falha no histórico) |
+| CA-7 | `HistoricoTest.ca7_*` + `CatalogoRlsTest` (historico e amostra_auditavel no catálogo) |
+| CA-8 | `HistoricoTest.ca8_*` (campo `autor` no corpo ignorado) |
+| CA-9 | `HistoricoTest.ca9_*` |
+| CA-10 | `HistoricoTest.ca10_*` (nem no histórico nem no log) |
+| CA-11, CA-12, CA-13 | `AcessosNoHistoricoTest` |
+| CA-14 | `HistoricoTest.ca14_*` (6 entradas, páginas de 2, da mais recente para a mais antiga) |
+| CA-15 | `ModulosTest` (o módulo `auditoria` entrou na verificação) |
+| Sessão expirada (RN-9) | `AcessosNoHistoricoTest.sessaoExpirada*` |
+
+Também verifiquei no ambiente local, depois dos testes de ponta a ponta: o histórico da IML ficou com entrada e saída do Sr. Lessa (perfil diretor), e o da EVS com escolha de empresa e saída da Equipe Movia (perfil administrador).
+
+**Como usar numa entidade (a partir da 004)**
+1. Anotar a entidade com `@Auditavel("onibus")` e os campos sensíveis com `@Sensivel`.
+2. Numa operação que exige motivo: `String motivo = Auditoria.exigirMotivo(pedido.motivo());`, antes de qualquer alteração.
+3. Fazer a alteração dentro de `auditoria.comMotivo(motivo, Operacao.DESATIVACAO, () -> ...)`, com a transação já aberta.
+4. Ler o histórico com `historicoDeRegistros.consultar("onibus", id, pagina, tamanho)`, numa transação com a empresa no contexto.
+
+**Decisões**
+- **Sessão expirada:** é registrada pela limpeza de sessões (a cada minuto), e não "no próximo acesso", como diz a RN-9. O resultado é mais completo, porque registra até quem nunca mais volta. Para isso, a coluna `principal_name` da sessão passou a guardar `usuario:empresa`.
+- **Acessos:** a entidade é `acesso` e o registro é o id do usuário. O perfil fica em `detalhe`.
+- **Autor sem sessão nem job** (ex.: seed): aparece como "Sistema", sem tarefa.
+- **Valores:** gravados como texto. Números sem zeros à direita (`150.50` vira `150.5`).
+
+**Débitos e avisos**
+- Alterações feitas fora da JPA (SQL direto, `update` em lote por JPQL) não passam pelo ouvinte e não são auditadas. Toda alteração de entidade auditável deve passar por entidade gerenciada (ADR-019).
+- O motivo precisa envolver a alteração com a transação já aberta: `comMotivo` força o envio ao banco antes de sair.
+- Retenção do histórico e transparência dos acessos da equipe Movia continuam como perguntas em aberto.
 
 <!-- ===== Seções do QA ===== -->
 
