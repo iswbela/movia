@@ -1,0 +1,146 @@
+<div class="tela">
+  <section class="hero" aria-hidden="true">
+    <div class="degrade-vertical"></div>
+    <div class="degrade-lateral"></div>
+    <div class="hero-conteudo">
+      <img class="logo-branco" src="imagens/movia-logo-branco.png" alt="" />
+      <div class="chamada">
+        <div class="faixa">
+          <span class="traco"></span>
+          <span>Gestão para transporte de passageiros</span>
+        </div>
+        <h1>Gestão inteligente para empresas em movimento.</h1>
+        <p class="modulos">
+          <span>Frota</span><span class="ponto"></span>
+          <span>Viagens</span><span class="ponto"></span>
+          <span>Manutenção</span><span class="ponto"></span>
+          <span>Financeiro</span><span class="ponto"></span>
+          <span>Operação</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <main class="painel">
+    <form class="formulario" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <img class="logo" src="imagens/movia-logo.png" alt="Movia" />
+      <h2>Bem-vindo(a) ao Movia</h2>
+      <p class="apoio">Entre na sua conta para continuar.</p>
+
+      @if (alerta(); as a) {
+        <div class="alerta" [class.aviso]="a.tipo === 'aviso'" [attr.role]="a.tipo === 'erro' ? 'alert' : 'status'">
+          @if (a.tipo === 'erro') {
+            <span class="alerta-icone" aria-hidden="true">!</span>
+          }
+          <div class="alerta-texto">
+            <span class="alerta-titulo">{{ a.titulo }}</span>
+            @if (a.detalhe) {
+              <span class="alerta-detalhe">{{ a.detalhe }}</span>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="campos">
+        <div class="campo">
+          <label for="mv-email">E-mail</label>
+          <input
+            id="mv-email"
+            type="email"
+            autocomplete="email"
+            placeholder="seu@email.com"
+            formControlName="email"
+            [class.com-erro]="erroEmail()"
+            [attr.aria-invalid]="!!erroEmail()"
+            [attr.aria-describedby]="erroEmail() ? 'mv-email-erro' : null"
+            (input)="digitouEmail()"
+          />
+          @if (erroEmail(); as erro) {
+            <span id="mv-email-erro" class="erro-campo" role="alert">
+              <span class="erro-icone" aria-hidden="true">!</span>{{ erro }}
+            </span>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="mv-senha">Senha</label>
+          <div class="senha">
+            <input
+              id="mv-senha"
+              [type]="mostrarSenha() ? 'text' : 'password'"
+              autocomplete="current-password"
+              placeholder="Digite sua senha"
+              formControlName="senha"
+              [class.com-erro]="erroSenha() || senhaIncorreta()"
+              [attr.aria-invalid]="!!erroSenha() || senhaIncorreta()"
+              [attr.aria-describedby]="erroSenha() ? 'mv-senha-erro' : null"
+              (input)="digitouSenha()"
+            />
+            <button
+              type="button"
+              class="olho"
+              [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
+              [disabled]="etapa() === 'enviando'"
+              (click)="mostrarSenha.set(!mostrarSenha())"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+                @if (mostrarSenha()) {
+                  <path d="M4 4l16 16" />
+                }
+              </svg>
+            </button>
+          </div>
+          @if (erroSenha(); as erro) {
+            <span id="mv-senha-erro" class="erro-campo" role="alert">
+              <span class="erro-icone" aria-hidden="true">!</span>{{ erro }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="linha">
+        <label class="lembrar">
+          <input type="checkbox" formControlName="lembrar" />
+          <span class="caixa" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.5 6.2l2.3 2.3 4.7-5" />
+            </svg>
+          </span>
+          Lembrar de mim
+        </label>
+        <a href="#" (click)="esqueciASenha($event)">Esqueci minha senha</a>
+      </div>
+
+      <button
+        type="submit"
+        class="entrar"
+        [class.enviando]="etapa() === 'enviando'"
+        [disabled]="etapa() === 'enviando'"
+        [attr.aria-busy]="etapa() === 'enviando'"
+      >
+        @if (etapa() === 'enviando') {
+          <span class="spinner" aria-hidden="true"></span>
+          Entrando…
+        } @else {
+          Entrar
+        }
+      </button>
+    </form>
+    <p class="rodape">© {{ ano }} Movia. Todos os direitos reservados.</p>
+  </main>
+</div>
+
+@if (etapa() === 'selecionando') {
+  <mv-selecao-de-empresa [empresas]="empresas()" (acessar)="acessar($event)" (sair)="sair()" />
+}
+
+@if (etapa() === 'carregando' || etapa() === 'falha-carregamento') {
+  <mv-carregamento
+    [empresa]="empresaCarregando()"
+    [falhou]="etapa() === 'falha-carregamento'"
+    (tentarDeNovo)="carregarDeNovo()"
+    (sair)="sair()"
+  />
+}

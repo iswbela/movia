@@ -65,7 +65,7 @@ class CatalogoRlsTest extends TesteIntegrado {
 			}
 		}
 
-		assertThat(tabelas).as("o teste precisa enxergar ao menos a tabela de amostra").contains("amostra");
+		assertThat(tabelas).as("o teste precisa enxergar as tabelas de negócio").contains("amostra", "vinculo");
 		assertThat(problemas).as("tabelas que descumprem a RN-3").isEmpty();
 	}
 

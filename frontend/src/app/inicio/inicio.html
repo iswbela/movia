@@ -1,0 +1,40 @@
+@if (sessao(); as s) {
+  <header class="topo">
+    <img class="logo" src="imagens/movia-logo.png" alt="Movia" />
+    @if (s.empresa; as empresa) {
+      <span class="empresa">{{ empresa.codigo }} · {{ empresa.nome }}</span>
+    }
+    <span class="usuario">
+      <span class="nome">{{ s.usuario.nome }}</span>
+      @if (s.perfil; as perfil) {
+        <span class="perfil">{{ perfil.rotulo }}</span>
+      }
+    </span>
+    <button type="button" class="sair" (click)="sair()">Sair</button>
+  </header>
+
+  <main class="corpo">
+    @if (semPermissao()) {
+      <section class="sem-permissao" role="alert">
+        <span class="icone" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </span>
+        <h1>Sem permissão</h1>
+        <p>
+          Seu perfil não tem acesso a esta área.
+          @if (s.contato) {
+            Fale com {{ s.contato }}.
+          } @else {
+            Fale com o suporte Movia.
+          }
+        </p>
+        <button type="button" class="botao" (click)="sair()">Sair</button>
+      </section>
+    } @else {
+      <h1 class="titulo">Início</h1>
+    }
+  </main>
+}

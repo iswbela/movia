@@ -2,7 +2,7 @@
 
 Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínuo**: escala, viagens, frota, manutenção, motoristas, medição mensal e financeiro. Cliente-piloto: Irmãos Lessa.
 
-**Status:** esqueleto em construção (demanda 001): backend, frontend, ambiente local, isolamento entre empresas e CI.
+**Status:** esqueleto pronto (demanda 001) e login com seleção de empresa (demanda 002).
 
 ## Por onde começar
 
@@ -46,17 +46,24 @@ Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínu
 
    A saúde responde em `http://localhost:8090/actuator/health`. A porta muda com `MOVIA_BACKEND_PORT` no `.env`.
 
-4. Rode o frontend:
+4. Rode o frontend e abra `http://localhost:4200`:
 
    ```bash
    cd frontend && npm ci && npm start
    ```
+
+   Usuários fictícios do seed, todos com a senha de `MOVIA_SEED_SENHA` no `.env`:
+   - `diretor.lessa@exemplo.com.br`: diretor da Irmãos Lessa (entra direto);
+   - `equipe.movia@exemplo.com.br`: equipe Movia, escolhe entre as 7 empresas;
+   - `patricia.moura@`, `julio.ramos@` e `edson.pires@exemplo.com.br`: administrativo, tráfego e manutenção;
+   - `renata.duarte@exemplo.com.br`: cliente, vê "sem permissão".
 
 ### Testes
 
 ```bash
 cd backend && ./mvnw verify                                   # build, testes, isolamento entre empresas e módulos
 cd frontend && npm run lint && npm test && npm run build      # lint, testes e build
+cd frontend && MOVIA_SEED_SENHA=<senha> npm run e2e           # ponta a ponta (Playwright), com o backend no ar
 ```
 
 O CI (`.github/workflows/ci.yml`) roda os mesmos comandos em todo PR e push na `main`, e falha se algum teste estiver desligado.

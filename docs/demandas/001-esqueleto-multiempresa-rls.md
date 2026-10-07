@@ -1,7 +1,7 @@
 ---
 id: 001
 titulo: Subir o esqueleto do Movia com isolamento entre empresas garantido no banco
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: []
 telas: []

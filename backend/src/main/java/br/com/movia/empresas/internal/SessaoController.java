@@ -1,0 +1,183 @@
+package br.com.movia.empresas.internal;
+
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.movia.empresas.EmpresaContexto;
+import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.UsuarioLogado;
+import br.com.movia.empresas.UsuarioLogado.EmpresaDaSessao;
+
+/**
+ * Entrada, escolha da empresa, dados da sessão e saída (demanda 002).
+ */
+@RestController
+@RequestMapping("/api/sessao")
+class SessaoController {
+
+	/** Atributo da sessão que lembra que o usuário marcou "Lembrar de mim". */
+	private static final String SESSAO_LEMBRAR = SessaoController.class.getName() + ".LEMBRAR";
+
+	record Entrada(@NotBlank String email, @NotBlank String senha, boolean lembrar) {
+	}
+
+	record EscolhaDeEmpresa(@NotNull UUID empresaId) {
+	}
+
+	record Opcao(UUID id, String codigo, String nome) {
+	}
+
+	record PerfilDaSessao(String codigo, String rotulo, boolean acessaGestao) {
+	}
+
+	record UsuarioDaSessao(String nome) {
+	}
+
+	/**
+	 * Estado da sessão. Antes de escolher a empresa, {@code empresa} e {@code perfil} vêm nulos e
+	 * {@code empresas} traz as opções. {@code contato} só vem para perfis sem acesso à gestão.
+	 */
+	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
+			String contato) {
+	}
+
+	private final AcessoJdbc acesso;
+	private final PasswordEncoder senhas;
+	private final SecurityContextRepository contextos;
+	private final ConfiguracaoDeSessao config;
+	private final TransactionTemplate transacao;
+	private final String hashDeComparacao;
+
+	SessaoController(AcessoJdbc acesso, PasswordEncoder senhas, SecurityContextRepository contextos,
+			ConfiguracaoDeSessao config, TransactionTemplate transacao) {
+		this.acesso = acesso;
+		this.senhas = senhas;
+		this.contextos = contextos;
+		this.config = config;
+		this.transacao = transacao;
+		this.hashDeComparacao = senhas.encode(UUID.randomUUID().toString());
+	}
+
+	@PostMapping("/entrar")
+	Sessao entrar(@Valid @RequestBody Entrada entrada, HttpServletRequest request, HttpServletResponse response) {
+		AcessoJdbc.Credencial credencial = acesso.credencialPorEmail(entrada.email()).orElse(null);
+		boolean senhaConfere = senhas.matches(entrada.senha(),
+				credencial != null ? credencial.senhaHash() : hashDeComparacao);
+		if (credencial == null || !credencial.ativo() || !senhaConfere) {
+			throw ErroDeAcesso.credenciaisInvalidas();
+		}
+
+		List<AcessoJdbc.EmpresaDoUsuario> empresas = acesso.empresasDoUsuario(credencial.id());
+		if (empresas.isEmpty()) {
+			throw ErroDeAcesso.semEmpresa();
+		}
+
+		HttpSession anterior = request.getSession(false);
+		if (anterior != null) {
+			anterior.invalidate();
+		}
+		HttpSession sessao = request.getSession(true);
+		var prazo = entrada.lembrar() ? config.lembrar() : config.inatividade();
+		sessao.setMaxInactiveInterval((int) prazo.toSeconds());
+		if (entrada.lembrar()) {
+			sessao.setAttribute(SESSAO_LEMBRAR, Boolean.TRUE);
+			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
+		}
+
+		UsuarioLogado usuario = new UsuarioLogado(credencial.id(), credencial.nome(), null, null);
+		if (empresas.size() == 1) {
+			AcessoJdbc.EmpresaDoUsuario unica = empresas.getFirst();
+			usuario = usuario.naEmpresa(new EmpresaDaSessao(unica.id(), unica.codigo(), unica.nome()),
+					Perfil.doCodigo(unica.perfil()));
+		}
+		guardar(usuario, request, response);
+		return descrever(usuario);
+	}
+
+	@PostMapping("/empresa")
+	Sessao escolherEmpresa(@Valid @RequestBody EscolhaDeEmpresa escolha, HttpServletRequest request,
+			HttpServletResponse response) {
+		UsuarioLogado usuario = UsuarioLogado.atual().orElseThrow();
+		AcessoJdbc.EmpresaDoUsuario empresa = acesso.empresasDoUsuario(usuario.usuarioId())
+			.stream()
+			.filter(e -> e.id().equals(escolha.empresaId()))
+			.findFirst()
+			.orElseThrow(ErroDeAcesso::empresaSemVinculo);
+
+		request.changeSessionId();
+		HttpSession sessao = request.getSession(false);
+		if (sessao != null && sessao.getAttribute(SESSAO_LEMBRAR) != null) {
+			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
+		}
+		UsuarioLogado naEmpresa = usuario.naEmpresa(
+				new EmpresaDaSessao(empresa.id(), empresa.codigo(), empresa.nome()), Perfil.doCodigo(empresa.perfil()));
+		guardar(naEmpresa, request, response);
+		return descrever(naEmpresa);
+	}
+
+	@GetMapping
+	Sessao atual() {
+		return descrever(UsuarioLogado.atual().orElseThrow());
+	}
+
+	@PostMapping("/sair")
+	ResponseEntity<Void> sair(HttpServletRequest request) {
+		HttpSession sessao = request.getSession(false);
+		if (sessao != null) {
+			sessao.invalidate();
+		}
+		SecurityContextHolder.clearContext();
+		return ResponseEntity.noContent().build();
+	}
+
+	private void guardar(UsuarioLogado usuario, HttpServletRequest request, HttpServletResponse response) {
+		List<SimpleGrantedAuthority> papeis = usuario.temEmpresa()
+				? List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO"),
+						new SimpleGrantedAuthority(usuario.perfil().papel()))
+				: List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO"));
+		SecurityContext contexto = SecurityContextHolder.createEmptyContext();
+		contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(usuario, null, papeis));
+		SecurityContextHolder.setContext(contexto);
+		contextos.saveContext(contexto, request, response);
+	}
+
+	private Sessao descrever(UsuarioLogado usuario) {
+		UsuarioDaSessao quem = new UsuarioDaSessao(usuario.nome());
+		if (!usuario.temEmpresa()) {
+			List<Opcao> opcoes = acesso.empresasDoUsuario(usuario.usuarioId())
+				.stream()
+				.map(e -> new Opcao(e.id(), e.codigo(), e.nome()))
+				.toList();
+			return new Sessao(quem, null, null, opcoes, null);
+		}
+		EmpresaDaSessao empresa = usuario.empresa();
+		Perfil perfil = usuario.perfil();
+		String contato = perfil.acessaGestao() ? null
+				: EmpresaContexto.executarComo(empresa.id(),
+						() -> transacao.execute(s -> acesso.contatoDaEmpresa().orElse(null)));
+		return new Sessao(quem, new Opcao(empresa.id(), empresa.codigo(), empresa.nome()),
+				new PerfilDaSessao(perfil.codigo(), perfil.rotulo(), perfil.acessaGestao()), List.of(), contato);
+	}
+
+}

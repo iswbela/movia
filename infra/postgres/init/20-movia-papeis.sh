@@ -19,6 +19,8 @@ CREATE ROLE movia_app LOGIN PASSWORD :'app_pw'
     NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+-- Hash de senha no seed do ambiente local.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 GRANT CONNECT ON DATABASE :"db" TO movia_owner, movia_app;
 
 CREATE SCHEMA movia AUTHORIZATION movia_owner;

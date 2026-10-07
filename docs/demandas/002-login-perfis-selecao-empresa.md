@@ -1,11 +1,11 @@
 ---
 id: 002
 titulo: Entrar no Movia com e-mail e senha e acessar a empresa certa, com o perfil certo
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [001]
 telas: ["Movia Login 1a (Login)", "Movia Login 3a (Seleção de empresa)", "Movia Login 2a (Carregamento)"]
-perfis: [diretor, administrativo, trafego, manutencao, motorista, cliente]
+perfis: [administrador, diretor, administrativo, trafego, manutencao, motorista, cliente]
 criada_em: 2026-10-07
 ---
 
@@ -54,7 +54,7 @@ Um usuário entra com e-mail e senha; se tem acesso a uma empresa, cai direto ne
 
   _(fonte: PROMPT-DEV §7.6)_
 - **RN-14** "Lembrar de mim":
-  - **desmarcado:** a sessão termina ao fechar o navegador ou após **8 horas** sem uso;
+  - **desmarcado:** a sessão termina ao fechar o navegador ou após **10 horas** sem uso (P-4, Isabela em 07/10/2026);
   - **marcado:** a sessão sobrevive ao fechamento do navegador por até **30 dias**.
 
   Os dois prazos são configuráveis por variável de ambiente. _(fonte: design 1a; prazos: [HIPÓTESE])_
@@ -145,7 +145,7 @@ Um usuário entra com e-mail e senha; se tem acesso a uma empresa, cai direto ne
 
 **Sessão**
 - **CA-22** Dado um usuário na página Início, Quando ele clica em "Sair" e depois tenta reutilizar a credencial antiga (cookie ou token) numa chamada à API, Então recebe 401.
-- **CA-23** Dado um usuário que entrou **sem** marcar "Lembrar de mim", Quando se inspeciona a credencial de sessão, Então ela não é persistente e expira após o tempo de inatividade configurado (padrão 8 h). Dado que entrou **com** "Lembrar de mim", Então ela é persistente, com validade configurada (padrão 30 dias). _(teste automatizado com tempos reduzidos por configuração)_
+- **CA-23** Dado um usuário que entrou **sem** marcar "Lembrar de mim", Quando se inspeciona a credencial de sessão, Então ela não é persistente e expira após o tempo de inatividade configurado (padrão 10 h). Dado que entrou **com** "Lembrar de mim", Então ela é persistente, com validade configurada (padrão 30 dias). _(teste automatizado com tempos reduzidos por configuração)_
 - **CA-24** Dado uma sessão expirada, Quando o usuário faz qualquer ação na página Início, Então vai para o login com o aviso "Sua sessão terminou. Entre novamente.".
 - **CA-25** Dado um usuário já autenticado e com empresa escolhida, Quando ele abre o endereço do login, Então é levado à página Início. Dado um visitante não autenticado, Quando abre o endereço da página Início, Então é levado ao login; e uma chamada à API sem sessão recebe 401 em `ProblemDetail` pt-BR.
 - **CA-26** Dado o mecanismo escolhido na ADR (RN-13), Quando os testes de segurança rodam, Então provam que:
@@ -179,7 +179,7 @@ Um usuário entra com e-mail e senha; se tem acesso a uma empresa, cai direto ne
 | `usr_tra` | Júlio Ramos | julio.ramos@exemplo.com.br | IML | trafego | CA-32 |
 | `usr_man` | Edson Pires | edson.pires@exemplo.com.br | IML | manutencao | CA-32 |
 | `usr_cli` | Renata Duarte | renata.duarte@exemplo.com.br | IML | cliente | CA-33 |
-| (novo) | Equipe Movia | equipe.movia@exemplo.com.br | as 7 empresas | diretor em cada uma _[HIPÓTESE, P-6]_ | CA-14 a CA-19, CA-36b |
+| (novo) | Equipe Movia | equipe.movia@exemplo.com.br | as 7 empresas | administrador em cada uma (P-6) | CA-14 a CA-19, CA-36b |
 
 - **Empresas:** as 7 do seed da 001 (IML, VIP, EVS, RQT, FPC, TLG, CNV). Busca "ipe" → VIP; "cnv" → CNV; "xyz" → vazio (CA-15).
 - **Testes automatizados** (CA-7, CA-13, CA-28 a CA-31, CA-34 e o perfil motorista do CA-33): empresas A e B, usuários inativos, vínculos inativos e usuários com perfil motorista são criados pelo próprio teste, sem depender do seed.
@@ -197,14 +197,14 @@ Um usuário entra com e-mail e senha; se tem acesso a uma empresa, cai direto ne
 - Telas e regras de cada perfil dentro dos módulos (cada demanda de funcionalidade aplica as suas).
 
 ## Perguntas em aberto
-- [ ] **P-1** (bloqueante? não) O design do modal diz "Selecione o cliente" e "Nenhum cliente encontrado.". Como "cliente" no Movia é quem contrata o transporte (ex.: Ferrovale), propus "Selecione a empresa", "Buscar empresa por nome ou código" e "Nenhuma empresa encontrada." Ajustamos o design para esses textos? — quem responde: Isabela
-- [ ] **P-2** (bloqueante? não) "Esqueci minha senha": até existir a tela, o link mostra "Para redefinir sua senha, fale com o responsável pela sua empresa ou com o suporte Movia." Podemos seguir assim e abrir uma demanda própria (tela + e-mail de redefinição) depois? — quem responde: Isabela
-- [ ] **P-3** (bloqueante? não) Bloqueio por tentativas erradas e mensagem de conta bloqueada não têm design. Proponho uma demanda própria, obrigatória **antes do uso real** pela Irmãos Lessa. De acordo? — quem responde: Isabela
-- [ ] **P-4** (bloqueante? não) "Lembrar de mim": os prazos de 8 horas sem uso (desmarcado) e 30 dias (marcado) estão bons? — quem responde: Isabela
-- [ ] **P-5** (bloqueante? não) O design do login só tem a versão 1920×1080. Propus esconder a foto no celular (RN-26). Haverá versão de celular no design? — quem responde: Isabela
-- [ ] **P-6** (bloqueante? não) A equipe Movia entra nas empresas com perfil "diretor" (vê tudo). Prefere um perfil próprio de suporte, por exemplo só leitura? — quem responde: Isabela
-- [ ] **P-7** (bloqueante? não) A foto do ônibus do design 1a pode ser usada no produto (origem e licença)? Se não, entra uma imagem provisória com os mesmos degradês. — quem responde: Isabela
-- [ ] **P-8** (bloqueante? não) Os textos propostos para erro de conexão (CA-8), sessão terminada (RN-15), conta sem empresa (RN-9), falha no carregamento (CA-21) e sem permissão (RN-25) não estão no design. Podem ficar assim? — quem responde: Isabela
+- [x] **P-1** (bloqueante? não) O design do modal diz "Selecione o cliente" e "Nenhum cliente encontrado.". Como "cliente" no Movia é quem contrata o transporte (ex.: Ferrovale), propus "Selecione a empresa", "Buscar empresa por nome ou código" e "Nenhuma empresa encontrada." Ajustamos o design para esses textos? — quem responde: Isabela. **Resposta (07/10):** sim, "Selecione a empresa".
+- [x] **P-2** (bloqueante? não) "Esqueci minha senha": até existir a tela, o link mostra "Para redefinir sua senha, fale com o responsável pela sua empresa ou com o suporte Movia." Podemos seguir assim e abrir uma demanda própria (tela + e-mail de redefinição) depois? — quem responde: Isabela. **Seguiu com a proposta** (sem objeção em 07/10).
+- [x] **P-3** (bloqueante? não) Bloqueio por tentativas erradas e mensagem de conta bloqueada não têm design. Proponho uma demanda própria, obrigatória **antes do uso real** pela Irmãos Lessa. De acordo? — quem responde: Isabela. **Seguiu com a proposta** (sem objeção em 07/10); a demanda ainda precisa ser aberta.
+- [x] **P-4** (bloqueante? não) "Lembrar de mim": os prazos de 8 horas sem uso (desmarcado) e 30 dias (marcado) estão bons? — quem responde: Isabela. **Resposta (07/10):** 10 horas sem uso; 30 dias mantido.
+- [x] **P-5** (bloqueante? não) O design do login só tem a versão 1920×1080. Propus esconder a foto no celular (RN-26). Haverá versão de celular no design? — quem responde: Isabela. **Seguiu com a proposta** (sem objeção em 07/10).
+- [x] **P-6** (bloqueante? não) A equipe Movia entra nas empresas com perfil "diretor" (vê tudo). Prefere um perfil próprio de suporte, por exemplo só leitura? — quem responde: Isabela. **Resposta (07/10):** perfil Administrador, com todos os acessos; a regra será revista.
+- [x] **P-7** (bloqueante? não) A foto do ônibus do design 1a pode ser usada no produto (origem e licença)? Se não, entra uma imagem provisória com os mesmos degradês. — quem responde: Isabela. **Resposta (07/10):** pode usar nesta fase de teste.
+- [x] **P-8** (bloqueante? não) Os textos propostos para erro de conexão (CA-8), sessão terminada (RN-15), conta sem empresa (RN-9), falha no carregamento (CA-21) e sem permissão (RN-25) não estão no design. Podem ficar assim? — quem responde: Isabela. **Seguiu com a proposta** (sem objeção em 07/10).
 
 ## Notas do analista
 - **Tamanho estimado:** M, no limite de 3 dias (backend de autenticação e vínculos, três telas, página Início provisória e e2e). Se apertar, cortes nesta ordem, cada um virando demanda própria:
@@ -218,8 +218,76 @@ Um usuário entra com e-mail e senha; se tem acesso a uma empresa, cai direto ne
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (módulo `empresas`):**
+  - `V2__usuarios_e_vinculos`: `usuario` global fechada para a aplicação (ADR-016), `vinculo` com RLS e as funções `credencial_por_email`, `empresas_do_usuario` e `contato_da_empresa`;
+  - `V3__sessoes`: tabelas do Spring Session;
+  - seed local `R__usuarios_ficticios`, com a senha de `MOVIA_SEED_SENHA` gravada como bcrypt pelo `pgcrypto`.
+- **Backend:**
+  - Spring Security com sessão no servidor e cookie HttpOnly (ADR-017);
+  - `POST /api/sessao/entrar`, `POST /api/sessao/empresa`, `GET /api/sessao`, `POST /api/sessao/sair` e `GET /api/inicio`;
+  - um filtro liga a empresa da sessão ao `EmpresaContexto` de cada requisição;
+  - erros em `ProblemDetail` pt-BR.
+- **Frontend:**
+  - rotas `/entrar` e `/inicio`, com lazy loading;
+  - `SessaoService` com signals e Reactive Forms tipados;
+  - Angular CDK para o foco no modal (ADR-018);
+  - tokens CSS em `styles.scss` e Poppins local (`@fontsource`);
+  - proxy `/api` para a porta 8090.
+- **Riscos tratados:**
+  - tempo de resposta igual para e-mail inexistente e senha errada (hash de comparação);
+  - o "Lembrar de mim" se mantém quando o id da sessão muda ao escolher a empresa;
+  - a coluna `principal_name` guarda só o id do usuário.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/002-login-perfis-selecao-empresa`.
+Branch: `demanda/002-login-perfis-selecao-empresa`.
+
+**CA → teste**
+
+| CA | Cobertura |
+|---|---|
+| CA-1 | `entrar.spec` (textos da RN-19) e tokens em `styles.scss`. Visual comparado por captura em 1920×1080 com o design 1a |
+| CA-2 | Estilo de foco do design (`entrar.scss`); conferido na captura, sem teste automático |
+| CA-3, CA-4, CA-5, CA-8, CA-10 | `entrar.spec` |
+| CA-6 | `SessaoApiTest.ca6` + `entrar.spec` |
+| CA-7, CA-9 | `SessaoApiTest` |
+| CA-11 | e2e `CA-11` (390 px: sem foto, sem rolagem lateral, fonte ≥ 14 px) |
+| CA-12 | `SessaoApiTest.ca12` + `entrar.spec` + e2e `CA-36a` |
+| CA-13 | `SessaoApiTest.ca13` + `entrar.spec` |
+| CA-14 | `SessaoApiTest.ca14_ca31` + `selecao-de-empresa.spec` + e2e `CA-36b` |
+| CA-15, CA-17 | `selecao-de-empresa.spec` |
+| CA-16 | `SessaoApiTest.ca16` + `selecao-de-empresa.spec` + e2e `CA-36b` |
+| CA-18 | `selecao-de-empresa.spec` (Esc) + `entrar.spec` ("Sair" limpa os campos) |
+| CA-19 | `selecao-de-empresa.spec` (Enter). Rádios nativos dão setas e Espaço; o foco fica preso pelo `cdkTrapFocus` |
+| CA-20, CA-21 | `entrar.spec` |
+| CA-22, CA-25, CA-26, CA-27, CA-28, CA-29, CA-33, CA-34 | `SessaoApiTest` (e `inicio.spec` para CA-33 e CA-34) |
+| CA-23 | `PrazosDaSessaoTest` (prazos reduzidos por configuração) |
+| CA-24 | `sessao-expirada.spec` + `entrar.spec` |
+| CA-30 | `VinculoIsolamentoTest` + `CatalogoRlsTest` (o vínculo entrou no catálogo) |
+| CA-31 | `SessaoApiTest.ca14_ca31` |
+| CA-32 | `inicio.spec` + `SessaoApiTest` (rótulos Diretor e Administrador) |
+| CA-35 | ADR-016, ADR-017 e ADR-018 |
+| CA-36 | `frontend/e2e/entrar.spec.ts` e job "Ponta a ponta" no CI |
+
+**Como testar manualmente**
+1. `docker compose up -d`. Se o banco já existia antes desta demanda, rode uma vez `docker compose exec postgres psql -U postgres -d movia -c "create extension if not exists pgcrypto"` (o script de inicialização só roda em banco novo).
+2. `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local`.
+3. `cd frontend && npm start` e abrir `http://localhost:4200`.
+4. Entrar com `diretor.lessa@exemplo.com.br` (direto na Irmãos Lessa), `equipe.movia@exemplo.com.br` (modal com 7 empresas) ou `renata.duarte@exemplo.com.br` (sem permissão). A senha é o valor de `MOVIA_SEED_SENHA` no `.env`.
+5. Ponta a ponta: com o backend no ar, `cd frontend && MOVIA_SEED_SENHA=<senha> npm run e2e`.
+
+**Decisões**
+- Sessão em cookie HttpOnly com Spring Session JDBC (ADR-017), Angular CDK com componentes próprios (ADR-018) e identidade global sem RLS (ADR-016).
+- "Lembrar de mim" vem marcado, como no design.
+- A equipe Movia tem o perfil `administrador`, que entra na gestão (P-6).
+- `/api/inicio` lê a empresa pelo RLS. Ele prova, de ponta a ponta, que cada requisição roda na empresa da sessão.
+- Na tela Início, ao voltar para a aba, a sessão é conferida. Se tiver terminado, o usuário vai para o login com o aviso.
+- O ícone do modal foi recortado do logo, porque a versão separada do design não pôde ser baixada.
+
+**Débitos e avisos**
+- **Foto do ônibus:** o arquivo do design passa do limite de leitura do conector de design (256 KB) e veio cortado. O painel usa o fundo escuro com os degradês do design. Para pôr a foto, basta salvar `frontend/public/imagens/onibus-login.jpg` e definir `--mv-foto-login: url('/imagens/onibus-login.jpg')` em `styles.scss`.
+- **Bloqueio por tentativas (P-3):** ainda não existe. O login não deve ser exposto na internet com dados reais antes dessa demanda.
+- **Playwright local:** a rede da máquina de desenvolvimento bloqueia o download do Chromium, então os testes locais usam o Chrome instalado (`channel: 'chrome'`). O CI baixa o Chromium normalmente.
+- **Orçamento de CSS por componente:** subiu de 4 kB para 8 kB, porque o login tem 5,8 kB para seguir o design.
 
 <!-- ===== Seções do QA ===== -->
 
