@@ -71,6 +71,8 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - Só aparece para quem tem acesso a **mais de uma** empresa; hoje, só a equipe Movia (desenvolvedora). Com acesso a uma empresa só, o usuário vai direto para ela, sem modal.
   - A empresa escolhida define o contexto de isolamento (RLS) da sessão.
   - A saudação do login é "Bem-vindo(a) ao Movia".
+  - **Perfil da equipe Movia (07/10/2026):** "Administrador", com acesso total a cada empresa. Provisório: a regra será revista.
+  - Textos do modal: "Selecione a empresa", porque no Movia "cliente" é quem contrata o transporte.
 - **Dados:** a Irmãos Lessa é a única empresa real; o nome e o logo dela podem ser usados (autorização da Isabela). As demais empresas da lista são **fictícias**, só para visualizar o modal, sem ambiente nem dados próprios. E-mails de exemplo usam o domínio `exemplo.com.br`.
 
 ## ADR-013 — Mapa da frota com dados de exemplo
@@ -92,3 +94,32 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - Motivo: depois de um `set_config(..., true)`, a conexão devolvida ao pool fica com `app.empresa_id = ''`, e `''::uuid` daria erro em vez de "nenhuma linha". Com o `nullif`, a falha continua fechada e sem erro.
   - A listagem de todas as empresas é a função `movia.listar_empresas()`, com `SECURITY DEFINER`. Ela devolve só id, código, nome e situação, e é o único caminho privilegiado da aplicação.
 - **Consequências:** a RN-3 da demanda 001 é cumprida com a função no lugar da expressão literal. O `CatalogoRlsTest` exige a política por `empresa_atual()`.
+
+## ADR-016 — Identidade global do usuário, sem RLS
+- **Decisão (07/10/2026, demanda 002):**
+  - A tabela `usuario` (nome, e-mail, hash da senha e situação) não tem `empresa_id` nem RLS, porque um usuário atravessa empresas.
+  - Ela não guarda dado de negócio e fica fechada para a aplicação (`REVOKE ALL`). Só as funções `credencial_por_email`, `empresas_do_usuario` e `contato_da_empresa` (`SECURITY DEFINER`) a leem.
+  - O acesso a cada empresa é o `vinculo` (usuário + empresa + perfil + ativo), que é tabela de negócio com RLS. O perfil vale por vínculo.
+- **Consequências:** é a única tabela sem RLS além de `empresa` (que tem RLS próprio) e das tabelas de sessão. Qualquer dado novo de pessoa que seja de uma empresa vai para tabela com `empresa_id`, não para `usuario`.
+
+## ADR-017 — Sessão no servidor com cookie HttpOnly
+- **Decisão (07/10/2026, demanda 002):**
+  - Sessão HTTP guardada no PostgreSQL (Spring Session JDBC), identificada pelo cookie `MOVIA_SESSAO`, com HttpOnly, SameSite=Lax e Secure configurável.
+  - Sem "Lembrar de mim", o cookie some ao fechar o navegador e a sessão termina após **10 horas** sem uso. Com "Lembrar de mim", o cookie vale **30 dias**. Os dois prazos são configuráveis.
+  - "Sair" apaga a sessão no servidor. O identificador muda ao entrar e ao escolher a empresa.
+  - CSRF por cookie `XSRF-TOKEN`, que o Angular reenvia no cabeçalho `X-XSRF-TOKEN`. CORS só para a origem do frontend (`MOVIA_FRONT_ORIGEM`).
+- **Por quê, e não token (JWT):**
+  - o navegador não expõe o cookie a scripts;
+  - "Sair" e expirar valem no servidor na hora, sem lista de tokens revogados;
+  - a sessão sobrevive a reinícios do backend.
+  - O custo é uma consulta à tabela de sessão por requisição, aceitável no porte do Movia.
+- **Consequências:** o app do motorista (fase 2) vai precisar de outra forma de autenticação, a decidir.
+
+## ADR-018 — Angular CDK com componentes próprios
+- **Decisão (07/10/2026, demanda 002):**
+  - Angular CDK para o comportamento (foco preso em modais, sobreposições, tabela, teclado), com componentes e estilos próprios sobre os tokens CSS da marca.
+  - Sem Angular Material visual e sem PrimeNG.
+- **Por quê:**
+  - o design manda no visual (ADR-011), e sobrescrever o tema de uma biblioteca pronta custa mais do que estilizar componentes simples;
+  - o CDK já traz a tabela (`cdk-table`) e a acessibilidade de que a tela Viagens vai precisar (ADR-008).
+- **Consequências:** cada componente novo (tabela, filtros, campos) é construído uma vez e reaproveitado. Tokens em `frontend/src/styles.scss`.

@@ -87,6 +87,9 @@
 | ADR-013 | Mapa da frota com posições fictícias; sem rastreador no MVP |
 | ADR-014 | Maven como ferramenta de build do backend |
 | ADR-015 | Contexto de empresa no banco por `movia.empresa_atual()` e listagem privilegiada por função |
+| ADR-016 | Identidade global do usuário sem RLS, fechada para a aplicação; acesso por vínculo com RLS |
+| ADR-017 | Sessão no servidor com cookie HttpOnly (10 h sem uso; 30 dias com "Lembrar de mim") |
+| ADR-018 | Angular CDK com componentes próprios sobre os tokens da marca |
 
 ---
 

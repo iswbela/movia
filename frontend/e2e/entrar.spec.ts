@@ -48,3 +48,23 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 });
+
+test('CA-11: no celular a foto some, não há rolagem lateral e nenhum texto tem menos de 14 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/entrar');
+  await expect(page.getByRole('heading', { name: 'Bem-vindo(a) ao Movia' })).toBeVisible();
+
+  await expect(page.locator('.hero')).toBeHidden();
+  const larguraDaPagina = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(larguraDaPagina).toBeLessThanOrEqual(390);
+  const menorFonte = await page.evaluate(() =>
+    Math.min(
+      ...[...document.querySelectorAll<HTMLElement>('body *')]
+        .filter((e) => e.offsetParent && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()))
+        .map((e) => parseFloat(getComputedStyle(e).fontSize)),
+    ),
+  );
+  expect(menorFonte).toBeGreaterThanOrEqual(14);
+});
