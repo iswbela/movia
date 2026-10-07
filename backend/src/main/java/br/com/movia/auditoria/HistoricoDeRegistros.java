@@ -1,0 +1,43 @@
+package br.com.movia.auditoria;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Consulta do histórico de um registro, do mais recente para o mais antigo (RN-11 da demanda 003).
+ * Roda na empresa do contexto: precisa de transação com empresa, como qualquer leitura de negócio.
+ */
+public interface HistoricoDeRegistros {
+
+	Pagina consultar(String entidade, UUID registroId, int pagina, int tamanho);
+
+	record Alteracao(String campo, String antes, String depois, boolean sensivel) {
+	}
+
+	/**
+	 * @param autorNome nome do usuário ou "Sistema"
+	 * @param detalhe dados do evento: {@code tarefa} (job) e {@code perfil} (acessos)
+	 */
+	record Entrada(Instant ocorridoEm, String autorTipo, UUID autorId, String autorNome, String entidade,
+			UUID registroId, Operacao operacao, List<Alteracao> alteracoes, Map<String, String> detalhe,
+			String motivo) {
+
+		/** Nome do job, quando o autor é o sistema. */
+		public String tarefa() {
+			return detalhe.get("tarefa");
+		}
+
+	}
+
+	/** @param pagina começa em 0 */
+	record Pagina(List<Entrada> itens, int pagina, int tamanho, long total) {
+
+		public int totalDePaginas() {
+			return (int) ((total + tamanho - 1) / tamanho);
+		}
+
+	}
+
+}

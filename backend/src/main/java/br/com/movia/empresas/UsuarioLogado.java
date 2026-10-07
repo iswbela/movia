@@ -18,10 +18,14 @@ public record UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa
 	public record EmpresaDaSessao(UUID id, String codigo, String nome) implements Serializable {
 	}
 
-	/** Identifica o usuário na sessão (coluna principal_name) sem expor e-mail nem nome. */
+	/**
+	 * Identifica a sessão na coluna principal_name, sem expor e-mail nem nome: o id do usuário e,
+	 * depois de escolhida, o da empresa ({@code usuario:empresa}). Permite registrar no histórico da
+	 * empresa a expiração de uma sessão.
+	 */
 	@Override
 	public String getName() {
-		return usuarioId.toString();
+		return empresa == null ? usuarioId.toString() : usuarioId + ":" + empresa.id();
 	}
 
 	public boolean temEmpresa() {

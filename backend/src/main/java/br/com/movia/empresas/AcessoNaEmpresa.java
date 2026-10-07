@@ -1,0 +1,26 @@
+package br.com.movia.empresas;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Evento de acesso de um usuário a uma empresa, publicado pelo login e pelo fim da sessão.
+ * A auditoria o grava no histórico da empresa (RN-9 da demanda 003).
+ *
+ * @param perfil perfil na empresa; nulo quando não se sabe (sessão expirada)
+ */
+public record AcessoNaEmpresa(Tipo tipo, UUID empresaId, UUID usuarioId, String nomeDoUsuario, Perfil perfil,
+		Instant ocorridoEm) {
+
+	public enum Tipo {
+
+		/** Entrou direto na única empresa. */
+		ENTRADA,
+		/** Escolheu a empresa no modal depois de entrar. */
+		ESCOLHA_DE_EMPRESA,
+		SAIDA,
+		SESSAO_EXPIRADA
+
+	}
+
+}
