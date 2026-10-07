@@ -31,7 +31,12 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - O teste de isolamento roda contra Postgres real (Testcontainers).
   - As fronteiras entre módulos são verificadas no CI.
   - Detalhes em `docs/PROMPT-DEV.md`.
-  - As versões exatas são registradas na demanda 001.
+  - **Versões exatas (07/10/2026, demanda 001):**
+    - Java 25 (LTS, Temurin 25.0.4);
+    - Spring Boot 4.1.1, Spring Modulith 2.1.1, springdoc-openapi 3.1.1 e Testcontainers 2.0.5;
+    - PostgreSQL 18 + PostGIS 3.6 (imagem `postgis/postgis:18-3.6`, a mesma no compose e nos testes);
+    - Angular 22.2, com Node 24 LTS (`frontend/.nvmrc`; o Angular 22 aceita `^22.22.3 || ^24.15`);
+    - MinIO pela imagem `cgr.dev/chainguard/minio`, porque a imagem oficial deixou de ser publicada no Docker Hub.
 
 ## ADR-005 — Nome do produto: Movia
 - **Decisão (07/10/2026):** o produto se chama **Movia**, com identidade visual própria (ADR-011). Substitui o nome provisório anterior. Repositório `movia`, pacote Java `br.com.movia`.
@@ -71,3 +76,19 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 ## ADR-013 — Mapa da frota com dados de exemplo
 - **Decisão (07/10/2026):** a tela Mapa segue o design, mas com **posições fictícias** e o selo "dados de exemplo". Não há rastreador nem GPS no MVP.
 - **Pendente:** fonte real das posições (rastreador, fornecedor e API), decidida depois.
+
+## ADR-014 — Maven como ferramenta de build do backend
+- **Decisão (07/10/2026):** Maven, com o wrapper (`./mvnw`) versionado.
+- **Por quê:**
+  - é o que a desenvolvedora já usa em Java/Spring;
+  - o `pom.xml` é declarativo e previsível para um time de uma pessoa;
+  - o Spring Initializr e o CI (cache do `setup-java`) já o suportam;
+  - o ganho de velocidade do Gradle não compensa a curva de aprendizado num monólito.
+- **Consequências:** um único `pom.xml` em `backend/`. Os módulos do Modulith são pacotes, não módulos Maven.
+
+## ADR-015 — Contexto de empresa no banco
+- **Decisão (07/10/2026):**
+  - As políticas usam `movia.empresa_atual()`, que devolve `nullif(current_setting('app.empresa_id', true), '')::uuid`.
+  - Motivo: depois de um `set_config(..., true)`, a conexão devolvida ao pool fica com `app.empresa_id = ''`, e `''::uuid` daria erro em vez de "nenhuma linha". Com o `nullif`, a falha continua fechada e sem erro.
+  - A listagem de todas as empresas é a função `movia.listar_empresas()`, com `SECURITY DEFINER`. Ela devolve só id, código, nome e situação, e é o único caminho privilegiado da aplicação.
+- **Consequências:** a RN-3 da demanda 001 é cumprida com a função no lugar da expressão literal. O `CatalogoRlsTest` exige a política por `empresa_atual()`.

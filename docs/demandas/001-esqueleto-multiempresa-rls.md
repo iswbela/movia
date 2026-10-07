@@ -1,7 +1,7 @@
 ---
 id: 001
 titulo: Subir o esqueleto do Movia com isolamento entre empresas garantido no banco
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: []
 telas: []
@@ -109,7 +109,7 @@ A Isabela sobe banco, armazenamento de arquivos e backend com um comando, e o CI
 
 ## Perguntas em aberto
 - [ ] (bloqueante? não) A hospedagem de produção ainda não está decidida (PROMPT-DEV §11). O CI desta demanda só builda e testa, sem deploy. — quem responde: Isabela
-- [ ] (bloqueante? não) O PROMPT-DEV §10, item 6, ainda descreve a 001 com login e auditoria. Atualizar o texto para "001 a 003"? — quem responde: Isabela
+- [x] (bloqueante? não) O PROMPT-DEV §10, item 6, ainda descreve a 001 com login e auditoria. Atualizar o texto para "001 a 003"? — quem responde: Isabela. **Resolvido:** texto atualizado.
 
 ## Notas do analista
 - **Exceção à fatia vertical:** esta demanda não tem tela, porque é a fundação. O valor entregue e verificável é "o ambiente sobe com um comando e o CI prova o isolamento". A primeira fatia de ponta a ponta é a 002.
@@ -120,8 +120,66 @@ A Isabela sobe banco, armazenamento de arquivos e backend com um comando, e o CI
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Módulo `empresas`** (`br.com.movia.empresas`):
+  - API pública: `EmpresaContexto` (`ScopedValue` do Java 25), `ExecutorPorEmpresa`, `ListagemPrivilegiadaDeEmpresas` e `EmpresaResumo`;
+  - interno (`internal`): `TransacaoComEmpresa`, um `JpaTransactionManager` que faz o `set_config` no início de cada transação, e `ListagemPrivilegiadaJdbc`.
+- **Migrações (Flyway, papel dono):**
+  - `V1__multiempresa`: privilégios padrão do papel da aplicação, `movia.empresa_atual()`, a tabela `empresa` com RLS forçado e `movia.listar_empresas()`;
+  - `db/seed-local/R__empresas_ficticias`: só no perfil `local`;
+  - `db/teste/V9000__amostra_isolamento`: só nos testes.
+- **Papéis:** `infra/postgres/init/20-movia-papeis.sh` cria `movia_owner` e `movia_app` e roda no compose e no Testcontainers, com o mesmo arquivo e a mesma imagem.
+- **Riscos tratados:**
+  - parâmetro vazio no pool, resolvido com `nullif` (ADR-015);
+  - dono das tabelas sujeito ao RLS (FORCE), então o seed e os testes inserem empresa no próprio contexto;
+  - porta 8080 ocupada na máquina local, então o padrão é a 8090.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/001-esqueleto-multiempresa-rls`.
+Branch: `demanda/001-esqueleto-multiempresa-rls`.
+
+**CA → teste**
+
+| CA | Como é coberto |
+|---|---|
+| CA-1 | Manual: `docker compose up -d`; `select postgis_version()` respondeu 3.6 e o MinIO devolveu 200 em `/minio/health/live` |
+| CA-2 | `AplicacaoSobeTest` (saúde UP e PostGIS) + `SeedLocalTest` (7 empresas) + manual: `spring-boot:run` no perfil local, saúde UP na 8090 |
+| CA-3 | `SemSegredosNoRepositorioTest` (senha só por `${VAR}`; `.env` ignorado, `.env.example` versionado) |
+| CA-4 | `PapeisDoBancoTest` (sem superusuário, sem BYPASSRLS, não é dono de nada; migrações instaladas pelo dono) |
+| CA-5 | `CatalogoRlsTest` (toda tabela com `empresa_id`: RLS habilitado e forçado, política USING/WITH CHECK e índice; aponta a tabela que falhar) |
+| CA-6 | `IsolamentoEntreEmpresasTest.ca6_*` |
+| CA-7 | `IsolamentoEntreEmpresasTest.ca7_*` |
+| CA-8 | `IsolamentoEntreEmpresasTest.ca8_*` |
+| CA-9 | `IsolamentoEntreEmpresasTest.ca9_*` (JDBC e consulta nativa pelo JPA) |
+| CA-10 | `PoolDeConexoesTest` (pool com 1 conexão; confere que é o mesmo `pg_backend_pid`) |
+| CA-11 | `ExecutorPorEmpresaTest.ca11_*` (inativa não roda) |
+| CA-12 | `ExecutorPorEmpresaTest.ca12_*` (log com o id da empresa) |
+| CA-13 | `IsolamentoEntreEmpresasTest.ca13_*` (tabela de empresas isolada, listagem privilegiada com 4 campos, aplicação sem permissão de cadastrar empresa) |
+| CA-14 | Job "Nenhum teste desligado" no CI (procura `@Disabled`, `assume*`, `@EnabledIf`/`@DisabledIf` e `skip` no front) |
+| CA-15 | `ModulosTest`. Passo manual feito: uma classe em `br.com.movia.frota` usando `empresas.internal.*` derrubou o teste com "Module 'frota' depends on non-exposed type"; a classe foi removida |
+| CA-16 | `npm run lint`, `npm test` e `npm run build` em `frontend/` |
+| CA-17 | `.github/workflows/ci.yml` (jobs backend, frontend e testes desligados) |
+| CA-18 | ADR-004 (versões exatas) e ADR-014 (Maven) em `docs/decisoes.md` |
+| CA-19 | README, seção "Ambiente local" |
+
+**Prova de que os testes pegam vazamento:** trocar temporariamente a política da amostra por `USING (true)` fez 6 testes falharem e 1 dar erro (isolamento, executor e catálogo). A alteração foi revertida.
+
+**Como testar manualmente**
+1. `cp .env.example .env` e `docker compose up -d`.
+2. `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local`.
+3. Abrir `http://localhost:8090/actuator/health`; deve responder `{"status":"UP"}`.
+4. `docker compose exec postgres psql -U postgres -d movia -c "select codigo, nome from movia.empresa"`: lista as 7 empresas (o superusuário do container ignora o RLS; a aplicação não).
+
+**Decisões**
+- Maven (ADR-014).
+- `movia.empresa_atual()` com `nullif` no lugar da expressão literal da RN-3 (ADR-015).
+- Contexto por `ScopedValue`: precisa ser ligado antes de abrir a transação. Contexto ligado dentro de uma transação já aberta não tem efeito (falha fechada).
+- Os papéis dos dois bancos usam `search_path = movia, public`: tabelas no `movia` e PostGIS no `public`.
+- Porta padrão do backend: 8090, configurável por `MOVIA_BACKEND_PORT`.
+- O `R__empresas_ficticias` só roda no perfil `local`; não há perfil padrão, então produção nunca roda o seed por esquecimento.
+
+**Débitos e avisos**
+- A imagem do MinIO da Chainguard só tem a tag `latest` gratuita, o que pode mudar o comportamento sem aviso. Rever quando a integração com arquivos chegar.
+- O CI ainda não rodou no GitHub. Ele roda com o PR; o resultado aparece na aba Checks.
+- O frontend é só a casca: tokens visuais, biblioteca de componentes e locale pt-BR ficam para a 002.
 
 <!-- ===== Seções do QA ===== -->
 
