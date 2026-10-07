@@ -213,6 +213,7 @@ frota_def = [("1001", "onibus", 2019), ("1002", "onibus", 2018), ("1003", "onibu
              ("1012", "micro", 2022), ("1013", "micro", 2019), ("1014", "micro", 2020), ("1015", "micro", 2021),
              ("1016", "van", 2023), ("1017", "van", 2021), ("1018", "van", 2024)]
 consumo_ref = {"onibus": 2.6, "micro": 4.2, "van": 7.5}
+ACESSIVEIS = {"1007", "1010", "1016", "1018"}
 veiculos = []
 for pref, tipo, ano in frota_def:
     modelo, cap = random.choice(modelos[tipo])
@@ -221,7 +222,10 @@ for pref, tipo, ano in frota_def:
         "id": f"vei_{pref}", "prefixo": pref, "placa": placa(), "tipo": tipo, "modelo": modelo,
         "ano_fabricacao": ano, "idade_anos": 2026 - ano, "capacidade": cap,
         "km_atual": int((2026 - ano + 0.75) * km_ano * random.uniform(0.85, 1.1)),
-        "ar_condicionado": tipo != "micro" or ano >= 2021, "status": "disponivel", "linha_padrao_id": None,
+        "ar_condicionado": tipo != "micro" or ano >= 2021,
+        # Elevador para cadeirante: fixo, sem sorteio, para não mudar o resto da massa (demanda 005).
+        "acessibilidade": pref in ACESSIVEIS,
+        "status": "disponivel", "linha_padrao_id": None,
         "rastreador": f"RAS-{random.randint(100000, 999999)}",
         "consumo_medio_km_l_30d": round(consumo_ref[tipo] * random.uniform(0.96, 1.04), 2),
         "consumo_referencia_km_l": consumo_ref[tipo],
