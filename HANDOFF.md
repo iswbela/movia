@@ -85,6 +85,8 @@
 | ADR-011 | Identidade visual Movia (Poppins, vermelho #E11D2E) e design como referência visual |
 | ADR-012 | Seleção de empresa após o login só para quem acessa mais de uma; senão, entra direto |
 | ADR-013 | Mapa da frota com posições fictícias; sem rastreador no MVP |
+| ADR-014 | Maven como ferramenta de build do backend |
+| ADR-015 | Contexto de empresa no banco por `movia.empresa_atual()` e listagem privilegiada por função |
 
 ---
 

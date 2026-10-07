@@ -2,7 +2,7 @@
 
 Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínuo**: escala, viagens, frota, manutenção, motoristas, medição mensal e financeiro. Cliente-piloto: Irmãos Lessa.
 
-**Status:** descoberta + protótipo de design. Ainda não há código de produto.
+**Status:** esqueleto em construção (demanda 001): backend, frontend, ambiente local, isolamento entre empresas e CI.
 
 ## Por onde começar
 
@@ -19,6 +19,56 @@ Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínu
 | `docs/contexto.md` | O que sabemos do negócio, hipóteses e perguntas em aberto |
 | `docs/decisoes.md` | Decisões tomadas e pendentes |
 | `docs/regras.md` | Regras e fluxo de trabalho |
+
+## Ambiente local
+
+**Pré-requisitos:** Docker (Docker Desktop no Windows), Java 25 e Node 24 (ou 22.22+; a versão está em `frontend/.nvmrc`). Os testes do backend sobem um PostgreSQL real com Testcontainers, então o Docker precisa estar rodando também para os testes.
+
+1. Copie as variáveis de exemplo e, se quiser, troque as senhas:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Suba o banco (PostgreSQL + PostGIS) e o armazenamento de arquivos (MinIO):
+
+   ```bash
+   docker compose up -d
+   ```
+
+   Na primeira vez, o banco leva cerca de um minuto para instalar o PostGIS. O MinIO responde em `http://localhost:9000/minio/health/live` e o console fica em `http://localhost:9001`.
+
+3. Rode o backend no perfil local (aplica as migrações e cria as 7 empresas fictícias):
+
+   ```bash
+   cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+   ```
+
+   A saúde responde em `http://localhost:8090/actuator/health`. A porta muda com `MOVIA_BACKEND_PORT` no `.env`.
+
+4. Rode o frontend:
+
+   ```bash
+   cd frontend && npm ci && npm start
+   ```
+
+### Testes
+
+```bash
+cd backend && ./mvnw verify                                   # build, testes, isolamento entre empresas e módulos
+cd frontend && npm run lint && npm test && npm run build      # lint, testes e build
+```
+
+O CI (`.github/workflows/ci.yml`) roda os mesmos comandos em todo PR e push na `main`, e falha se algum teste estiver desligado.
+
+### Como o isolamento entre empresas funciona
+
+- Toda tabela de negócio tem `empresa_id`, RLS habilitado e forçado e uma política por `movia.empresa_atual()`, que lê `app.empresa_id`.
+- A aplicação conecta com `movia_app` (sem BYPASSRLS, não é dona de nada). As migrações rodam com `movia_owner`.
+- O código define a empresa com `EmpresaContexto.executarComo(id, ...)` **antes** de abrir a transação. O gerenciador de transações repassa ao banco com `set_config('app.empresa_id', id, true)`, que vale só para aquela transação.
+- Sem empresa definida, o banco não devolve nem aceita nenhuma linha.
+- Jobs usam `ExecutorPorEmpresa`, que roda a tarefa em cada empresa ativa, uma transação por empresa.
+- Tabela nova com `empresa_id` sem RLS faz o `CatalogoRlsTest` falhar.
 
 ## Fluxo de trabalho
 

@@ -1,0 +1,42 @@
+# Ambiente local do Movia: `docker compose up -d` (lê o .env da raiz).
+name: movia
+
+services:
+  postgres:
+    # A mesma imagem é usada pelos testes (Testcontainers lê esta linha).
+    image: postgis/postgis:18-3.6
+    environment:
+      POSTGRES_DB: movia
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${MOVIA_DB_ADMIN_PASSWORD:?defina MOVIA_DB_ADMIN_PASSWORD no .env}
+      MOVIA_DB_OWNER_PASSWORD: ${MOVIA_DB_OWNER_PASSWORD:?defina MOVIA_DB_OWNER_PASSWORD no .env}
+      MOVIA_DB_APP_PASSWORD: ${MOVIA_DB_APP_PASSWORD:?defina MOVIA_DB_APP_PASSWORD no .env}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${MOVIA_DB_PORT:-5432}:5432"
+    volumes:
+      - ./infra/postgres/init/20-movia-papeis.sh:/docker-entrypoint-initdb.d/20-movia-papeis.sh:ro
+      - postgres-dados:/var/lib/postgresql
+    healthcheck:
+      # Por TCP: durante a inicialização o servidor temporário só escuta no socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d movia"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    # A imagem oficial deixou de ser publicada no Docker Hub; esta é a da Chainguard.
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-dados:/data
+
+volumes:
+  postgres-dados:
+  minio-dados:
