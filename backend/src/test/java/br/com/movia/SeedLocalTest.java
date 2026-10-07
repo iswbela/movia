@@ -32,6 +32,7 @@ class SeedLocalTest {
 		String url = pg.getJdbcUrl().replace("/movia", "/movia_seed");
 		try (Connection admin = DriverManager.getConnection(url, pg.getUsername(), pg.getPassword());
 				Statement st = admin.createStatement()) {
+			st.execute("create extension if not exists pgcrypto");
 			st.execute("create schema movia authorization " + PostgresDeTeste.PAPEL_DONO);
 			st.execute("revoke all on schema movia from public");
 		}
@@ -42,7 +43,7 @@ class SeedLocalTest {
 			.defaultSchema("movia")
 			.createSchemas(false)
 			.locations("classpath:db/migration", "classpath:db/seed-local")
-			.placeholders(java.util.Map.of("papelApp", PostgresDeTeste.PAPEL_APP))
+			.placeholders(java.util.Map.of("papelApp", PostgresDeTeste.PAPEL_APP, "senhaSeed", "senha-do-seed"))
 			.load()
 			.migrate();
 
@@ -55,6 +56,21 @@ class SeedLocalTest {
 			}
 		}
 		assertThat(codigos).containsExactlyInAnyOrder("IML", "VIP", "EVS", "RQT", "FPC", "TLG", "CNV");
+
+		// Demanda 002: usuários do seed, senha só como hash e a equipe Movia nas 7 empresas.
+		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
+				Statement st = dono.createStatement()) {
+			ResultSet usuarios = st.executeQuery(
+					"select count(*), bool_and(senha_hash like '{bcrypt}%' and senha_hash not like '%senha-do-seed%') from movia.usuario");
+			usuarios.next();
+			assertThat(usuarios.getInt(1)).isEqualTo(6);
+			assertThat(usuarios.getBoolean(2)).isTrue();
+			ResultSet equipe = st.executeQuery("""
+					select count(*) from movia.empresas_do_usuario(
+					  (select id from movia.credencial_por_email('equipe.movia@exemplo.com.br')))""");
+			equipe.next();
+			assertThat(equipe.getInt(1)).isEqualTo(7);
+		}
 	}
 
 }
