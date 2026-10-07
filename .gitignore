@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+node_modules/
+dist/
+build/
+.vscode/
+.idea/
+# dados reais nunca entram no repo
+dados-reais/
+
+# contexto local de ferramentas (fora do repositório)
+.claude/
+CLAUDE.md

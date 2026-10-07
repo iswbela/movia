@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="_ds/modernist-0c763493-1af7-46a8-bb6f-4b77e11b4b4b/styles.css"><script src="_ds/modernist-0c763493-1af7-46a8-bb6f-4b77e11b4b4b/_ds_bundle.js"></script><style>body{margin:0;background:transparent}a{color:var(--color-accent-700)}a:hover{color:var(--color-accent)}</style></helmet>
+<div style="width:1440px;height:900px;display:grid;grid-template-columns:216px 1fr;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);font-variant-numeric:tabular-nums;position:relative;overflow:hidden;border:1px solid var(--color-divider)">
+
+<aside style="border-right:2px solid var(--color-divider);display:flex;flex-direction:column;background:var(--color-surface)">
+  <div style="padding:14px 16px;border-bottom:2px solid var(--color-divider)"><img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:30px;width:auto"></div>
+  <nav style="padding:8px 0;font-size:13px;display:flex;flex-direction:column">
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;border-left:4px solid transparent">Painel</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Operação</div>
+    <a href="#" onClick="{{ goEscala }}" style="text-decoration:none;color:inherit;padding:7px 16px;font-weight:{{ wEscala }};background:{{ bgEscala }};border-left:4px solid {{ blEscala }}">Escala do dia</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Viagens</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Ocorrências</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Contratos</div>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Clientes e contratos</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Linhas e pontos</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Passageiros</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Frota</div>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Veículos</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Manutenção</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Multas</a>
+    <a href="#" onClick="{{ goMotorista }}" style="text-decoration:none;color:inherit;padding:9px 16px;margin-top:6px;font-weight:{{ wMot }};background:{{ bgMot }};border-left:4px solid {{ blMot }}">Motoristas</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Financeiro</div>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Medições</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Contas</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Rentabilidade</a>
+    <a href="#" onClick="{{ goAlertas }}" style="text-decoration:none;color:inherit;padding:9px 16px;margin-top:6px;font-weight:{{ wAl }};background:{{ bgAl }};border-left:4px solid {{ blAl }};display:flex;justify-content:space-between">Vencimentos e alertas <span style="background:var(--color-accent);color:#fff;font-size:11px;font-weight:800;padding:0 6px">{{ alertCount }}</span></a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Configurações</a>
+  </nav>
+  <div style="margin-top:auto;padding:14px 16px;border-top:2px solid var(--color-divider);display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;background:var(--color-accent);display:inline-block"></span><span style="font-family:var(--font-heading);font-weight:800;letter-spacing:.14em;font-size:12px">MOVIA</span></div>
+</aside>
+
+<div style="display:flex;flex-direction:column;min-width:0;height:900px">
+  <header style="display:flex;align-items:center;gap:16px;padding:10px 24px;border-bottom:2px solid var(--color-divider);background:#fff">
+    <div style="font-family:var(--font-heading);font-weight:800;font-size:18px">{{ title }}</div>
+    <div style="font-size:12px;color:var(--color-neutral-700)">{{ subtitle }}</div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;width:360px;border:1px solid var(--color-divider);background:var(--color-surface);padding:7px 10px;font-size:13px;color:var(--color-neutral-700)"><span style="width:12px;height:12px;border:2px solid currentColor;border-radius:50%;display:inline-block"></span>Buscar prefixo, placa, motorista, linha, viagem, OS…</div>
+    <div style="font-size:13px;line-height:1.2"><b>Júlio Ramos</b><br><span style="color:var(--color-neutral-700);font-size:11px">Tráfego/programação</span></div>
+  </header>
+
+  <!-- ========== A9 ALERTAS ========== -->
+  <sc-if value="{{ isAlertas }}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;overflow:auto;display:grid;grid-template-columns:1fr 320px;min-height:0">
+    <div style="padding:16px 24px;min-width:0">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:12px">
+        <span style="color:var(--color-neutral-700)">Categoria:</span>
+        <sc-for list="{{ cats }}" as="c" hint-placeholder-count="0"><button onClick="{{ c.on }}" style="all:unset;cursor:pointer;padding:4px 10px;border:1px solid var(--color-divider);background:{{ c.bg }};color:{{ c.fg }};font-weight:600">{{ c.label }}</button></sc-for>
+        <div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-secondary" onClick="{{ openConfig }}">Configurar avisos</button><button class="btn btn-secondary">Exportar</button></div>
+      </div>
+      <sc-for list="{{ grupos }}" as="g" hint-placeholder-count="4">
+        <div style="margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:2px solid {{ g.color }}"><span style="font-size:12px;font-weight:800;color:{{ g.color }};letter-spacing:.06em;text-transform:uppercase">{{ g.icon }} {{ g.label }}</span><span style="font-size:12px;color:var(--color-neutral-700)">{{ g.count }}</span></div>
+          <sc-for list="{{ g.items }}" as="a" hint-placeholder-count="2">
+            <div style="display:grid;grid-template-columns:1fr 130px 110px auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--color-divider);background:{{ a.bg }}">
+              <div style="font-size:13px;line-height:1.35;padding-left:{{ a.pad }}"><span style="font-weight:600">{{ a.texto }}</span><br><span style="font-size:11px;color:var(--color-neutral-700)">{{ a.cat }}{{ a.resp }}</span></div>
+              <div style="font-size:12px;color:var(--color-neutral-700)">{{ a.vence }}</div>
+              <div style="font-size:12px;font-weight:800;color:{{ g.color }}">{{ a.dias }}</div>
+              <div style="display:flex;gap:6px"><sc-if value="{{ a.primary }}" hint-placeholder-val="{{ false }}"><button class="btn btn-primary" style="font-size:12px;padding:5px 10px" onClick="{{ a.go }}">{{ a.primary }}</button></sc-if><button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onClick="{{ a.andamento }}">Em andamento</button><button class="btn btn-secondary" style="font-size:12px;padding:5px 10px">Anexar</button><button class="btn btn-ghost" style="font-size:12px;padding:5px 6px">Adiar</button></div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <aside style="border-left:2px solid var(--color-divider);padding:16px;background:var(--color-bg);font-size:12px;line-height:1.5">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Como funciona</div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        <div><span style="color:var(--color-accent-700);font-weight:800">✕ Vencido</span> — bloqueia: veículo/motorista não entra em nova viagem e as viagens já escaladas viram conflito.</div>
+        <div><span style="color:#a3470a;font-weight:800">! Crítico</span> — até 15 dias.</div>
+        <div><span style="color:#7a5600;font-weight:800">! Atenção</span> — até 30 dias, preventiva próxima ou jornada acima do limite.</div>
+        <div><span style="color:#3f5a6e;font-weight:800">i Aviso</span> — planejamento: mais de 30 dias ou sem data.</div>
+      </div>
+      <div style="margin-top:14px;color:var(--color-neutral-700)">Anexar o documento renovado atualiza a validade e tira o alerta. As faixas de dias são configuráveis.</div>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- ========== A7 MOTORISTA (Rogério) ========== -->
+  <sc-if value="{{ isMotorista }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:16px 24px">
+    <div style="font-size:12px;color:var(--color-neutral-700)"><a href="#" onClick="{{ goAlertas }}">Vencimentos e alertas</a> › Motoristas › Rogério Campos</div>
+    <div style="display:flex;align-items:flex-start;gap:16px;margin-top:8px">
+      <div style="width:64px;height:64px;background:repeating-linear-gradient(135deg,#dcdada 0 4px,#e9e7e7 4px 8px);border:1px solid var(--color-divider);display:grid;place-items:center;font-family:ui-monospace,Menlo,monospace;font-size:9px;color:var(--color-neutral-700)">foto</div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Rogério Campos</h3><span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:4px 10px;background:var(--color-accent-200);color:var(--color-accent-700);font-weight:800">✕ Não pode ser escalado — toxicológico vencido</span><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:#dde9f9;color:#1a56b0;font-weight:600">▶ dirigindo agora · 103 volta C · chega 06:52</span></div>
+        <div style="font-size:13px;color:var(--color-neutral-700);margin-top:4px">Linha 103 (Nova Lima → Mina Pedra Alta), turno C · admitido em 24/09/2012 · CNH D, EAR · (31) 90000-1009</div>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn btn-secondary">Editar</button><button class="btn btn-secondary">Enviar por WhatsApp</button><button class="btn btn-primary" onClick="{{ goEscalaCf2 }}">Resolver na escala (2 viagens) →</button></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:18px">
+      <div>
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border-bottom:2px solid var(--color-divider);padding-bottom:6px">Dados pessoais</div>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin-top:8px">
+          <span style="color:var(--color-neutral-700)">CPF</span><span>{{ cpf }} <button class="btn btn-ghost" style="font-size:11px;padding:0 4px" onClick="{{ toggleCpf }}">{{ cpfBtn }}</button></span>
+          <span style="color:var(--color-neutral-700)">CNH</span><span>•••••••4535 · cat. D · EAR</span>
+          <span style="color:var(--color-neutral-700)">Telefone</span><span>(31) 90000-1009</span>
+          <span style="color:var(--color-neutral-700)">Admissão</span><span>24/09/2012</span>
+        </div>
+        <sc-if value="{{ cpfShown }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:var(--color-neutral-700);margin-top:6px">Visualização registrada: Júlio Ramos, 06/10 06:41 (LGPD)</div></sc-if>
+      </div>
+      <div>
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border-bottom:2px solid var(--color-divider);padding-bottom:6px">Documentos</div>
+        <div style="display:flex;flex-direction:column;font-size:13px">
+          <div style="display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--color-divider);align-items:center"><span>CNH</span><span style="color:var(--color-neutral-700);font-size:12px">11/02/2030</span><span style="font-size:11px;font-weight:800;color:#1b6b33">✓ em dia</span></div>
+          <div style="display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--color-divider);align-items:center"><span>Curso de transporte coletivo</span><span style="color:var(--color-neutral-700);font-size:12px">19/09/2028</span><span style="font-size:11px;font-weight:800;color:#1b6b33">✓ em dia</span></div>
+          <div style="display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--color-divider);align-items:center;background:var(--color-accent-100)"><span><b>Exame toxicológico</b><br><span style="font-size:11px;color:var(--color-neutral-700)">obrigatório · {{ toxStatus }}</span></span><span style="color:var(--color-accent-700);font-size:12px;font-weight:600">05/10/2026</span><span style="font-size:11px;font-weight:800;color:var(--color-accent-700)">✕ vencido</span></div>
+        </div>
+        <button class="btn btn-secondary" style="margin-top:8px;font-size:12px" onClick="{{ anexar }}">Anexar exame renovado</button>
+      </div>
+      <div>
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border-bottom:2px solid var(--color-divider);padding-bottom:6px">Jornada desta semana</div>
+        <div style="font-size:24px;font-weight:800;font-family:var(--font-heading);margin-top:8px">39 h <span style="font-size:13px;font-weight:400;color:var(--color-neutral-700)">de 44 h</span></div>
+        <div style="height:8px;background:var(--color-neutral-200);margin-top:4px"><div style="height:8px;width:88%;background:var(--color-text)"></div></div>
+        <div style="font-size:12px;color:#1b6b33;margin-top:4px">✓ intervalos entre jornadas em dia</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:24px;margin-top:20px">
+      <div>
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border-bottom:2px solid var(--color-divider);padding-bottom:6px">Escala da semana</div>
+        <table class="table" style="font-size:13px;margin-top:4px">
+          <thead><tr><th>Dia</th><th>Viagens</th><th>Veículo</th><th>Situação</th></tr></thead>
+          <tbody>
+            <tr><td>seg 05/10</td><td>103 · ida C 21:05 → volta C 06:05 (ter)</td><td>1003</td><td style="color:#1b6b33">✓ feita</td></tr>
+            <tr style="background:var(--color-accent-100)"><td><b>ter 06/10</b></td><td>103 · volta C 06:05 <b>(em curso)</b> · ida C 21:05</td><td>1003</td><td style="color:var(--color-accent-700);font-weight:600">✕ conflito CF-2</td></tr>
+            <tr><td>qua 07/10</td><td>103 · ida C 21:05</td><td>1003</td><td style="color:var(--color-accent-700);font-weight:600">✕ não publicável até renovar</td></tr>
+            <tr><td>qui 08/10</td><td>103 · ida C 21:05</td><td>1003</td><td style="color:var(--color-accent-700);font-weight:600">✕ idem</td></tr>
+            <tr><td>sex 09/10</td><td>folga</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border-bottom:2px solid var(--color-divider);padding-bottom:6px">Ocorrências e multas</div>
+        <div style="font-size:13px;line-height:1.5;margin-top:8px">
+          <div style="padding:6px 0;border-bottom:1px solid var(--color-divider)"><b>OC-0403</b> · 05/10 22:41 · objeto esquecido · resolvida<br><span style="color:var(--color-neutral-700)">Mochila preta esquecida no 1003. Guardada na garagem.</span></div>
+          <div style="padding:6px 0;color:var(--color-neutral-700)">Nenhuma multa indicada a ele nos últimos 12 meses.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ========== A2 ESCALA (recorte: linha 103) ========== -->
+  <sc-if value="{{ isEscala }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0">
+    <div style="display:flex;flex-direction:column;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 24px;border-bottom:1px solid var(--color-divider);background:#fff">
+        <div class="seg"><label class="seg-opt"><input type="radio" name="dia2" checked="{{ true }}" readOnly="{{ true }}">Hoje · ter 06/10</label><label class="seg-opt"><input type="radio" name="dia2" readOnly="{{ true }}">Amanhã · qua 07/10</label></div>
+        <div style="font-size:12px;color:var(--color-neutral-700);margin-left:8px">filtro: motorista = Rogério Campos · <a href="#" style="font-size:12px">limpar</a></div>
+        <div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-primary" disabled="{{ noPending }}" onClick="{{ openEnviar }}">Enviar alterações{{ pendingLabel }}</button></div>
+      </div>
+      <div style="flex:1;overflow:auto;background:#fff;padding:0 24px">
+        <div style="padding:10px 0 4px;font-size:11px;font-weight:800">Mineração Pedra Alta <span style="font-weight:400;color:var(--color-neutral-700)">· CT-2024-007 · linha 103 · Nova Lima (Centro) → Mina Pedra Alta · 45 min</span></div>
+
+        <div style="border:2px solid {{ v12Border }};background:{{ v12Bg }};padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:8px 16px">
+          <div><div style="font-size:14px"><b>Viagem 012</b> · volta · turno C · 06:05–06:50 <span style="display:inline-flex;gap:5px;align-items:center;font-size:11px;padding:2px 7px;background:#dde9f9;color:#1a56b0;font-weight:700;margin-left:6px">▶ em andamento · 78% · chega 06:52</span></div><div style="font-size:13px;color:var(--color-neutral-800);margin-top:2px">Rogério Campos · ônibus 1003 · 37/38 passageiros</div><div style="font-size:12px;margin-top:6px;color:{{ v12Border }};font-weight:700">{{ v12Msg }}</div></div>
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><sc-if value="{{ v12Open }}" hint-placeholder-val="{{ true }}"><button class="btn btn-primary" onClick="{{ openAfastar }}">Afastar após a chegada</button><span style="font-size:11px;color:var(--color-neutral-700)">não se troca motorista no meio do trajeto</span></sc-if></div>
+        </div>
+
+        <div style="border:2px solid {{ v42Border }};background:{{ v42Bg }};padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:8px 16px">
+          <div><div style="font-size:14px"><b>Viagem 042</b> · ida · turno C · 21:05–21:50 <span style="display:inline-flex;gap:5px;align-items:center;font-size:11px;padding:2px 7px;background:var(--color-neutral-200);color:var(--color-neutral-700);font-weight:700;margin-left:6px">○ programada</span></div><div style="font-size:13px;color:var(--color-neutral-800);margin-top:2px">{{ v42Mot }} · ônibus 1003 · 38 previstos</div><div style="font-size:12px;margin-top:6px;color:{{ v42Border }};font-weight:700">{{ v42Msg }}</div></div>
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><sc-if value="{{ v42Open }}" hint-placeholder-val="{{ true }}"><button class="btn btn-primary" onClick="{{ openTrocar }}">Trocar motorista</button></sc-if></div>
+        </div>
+
+        <div style="margin-top:14px;font-size:12px;color:var(--color-neutral-700);line-height:1.6">Amanhã e quinta: a ida C das 21:05 continua com Rogério na escala de amanhã. <b>Publicar escala de amanhã</b> fica bloqueado até ele ser trocado ou o exame ser anexado.</div>
+      </div>
+    </div>
+    <aside style="border-left:2px solid var(--color-divider);display:flex;flex-direction:column;min-height:0;background:var(--color-bg)">
+      <div style="padding:10px 14px;border-bottom:2px solid var(--color-divider);font-size:12px;font-weight:800">Quem pode substituir às 21:05</div>
+      <div style="flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{ subs }}" as="x" hint-placeholder-count="4">
+          <div draggable="{{ x.ok }}" title="{{ x.tip }}" style="background:#fff;border:{{ x.border }};padding:8px 10px;font-size:12px;display:flex;gap:8px;align-items:center;cursor:{{ x.cursor }};opacity:{{ x.op }}"><div style="flex:1"><b>{{ x.nome }}</b><br><span style="color:var(--color-neutral-800)">{{ x.desc }}</span></div><span style="font-size:11px;font-weight:800;color:{{ x.c }};text-align:right;max-width:110px">{{ x.badge }}</span></div>
+        </sc-for>
+        <div style="font-size:11px;color:var(--color-neutral-700);line-height:1.5;margin-top:4px">Critérios: CNH D, documentos em dia, sem sobreposição de horário, dentro do limite de 44 h.</div>
+      </div>
+    </aside>
+  </div>
+  </sc-if>
+</div>
+
+<!-- MODAIS -->
+<sc-if value="{{ mAfastar }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute"><div class="dialog">
+  <div class="dialog-title">Afastar Rogério Campos após a chegada?</div>
+  <div class="dialog-body">A viagem 012 segue até a portaria (chegada prevista 06:52). Depois disso ele não entra em nenhuma viagem até anexar o toxicológico renovado. O tráfego recebe o aviso e o motorista é avisado no app.</div>
+  <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Cancelar</button><button class="btn btn-primary" onClick="{{ confirmAfastar }}">Confirmar afastamento</button></div>
+</div></div>
+</sc-if>
+<sc-if value="{{ mTrocar }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute"><div class="dialog">
+  <div class="dialog-title">Trocar Rogério Campos por Adriano Gomes?</div>
+  <div class="dialog-body">Viagem 042 — linha 103, ida do turno C, 21:05–21:50, ônibus 1003.<br>Adriano Gomes é folguista, está com documentos em dia e livre o dia todo. A troca entra no histórico da viagem.</div>
+  <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Cancelar</button><button class="btn btn-primary" onClick="{{ confirmTrocar }}">Confirmar troca</button></div>
+</div></div>
+</sc-if>
+<sc-if value="{{ mEnviar }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute"><div class="dialog" style="width:560px">
+  <div class="dialog-title">Enviar alterações aos motoristas</div>
+  <div class="dialog-body">2 motoristas afetados. Prévia da mensagem (app + WhatsApp):</div>
+  <div style="background:#fff;border:1px solid var(--color-divider);padding:12px 14px;font-size:13px;line-height:1.5;font-family:ui-monospace,Menlo,monospace;white-space:pre-wrap">*Irmãos Lessa — escala de hoje (06/10) alterada*
+Adriano Gomes: você assume a viagem 042 — linha 103, ida do turno C, *21:05*, ônibus 1003. Saída da garagem às 20:30.
+Rogério Campos: após a chegada das 06:52 você fica afastado até apresentar o exame toxicológico. Fale com o escritório: (31) 90000-0002.</div>
+  <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Voltar</button><button class="btn btn-primary" onClick="{{ sendChanges }}">Enviar agora</button></div>
+</div></div>
+</sc-if>
+<sc-if value="{{ mConfig }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute"><div class="dialog" style="width:520px">
+  <div class="dialog-title">Configurar avisos</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="field"><label>Crítico a partir de</label><input class="input" value="15 dias" readOnly="{{ true }}"></div>
+    <div class="field"><label>Atenção a partir de</label><input class="input" value="30 dias" readOnly="{{ true }}"></div>
+    <div class="field" style="grid-column:1/-1"><label>Quem recebe</label><div style="display:flex;gap:14px;font-size:13px;padding-top:4px"><label class="radio"><input type="checkbox" checked="{{ true }}" readOnly="{{ true }}"><span class="dot" style="border-radius:0"></span>Diretor (app, e-mail, WhatsApp)</label><label class="radio"><input type="checkbox" checked="{{ true }}" readOnly="{{ true }}"><span class="dot" style="border-radius:0"></span>Tráfego (app)</label></div></div>
+  </div>
+  <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Cancelar</button><button class="btn btn-primary" onClick="{{ closeModal }}">Salvar</button></div>
+</div></div>
+</sc-if>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:240px;bottom:20px;background:var(--color-text);color:#fff;padding:10px 14px;font-size:13px;box-shadow:var(--shadow-lg);display:flex;gap:14px;align-items:center"><span>{{ toast }}</span><button class="btn" style="color:#fff;padding:0 4px;font-size:12px" onClick="{{ goAlertas }}">Ver alertas →</button></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { screen: 'alertas', cat: 'todas', modal: null, afastado: false, trocado: false, pending: 0, sent: false, cpf: false, toast: '', andamento: {}, anexado: false };
+
+  alertas() {
+    return [
+      ['vencido','Licença/vistoria de fretamento (órgão estadual — a confirmar) — Veículo 1011','documento','30/09/2026','há 6 dias','Ver veículo'],
+      ['vencido','Exame toxicológico — Rogério Campos','documento','05/10/2026','ontem','Ver motorista', 'rogerio'],
+      ['vencido','Alinhamento e balanceamento — veículo 1003','preventiva','—','vencida há 1.200 km','Gerar OS'],
+      ['vencido','Revisão de freios — veículo 1015','preventiva','—','vencida há 150 km · OS-0238 em execução',''],
+      ['critico','Indicar condutor da multa MUL-030 (veículo 1013)','multa','09/10/2026','3 dias','Indicar'],
+      ['critico','Seguro APP/RC — Veículo 1003','documento','15/10/2026','9 dias',''],
+      ['critico','Certidão de regularidade do FGTS (CRF) — Empresa','documento','18/10/2026','12 dias',''],
+      ['critico','CNH — Sabrina Silva','documento','20/10/2026','14 dias',''],
+      ['critico','Indicar condutor da multa MUL-031 (veículo 1004)','multa','20/10/2026','14 dias','Indicar'],
+      ['atencao','Aferição do cronotacógrafo — Veículo 1006','documento','28/10/2026','22 dias',''],
+      ['atencao','CRLV (licenciamento 2026) — Veículo 1014','documento','31/10/2026','25 dias',''],
+      ['atencao','Reajuste anual (IPCA) do contrato CT-2025-009 — Atlas Log','contrato','01/11/2026','26 dias',''],
+      ['atencao','Curso de transporte coletivo de passageiros — Thiago Santos','documento','03/11/2026','28 dias',''],
+      ['atencao','Troca de óleo do motor e filtros — veículo 1005','preventiva','—','faltam 420 km · OS-0240 agendada','Ver OS'],
+      ['atencao','Jornada de Paulo Barbosa: 47 h na semana (limite 44 h) e intervalo curto entre jornadas','jornada','—','esta semana','Ver escala'],
+      ['aviso','Contrato CT-2025-002 — Laticínios Vertente vence: iniciar renovação','contrato','31/12/2026','86 dias',''],
+      ['aviso','Ônibus 1002 atinge a idade máxima do contrato CT-2024-007 (8 anos)','frota','31/12/2026','86 dias',''],
+      ['aviso','Consumo do ônibus 1004 caiu 18% nos últimos 30 dias (2,13 km/l; referência 2,6)','consumo','—','sem data','']
+    ];
+  }
+
+  renderVals() {
+    const s = this.state, set = (p) => () => this.setState(p);
+    const sev = { vencido: ['✕', 'Vencido', 'var(--color-accent-700)'], critico: ['!', 'Crítico · até 15 dias', '#a3470a'], atencao: ['!', 'Atenção · até 30 dias', '#7a5600'], aviso: ['i', 'Aviso de planejamento', '#3f5a6e'] };
+    const all = this.alertas().filter(a => !(s.anexado && a[6] === 'rogerio'));
+    const catsList = ['todas', 'documento', 'preventiva', 'jornada', 'contrato', 'frota', 'consumo', 'multa'];
+    const cats = catsList.map(c => ({ label: c === 'todas' ? 'Todas (' + all.length + ')' : c, on: set({ cat: c }), bg: s.cat === c ? 'var(--color-text)' : '#fff', fg: s.cat === c ? '#fff' : 'var(--color-text)' }));
+    const grupos = Object.keys(sev).map(k => {
+      const items = all.filter(a => a[0] === k && (s.cat === 'todas' || a[2] === s.cat)).map((a, i) => {
+        const key = a[1];
+        const andamento = s.andamento[key];
+        return { texto: a[1], cat: a[2], vence: a[3], dias: a[4], primary: a[5], pad: '0',
+          resp: andamento ? ' · em andamento — Júlio Ramos' : '', bg: a[6] === 'rogerio' ? 'var(--color-accent-100)' : 'transparent',
+          go: a[6] === 'rogerio' ? set({ screen: 'motorista' }) : () => {}, andamento: () => this.setState({ andamento: { ...s.andamento, [key]: true } }) };
+      });
+      return { icon: sev[k][0], label: sev[k][1], color: sev[k][2], count: items.length + (items.length === 1 ? ' alerta' : ' alertas'), items };
+    }).filter(g => g.items.length);
+    const noPending = s.pending === 0;
+    const subs = [
+      ['Adriano Gomes', 'folguista · CNH D · docs em dia · 0 h hoje', 'sugerido', true, '2px solid #1b6b33', '#1b6b33'],
+      ['Anderson Rodrigues', 'folguista · CNH D · docs em dia', 'livre', true, '1px solid var(--color-divider)', '#1b6b33'],
+      ['Marcos Nogueira', 'linha 104 turno C · ida 21:20', 'sobreposição 21:05–21:50', false, '1px solid var(--color-divider)', 'var(--color-accent-700)'],
+      ['Paulo Barbosa', 'linha 402 · 47 h na semana', 'acima do limite de 44 h', false, '1px solid var(--color-divider)', 'var(--color-accent-700)'],
+      ['Sabrina Silva', 'linha 301 · 2º turno · volta 23:53', 'CNH vence em 14 dias · sobreposição', false, '1px solid var(--color-divider)', 'var(--color-accent-700)']
+    ].map(([nome, desc, badge, ok, border, c]) => ({ nome, desc, badge, ok, border, c, cursor: ok ? 'grab' : 'not-allowed', op: ok ? 1 : .6, tip: ok ? 'Arraste para a viagem 042' : 'Não pode: ' + badge }));
+    const act = (k) => ({ ['w' + k]: s.screen === k.toLowerCase() || (k === 'Mot' && s.screen === 'motorista') || (k === 'Al' && s.screen === 'alertas') ? 800 : 400 });
+    const on = (k) => s.screen === k;
+    return {
+      title: on('alertas') ? 'Vencimentos e alertas' : on('motorista') ? 'Motorista' : 'Escala do dia',
+      subtitle: on('alertas') ? 'terça-feira, 06/10/2026 · 18 alertas · 4 vencidos, 5 críticos, 6 atenção, 3 avisos' : on('motorista') ? 'Rogério Campos · linha 103' : 'terça-feira, 06/10/2026 · filtrada por motorista',
+      isAlertas: on('alertas'), isMotorista: on('motorista'), isEscala: on('escala'),
+      wEscala: on('escala') ? 800 : 400, bgEscala: on('escala') ? '#fff' : 'transparent', blEscala: on('escala') ? 'var(--color-accent)' : 'transparent',
+      wMot: on('motorista') ? 800 : 400, bgMot: on('motorista') ? '#fff' : 'transparent', blMot: on('motorista') ? 'var(--color-accent)' : 'transparent',
+      wAl: on('alertas') ? 800 : 400, bgAl: on('alertas') ? '#fff' : 'transparent', blAl: on('alertas') ? 'var(--color-accent)' : 'transparent',
+      alertCount: all.length,
+      goAlertas: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ screen: 'alertas', toast: '' }); },
+      goMotorista: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ screen: 'motorista' }); },
+      goEscala: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ screen: 'escala' }); },
+      goEscalaCf2: set({ screen: 'escala' }),
+      cats, grupos, openConfig: set({ modal: 'config' }),
+      cpf: s.cpf ? '123.339.907-45' : '•••.339.907-••', cpfBtn: s.cpf ? 'ocultar' : 'mostrar', cpfShown: s.cpf, toggleCpf: set({ cpf: !s.cpf }),
+      toxStatus: s.anexado ? 'renovado — aguardando validação' : 'bloqueia nova escala',
+      anexar: () => this.setState({ toast: 'No protótipo: anexar o exame atualiza a validade e tira o alerta (não simulado aqui para manter o fluxo 2).' }),
+      v12Open: !s.afastado, v12Border: s.afastado ? '#1b6b33' : 'var(--color-accent-700)', v12Bg: s.afastado ? '#dff1e4' : 'var(--color-accent-200)',
+      v12Msg: s.afastado ? '✓ Afastamento programado para 06:52 (após a chegada). Pendente de envio.' : '✕ CF-2 · Documento vencido — toxicológico venceu em 05/10. Não dá para trocar no meio do trajeto.',
+      v42Open: !s.trocado, v42Border: s.trocado ? '#1b6b33' : 'var(--color-accent-700)', v42Bg: s.trocado ? '#dff1e4' : 'var(--color-accent-200)',
+      v42Mot: s.trocado ? 'Adriano Gomes (antes: Rogério Campos)' : 'Rogério Campos', v42Msg: s.trocado ? '✓ Trocado para Adriano Gomes. Pendente de envio.' : '✕ CF-2 · Rogério Campos não pode ser escalado. Sugestão: folguista Adriano Gomes.',
+      subs, noPending, pendingLabel: noPending ? '' : ' (' + s.pending + ')',
+      mAfastar: s.modal === 'afastar', mTrocar: s.modal === 'trocar', mEnviar: s.modal === 'enviar', mConfig: s.modal === 'config',
+      openAfastar: set({ modal: 'afastar' }), openTrocar: set({ modal: 'trocar' }), openEnviar: set({ modal: 'enviar' }), closeModal: set({ modal: null }),
+      confirmAfastar: () => this.setState({ modal: null, afastado: true, pending: s.pending + 1 }),
+      confirmTrocar: () => this.setState({ modal: null, trocado: true, pending: s.pending + 1 }),
+      sendChanges: () => this.setState({ modal: null, pending: 0, sent: true, toast: '✓ Alterações enviadas a Adriano Gomes e Rogério Campos. CF-2 resolvido — ficam CF-1 e CF-3.' }),
+      toast: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

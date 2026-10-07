@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>body{margin:0;background:#f5f6f8}a{color:#24221f;text-decoration:none}a:hover{color:#ae1800}</style></helmet>
+<div style="display:flex;min-height:100vh;background:#f5f6f8;color:#24221f;font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;position:relative">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside style="width:224px;flex:none;background:#fff;border-right:1px solid #ebedf0;display:flex;flex-direction:column;padding:24px 16px;position:sticky;top:0;height:100vh;box-sizing:border-box">
+    <img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:36px;width:auto;align-self:flex-start;margin:0 8px 28px">
+    <nav style="display:flex;flex-direction:column;gap:4px;font-size:15px">
+      <a href="Home v2.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>Início</a>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#fdecea;color:#c6281a;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Operação</a>
+      <div style="display:flex;flex-direction:column;gap:2px;padding:4px 0 6px 46px;font-size:14px">
+        <a href="#" style="padding:7px 10px;border-radius:8px;background:#f5f6f8;font-weight:600">Escala do dia</a>
+        <a href="#" style="padding:7px 10px;border-radius:8px;color:#6b6966" style-hover="background:#f5f6f8">Viagens</a>
+        <a href="#" style="padding:7px 10px;border-radius:8px;color:#6b6966" style-hover="background:#f5f6f8">Ocorrências</a>
+      </div>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg>Cadastros</a>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18M15 15h2"></path></svg>Financeiro</a>
+      <div style="height:1px;background:#ebedf0;margin:14px 10px"></div>
+      <a href="Relatorios.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Relatórios</a>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Configurações</a>
+    </nav>
+    <div style="margin-top:auto;display:flex;align-items:center;gap:12px;padding:8px 10px;color:#6b6966;font-size:13px;line-height:1.35"><span style="width:28px;height:28px;border-radius:50%;border:1.5px solid #d6d8dc;display:grid;place-items:center;flex:none;font-weight:700">?</span><span><b style="color:#24221f">Precisa de ajuda?</b><br>Fale com o suporte</span></div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;gap:16px;padding:16px 32px;background:#fff;border-bottom:1px solid #ebedf0">
+      <div style="margin-left:auto;display:flex;align-items:center;gap:12px;width:min(400px,100%);background:#f5f6f8;border-radius:999px;padding:11px 18px;font-size:14px;color:#8a8986"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Buscar no sistema…</div>
+      <div style="position:relative;width:44px;height:44px;border-radius:50%;background:#f5f6f8;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24221f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position:absolute;top:-3px;right:-3px;background:#e23a2b;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center">18</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding-left:8px"><span style="width:40px;height:40px;border-radius:50%;background:#24221f;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px">RL</span><div style="font-size:14px;line-height:1.3"><b>Ronaldo Lessa</b></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8986" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></div>
+    </header>
+
+    <main style="padding:24px 32px 40px;display:flex;flex-direction:column;gap:20px;max-width:1400px;width:100%;box-sizing:border-box">
+
+      <!-- título + ações -->
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="margin-right:auto">
+          <div style="font-size:13px;font-weight:600;color:#8a8986">Operação · Escala do dia</div>
+          <h1 style="margin:2px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;font-family:Manrope,system-ui,sans-serif">Quem dirige o quê hoje</h1>
+        </div>
+        <div style="display:inline-flex;background:#fff;border-radius:999px;padding:4px;box-shadow:0 1px 2px rgba(20,24,40,.04)"><span style="padding:8px 16px;border-radius:999px;background:#24221f;color:#fff;font-weight:600;font-size:14px">Hoje · ter 06/10</span><span style="padding:8px 16px;border-radius:999px;color:#6b6966;font-weight:600;font-size:14px">Amanhã · qua 07/10</span></div>
+        <button style="all:unset;cursor:pointer;background:#fff;color:#24221f;font-weight:600;font-size:14px;padding:11px 18px;border-radius:999px;box-shadow:0 1px 2px rgba(20,24,40,.04)" style-hover="background:#f0f1f3">Copiar para amanhã</button>
+        <button style="all:unset;cursor:not-allowed;background:#fff;color:#b0afad;font-weight:600;font-size:14px;padding:11px 18px;border-radius:999px;box-shadow:0 1px 2px rgba(20,24,40,.04)" title="A escala de amanhã só pode ser publicada sem alertas pendentes">Publicar amanhã</button>
+        <button style="all:unset;cursor:{{ sendCursor }};background:{{ sendBg }};color:{{ sendFg }};font-weight:700;font-size:14px;padding:11px 20px;border-radius:999px" onClick="{{ openEnviar }}">Enviar alterações{{ pendingLabel }}</button>
+      </div>
+
+      <!-- resumo em chips -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#fff;color:#24221f;box-shadow:0 1px 2px rgba(20,24,40,.04)">53 viagens</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#eaf6ef;color:#1b6b33"><span style="width:8px;height:8px;border-radius:50%;background:#2a9d4f"></span>10 concluídas</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#e8eefb;color:#2456a8"><span style="width:8px;height:8px;border-radius:50%;background:#2f6fd6"></span>4 em andamento</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#f0f1f3;color:#6b6966"><span style="width:8px;height:8px;border-radius:50%;background:#b0afad"></span>39 programadas</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#fff5ea;color:#a3470a"><span style="width:8px;height:8px;border-radius:50%;background:#e0702a"></span>{{ bloqCount }} alertas</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#eceff3;color:#4a6274"><span style="width:8px;height:8px;border-radius:50%;background:#7a95a8"></span>1 aviso</span>
+        <span style="margin-left:auto;font-size:13px;color:#8a8986">{{ escalaState }}</span>
+      </div>
+
+      <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+
+        <!-- QUADRO -->
+        <section style="flex:1 1 720px;min-width:0;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);overflow:hidden">
+          <div style="overflow-x:auto;overflow-y:hidden">
+          <div style="display:grid;grid-template-columns:200px 1700px;padding:24px 0 10px;border-bottom:1px solid #f0f1f3">
+            <div style="position:sticky;left:0;background:#fff;z-index:3;padding:0 24px;font-size:12px;font-weight:700;color:#8a8986;letter-spacing:.04em;text-transform:uppercase">Linha · veículo</div>
+            <div style="position:relative;height:18px">
+              <sc-for list="{{ hours }}" as="h" hint-placeholder-count="0"><div style="position:absolute;left:{{ h.left }}px;top:0;font-size:12px;color:#8a8986;transform:translateX(-50%)">{{ h.label }}</div></sc-for>
+              <div style="position:absolute;left:{{ nowLeft }}px;top:-20px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#c6281a;background:#fdecea;padding:1px 8px;border-radius:999px;white-space:nowrap">agora 06:40</div>
+            </div>
+          </div>
+          <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+            <div style="position:sticky;left:0;width:fit-content;padding:12px 24px 6px;font-size:13px;font-weight:700;color:#4b4a48;display:flex;gap:8px;align-items:baseline">{{ g.cliente }} <span style="font-weight:500;color:#8a8986">· {{ g.turnos }}</span></div>
+            <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2">
+            <div style="display:grid;grid-template-columns:200px 1700px;height:50px;align-items:center;border-top:1px solid #f5f6f8">
+              <div style="position:sticky;left:0;background:#fff;z-index:3;height:50px;display:flex;flex-direction:column;justify-content:center;padding:0 24px;font-size:14px;line-height:1.25;min-width:0;box-shadow:6px 0 8px -6px rgba(20,24,40,.08)"><span style="font-weight:700">{{ r.codigo }}</span> <span style="color:#8a8986">· {{ r.veiculo }}</span><br><span style="color:#8a8986;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">{{ r.nome }}</span></div>
+              <div style="position:relative;height:50px">
+                <sc-for list="{{ hours }}" as="h" hint-placeholder-count="0"><div style="position:absolute;left:{{ h.left }}px;top:0;bottom:0;width:1px;background:#f0f1f3"></div></sc-for>
+                <div style="position:absolute;left:{{ nowLeft }}px;top:0;bottom:0;width:2px;background:#e23a2b;opacity:.45"></div>
+                <sc-for list="{{ r.trips }}" as="v" hint-placeholder-count="0">
+                  <button title="{{ v.tip }}" onClick="{{ v.onSelect }}" style="all:unset;cursor:pointer;position:absolute;top:9px;height:32px;left:{{ v.left }}px;width:{{ v.width }}px;box-sizing:border-box;background:{{ v.bg }};color:{{ v.fg }};border-radius:8px;font-size:11px;font-weight:700;line-height:1.15;padding:3px 6px;overflow:hidden;white-space:nowrap;border:{{ v.border }};box-shadow:{{ v.shadow }}">{{ v.icon }} {{ v.veiculo }}<br><span style="font-weight:500;opacity:.85;display:block;overflow:hidden;text-overflow:ellipsis">{{ v.sub }}</span></button>
+                </sc-for>
+              </div>
+            </div>
+            </sc-for>
+          </sc-for>
+          </div>
+          <div style="padding:14px 24px;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#6b6966;border-top:1px solid #f0f1f3">
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:4px;background:#eaf6ef;border:1px solid #bfe3cc"></span>concluída</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:4px;background:#e8eefb;border:1px solid #c3d3f3"></span>em andamento</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:4px;background:#f0f1f3;border:1px solid #dcdee2"></span>programada</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:4px;background:#fff5ea;border:1.5px solid #e0702a"></span>alerta</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:4px;background:#eceff3;border:1.5px solid #7a95a8"></span>aviso</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:4px;background:#fff;border:1.5px dashed #2a9d4f"></span>alterado, não enviado</span>
+            <span style="margin-left:auto">E = viagem extra · role para o lado para ver a noite · clique numa viagem para ver detalhes e trocar</span>
+          </div>
+        </section>
+
+        <!-- COLUNA DIREITA -->
+        <aside style="flex:1 1 320px;max-width:400px;min-width:300px;display:flex;flex-direction:column;gap:16px">
+
+          <sc-if value="{{ selectedTrip }}" hint-placeholder-val="{{ false }}">
+          <section style="background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(20,24,40,.04)">
+            <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;font-weight:700;color:#8a8986;letter-spacing:.04em;text-transform:uppercase">Viagem selecionada</div><button style="all:unset;cursor:pointer;color:#8a8986;font-size:18px;line-height:1" onClick="{{ clearSel }}">×</button></div>
+            <div style="font-size:17px;font-weight:800;margin-top:6px">{{ sel.title }}</div>
+            <div style="font-size:14px;color:#6b6966;line-height:1.55;margin-top:4px">{{ sel.linha }}<br>{{ sel.hor }}<br>Motorista <b style="color:#24221f">{{ sel.motorista }}</b> · Veículo <b style="color:#24221f">{{ sel.veiculo }}</b></div>
+            <div style="display:flex;gap:8px;margin-top:14px"><button style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:14px;padding:10px 16px;border-radius:999px" style-hover="background:#e6e8ec">Trocar motorista</button><button style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:14px;padding:10px 16px;border-radius:999px" style-hover="background:#e6e8ec">Trocar veículo</button></div>
+          </section>
+          </sc-if>
+
+          <section style="background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(20,24,40,.04)">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span style="width:40px;height:40px;border-radius:12px;background:#fff5ea;color:#e0702a;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"></path><path d="M12 10v4M12 17h.01"></path></svg></span><h2 style="margin:0;font-size:18px;font-weight:800;flex:1">Alertas de hoje</h2><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f0f1f3;color:#6b6966">{{ conflictCount }}</span></div>
+
+            <sc-if value="{{ cf1Open }}" hint-placeholder-val="{{ true }}">
+            <div style="border-radius:16px;background:#fff5ea;padding:16px 18px;margin-bottom:10px">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#a3470a"><span style="width:8px;height:8px;border-radius:50%;background:#e0702a"></span>Alerta · veículo indisponível</div>
+              <div style="font-size:15px;line-height:1.45;margin-top:6px">Ônibus <b>1009</b> está em manutenção (OS-0241) e continua escalado nas viagens <b>031</b> (14:10), <b>034</b> (15:05) e <b>051</b> (23:53) da linha 302.</div>
+              <div style="margin-top:12px;background:#fff;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45"><span style="font-weight:700;color:#1b6b33">Sugestão</span> — trocar pelo ônibus <b>1007</b>: reserva, 46 lugares, 2023. Atende a idade máxima do contrato e está livre nos três horários.</div>
+              <button style="all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;text-align:center;background:#e23a2b;color:#fff;font-weight:700;font-size:15px;padding:13px 18px;border-radius:12px;margin-top:12px" style-hover="background:#c6281a" onClick="{{ openConfirm }}">Aplicar sugestão nas 3 viagens</button>
+            </div>
+            </sc-if>
+            <sc-if value="{{ cf1Resolved }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:16px;background:#eaf6ef;padding:14px 18px;margin-bottom:10px;font-size:14px;line-height:1.45;color:#1b6b33"><b>✓ Resolvido</b> — 1009 → 1007 nas viagens 031, 034 e 051. <sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button style="all:unset;cursor:pointer;font-weight:700;text-decoration:underline;margin-left:4px" onClick="{{ undo }}">Desfazer</button></sc-if></div>
+            </sc-if>
+
+            <div style="border-radius:16px;background:#f5f6f8;padding:14px 18px;margin-bottom:10px">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#a3470a"><span style="width:8px;height:8px;border-radius:50%;background:#e0702a"></span>Próximo de vencer · documento</div>
+              <div style="font-size:14px;line-height:1.45;margin-top:4px"><b>Rogério Campos</b> — exame toxicológico vence hoje. Dirige agora (103, chega 06:52) e está escalado às 21:05.</div>
+              <div style="font-size:13px;color:#6b6966;margin-top:4px">Afastar após a chegada · às 21:05 escalar Adriano Gomes</div>
+            </div>
+            <div style="border-radius:16px;background:#f5f6f8;padding:14px 18px;margin-bottom:10px">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#a3470a"><span style="width:8px;height:8px;border-radius:50%;background:#e0702a"></span>Alerta · sobreposição de horário</div>
+              <div style="font-size:14px;line-height:1.45;margin-top:4px"><b>Paulo Barbosa</b> e a van <b>1016</b> em duas viagens ao mesmo tempo: extra 17:40–18:20 e volta 18:05.</div>
+              <div style="font-size:13px;color:#6b6966;margin-top:4px">Extra com a van 1018 e o folguista Anderson Rodrigues</div>
+            </div>
+            <div style="border-radius:16px;background:#f5f6f8;padding:14px 18px">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#4a6274"><span style="width:8px;height:8px;border-radius:50%;background:#7a95a8"></span>Aviso · idade do veículo</div>
+              <div style="font-size:14px;line-height:1.45;margin-top:4px">Ônibus <b>1002</b> (2018) completa 8 anos — limite do contrato da Pedra Alta. Planejar substituição até 31/12.</div>
+              <div style="font-size:13px;color:#6b6966;margin-top:4px">Avaliar o 1010 (2024) para a linha 102</div>
+            </div>
+          </section>
+
+          <section style="background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(20,24,40,.04)">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><span style="width:40px;height:40px;border-radius:12px;background:#eaf6ef;color:#2a9d4f;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg></span><h2 style="margin:0;font-size:18px;font-weight:800;flex:1">Livres agora</h2><span style="font-size:13px;color:#8a8986">11 veículos · 4 motoristas</span></div>
+            <div style="display:flex;flex-direction:column">
+              <sc-for list="{{ livres }}" as="x" hint-placeholder-count="5">
+                <div draggable="{{ x.ok }}" title="{{ x.tip }}" style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f0f1f3;font-size:14px;cursor:{{ x.cursor }};opacity:{{ x.op }}"><b style="min-width:62px">{{ x.nome }}</b><span style="flex:1;color:#6b6966;font-size:13px">{{ x.desc }}</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:{{ x.bg }};color:{{ x.c }};white-space:nowrap">{{ x.badge }}</span></div>
+              </sc-for>
+            </div>
+            <div style="font-size:13px;color:#8a8986;margin-top:10px">Arraste um veículo ou motorista para uma viagem no quadro.</div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== MODAL CONFIRMAR ===== -->
+  <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:50;padding:24px">
+    <div style="background:#fff;border-radius:22px;padding:28px 30px;width:min(520px,100%);box-shadow:0 24px 64px rgba(20,24,40,.2)">
+      <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">Trocar o 1009 pelo 1007 nas 3 viagens?</h3>
+      <div style="font-size:15px;color:#4b4a48;line-height:1.55;margin-top:12px">Linha 302 — viagens <b>031</b> (14:10, Bruno Carvalho), <b>034</b> (15:05, Vinícius Lima) e <b>051</b> (23:53, Bruno Carvalho).<br><br>Os motoristas serão avisados quando você clicar em "Enviar alterações". A troca entra no histórico de cada viagem.</div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" onClick="{{ closeModal }}">Cancelar</button><button style="all:unset;cursor:pointer;background:#e23a2b;color:#fff;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px" style-hover="background:#c6281a" onClick="{{ applyCf1 }}">Confirmar troca</button></div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ===== MODAL ENVIAR ===== -->
+  <sc-if value="{{ isEnviar }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:50;padding:24px">
+    <div style="background:#fff;border-radius:22px;padding:28px 30px;width:min(580px,100%);box-shadow:0 24px 64px rgba(20,24,40,.2)">
+      <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">Enviar alterações aos motoristas</h3>
+      <div style="font-size:15px;color:#4b4a48;margin-top:8px">2 motoristas afetados recebem aviso no sistema e por WhatsApp. Prévia da mensagem:</div>
+      <div style="background:#f5f6f8;border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.6;margin-top:14px;white-space:pre-wrap">*Irmãos Lessa — escala de hoje (06/10) alterada*
+Bruno Carvalho: viagens 031 (14:10) e 051 (23:53), linha 302 — veículo agora é o *1007* (antes 1009).
+Vinícius Lima: viagem 034 (15:05), linha 302 — veículo agora é o *1007* (antes 1009).
+Dúvidas: tráfego (31) 90000-0001.</div>
+      <div style="font-size:13px;color:#8a8986;margin-top:10px">Os outros 2 alertas continuam pendentes — não impedem este envio.</div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" onClick="{{ closeModal }}">Voltar</button><button style="all:unset;cursor:pointer;background:#e23a2b;color:#fff;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px" style-hover="background:#c6281a" onClick="{{ sendChanges }}">Enviar agora</button></div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#24221f;color:#fff;padding:14px 20px;border-radius:999px;font-size:14px;box-shadow:0 12px 32px rgba(20,24,40,.25);display:flex;gap:16px;align-items:center;z-index:60"><span>{{ toast }}</span><a href="Home v2.dc.html" style="color:#ff9783;font-weight:700">Voltar ao início →</a></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { cf1: 'open', pending: 0, modal: null, toast: '', sel: null, selData: null, sentCount: 0 };
+
+  lines() {
+    return [
+      { cliente:'Mineração Pedra Alta', turnos:'A 06–14 · B 14–22 · C 22–06', rows:[
+        { codigo:'101', nome:'Contagem (Eldorado) → Mina', veiculo:'1001', dur:75, trips:[['A','ida','04:35','Ademir Pereira',3],['C','volta','06:05','Fernando Martins',10],['B','ida','12:35','Cícero Valadares'],['A','volta','14:05','Ademir Pereira'],['C','ida','20:35','Fernando Martins'],['B','volta','22:05','Cícero Valadares']] },
+        { codigo:'102', nome:'BH (Barreiro) → Mina', veiculo:'1002', dur:65, aviso:true, trips:[['A','ida','04:45','Gustavo Araújo',4,14],['C','volta','06:05','Elaine Fonseca',11],['B','ida','12:45','Reginaldo Tavares'],['A','volta','14:05','Gustavo Araújo'],['C','ida','20:45','Elaine Fonseca'],['B','volta','22:05','Reginaldo Tavares']] },
+        { codigo:'103', nome:'Nova Lima (Centro) → Mina', veiculo:'1003', dur:45, trips:[['A','ida','05:05','José Rezende',5],['C','volta','06:05','Rogério Campos',12,0,'CF-2'],['B','ida','13:05','Joaquim Nascimento'],['A','volta','14:05','José Rezende'],['C','ida','21:05','Rogério Campos',42,0,'CF-2'],['B','volta','22:05','Joaquim Nascimento']] },
+        { codigo:'104', nome:'Itabirito (Centro) → Mina', veiculo:'1004', dur:30, trips:[['A','ida','05:20','Ricardo Vieira',9],['C','volta','06:05','Marcos Nogueira',13],['B','ida','13:20','Rodrigo Pinto'],['A','volta','14:05','Ricardo Vieira'],['C','ida','21:20','Marcos Nogueira'],['B','volta','22:05','Rodrigo Pinto']] } ] },
+      { cliente:'Laticínios Vertente', turnos:'1º 05:00–13:20 · 2º 13:20–21:40', rows:[
+        { codigo:'201', nome:'Sete Lagoas → Fábrica', veiculo:'1013', dur:30, trips:[['1º','ida','04:20','Kátia Dias',2],['2º','ida','12:50','Caio Barros'],['1º','volta','13:25','Kátia Dias'],['2º','volta','21:45','Caio Barros']] },
+        { codigo:'202', nome:'Prudente de Morais → Fábrica', veiculo:'1014', dur:35, trips:[['1º','ida','04:15','Robson Bittencourt',1],['2º','ida','12:45','Leandro Fernandes'],['1º','volta','13:25','Robson Bittencourt'],['2º','volta','21:45','Leandro Fernandes']] } ] },
+      { cliente:'Metalúrgica Ferrovale', turnos:'1º 06:00–15:00 · 2º 15:00–23:48', rows:[
+        { codigo:'301', nome:'Betim (Centro) → Ferrovale', veiculo:'1005', dur:40, trips:[['1º','ida','05:10','Márcio Costa',6],['2º','ida','14:10','Sabrina Silva'],['1º','volta','15:05','Márcio Costa'],['2º','volta','23:53','Sabrina Silva']] },
+        { codigo:'302', nome:'Contagem (C. Industrial) → Ferrovale', veiculo:'1009', dur:40, trips:[['1º','ida','05:10','Vinícius Lima',7,41,'','1007'],['2º','ida','14:10','Bruno Carvalho',31,0,'CF-1'],['1º','volta','15:05','Vinícius Lima',34,0,'CF-1'],['2º','volta','23:53','Bruno Carvalho',51,0,'CF-1']] },
+        { codigo:'303', nome:'Igarapé → Ferrovale', veiculo:'1006', dur:40, trips:[['1º','ida','05:10','Ronaldo Cavalcante',8],['2º','ida','14:10','Valdir Machado'],['1º','volta','15:05','Ronaldo Cavalcante'],['2º','volta','23:53','Valdir Machado']] } ] },
+      { cliente:'Atlas Log — CD', turnos:'ADM 08:00–18:00', rows:[
+        { codigo:'401', nome:'BH (Est. Vilarinho) → CD Atlas', veiculo:'1012', dur:45, trips:[['ADM','ida','07:05','Thiago Santos',15],['ADM','volta','18:05','Thiago Santos']] },
+        { codigo:'402', nome:'Contagem (Centro) → CD Atlas', veiculo:'1016', dur:25, trips:[['ADM','ida','07:30','Paulo Barbosa'],['EXTRA','ida','17:40','Paulo Barbosa',53,0,'CF-3',null,40],['ADM','volta','18:05','Paulo Barbosa',37,0,'CF-3']] } ] },
+      { cliente:'Hospital Vida Plena', turnos:'Diurno 07–19 · Noturno 19–07', rows:[
+        { codigo:'501', nome:'BH (Est. Central) → Hospital', veiculo:'1017', dur:35, trips:[['Diurno','ida','06:15','Hélio Correia',14],['Not.','volta','07:05','Wellington Teixeira'],['Not.','ida','18:15','Wellington Teixeira'],['Diurno','volta','19:05','Hélio Correia']] } ] }
+    ];
+  }
+  toMin(h) { const [a, b] = h.split(':').map(Number); return a * 60 + b; }
+  pct(m) { return ((m - 240) / 60) * 80 + 12; }
+  fmt(m) { m = m % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+
+  renderVals() {
+    const s = this.state, NOW = 400, set = (p) => () => this.setState(p);
+    const hours = []; for (let h = 4; h <= 25; h += 1) hours.push({ left: this.pct(h * 60), label: String(h % 24).padStart(2, '0') + 'h' });
+    const cf1Open = s.cf1 === 'open', cf1Resolved = !cf1Open;
+    let n = 16;
+    const groups = this.lines().map(g => ({ cliente: g.cliente, turnos: g.turnos, rows: g.rows.map(r => ({ codigo: r.codigo, nome: r.nome, veiculo: r.veiculo, trips: r.trips.map(t => {
+      const [turno, sentido, saida, motorista, num, atraso, cf, veicReal, durX] = t;
+      const start = this.toMin(saida), dur = durX || r.dur, end = start + dur + (atraso || 0);
+      const id = num || n++;
+      const status = start > NOW ? 'programada' : (end <= NOW ? 'concluida' : 'andamento');
+      let veiculo = veicReal || r.veiculo, conflict = cf || '';
+      if (cf === 'CF-1' && cf1Resolved) { veiculo = '1007'; conflict = ''; }
+      const pend = cf === 'CF-1' && cf1Resolved && s.pending > 0;
+      let bg = '#f0f1f3', fg = '#4b4a48', icon = '', border = '1px solid #dcdee2', shadow = 'none';
+      if (status === 'concluida') { bg = '#eaf6ef'; fg = '#1b6b33'; icon = '✓'; border = '1px solid #bfe3cc'; }
+      if (status === 'andamento') { bg = '#e8eefb'; fg = '#2456a8'; icon = '▶'; border = '1px solid #c3d3f3'; }
+      if (atraso) icon = '+' + atraso + 'min';
+      if (conflict) { bg = '#fff5ea'; fg = '#a3470a'; icon = '!'; border = '1.5px solid #e0702a'; }
+      else if (r.aviso) { border = '1.5px solid #7a95a8'; }
+      if (pend) { bg = '#fff'; fg = '#1b6b33'; icon = '↻'; border = '1.5px dashed #2a9d4f'; }
+      if (s.sel === id) shadow = '0 0 0 2px #24221f';
+      const label = turno === 'EXTRA' ? 'E · ida' : sentido + ' ' + (turno === 'Diurno' ? 'Diu.' : turno);
+      const tip = `Viagem ${String(id).padStart(3,'0')} · linha ${r.codigo} · ${sentido} ${turno}\n${saida}–${this.fmt(start + dur)}${atraso ? ' · atraso ' + atraso + ' min' : ''}\n${motorista} · ${veiculo}${conflict ? '\nalerta ' + conflict : ''}`;
+      return { left: this.pct(start), width: Math.max(72, this.pct(end) - this.pct(start) - 2), bg, fg, icon, veiculo, sub: label, tip, border, shadow,
+        onSelect: () => this.setState({ sel: id, selData: { title: `Viagem ${String(id).padStart(3,'0')} · ${sentido} · turno ${turno}`, linha: `Linha ${r.codigo} — ${r.nome}`, hor: `${saida} → ${this.fmt(start + dur)}${atraso ? ' · atraso de ' + atraso + ' min' : ''}`, motorista, veiculo } }) };
+    }) })) }));
+    const livres = [
+      ['1007','ônibus · 46 lug. · 2023 · reserva','substitui o 1009',true,'#eaf6ef','#1b6b33'],['1010','ônibus · 46 lug. · 2024 · reserva','docs em dia',true,'#eaf6ef','#1b6b33'],['1018','van · 16 lug. · 2024 · reserva','serve p/ extra 17:40',true,'#eaf6ef','#1b6b33'],['1008','ônibus · 46 lug. · 2016','não serve p/ Atlas',true,'#f0f1f3','#6b6966'],
+      ['Adriano Gomes','folguista · CNH D · docs em dia','livre o dia todo',true,'#eaf6ef','#1b6b33'],['Anderson Rodrigues','folguista · CNH D','livre o dia todo',true,'#eaf6ef','#1b6b33'],['Paulo Barbosa','linha 402 · 47 h na semana','acima de 44 h',true,'#fff5ea','#a3470a'],
+      ['1011','ônibus · 2018 · reserva','parado — licença vencida',false,'#fdecea','#c6281a'],['Rogério Campos','linha 103 · turno C','toxicológico vencido',false,'#fdecea','#c6281a']
+    ].map(([nome, desc, badge, ok, bg, c]) => ({ nome, desc, badge, ok, bg, c, cursor: ok ? 'grab' : 'not-allowed', op: ok ? 1 : .6, tip: ok ? 'Arraste para uma viagem' : 'Não pode entrar em nova viagem: ' + badge }));
+    const noPending = s.pending === 0, conflictCount = cf1Open ? 4 : 3;
+    return {
+      hours, nowLeft: this.pct(NOW), groups, livres, conflictCount, bloqCount: conflictCount - 1,
+      cf1Open, cf1Resolved, canUndo: s.pending > 0,
+      escalaState: noPending ? (s.sentCount ? `${s.sentCount} alterações enviadas às 06:43 · tudo enviado` : 'publicada ontem às 18:12 por Júlio Ramos · tudo enviado') : `${s.pending} alterações ainda não enviadas aos motoristas`,
+      pendingLabel: noPending ? '' : ` (${s.pending})`, sendCursor: noPending ? 'not-allowed' : 'pointer', sendBg: noPending ? '#f0f1f3' : '#e23a2b', sendFg: noPending ? '#b0afad' : '#fff',
+      selectedTrip: !!s.selData, sel: s.selData || {}, clearSel: set({ sel: null, selData: null }),
+      openConfirm: set({ modal: 'confirm' }), openEnviar: () => { if (!noPending) this.setState({ modal: 'enviar' }); }, closeModal: set({ modal: null }),
+      isConfirm: s.modal === 'confirm', isEnviar: s.modal === 'enviar',
+      applyCf1: () => this.setState({ modal: null, cf1: 'resolved', pending: 3 }),
+      undo: () => this.setState({ cf1: 'open', pending: 0 }),
+      sendChanges: () => this.setState({ modal: null, pending: 0, sentCount: 3, toast: '✓ 3 alterações enviadas a Bruno Carvalho e Vinícius Lima. Ficam 2 alertas.' }),
+      toast: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

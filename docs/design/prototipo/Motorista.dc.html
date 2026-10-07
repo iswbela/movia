@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="_ds/modernist-0c763493-1af7-46a8-bb6f-4b77e11b4b4b/styles.css"><script src="_ds/modernist-0c763493-1af7-46a8-bb6f-4b77e11b4b4b/_ds_bundle.js"></script><style>body{margin:0;background:transparent}a{color:var(--color-accent-700)}a:hover{color:var(--color-accent)}</style></helmet>
+<div style="width:1440px;height:900px;background:{{ bg }};color:{{ fg }};font-family:var(--font-body);font-variant-numeric:tabular-nums;position:relative;overflow:hidden;border:1px solid var(--color-divider);display:flex;flex-direction:column">
+
+  <header style="display:flex;align-items:center;gap:16px;padding:12px 32px;border-bottom:2px solid {{ rule }}">
+    <img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:28px;width:auto;filter:{{ logoFilter }}">
+    <div style="font-size:12px;color:{{ muted }}">Área do motorista</div>
+    <sc-if value="{{ logged }}" hint-placeholder-val="{{ true }}">
+    <nav style="margin-left:24px;display:flex;gap:4px;font-size:14px">
+      <a href="#" onClick="{{ goHoje }}" style="text-decoration:none;color:inherit;padding:8px 14px;font-weight:{{ wHoje }};border-bottom:3px solid {{ bHoje }}">Hoje</a>
+      <a href="#" style="text-decoration:none;color:inherit;padding:8px 14px;border-bottom:3px solid transparent">Semana</a>
+      <a href="#" style="text-decoration:none;color:inherit;padding:8px 14px;border-bottom:3px solid transparent">Ocorrências</a>
+      <a href="#" style="text-decoration:none;color:inherit;padding:8px 14px;border-bottom:3px solid transparent">Perfil</a>
+    </nav>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px"><span style="color:{{ muted }}">{{ clock }}</span><sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><span style="background:#7a5600;color:#fff;padding:3px 8px;font-weight:800;font-size:12px">Sem internet — {{ fila }} registros aguardando envio</span></sc-if><b>Thiago Santos</b></div>
+    </sc-if>
+    <div style="margin-left:{{ brandMl }};display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;background:var(--color-accent);display:inline-block"></span><span style="font-family:var(--font-heading);font-weight:800;letter-spacing:.14em;font-size:12px">MOVIA</span></div>
+  </header>
+
+  <!-- ===== M6 LOGIN ===== -->
+  <sc-if value="{{ isLogin }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;display:grid;place-items:center">
+    <div style="width:440px;background:{{ card }};border:2px solid {{ rule }};padding:28px">
+      <h3 style="margin:0 0 4px">Entrar</h3>
+      <div style="font-size:13px;color:{{ muted }};margin-bottom:18px">Só o seu CPF. O código chega por SMS ou WhatsApp — sem senha.</div>
+      <div class="field"><label>CPF</label><input class="input" value="***.482.117-**" readOnly="{{ true }}" style="font-size:18px;min-height:48px"></div>
+      <sc-if value="{{ codigoEnviado }}" hint-placeholder-val="{{ false }}">
+      <div class="field" style="margin-top:12px"><label>Código recebido no WhatsApp (31) 9•••••-1023</label><input class="input" value="4 8 2 1 9 0" readOnly="{{ true }}" style="font-size:22px;letter-spacing:.2em;min-height:48px"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:flex-start;min-height:48px;margin-top:16px;font-size:15px" onClick="{{ entrar }}">Entrar</button>
+      </sc-if>
+      <sc-if value="{{ codigoNao }}" hint-placeholder-val="{{ true }}">
+      <button class="btn btn-primary" style="width:100%;justify-content:flex-start;min-height:48px;margin-top:16px;font-size:15px" onClick="{{ enviarCodigo }}">Receber código</button>
+      </sc-if>
+      <div style="font-size:12px;color:{{ muted }};margin-top:14px">Não recebeu? Peça ao tráfego para liberar: (31) 90000-0001.</div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ===== M1 HOJE ===== -->
+  <sc-if value="{{ isHoje }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:24px 32px;display:grid;grid-template-columns:1fr 400px;gap:32px">
+    <div>
+      <div style="border-left:4px solid #7a5600;background:#ffeeb8;color:#201e1d;padding:10px 14px;font-size:14px;margin-bottom:18px"><b>!</b> Seu curso de transporte coletivo vence em <b>03/11</b> — fale com o escritório.</div>
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;margin-bottom:8px">Suas viagens de hoje · terça 06/10</div>
+      <div style="background:{{ card }};border:2px solid {{ fg }};padding:20px 22px;display:grid;grid-template-columns:1fr auto;gap:12px 20px">
+        <div>
+          <div style="font-size:34px;font-weight:800;font-family:var(--font-heading);line-height:1">07:05 <span style="font-size:16px;font-weight:400;color:{{ muted }}">→ 07:50</span></div>
+          <div style="font-size:17px;margin-top:8px"><b>Linha 401</b> · ida · BH (Estação Vilarinho) → CD Atlas</div>
+          <div style="font-size:14px;color:{{ muted }};margin-top:4px">Micro <b style="color:{{ fg }}">1012</b> · PXF0N11 · 1º ponto: Estação Vilarinho · 25 passageiros previstos · 3 pontos + portaria</div>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end"><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:var(--color-neutral-200);color:#605d5d;font-weight:700">○ programada · sai em 25 min</span><button class="btn btn-primary" style="min-height:52px;font-size:16px;padding:0 22px" onClick="{{ goChecklist }}">Fazer checklist e iniciar →</button></div>
+      </div>
+      <div style="background:{{ card }};border:1px solid {{ rule }};padding:16px 22px;margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:12px 20px;opacity:.85">
+        <div>
+          <div style="font-size:24px;font-weight:800;font-family:var(--font-heading);line-height:1">18:05 <span style="font-size:14px;font-weight:400;color:{{ muted }}">→ 18:50</span></div>
+          <div style="font-size:15px;margin-top:6px"><b>Linha 401</b> · volta · CD Atlas → BH (Estação Vilarinho)</div>
+          <div style="font-size:13px;color:{{ muted }};margin-top:2px">Micro 1012 · embarque na portaria · 25 previstos</div>
+        </div>
+        <span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:var(--color-neutral-200);color:#605d5d;font-weight:700;align-self:start">○ programada</span>
+      </div>
+    </div>
+    <aside style="font-size:13px;line-height:1.6">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border-bottom:2px solid {{ rule }};padding-bottom:6px">Avisos</div>
+      <div style="padding:8px 0;border-bottom:1px solid {{ rule }}"><b>Escala de amanhã publicada</b> — 401 ida 07:05 e volta 18:05, micro 1012.<br><span style="color:{{ muted }}">ontem 18:12</span></div>
+      <div style="padding:8px 0;border-bottom:1px solid {{ rule }}">Seu micro 1012 passou por lubrificação em 25/09 (OS cancelada — reprogramada).<br><span style="color:{{ muted }}">25/09</span></div>
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border-bottom:2px solid {{ rule }};padding-bottom:6px;margin-top:18px">Esta semana</div>
+      <div style="padding:8px 0;color:{{ muted }}">10 viagens · 36 h previstas de 44 h</div>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- ===== M2 CHECKLIST ===== -->
+  <sc-if value="{{ isChecklist }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:24px 32px;display:grid;grid-template-columns:1fr 400px;gap:32px">
+    <div>
+      <div style="font-size:12px;color:{{ muted }}"><a href="#" onClick="{{ goHoje }}">Hoje</a> › Viagem 015 · 07:05 · linha 401 · micro 1012</div>
+      <h3 style="margin:6px 0 2px">Checklist do micro 1012</h3>
+      <div style="font-size:13px;color:{{ muted }};margin-bottom:14px">Itens graves bloqueiam a saída. Problema exige foto.</div>
+      <sc-for list="{{ itens }}" as="it" hint-placeholder-count="9">
+        <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid {{ rule }}">
+          <div style="font-size:15px">{{ it.item }} <sc-if value="{{ it.grave }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--color-accent-700);margin-left:6px">GRAVE</span></sc-if><sc-if value="{{ it.problema }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#a3470a;margin-top:2px">{{ it.msg }}</div></sc-if></div>
+          <div class="seg"><label class="seg-opt" style="min-height:44px;padding:0 16px;font-size:14px"><input type="radio" name="{{ it.name }}" checked="{{ it.ok }}" onChange="{{ it.setOk }}">OK</label><label class="seg-opt" style="min-height:44px;padding:0 16px;font-size:14px"><input type="radio" name="{{ it.name }}" checked="{{ it.problema }}" onChange="{{ it.setProblema }}">Problema</label></div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ fotoPendente }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:12px;border:2px dashed #a3470a;padding:14px;display:flex;align-items:center;gap:14px;background:{{ card }}"><div style="width:72px;height:54px;background:repeating-linear-gradient(135deg,#dcdada 0 4px,#e9e7e7 4px 8px);display:grid;place-items:center;font-family:ui-monospace,Menlo,monospace;font-size:9px;color:#605d5d">foto</div><div style="flex:1;font-size:14px"><b>Ar-condicionado — foto obrigatória</b><br><span style="font-size:12px;color:{{ muted }}">Item não grave: abre uma OS e você pode seguir viagem.</span></div><button class="btn btn-secondary" style="min-height:44px" onClick="{{ tirarFoto }}">Tirar foto</button></div>
+      </sc-if>
+      <sc-if value="{{ fotoOk }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:12px;border-left:4px solid #1b6b33;background:#dff1e4;color:#1b6b33;padding:10px 14px;font-size:14px">✓ Foto anexada. OS aberta para a manutenção (ar-condicionado do 1012). Pode seguir.</div>
+      </sc-if>
+    </div>
+    <aside>
+      <div style="background:{{ card }};border:2px solid {{ rule }};padding:20px">
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Km inicial</div>
+        <div style="display:flex;gap:8px;margin-top:8px"><input class="input" value="279.491" readOnly="{{ true }}" style="font-size:22px;min-height:48px;font-weight:800"><button class="btn btn-secondary" style="min-height:48px;white-space:nowrap">Foto do odômetro</button></div>
+        <div style="font-size:12px;color:{{ muted }};margin-top:6px">Último km registrado: 279.491 (ontem, volta 18:50)</div>
+        <sc-if value="{{ bloqueado }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:16px;border-left:4px solid var(--color-accent-700);background:var(--color-accent-200);color:#201e1d;padding:10px 14px;font-size:14px"><b style="color:var(--color-accent-700)">✕ Item grave com problema.</b> O tráfego foi avisado. <b>Aguarde a liberação ou a troca de veículo.</b></div>
+        </sc-if>
+        <button class="btn btn-primary" style="width:100%;justify-content:flex-start;min-height:56px;font-size:17px;margin-top:16px" disabled="{{ naoPodeIniciar }}" onClick="{{ iniciar }}">Iniciar viagem</button>
+        <div style="font-size:12px;color:{{ muted }};margin-top:8px">{{ iniciarHint }}</div>
+      </div>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- ===== M3 VIAGEM EM ANDAMENTO ===== -->
+  <sc-if value="{{ isViagem }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:hidden;display:grid;grid-template-columns:1fr 420px;min-height:0">
+    <div style="padding:20px 32px;overflow:auto">
+      <div style="display:flex;align-items:center;gap:12px"><h3 style="margin:0">Viagem 015 · linha 401 · ida</h3><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:#dde9f9;color:#1a56b0;font-weight:700">▶ em andamento</span><span style="font-size:13px;color:{{ muted }}">{{ movimentoLabel }}</span><div style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-secondary" style="font-size:12px" onClick="{{ toggleMov }}">{{ movBtn }}</button><button class="btn btn-secondary" style="font-size:12px" onClick="{{ toggleNet }}">{{ netBtn }}</button></div></div>
+      <div style="font-size:13px;color:{{ muted }};margin-top:4px">Embarcados <b style="color:{{ fg }};font-size:18px">{{ embarcados }}</b> de 25 · QR do crachá ou marcação na lista · lista baixada às 07:04</div>
+      <div style="margin-top:14px">
+        <sc-for list="{{ pontos }}" as="p" hint-placeholder-count="4">
+          <div style="display:grid;grid-template-columns:28px 1fr auto;gap:0 14px;padding:12px 0;border-bottom:1px solid {{ rule }};opacity:{{ p.op }}">
+            <div style="display:grid;place-items:center"><span style="width:20px;height:20px;border:3px solid {{ p.c }};background:{{ p.fill }};display:block"></span></div>
+            <div><div style="font-size:16px;font-weight:{{ p.w }}">{{ p.nome }} <span style="font-size:12px;color:{{ muted }};font-weight:400">· previsto {{ p.hora }}</span></div><div style="font-size:13px;color:{{ p.c }};font-weight:600;margin-top:2px">{{ p.status }}</div>
+              <sc-if value="{{ p.atual }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+                <sc-for list="{{ p.lista }}" as="px" hint-placeholder-count="3"><button onClick="{{ px.toggle }}" disabled="{{ emMovimento }}" style="all:unset;cursor:pointer;min-height:44px;padding:0 12px;border:2px solid {{ px.b }};background:{{ px.bg }};color:{{ px.fg }};font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px">{{ px.icon }} {{ px.nome }} <span style="font-weight:400;opacity:.7">{{ px.mat }}</span><span style="font-size:10px;opacity:.7">{{ px.meio }}</span></button></sc-for>
+              </div>
+              <div style="margin-top:8px;display:flex;gap:8px"><button class="btn btn-primary" style="min-height:48px" disabled="{{ emMovimento }}" onClick="{{ lerQr }}">Ler QR do crachá</button><button class="btn btn-secondary" style="min-height:48px" disabled="{{ emMovimento }}" onClick="{{ p.avancar }}">{{ p.avancarLabel }}</button></div>
+              </sc-if>
+            </div>
+            <div style="font-size:13px;color:{{ muted }};white-space:nowrap">{{ p.cont }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <aside style="border-left:2px solid {{ rule }};padding:20px;display:flex;flex-direction:column;gap:10px;background:{{ card }}">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Ocorrência rápida</div>
+      <div style="font-size:12px;color:{{ muted }};line-height:1.5">{{ rapidaHint }}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button onClick="{{ rapida.atraso }}" style="all:unset;cursor:pointer;min-height:84px;background:{{ fgBtn }};color:{{ bgBtn }};font-size:18px;font-weight:800;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">⏱<span>Atraso</span></button>
+        <button onClick="{{ rapida.quebra }}" style="all:unset;cursor:pointer;min-height:84px;background:{{ fgBtn }};color:{{ bgBtn }};font-size:18px;font-weight:800;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">⚙<span>Quebra</span></button>
+        <button onClick="{{ rapida.acidente }}" style="all:unset;cursor:pointer;min-height:84px;background:var(--color-accent);color:#fff;font-size:18px;font-weight:800;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">✕<span>Acidente</span></button>
+        <button onClick="{{ rapida.passageiro }}" style="all:unset;cursor:pointer;min-height:84px;background:{{ fgBtn }};color:{{ bgBtn }};font-size:18px;font-weight:800;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">☺<span>Passageiro</span></button>
+      </div>
+      <sc-if value="{{ temRapida }}" hint-placeholder-val="{{ false }}">
+      <div style="border-left:4px solid #7a5600;background:#ffeeb8;color:#201e1d;padding:10px 12px;font-size:13px;line-height:1.5"><b>Atraso registrado</b> às 07:19 · entre Av. Cristiano Machado e Anel Rodoviário · GPS salvo.<br><sc-if value="{{ emMovimento }}" hint-placeholder-val="{{ false }}"><span style="color:#7a5600;font-weight:700">Pare o veículo para completar</span> (foto, áudio, texto).</sc-if><sc-if value="{{ parado }}" hint-placeholder-val="{{ false }}"><button class="btn btn-secondary" style="margin-top:6px;min-height:44px;background:#fff" onClick="{{ goOcorrencia }}">Completar ocorrência →</button></sc-if></div>
+      </sc-if>
+      <sc-if value="{{ ocCompleta }}" hint-placeholder-val="{{ false }}">
+      <div style="border-left:4px solid #1b6b33;background:#dff1e4;color:#1b6b33;padding:10px 12px;font-size:13px">✓ Ocorrência OC-0407 (atraso) completa com áudio — {{ ocEnvio }}</div>
+      </sc-if>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:{{ muted }}">QR conferido contra a lista baixada. Tudo sincroniza quando a internet voltar, sem duplicar.</div></sc-if>
+        <sc-if value="{{ sincronizou }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#1b6b33;font-weight:600">✓ Internet voltou — {{ sincTotal }} registros enviados, nenhum duplicado.</div></sc-if>
+        <button class="btn btn-primary" style="width:100%;justify-content:flex-start;min-height:56px;font-size:17px" disabled="{{ naoPodeFinalizar }}" onClick="{{ goFinalizar }}">Chegamos — finalizar viagem</button>
+      </div>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- ===== M4 OCORRÊNCIA (parado) ===== -->
+  <sc-if value="{{ isOcorrencia }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:24px 32px;display:grid;grid-template-columns:1fr 400px;gap:32px">
+    <div>
+      <div style="font-size:12px;color:{{ muted }}"><a href="#" onClick="{{ goViagem }}">Viagem 015</a> › Completar ocorrência</div>
+      <h3 style="margin:6px 0 2px">Atraso · 07:19 · a caminho do Anel Rodoviário</h3>
+      <div style="font-size:13px;color:{{ muted }};margin-bottom:16px">Registrada em movimento com um toque. Agora, parado, complete com áudio ou foto — sem precisar escrever.</div>
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;margin-bottom:8px">Tipo</div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
+        <div style="min-height:72px;border:3px solid {{ fg }};background:{{ card }};padding:10px;font-weight:800;display:flex;flex-direction:column;justify-content:space-between;font-size:14px">⏱<span>Atraso</span></div>
+        <div style="min-height:72px;border:1px solid {{ rule }};padding:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;opacity:.7">⚙<span>Quebra</span></div>
+        <div style="min-height:72px;border:1px solid {{ rule }};padding:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;opacity:.7">✕<span>Acidente</span></div>
+        <div style="min-height:72px;border:1px solid {{ rule }};padding:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;opacity:.7">☺<span>Passageiro</span></div>
+        <div style="min-height:72px;border:1px solid {{ rule }};padding:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;opacity:.7">▣<span>Avaria</span></div>
+        <div style="min-height:72px;border:1px solid {{ rule }};padding:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;opacity:.7">◫<span>Objeto</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px">
+        <button onClick="{{ gravar }}" style="all:unset;cursor:pointer;min-height:120px;background:{{ audioBg }};color:{{ audioFg }};padding:16px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span style="font-size:28px">●</span><span style="font-size:17px;font-weight:800">{{ audioLabel }}</span></button>
+        <button style="all:unset;cursor:pointer;min-height:120px;border:2px solid {{ rule }};background:{{ card }};padding:16px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span style="font-size:28px">▣</span><span style="font-size:17px;font-weight:800">Tirar foto</span></button>
+      </div>
+      <sc-if value="{{ gravado }}" hint-placeholder-val="{{ false }}"><div style="margin-top:10px;font-size:13px;color:{{ muted }}">Áudio 0:14 — "Trânsito parado no Anel, acidente na pista. Uns 10 minutos de atraso."</div></sc-if>
+    </div>
+    <aside style="display:flex;flex-direction:column;gap:10px">
+      <div style="background:{{ card }};border:2px solid {{ rule }};padding:16px;font-size:13px;line-height:1.6"><b>Local</b> Anel Rodoviário, km 12 (GPS 07:19)<br><b>Viagem</b> 015 · linha 401 · micro 1012<br><b>Vai para</b> tráfego (Júlio Ramos), na hora</div>
+      <button class="btn btn-primary" style="width:100%;justify-content:flex-start;min-height:56px;font-size:17px" disabled="{{ naoGravado }}" onClick="{{ enviarOc }}">Enviar ao tráfego</button>
+      <sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:{{ muted }}">Sem internet: fica na fila e vai assim que a conexão voltar.</div></sc-if>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- ===== M5 FINALIZAR ===== -->
+  <sc-if value="{{ isFinalizar }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:24px 32px;display:grid;grid-template-columns:1fr 400px;gap:32px">
+    <div>
+      <h3 style="margin:0 0 2px">Finalizar viagem 015</h3>
+      <div style="font-size:13px;color:{{ muted }};margin-bottom:16px">Portaria — Atlas Log · chegada {{ chegada }}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid {{ rule }};border-bottom:2px solid {{ rule }}">
+        <div style="padding:12px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:{{ muted }}">Duração</div><div style="font-size:26px;font-weight:800;font-family:var(--font-heading)">{{ duracao }}</div></div>
+        <div style="padding:12px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:{{ muted }}">Embarcados</div><div style="font-size:26px;font-weight:800;font-family:var(--font-heading)">{{ embarcados }} <span style="font-size:13px;font-weight:400;color:{{ muted }}">de 25</span></div></div>
+        <div style="padding:12px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:{{ muted }}">Ocorrências</div><div style="font-size:26px;font-weight:800;font-family:var(--font-heading)">{{ nOc }}</div></div>
+        <div style="padding:12px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:{{ muted }}">Atraso</div><div style="font-size:26px;font-weight:800;font-family:var(--font-heading);color:#a3470a">{{ atraso }}</div></div>
+      </div>
+      <sc-if value="{{ finalizada }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:18px;border-left:4px solid #1b6b33;background:#dff1e4;color:#1b6b33;padding:12px 14px;font-size:15px"><b>✓ Viagem concluída.</b> Km final 279.515 (24 km). Próxima: volta às 18:05. Bom descanso.</div>
+      <button class="btn btn-secondary" style="margin-top:12px;min-height:48px" onClick="{{ goHoje }}">Voltar para Hoje</button>
+      </sc-if>
+    </div>
+    <aside>
+      <div style="background:{{ card }};border:2px solid {{ rule }};padding:20px">
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Km final</div>
+        <div style="display:flex;gap:8px;margin-top:8px"><input class="input" value="279.515" readOnly="{{ true }}" style="font-size:22px;min-height:48px;font-weight:800"><button class="btn btn-secondary" style="min-height:48px;white-space:nowrap">Foto do odômetro</button></div>
+        <div style="font-size:12px;color:{{ muted }};margin-top:6px">24 km rodados · previsto 24 km ✓</div>
+        <button class="btn btn-primary" style="width:100%;justify-content:flex-start;min-height:56px;font-size:17px;margin-top:16px" disabled="{{ finalizada }}" onClick="{{ confirmarFim }}">Confirmar e encerrar</button>
+      </div>
+    </aside>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;temaEscuro&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Tema (automático 18h–6h; às 06:40 fica claro)&quot;}}">
+class Component extends DCLogic {
+  state = { screen: 'login', codigo: false, check: {}, foto: false, offline: false, mov: false, pontoAtual: 0, emb: {}, rapida: false, ocDone: false, gravado: false, sinc: false, fila: 0, finalizada: false };
+
+  itensBase() {
+    return [['Pneus (calibragem e desgaste)', true], ['Freios', true], ['Luzes (faróis, setas, freio)', true], ['Portas e saída de emergência', true], ['Extintor', true], ['Cintos de segurança', false], ['Limpeza interna', false], ['Ar-condicionado', false], ['Documentos do veículo a bordo', false]];
+  }
+  pontosBase() {
+    return [
+      { nome: 'Estação Vilarinho', hora: '07:05', lista: [['Valdir Vieira','61818'],['Débora Valadares','74879'],['Vinícius Freitas','46204'],['Lucas Costa','45495'],['Nilton Nascimento','11192'],['Rodrigo Nascimento','48487'],['Bruno Monteiro','77946'],['Rogério Barros','67387'],['Ronaldo Nascimento','36721'],['Sabrina Barbosa','80587'],['Cláudio Pinto','60307']] },
+      { nome: 'Av. Cristiano Machado, 7000', hora: '07:13', lista: [['Patrícia Martins','94572'],['Marcos Freitas','51721'],['Robson Ribeiro','40299'],['Tatiane Teixeira','41858'],['Thiago Cavalcante','51298'],['José Machado','71237']] },
+      { nome: 'Anel Rodoviário (km 15)', hora: '07:21', lista: [['Elaine Lima','64655'],['Geraldo Ribeiro','20125'],['Osvaldo Dias','97595'],['Luiz Carvalho','85709'],['Juliana Machado','52137'],['Sérgio Barbosa','30211'],['Débora Lima','77102'],['Carlos Mendes','19034']] },
+      { nome: 'Portaria — Atlas Log — Centro de Distribuição', hora: '07:50', lista: [] }
+    ];
+  }
+
+  renderVals() {
+    const s = this.state, set = (p) => () => this.setState(p);
+    const forceDark = !!this.props.temaEscuro;
+    const dark = forceDark; // 06:40 → tema claro automático (escuro entre 18h e 6h)
+    const bg = dark ? '#1b1a19' : 'var(--color-bg)', fg = dark ? '#f3f2f2' : 'var(--color-text)', card = dark ? '#262423' : '#fff', rule = dark ? 'rgba(243,242,242,.35)' : 'var(--color-divider)', muted = dark ? '#b5b1b1' : 'var(--color-neutral-700)';
+    const on = (k) => s.screen === k;
+    const itens = this.itensBase().map(([item, grave], i) => {
+      const v = s.check[i] || 'ok';
+      return { item, grave, name: 'ck' + i, ok: v === 'ok', problema: v === 'problema', msg: grave ? 'Item grave — bloqueia a saída e avisa o tráfego.' : 'Abre uma OS para a manutenção; você pode seguir.',
+        setOk: () => this.setState({ check: { ...s.check, [i]: 'ok' }, foto: i === 7 ? false : s.foto }), setProblema: () => this.setState({ check: { ...s.check, [i]: 'problema' } }) };
+    });
+    const graveProblema = itens.some(it => it.grave && it.problema);
+    const naoGraveProblema = itens.some(it => !it.grave && it.problema);
+    const fotoPendente = naoGraveProblema && !s.foto;
+    const naoPodeIniciar = graveProblema || fotoPendente;
+    const pb = this.pontosBase();
+    let embarcados = 0;
+    const pontos = pb.map((p, i) => {
+      const lista = p.lista.map(([nome, mat], j) => {
+        const key = i + '-' + j, st = s.emb[key];
+        if (st) embarcados++;
+        return { nome, mat, icon: st ? '✓' : '○', meio: st === 'qr' ? 'QR' : st === 'lista' ? 'lista' : '', b: st ? '#1b6b33' : rule, bg: st ? '#dff1e4' : 'transparent', fg: st ? '#1b6b33' : fg,
+          toggle: () => this.setState({ emb: { ...s.emb, [key]: st ? null : 'lista' }, fila: s.offline ? s.fila + 1 : s.fila }) };
+      });
+      const done = i < s.pontoAtual, atual = i === s.pontoAtual;
+      const nEmb = lista.filter(x => x.icon === '✓').length;
+      return { nome: p.nome, hora: p.hora, lista, atual, op: done ? .55 : 1, w: atual ? 800 : 600,
+        c: done ? '#1b6b33' : atual ? '#1a56b0' : muted, fill: done ? '#1b6b33' : atual ? '#dde9f9' : 'transparent',
+        status: i === 3 ? (atual ? 'Desembarque de todos na portaria' : 'destino') : done ? '✓ ' + nEmb + ' de ' + p.lista.length + ' embarcaram' : atual ? '▶ Embarque agora · ' + nEmb + ' de ' + p.lista.length : 'próximo',
+        cont: i === 3 ? '' : nEmb + '/' + p.lista.length,
+        avancarLabel: i === 2 ? 'Seguir para a portaria' : 'Seguir para o próximo ponto',
+        avancar: () => this.setState({ pontoAtual: s.pontoAtual + 1, mov: true }) };
+    });
+    const lerQr = () => {
+      const p = pb[s.pontoAtual]; if (!p) return;
+      const j = p.lista.findIndex((_, k) => !s.emb[s.pontoAtual + '-' + k]);
+      if (j < 0) return;
+      this.setState({ emb: { ...s.emb, [s.pontoAtual + '-' + j]: 'qr' }, fila: s.offline ? s.fila + 1 : s.fila });
+    };
+    const rapidaFn = () => this.setState({ rapida: true, fila: s.offline ? s.fila + 1 : s.fila });
+    return {
+      bg, fg, card, rule, muted, logoFilter: dark ? 'grayscale(1) invert(1)' : 'none', fgBtn: fg, bgBtn: bg,
+      logged: !on('login'), brandMl: on('login') ? 'auto' : '16px', clock: on('login') ? '06:40' : on('hoje') ? '06:40' : on('checklist') ? '06:52' : on('viagem') ? (s.pontoAtual >= 2 ? '07:3' + (s.pontoAtual) : '07:1' + (s.pontoAtual * 4)) : on('ocorrencia') ? '07:22' : '07:58',
+      wHoje: on('hoje') ? 800 : 400, bHoje: on('hoje') ? 'var(--color-accent)' : 'transparent',
+      isLogin: on('login'), isHoje: on('hoje'), isChecklist: on('checklist'), isViagem: on('viagem'), isOcorrencia: on('ocorrencia'), isFinalizar: on('finalizar'),
+      codigoEnviado: s.codigo, codigoNao: !s.codigo, enviarCodigo: set({ codigo: true }), entrar: set({ screen: 'hoje' }),
+      goHoje: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ screen: 'hoje' }); },
+      goChecklist: set({ screen: 'checklist' }), goViagem: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ screen: 'viagem' }); },
+      itens, fotoPendente, fotoOk: naoGraveProblema && s.foto, tirarFoto: set({ foto: true }), bloqueado: graveProblema, naoPodeIniciar,
+      iniciarHint: graveProblema ? 'Bloqueado por item grave.' : fotoPendente ? 'Anexe a foto do problema para iniciar.' : 'Funciona sem internet — a lista da linha é baixada agora.',
+      iniciar: set({ screen: 'viagem', offline: true, mov: false }),
+      offline: s.offline, fila: s.fila, netBtn: s.offline ? 'simular: internet voltou' : 'simular: sem internet', toggleNet: () => this.setState({ offline: !s.offline, sinc: s.offline, sincTotal: s.fila, fila: s.offline ? 0 : s.fila }),
+      sincronizou: s.sinc && !s.offline, sincTotal: s.sincTotal || 0,
+      emMovimento: s.mov, parado: !s.mov, movBtn: s.mov ? 'simular: parei no ponto' : 'simular: em movimento', toggleMov: set({ mov: !s.mov }),
+      movimentoLabel: s.mov ? 'em movimento — só ocorrência rápida ativa' : 'parado — embarque liberado',
+      embarcados, pontos, lerQr,
+      rapidaHint: s.mov ? 'Com o veículo em movimento, só estes 4 botões ficam ativos: registram tipo, local e hora com um toque.' : 'Um toque registra tipo, local (GPS) e hora. Detalhes só com o veículo parado.',
+      rapida: { atraso: rapidaFn, quebra: rapidaFn, acidente: rapidaFn, passageiro: rapidaFn }, temRapida: s.rapida && !s.ocDone,
+      goOcorrencia: set({ screen: 'ocorrencia' }), ocCompleta: s.ocDone, ocEnvio: s.offline ? 'na fila, envia quando a internet voltar' : 'enviada ao tráfego',
+      gravado: s.gravado, naoGravado: !s.gravado, gravar: set({ gravado: true }), audioBg: s.gravado ? '#1b6b33' : 'var(--color-accent)', audioFg: '#fff', audioLabel: s.gravado ? 'Áudio gravado (0:14)' : 'Gravar áudio',
+      enviarOc: () => this.setState({ screen: 'viagem', ocDone: true, fila: s.offline ? s.fila + 1 : s.fila }),
+      naoPodeFinalizar: s.pontoAtual < 3, goFinalizar: set({ screen: 'finalizar' }),
+      chegada: '07:58', duracao: '53 min', nOc: s.ocDone || s.rapida ? 1 : 0, atraso: '8 min', finalizada: s.finalizada, confirmarFim: set({ finalizada: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
