@@ -90,6 +90,7 @@
 | ADR-016 | Identidade global do usuário sem RLS, fechada para a aplicação; acesso por vínculo com RLS |
 | ADR-017 | Sessão no servidor com cookie HttpOnly (10 h sem uso; 30 dias com "Lembrar de mim") |
 | ADR-018 | Angular CDK com componentes próprios sobre os tokens da marca |
+| ADR-019 | Auditoria em tabela própria: histórico imutável por empresa, com motivo e acessos |
 
 ---
 

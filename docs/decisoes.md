@@ -123,3 +123,26 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o design manda no visual (ADR-011), e sobrescrever o tema de uma biblioteca pronta custa mais do que estilizar componentes simples;
   - o CDK já traz a tabela (`cdk-table`) e a acessibilidade de que a tela Viagens vai precisar (ADR-008).
 - **Consequências:** cada componente novo (tabela, filtros, campos) é construído uma vez e reaproveitado. Tokens em `frontend/src/styles.scss`.
+
+## ADR-019 — Auditoria em tabela própria
+- **Contexto:** a demanda 003 pede histórico imutável, isolado por empresa, com quem, quando, antes → depois, motivo, campos sensíveis mascarados e também eventos de acesso (entrada, saída). O PROMPT-DEV §7.1 pede a escolha entre Hibernate Envers e uma tabela própria.
+- **Decisão (07/10/2026):** tabela própria `movia.historico`, preenchida por um ouvinte do Hibernate (inserção, alteração e exclusão de entidades marcadas com `@Auditavel`) e pelos eventos de acesso do módulo `empresas`.
+- **Como cada regra é atendida:**
+  - **RN-2 (conteúdo):**
+    - a linha guarda empresa, autor (usuário ou "Sistema" + tarefa), instante, entidade, id, operação, motivo e as alterações em `jsonb` (`campo`, `antes`, `depois`);
+    - só os campos que mudaram entram, então salvar sem mudança não gera linha.
+  - **RN-3 (motivo):** `Auditoria.exigirMotivo(...)` recusa vazio com 422 "Informe o motivo." antes de qualquer alteração. `Auditoria.comMotivo(...)` leva o motivo até o ouvinte.
+  - **RN-4 (imutável):** o papel da aplicação só tem `INSERT` e `SELECT` em `historico`, e o banco recusa `UPDATE` e `DELETE`.
+  - **RN-5 (atômico):** o ouvinte grava na mesma conexão e transação da alteração. Erro em qualquer lado desfaz os dois.
+  - **RN-6 (isolado):** `empresa_id` com RLS forçado, como toda tabela de negócio.
+  - **RN-7 (quem):** o autor vem da sessão (`UsuarioLogado`) ou do executor de jobs (nome da tarefa), nunca da requisição.
+  - **RN-8 (sensível):** campo com `@Sensivel` vira `{"campo": ..., "sensivel": true}`, sem valores.
+  - **RN-9 (acessos):** `empresas` publica eventos de entrada, escolha de empresa, saída e sessão expirada, e `auditoria` os grava na empresa do evento. Falha de login vai só para o log, com o e-mail mascarado.
+- **Por que não Envers:**
+  - cria uma tabela `_AUD` por entidade, e cada uma precisaria de `empresa_id` e RLS próprios;
+  - guarda o retrato inteiro em vez do antes → depois de cada campo;
+  - mascarar campo sensível exige tirá-lo da auditoria;
+  - não cobre os eventos de acesso, que precisariam de outra tabela de qualquer jeito.
+- **Contras da escolha:**
+  - mudanças feitas fora do Hibernate (SQL direto) não são auditadas, então toda alteração de entidade auditável passa pela JPA;
+  - o valor fica como texto no `jsonb`, sem tipo.

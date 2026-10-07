@@ -1,5 +1,6 @@
 package br.com.movia.empresas.internal;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,6 +11,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.AcessoNaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.empresas.UsuarioLogado;
@@ -35,6 +40,8 @@ import br.com.movia.empresas.UsuarioLogado.EmpresaDaSessao;
 @RestController
 @RequestMapping("/api/sessao")
 class SessaoController {
+
+	private static final Logger log = LoggerFactory.getLogger(SessaoController.class);
 
 	/** Atributo da sessão que lembra que o usuário marcou "Lembrar de mim". */
 	private static final String SESSAO_LEMBRAR = SessaoController.class.getName() + ".LEMBRAR";
@@ -68,9 +75,11 @@ class SessaoController {
 	private final ConfiguracaoDeSessao config;
 	private final TransactionTemplate transacao;
 	private final String hashDeComparacao;
+	private final ApplicationEventPublisher eventos;
 
 	SessaoController(AcessoJdbc acesso, PasswordEncoder senhas, SecurityContextRepository contextos,
-			ConfiguracaoDeSessao config, TransactionTemplate transacao) {
+			ConfiguracaoDeSessao config, TransactionTemplate transacao, ApplicationEventPublisher eventos) {
+		this.eventos = eventos;
 		this.acesso = acesso;
 		this.senhas = senhas;
 		this.contextos = contextos;
@@ -85,6 +94,7 @@ class SessaoController {
 		boolean senhaConfere = senhas.matches(entrada.senha(),
 				credencial != null ? credencial.senhaHash() : hashDeComparacao);
 		if (credencial == null || !credencial.ativo() || !senhaConfere) {
+			log.warn("Tentativa de entrada recusada para {}", mascarar(entrada.email()));
 			throw ErroDeAcesso.credenciaisInvalidas();
 		}
 
@@ -112,6 +122,9 @@ class SessaoController {
 					Perfil.doCodigo(unica.perfil()));
 		}
 		guardar(usuario, request, response);
+		if (usuario.temEmpresa()) {
+			publicar(AcessoNaEmpresa.Tipo.ENTRADA, usuario);
+		}
 		return descrever(usuario);
 	}
 
@@ -133,6 +146,7 @@ class SessaoController {
 		UsuarioLogado naEmpresa = usuario.naEmpresa(
 				new EmpresaDaSessao(empresa.id(), empresa.codigo(), empresa.nome()), Perfil.doCodigo(empresa.perfil()));
 		guardar(naEmpresa, request, response);
+		publicar(AcessoNaEmpresa.Tipo.ESCOLHA_DE_EMPRESA, naEmpresa);
 		return descrever(naEmpresa);
 	}
 
@@ -143,12 +157,28 @@ class SessaoController {
 
 	@PostMapping("/sair")
 	ResponseEntity<Void> sair(HttpServletRequest request) {
+		UsuarioLogado.atual().filter(UsuarioLogado::temEmpresa).ifPresent(u -> publicar(AcessoNaEmpresa.Tipo.SAIDA, u));
 		HttpSession sessao = request.getSession(false);
 		if (sessao != null) {
 			sessao.invalidate();
 		}
 		SecurityContextHolder.clearContext();
 		return ResponseEntity.noContent().build();
+	}
+
+	private void publicar(AcessoNaEmpresa.Tipo tipo, UsuarioLogado usuario) {
+		eventos.publishEvent(new AcessoNaEmpresa(tipo, usuario.empresa().id(), usuario.usuarioId(), usuario.nome(),
+				usuario.perfil(), Instant.now()));
+	}
+
+	/** "diretor.lessa@exemplo.com.br" vira "di***@exemplo.com.br": o log não guarda o e-mail inteiro. */
+	static String mascarar(String email) {
+		String limpo = email == null ? "" : email.trim().toLowerCase();
+		int arroba = limpo.indexOf('@');
+		if (arroba < 0) {
+			return "***";
+		}
+		return limpo.substring(0, Math.min(2, arroba)) + "***" + limpo.substring(arroba);
 	}
 
 	private void guardar(UsuarioLogado usuario, HttpServletRequest request, HttpServletResponse response) {

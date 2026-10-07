@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -29,6 +30,7 @@ import br.com.movia.empresas.Perfil;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ConfiguracaoDeSessao.class)
+@EnableScheduling
 class SegurancaConfig {
 
 	@Bean

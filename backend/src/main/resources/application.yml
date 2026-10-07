@@ -47,6 +47,8 @@ spring:
     timeout: ${movia.sessao.inatividade}
     jdbc:
       initialize-schema: never
+      # A limpeza é feita por LimpezaDeSessoes, que registra a expiração no histórico.
+      cleanup-cron: "-"
 
 movia:
   sessao:
