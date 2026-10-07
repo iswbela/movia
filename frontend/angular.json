@@ -36,6 +36,7 @@
               "@fontsource/poppins/400.css",
               "@fontsource/poppins/500.css",
               "@fontsource/poppins/600.css",
+              "@angular/cdk/overlay-prebuilt.css",
               "src/styles.scss"
             ]
           },

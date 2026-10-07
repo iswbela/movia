@@ -1,7 +1,7 @@
 ---
 id: 004
 titulo: Navegar pelo Movia com o menu lateral e o topo do sistema
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [002, 003]
 telas: ["Sistema: menu lateral e topo (Cadastros-Onibus.dc.html)"]
@@ -145,8 +145,54 @@ Usuários do seed local da 002 (senha em `MOVIA_SEED_SENHA`):
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Só frontend:** não há tabela nem rota nova no backend.
+- **`casca/`:**
+  - `Casca` (menu lateral, topo e `router-outlet`);
+  - `menu.ts` (itens, perfis e iniciais);
+  - `IconeDoMenu` (ícones do design);
+  - `SemPermissao` (estado da 002, agora fora da casca).
+- **Rotas:** as telas da gestão viram filhas da casca (`/inicio` por enquanto), protegidas pelo guarda `exigeEmpresa`.
+- **Menu do usuário:** Angular CDK Menu, que dá teclado e foco (ADR-018). Os estilos de overlay do CDK foram incluídos no build.
+- **Tokens novos em `styles.scss`:** cores e medidas da casca do design.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/004-casca-menu-lateral-e-topo`.
+Branch: `demanda/004-casca-menu-lateral-e-topo`. Ela parte da 003, ainda não mergeada.
+
+**CA → teste**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `casca.spec` (itens, ordem e separador) + comparação por captura em 1440×900 com o design |
+| CA-2 | `casca.spec` (`aria-current="page"` e destaque) |
+| CA-3 | `casca.spec` (`aria-disabled`, sem `href`, "Em breve", a URL não muda) |
+| CA-4 | `casca.spec` (`aria-expanded`, subitens indisponíveis) |
+| CA-5 | `casca.spec` + e2e `CA-36a` |
+| CA-6 | e2e `CA-36b` (EVS, Equipe Movia, Administrador, nada da Irmãos Lessa) |
+| CA-7 | `casca.spec` + e2e (menu do usuário → "Sair"). A saída no histórico continua coberta pelo `AcessosNoHistoricoTest` da 003 |
+| CA-8, CA-9 | `casca.spec` (Financeiro por perfil) |
+| CA-10 | `casca.spec` (cliente sem menu, com "sem permissão") |
+| CA-11 | Clicar num item disponível confere a sessão (`/api/inicio`). Um 401 leva ao login com o aviso (interceptor da 002, `sessao-expirada.spec`) |
+| CA-12 | e2e `004 CA-12` (1280 px, sem rolagem lateral, menu fixo) |
+| CA-13 | e2e `004 CA-13` (Tab na ordem da RN-1, usuário no topo, Enter abre o menu e aciona "Sair") |
+| CA-14 | `casca.spec` |
+
+**Como testar manualmente**
+1. Subir o backend no perfil local e o frontend (README).
+2. Entrar com `diretor.lessa@exemplo.com.br`: menu lateral com "IML · Irmãos Lessa", topo com "SL · Sr. Lessa · Diretor".
+3. Passar o mouse num item apagado: aparece "Em breve" e ele não navega.
+4. Abrir e fechar Cadastros.
+5. Clicar no próprio nome no topo e depois em "Sair".
+6. Entrar com `julio.ramos@exemplo.com.br` (tráfego): sem "Financeiro".
+
+**Decisões**
+- **Dica "Em breve":** aparece logo abaixo do item, porque o menu tem rolagem e cortaria uma dica ao lado. A opacidade de 0,5 do design vale para o conteúdo do item, não para a dica.
+- **Iniciais:** primeira letra da primeira e da última palavra ("Sr. Lessa" → "SL").
+- **Grupo Cadastros:** começa fechado e abre sozinho quando a página atual é um dos subitens (vale a partir da 005).
+- **Marca Movia:** logo discreto no pé do menu (RN-6).
+- **Playwright:** o servidor do frontend sobe sem o pré-empacotamento do Vite (`--prebundle=false`). Sem isso, a primeira visita a uma tela nova recarrega a página e quebra o fluxo do teste.
+
+**Débitos**
+- Casca de celular e logo por empresa continuam como perguntas em aberto (P-1 e P-2).
 
 <!-- ===== Seções do QA ===== -->
 

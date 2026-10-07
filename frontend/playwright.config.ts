@@ -27,7 +27,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm start',
+    // Sem o pré-empacotamento do Vite, que recarrega a página na primeira visita a uma tela nova.
+    command: 'npx ng serve --prebundle=false',
     url: 'http://localhost:4200',
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,
