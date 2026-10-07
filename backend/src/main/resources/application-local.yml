@@ -1,6 +1,8 @@
-# Perfil do ambiente local: inclui o seed das empresas fictícias (RN-13).
+# Perfil do ambiente local: inclui o seed das empresas e dos usuários fictícios.
 spring:
   flyway:
     locations:
       - classpath:db/migration
       - classpath:db/seed-local
+    placeholders:
+      senhaSeed: ${MOVIA_SEED_SENHA}

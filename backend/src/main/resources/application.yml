@@ -42,6 +42,19 @@ spring:
     problemdetails:
       enabled: true
 
+  # Sessões no banco (tabelas da migração V3); prazos por sessão em movia.sessao.
+  session:
+    timeout: ${movia.sessao.inatividade}
+    jdbc:
+      initialize-schema: never
+
+movia:
+  sessao:
+    inatividade: ${MOVIA_SESSAO_INATIVIDADE:10h}
+    lembrar: ${MOVIA_SESSAO_LEMBRAR:30d}
+    cookie-seguro: ${MOVIA_SESSAO_COOKIE_SEGURO:false}
+    origens: ${MOVIA_FRONT_ORIGEM:http://localhost:4200}
+
 server:
   port: ${MOVIA_BACKEND_PORT:8090}
 
