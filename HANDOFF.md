@@ -316,21 +316,34 @@ Angular + Spring Boot (monólito modular com Spring Modulith) + PostgreSQL/PostG
 | 001 | Esqueleto: backend, frontend, docker compose, multiempresa com RLS, teste de isolamento, Spring Modulith e CI | M |
 | 002 | Login e perfis + telas de login, seleção de empresa e carregamento (projeto "Movia Login") | M |
 | 003 | Auditoria: histórico imutável por empresa, motivo obrigatório e registro de acessos | M |
-| 004 | Cadastro de ônibus (lista, filtros, ficha básica, novo, editar, desativar) | M |
-| 005 | Documentos com validade (veículo e motorista) + anexo | P |
-| 006 | Importar planilha de ônibus e documentos | P |
-| 007 | Motoristas (cadastro e estado) | P |
-| 008 | Clientes, contratos (leve) e linhas com escala padrão | M |
-| 009 | Escala do dia gerada + conflitos + troca + prévia de mensagem | G |
-| 010 | Pendências + "Avisar um problema" + solução sugerida + responsável + histórico | G |
-| 011 | Agendador de prazos (vencimentos e preventiva) gerando pendências | M |
-| 012 | Viagens: CRUD com abas e filtros | M |
-| 013 | Home "pontos que precisam de atenção" | M |
-| 014 | Resumo diário por e-mail + link de WhatsApp | P |
+| 004 | Casca do sistema: menu lateral e topo | P |
+| 005 | Ônibus: lista com busca, filtros e ordenação (+ seed da frota) | M |
+| 006 | Ônibus: ficha, novo, editar, desativar/reativar e histórico | M |
+| 007 | Documentos com validade (veículo e motorista) + anexo | P |
+| 008 | Importar planilha de ônibus e documentos | P |
+| 009 | Motoristas (cadastro e estado) | P |
+| 010 | Clientes, contratos (leve) e linhas com escala padrão | M |
+| 011 | Escala do dia gerada + conflitos + troca + prévia de mensagem | G |
+| 012 | Pendências + "Avisar um problema" + solução sugerida + responsável + histórico | G |
+| 013 | Agendador de prazos (vencimentos e preventiva) gerando pendências | M |
+| 014 | Viagens: CRUD com abas e filtros | M |
+| 015 | Home "pontos que precisam de atenção" | M |
+| 016 | Resumo diário por e-mail + link de WhatsApp | P |
 
 Tamanhos: P até 1 dia · M de 2 a 3 dias · G deve ser quebrada em duas demandas.
 
 O antigo item "001 Esqueleto" passava de 3 dias e foi dividido nas demandas 001 a 003 (07/10/2026). Os demais itens só foram renumerados.
+
+O antigo item "004 Cadastro de ônibus" também passava de 3 dias e foi dividido nas demandas 004 a 006 (07/10/2026). Os itens seguintes subiram dois números. As demandas 001 a 003 citam a numeração anterior: lá, "004" corresponde às demandas 005 e 006 (ônibus e histórico na tela), e "013" corresponde à 015 (Home).
+
+**Demandas futuras ainda sem número** (registradas nas notas das demandas 004 a 006):
+- casca de celular (barra inferior);
+- upload de logo por empresa;
+- exportar listas em Excel e PDF;
+- fotos do ônibus;
+- excluir ônibus sem viagem nem manutenção;
+- "Desfazer" nos avisos de rotina;
+- manutenção (plano preventivo e OS).
 
 ---
 
@@ -343,6 +356,7 @@ O antigo item "001 Esqueleto" passava de 3 dias e foi dividido nas demandas 001 
 | `docs/decisoes.md` | ADRs |
 | `docs/demandas/_modelo.md`, `000-prototipo-de-design.md` | Modelo de demanda e demanda do protótipo |
 | `docs/demandas/001-esqueleto-multiempresa-rls.md`, `002-login-perfis-selecao-empresa.md`, `003-auditoria.md` | Primeiras demandas de desenvolvimento (esqueleto, login e auditoria) |
+| `docs/demandas/004-casca-menu-lateral-e-topo.md`, `005-onibus-lista-busca-filtros.md`, `006-onibus-ficha-novo-editar-desativar.md` | Casca do sistema e cadastro de ônibus (lista; ficha, novo, editar, desativar e histórico) |
 | `docs/design/PROMPT-DESIGN.md`, `PROMPT-DESIGN-v1.md` | Prompts originais do protótipo (completo e enxuto) |
 | `docs/design/prompts-design.md` | **Prompts das rodadas de ajuste:** Home (1–5), Viagens, Cadastros |
 | `docs/design/dados-ficticios.json`, `dados-ficticios-design.json` | Massa de dados fictícios (completa e reduzida) |
