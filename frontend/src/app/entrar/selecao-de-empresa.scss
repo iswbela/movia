@@ -1,0 +1,220 @@
+.veu {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--mv-veu-modal);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: 560px;
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-cartao);
+  box-shadow: var(--mv-sombra-modal);
+}
+
+.cabecalho {
+  padding: 32px 32px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.icone {
+  height: 22px;
+  width: auto;
+  align-self: flex-start;
+  margin-bottom: 20px;
+}
+
+.titulo {
+  margin: 0 0 6px;
+  font: 600 22px/1.25 var(--mv-fonte);
+  letter-spacing: -0.01em;
+  color: var(--mv-texto);
+}
+
+.subtitulo {
+  margin: 0 0 20px;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-texto-apoio);
+}
+
+.busca {
+  position: relative;
+  color: #8a919c;
+
+  svg {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+  }
+
+  input {
+    height: 46px;
+    width: 100%;
+    padding: 0 14px 0 42px;
+    border-radius: var(--mv-raio);
+    border: 1px solid var(--mv-borda);
+    background: var(--mv-cor-branco);
+    font: 400 14px/1 var(--mv-fonte);
+    color: var(--mv-texto);
+    outline: none;
+
+    &::placeholder {
+      color: var(--mv-texto-placeholder);
+    }
+
+    &:hover {
+      border-color: var(--mv-borda-hover);
+    }
+
+    &:focus {
+      border-color: var(--mv-cor-marca);
+      box-shadow: 0 0 0 4px var(--mv-cor-marca-halo);
+    }
+  }
+}
+
+.lista {
+  margin: 0;
+  border: 0;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 448px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.item {
+  flex: none;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 0 8px;
+  border-radius: var(--mv-raio);
+  border: 1px solid transparent;
+  background: var(--mv-cor-branco);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+
+  &:hover {
+    background: var(--mv-fundo-hover);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 1px;
+  }
+
+  &.selecionado {
+    border-color: var(--mv-cor-marca);
+    background: var(--mv-cor-marca-suave);
+
+    .selo {
+      background: var(--mv-cor-marca);
+      color: var(--mv-cor-branco);
+    }
+
+    .radio {
+      border: 0;
+      background: var(--mv-cor-marca);
+    }
+  }
+}
+
+.selo {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--mv-fundo-selo);
+  color: var(--mv-texto);
+  font: 600 12px/42px var(--mv-fonte);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.nome {
+  flex: 1;
+  font: 500 15px/1.2 var(--mv-fonte);
+  color: var(--mv-texto);
+}
+
+.radio {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--mv-borda-radio);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mv-cor-branco);
+}
+
+.vazio {
+  margin: 0;
+  padding: 40px 0;
+  text-align: center;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-texto-discreto);
+}
+
+.rodape {
+  margin-top: 20px;
+  padding: 20px 32px;
+  border-top: 1px solid var(--mv-borda-divisor);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sair {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font: 500 14px/1 var(--mv-fonte);
+  color: var(--mv-texto-secundario);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--mv-texto);
+    text-decoration: underline;
+  }
+}
+
+.acessar {
+  height: 46px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--mv-raio);
+  background: var(--mv-cor-marca);
+  color: var(--mv-cor-branco);
+  font: 600 15px/1 var(--mv-fonte);
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+
+  &:hover:not(:disabled) {
+    background: var(--mv-cor-marca-hover);
+    box-shadow: var(--mv-sombra-botao-hover);
+  }
+
+  &:disabled {
+    background: var(--mv-cor-marca-desabilitada);
+    cursor: not-allowed;
+  }
+}

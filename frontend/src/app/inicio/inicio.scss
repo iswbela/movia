@@ -1,0 +1,127 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--mv-fundo);
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 16px 32px;
+  background: var(--mv-cor-branco);
+  border-bottom: 1px solid var(--mv-borda-divisor);
+}
+
+.logo {
+  height: 28px;
+  width: auto;
+}
+
+.empresa {
+  font: 500 15px/1.2 var(--mv-fonte);
+  color: var(--mv-texto);
+}
+
+.usuario {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.nome {
+  font: 500 15px/1.2 var(--mv-fonte);
+  color: var(--mv-texto);
+}
+
+.perfil {
+  font: 400 14px/1.2 var(--mv-fonte);
+  color: var(--mv-texto-apoio);
+}
+
+.sair {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--mv-borda);
+  border-radius: var(--mv-raio);
+  background: var(--mv-cor-branco);
+  font: 500 14px/1 var(--mv-fonte);
+  color: var(--mv-texto-secundario);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--mv-borda-hover);
+    color: var(--mv-texto);
+  }
+}
+
+.corpo {
+  padding: 32px;
+}
+
+.titulo {
+  margin: 0;
+  font: 600 28px/1.2 var(--mv-fonte);
+  color: var(--mv-texto);
+}
+
+.sem-permissao {
+  max-width: 480px;
+  margin: 48px auto;
+  padding: 32px;
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-cartao);
+  text-align: center;
+
+  .icone {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: var(--mv-fundo-selo);
+    color: var(--mv-texto-secundario);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font: 600 22px/1.25 var(--mv-fonte);
+    color: var(--mv-texto);
+  }
+
+  p {
+    margin: 0 0 24px;
+    font: 400 15px/1.5 var(--mv-fonte);
+    color: var(--mv-texto-apoio);
+  }
+}
+
+.botao {
+  height: 46px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--mv-raio);
+  background: var(--mv-cor-marca);
+  color: var(--mv-cor-branco);
+  font: 600 15px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-cor-marca-hover);
+  }
+}
+
+@media (max-width: 600px) {
+  .topo {
+    padding: 12px 16px;
+  }
+
+  .corpo {
+    padding: 24px 16px;
+  }
+}

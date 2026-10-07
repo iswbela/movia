@@ -1,1 +1,113 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Tokens visuais do Movia (ADR-011). Os valores vêm do design "Movia Login" e da identidade
+ * visual; componentes usam só estas variáveis, nunca a cor direto.
+ */
+:root {
+  /* Marca */
+  --mv-cor-marca: #e11d2e;
+  --mv-cor-marca-hover: #c8152a;
+  --mv-cor-marca-ativa: #a50f20;
+  --mv-cor-marca-carregando: #e8545f;
+  --mv-cor-marca-desabilitada: #f1a7ae;
+  --mv-cor-marca-halo: rgba(225, 29, 46, 0.12);
+  --mv-cor-marca-halo-erro: rgba(225, 29, 46, 0.08);
+  --mv-cor-marca-suave: #fef5f6;
+  --mv-cor-escuro: #1f2937;
+  --mv-cor-cinza: #e5e7eb;
+  --mv-cor-branco: #ffffff;
+
+  /* Texto */
+  --mv-texto: #1a202b;
+  --mv-texto-rotulo: #252b36;
+  --mv-texto-secundario: #3a414d;
+  --mv-texto-apoio: #5b6472;
+  --mv-texto-discreto: #6b7380;
+  --mv-texto-rodape: #7e8692;
+  --mv-texto-placeholder: #9aa1ac;
+
+  /* Superfícies e bordas */
+  --mv-fundo: #f4f5f7;
+  --mv-fundo-hover: #f7f8fa;
+  --mv-fundo-selo: #f1f2f4;
+  --mv-fundo-icone-hover: #f3f4f6;
+  --mv-borda: #dde0e5;
+  --mv-borda-hover: #b9bec7;
+  --mv-borda-radio: #c3c8d0;
+  --mv-borda-divisor: #eef0f2;
+  --mv-fundo-hero: #11161f;
+
+  /* Estados */
+  --mv-erro-fundo: #fef3f4;
+  --mv-erro-borda: #f6cdd2;
+  --mv-erro-texto: #8e1020;
+  --mv-erro-campo: #c8152a;
+  --mv-aviso-fundo: #f4f5f7;
+  --mv-aviso-borda: #dde0e5;
+  --mv-aviso-texto: #3a414d;
+
+  /* Forma e sombra */
+  --mv-raio: 10px;
+  --mv-raio-cartao: 16px;
+  --mv-sombra-modal: 0 1px 3px rgba(16, 24, 40, 0.08), 0 32px 64px -16px rgba(12, 16, 24, 0.35);
+  --mv-sombra-botao: 0 1px 2px rgba(225, 29, 46, 0.25);
+  --mv-sombra-botao-hover: 0 10px 24px -10px rgba(200, 21, 42, 0.6);
+  --mv-veu-modal: rgba(12, 16, 24, 0.48);
+  --mv-veu-carregando: rgba(255, 255, 255, 0.62);
+
+  /* Tipografia */
+  --mv-fonte: 'Poppins', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--mv-cor-branco);
+  color: var(--mv-texto);
+  font-family: var(--mv-fonte);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+a {
+  color: var(--mv-cor-marca-hover);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--mv-cor-marca-ativa);
+  text-decoration: underline;
+}
+
+.mv-somente-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

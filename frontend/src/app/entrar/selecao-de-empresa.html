@@ -1,0 +1,70 @@
+<div class="veu">
+  <form
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mv-titulo-empresa"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    <div class="cabecalho">
+      <img class="icone" src="imagens/movia-icone.png" alt="" />
+      <h2 id="mv-titulo-empresa" class="titulo">Selecione a empresa</h2>
+      <p class="subtitulo">Escolha a empresa que deseja acessar.</p>
+      <div class="busca">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Buscar empresa por nome ou código"
+          aria-label="Buscar empresa por nome ou código"
+          [value]="busca()"
+          (input)="buscar($event)"
+          cdkFocusInitial
+        />
+      </div>
+    </div>
+
+    <fieldset class="lista">
+      <legend class="mv-somente-leitor">Empresas</legend>
+      @for (empresa of filtradas(); track empresa.id) {
+        <label
+          class="item"
+          [class.selecionado]="escolhida()?.id === empresa.id"
+          (dblclick)="entrarDireto(empresa)"
+        >
+          <input
+            type="radio"
+            name="empresa"
+            class="mv-somente-leitor"
+            [value]="empresa.id"
+            [checked]="escolhida()?.id === empresa.id"
+            (change)="escolher(empresa)"
+            (keydown.enter)="$event.preventDefault(); escolher(empresa); confirmar()"
+          />
+          <span class="selo" aria-hidden="true">{{ empresa.codigo }}</span>
+          <span class="nome">
+            <span class="mv-somente-leitor">{{ empresa.codigo }} · </span>{{ empresa.nome }}
+          </span>
+          <span class="radio" aria-hidden="true">
+            @if (escolhida()?.id === empresa.id) {
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.5 6.2l2.3 2.3 4.7-5" />
+              </svg>
+            }
+          </span>
+        </label>
+      } @empty {
+        <p class="vazio" role="status">Nenhuma empresa encontrada.</p>
+      }
+    </fieldset>
+
+    <div class="rodape">
+      <button type="button" class="sair" (click)="sair.emit()">Sair</button>
+      <button type="submit" class="acessar" [disabled]="!escolhida() || ocupado()">Acessar</button>
+    </div>
+  </form>
+</div>
