@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: movia
+  config:
+    # No ambiente local, as variáveis vêm do .env da raiz (formato CHAVE=valor).
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+
+  # A aplicação conecta com o papel sem BYPASSRLS e que não é dono das tabelas.
+  datasource:
+    url: ${MOVIA_DB_URL:jdbc:postgresql://localhost:5432/movia}
+    username: ${MOVIA_DB_APP_USER:movia_app}
+    password: ${MOVIA_DB_APP_PASSWORD}
+
+  # As migrações rodam com o papel dono.
+  flyway:
+    url: ${spring.datasource.url}
+    user: ${MOVIA_DB_OWNER_USER:movia_owner}
+    password: ${MOVIA_DB_OWNER_PASSWORD}
+    schemas: movia
+    default-schema: movia
+    create-schemas: false
+    locations: classpath:db/migration
+    placeholders:
+      papelApp: ${spring.datasource.username}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: movia
+        jdbc:
+          time_zone: UTC
+
+  jackson:
+    time-zone: America/Sao_Paulo
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${MOVIA_BACKEND_PORT:8090}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

@@ -1,0 +1,6 @@
+# Perfil do ambiente local: inclui o seed das empresas fictícias (RN-13).
+spring:
+  flyway:
+    locations:
+      - classpath:db/migration
+      - classpath:db/seed-local
