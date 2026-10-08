@@ -112,12 +112,12 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   Campos, nesta ordem:
   1. Nome completo;
   2. CPF;
-  3. Telefone;
+  3. Telefone, formatado enquanto o usuário digita: `(31) 98877-6655` (celular, 11 dígitos) ou `(31) 3333-4444` (fixo, 10 dígitos). Aceita colar o número com ou sem pontuação;
   4. Número da CNH, com a dica "O número de registro da CNH, com 11 números.";
   5. Categoria da CNH (D · E, em botões, **sem** valor inicial);
   6. Admissão (dd/mm/aaaa, opcional).
 
-  Botões: "Cancelar" e "Salvar motorista" (novo) ou "Salvar alterações" (editar). Esc equivale a "Cancelar". _(fonte: 006, RN-16; campos: 013a, RN-1; categoria sem valor inicial: [HIPÓTESE], para ninguém salvar a categoria errada sem perceber)_
+  Botões: "Cancelar" e "Salvar motorista" (novo) ou "Salvar alterações" (editar). Esc equivale a "Cancelar". _(fonte: 006, RN-16; campos: 013a, RN-1; telefone formatado ao digitar: resposta da Isabela à P-2 da 013a, em 08/10/2026; categoria sem valor inicial: [HIPÓTESE], para ninguém salvar a categoria errada sem perceber)_
 - **RN-13** **CPF e número da CNH no editar:**
   - aparecem **mascarados** (como na ficha), só para leitura, com o botão "Trocar";
   - "Trocar" esvazia o campo para digitar o valor novo e mostra "Manter o atual", que volta à máscara;
@@ -131,12 +131,12 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   |---|---|
   | Nome | obrigatório; até 120 caracteres; guardado sem espaços nas pontas e com espaços repetidos reduzidos a um |
   | CPF | obrigatório; digitado com ou sem pontuação; guardado só com os 11 dígitos; dígitos verificadores válidos; recusa os 11 dígitos iguais (ex.: `111.111.111-11`); **único na empresa**, contando os desativados |
-  | Telefone | obrigatório; DDD + número, com 10 dígitos (fixo) ou 11 (celular, começando por 9); digitado com ou sem parênteses, espaço e hífen; guardado só com os dígitos |
+  | Telefone | obrigatório; DDD + número, com 10 dígitos (fixo) ou 11 (celular, começando por 9); digitado ou colado com ou sem parênteses, espaço e hífen, e formatado na tela enquanto o usuário digita (RN-12); guardado só com os dígitos |
   | Número da CNH | obrigatório; exatamente 11 dígitos; guardado só com os dígitos; **único na empresa**, contando os desativados. Sem conferência de dígito verificador nesta fase |
   | Categoria da CNH | obrigatória: D ou E |
   | Admissão | opcional; data válida; não pode ser depois de hoje (fuso `America/Sao_Paulo`) |
 
-  _(fonte: 013a, RN-1 e RN-3; telefone obrigatório e regras de formato: [HIPÓTESE], o tráfego precisa falar com o motorista e a 015 manda a prévia por WhatsApp; CNH sem verificador: 013a, "Notas do analista")_
+  _(fonte: 013a, RN-1 e RN-3; telefone obrigatório e regras de formato: [HIPÓTESE], o tráfego precisa falar com o motorista e a 015 manda a prévia por WhatsApp; telefone formatado ao digitar: resposta da Isabela à P-2 da 013a, em 08/10/2026; CNH sem verificador: 013a, "Notas do analista")_
 - **RN-15** **Mensagens**, sob cada campo:
 
   | Caso | Mensagem |
@@ -182,7 +182,7 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
 - **RN-19** **Desativar:** abre o modal da 006, com:
   - título "Desativar o cadastro de Leandro Fernandes?";
   - texto "O motorista sai da escala e das sugestões, mas a ficha e o histórico continuam disponíveis no filtro “Desativados”. Cadastro com histórico não é apagado.";
-  - escolha obrigatória entre **Saiu da empresa · Mudou de função · Cadastro por engano**, os únicos três motivos;
+  - escolha obrigatória entre **Saiu da empresa · Mudou de função · Cadastro por engano · Outros**, os únicos quatro motivos. "Outros" não pede texto livre (pergunta P-4);
   - botão "Desativar", desabilitado até a escolha, e "Cancelar".
 
   Ao confirmar:
@@ -190,13 +190,13 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   - o histórico ganha a desativação **com o motivo**;
   - aparece "O cadastro de Leandro Fernandes foi desativado (saiu da empresa). A ficha continua em Situação › Desativados.".
 
-  _(fonte: 006, RN-25; ADR-010; motivos: [HIPÓTESE], pergunta P-1)_
+  _(fonte: 006, RN-25; ADR-010; os quatro motivos: resposta da Isabela à P-1, em 08/10/2026)_
 - **RN-20** **Motivo obrigatório** pelo mecanismo da 003 (`Auditoria.exigirMotivo`):
   - sem motivo, ou só com espaços: 422 "Informe o motivo.";
-  - motivo fora da lista: 422 "Escolha o motivo: saiu da empresa, mudou de função ou cadastro por engano.";
+  - motivo fora da lista: 422 "Escolha o motivo: saiu da empresa, mudou de função, cadastro por engano ou outros.";
   - já desativado: 409 "Este cadastro já está desativado.".
 
-  Em todos os casos, nada muda e nada vai para o histórico. _(fonte: 006, RN-26)_
+  Em todos os casos, nada muda e nada vai para o histórico. _(fonte: 006, RN-26; lista de motivos: resposta da Isabela à P-1, em 08/10/2026)_
 - **RN-21** **Desativado não se edita:** o "Editar" some, e a API recusa com 409 "Cadastro desativado não pode ser editado. Reative antes.". A ficha, o "Mostrar" e o histórico continuam para quem pode ver. _(fonte: 006, RN-27)_
 - **RN-22** **Reativar:** no "⋯" do desativado, sem motivo e sem modal. O histórico ganha "Reativou o cadastro" e aparece "O cadastro de Leandro Fernandes foi reativado.". Se o cadastro já está ativo, a API responde 409 "Este cadastro já está ativo.". **Excluir não existe:** cadastro errado se corrige em "Editar" ou se desativa com "Cadastro por engano". _(fonte: 006, RN-28 e RN-29)_
 
@@ -206,7 +206,7 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   | Ação | administrador | diretor | administrativo | trafego | manutencao |
   |---|---|---|---|---|---|
   | Ver lista, ficha e histórico | sim | sim | sim | sim | não |
-  | "Mostrar" CPF e número da CNH (013a) | sim | sim | sim | não | não |
+  | "Mostrar" CPF e número da CNH (013a) | sim | sim | sim | sim | não |
   | Cadastrar e editar | sim | não | não | não | não |
   | Desativar e reativar | sim | não | não | não | não |
 
@@ -214,7 +214,7 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   - O que o perfil não pode fazer **não aparece**. Pela API, recebe 403 em `ProblemDetail` pt-BR.
   - A regra olha **só o perfil `administrador` da sessão**, como na 006 (RN-24). O admin do sistema (007) herda estas permissões sem mudança nesta demanda.
 
-  _(fonte: 006, resposta da Isabela à P-2, aplicada a motoristas; 013a, RN-11)_
+  _(fonte: 006, resposta da Isabela à P-2, aplicada a motoristas; 013a, RN-11; "Mostrar" para todos que veem motoristas: resposta da Isabela à P-3 da 013a, em 08/10/2026, "por enquanto", sujeita a revisão)_
 
 **Auditoria**
 - **RN-24** O motorista é **entidade auditável** (003):
@@ -273,7 +273,7 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
   | Admissão | 09/10/2026 | "A admissão não pode ser depois de hoje" |
   | Admissão | 31/02/2026 | "Informe uma data válida (dd/mm/aaaa)" |
 
-  Com o CPF `123.456.789-09` (com pontuação) e o telefone fixo `(31) 3333-4444`, Então não há erro.
+  Com o CPF `123.456.789-09` (com pontuação) e o telefone fixo `(31) 3333-4444`, Então não há erro. Quando digita `31988776655` no Telefone, Então o campo mostra `(31) 98877-6655` enquanto ele digita; quando cola `3133334444`, Então o campo mostra `(31) 3333-4444` (RN-12).
 - **CA-8** (duplicidade) Dado Leandro Fernandes desativado (CPF do seed `016.730.225-61`), Quando o admin tenta salvar um motorista novo com:
   - o número da CNH `00000094535` (de Rogério Campos): Então, depois de salvar, vê "Esta CNH já é de Rogério Campos." sob o campo, e o painel continua aberto;
   - o CPF `016.730.225-61`: Então vê "Este CPF já é de Leandro Fernandes (desativado).".
@@ -300,9 +300,9 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
   - o chip passa a "Desativado", e o quadro mostra "Desativado em 08/10/2026 — saiu da empresa. Não entra na escala; a ficha e o histórico continuam aqui.";
   - o histórico tem "Equipe Movia · 08/10/2026, 10:20" com "Desativou o cadastro (saiu da empresa)", e a entrada da 003 guarda o motivo "Saiu da empresa";
   - na lista, Leandro Fernandes só aparece com o filtro "Desativados".
-- **CA-18** (motivo obrigatório) Dado o modal de desativar aberto, Quando nenhum motivo foi escolhido, Então "Desativar" está desabilitado, e as únicas opções são "Saiu da empresa", "Mudou de função" e "Cadastro por engano". Dado chamadas diretas à API de desativação de Hélio Correia:
+- **CA-18** (motivo obrigatório) Dado o modal de desativar aberto, Quando nenhum motivo foi escolhido, Então "Desativar" está desabilitado, e as únicas opções são as quatro: "Saiu da empresa", "Mudou de função", "Cadastro por engano" e "Outros", sem campo de texto livre. Dado chamadas diretas à API de desativação de Hélio Correia:
   - sem motivo, ou com "   ": 422 "Informe o motivo.";
-  - com o motivo "Aposentou": 422 "Escolha o motivo: saiu da empresa, mudou de função ou cadastro por engano.".
+  - com o motivo "Aposentou": 422 "Escolha o motivo: saiu da empresa, mudou de função, cadastro por engano ou outros.".
 
   Nos dois casos, Hélio Correia continua ativo e o histórico não ganha entrada.
 - **CA-19** (desativar duas vezes) Dado Leandro Fernandes já desativado, Quando a API de desativação é chamada de novo, Então recebe 409 "Este cadastro já está desativado." e nada muda.
@@ -379,9 +379,16 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
 - **Versão de celular** do painel e do modal.
 
 ## Perguntas em aberto
-- [ ] **P-1** (bloqueante? não) Os motivos para desativar um motorista ficaram **Saiu da empresa · Mudou de função · Cadastro por engano** (o último faz o papel do "excluir", que não existe). Faltou algum, ou algum sobra? — quem responde: Isabela
+- [x] **P-1** (bloqueante? não) Os motivos para desativar um motorista ficaram **Saiu da empresa · Mudou de função · Cadastro por engano** (o último faz o papel do "excluir", que não existe). Faltou algum, ou algum sobra? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** "Adicione um 'Outros'." Os motivos ficam **Saiu da empresa · Mudou de função · Cadastro por engano · Outros**, os únicos quatro (RN-19, RN-20 e CA-18). "Outros" não pede texto livre; se for preciso descrever, a P-4 decide.
 - [ ] **P-2** (bloqueante? não) As leituras de CPF e CNH ("Sr. Lessa viu o CPF") aparecem no histórico da ficha, junto com as alterações, para todos que veem o motorista. Prefere assim, ou só para o diretor e o admin, ou só numa tela futura de "Acessos"? — quem responde: Isabela
+  - **Pergunta da Isabela (08/10/2026):** "Não sei se é necessário um 'Viu o CPF'. Por que precisaríamos disso?"
+  - **Explicação do analista:**
+    - o **registro** da leitura é regra do produto (HANDOFF §6, regra 12: "mostrar" fica registrado; PROMPT-DEV §7, item 5). Ele serve de prestação de contas da LGPD: quem acessou o dado pessoal, quando e de qual pessoa;
+    - agora que todos os perfis que veem motoristas podem "Mostrar" (013a, resposta à P-3), o registro passa a ser o único controle sobre esse acesso;
+    - por isso o registro continua de qualquer jeito. O que está em aberto é só **onde ele aparece**: na ficha, para todos (como está na RN-8 e no CA-21), ou só numa futura tela de "Acessos", para o diretor e o admin.
+  - Até a resposta, a tela continua como está.
 - [ ] **P-3** (bloqueante? não) "Quando um motorista fica afastado por um tempo, por licença médica ou acidente, por exemplo, como vocês controlam hoje? Ele continua na lista dos motoristas da empresa?" Até a resposta, afastamento é situação da escala (015), com período, e não motivo de desativação. — quem responde: diretor do cliente-piloto
+- [ ] **P-4** (bloqueante? não) Quando o motivo da desativação for **"Outros"**, é preciso escrever o que aconteceu (ex.: "aposentou"), para ficar no histórico, ou basta escolher "Outros"? Até a resposta, "Outros" não pede texto, e o histórico mostra "Desativou o cadastro (outros)". — quem responde: Isabela
 
 ## Notas do analista
 - **Tamanho estimado:** M (2,5 a 3 dias), reaproveitando o painel, o modal, o aviso e a seção de histórico da 006. Se apertar, cortes nesta ordem, cada um virando demanda própria:
