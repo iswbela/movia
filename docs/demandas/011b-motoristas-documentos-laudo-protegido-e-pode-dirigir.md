@@ -1,7 +1,7 @@
 ---
 id: 011b
 titulo: Ver e renovar os documentos do motorista, com o laudo protegido, e saber se ele pode dirigir
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [011a, 013a, 013b]
 telas: ["Cadastros-Onibus.dc.html (padrão da barra de abas, da aba Documentos e do modal Anexar documento renovado, como na 011a)", "Cadastros-Onibus.dc.html (padrão do chip, da nota, do contador e do filtro Situação, como na 011a)", "Alertas.dc.html (faixas de severidade e cores)"]
@@ -290,8 +290,67 @@ Relógio dos testes: **06/10/2026, 06:40** (fuso `America/Sao_Paulo`), salvo qua
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Sem migração:** o catálogo da V16 (011a) já tem os três tipos de motorista, com a abertura registrada. A V17, que estava reservada, fica livre.
+- **Backend:**
+  - `DocumentosDoMotoristaController` em `/api/motoristas/{id}/documentos` (listar, informar e renovar, abrir arquivo). Ele confere o motorista (404 de outra empresa, 409 desativado) e chama a API pública `DocumentosDosDonos` da 011a com o dono `MOTORISTA`;
+  - a lista e a ficha de motoristas devolvem `situacaoDocumental`; a lista calcula todos numa consulta;
+  - o histórico devolve o `detalhe` das entradas de documento.
+- **Consulta pública por data (RN-11):** é a `DocumentosDosDonos.situacao(dono, id, data)` / `situacoes(...)`, já usada pela 011a. Esta demanda a cobre para motorista e veículo (CA-17).
+- **Frontend:**
+  - a aba, o modal e os avisos da 011a passam a receber um `DonoDosDocumentos` (endereço da API e textos do dono), com `donoOnibus` e `donoMotorista`;
+  - a ficha do motorista ganha as abas, o selo, o chip e o quadro;
+  - a lista ganha o chip, a nota, o contador, o filtro e a ordenação.
+- **Seed:** o mesmo script da 011a gera `R__motoristas_ficticios_documentos.sql` com os 93 documentos. O arquivo dos veículos não muda.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/011b-motoristas-documentos-laudo-protegido-e-pode-dirigir`.
+Branch: `demanda/011b-motoristas-documentos-laudo-protegido-e-pode-dirigir`, criada a partir da 011a, que é pré-requisito.
+
+**Como testar manualmente**
+1. Suba o banco e o MinIO (`docker compose up -d`) e o backend no perfil local.
+2. Como `diretor.lessa@exemplo.com.br`, em Motoristas:
+   - a lista mostra "1 não pode dirigir";
+   - a ficha de Rogério Campos tem o chip vermelho e, na aba Documentos, o exame "vencido há N dias", sem botões.
+3. Como `marcela.bastos@exemplo.com.br`, em "Anexar renovado" no exame de Rogério:
+   - salve um PDF e uma validade futura: o aviso diz "Rogério Campos pode dirigir.";
+   - o arquivo aparece como "Arquivo protegido";
+   - "Abrir" grava uma leitura, que aparece na consulta da auditoria e não aparece na ficha.
+
+**Critérios de aceite e testes**
+| CA | Teste |
+|---|---|
+| CA-1 | manual, com checklist (QA); `ficha-do-motorista-011b.spec.ts` e `lista-de-motoristas-011b.spec.ts` cobrem classes e textos |
+| CA-2 | `DocumentosDoMotoristaTest.ca2_linhasNaOrdemDoCatalogo_todasComAberturaRegistrada`; `ficha-do-motorista-011b.spec.ts` "CA-2" (2); e2e `documentos-motorista.spec.ts` (1º teste) |
+| CA-3 | `ficha-do-motorista-011b.spec.ts` "CA-3" (2); esqueleto e erro da aba em `aba-documentos.spec.ts` (011a) |
+| CA-4 | `ca4_fichaEListaTrazemONaoPodeDirigir_semNomeDeArquivo`; `ficha-do-motorista-011b.spec.ts` "CA-4" (2); `documento.spec.ts` "RN-3"; e2e (1º teste) |
+| CA-5 | `ca5_semDocumentos_podeDirigirComOsTresSemData`; `ficha-do-motorista-011b.spec.ts` "CA-5"; e2e (2º teste) |
+| CA-6 | `ca6_estadoCalculadoPelaData_semGravarNada_eNaoEditavel` |
+| CA-7 | `ca4_...` (lista); `lista-de-motoristas-011b.spec.ts` "CA-7" (5); e2e (1º teste) |
+| CA-8 | `ca8_motoristaDesativadoNaoInformaNemRenova`; `lista-de-motoristas-011b.spec.ts` e `ficha-do-motorista-011b.spec.ts` "CA-8" |
+| CA-9 | `ca9_renovarOExameComLaudo_voltaAPoderDirigir_eOLaudoNaoApareceEmLugarNenhum`; `ficha-do-motorista-011b.spec.ts` "CA-9"; `modal-do-documento.spec.ts` "011b CA-9"; `documento.spec.ts` (aviso e histórico) |
+| CA-10 | `ca10_renovarACnhComFoto`; `documento.spec.ts` "RN-6" |
+| CA-11 | `ca11_informarComDataPassada_naoPodeDirigir`; `modal-do-documento.spec.ts` "011b CA-9 e CA-11"; e2e (2º teste) |
+| CA-12, CA-14 | `ca12_ca14_abrirOLaudoRegistraCadaLeitura_semONomeNoCabecalho`; `ca9_...` (respostas, histórico e log); e2e (2º teste) |
+| CA-13 | `ca13_seALeituraNaoGrava_oLaudoNaoSai`; a mensagem na linha é a da 011a (`aba-documentos.spec.ts` "CA-21") |
+| CA-15 | `ca15_soOAdministradorInforma_manutencaoClienteEMotoristaNemVeem`; `ficha-do-motorista-011b.spec.ts` "CA-15" |
+| CA-16 | `ca16_outraEmpresaRecebe404_eMesmoCpfEmDuasEmpresasNaoSeMistura` |
+| CA-17 | `ca17_situacaoDocumentalPorData_paraMotoristaEVeiculo_eFalhaFechadaEmOutraEmpresa` |
+| CA-18 | `SeedLocalTest` (`conferirDocumentos`: 93 documentos, 31 donos, 1/1/1/90 e o exame de Rogério Campos) |
+
+**Decisões**
+- O chip do motorista mostra o estado ("✓ Pode dirigir", verde com as cores de "em dia") no lugar de "Ativo", como a demanda pede. O filtro "Ativos" virou "Pode dirigir" e "Não pode dirigir".
+- Os testes de componente da 013 respondem a aba vazia. Os que esperavam "Ativo", o quadro neutro antigo e os contadores sem "não podem dirigir" foram atualizados, como a demanda previa.
+- Os três arquivos do motorista são protegidos pelo catálogo, então o nome não sai na tela, nas respostas nem no histórico. No cabeçalho da abertura vai um nome genérico (`documento.pdf`), como na correção da 011a.
+- Em outra empresa, a consulta pública devolve "disponível" e nenhum vencido para o id de um motorista que ela não enxerga. Não há erro que revele que o motorista existe.
+
+**Arquivos compartilhados alterados**
+- `documentos/` (aba, modal e textos): a aba e o modal passam a receber o dono, em vez do id e do prefixo do ônibus.
+- `frota/ficha-do-onibus` e `frota/onibus.ts`: usam o dono do ônibus e a função comum `linhasDoDocumento`.
+- `SeedLocalTest`: a conferência dos documentos dos motoristas, e um javadoc que estava no método errado.
+- `e2e/motoristas.spec.ts` (013b): o chip esperado depois de reativar passa a "✓Pode dirigir".
+- Os testes do QA da 013 em `e2e-qa/` (fora do CI) ainda esperam o quadro antigo. O QA da 011b atualiza.
+
+**Débitos**
+- Os da 011a continuam: limpeza dos arquivos soltos, antivírus, catálogo de empresa nova e o 403 do `/error` (O-1).
 
 <!-- ===== Seções do QA ===== -->
 
