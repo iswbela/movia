@@ -1,7 +1,7 @@
 ---
 id: 011a
 titulo: Ver e renovar os documentos do ônibus, com anexo, e saber quando ele está parado por documento
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 005, 006]
 telas: ["Cadastros-Onibus.dc.html (ficha: barra de abas e aba Documentos)", "Cadastros-Onibus.dc.html (modal Anexar documento renovado)", "Cadastros-Onibus.dc.html (lista: chip Parado (documento), contador e filtro Situação)", "Alertas.dc.html (faixas de severidade, cores e modal Anexar documento renovado)"]
@@ -459,8 +459,86 @@ Relógio dos testes: **06/10/2026, 06:40** (fuso `America/Sao_Paulo`, o relógio
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (V16):** `tipo_documento`, `faixa_severidade` e `documento`, com RLS forçado, política por `empresa_atual()` e índices começando por `empresa_id`. Índice único parcial garante um documento atual por dono e tipo. A função `criar_catalogo_de_documentos` cria os 7 tipos e as faixas 15/30, e a migração a roda para todas as empresas.
+- **Módulo `documentos`:**
+  - API pública `DocumentosDosDonos`: linhas da aba, situação de vários donos numa data e registro;
+  - por dentro: cálculo da situação, conferência do arquivo pelo conteúdo e `Armazenamento` (S3/MinIO, AWS SDK v2).
+  - Registro numa transação: confere o tipo e a versão do documento atual, valida, envia o arquivo, substitui o anterior, grava o novo e escreve no histórico do dono com `RegistroDeHistorico`, a API explícita da 008, copiada sem mudança.
+- **Frota:**
+  - `GET/POST /api/onibus/{id}/documentos` e `GET .../{documentoId}/arquivo`;
+  - o ônibus devolve `situacaoDocumental` na lista e na ficha;
+  - o histórico devolve o `detalhe` das entradas de documento.
+- **Frontend:**
+  - `documentos/`: serviço, textos, aba e modal;
+  - a ficha ganha as abas Resumo e Documentos (`?aba=documentos`), o selo, o chip e o quadro;
+  - a lista ganha o chip, a nota, o contador, o filtro e a ordenação.
+- **ADRs:** 024 (arquivos) e 025 (documentos). O README traz o procedimento de tipos e faixas.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/011a-onibus-documentos-com-validade-anexo-e-parado`.
+Branch: `demanda/011a-onibus-documentos-com-validade-anexo-e-parado`.
+
+**Como testar manualmente**
+1. `docker compose up -d` (banco e MinIO) e o backend no perfil local.
+2. Como `diretor.lessa@exemplo.com.br`:
+   - a lista mostra "1 parado por documento" e o 1011 parado;
+   - na ficha do 1011, a aba Documentos tem a licença "vencido há N dias" e nenhum botão.
+3. Como `marcela.bastos@exemplo.com.br`, no 1011:
+   - "Anexar renovado" na licença, com um PDF e validade 30/09/2027: o aviso diz que o 1011 não está mais parado;
+   - o histórico ganha a renovação e o arquivo.
+4. "Informar" num ônibus novo: com o CRLV, o arquivo aparece como "Arquivo protegido", e "Abrir" grava uma leitura (consulta da auditoria).
+
+**Critérios de aceite e testes**
+| CA | Teste |
+|---|---|
+| CA-1 | `DocumentosDoOnibusTest.ca1_catalogoPadraoEFaixasCoerentes` |
+| CA-2 | `DocumentosDoOnibusTest.ca2_cadaEmpresaComSuasFaixasETipos_semCodigoFixo` |
+| CA-3 | `CatalogoRlsTest` (as três tabelas novas) |
+| CA-4 | manual, com checklist (QA); `aba-documentos.spec.ts` e `ficha-do-onibus-011a.spec.ts` cobrem classes e textos |
+| CA-5 | `ca5_ca9_linhasNaOrdemComSituacaoEDias_eOParadoPelaLicencaVencida`; `aba-documentos.spec.ts` "RN-14 e CA-5"; `ficha-do-onibus-011a.spec.ts` "RN-13 e CA-5" |
+| CA-6 | `ficha-do-onibus-011a.spec.ts` "CA-6" (2); e2e `documentos-onibus.spec.ts` (1º teste) |
+| CA-7 | `ca7_onibusSemDocumentosFicaNaFrotaComOsObrigatoriosSemData`; `ficha-do-onibus-011a.spec.ts` "CA-7"; e2e (2º teste) |
+| CA-8 | `aba-documentos.spec.ts` "CA-8" (3); `ficha-do-onibus-011a.spec.ts` "CA-8" |
+| CA-9 | `ca5_ca9_...`; `ficha-do-onibus-011a.spec.ts` "CA-9" (2); `documento.spec.ts` "CA-9"; e2e (1º teste) |
+| CA-10 | `ca10_situacaoCalculadaPelaData_semGravarNada_eNaoEditavel` |
+| CA-11 | `ca11_listaTrazASituacaoDocumentalDeCadaOnibus`; `lista-de-onibus-011a.spec.ts` "CA-11" (5); e2e (1º teste) |
+| CA-12 | `ca12_onibusDesativadoNaoInformaNemRenova`; `lista-de-onibus-011a.spec.ts` e `ficha-do-onibus-011a.spec.ts` "CA-12" |
+| CA-13 | `ca13_renovarComArquivo_substituiOAnterior_eVaiParaOHistorico`; `modal-do-documento.spec.ts` e `aba-documentos.spec.ts` "CA-13"; `documento.spec.ts` (aviso e histórico) |
+| CA-14 | `ca14_renovarSemArquivo`; `documento.spec.ts` "CA-14" |
+| CA-15 | `ca15_informarCrlvProtegido_semONomeDoArquivoNaTelaNemNoHistorico`; `modal-do-documento.spec.ts` "CA-15"; e2e (2º teste) |
+| CA-16 | `ca16_validadeComAsMensagensDaTela`; `modal-do-documento.spec.ts` "CA-16" |
+| CA-17 | `ca17_soPdfJpgOuPngAte10Mb_conferidosPeloConteudo`; `modal-do-documento.spec.ts` "CA-17" |
+| CA-18 | `ArmazenamentoForaDoArTest.ca18_storageForaDoAr_nadaMuda`; `modal-do-documento.spec.ts` "CA-18" (2) |
+| CA-19 | `ca19_renovacaoSimultanea_oSegundoRecebe409`; `modal-do-documento.spec.ts` "CA-19" |
+| CA-20 | `ca20_abrirArquivoComum_semCacheENemLeitura`; `aba-documentos.spec.ts` "RN-15" |
+| CA-21 | `ca21_abrirArquivoProtegidoRegistraCadaLeitura_eFalhaFechada`; `aba-documentos.spec.ts` "CA-21" (2); e2e (2º teste) |
+| CA-22 | `ca22_chaveDoArquivoPorEmpresaSemDadoPessoal_bucketPrivado_eChaveDoCorpoIgnorada` |
+| CA-23 | `ca23_soOAdministradorInformaERenova_clienteEMotoristaNemVeem`; `aba-documentos.spec.ts` e `ficha-do-onibus-011a.spec.ts` "CA-23" |
+| CA-24, CA-25 | `ca24_ca25_outraEmpresaRecebe404_eArquivosDeMesmoNomeNaoSeMisturam` |
+| CA-26 | `ca26_historicoDoOnibusTrazSoOsDocumentosDele` |
+| CA-27 | `SeedLocalTest` (`conferirDocumentos`) |
+| CA-28 | ADR-024, ADR-025 e a seção "Tipos de documento e faixas de aviso" do README |
+
+**Decisões**
+- Linha, situação e selo vêm de uma resposta só (`GET .../documentos`). Antes dela chegar, o quadro usa a `situacaoDocumental` da ficha, e a aba de Resumo não espera os documentos para abrir (CA-8).
+- A abertura do arquivo protegido busca o conteúdo pela API (com a sessão) e abre numa aba nova como `blob:`. A aba é aberta no clique, para o navegador não bloquear. O arquivo comum é um link direto para a rota da API, que confere a sessão do mesmo jeito.
+- Validade enviada como `aaaa-mm-dd`. A tela valida com as mesmas mensagens do servidor, e a mensagem só aparece ao sair do campo ou com a data completa.
+- Os testes da 006 que viram a ficha sem documentos respondem a aba vazia. Os contadores da 005 e da 006 ganharam "parado(s) por documento", como a demanda previa.
+- Ônibus desativado: o chip e o quadro são os da 006, mesmo com documento vencido (RN-10).
+- Seed: `scripts/gerar_seed_documentos.py` gera `R__veiculos_ficticios_documentos.sql`, determinístico, sem arquivos.
+
+**Arquivos compartilhados alterados**
+- `styles.scss`: só tokens novos (`--mv-documento-*`).
+- `lista-de-onibus.scss`: estilos do chip e do contador de parados, também usados pela lista de motoristas.
+- `ci.yml`: o ponta a ponta sobe também o `minio`.
+- `pom.xml`: AWS SDK v2 (S3, sem o cliente Netty) e Testcontainers MinIO.
+- `TesteIntegrado`: registra o MinIO de teste. Os ajudantes de documento ficam em `DocumentosDeTeste`, para não conflitar com a 008 em `BancoComoDono`.
+- `auditoria/RegistroDeHistorico` e `internal/RegistroExplicito`: cópia idêntica da 008. Quem fizer o merge depois mantém um só.
+
+**Débitos**
+- Limpeza dos arquivos soltos no storage (ADR-024).
+- Antivírus dos arquivos enviados, antes do uso por mais empresas (Notas do analista).
+- O cadastro de empresas (futuro) precisa chamar `criar_catalogo_de_documentos` para a empresa nova.
+- A 008 move `lista-de-onibus.scss` e `painel-do-onibus.scss` para `compartilhado/`. No merge, levar junto os estilos de parado desta demanda.
 
 <!-- ===== Seções do QA ===== -->
 
