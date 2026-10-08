@@ -1,9 +1,50 @@
 # QA da demanda 011a: documentos do ônibus com validade, anexo e "Parado (documento)"
 
 - **Demanda:** `docs/demandas/011a-onibus-documentos-com-validade-anexo-e-parado.md`
-- **Código verificado:** branch `demanda/011a-onibus-documentos-com-validade-anexo-e-parado` no commit `ce02b28` (PR #14, CI verde). Branch do QA: `qa/011a-documentos`.
-- **Data:** 08/10/2026
-- **Veredito:** **reprovada** (1 defeito de gravidade média e 2 baixos). Todos os 28 critérios de aceite passaram. O defeito médio está numa regra fora dos critérios (RN-15, falha ao abrir o arquivo comum), e as correções são pequenas.
+- **Código verificado:**
+  - 1ª rodada: branch `demanda/011a-onibus-documentos-com-validade-anexo-e-parado` no commit `ce02b28` (PR #14);
+  - 2ª rodada: a mesma branch no commit `3c6d078`, com as correções `84cf890`, `00286b5` e `e520527`.
+  - Branch do QA: `qa/011a-documentos`.
+- **Data:** 08/10/2026 (as duas rodadas)
+- **Veredito:**
+  - 1ª rodada: **reprovada** (1 defeito médio e 2 baixos);
+  - 2ª rodada: **aprovada**. Os três defeitos e a O-4 foram corrigidos e conferidos, e os 28 critérios continuam passando. Ficam só observações, sem defeito aberto.
+
+## 2ª rodada (commit `3c6d078`)
+
+1. **O que mudou:**
+   - D-1: o link do arquivo comum abre pela API, como o "Abrir". Com o storage fora do ar, a API responde 503 "Não foi possível abrir o arquivo agora. Tente de novo.", e a leitura do protegido não fica gravada;
+   - D-2: "Remover arquivo" e "Continuar sem arquivo";
+   - D-3: o modal não fecha enquanto salva, e "Cancelar" fica desabilitado;
+   - O-4: o arquivo protegido sai com o nome genérico.
+
+   Li o diff das correções e dos testes novos do dev.
+2. **Sondagens viraram verificações** em `documentos-011a-escrita-qa.spec.ts`:
+   - **"011a D-1":** com o MinIO parado, o clique no `licenca-1011.pdf` recebe 503. A linha mostra "Não foi possível abrir o arquivo agora. Tente de novo.", a aba aberta no clique é fechada, e nenhuma página de erro fica para trás. A API, chamada direto, responde com esse mesmo título. Com o MinIO de volta, o mesmo clique abre o arquivo e a mensagem some. Print: `qa011a-r2-arquivo-comum-storage-fora.png`;
+   - **"011a CA-21" (ampliado):** com o MinIO parado, o "Abrir" do CRLV protegido recebe 503 com a mesma mensagem na linha, e o número de leituras não muda. **O-4:** o `Content-Disposition` traz `documento.jpg`, sem `crlv-1019`;
+   - **"011a CA-20" (ampliado):** o arquivo comum abre numa aba `blob:` e mantém o nome `licenca-1011.pdf` no cabeçalho;
+   - **"011a D-2":**
+     - com `planilha.xlsx` recusado, "Continuar sem arquivo" tira a mensagem e libera o botão;
+     - com um PDF escolhido, "Remover arquivo" volta a área ao estado vazio;
+     - salvar só a validade grava 15/05/2028 sem arquivo: "nenhum arquivo", aviso de sucesso e uma entrada no histórico;
+   - **"011a D-3":**
+     - com o envio falhando, o Esc não fecha durante o "Salvando…" e volta a fechar depois do erro, sem gravar nada;
+     - com a resposta lenta, "Cancelar" fica desabilitado, e o Esc e o clique fora não fecham o modal;
+     - quando a resposta chega, o modal fecha, o aviso aparece e a linha mostra 28/08/2029, igual ao banco, com uma entrada no histórico.
+3. **Regressão do zero:**
+
+   | Suíte | Resultado |
+   |---|---|
+   | Backend `clean verify` | 143/143 (inclui `ArmazenamentoForaDoArTest.qaD1_…` e os 2 do QA) |
+   | Frontend lint | limpo |
+   | Frontend testes | 202/202 |
+   | Frontend build | sem aviso |
+   | Ponta a ponta do repositório (banco novo) | 21/21 |
+   | Ponta a ponta do QA (banco novo) | 26/26 (9 de leitura e 17 de escrita) |
+
+4. **Continuam como observação:** a O-1 (erro interno vira 403) aparece de novo na falha fechada do CA-21, que segue atendida. A O-3 é decisão do analista. As duas o dev deixou registradas nas notas da demanda.
+
+O restante deste relatório é a 1ª rodada. Os defeitos estão marcados como corrigidos.
 
 ## Como foi verificado
 
@@ -66,7 +107,7 @@
 
 ## Defeitos
 
-### D-1 (média): abrir o arquivo comum quando o storage falha mostra JSON técnico numa aba nova, com a mensagem de "salvar"
+### D-1 (média, corrigido na 2ª rodada): abrir o arquivo comum quando o storage falha mostra JSON técnico numa aba nova, com a mensagem de "salvar"
 
 - **Onde:**
   - `frontend/src/app/documentos/aba-documentos.html`: o arquivo comum é um link direto `<a target="_blank" [href]="urlDoArquivo(linha)">`, sem tratamento de erro. Só o protegido usa `abrirProtegido`, que mostra a mensagem da linha;
@@ -80,7 +121,7 @@
 - **Obtido:** abre uma aba nova com o JSON cru `{"instance":"/api/onibus/…/documentos/…/arquivo","status":503,"title":"Não foi possível salvar agora. Verifique sua conexão e tente de novo."}`. A mensagem fala em "salvar", e a linha da aba não muda. Evidência: e2e QA "RN-15 (sondagem)" e o print `qa011a-arquivo-comum-storage-fora.png`.
 - **Causa provável:** o link direto não passa pelo código da aba. Abrir o arquivo comum como o protegido (busca com a sessão e abre um `blob:` numa aba aberta no clique) resolve a linha e o JSON. Separar a mensagem de leitura da de gravação no `ErrosDosDocumentos` corrige o texto da API.
 
-### D-2 (baixa): depois de escolher um arquivo recusado, não dá para salvar só a data
+### D-2 (baixa, corrigido na 2ª rodada): depois de escolher um arquivo recusado, não dá para salvar só a data
 
 - **Onde:** `frontend/src/app/documentos/modal-do-documento.ts`. `usar()` deixa `erroDoArquivo` preenchido e `arquivo` nulo. `valida` exige `!erroDoArquivo()`, e no estado de erro só existe "escolha um arquivo" (não há "Trocar arquivo" nem "remover").
 - **Regras afetadas:** RN-21 (o arquivo é opcional na renovação e no Informar) e RN-19 (o botão fica desabilitado até a validade ser aceita).
@@ -92,7 +133,7 @@
 - **Obtido:** o botão continua desabilitado, e não há como limpar o erro sem escolher outro arquivo válido ou cancelar e reabrir o modal (e2e QA "CA-17 (sondagem)": `botão habilitado=false; botão para tirar o arquivo recusado=0`).
 - **Causa provável:** `erroDoArquivo` só é limpo quando um arquivo válido é escolhido.
 
-### D-3 (baixa): Esc, clique fora ou "Cancelar" durante o "Salvando…" fecham o modal, o salvamento conclui e a aba fica velha
+### D-3 (baixa, corrigido na 2ª rodada): Esc, clique fora ou "Cancelar" durante o "Salvando…" fecham o modal, o salvamento conclui e a aba fica velha
 
 - **Onde:** `frontend/src/app/documentos/aba-documentos.ts` e `modal-do-documento.ts`. O `Dialog` é aberto sem `disableClose`, e o "Cancelar" não é desabilitado enquanto salva. Quando o `POST` termina, `dialogo.close(r)` não tem efeito (o modal já fechou com `undefined`), então `alterar()` não mostra o aviso nem emite `registrado`.
 - **Regras afetadas:** RN-22 (no sucesso, a linha, o selo, o chip e o quadro são atualizados e aparece o aviso) e RN-24 (a mensagem de "outra pessoa").
@@ -110,7 +151,7 @@
 - **O-1 (transversal, já existia):** um erro inesperado no servidor vira 403 "Seu perfil não tem acesso a esta área." com `instance: /error`, e não 5xx. A causa é `anyRequest().denyAll()` em `SegurancaConfig`, que também nega o despacho interno para `/error`. Na falha fechada do CA-21 o critério é atendido (erro, o arquivo não sai, a linha avisa), mas o código e o título enganam o suporte e os logs. Sugestão: permitir `/error` (ou o despacho `ERROR`) numa demanda de ajuste transversal.
 - **O-2:** versão de celular fora do escopo. Em 390 px a ficha e a lista estouram na horizontal, como já acontecia nas telas da 005, da 006 e da 013.
 - **O-3 (para o analista):** a RN-8 pede, para "atenção", "o amarelo da faixa 'Atenção' de Alertas" (`#d9a300`), mas não diz a cor do chip. O dev usou fundo `#fff8e1` e texto `#7a5600`, no mesmo padrão de fundo claro e texto escuro dos outros chips, e não usou o `#d9a300` em lugar nenhum. A leitura é razoável e mantém o contraste, mas vale confirmar o tom com o design.
-- **O-4 (para a 011b):** a resposta do arquivo protegido leva o nome original no `Content-Disposition` (`crlv-1019.jpg`). A tela não mostra o nome, e quem abre já vê o conteúdo. Mesmo assim, na 011b (laudo toxicológico) vale decidir se o nome do arquivo protegido sai no cabeçalho.
+- **O-4 (resolvida na 2ª rodada: agora sai `documento.pdf`/`.jpg`/`.png`):** a resposta do arquivo protegido leva o nome original no `Content-Disposition` (`crlv-1019.jpg`). A tela não mostra o nome, e quem abre já vê o conteúdo. Mesmo assim, na 011b (laudo toxicológico) vale decidir se o nome do arquivo protegido sai no cabeçalho.
 - **O-5:** na aba Documentos a página não tem `h1`: o prefixo grande fica só no Resumo, como no design, e a trilha mostra o prefixo. É um detalhe de acessibilidade, a considerar na revisão de acessibilidade.
 - **O-6:** a demo segue o relógio real (P-6). A partir de 16/10/2026 o 1003 também aparece parado no ambiente local.
 
@@ -120,5 +161,5 @@
 - `frontend/e2e-qa/apoio.ts` e `playwright.qa.config.ts`: os mesmos da 013.
 - `frontend/e2e-qa/apoio-documentos.ts`: datas, consultas ao banco, envio multipart, PDF e JPG de teste e a pasta de prints (`QA_PRINTS`).
 - `frontend/e2e-qa/documentos-011a-leitura-qa.spec.ts`: 9 testes, só leitura.
-- `frontend/e2e-qa/documentos-011a-escrita-qa.spec.ts`: 17 testes, com escrita e em ordem. Um deles para e religa o MinIO do worktree (`QA_CONTAINER_MINIO`, `QA_MINIO_URL`).
+- `frontend/e2e-qa/documentos-011a-escrita-qa.spec.ts`: 17 testes, com escrita e em ordem. Na 2ª rodada, as sondagens viraram os testes "011a D-1", "011a D-2" e "011a D-3". Um deles para e religa o MinIO do worktree (`QA_CONTAINER_MINIO`, `QA_MINIO_URL`).
 - Como rodar, em `frontend/`, num banco novo (`docker compose -p movia-motoristas down -v` e `up`), com o backend no perfil local na 8091, o `ng serve` na 4201 e `MOVIA_SEED_SENHA` no ambiente: `node node_modules/@playwright/test/cli.js test -c e2e-qa/playwright.qa.config.ts e2e-qa/documentos-011a-leitura-qa.spec.ts`, e depois o de escrita.
