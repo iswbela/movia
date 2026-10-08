@@ -4,14 +4,14 @@ import { Component, computed, inject, signal } from '@angular/core';
 
 import {
   DocumentoRegistrado,
-  DocumentosDoOnibusService,
+  DocumentosService,
+  DonoDosDocumentos,
   LinhaDeDocumento,
   dataBr,
 } from './documento';
 
 export interface DadosDoModal {
-  onibusId: string;
-  prefixo: string;
+  dono: DonoDosDocumentos;
   linha: LinhaDeDocumento;
   /** Hoje no fuso de São Paulo, aaaa-mm-dd. */
   hoje: string;
@@ -52,13 +52,13 @@ function maisDezAnos(iso: string): string {
 export class ModalDoDocumento {
   protected readonly dados = inject<DadosDoModal>(DIALOG_DATA);
   protected readonly dialogo = inject<DialogRef<DocumentoRegistrado>>(DialogRef);
-  private readonly servico = inject(DocumentosDoOnibusService);
+  private readonly servico = inject(DocumentosService);
 
   protected readonly renovacao = !!this.dados.linha.documentoId;
   protected readonly titulo = this.renovacao ? 'Anexar documento renovado' : 'Informar documento';
   protected readonly subtitulo = this.renovacao
-    ? `${this.dados.linha.tipo} do ${this.dados.prefixo} · validade atual ${dataBr(this.dados.linha.validade!)}.`
-    : `${this.dados.linha.tipo} do ${this.dados.prefixo} · ainda sem validade.`;
+    ? `${this.dados.linha.tipo} ${this.dados.dono.doDono} · validade atual ${dataBr(this.dados.linha.validade!)}.`
+    : `${this.dados.linha.tipo} ${this.dados.dono.doDono} · ainda sem validade.`;
   protected readonly rotuloDaValidade = this.renovacao ? 'Nova validade' : 'Validade';
   protected readonly rotuloDoBotao = this.renovacao ? 'Salvar e atualizar validade' : 'Salvar';
 
@@ -110,7 +110,7 @@ export class ModalDoDocumento {
   protected readonly avisoDeParado = computed(() => {
     const c = this.conferida();
     return !this.renovacao && this.dados.linha.obrigatorio && 'iso' in c && c.iso < this.dados.hoje
-      ? `Essa validade já passou: o ${this.dados.prefixo} vai ficar parado por documento.`
+      ? this.dados.dono.avisoDeDataPassada
       : null;
   });
 
@@ -178,7 +178,7 @@ export class ModalDoDocumento {
     // Esc e clique fora não fecham enquanto salva: a resposta precisa chegar à aba.
     this.dialogo.disableClose = true;
     this.falha.set(null);
-    this.servico.registrar(this.dados.onibusId, this.dados.linha, c.iso, this.arquivo()).subscribe({
+    this.servico.registrar(this.dados.dono, this.dados.linha, c.iso, this.arquivo()).subscribe({
       next: (r) => this.dialogo.close(r),
       error: (e: HttpErrorResponse) => this.recusado(e),
     });

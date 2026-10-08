@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 
 import { Relogio } from '../compartilhado/relogio';
 import { AbaDocumentos } from '../documentos/aba-documentos';
-import { AbaDeDocumentos, DocumentosDoOnibusService, pendentes, quadroDoOnibus } from '../documentos/documento';
+import { AbaDeDocumentos, DocumentosService, donoOnibus, pendentes, quadroDoOnibus } from '../documentos/documento';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoOnibus } from './acoes-do-onibus';
 import {
@@ -39,7 +39,7 @@ export class FichaDoOnibus implements OnInit {
   readonly aba = input<string | undefined>();
 
   private readonly servico = inject(OnibusService);
-  private readonly documentos = inject(DocumentosDoOnibusService);
+  private readonly documentos = inject(DocumentosService);
   private readonly acoes = inject(AcoesDoOnibus);
   private readonly router = inject(Router);
   private readonly anoAtual = inject(Relogio).anoAtual();
@@ -53,6 +53,11 @@ export class FichaDoOnibus implements OnInit {
   private paginaDoHistorico = 0;
   protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
   protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+
+  protected readonly donoDosDocumentos = computed(() => {
+    const o = this.onibus();
+    return o ? donoOnibus(o.id, o.prefixo) : null;
+  });
 
   protected readonly abaAtual = computed(() => (this.aba() === 'documentos' ? 'documentos' : 'resumo'));
 
@@ -129,7 +134,7 @@ export class FichaDoOnibus implements OnInit {
     if (!this.abaDeDocumentos()) {
       this.estadoDosDocumentos.set('carregando');
     }
-    this.documentos.listar(this.id()).subscribe({
+    this.documentos.listar(donoOnibus(this.id(), this.onibus()?.prefixo ?? '')).subscribe({
       next: (a) => {
         this.abaDeDocumentos.set(a);
         this.estadoDosDocumentos.set('pronto');

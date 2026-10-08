@@ -93,8 +93,7 @@
           @if (abaAtual() === 'documentos') {
             <section class="cartao principal" aria-label="Documentos">
               <mv-aba-documentos
-                [onibusId]="o.id"
-                [prefixo]="o.prefixo"
+                [dono]="donoDosDocumentos()!"
                 [ativo]="o.ativo"
                 [podeAlterar]="podeAdministrar()"
                 [estado]="estadoDosDocumentos()"

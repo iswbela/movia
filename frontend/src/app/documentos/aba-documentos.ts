@@ -7,7 +7,8 @@ import { Relogio } from '../compartilhado/relogio';
 import {
   AbaDeDocumentos,
   DocumentoRegistrado,
-  DocumentosDoOnibusService,
+  DocumentosService,
+  DonoDosDocumentos,
   ICONE_DA_SITUACAO,
   LinhaDeDocumento,
   SituacaoDocumental,
@@ -18,8 +19,8 @@ import {
 import { DadosDoModal, ModalDoDocumento } from './modal-do-documento';
 
 /**
- * Aba Documentos da ficha do ônibus (demanda 011a): uma linha por tipo ativo, com validade,
- * situação, arquivo e, para o admin com o ônibus na frota, "Informar" ou "Anexar renovado".
+ * Aba Documentos da ficha do ônibus (demanda 011a) e do motorista (011b): uma linha por tipo ativo,
+ * com validade, situação, arquivo e, para o admin com o dono ativo, "Informar" ou "Anexar renovado".
  */
 @Component({
   selector: 'mv-aba-documentos',
@@ -27,9 +28,8 @@ import { DadosDoModal, ModalDoDocumento } from './modal-do-documento';
   styleUrl: './aba-documentos.scss',
 })
 export class AbaDocumentos {
-  readonly onibusId = input.required<string>();
-  readonly prefixo = input.required<string>();
-  /** Na frota: desativado não informa nem renova (RN-17). */
+  readonly dono = input.required<DonoDosDocumentos>();
+  /** Desativado não informa nem renova (011a, RN-17; 011b, RN-10). */
   readonly ativo = input.required<boolean>();
   readonly podeAlterar = input.required<boolean>();
   readonly estado = input.required<'carregando' | 'pronto' | 'erro'>();
@@ -38,7 +38,7 @@ export class AbaDocumentos {
   readonly registrado = output<DocumentoRegistrado>();
 
   private readonly dialogo = inject(Dialog);
-  private readonly servico = inject(DocumentosDoOnibusService);
+  private readonly servico = inject(DocumentosService);
   private readonly avisos = inject(AvisosService);
   private readonly relogio = inject(Relogio);
 
@@ -50,7 +50,7 @@ export class AbaDocumentos {
   protected readonly dataBr = dataBr;
 
   protected urlDoArquivo(linha: LinhaDeDocumento): string {
-    return this.servico.urlDoArquivo(this.onibusId(), linha.documentoId!);
+    return this.servico.urlDoArquivo(this.dono(), linha.documentoId!);
   }
 
   /**
@@ -62,7 +62,7 @@ export class AbaDocumentos {
     evento?.preventDefault();
     this.falhaAoAbrir.set(null);
     const janela = window.open('', '_blank');
-    this.servico.baixar(this.onibusId(), linha.documentoId!).subscribe({
+    this.servico.baixar(this.dono(), linha.documentoId!).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         if (janela) {
@@ -81,8 +81,7 @@ export class AbaDocumentos {
     const situacaoAntes = this.aba()?.situacao;
     const ref = this.dialogo.open<DocumentoRegistrado, DadosDoModal>(ModalDoDocumento, {
       data: {
-        onibusId: this.onibusId(),
-        prefixo: this.prefixo(),
+        dono: this.dono(),
         linha,
         hoje: hojeEmSaoPaulo(this.relogio.agora()),
       },
@@ -93,29 +92,25 @@ export class AbaDocumentos {
     if (!r) {
       return;
     }
-    this.avisos.mostrar({ texto: avisoDoRegistro(r, this.prefixo(), situacaoAntes) });
+    this.avisos.mostrar({ texto: avisoDoRegistro(r, this.dono(), situacaoAntes) });
     this.registrado.emit(r);
   }
 }
 
-/** Aviso depois de salvar (RN-22 da 011a). */
+/** Aviso depois de salvar (011a, RN-22; 011b, RN-6). */
 export function avisoDoRegistro(
   r: DocumentoRegistrado,
-  prefixo: string,
+  dono: DonoDosDocumentos,
   antes: SituacaoDocumental | undefined,
 ): string {
   const tipo = naFrase(r.linha.tipo);
   const estavaParado = !!antes?.indisponivel;
   if (r.renovacao) {
     const base = `Validade de ${tipo} atualizada para ${dataBr(r.linha.validade!)}.`;
-    return estavaParado && !r.situacao.indisponivel
-      ? `${base} O ${prefixo} não está mais parado por documento.`
-      : base;
+    return estavaParado && !r.situacao.indisponivel ? `${base} ${dono.liberado}` : base;
   }
   const base = `Validade de ${tipo} informada.`;
-  return !estavaParado && r.situacao.indisponivel
-    ? `${base} O ${prefixo} está parado por documento.`
-    : base;
+  return !estavaParado && r.situacao.indisponivel ? `${base} ${dono.bloqueado}` : base;
 }
 
 /** "2026-10-06" no fuso de São Paulo. */

@@ -1,12 +1,16 @@
 import { EntradaDoHistorico, linhasDaEntrada } from '../frota/onibus';
+import { linhasDaEntrada as linhasDaEntradaDoMotorista } from '../motoristas/motorista';
 import { avisoDoRegistro, hojeEmSaoPaulo } from './aba-documentos';
 import {
   LinhaDeDocumento,
   SITUACAO_VAZIA,
+  donoMotorista,
+  donoOnibus,
   emLista,
   naFrase,
   notaDoParado,
   pendentes,
+  quadroDoMotorista,
   quadroDoOnibus,
   textoDaSituacao,
 } from './documento';
@@ -158,7 +162,7 @@ describe('Avisos ao salvar (demanda 011a, RN-22)', () => {
           renovacao: true,
           situacao: SITUACAO_VAZIA,
         },
-        '1011',
+        donoOnibus('b1011', '1011'),
         parado,
       ),
     ).toBe(
@@ -170,7 +174,7 @@ describe('Avisos ao salvar (demanda 011a, RN-22)', () => {
     expect(
       avisoDoRegistro(
         { linha: linha({ validade: '2027-10-15' }), renovacao: true, situacao: SITUACAO_VAZIA },
-        '1003',
+        donoOnibus('b1003', '1003'),
         SITUACAO_VAZIA,
       ),
     ).toBe('Validade de seguro APP/RC atualizada para 15/10/2027.');
@@ -184,7 +188,7 @@ describe('Avisos ao salvar (demanda 011a, RN-22)', () => {
           renovacao: false,
           situacao: SITUACAO_VAZIA,
         },
-        '1019',
+        donoOnibus('b1019', '1019'),
         SITUACAO_VAZIA,
       ),
     ).toBe('Validade de CRLV informada.');
@@ -199,7 +203,7 @@ describe('Avisos ao salvar (demanda 011a, RN-22)', () => {
             semData: [],
           },
         },
-        '1019',
+        donoOnibus('b1019', '1019'),
         SITUACAO_VAZIA,
       ),
     ).toBe('Validade de CRLV informada. O 1019 está parado por documento.');
@@ -266,5 +270,115 @@ describe('Histórico do ônibus com documentos (demanda 011a, RN-29)', () => {
         entrada({ alteracoes: [{ campo: 'lugares', antes: '44', depois: '46', sensivel: false }] }),
       ),
     ).toEqual(['Lugares: 44 → 46']);
+  });
+});
+
+describe('Textos do motorista (demanda 011b)', () => {
+  const vencido = {
+    indisponivel: true,
+    vencidos: [{ tipo: 'Exame toxicológico', validade: '2026-10-05' }],
+    semData: [],
+  };
+
+  it('RN-3 e CA-4/CA-5/CA-11: quadro de estado', () => {
+    expect(quadroDoMotorista(vencido)).toEqual({
+      tom: 'parado',
+      texto: 'Não pode dirigir por documento vencido: exame toxicológico (venceu em 05/10/2026).',
+    });
+    expect(
+      quadroDoMotorista({
+        indisponivel: true,
+        vencidos: [
+          { tipo: 'CNH', validade: '2026-10-01' },
+          { tipo: 'Exame toxicológico', validade: '2026-10-05' },
+        ],
+        semData: [],
+      }).texto,
+    ).toBe(
+      'Não pode dirigir por documento vencido: CNH (venceu em 01/10/2026) e exame toxicológico (venceu em 05/10/2026).',
+    );
+    expect(
+      quadroDoMotorista({
+        indisponivel: false,
+        vencidos: [],
+        semData: ['CNH', 'Curso de transporte coletivo', 'Exame toxicológico'],
+      }),
+    ).toEqual({
+      tom: 'aviso',
+      texto:
+        'Pode dirigir, mas falta informar a validade de: CNH, curso de transporte coletivo e exame toxicológico.',
+    });
+    expect(quadroDoMotorista(SITUACAO_VAZIA)).toEqual({
+      tom: 'neutro',
+      texto: 'Pode dirigir: documentos obrigatórios em dia.',
+    });
+  });
+
+  it('RN-6: avisos depois de salvar', () => {
+    const rogerio = donoMotorista('m1', 'Rogério Campos');
+    const exame = linha({ tipo: 'Exame toxicológico', validade: '2028-09-10' });
+    expect(
+      avisoDoRegistro(
+        { linha: exame, renovacao: true, situacao: SITUACAO_VAZIA },
+        rogerio,
+        vencido,
+      ),
+    ).toBe(
+      'Validade de exame toxicológico atualizada para 10/09/2028. Rogério Campos pode dirigir.',
+    );
+    const cnh = linha({ tipo: 'CNH', validade: '2031-10-20' });
+    expect(
+      avisoDoRegistro(
+        { linha: cnh, renovacao: true, situacao: SITUACAO_VAZIA },
+        donoMotorista('m2', 'Sabrina Silva'),
+        SITUACAO_VAZIA,
+      ),
+    ).toBe('Validade de CNH atualizada para 20/10/2031.');
+    expect(
+      avisoDoRegistro(
+        {
+          linha: linha({ tipo: 'CNH', validade: '2026-10-01' }),
+          renovacao: false,
+          situacao: {
+            indisponivel: true,
+            vencidos: [{ tipo: 'CNH', validade: '2026-10-01' }],
+            semData: [],
+          },
+        },
+        donoMotorista('m3', 'Lívia Moreira'),
+        SITUACAO_VAZIA,
+      ),
+    ).toBe('Validade de CNH informada. O cadastro de Lívia Moreira está como “Não pode dirigir”.');
+  });
+
+  it('RN-5 e RN-6: textos da aba e do modal', () => {
+    const livia = donoMotorista('m3', 'Lívia Moreira');
+    expect(livia.api).toBe('/api/motoristas/m3');
+    expect(livia.doDono).toBe('de Lívia Moreira');
+    expect(livia.avisoDeDataPassada).toBe(
+      'Essa validade já passou: o cadastro de Lívia Moreira vai ficar como “Não pode dirigir”.',
+    );
+    expect(livia.semTipos).toBe(
+      'Nenhum tipo de documento configurado para motoristas nesta empresa.',
+    );
+  });
+
+  it('RN-9 e CA-9: entradas de documento no histórico do motorista', () => {
+    expect(
+      linhasDaEntradaDoMotorista({
+        ocorridoEm: '2026-10-06T09:40:00Z',
+        autorNome: 'Marcela Bastos',
+        operacao: 'alteracao',
+        motivo: null,
+        detalhe: { documento: 'Exame toxicológico', documentoId: 'd1' },
+        alteracoes: [
+          { campo: 'validade', antes: '2026-10-05', depois: '2028-09-10', sensivel: false },
+          { campo: 'arquivo', antes: null, depois: null, sensivel: true },
+        ],
+      }),
+    ).toEqual([
+      'Exame toxicológico — renovação: validade 05/10/2026 → 10/09/2028',
+      'Exame toxicológico — arquivo anexado',
+    ]);
   });
 });

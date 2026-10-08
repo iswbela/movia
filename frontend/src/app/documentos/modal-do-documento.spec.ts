@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { LinhaDeDocumento, SITUACAO_VAZIA } from './documento';
+import { LinhaDeDocumento, SITUACAO_VAZIA, donoMotorista, donoOnibus } from './documento';
 import { DadosDoModal, ModalDoDocumento } from './modal-do-documento';
 
 const LICENCA_DO_1011: LinhaDeDocumento = {
@@ -44,7 +44,9 @@ describe('Modal do documento (demanda 011a)', () => {
   let tela: HTMLElement;
   let fechar: ReturnType<typeof vi.fn>;
 
-  async function montar(dados: Partial<DadosDoModal> & { linha: LinhaDeDocumento }) {
+  async function montar(
+    dados: Partial<DadosDoModal> & { linha: LinhaDeDocumento; prefixo?: string },
+  ) {
     fechar = vi.fn();
     await TestBed.configureTestingModule({
       imports: [ModalDoDocumento],
@@ -53,7 +55,11 @@ describe('Modal do documento (demanda 011a)', () => {
         provideHttpClientTesting(),
         {
           provide: DIALOG_DATA,
-          useValue: { onibusId: 'b1', prefixo: '1011', hoje: '2026-10-06', ...dados },
+          useValue: {
+            dono: dados.dono ?? donoOnibus('b1', dados.prefixo ?? '1011'),
+            hoje: '2026-10-06',
+            linha: dados.linha,
+          },
         },
         { provide: DialogRef, useValue: { close: fechar } },
       ],
@@ -316,6 +322,40 @@ describe('Modal do documento (demanda 011a)', () => {
     await atualizar();
     expect(dialogo.disableClose).toBe(false);
     expect(tela.querySelector<HTMLButtonElement>('button.secundario')!.disabled).toBe(false);
+  });
+
+  it('011b CA-9 e CA-11: subtítulos e aviso do motorista; envia para a rota do motorista', async () => {
+    await montar({
+      linha: {
+        ...LICENCA_DO_1011,
+        tipo: 'CNH',
+        documentoId: null,
+        validade: null,
+        situacao: 'SEM_DATA',
+      },
+      dono: donoMotorista('m3', 'Lívia Moreira'),
+    });
+    expect(tela.querySelector('.sub')!.textContent!.trim()).toBe(
+      'CNH de Lívia Moreira · ainda sem validade.',
+    );
+    await digitar('01/10/2026');
+    expect(tela.querySelector('.aviso')!.textContent!.trim()).toBe(
+      'Essa validade já passou: o cadastro de Lívia Moreira vai ficar como “Não pode dirigir”.',
+    );
+    salvar().click();
+    http
+      .expectOne('/api/motoristas/m3/documentos')
+      .flush({ linha: LICENCA_DO_1011, renovacao: false, situacao: SITUACAO_VAZIA });
+  });
+
+  it('011b CA-9: subtítulo da renovação do exame', async () => {
+    await montar({
+      linha: { ...LICENCA_DO_1011, tipo: 'Exame toxicológico', validade: '2026-10-05' },
+      dono: donoMotorista('m1', 'Rogério Campos'),
+    });
+    expect(tela.querySelector('.sub')!.textContent!.trim()).toBe(
+      'Exame toxicológico de Rogério Campos · validade atual 05/10/2026.',
+    );
   });
 
   it('"Cancelar" fecha sem resultado', async () => {

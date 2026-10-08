@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { SituacaoDocumental, dataBr } from '../documentos/documento';
+import { SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
 
 export type TipoDeVeiculo = 'onibus' | 'micro' | 'van';
 export type MotivoDeDesativacao = 'vendido' | 'sucata' | 'devolvido';
@@ -183,28 +183,11 @@ const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> =
   },
 };
 
-/** Entrada de documento do ônibus (011a, RN-29): validade informada ou renovada e arquivo anexado. */
-function linhasDoDocumento(tipo: string, entrada: EntradaDoHistorico): string[] {
-  const linhas: string[] = [];
-  const validade = entrada.alteracoes.find((a) => a.campo === 'validade');
-  if (validade?.depois) {
-    linhas.push(
-      validade.antes
-        ? `${tipo} — renovação: validade ${dataBr(validade.antes)} → ${dataBr(validade.depois)}`
-        : `${tipo} — validade informada: ${dataBr(validade.depois)}`,
-    );
-  }
-  if (entrada.alteracoes.some((a) => a.campo === 'arquivo')) {
-    linhas.push(`${tipo} — arquivo anexado`);
-  }
-  return linhas;
-}
-
 /** O que aparece em cada entrada do "Histórico de alterações". */
 export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
   const documento = entrada.detalhe?.['documento'];
   if (documento) {
-    return linhasDoDocumento(documento, entrada);
+    return linhasDoDocumento(documento, entrada.alteracoes);
   }
   switch (entrada.operacao) {
     case 'criacao':
