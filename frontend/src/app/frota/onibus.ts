@@ -48,6 +48,8 @@ export interface AlteracaoDoHistorico {
 export interface EntradaDoHistorico {
   ocorridoEm: string;
   autorNome: string;
+  /** Feita por um admin do sistema (demanda 007, RN-12). Gravado, mas não exibido (P-2 da 007). */
+  autorAdminDoSistema: boolean;
   operacao: string;
   alteracoes: AlteracaoDoHistorico[];
   motivo: string | null;

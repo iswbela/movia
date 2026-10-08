@@ -78,6 +78,16 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
   await expect(modal).toBeVisible();
   await expect(modal.getByRole('radio')).toHaveCount(7);
+  // 007 CA-1: admin do sistema, sem vínculo, vê as 7 empresas ativas em ordem alfabética.
+  await expect(modal.locator('label.item .nome')).toHaveText([
+    /Caminhos do Norte Viagens/,
+    /Expresso Vale Sereno/,
+    /Fretamentos Pedra Clara/,
+    /Irmãos Lessa/,
+    /Rota Quaresmeira/,
+    /Translago Fretamento/,
+    /Viação Ipê Dourado/,
+  ]);
   await expect(modal.getByRole('button', { name: 'Acessar' })).toBeDisabled();
 
   await modal.getByLabel('Buscar empresa por nome ou código').fill('vale');
@@ -87,7 +97,7 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   await expect(page).toHaveURL(/\/inicio$/);
   await expect(page.locator('aside .empresa')).toContainText('Expresso Vale Sereno');
   await expect(page.locator('header')).toContainText('Equipe Movia');
-  await expect(page.locator('header')).toContainText('Administrador');
+  await expect(page.locator('header')).toContainText('Admin do sistema');
   await expect(page.getByText('Irmãos Lessa')).toHaveCount(0);
 
   await sair(page);

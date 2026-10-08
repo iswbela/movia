@@ -8,9 +8,10 @@ import java.util.UUID;
  * A auditoria o grava no histórico da empresa (RN-9 da demanda 003).
  *
  * @param perfil perfil na empresa; nulo quando não se sabe (sessão expirada)
+ * @param adminDoSistema o usuário tem a marca de admin do sistema (demanda 007, RN-11)
  */
 public record AcessoNaEmpresa(Tipo tipo, UUID empresaId, UUID usuarioId, String nomeDoUsuario, Perfil perfil,
-		Instant ocorridoEm) {
+		boolean adminDoSistema, Instant ocorridoEm) {
 
 	public enum Tipo {
 

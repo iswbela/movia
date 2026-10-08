@@ -22,30 +22,42 @@ import br.com.movia.teste.PostgresDeTeste;
  */
 class SeedLocalTest {
 
-	@Test
-	void ca2_seedLocalCriaAsSeteEmpresas() throws SQLException {
+	static final String EQUIPE = "7b3e9d10-5a1c-4c2e-8f00-000000000006";
+	static final String MARCELA = "7b3e9d10-5a1c-4c2e-8f00-000000000007";
+
+	/** Cria um banco vazio com o nome dado e aplica as migrações das pastas indicadas. */
+	static String migrarBancoNovo(String nome, String... pastas) throws SQLException {
 		PostgreSQLContainer pg = PostgresDeTeste.container();
 		try (Connection admin = pg.createConnection(""); Statement st = admin.createStatement()) {
-			st.execute("drop database if exists movia_seed");
-			st.execute("create database movia_seed");
+			st.execute("drop database if exists " + nome);
+			st.execute("create database " + nome);
 		}
-		String url = pg.getJdbcUrl().replace("/movia", "/movia_seed");
+		String url = pg.getJdbcUrl().replace("/movia", "/" + nome);
 		try (Connection admin = DriverManager.getConnection(url, pg.getUsername(), pg.getPassword());
 				Statement st = admin.createStatement()) {
 			st.execute("create extension if not exists pgcrypto");
 			st.execute("create schema movia authorization " + PostgresDeTeste.PAPEL_DONO);
 			st.execute("revoke all on schema movia from public");
 		}
+		migrar(url, pastas);
+		return url;
+	}
 
+	static void migrar(String url, String... pastas) {
 		Flyway.configure()
 			.dataSource(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO)
 			.schemas("movia")
 			.defaultSchema("movia")
 			.createSchemas(false)
-			.locations("classpath:db/migration", "classpath:db/seed-local")
+			.locations(pastas)
 			.placeholders(java.util.Map.of("papelApp", PostgresDeTeste.PAPEL_APP, "senhaSeed", "senha-do-seed"))
 			.load()
 			.migrate();
+	}
+
+	@Test
+	void ca2_seedLocalCriaAsSeteEmpresas() throws SQLException {
+		String url = migrarBancoNovo("movia_seed", "classpath:db/migration", "classpath:db/seed-local");
 
 		List<String> codigos = new ArrayList<>();
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP);
@@ -57,7 +69,8 @@ class SeedLocalTest {
 		}
 		assertThat(codigos).containsExactlyInAnyOrder("IML", "VIP", "EVS", "RQT", "FPC", "TLG", "CNV");
 
-		// Demanda 002: usuários do seed, senha só como hash e a equipe Movia nas 7 empresas.
+		// Demanda 002: usuários do seed, senha só como hash. Demanda 007: a equipe Movia entra nas 7
+		// empresas pela marca de admin do sistema, sem vínculo.
 		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
 				Statement st = dono.createStatement()) {
 			ResultSet usuarios = st.executeQuery(
@@ -71,6 +84,9 @@ class SeedLocalTest {
 			equipe.next();
 			assertThat(equipe.getInt(1)).isEqualTo(7);
 		}
+		assertThat(vinculosAtivosDa(url, EQUIPE)).isEmpty();
+		assertThat(ehAdminDoSistema(url, EQUIPE)).isTrue();
+		assertThat(vinculosAtivosDa(url, MARCELA)).containsExactly("IML:administrador");
 
 		// Demanda 005: os 18 veículos do JSON na Irmãos Lessa, vistos no contexto dela.
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
@@ -88,6 +104,80 @@ class SeedLocalTest {
 				assertThat(frota.getInt(4)).isEqualTo(7);
 			}
 			app.rollback();
+		}
+	}
+
+	/**
+	 * CA-14 da 007: num banco que já tinha o seed da 002, os vínculos administrador da equipe Movia
+	 * ficam inativos quando o seed novo roda.
+	 */
+	@Test
+	void ca14_seedNovoInativaOsVinculosAntigosDaEquipeMovia() throws SQLException {
+		String url = migrarBancoNovo("movia_seed_antigo", "classpath:db/migration", "classpath:db/seed-local");
+		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
+				Statement st = dono.createStatement()) {
+			dono.setAutoCommit(false);
+			// Como o seed da 002 deixava: vínculo administrador ativo em cada empresa.
+			for (String empresa : List.of("6f1c2a40-1e55-4a7a-9c1d-000000000001", "6f1c2a40-1e55-4a7a-9c1d-000000000003")) {
+				st.execute("select set_config('app.empresa_id', '" + empresa + "', true)");
+				st.execute("insert into movia.vinculo (id, empresa_id, usuario_id, perfil) values (gen_random_uuid(), '"
+						+ empresa + "', '" + EQUIPE + "', 'administrador')");
+			}
+			st.execute("delete from movia.flyway_schema_history where script = 'R__usuarios_ficticios.sql'");
+			dono.commit();
+		}
+		assertThat(vinculosAtivosDa(url, EQUIPE)).hasSize(2);
+
+		migrar(url, "classpath:db/migration", "classpath:db/seed-local");
+
+		assertThat(vinculosAtivosDa(url, EQUIPE)).isEmpty();
+		assertThat(ehAdminDoSistema(url, EQUIPE)).isTrue();
+	}
+
+	/** CA-4 da 007: com uma única empresa ativa, o admin do sistema tem só ela para escolher. */
+	@Test
+	void ca4_comUmaEmpresaSoOAdminDoSistemaTemSoEla() throws SQLException {
+		String url = migrarBancoNovo("movia_uma_empresa", "classpath:db/migration");
+		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
+				Statement st = dono.createStatement()) {
+			dono.setAutoCommit(false);
+			st.execute("select set_config('app.empresa_id', '11111111-1111-1111-1111-111111111111', true)");
+			st.execute("insert into movia.empresa (id, codigo, nome) values ('11111111-1111-1111-1111-111111111111', 'UNI', 'Única')");
+			st.execute("select set_config('app.empresa_id', '22222222-2222-2222-2222-222222222222', true)");
+			st.execute("insert into movia.empresa (id, codigo, nome, ativa) values ('22222222-2222-2222-2222-222222222222', 'INA', 'Inativa', false)");
+			st.execute("insert into movia.usuario (id, nome, email, senha_hash, admin_sistema) values ('"
+					+ EQUIPE + "', 'Equipe Movia', 'equipe@exemplo.com.br', 'x', true)");
+			dono.commit();
+		}
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP);
+				Statement st = app.createStatement();
+				ResultSet rs = st.executeQuery("select codigo, perfil from movia.empresas_do_usuario('" + EQUIPE + "')")) {
+			assertThat(rs.next()).isTrue();
+			assertThat(rs.getString(1) + ":" + rs.getString(2)).isEqualTo("UNI:administrador");
+			assertThat(rs.next()).isFalse();
+		}
+	}
+
+	static List<String> vinculosAtivosDa(String url, String usuario) throws SQLException {
+		List<String> vinculos = new ArrayList<>();
+		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
+				Statement st = dono.createStatement();
+				ResultSet rs = st.executeQuery("""
+						select e.codigo, v.perfil from movia.vinculo v join movia.listar_empresas() e on e.id = v.empresa_id
+						 where v.usuario_id = '%s' and v.ativo order by e.codigo""".formatted(usuario))) {
+			while (rs.next()) {
+				vinculos.add(rs.getString(1) + ":" + rs.getString(2));
+			}
+		}
+		return vinculos;
+	}
+
+	static boolean ehAdminDoSistema(String url, String usuario) throws SQLException {
+		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
+				Statement st = dono.createStatement();
+				ResultSet rs = st.executeQuery("select admin_sistema from movia.usuario where id = '" + usuario + "'")) {
+			rs.next();
+			return rs.getBoolean(1);
 		}
 	}
 

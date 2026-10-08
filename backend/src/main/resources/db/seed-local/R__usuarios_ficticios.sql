@@ -20,40 +20,24 @@ INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
     ('9c5a2f00-0000-4000-8000-000000000103', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000003', 'trafego'),
     ('9c5a2f00-0000-4000-8000-000000000104', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000004', 'manutencao'),
     ('9c5a2f00-0000-4000-8000-000000000105', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000005', 'cliente'),
-    ('9c5a2f00-0000-4000-8000-000000000106', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000006', 'administrador'),
     -- Admin da empresa (demanda 006, RN-32): administrador só na Irmãos Lessa.
     ('9c5a2f00-0000-4000-8000-000000000107', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000007', 'administrador')
 ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
 
--- Equipe Movia: perfil administrador em todas as empresas (P-6, a revisar).
-SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000002', true);
-INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
-    ('9c5a2f00-0000-4000-8000-000000000206', '6f1c2a40-1e55-4a7a-9c1d-000000000002', '7b3e9d10-5a1c-4c2e-8f00-000000000006', 'administrador')
-ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
+-- Equipe Movia: admin do sistema (demanda 007, RN-14). O acesso vem da marca, não de vínculo.
+UPDATE movia.usuario SET admin_sistema = true WHERE id = '7b3e9d10-5a1c-4c2e-8f00-000000000006';
 
-SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000003', true);
-INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
-    ('9c5a2f00-0000-4000-8000-000000000306', '6f1c2a40-1e55-4a7a-9c1d-000000000003', '7b3e9d10-5a1c-4c2e-8f00-000000000006', 'administrador')
-ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
-
-SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000004', true);
-INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
-    ('9c5a2f00-0000-4000-8000-000000000406', '6f1c2a40-1e55-4a7a-9c1d-000000000004', '7b3e9d10-5a1c-4c2e-8f00-000000000006', 'administrador')
-ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
-
-SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000005', true);
-INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
-    ('9c5a2f00-0000-4000-8000-000000000506', '6f1c2a40-1e55-4a7a-9c1d-000000000005', '7b3e9d10-5a1c-4c2e-8f00-000000000006', 'administrador')
-ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
-
-SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000006', true);
-INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
-    ('9c5a2f00-0000-4000-8000-000000000606', '6f1c2a40-1e55-4a7a-9c1d-000000000006', '7b3e9d10-5a1c-4c2e-8f00-000000000006', 'administrador')
-ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
-
-SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000007', true);
-INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
-    ('9c5a2f00-0000-4000-8000-000000000706', '6f1c2a40-1e55-4a7a-9c1d-000000000007', '7b3e9d10-5a1c-4c2e-8f00-000000000006', 'administrador')
-ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
+-- Nos bancos que já tinham o seed da 002, os vínculos antigos da equipe Movia ficam inativos,
+-- cada um no contexto da própria empresa (respeita o RLS).
+DO $$
+DECLARE
+    v_empresa uuid;
+BEGIN
+    FOR v_empresa IN SELECT id FROM movia.listar_empresas() LOOP
+        PERFORM set_config('app.empresa_id', v_empresa::text, true);
+        UPDATE movia.vinculo SET ativo = false
+         WHERE empresa_id = v_empresa AND usuario_id = '7b3e9d10-5a1c-4c2e-8f00-000000000006' AND ativo;
+    END LOOP;
+END $$;
 
 SELECT set_config('app.empresa_id', '', true);
