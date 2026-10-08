@@ -318,23 +318,31 @@ Angular + Spring Boot (monólito modular com Spring Modulith) + PostgreSQL/PostG
 | 003 | Auditoria: histórico imutável por empresa, motivo obrigatório e registro de acessos | M |
 | 004 | Casca do sistema: menu lateral e topo | P |
 | 005 | Ônibus: lista com busca, filtros e ordenação (+ seed da frota) | M |
-| 006 | Ônibus: ficha, novo, editar, desativar/reativar e histórico | M |
-| 007 | Documentos com validade (veículo e motorista) + anexo | P |
-| 008 | Importar planilha de ônibus e documentos | P |
-| 009 | Motoristas (cadastro e estado) | P |
-| 010 | Clientes, contratos (leve) e linhas com escala padrão | M |
-| 011 | Escala do dia gerada + conflitos + troca + prévia de mensagem | G |
-| 012 | Pendências + "Avisar um problema" + solução sugerida + responsável + histórico | G |
-| 013 | Agendador de prazos (vencimentos e preventiva) gerando pendências | M |
-| 014 | Viagens: CRUD com abas e filtros | M |
-| 015 | Home "pontos que precisam de atenção" | M |
-| 016 | Resumo diário por e-mail + link de WhatsApp | P |
+| 006 | Ônibus: ficha, novo, editar, desativar/reativar e histórico (só administradores alteram) | M |
+| 007 | Admin da empresa e admin do sistema (acesso a todas as empresas ativas) | P |
+| 008 | Usuários: lista de quem acessa a empresa e cadastro em uma ou mais empresas, com senha provisória | M |
+| 009 | Usuários: troca da senha provisória no primeiro acesso e nova senha provisória | P |
+| 010 | Usuários: editar perfil e empresas, desativar e reativar o acesso com motivo e histórico | M |
+| 011 | Documentos com validade (veículo e motorista) + anexo | P |
+| 012 | Importar planilha de ônibus e documentos | P |
+| 013 | Motoristas (cadastro e estado) | P |
+| 014 | Clientes, contratos (leve) e linhas com escala padrão | M |
+| 015 | Escala do dia gerada + conflitos + troca + prévia de mensagem | G |
+| 016 | Pendências + "Avisar um problema" + solução sugerida + responsável + histórico | G |
+| 017 | Agendador de prazos (vencimentos e preventiva) gerando pendências | M |
+| 018 | Viagens: CRUD com abas e filtros | M |
+| 019 | Home "pontos que precisam de atenção" | M |
+| 020 | Resumo diário por e-mail + link de WhatsApp | P |
 
 Tamanhos: P até 1 dia · M de 2 a 3 dias · G deve ser quebrada em duas demandas.
 
+**Ordem sugerida (08/10/2026):** 006 → 007 → 008 → 009 → 010 → 011 em diante. A Isabela quer seguir com a 006 primeiro. A 007 vem antes dos usuários porque a 008 usa o admin do sistema. A 008 e a 009 juntas são o mínimo para cadastrar pessoas reais, e o bloqueio por tentativas de login (002, P-3, ainda sem número) também precisa vir antes do uso real.
+
 O antigo item "001 Esqueleto" passava de 3 dias e foi dividido nas demandas 001 a 003 (07/10/2026). Os demais itens só foram renumerados.
 
-O antigo item "004 Cadastro de ônibus" também passava de 3 dias e foi dividido nas demandas 004 a 006 (07/10/2026). Os itens seguintes subiram dois números. As demandas 001 a 003 citam a numeração anterior: lá, "004" corresponde às demandas 005 e 006 (ônibus e histórico na tela), e "013" corresponde à 015 (Home).
+O antigo item "004 Cadastro de ônibus" também passava de 3 dias e foi dividido nas demandas 004 a 006 (07/10/2026). Os itens seguintes subiram dois números. As demandas 001 a 003 citam a numeração anterior: lá, "004" corresponde às demandas 005 e 006 (ônibus e histórico na tela), e "013" corresponde à 019 (Home), já com a renumeração de 08/10/2026.
+
+Em 08/10/2026, entraram as demandas 007 a 010 (administradores e usuários), pedidas pela Isabela, e os itens a partir de Documentos subiram quatro números. A 006 já usa a numeração nova. As demandas 004 e 005 citam a numeração anterior: lá, 007 → 011 (Documentos), 008 → 012 (Importar planilha), 010 → 014 (Clientes e linhas), 011 → 015 (Escala), 012 → 016 (Pendências), 014 → 018 (Viagens) e 015 → 019 (Home).
 
 **Demandas futuras ainda sem número** (registradas nas notas das demandas 004 a 006):
 - casca de celular (barra inferior);
@@ -344,6 +352,13 @@ O antigo item "004 Cadastro de ônibus" também passava de 3 dias e foi dividido
 - excluir ônibus sem viagem nem manutenção;
 - "Desfazer" nos avisos de rotina;
 - manutenção (plano preventivo e OS).
+
+**Demandas futuras ainda sem número** (registradas nas notas das demandas 007 a 010):
+- bloqueio por tentativas erradas de login (002, P-3), antes do uso real;
+- tela para dar e retirar a marca de admin do sistema (007, P-3);
+- tela de "Acessos" para o diretor ver quem entrou na empresa, inclusive a equipe Movia (003);
+- convite e redefinição de senha por e-mail (008, P-2);
+- "Alterar minha senha" no menu do topo (009, P-3).
 
 ---
 
@@ -357,6 +372,7 @@ O antigo item "004 Cadastro de ônibus" também passava de 3 dias e foi dividido
 | `docs/demandas/_modelo.md`, `000-prototipo-de-design.md` | Modelo de demanda e demanda do protótipo |
 | `docs/demandas/001-esqueleto-multiempresa-rls.md`, `002-login-perfis-selecao-empresa.md`, `003-auditoria.md` | Primeiras demandas de desenvolvimento (esqueleto, login e auditoria) |
 | `docs/demandas/004-casca-menu-lateral-e-topo.md`, `005-onibus-lista-busca-filtros.md`, `006-onibus-ficha-novo-editar-desativar.md` | Casca do sistema e cadastro de ônibus (lista; ficha, novo, editar, desativar e histórico) |
+| `docs/demandas/007-admin-da-empresa-e-admin-do-sistema.md`, `008-usuarios-lista-e-cadastro-em-varias-empresas.md`, `009-usuarios-primeiro-acesso-e-nova-senha-provisoria.md`, `010-usuarios-editar-desativar-reativar-acesso.md` | Administradores (da empresa e do sistema) e cadastro de usuários em Configurações |
 | `docs/design/PROMPT-DESIGN.md`, `PROMPT-DESIGN-v1.md` | Prompts originais do protótipo (completo e enxuto) |
 | `docs/design/prompts-design.md` | **Prompts das rodadas de ajuste:** Home (1–5), Viagens, Cadastros |
 | `docs/design/dados-ficticios.json`, `dados-ficticios-design.json` | Massa de dados fictícios (completa e reduzida) |
