@@ -120,10 +120,10 @@ class SeedLocalTest {
 		conferirDocumentos(url);
 	}
 
-	/** CA-23 da demanda 013a: os 31 motoristas da massa, com CPF e CNH fictícios coerentes com ela. */
 	/**
 	 * Demanda 011a: catálogo padrão em todas as empresas (CA-1) e os 72 documentos dos veículos da
-	 * IML, sem arquivo, com a situação da massa no relógio da demo (CA-27).
+	 * IML, sem arquivo, com a situação da massa no relógio da demo (CA-27). Demanda 011b: os 93
+	 * documentos dos motoristas, 3 por motorista, com o exame de Rogério Campos vencido (CA-18).
 	 */
 	private static void conferirDocumentos(String url) throws SQLException {
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
@@ -157,11 +157,40 @@ class SeedLocalTest {
 				assertThat(docs.getInt(5)).isEqualTo(1);
 				assertThat(docs.getInt(6)).isEqualTo(2);
 				assertThat(docs.getInt(7)).isEqualTo(68);
+
+				ResultSet mot = st.executeQuery("""
+						select count(*), count(*) filter (where d.arquivo_chave is not null),
+						       count(distinct d.dono_id),
+						       count(*) filter (where d.validade < date '2026-10-06'),
+						       count(*) filter (where d.validade - date '2026-10-06' between 0 and 15),
+						       count(*) filter (where d.validade - date '2026-10-06' between 16 and 30),
+						       count(*) filter (where d.validade - date '2026-10-06' > 30),
+						       string_agg(t.nome, ',') filter (where d.validade < date '2026-10-06'),
+						       count(distinct d.dono_id || '/' || d.tipo_id)
+						  from movia.documento d join movia.tipo_documento t on t.id = d.tipo_id
+						 where d.atual and d.dono_tipo = 'motorista'""");
+				mot.next();
+				assertThat(mot.getInt(1)).isEqualTo(93);
+				assertThat(mot.getInt(2)).isZero();
+				assertThat(mot.getInt(3)).isEqualTo(31);
+				assertThat(mot.getInt(4)).isEqualTo(1);
+				assertThat(mot.getInt(5)).isEqualTo(1);
+				assertThat(mot.getInt(6)).isEqualTo(1);
+				assertThat(mot.getInt(7)).isEqualTo(90);
+				assertThat(mot.getString(8)).isEqualTo("Exame toxicológico");
+				assertThat(mot.getInt(9)).isEqualTo(93);
+				// O vencido é de Rogério Campos (mot_009).
+				ResultSet rogerio = st.executeQuery("""
+						select m.nome from movia.documento d join movia.motorista m on m.id = d.dono_id
+						 where d.atual and d.dono_tipo = 'motorista' and d.validade < date '2026-10-06'""");
+				rogerio.next();
+				assertThat(rogerio.getString(1)).isEqualTo("Rogério Campos");
 			}
 			app.rollback();
 		}
 	}
 
+	/** CA-23 da demanda 013a: os 31 motoristas da massa, com CPF e CNH fictícios coerentes com ela. */
 	private static void conferirMotoristas(String url) throws SQLException {
 		JsonNode massa;
 		try {

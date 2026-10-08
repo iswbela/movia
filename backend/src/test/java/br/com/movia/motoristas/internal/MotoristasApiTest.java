@@ -149,7 +149,7 @@ class MotoristasApiTest extends TesteIntegrado {
 
 		String json = listar(entrarComo(empresa, "diretor").api()).getContentAsString();
 		assertThat(JsonPath.<Map<String, Object>>read(json, "$[0]")).containsOnlyKeys("id", "nome", "telefone",
-				"cnhCategoria", "admissao", "ativo", "desativadoEm", "motivoDesativacao");
+				"cnhCategoria", "admissao", "ativo", "desativadoEm", "motivoDesativacao", "situacaoDocumental");
 		assertThat((String) JsonPath.read(json, "$[0].telefone")).isEqualTo("31900001009");
 		assertThat((String) JsonPath.read(json, "$[0].cnhCategoria")).isEqualTo("D");
 		assertThat((String) JsonPath.read(json, "$[0].admissao")).isEqualTo("2012-09-24");
@@ -157,7 +157,8 @@ class MotoristasApiTest extends TesteIntegrado {
 	}
 
 	@Test
-	void ca13_fichaTrazCpfECnhMascaradosESemCampoDeEstado() throws Exception {
+	/** Com a 011b, a ficha passa a trazer o estado calculado pelos documentos (situacaoDocumental). */
+	void ca13_fichaTrazCpfECnhMascaradosEOEstadoCalculado() throws Exception {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID rogerio = criarRogerio(empresa);
 
@@ -166,7 +167,7 @@ class MotoristasApiTest extends TesteIntegrado {
 		String json = r.getContentAsString();
 		assertThat(JsonPath.<Map<String, Object>>read(json, "$")).containsOnlyKeys("id", "nome", "cpfMascarado",
 				"telefone", "cnhNumeroMascarado", "cnhCategoria", "admissao", "ativo", "desativadoEm",
-				"motivoDesativacao", "versao");
+				"motivoDesativacao", "versao", "situacaoDocumental");
 		assertThat((String) JsonPath.read(json, "$.cpfMascarado")).isEqualTo("***.339.907-**");
 		assertThat((String) JsonPath.read(json, "$.cnhNumeroMascarado")).isEqualTo("*******4535");
 		assertThat(json).doesNotContain(CPF, "009.339.907-31", CNH);

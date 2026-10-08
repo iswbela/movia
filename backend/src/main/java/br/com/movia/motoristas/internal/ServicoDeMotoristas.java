@@ -43,6 +43,8 @@ class ServicoDeMotoristas {
 	private static final Pattern TELEFONE = Pattern.compile("^[1-9]\\d(9\\d{8}|\\d{8})$");
 	private static final List<String> CATEGORIAS = List.of("D", "E");
 
+	private static final String DESATIVADO_NAO_EDITA = "Cadastro desativado não pode ser editado. Reative antes.";
+
 	private static final String ALTERADO_POR_OUTRA_PESSOA = "Este cadastro foi alterado por outra pessoa enquanto você "
 			+ "editava. Feche e abra de novo para ver a versão atual.";
 	/** Os únicos quatro motivos de desativação (013b, RN-19; "Outros": resposta da Isabela à P-1). */
@@ -93,6 +95,15 @@ class ServicoDeMotoristas {
 		return transacao.execute(s -> carregar(id));
 	}
 
+	/** Para informar ou renovar documento: desativado não muda (011b, RN-5; 013b, RN-21). */
+	Motorista exigirAtivo(UUID id) {
+		Motorista motorista = buscar(id);
+		if (!motorista.isAtivo()) {
+			throw ProblemaDosMotoristas.conflito(DESATIVADO_NAO_EDITA);
+		}
+		return motorista;
+	}
+
 	/**
 	 * Devolve o valor completo do campo, depois de gravar a leitura na mesma transação. Se a
 	 * gravação falhar, a exceção desfaz tudo e o valor não sai (falha fechada, 013a RN-9).
@@ -137,7 +148,7 @@ class ServicoDeMotoristas {
 			return transacao.execute(s -> {
 				Motorista motorista = carregar(id);
 				if (!motorista.isAtivo()) {
-					throw ProblemaDosMotoristas.conflito("Cadastro desativado não pode ser editado. Reative antes.");
+					throw ProblemaDosMotoristas.conflito(DESATIVADO_NAO_EDITA);
 				}
 				if (motorista.getVersao() != versao) {
 					throw ProblemaDosMotoristas.conflito(ALTERADO_POR_OUTRA_PESSOA);
