@@ -772,3 +772,40 @@ test('013b CA-3: empresa sem motoristas, com diretor, mostra a mensagem sem o bo
   await expect(admin.locator('.vazio').getByRole('button', { name: 'Novo motorista' })).toBeVisible();
   await contexto.close();
 });
+
+test('013b QA D-1: depois de trocar o CPF no Editar, a ficha volta à máscara do CPF novo', async ({ page }) => {
+  await entrar(page, ADMIN);
+  const livia = idDoMotorista('Lívia Moreira');
+  const cpfAtual = sql(`select cpf from movia.motorista where id = '${livia}'`);
+  await abrirFicha(page, livia, 'Lívia Moreira');
+  await page.getByRole('button', { name: 'Mostrar CPF' }).click();
+  await expect(valorNaFicha(page, 'CPF').locator('.valor')).toHaveText(
+    `${cpfAtual.slice(0, 3)}.${cpfAtual.slice(3, 6)}.${cpfAtual.slice(6, 9)}-${cpfAtual.slice(9)}`,
+  );
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  const painel = page.getByRole('dialog', { name: 'Editar o cadastro de Lívia Moreira' });
+  await painel.locator('.campo', { has: page.locator('#mv-campo-cpf') }).getByRole('button', { name: 'Trocar' }).click();
+  const novo = cpfCom('321654987');
+  await painel.locator('input[formcontrolname="cpf"]').fill(novo);
+  await painel.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByText(/Alterações de Lívia Moreira salvas/)).toBeVisible();
+  await expect(valorNaFicha(page, 'CPF').locator('.valor')).toHaveText(`***.${novo.slice(3, 6)}.${novo.slice(6, 9)}-**`);
+  await expect(page.getByRole('button', { name: 'Mostrar CPF' })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(
+    `${cpfAtual.slice(0, 3)}.${cpfAtual.slice(3, 6)}.${cpfAtual.slice(6, 9)}-${cpfAtual.slice(9)}`,
+  );
+});
+
+test('013b QA D-3: "Editar" pela lista avisa quando a ficha não carrega e não abre o painel', async ({ page }) => {
+  await entrar(page, ADMIN);
+  await abrirMotoristas(page);
+  const helio = HELIO();
+  await page.route(`**/api/motoristas/${helio}`, (rota) => rota.abort('internetdisconnected'));
+  await page.getByLabel('Buscar por nome ou telefone').fill('Hélio');
+  await page.getByRole('button', { name: 'Ações de Hélio Correia' }).click();
+  await page.getByRole('menuitem', { name: 'Editar' }).click();
+  await expect(
+    page.getByText('Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.'),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
