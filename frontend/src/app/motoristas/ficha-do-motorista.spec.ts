@@ -209,12 +209,16 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     expect(dado('CPF')).toBe('***.339.907-** Mostrar');
   });
 
-  it('CA-18: tráfego vê os dados mascarados e o telefone, sem "Mostrar"', async () => {
+  it('CA-18: tráfego vê os dados mascarados e o telefone, e também pode mostrar', async () => {
     await montar('trafego');
-    expect(dado('CPF')).toBe('***.339.907-**');
-    expect(dado('Número da CNH')).toBe('*******4535');
+    expect(dado('CPF')).toBe('***.339.907-** Mostrar');
+    expect(dado('Número da CNH')).toBe('*******4535 Mostrar');
     expect(dado('Telefone')).toBe('(31) 90000-1009');
-    expect(tela.querySelector('.mostrar')).toBeNull();
+    porNome('Mostrar CPF')!.click();
+    await atualizar();
+    http.expectOne(`/api/motoristas/${ID}/mostrar/cpf`).flush({ valor: '00933990731' });
+    await atualizar();
+    expect(dado('CPF')).toBe('009.339.907-31 Ocultar');
   });
 
   it('CA-19: se o "Mostrar" falha, o campo continua mascarado e aparece o aviso', async () => {
@@ -232,7 +236,7 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
   it('CA-2: manutenção que chega por link direto vê "sem permissão" e a ficha não é pedida', async () => {
     await montar('manutencao');
     http.expectNone(`/api/motoristas/${ID}`);
-    expect(texto()).toContain('Seu perfil não tem acesso a esta área.');
+    expect(texto()).toContain('Seu perfil não tem permissão para acessar esta área.');
   });
 
   it('RN-19: "Voltar" e o caminho voltam para a lista', async () => {

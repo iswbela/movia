@@ -2,7 +2,6 @@ package br.com.movia.empresas.internal;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,6 +21,9 @@ import br.com.movia.empresas.AcessoNaEmpresa;
 class LimpezaDeSessoes {
 
 	record Expirada(String primaryId, String principalName, long expiryTime) {
+	}
+
+	record Autor(String nome, boolean adminSistema) {
 	}
 
 	private final JdbcClient jdbc;
@@ -58,13 +60,13 @@ class LimpezaDeSessoes {
 		}
 		UUID usuario = UUID.fromString(principal.substring(0, principal.indexOf(':')));
 		UUID empresa = UUID.fromString(principal.substring(principal.indexOf(':') + 1));
-		String nome = jdbc.sql("select movia.nome_do_usuario(?)")
+		Autor autor = jdbc.sql("select nome, admin_sistema from movia.autor_da_sessao(?)")
 			.param(usuario)
-			.query((rs, linha) -> Optional.ofNullable(rs.getString(1)))
-			.single()
-			.orElse("Usuário removido");
-		eventos.publishEvent(new AcessoNaEmpresa(AcessoNaEmpresa.Tipo.SESSAO_EXPIRADA, empresa, usuario, nome, null,
-				Instant.ofEpochMilli(sessao.expiryTime())));
+			.query(Autor.class)
+			.optional()
+			.orElse(new Autor("Usuário removido", false));
+		eventos.publishEvent(new AcessoNaEmpresa(AcessoNaEmpresa.Tipo.SESSAO_EXPIRADA, empresa, usuario, autor.nome(),
+				null, autor.adminSistema(), Instant.ofEpochMilli(sessao.expiryTime())));
 	}
 
 }

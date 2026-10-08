@@ -13,7 +13,6 @@ import {
   EntradaDoHistorico,
   MotoristasService,
   linhasDaEntrada,
-  podeMostrarDadosSensiveis,
   podeVerMotoristas,
   textoDaData,
   textoDoCpf,
@@ -51,9 +50,6 @@ export class FichaDoMotorista implements OnInit {
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
-  protected readonly podeMostrar = computed(() =>
-    podeMostrarDadosSensiveis(this.sessao()?.perfil?.codigo),
-  );
   protected readonly podeAdministrar = this.sessaoService.podeAdministrar;
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>(

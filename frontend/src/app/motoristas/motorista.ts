@@ -83,17 +83,14 @@ export interface PaginaDoHistorico {
 /** Campos que o "Mostrar" revela, com a leitura registrada no servidor (RN-8 e RN-9). */
 export type CampoSensivel = 'cpf' | 'cnh';
 
-/** Veem a lista e a ficha (RN-11 da 013a). Manutenção, motorista e cliente não. */
+/**
+ * Veem a lista e a ficha e, por enquanto, podem "mostrar" CPF e CNH, sempre com a leitura
+ * registrada (RN-11 da 013a, resposta da Isabela à P-3). Manutenção, motorista e cliente não.
+ */
 const VEEM_MOTORISTAS = ['administrador', 'diretor', 'administrativo', 'trafego'];
-/** Podem "mostrar" CPF e número da CNH (RN-11). Tráfego vê, mas não mostra. */
-const MOSTRAM_DADOS_SENSIVEIS = ['administrador', 'diretor', 'administrativo'];
 
 export function podeVerMotoristas(perfil: string | undefined): boolean {
   return !!perfil && VEEM_MOTORISTAS.includes(perfil);
-}
-
-export function podeMostrarDadosSensiveis(perfil: string | undefined): boolean {
-  return !!perfil && MOSTRAM_DADOS_SENSIVEIS.includes(perfil);
 }
 
 @Injectable({ providedIn: 'root' })

@@ -43,7 +43,7 @@ class ConsultaDeHistorico implements HistoricoDeRegistros {
 			.query(Long.class)
 			.single();
 		List<Entrada> itens = jdbc.sql("""
-				select ocorrido_em, autor_tipo, autor_id, autor_nome, entidade, registro_id, operacao,
+				select ocorrido_em, autor_tipo, autor_id, autor_nome, autor_admin_sistema, entidade, registro_id, operacao,
 				       alteracoes::text as alteracoes, detalhe::text as detalhe, motivo
 				  from movia.historico
 				 where entidade = ? and registro_id = ?
@@ -61,7 +61,8 @@ class ConsultaDeHistorico implements HistoricoDeRegistros {
 	private Entrada entrada(ResultSet rs, int linha) throws SQLException {
 		String detalhe = rs.getString("detalhe");
 		return new Entrada(rs.getObject("ocorrido_em", OffsetDateTime.class).toInstant(), rs.getString("autor_tipo"),
-				rs.getObject("autor_id", UUID.class), rs.getString("autor_nome"), rs.getString("entidade"),
+				rs.getObject("autor_id", UUID.class), rs.getString("autor_nome"), rs.getBoolean("autor_admin_sistema"),
+				rs.getString("entidade"),
 				rs.getObject("registro_id", UUID.class), Operacao.doCodigo(rs.getString("operacao")),
 				json.readValue(rs.getString("alteracoes"), LISTA_DE_ALTERACOES),
 				detalhe == null ? Map.of() : json.readValue(detalhe, MAPA_DE_TEXTO), rs.getString("motivo"));

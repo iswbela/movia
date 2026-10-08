@@ -78,14 +78,15 @@ test('013a CA-17: o administrativo mostra o número da CNH', async ({ page }) =>
   await expect(page.getByText('00000094535')).toBeVisible();
 });
 
-test('013a CA-18: o tráfego vê a ficha sem "Mostrar"', async ({ page }) => {
+test('013a CA-18: o tráfego vê a ficha e também mostra o CPF', async ({ page }) => {
   await entrar(page, 'julio.ramos@exemplo.com.br');
   await abrirMotoristas(page);
   await page.getByLabel('Buscar por nome ou telefone').fill('rogerio');
   await page.locator('tbody tr').first().click();
   await expect(page.getByText('***.339.907-**')).toBeVisible();
   await expect(page.getByText('(31) 90000-1009')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Mostrar/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mostrar CPF' }).click();
+  await expect(page.getByText('009.339.907-31')).toBeVisible();
 });
 
 test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "sem permissão"', async ({ page }) => {
@@ -96,7 +97,7 @@ test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "s
   await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
 
   await page.goto('/cadastros/motoristas');
-  await expect(page.getByText('Seu perfil não tem acesso a esta área.')).toBeVisible();
+  await expect(page.getByText('Seu perfil não tem permissão para acessar esta área.')).toBeVisible();
 });
 
 test('013a CA-11 e CA-14: a Expresso Vale Sereno não tem motoristas; id inexistente não é encontrado', async ({ page }) => {

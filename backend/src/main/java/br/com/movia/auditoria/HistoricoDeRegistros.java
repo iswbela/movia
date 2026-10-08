@@ -18,9 +18,11 @@ public interface HistoricoDeRegistros {
 
 	/**
 	 * @param autorNome nome do usuário ou "Sistema"
+	 * @param autorAdminDoSistema a entrada foi feita por um admin do sistema (demanda 007, RN-12)
 	 * @param detalhe dados do evento: {@code tarefa} (job) e {@code perfil} (acessos)
 	 */
-	record Entrada(Instant ocorridoEm, String autorTipo, UUID autorId, String autorNome, String entidade,
+	record Entrada(Instant ocorridoEm, String autorTipo, UUID autorId, String autorNome,
+			boolean autorAdminDoSistema, String entidade,
 			UUID registroId, Operacao operacao, List<Alteracao> alteracoes, Map<String, String> detalhe,
 			String motivo) {
 

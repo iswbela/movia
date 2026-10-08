@@ -1,6 +1,6 @@
 @if (sessao(); as s) {
   @if (semPermissao()) {
-    <mv-sem-permissao [contato]="s.contato" (sair)="sair()" />
+    <mv-sem-permissao (sair)="sair()" />
   } @else {
     <div class="casca">
       <aside class="lateral">

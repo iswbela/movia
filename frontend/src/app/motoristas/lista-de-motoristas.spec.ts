@@ -362,7 +362,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
     tela = fixture.nativeElement as HTMLElement;
     await atualizar();
     http.expectNone('/api/motoristas');
-    expect(texto()).toContain('Seu perfil não tem acesso a esta área.');
+    expect(texto()).toContain('Seu perfil não tem permissão para acessar esta área.');
     expect(tela.querySelector('table')).toBeNull();
   });
 

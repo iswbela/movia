@@ -83,6 +83,24 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos comandos em todo PR e push na `
 - Operação que exige motivo: `Auditoria.exigirMotivo(...)` (422 "Informe o motivo.") e `auditoria.comMotivo(...)`.
 - Entradas, escolhas de empresa, saídas e sessões expiradas ficam no histórico da empresa. A aplicação não consegue alterar nem apagar o histórico.
 
+### Admin do sistema
+
+A marca de admin do sistema dá acesso a todas as empresas ativas (ADR-021). Ela não tem tela nem rota na API: só a equipe Movia a dá ou retira, direto no banco, com o papel dono (`movia_owner`).
+
+```sql
+-- Dar a marca
+UPDATE movia.usuario SET admin_sistema = true WHERE email = 'pessoa@exemplo.com.br';
+
+-- Retirar a marca (vale a partir da próxima entrada)
+UPDATE movia.usuario SET admin_sistema = false WHERE email = 'pessoa@exemplo.com.br';
+
+-- Cortar o acesso na hora: encerra as sessões abertas da pessoa
+DELETE FROM movia.spring_session
+ WHERE principal_name LIKE (SELECT id::text FROM movia.usuario WHERE email = 'pessoa@exemplo.com.br') || '%';
+```
+
+No seed local, `equipe.movia@exemplo.com.br` é admin do sistema.
+
 ## Fluxo de trabalho
 
 Pedido → demanda (`docs/demandas/`) → desenvolvimento na branch `demanda/NNN-slug` → QA (`docs/qa/`) → merge. Detalhes e status em `docs/regras.md`.

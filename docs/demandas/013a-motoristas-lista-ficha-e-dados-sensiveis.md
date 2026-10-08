@@ -63,7 +63,7 @@ O usuário abre Cadastros › Motoristas, encontra um motorista pelo nome ou pel
   | validade da CNH, EAR, `curso_transporte_coletivo_validade`, `toxicologico_validade` | são documentos com validade e anexo | Documentos (011) |
   | `jornada_semana` | vem das viagens | Escala (015) e Viagens (018) |
 
-  Nenhum desses dados vira campo do motorista nesta demanda, nem campo editável na 013b. _(fonte: pedido da Isabela; HANDOFF §5; PROMPT-DEV §5 "status derivados ... não são editados à mão")_
+  Nenhum desses dados vira campo do motorista nesta demanda, nem campo editável na 013b. _(fonte: pedido da Isabela; HANDOFF §5; PROMPT-DEV §5 "status derivados ... não são editados à mão"; validade da CNH na 011: resposta da Isabela à P-1, em 08/10/2026, que delegou a análise ao dev)_
 - **RN-3** A tabela de motoristas é tabela de negócio: tem `empresa_id`, RLS forçado e índice começando por `empresa_id` (001, RN-3), e entra no teste de catálogo e no teste A/B. **CPF** e **número da CNH** são **únicos por empresa**, garantidos pelo banco. A mesma pessoa pode estar cadastrada em duas empresas. _(fonte: docs/regras.md "Multiempresa sempre"; 001; unicidade: [HIPÓTESE], uma pessoa não é dois motoristas na mesma empresa)_
 - **RN-4** O motorista desta demanda **não é um usuário** do sistema. A ligação com um usuário de perfil `motorista` (app do motorista) fica para a fase 2. _(fonte: HANDOFF §7, fase 2; 002)_
 
@@ -77,18 +77,18 @@ O usuário abre Cadastros › Motoristas, encontra um motorista pelo nome ou pel
 
   O valor completo **nunca** sai nas respostas da lista nem da ficha. Ele só sai pela rota de "mostrar" (RN-8), um campo por chamada. _(fonte: HANDOFF §6, regra 12; formato das máscaras: massa `motoristas`)_
 - **RN-6** **A lista não mostra CPF nem número da CNH**, nem mascarados. Eles só aparecem na ficha. _(fonte: [HIPÓTESE], minimização de dados da LGPD; o design A7 não põe CPF na lista)_
-- **RN-7** **Telefone não é mascarado.** Ele aparece completo na lista e na ficha, para todos os perfis que veem motoristas (RN-11), porque é o dado que o tráfego mais usa: ligar para o motorista e, depois, mandar a prévia da escala pelo WhatsApp (015). Também não é campo sensível no histórico (013b). _(fonte: decisão do analista; PROMPT-DEV §7, item 5, lista CPF, CNH, RENAVAM, chassi e toxicológico, sem telefone; pergunta P-2)_
+- **RN-7** **Telefone não é mascarado: aparece completo e formatado.** Ele nunca é escondido, nem em parte, e aparece com a máscara de exibição, `(31) 90000-1009` (celular, 11 dígitos) ou `(31) 3333-4444` (fixo, 10 dígitos), na lista e na ficha, para todos os perfis que veem motoristas (RN-11). É o dado que o tráfego mais usa: ligar para o motorista e, depois, mandar a prévia da escala pelo WhatsApp (015). Também não é campo sensível no histórico (013b). A máscara de digitação no formulário entra na 013b (RN-12 e RN-14). _(fonte: resposta da Isabela à P-2, em 08/10/2026; PROMPT-DEV §7, item 5, lista CPF, CNH, RENAVAM, chassi e toxicológico, sem telefone)_
 - **RN-8** **"Mostrar":** na ficha, ao lado do CPF e do número da CNH mascarados, há o botão "Mostrar" (com rótulo acessível "Mostrar CPF" e "Mostrar número da CNH"). Ao clicar:
   - a tela chama a rota de "mostrar" daquele campo;
   - o valor completo aparece formatado (CPF `009.339.907-31`; CNH `00000094535`), e o botão vira "Ocultar";
   - o valor continua visível até "Ocultar" ou até o usuário sair da ficha; "Ocultar" não chama o servidor;
   - cada "Mostrar" é uma leitura nova e gera um registro novo (RN-9), mesmo que o usuário já tenha visto o valor antes.
 
-  Só aparece para quem pode mostrar (RN-11). Se a chamada falhar, o campo continua mascarado e aparece, abaixo dele, "Não foi possível mostrar agora. Tente de novo.". _(fonte: PROMPT-DESIGN A7 "tocar em 'mostrar' fica registrado"; reapresentação e textos: [HIPÓTESE])_
+  Aparece para todos os perfis que veem motoristas: administrador, diretor, administrativo e tráfego (RN-11). Se a chamada falhar, o campo continua mascarado e aparece, abaixo dele, "Não foi possível mostrar agora. Tente de novo.". _(fonte: PROMPT-DESIGN A7 "tocar em 'mostrar' fica registrado"; quem mostra: resposta da Isabela à P-3, em 08/10/2026, "por enquanto", sujeita a revisão; reapresentação e textos: [HIPÓTESE])_
 - **RN-9** **Registro da leitura** (mecanismo novo do módulo de auditoria, 003):
   - cada leitura grava no histórico da empresa: quem (da sessão, 003 RN-7), quando, a entidade e o id do motorista, a operação de leitura e o campo lido ("CPF" ou "Número da CNH"), **sem o valor**;
   - o registro é gravado **antes** de o valor ser devolvido e na mesma transação: se a gravação falhar, a rota responde erro e **não devolve o valor** (falha fechada);
-  - quem não pode mostrar recebe 403, e nada é registrado;
+  - quem não pode mostrar (manutenção, cliente e motorista, que não veem motoristas) recebe 403, e nada é registrado;
   - o mecanismo é genérico (entidade, id e campo) e fica na API pública do módulo `auditoria`, para a 011 usar em RENAVAM, chassi e exame toxicológico sem criar outro.
 
   Os registros de leitura aparecem na tela com a seção de histórico da 013b. Nesta demanda, eles são conferidos pela consulta de histórico da 003. _(fonte: HANDOFF §6, regra 12; 003 "Fora do escopo"; 006, resposta da Isabela à P-4; ADR-019)_
@@ -105,14 +105,15 @@ O usuário abre Cadastros › Motoristas, encontra um motorista pelo nome ou pel
   | Ação | administrador | diretor | administrativo | trafego | manutencao |
   |---|---|---|---|---|---|
   | Ver a lista e a ficha (com máscaras) | sim | sim | sim | sim | não |
-  | "Mostrar" CPF e número da CNH | sim | sim | sim | não | não |
+  | "Mostrar" CPF e número da CNH | sim | sim | sim | sim | não |
 
-  - O item Cadastros › Motoristas do menu (004) fica **disponível** para `administrador`, `diretor`, `administrativo` e `trafego`, e **não aparece** para `manutencao` (004, RN-4).
+  - **Todos os perfis que veem motoristas podem "Mostrar"**, por enquanto (resposta da Isabela à P-3, em 08/10/2026; sujeito a revisão). Cada "Mostrar" continua registrado (RN-9), e esse registro passa a ser o único controle sobre o acesso ao CPF e à CNH.
+  - O item Cadastros › Motoristas do menu (004) fica **disponível** para `administrador`, `diretor`, `administrativo` e `trafego`, e **não aparece** para `manutencao` (004, RN-4). A resposta à P-3 não muda isso: manutenção continua sem acesso a Motoristas.
   - `manutencao`, `motorista` e `cliente` que chegam por link direto veem o estado "sem permissão" da 002, e a API responde 403 em `ProblemDetail` pt-BR.
   - O que o perfil não pode fazer não aparece.
   - Cadastrar, editar, desativar e reativar ficam só com `administrador` (013b, como na 006, resposta da Isabela à P-2).
 
-  _(fonte: PROMPT-DESIGN §3: tráfego vê "motoristas"; manutenção vê "frota, manutenção e ocorrências de veículo", sem motoristas; PROMPT-DESIGN §12; quem mostra: [HIPÓTESE], pergunta P-3)_
+  _(fonte: PROMPT-DESIGN §3: tráfego vê "motoristas"; manutenção vê "frota, manutenção e ocorrências de veículo", sem motoristas; PROMPT-DESIGN §12; quem mostra: resposta da Isabela à P-3, em 08/10/2026)_
 
 **Cabeçalho e contadores**
 - **RN-12** **Cabeçalho:** caminho "Cadastros · Motoristas" e título "Motoristas", como no design. O selo "dados de exemplo" do design **não aparece**: é do protótipo. O botão "Novo motorista" entra na 013b. _(fonte: design Cadastros-Motoristas)_
@@ -220,7 +221,7 @@ O usuário abre Cadastros › Motoristas, encontra um motorista pelo nome ou pel
   - o **laudo** (arquivo) e qualquer **resultado** do exame são sensíveis: campo `@Sensivel` no histórico, e abrir ou baixar o laudo usa o registro de leitura da RN-9;
   - a **validade** e a **situação** do exame (em dia, vence em N dias, vencido) **não** são mascaradas para quem vê o motorista, porque a Escala, os Alertas e o conflito de documento vencido dependem delas (PROMPT-DESIGN §11, CF-2 e Alertas).
 
-  _(fonte: HANDOFF §6, regra 12; PROMPT-DEV §7, item 5; divisão entre laudo e validade: [HIPÓTESE], pergunta P-4)_
+  _(fonte: HANDOFF §6, regra 12; PROMPT-DEV §7, item 5; divisão entre laudo e validade: resposta da Isabela à P-4, em 08/10/2026)_
 - **RN-28** **Situação da escala (para a 015):** escalado hoje, reserva, folga, férias e afastamentos são da escala, com período, e não do cadastro (RN-2). _(fonte: pedido da Isabela; PROMPT-DESIGN A7 "status (escalado hoje, reserva, folga, férias)")_
 
 **Dados de teste**
@@ -291,7 +292,7 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`). Dados: se
 
   Quando clica em "Ocultar", Então volta `***.339.907-**`, e nenhum registro novo é gravado. Quando clica em "Mostrar" de novo, Então o histórico ganha uma segunda entrada de leitura.
 - **CA-17** (mostrar CNH) Dado `patricia.moura@exemplo.com.br` (administrativo) na mesma ficha, Quando clica em "Mostrar" ao lado do número da CNH, Então aparece `00000094535`, e o histórico ganha a leitura do campo "Número da CNH" com Patrícia Moura como autora.
-- **CA-18** (quem não pode mostrar) Dado `julio.ramos@exemplo.com.br` (tráfego), Quando abre a ficha de Rogério Campos, Então vê os dados mascarados, o telefone completo e nenhum botão "Mostrar". Quando chama a rota de "mostrar" pela API, Então recebe 403 em `ProblemDetail` pt-BR, sem o valor, e o histórico não ganha entrada.
+- **CA-18** (tráfego mostra) Dado `julio.ramos@exemplo.com.br` (tráfego) na ficha de Rogério Campos, Quando clica em "Mostrar" no CPF, Então vê `009.339.907-31`, e o histórico ganha a leitura com Júlio Ramos como autor. O 403 do "mostrar" continua valendo para manutenção, cliente e motorista (CA-2).
 - **CA-19** (falha fechada) Dado que a gravação do registro de leitura falha, Quando a rota de "mostrar" é chamada, Então responde erro, **sem** o valor, e nada fica gravado. Na tela, o campo continua mascarado e aparece "Não foi possível mostrar agora. Tente de novo.". _(teste de integração com falha simulada, mais teste de componente)_
 - **CA-20** (sem vazamento) Dado as chamadas dos CA-16 e CA-17, Quando se inspecionam a resposta da rota de "mostrar" e o log da aplicação, Então:
   - a resposta tem `Cache-Control: no-store`;
@@ -370,11 +371,11 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`). Dados: se
 - **Versão de celular** da lista e da ficha.
 
 ## Perguntas em aberto
-- [ ] **P-1** (bloqueante? não) Deixei a **validade da CNH** para a 011, junto com o curso e o exame toxicológico, e não nesta demanda. Motivos: (1) mostrar só a validade da CNH faria a ficha parecer "em dia" para quem está com o toxicológico vencido, como o Rogério Campos; (2) severidade, alerta e anexo nascem juntos na 011; (3) evita criar o campo no motorista e depois mudá-lo para documento. Nesta demanda ficam só o número e a categoria da CNH. De acordo? — quem responde: Isabela
-- [ ] **P-2** (bloqueante? não) O **telefone** do motorista aparece completo, sem máscara, para quem vê motoristas, porque é o que o tráfego mais usa (RN-7). Só CPF e CNH são mascarados. De acordo? — quem responde: Isabela
-- [ ] **P-3** (bloqueante? não) **Quem vê o quê:** administrador, diretor e administrativo podem "mostrar" CPF e CNH; tráfego vê a lista e a ficha, mas não pode "mostrar"; manutenção não vê motoristas (PROMPT-DESIGN §3). De acordo? — quem responde: Isabela
-- [ ] **P-4** (bloqueante? não) Na 011, proponho tratar como sensível o **laudo e o resultado** do exame toxicológico (mascarados e com leitura registrada), mas deixar a **validade** visível para quem vê o motorista, porque a Escala e os Alertas mostram "exame toxicológico vencido" (RN-27). De acordo? — quem responde: Isabela
-- [ ] **P-5** (bloqueante? não) "Algum motorista de vocês tem carteira de categoria diferente de D ou E? E vocês usam o número de registro da carteira (o de 11 números) para alguma coisa?" Até a resposta, a categoria aceita só D ou E. — quem responde: diretor do cliente-piloto
+- [x] **P-1** (bloqueante? não) Deixei a **validade da CNH** para a 011, junto com o curso e o exame toxicológico, e não nesta demanda. Motivos: (1) mostrar só a validade da CNH faria a ficha parecer "em dia" para quem está com o toxicológico vencido, como o Rogério Campos; (2) severidade, alerta e anexo nascem juntos na 011; (3) evita criar o campo no motorista e depois mudá-lo para documento. Nesta demanda ficam só o número e a categoria da CNH. De acordo? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** delegou ao dev; decidido manter na 011, pelos três motivos acima. A RN-2 vale como está.
+- [x] **P-2** (bloqueante? não) O **telefone** do motorista aparece completo, sem máscara, para quem vê motoristas, porque é o que o tráfego mais usa (RN-7). Só CPF e CNH são mascarados. De acordo? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** "Uma não impede a outra. O telefone pode (e deve) aparecer completo e com máscara." Ou seja: completo (nunca escondido) e formatado com a máscara de exibição, `(31) 90000-1009` (RN-7). A máscara de digitação no formulário entra na 013b.
+- [x] **P-3** (bloqueante? não) **Quem vê o quê:** administrador, diretor e administrativo podem "mostrar" CPF e CNH; tráfego vê a lista e a ficha, mas não pode "mostrar"; manutenção não vê motoristas (PROMPT-DESIGN §3). De acordo? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** "Por enquanto pode mostrar CNH e CPF para todos." Todos os perfis que veem motoristas (administrador, diretor, administrativo e tráfego) podem "Mostrar", e cada "Mostrar" continua registrado (RN-8, RN-11 e CA-18). Manutenção continua sem acesso a Motoristas. O "por enquanto" deixa a regra sujeita a revisão.
+- [x] **P-4** (bloqueante? não) Na 011, proponho tratar como sensível o **laudo e o resultado** do exame toxicológico (mascarados e com leitura registrada), mas deixar a **validade** visível para quem vê o motorista, porque a Escala e os Alertas mostram "exame toxicológico vencido" (RN-27). De acordo? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** "Pode ser." A RN-27 vale como está.
+- [ ] **P-5** (bloqueante? não) "Algum motorista de vocês tem carteira de categoria diferente de D ou E? E vocês usam o número de registro da carteira (o de 11 números) para alguma coisa?" Até a resposta, a categoria aceita só D ou E. — quem responde: diretor do cliente-piloto _(08/10/2026: a Isabela vai levar a pergunta ao diretor.)_
 
 ## Notas do analista
 - **Por que dividir a linha 013:** o HANDOFF §12 estimava a 013 em P (até 1 dia), antes de três decisões que a fizeram crescer: o "mostrar" com registro (que a 003 deixou para cá), o padrão completo da 006 (ficha, painel, modal, histórico) e a resposta da Isabela à P-2 da 006. Somadas, passam de 3 dias. A divisão segue a sugestão da Isabela: 013a (esta) e 013b (cadastro e histórico na tela).
@@ -385,7 +386,7 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`). Dados: se
 
   O "mostrar" com registro **não** é cortável: é o motivo de a demanda existir agora.
 - **Ordem com a 006:** o dev reaproveita a ficha e o padrão de estados da 006. Se a 006 ainda não estiver mergeada quando a 013a começar, a ficha segue o padrão descrito na 006 e é alinhada aos componentes dela no merge. Isso não muda nenhuma regra.
-- **Ordem com a 011:** os documentos do motorista (CNH, curso, toxicológico) precisam do motorista cadastrado. Por isso a 013a deve vir **antes** da parte de motoristas da 011. O HANDOFF §12 sugere "011 em diante"; a Isabela decide se a 013 sobe na fila ou se a 011 começa pelos documentos do veículo.
+- **Ordem com a 011:** os documentos do motorista (CNH, curso, toxicológico) precisam do motorista cadastrado. Por isso a 013a deve vir **antes** da parte de motoristas da 011. A Isabela decidiu em 08/10/2026: "Suba na fila." A 013 (013a e 013b) passa a vir logo depois da 007, antes da 008 (HANDOFF §12, "Ordem sugerida").
 - **CPF com dígito verificador:** a validação de CPF na 013b confere os dígitos verificadores, então o seed precisa de CPFs válidos. O cálculo é o padrão do CPF. Os 3 primeiros dígitos vêm do id, e não de sorteio, para o seed ser determinístico e não depender de nova semente do gerador da massa.
 - **CNH sem dígito verificador:** o número de registro da CNH tem dígitos verificadores, mas a massa fixa os 4 últimos dígitos, e acertar os verificadores exigiria mudar a massa. Como a validação desta fase é só "11 dígitos" (013b), o seed não precisa deles. Se a validação ganhar o verificador no futuro, o gerador busca os 7 primeiros dígitos que fecham a conta.
 - **Testes de outras demandas que mudam:** 004 (`casca.spec`: "Motoristas" deixa de ser indisponível e some para manutenção) e 005 (CA-1: "Motoristas e Clientes e linhas continuam indisponíveis" passa a valer só para "Clientes e linhas").
@@ -400,7 +401,7 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`). Dados: se
 
 ## Plano técnico
 - **Base:** `origin/main`, já com a 005 e a 006 (PR #7). Começou sobre a branch da 005 e foi rebaseada quando a 006 entrou.
-- **Banco:** migração `V7__motorista.sql`, a próxima livre (a 006 ocupa a V6, e a 007 reservou a V8):
+- **Banco:** migração `V9__motorista.sql`. Começou como V7, mas a V8 da 007 entrou antes na `main`, e a migração foi renumerada para a próxima livre, para nenhum banco precisar de `outOfOrder`:
   - tabela `movia.motorista` com `empresa_id`, RLS forçado, política por `empresa_atual()` e unicidade de CPF e de CNH por empresa (os índices únicos começam por `empresa_id`);
   - CPF, telefone e CNH só com dígitos, conferidos por `CHECK`;
   - a operação `leitura` entra no `CHECK` do histórico, que é recriado com a lista completa (inclui a `reativacao` da 006).
@@ -426,7 +427,7 @@ Branch: `demanda/013a-motoristas-lista-ficha-e-dados-sensiveis`.
 1. `docker compose up -d postgres` e o backend no perfil `local` (o seed carrega os 31 motoristas da IML).
 2. Entre como `diretor.lessa@exemplo.com.br` e abra Cadastros › Motoristas: 31 motoristas, 23 com CNH D, 8 com CNH E.
 3. Busque "1009" e abra Rogério Campos: CPF `***.339.907-**`, CNH `*******4535`. "Mostrar" revela `009.339.907-31`.
-4. Entre como `julio.ramos@exemplo.com.br` (tráfego): a ficha aparece sem "Mostrar". Como `edson.pires@exemplo.com.br` (manutenção), o item some do menu, e o link direto mostra "sem permissão".
+4. Entre como `julio.ramos@exemplo.com.br` (tráfego): ele também vê e usa o "Mostrar" (resposta da Isabela à P-3). Como `edson.pires@exemplo.com.br` (manutenção), o item some do menu, e o link direto mostra "sem permissão".
 5. As leituras ficam em `movia.historico`, com `operacao = 'leitura'` e o campo marcado como sensível, sem valor. Na tela, elas aparecem com a 013b.
 
 **CAs e testes**
@@ -447,7 +448,7 @@ Branch: `demanda/013a-motoristas-lista-ficha-e-dados-sensiveis`.
 | CA-15 | `ficha-do-motorista.spec` CA-15 |
 | CA-16 | `MotoristasApiTest.ca16_…` (autor, campo, sem valor, uma entrada por "Mostrar"); `ficha-do-motorista.spec` CA-16; e2e |
 | CA-17 | `MotoristasApiTest.ca17_…`; `ficha-do-motorista.spec` CA-17; e2e |
-| CA-18 | `MotoristasApiTest.ca18_…`; `ficha-do-motorista.spec` CA-18; e2e |
+| CA-18 | `MotoristasApiTest.ca18_…` (tráfego mostra, e a leitura fica registrada com ele como autor); `ficha-do-motorista.spec` CA-18; e2e `013a CA-18` |
 | CA-19 | `MotoristasApiTest.ca19_…` (falha real: o papel da aplicação perde o `INSERT` no histórico; o valor não sai); `ficha-do-motorista.spec` CA-19 |
 | CA-20 | `MotoristasApiTest.ca20_…` (`no-store`, log capturado e histórico sem os valores) e `rn10_…` (criação com CPF e CNH sem valor) |
 | CA-21 | `MotoristasApiTest.ca21_…` (API, repositório e query nativa) |
@@ -456,6 +457,7 @@ Branch: `demanda/013a-motoristas-lista-ficha-e-dados-sensiveis`.
 | CA-24 | ADR-020 em `docs/decisoes.md` |
 
 **Decisões**
+- Com a resposta à P-3, o "mostrar" vale para todos que veem motoristas: a rota de "mostrar" usa a mesma permissão da lista e da ficha, e a tela mostra o botão sempre que mostra a ficha.
 - O "mostrar" é `POST /api/motoristas/{id}/mostrar/{cpf|cnh}`, e não `GET`, porque grava a leitura. O 403 vem antes de qualquer consulta, e o 404 vem antes do registro.
 - O registro de leitura usa a própria tabela `historico`, com a operação `leitura` e o campo como `{"campo": "cpf", "sensivel": true}`. Assim a 013b mostra as leituras com a mesma consulta das alterações (ADR-020).
 - No CA-19, a falha devolve o erro 500 padrão do Spring, sem corpo detalhado e sem o valor.

@@ -25,9 +25,9 @@ import br.com.movia.auditoria.HistoricoDeRegistros;
 /**
  * Cadastro de motoristas (demandas 013a e 013b). Veem administrador, diretor, administrativo e
  * tráfego; manutenção não (PROMPT-DESIGN §3). CPF e número da CNH completos só saem pelo
- * "mostrar", para quem pode, com a leitura registrada. Só o administrador cadastra, edita,
- * desativa e reativa. Os motoristas de uma empresa cabem numa resposta só: busca, filtros e
- * paginação da lista são feitos na tela.
+ * "mostrar", com a leitura registrada; por enquanto, todos que veem podem mostrar (P-3). Só o
+ * administrador cadastra, edita, desativa e reativa. Os motoristas de uma empresa cabem numa
+ * resposta só: busca, filtros e paginação da lista são feitos na tela.
  */
 @RestController
 @RequestMapping("/api/motoristas")
@@ -35,7 +35,6 @@ import br.com.movia.auditoria.HistoricoDeRegistros;
 class MotoristasController {
 
 	static final String VEEM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')";
-	static final String MOSTRAM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO')";
 	static final String SO_ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
 
 	/** Linha da lista: sem CPF nem CNH, nem mascarados (013a, RN-6). */
@@ -105,7 +104,6 @@ class MotoristasController {
 
 	/** {@code campo}: {@code cpf} ou {@code cnh}. A resposta nunca vai para cache (013a, RN-10). */
 	@PostMapping("/{id}/mostrar/{campo}")
-	@PreAuthorize(MOSTRAM)
 	ResponseEntity<Valor> mostrar(@PathVariable UUID id, @PathVariable String campo) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Valor(servico.mostrar(id, campo)));
 	}

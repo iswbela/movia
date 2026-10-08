@@ -42,7 +42,7 @@ class OuvinteDeAcessos {
 		};
 		Map<String, String> detalhe = acesso.perfil() == null ? Map.of() : Map.of("perfil", acesso.perfil().codigo());
 		var registro = new GravadorDeHistorico.Registro(acesso.empresaId(), acesso.ocorridoEm(),
-				GravadorDeHistorico.Autor.usuario(acesso.usuarioId(), acesso.nomeDoUsuario()), ENTIDADE,
+				GravadorDeHistorico.Autor.usuario(acesso.usuarioId(), acesso.nomeDoUsuario(), acesso.adminDoSistema()), ENTIDADE,
 				acesso.usuarioId(), operacao, List.of(), detalhe, null);
 		EmpresaContexto.executarComo(acesso.empresaId(),
 				() -> novaTransacao.executeWithoutResult(status -> gravador.gravar(registro)));
