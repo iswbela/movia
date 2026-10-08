@@ -65,7 +65,7 @@
                           [attr.aria-label]="
                             'Abrir ' + linha.tipo + '. A abertura fica registrada.'
                           "
-                          (click)="abrirProtegido(linha)"
+                          (click)="abrir(linha)"
                         >
                           Abrir
                         </button>
@@ -76,6 +76,7 @@
                         target="_blank"
                         rel="noopener"
                         [href]="urlDoArquivo(linha)"
+                        (click)="abrir(linha, $event)"
                       >
                         <span aria-hidden="true">▤</span> {{ linha.arquivoNome }}
                       </a>

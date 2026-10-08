@@ -53,8 +53,13 @@ export class AbaDocumentos {
     return this.servico.urlDoArquivo(this.onibusId(), linha.documentoId!);
   }
 
-  /** Arquivo protegido: a aba nova abre na hora (sem bloqueio de pop-up) e recebe o conteúdo depois. */
-  protected abrirProtegido(linha: LinhaDeDocumento): void {
+  /**
+   * Abre o arquivo pela API, com a sessão: a aba nova abre na hora (sem bloqueio de pop-up) e
+   * recebe o conteúdo depois. Se falhar, a linha mostra a mensagem (RN-15), inclusive no arquivo
+   * comum, que é um link só para quem abre com o botão do meio ou "abrir em nova aba".
+   */
+  protected abrir(linha: LinhaDeDocumento, evento?: Event): void {
+    evento?.preventDefault();
     this.falhaAoAbrir.set(null);
     const janela = window.open('', '_blank');
     this.servico.baixar(this.onibusId(), linha.documentoId!).subscribe({

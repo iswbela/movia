@@ -282,6 +282,26 @@ describe('Aba Documentos do ônibus (demanda 011a)', () => {
     );
   });
 
+  it('QA 011a D-1: o link do arquivo comum abre pela API e, se falhar, a linha mostra a mensagem', async () => {
+    await montar();
+    const janela = { location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window);
+    const link = linhaDo('Seguro').querySelector<HTMLAnchorElement>('a.nome-do-arquivo')!;
+    const clique = new MouseEvent('click', { cancelable: true });
+
+    link.dispatchEvent(clique);
+    expect(clique.defaultPrevented).toBe(true);
+    http
+      .expectOne(`/api/onibus/${ONIBUS}/documentos/d-seguro/arquivo`)
+      .flush(new Blob(['{}']), { status: 503, statusText: 'indisponível' });
+    await atualizar();
+
+    expect(janela.close).toHaveBeenCalled();
+    expect(linhaDo('Seguro').querySelector('.erro')!.textContent!.trim()).toBe(
+      'Não foi possível abrir o arquivo agora. Tente de novo.',
+    );
+  });
+
   it('CA-13: "Anexar renovado" abre o modal com a linha e, ao salvar, avisa e recarrega', async () => {
     await montar();
     const registrado: DocumentoRegistrado = {
