@@ -1,7 +1,7 @@
 ---
 id: 013a
 titulo: Ver os motoristas numa lista e abrir a ficha, com CPF e CNH mascarados e "mostrar" registrado
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 004, 005]
 telas: ["Cadastros-Motoristas.dc.html (cabeçalho, caminho, menu e cartão de estado vazio)", "Cadastros-Onibus.dc.html (padrão da lista, como na 005)", "Cadastros-Onibus.dc.html (padrão da ficha, como na 006)"]
@@ -399,28 +399,73 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
-- **Base:** `origin/demanda/005-onibus-lista-busca-filtros`. O PR #5 foi mergeado na branch da 004 depois que a 004 entrou na `main`, então a `main` ainda não tem a lista de ônibus. O PR desta demanda aponta para a branch da 005.
-- **Banco:** migração `V7__motorista.sql`, a próxima livre (a 006 ocupa a V6):
+- **Base:** `origin/main`, já com a 005 e a 006 (PR #7). Começou sobre a branch da 005 e foi rebaseada quando a 006 entrou.
+- **Banco:** migração `V7__motorista.sql`, a próxima livre (a 006 ocupa a V6, e a 007 reservou a V8):
   - tabela `movia.motorista` com `empresa_id`, RLS forçado, política por `empresa_atual()` e unicidade de CPF e de CNH por empresa (os índices únicos começam por `empresa_id`);
   - CPF, telefone e CNH só com dígitos, conferidos por `CHECK`;
-  - a operação `leitura` entra no `CHECK` do histórico. A lista também inclui `reativacao`, que vem da 006, para a migração valer com ou sem ela.
+  - a operação `leitura` entra no `CHECK` do histórico, que é recriado com a lista completa (inclui a `reativacao` da 006).
 - **Backend:**
   - módulo novo `br.com.movia.motoristas`: entidade `Motorista` (`@Auditavel`, CPF e CNH com `@Sensivel`), serviço e controller `/api/motoristas`;
   - lista sem CPF nem CNH; ficha com as máscaras feitas no servidor; `POST /api/motoristas/{id}/mostrar/{cpf|cnh}` com `Cache-Control: no-store`;
-  - permissões com `@PreAuthorize`. O `@EnableMethodSecurity` entra no `SegurancaConfig` com a mesma linha da 006, para o merge não conflitar;
+  - permissões com `@PreAuthorize` (o `@EnableMethodSecurity` já veio com a 006);
   - no módulo `auditoria`, a API pública `LeiturasSensiveis` (registro de leitura na transação de quem lê, falha fechada) e a operação `LEITURA`. Decisão registrada na ADR-020.
 - **Seed:** `scripts/gerar_seed_motoristas.py` gera `R__motoristas_ficticios.sql` a partir da massa, de forma determinística, sem mudar o JSON.
 - **Frontend:**
   - `app/motoristas/`: lista (reaproveita as peças da lista de ônibus e os estilos dela), ficha com "Mostrar"/"Ocultar" e o estado da lista guardado num serviço, para o "Voltar";
   - rotas `cadastros/motoristas` e `cadastros/motoristas/:id`, postas antes da rota de ônibus para não conflitar com a rota da ficha da 006;
   - item do menu liberado para administrador, diretor, administrativo e tráfego;
-  - dois tokens novos: `--mv-quadro-neutro-fundo` e `--mv-quadro-neutro-texto`.
+  - o quadro de estado usa os tokens de situação da ficha do ônibus (`--mv-situacao-frota-*`); nenhum token novo.
 - **Riscos:**
-  - a 006 ainda não foi mergeada e mexe no histórico (`reativacao`) e no `SegurancaConfig`. As mudanças daqui foram feitas para combinar com as dela;
-  - os estilos da ficha repetem os da ficha da 006, que ainda não está na base. Alinhar no merge.
+  - a 007 (admin do sistema) muda o autor do histórico (`autorAdminDoSistema`) e usa a V8. Quem entrar depois ajusta;
+  - os estilos da ficha repetem parte dos da ficha do ônibus (débito abaixo).
 
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/013a-motoristas-lista-ficha-e-dados-sensiveis`.
+Branch: `demanda/013a-motoristas-lista-ficha-e-dados-sensiveis`.
+
+**Como testar manualmente**
+1. `docker compose up -d postgres` e o backend no perfil `local` (o seed carrega os 31 motoristas da IML).
+2. Entre como `diretor.lessa@exemplo.com.br` e abra Cadastros › Motoristas: 31 motoristas, 23 com CNH D, 8 com CNH E.
+3. Busque "1009" e abra Rogério Campos: CPF `***.339.907-**`, CNH `*******4535`. "Mostrar" revela `009.339.907-31`.
+4. Entre como `julio.ramos@exemplo.com.br` (tráfego): a ficha aparece sem "Mostrar". Como `edson.pires@exemplo.com.br` (manutenção), o item some do menu, e o link direto mostra "sem permissão".
+5. As leituras ficam em `movia.historico`, com `operacao = 'leitura'` e o campo marcado como sensível, sem valor. Na tela, elas aparecem com a 013b.
+
+**CAs e testes**
+
+| CA | Teste |
+|---|---|
+| CA-1 | e2e `013a CA-1, CA-4 e CA-5`; `casca.spec` CA-4 (Motoristas com link) |
+| CA-2 | `MotoristasApiTest.ca2_…`; `lista-de-motoristas.spec` e `ficha-do-motorista.spec` CA-2; `casca.spec` "013a CA-2/RN-11"; e2e `013a CA-2` |
+| CA-3 | verificação manual em 1440×900: lista e ficha conferidas no navegador contra a lista e a ficha do ônibus (Poppins, contadores, busca, chip, tabela, paginação, caminho, quadro e grade de dados) |
+| CA-4 | `lista-de-motoristas.spec` CA-4; e2e |
+| CA-5 | `MotoristasApiTest.ca5_…` (resposta sem CPF nem CNH); `lista-de-motoristas.spec` CA-5; e2e |
+| CA-6 a CA-9 | `lista-de-motoristas.spec` CA-6, CA-7, CA-8 (+ RN-17, admissão vazia no fim) e CA-9 |
+| CA-10 | `lista-de-motoristas.spec` CA-10; e2e `013a CA-10, CA-13 e CA-16` |
+| CA-11 | `lista-de-motoristas.spec` CA-11; e2e `013a CA-11 e CA-14` |
+| CA-12 | `lista-de-motoristas.spec` CA-12 |
+| CA-13 | `MotoristasApiTest.ca13_…`; `ficha-do-motorista.spec` CA-13; e2e |
+| CA-14 | `MotoristasApiTest.ca14_…`; `ficha-do-motorista.spec` CA-14; e2e |
+| CA-15 | `ficha-do-motorista.spec` CA-15 |
+| CA-16 | `MotoristasApiTest.ca16_…` (autor, campo, sem valor, uma entrada por "Mostrar"); `ficha-do-motorista.spec` CA-16; e2e |
+| CA-17 | `MotoristasApiTest.ca17_…`; `ficha-do-motorista.spec` CA-17; e2e |
+| CA-18 | `MotoristasApiTest.ca18_…`; `ficha-do-motorista.spec` CA-18; e2e |
+| CA-19 | `MotoristasApiTest.ca19_…` (falha real: o papel da aplicação perde o `INSERT` no histórico; o valor não sai); `ficha-do-motorista.spec` CA-19 |
+| CA-20 | `MotoristasApiTest.ca20_…` (`no-store`, log capturado e histórico sem os valores) e `rn10_…` (criação com CPF e CNH sem valor) |
+| CA-21 | `MotoristasApiTest.ca21_…` (API, repositório e query nativa) |
+| CA-22 | `CatalogoRlsTest` (tabela `motorista` na lista) e `MotoristasApiTest.ca22_…` |
+| CA-23 | `SeedLocalTest` (os 31 da massa, CPF com verificador, máscaras iguais às da massa, sem repetição, sem colunas da RN-2). A geração repetida foi conferida rodando o script duas vezes (mesmo MD5) |
+| CA-24 | ADR-020 em `docs/decisoes.md` |
+
+**Decisões**
+- O "mostrar" é `POST /api/motoristas/{id}/mostrar/{cpf|cnh}`, e não `GET`, porque grava a leitura. O 403 vem antes de qualquer consulta, e o 404 vem antes do registro.
+- O registro de leitura usa a própria tabela `historico`, com a operação `leitura` e o campo como `{"campo": "cpf", "sensivel": true}`. Assim a 013b mostra as leituras com a mesma consulta das alterações (ADR-020).
+- No CA-19, a falha devolve o erro 500 padrão do Spring, sem corpo detalhado e sem o valor.
+- O telefone fica só com os dígitos no banco e na API, e a tela formata.
+- A lista reaproveita `lista-de-onibus.scss` (`styleUrls`) para não duplicar o padrão de listas.
+
+**Débitos**
+- Extrair os estilos comuns de lista e ficha para `compartilhado/` (hoje a lista de motoristas aponta para o SCSS da lista de ônibus, e a ficha repete parte do da ficha do ônibus).
+- A hora dos registros de leitura vem do relógio do servidor. Os testes conferem que ela é recente, e não "08/10/2026 10:20".
+- Estimativa da linha 013 no HANDOFF §12 (P) ficou desatualizada; não mexi na tabela, como pedido.
 
 <!-- ===== Seções do QA ===== -->
 
