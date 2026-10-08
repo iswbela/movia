@@ -1,0 +1,65 @@
+/** Ícones do menu lateral (design Cadastros-Onibus). */
+export type Icone =
+  | 'inicio'
+  | 'operacao'
+  | 'viagens'
+  | 'mapa'
+  | 'alertas'
+  | 'cadastros'
+  | 'financeiro'
+  | 'relatorios'
+  | 'configuracoes';
+
+export interface ItemDoMenu {
+  rotulo: string;
+  icone?: Icone;
+  /** Rota da tela. Sem rota, o item aparece indisponível ("Em breve"). */
+  rota?: string;
+  /** Perfis que veem o item. Sem lista, todos os perfis da gestão veem. */
+  perfis?: readonly string[];
+  filhos?: readonly ItemDoMenu[];
+  /** Linha separadora antes do item. */
+  separadorAntes?: boolean;
+}
+
+/**
+ * Itens do menu lateral, na ordem do design (RN-1 da demanda 004). Cada demanda de módulo
+ * preenche a rota do seu item e revê os perfis.
+ */
+export const MENU: readonly ItemDoMenu[] = [
+  { rotulo: 'Início', icone: 'inicio', rota: '/inicio' },
+  { rotulo: 'Operação', icone: 'operacao' },
+  { rotulo: 'Viagens', icone: 'viagens' },
+  { rotulo: 'Mapa', icone: 'mapa' },
+  { rotulo: 'Alertas', icone: 'alertas' },
+  {
+    rotulo: 'Cadastros',
+    icone: 'cadastros',
+    filhos: [{ rotulo: 'Ônibus' }, { rotulo: 'Motoristas' }, { rotulo: 'Clientes e linhas' }],
+  },
+  {
+    rotulo: 'Financeiro',
+    icone: 'financeiro',
+    perfis: ['administrador', 'diretor', 'administrativo'],
+  },
+  { rotulo: 'Relatórios', icone: 'relatorios', separadorAntes: true },
+  { rotulo: 'Configurações', icone: 'configuracoes' },
+];
+
+/** Itens que o perfil pode ver: o que ele não pode usar não aparece (RN-4). */
+export function menuDoPerfil(perfil: string, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
+  return menu
+    .filter((item) => !item.perfis || item.perfis.includes(perfil))
+    .map((item) => (item.filhos ? { ...item, filhos: menuDoPerfil(perfil, item.filhos) } : item));
+}
+
+/** "Sr. Lessa" vira "SL"; "Equipe Movia" vira "EM". */
+export function iniciais(nome: string): string {
+  const palavras = nome.trim().split(/\s+/).filter(Boolean);
+  if (palavras.length === 0) {
+    return '';
+  }
+  const primeira = palavras[0][0];
+  const ultima = palavras.length > 1 ? palavras[palavras.length - 1][0] : '';
+  return (primeira + ultima).toUpperCase();
+}

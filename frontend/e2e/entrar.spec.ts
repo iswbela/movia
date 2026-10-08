@@ -1,6 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
+
+/** Entra com um usuário do seed e espera a página Início. */
+async function entrar(page: Page, email: string) {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+/** "Sair" fica no menu do usuário, no topo (demanda 004). */
+async function sair(page: Page) {
+  await page.locator('header .usuario').click();
+  await page.getByRole('menuitem', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+}
 
 test.beforeAll(() => {
   if (!SENHA) {
@@ -17,13 +32,13 @@ test('CA-36a: o diretor entra direto na Irmãos Lessa', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar' }).click();
 
   await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.getByText('IML · Irmãos Lessa')).toBeVisible();
-  await expect(page.getByText('Sr. Lessa')).toBeVisible();
-  await expect(page.getByText('Diretor', { exact: true })).toBeVisible();
+  await expect(page.locator('aside .empresa')).toContainText('IML');
+  await expect(page.locator('aside .empresa')).toContainText('Irmãos Lessa');
+  await expect(page.locator('header')).toContainText('Sr. Lessa');
+  await expect(page.locator('header')).toContainText('Diretor');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Sair' }).click();
-  await expect(page).toHaveURL(/\/entrar$/);
+  await sair(page);
 });
 
 test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ page }) => {
@@ -42,11 +57,12 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   await modal.getByRole('button', { name: 'Acessar' }).click();
 
   await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.getByText('EVS · Expresso Vale Sereno')).toBeVisible();
-  await expect(page.getByText('Administrador', { exact: true })).toBeVisible();
+  await expect(page.locator('aside .empresa')).toContainText('Expresso Vale Sereno');
+  await expect(page.locator('header')).toContainText('Equipe Movia');
+  await expect(page.locator('header')).toContainText('Administrador');
+  await expect(page.getByText('Irmãos Lessa')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Sair' }).click();
-  await expect(page).toHaveURL(/\/entrar$/);
+  await sair(page);
 });
 
 test('CA-11: no celular a foto some, não há rolagem lateral e nenhum texto tem menos de 14 px', async ({
@@ -67,4 +83,45 @@ test('CA-11: no celular a foto some, não há rolagem lateral e nenhum texto tem
     ),
   );
   expect(menorFonte).toBeGreaterThanOrEqual(14);
+});
+
+test('004 CA-12: em 1280 px não há rolagem lateral e o menu fica visível ao rolar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  await expect(page).toHaveURL(/\/inicio$/);
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const menu = await page.locator('aside').boundingBox();
+  expect(menu?.y).toBe(0);
+  await sair(page);
+});
+
+test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo e "Sair"', async ({ page }) => {
+  await entrar(page, 'patricia.moura@exemplo.com.br');
+  await expect(page).toHaveURL(/\/inicio$/);
+  await page.locator('body').click({ position: { x: 1, y: 1 } });
+
+  const ordem: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press('Tab');
+    ordem.push(((await page.evaluate(() => document.activeElement?.textContent)) ?? '').trim());
+  }
+  expect(ordem.slice(0, 9).map((t) => t.split(' (em breve)')[0].replace('Em breve', '').trim())).toEqual([
+    'Início',
+    'Operação',
+    'Viagens',
+    'Mapa',
+    'Alertas',
+    'Cadastros',
+    'Financeiro',
+    'Relatórios',
+    'Configurações',
+  ]);
+  expect(ordem[9]).toContain('Patrícia Moura');
+
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/entrar$/);
 });

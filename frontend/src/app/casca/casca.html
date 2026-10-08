@@ -1,0 +1,108 @@
+@if (sessao(); as s) {
+  @if (semPermissao()) {
+    <mv-sem-permissao [contato]="s.contato" (sair)="sair()" />
+  } @else {
+    <div class="casca">
+      <aside class="lateral">
+        @if (s.empresa; as empresa) {
+          <div class="empresa">
+            <span class="selo" aria-hidden="true">{{ empresa.codigo }}</span>
+            <span class="empresa-nome"><span class="mv-somente-leitor">{{ empresa.codigo }} · </span>{{ empresa.nome }}</span>
+          </div>
+        }
+
+        <nav aria-label="Menu principal">
+          @for (item of menu(); track item.rotulo) {
+            @if (item.separadorAntes) {
+              <div class="separador" role="separator"></div>
+            }
+            @if (item.filhos) {
+              <button
+                type="button"
+                class="item grupo"
+                [attr.aria-expanded]="aberto(item)"
+                [attr.aria-controls]="'grupo-' + $index"
+                (click)="alternar(item)"
+              >
+                @if (item.icone) {
+                  <mv-icone-do-menu [nome]="item.icone" />
+                }
+                <span class="rotulo">{{ item.rotulo }}</span>
+                <svg class="seta" [class.girada]="aberto(item)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </button>
+              @if (aberto(item)) {
+                <div class="filhos" [id]="'grupo-' + $index">
+                  @for (filho of item.filhos; track filho.rotulo; let ultimo = $last) {
+                    <div class="filho" [class.ultimo]="ultimo">
+                      <span class="ramo" aria-hidden="true"></span>
+                      @if (filho.rota) {
+                        <a class="subitem" [routerLink]="filho.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="conferirSessao()">{{ filho.rotulo }}</a>
+                      } @else {
+                        <a class="subitem indisponivel" role="link" aria-disabled="true" tabindex="0">
+                          <span>{{ filho.rotulo }}<span class="mv-somente-leitor"> (em breve)</span></span>
+                          <span class="dica" aria-hidden="true">Em breve</span>
+                        </a>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            } @else if (item.rota) {
+              <a class="item" [routerLink]="item.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="conferirSessao()">
+                @if (item.icone) {
+                  <mv-icone-do-menu [nome]="item.icone" />
+                }
+                <span class="rotulo">{{ item.rotulo }}</span>
+              </a>
+            } @else {
+              <a class="item indisponivel" role="link" aria-disabled="true" tabindex="0">
+                @if (item.icone) {
+                  <mv-icone-do-menu [nome]="item.icone" />
+                }
+                <span class="rotulo">{{ item.rotulo }}<span class="mv-somente-leitor"> (em breve)</span></span>
+                <span class="dica" aria-hidden="true">Em breve</span>
+              </a>
+            }
+          }
+        </nav>
+
+        <img class="marca" src="imagens/movia-logo.png" alt="Movia" />
+      </aside>
+
+      <div class="area">
+        <header class="topo">
+          <button type="button" class="usuario" [cdkMenuTriggerFor]="menuDoUsuario" aria-haspopup="menu">
+            <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
+            <span class="usuario-texto">
+              <span class="usuario-nome">{{ s.usuario.nome }}</span>
+              @if (s.perfil; as perfil) {
+                <span class="usuario-perfil">{{ perfil.rotulo }}</span>
+              }
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </header>
+
+        <main class="conteudo">
+          <router-outlet />
+        </main>
+      </div>
+    </div>
+
+    <ng-template #menuDoUsuario>
+      <div class="menu-usuario" cdkMenu>
+        @if (s.empresa; as empresa) {
+          <div class="menu-empresa">
+            <span class="menu-rotulo">Empresa</span>
+            <span>{{ empresa.codigo }} · {{ empresa.nome }}</span>
+          </div>
+        }
+        <button type="button" class="menu-sair" cdkMenuItem (cdkMenuItemTriggered)="sair()">Sair</button>
+      </div>
+    </ng-template>
+  }
+}

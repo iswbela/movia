@@ -1,0 +1,171 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+
+import { Sessao, SessaoService } from '../nucleo/sessao';
+import { Casca } from './casca';
+import { iniciais, menuDoPerfil } from './menu';
+
+@Component({ template: '<h1>Início</h1>' })
+class InicioFalso {}
+
+function sessao(nome: string, codigo: string, rotulo: string, acessaGestao = true): Sessao {
+  return {
+    usuario: { nome },
+    empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
+    perfil: { codigo, rotulo, acessaGestao },
+    empresas: [],
+    contato: acessaGestao ? null : 'Sr. Lessa',
+  };
+}
+
+const DIRETOR = sessao('Sr. Lessa', 'diretor', 'Diretor');
+
+describe('Casca do sistema', () => {
+  let fixture: ComponentFixture<Casca>;
+  let http: HttpTestingController;
+  let router: Router;
+  let tela: HTMLElement;
+
+  async function montar(s: Sessao) {
+    await TestBed.configureTestingModule({
+      imports: [Casca],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'inicio', component: InicioFalso }]),
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    TestBed.inject(SessaoService).carregar().subscribe();
+    http.expectOne('/api/sessao').flush(s);
+    await router.navigateByUrl('/inicio');
+    fixture = TestBed.createComponent(Casca);
+    tela = fixture.nativeElement as HTMLElement;
+    await atualizar();
+  }
+
+  async function atualizar() {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const rotulos = () =>
+    Array.from(tela.querySelectorAll('nav .item')).map((e) => e.querySelector('.rotulo')!.childNodes[0].textContent!.trim());
+  const item = (rotulo: string) =>
+    Array.from(tela.querySelectorAll<HTMLElement>('nav .item, nav .subitem')).find((e) =>
+      e.textContent!.trim().startsWith(rotulo),
+    )!;
+
+  it('CA-1/RN-1: itens na ordem do design, com separador antes de Relatórios', async () => {
+    await montar(DIRETOR);
+    expect(rotulos()).toEqual([
+      'Início',
+      'Operação',
+      'Viagens',
+      'Mapa',
+      'Alertas',
+      'Cadastros',
+      'Financeiro',
+      'Relatórios',
+      'Configurações',
+    ]);
+    expect(tela.querySelector('.separador + .item')!.textContent).toContain('Relatórios');
+  });
+
+  it('CA-2: "Início" leva ao Início e fica marcado como página atual', async () => {
+    await montar(DIRETOR);
+    const inicio = item('Início');
+    expect(inicio.getAttribute('href')).toBe('/inicio');
+    expect(inicio.getAttribute('aria-current')).toBe('page');
+    expect(inicio.classList).toContain('atual');
+  });
+
+  it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
+    await montar(DIRETOR);
+    for (const rotulo of ['Operação', 'Viagens', 'Mapa', 'Alertas', 'Financeiro', 'Relatórios', 'Configurações']) {
+      const el = item(rotulo);
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+      expect(el.getAttribute('href')).toBeNull();
+      expect(el.textContent).toContain('Em breve');
+      el.click();
+    }
+    await atualizar();
+    expect(router.url).toBe('/inicio');
+  });
+
+  it('CA-4: o grupo Cadastros abre e fecha, com aria-expanded, e os subitens ficam indisponíveis', async () => {
+    await montar(DIRETOR);
+    const grupo = tela.querySelector<HTMLButtonElement>('button.grupo')!;
+    expect(grupo.getAttribute('aria-expanded')).toBe('false');
+    expect(tela.querySelector('.filhos')).toBeNull();
+
+    grupo.click();
+    await atualizar();
+    expect(grupo.getAttribute('aria-expanded')).toBe('true');
+    const subitens = Array.from(tela.querySelectorAll<HTMLElement>('.filhos .subitem'));
+    expect(subitens.map((s) => s.querySelector('span')!.childNodes[0].textContent!.trim())).toEqual(['Ônibus', 'Motoristas', 'Clientes e linhas']);
+    expect(subitens.every((s) => s.getAttribute('aria-disabled') === 'true')).toBe(true);
+
+    grupo.click();
+    await atualizar();
+    expect(grupo.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('CA-5: mostra o selo e o nome da empresa, as iniciais, o nome e o perfil', async () => {
+    await montar(DIRETOR);
+    expect(tela.querySelector('.selo')!.textContent).toBe('IML');
+    expect(tela.querySelector('.empresa-nome')!.textContent).toContain('Irmãos Lessa');
+    expect(tela.querySelector('.avatar')!.textContent).toBe('SL');
+    expect(tela.querySelector('.usuario-nome')!.textContent).toBe('Sr. Lessa');
+    expect(tela.querySelector('.usuario-perfil')!.textContent).toBe('Diretor');
+  });
+
+  it('CA-7: "Sair" no menu do usuário encerra a sessão e volta ao login', async () => {
+    await montar(DIRETOR);
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    tela.querySelector<HTMLButtonElement>('.usuario')!.click();
+    await atualizar();
+    const sair = document.querySelector<HTMLButtonElement>('.menu-sair')!;
+    expect(document.querySelector('.menu-empresa')!.textContent).toContain('IML · Irmãos Lessa');
+    sair.click();
+    http.expectOne('/api/sessao/sair').flush(null, { status: 204, statusText: 'No Content' });
+    await atualizar();
+    expect(navegar).toHaveBeenCalledWith(['/entrar']);
+  });
+
+  it('CA-8/CA-9: Financeiro some para tráfego e manutenção e aparece para diretor e administrativo', () => {
+    const rotulosDe = (perfil: string) => menuDoPerfil(perfil).map((i) => i.rotulo);
+    expect(rotulosDe('trafego')).not.toContain('Financeiro');
+    expect(rotulosDe('manutencao')).not.toContain('Financeiro');
+    expect(rotulosDe('trafego')).toHaveLength(8);
+    expect(rotulosDe('diretor')).toContain('Financeiro');
+    expect(rotulosDe('administrativo')).toContain('Financeiro');
+    expect(rotulosDe('administrador')).toContain('Financeiro');
+  });
+
+  it('CA-10: perfil sem gestão vê "sem permissão", sem o menu lateral', async () => {
+    await montar(sessao('Renata Duarte', 'cliente', 'Cliente', false));
+    expect(tela.querySelector('nav')).toBeNull();
+    expect(tela.textContent).toContain('Seu perfil não tem acesso a esta área.');
+    expect(tela.textContent).toContain('Fale com Sr. Lessa.');
+  });
+
+  it('CA-14: nada de demonstração, busca, "Avisar um problema" nem sino', async () => {
+    await montar(DIRETOR);
+    for (const texto of ['Reiniciar demo', 'Relógio da demo', 'Precisa de ajuda?', 'Buscar no sistema', 'Avisar um problema']) {
+      expect(tela.textContent).not.toContain(texto);
+    }
+  });
+
+  it('RN-7: iniciais do nome', () => {
+    expect(iniciais('Sr. Lessa')).toBe('SL');
+    expect(iniciais('Equipe Movia')).toBe('EM');
+    expect(iniciais('Patrícia Moura')).toBe('PM');
+    expect(iniciais('Renata')).toBe('R');
+  });
+});

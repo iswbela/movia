@@ -1,0 +1,82 @@
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { DOCUMENT } from '@angular/common';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+
+import { SessaoService } from '../nucleo/sessao';
+import { IconeDoMenu } from './icone-do-menu';
+import { ItemDoMenu, iniciais, menuDoPerfil } from './menu';
+import { SemPermissao } from './sem-permissao';
+
+/**
+ * Casca do sistema (demanda 004): menu lateral e topo do design, em volta das telas da gestão.
+ * Perfis sem acesso à gestão veem só o estado "sem permissão", sem menu.
+ */
+@Component({
+  selector: 'mv-casca',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CdkMenuTrigger, CdkMenu, CdkMenuItem, IconeDoMenu, SemPermissao],
+  templateUrl: './casca.html',
+  styleUrl: './casca.scss',
+})
+export class Casca implements OnInit {
+  private readonly sessaoService = inject(SessaoService);
+  private readonly router = inject(Router);
+  private readonly documento = inject(DOCUMENT);
+  private readonly destruir = inject(DestroyRef);
+
+  protected readonly sessao = this.sessaoService.sessao;
+  protected readonly semPermissao = computed(() => this.sessao()?.perfil?.acessaGestao === false);
+  protected readonly menu = computed(() => menuDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
+  protected readonly iniciais = computed(() => iniciais(this.sessao()?.usuario.nome ?? ''));
+  /** Grupos abertos, pelo rótulo. */
+  protected readonly abertos = signal<ReadonlySet<string>>(new Set());
+
+  ngOnInit(): void {
+    this.abrirGrupoDaPaginaAtual();
+    const navegacao = this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe(() => this.abrirGrupoDaPaginaAtual());
+    this.destruir.onDestroy(() => navegacao.unsubscribe());
+
+    // Ao voltar para a aba, confere se a sessão ainda vale; se terminou, o interceptor leva ao login.
+    const aoVoltar = () => {
+      if (this.documento.visibilityState === 'visible') {
+        this.conferirSessao();
+      }
+    };
+    this.documento.addEventListener('visibilitychange', aoVoltar);
+    this.destruir.onDestroy(() => this.documento.removeEventListener('visibilitychange', aoVoltar));
+  }
+
+  protected aberto(item: ItemDoMenu): boolean {
+    return this.abertos().has(item.rotulo);
+  }
+
+  protected alternar(item: ItemDoMenu): void {
+    const novos = new Set(this.abertos());
+    if (novos.has(item.rotulo)) {
+      novos.delete(item.rotulo);
+    } else {
+      novos.add(item.rotulo);
+    }
+    this.abertos.set(novos);
+  }
+
+  /** Item disponível clicado: confere a sessão, para levar ao login se ela tiver terminado. */
+  protected conferirSessao(): void {
+    this.sessaoService.carregarInicio().subscribe({ error: () => undefined });
+  }
+
+  protected sair(): void {
+    this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
+  }
+
+  private abrirGrupoDaPaginaAtual(): void {
+    const url = this.router.url;
+    const grupo = this.menu().find((item) => item.filhos?.some((f) => f.rota && url.startsWith(f.rota)));
+    if (grupo && !this.abertos().has(grupo.rotulo)) {
+      this.abertos.set(new Set([...this.abertos(), grupo.rotulo]));
+    }
+  }
+}
