@@ -1,9 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpXsrfTokenExtractor, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
-import { Sessao } from '../nucleo/sessao';
+import { Sessao, SessaoService } from '../nucleo/sessao';
 import { Entrar } from './entrar';
 
 const DIRETOR: Sessao = {
@@ -20,13 +20,15 @@ describe('Entrar (login 1a)', () => {
   let router: Router;
   let tela: HTMLElement;
 
-  async function montar(query: Record<string, string> = {}) {
+  async function montar(query: Record<string, string> = {}, responderLeitura = true) {
     await TestBed.configureTestingModule({
       imports: [Entrar],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        // O cookie XSRF-TOKEN já chegou com a leitura inicial da sessão.
+        { provide: HttpXsrfTokenExtractor, useValue: { getToken: () => 'token' } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
       ],
     }).compileComponents();
@@ -36,7 +38,9 @@ describe('Entrar (login 1a)', () => {
     fixture = TestBed.createComponent(Entrar);
     tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
-    http.expectOne('/api/sessao').flush(null, { status: 401, statusText: 'Unauthorized' });
+    if (responderLeitura) {
+      http.expectOne('/api/sessao').flush(null, { status: 401, statusText: 'Unauthorized' });
+    }
     await atualizar();
   }
 
@@ -121,6 +125,22 @@ describe('Entrar (login 1a)', () => {
     const req = http.expectOne('/api/sessao/entrar');
     expect(req.request.body).toEqual({ email: 'diretor.lessa@exemplo.com.br', senha: 'segredo', lembrar: true });
     req.flush({ title: 'E-mail ou senha incorretos.' }, { status: 401, statusText: 'Unauthorized' });
+  });
+
+  it('clique antes de a leitura inicial voltar: cancela a leitura e entra', async () => {
+    await montar({}, false);
+    const leitura = http.expectOne('/api/sessao');
+    digitar('mv-email', 'diretor.lessa@exemplo.com.br');
+    digitar('mv-senha', 'segredo');
+    await enviar();
+
+    expect(leitura.cancelled).toBe(true);
+    http.expectOne('/api/sessao/entrar').flush(DIRETOR);
+    await atualizar();
+    http.expectOne('/api/inicio').flush({ empresa: { codigo: 'IML', nome: 'Irmãos Lessa' } });
+    await atualizar();
+    expect(router.navigate).toHaveBeenCalledWith(['/inicio']);
+    expect(TestBed.inject(SessaoService).sessao()).toEqual(DIRETOR);
   });
 
   it('CA-6: senha incorreta mostra o alerta, marca a senha e mantém o e-mail', async () => {
