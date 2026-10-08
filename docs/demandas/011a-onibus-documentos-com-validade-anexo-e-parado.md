@@ -1,7 +1,7 @@
 ---
 id: 011a
 titulo: Ver e renovar os documentos do ônibus, com anexo, e saber quando ele está parado por documento
-status: reprovada
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 005, 006]
 telas: ["Cadastros-Onibus.dc.html (ficha: barra de abas e aba Documentos)", "Cadastros-Onibus.dc.html (modal Anexar documento renovado)", "Cadastros-Onibus.dc.html (lista: chip Parado (documento), contador e filtro Situação)", "Alertas.dc.html (faixas de severidade, cores e modal Anexar documento renovado)"]
@@ -533,6 +533,13 @@ Branch: `demanda/011a-onibus-documentos-com-validade-anexo-e-parado`.
 - `pom.xml`: AWS SDK v2 (S3, sem o cliente Netty) e Testcontainers MinIO.
 - `TesteIntegrado`: registra o MinIO de teste. Os ajudantes de documento ficam em `DocumentosDeTeste`, para não conflitar com a 008 em `BancoComoDono`.
 - `auditoria/RegistroDeHistorico` e `internal/RegistroExplicito`: cópia idêntica da 008. Quem fizer o merge depois mantém um só.
+
+**Correções depois do QA (08/10/2026)**
+- D-1: o link do arquivo comum abre pela API, como o "Abrir" do protegido. Com o storage fora do ar, a linha mostra "Não foi possível abrir o arquivo agora. Tente de novo.", e a API responde 503 com essa mesma mensagem, não mais a de salvar. A leitura registrada do tipo protegido volta junto, porque o arquivo não saiu. O link continua com o endereço, para quem abre em nova aba pelo menu do navegador. Testes: `ArmazenamentoForaDoArTest.qaD1_storageForaDoArAoAbrir_mensagemDeAbrir_semLeituraGravada` e `aba-documentos.spec.ts`, "QA 011a D-1".
+- D-2: o modal ganhou "Remover arquivo", para o arquivo escolhido, e "Continuar sem arquivo", junto da mensagem do arquivo recusado. Os dois deixam salvar só a validade. Testes: `modal-do-documento.spec.ts`, "QA 011a D-2" (2).
+- D-3: enquanto salva, o modal não fecha com Esc nem com clique fora, e "Cancelar" fica desabilitado. Se a gravação falhar, ele volta a fechar. Teste: `modal-do-documento.spec.ts`, "QA 011a D-3".
+- O-4: o arquivo de tipo protegido sai com o nome genérico (`documento.pdf`, `.jpg` ou `.png`) no `Content-Disposition`. Teste: `ca21_...`.
+- Ficam para outras demandas: O-1, o `denyAll` que transforma erro interno em 403 e afeta o sistema todo, e O-3, o tom do chip "atenção", que é decisão do analista.
 
 **Débitos**
 - Limpeza dos arquivos soltos no storage (ADR-024).
