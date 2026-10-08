@@ -163,8 +163,26 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 				// Falha fechada: a leitura é gravada antes de o arquivo sair (ADR-020).
 				leituras.registrar(ENTIDADE, doc.getId(), "arquivo");
 			}
-			return new ArquivoAberto(doc.getArquivoNome(), doc.getArquivoTipo(), armazenamento.ler(doc.getArquivoChave()));
+			byte[] conteudo;
+			try {
+				conteudo = armazenamento.ler(doc.getArquivoChave());
+			}
+			catch (Armazenamento.Indisponivel erro) {
+				// A leitura registrada volta junto: o arquivo não saiu.
+				throw ProblemaDosDocumentos.arquivoIndisponivel();
+			}
+			// Tipo protegido: o nome original não sai nem no cabeçalho da resposta (RN-15).
+			String nome = tipo.isAberturaRegistrada() ? nomeGenerico(doc.getArquivoTipo()) : doc.getArquivoNome();
+			return new ArquivoAberto(nome, doc.getArquivoTipo(), conteudo);
 		});
+	}
+
+	private static String nomeGenerico(String tipoDoArquivo) {
+		return switch (tipoDoArquivo) {
+			case "image/jpeg" -> "documento.jpg";
+			case "image/png" -> "documento.png";
+			default -> "documento.pdf";
+		};
 	}
 
 	private FaixasDeSeveridade faixasDaEmpresa() {

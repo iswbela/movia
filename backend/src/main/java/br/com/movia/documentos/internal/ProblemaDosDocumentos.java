@@ -38,6 +38,12 @@ class ProblemaDosDocumentos extends RuntimeException {
 		return new ProblemaDosDocumentos(HttpStatus.SERVICE_UNAVAILABLE, SALVAR_AGORA, Map.of());
 	}
 
+	/** Storage fora do ar ao abrir um arquivo: a linha mostra a mesma mensagem (RN-15). */
+	static ProblemaDosDocumentos arquivoIndisponivel() {
+		return new ProblemaDosDocumentos(HttpStatus.SERVICE_UNAVAILABLE,
+				"Não foi possível abrir o arquivo agora. Tente de novo.", Map.of());
+	}
+
 	HttpStatus status() {
 		return status;
 	}

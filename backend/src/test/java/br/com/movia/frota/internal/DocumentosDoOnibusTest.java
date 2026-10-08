@@ -487,7 +487,10 @@ class DocumentosDoOnibusTest extends TesteIntegrado {
 		UUID doc = informar(c, "CRLV", HOJE.plusYears(1), jpg("crlv-1019.jpg"));
 		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor").api();
 
-		assertThat(abrir(diretor, c.onibus(), doc).getStatus()).isEqualTo(200);
+		MockHttpServletResponse primeira = abrir(diretor, c.onibus(), doc);
+		assertThat(primeira.getStatus()).isEqualTo(200);
+		// QA 011a O-4: o nome original do arquivo protegido não sai nem no cabeçalho.
+		assertThat(primeira.getHeader("Content-Disposition")).contains("documento.jpg").doesNotContain("crlv-1019");
 		assertThat(abrir(diretor, c.onibus(), doc).getStatus()).isEqualTo(200);
 		assertThat(leiturasDo(c.empresa(), doc)).isEqualTo(2);
 		assertThat(historicoDo(c.empresa(), c.onibus())).extracting(HistoricoDeRegistros.Entrada::operacao)
