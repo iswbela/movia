@@ -117,9 +117,51 @@ class SeedLocalTest {
 		}
 
 		conferirMotoristas(url);
+		conferirDocumentos(url);
 	}
 
 	/** CA-23 da demanda 013a: os 31 motoristas da massa, com CPF e CNH fictícios coerentes com ela. */
+	/**
+	 * Demanda 011a: catálogo padrão em todas as empresas (CA-1) e os 72 documentos dos veículos da
+	 * IML, sem arquivo, com a situação da massa no relógio da demo (CA-27).
+	 */
+	private static void conferirDocumentos(String url) throws SQLException {
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				for (String empresa : List.of("6f1c2a40-1e55-4a7a-9c1d-000000000001", "6f1c2a40-1e55-4a7a-9c1d-000000000003")) {
+					st.execute("select set_config('app.empresa_id', '" + empresa + "', true)");
+					ResultSet catalogo = st.executeQuery("""
+							select count(*) filter (where dono_tipo = 'veiculo'), count(*) filter (where dono_tipo = 'motorista'),
+							       (select critico_dias || '/' || atencao_dias from movia.faixa_severidade)
+							  from movia.tipo_documento""");
+					catalogo.next();
+					assertThat(catalogo.getInt(1)).as(empresa).isEqualTo(4);
+					assertThat(catalogo.getInt(2)).as(empresa).isEqualTo(3);
+					assertThat(catalogo.getString(3)).as(empresa).isEqualTo("15/30");
+				}
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet docs = st.executeQuery("""
+						select count(*), count(*) filter (where arquivo_chave is not null),
+						       count(distinct dono_id),
+						       count(*) filter (where validade < date '2026-10-06'),
+						       count(*) filter (where validade - date '2026-10-06' between 0 and 15),
+						       count(*) filter (where validade - date '2026-10-06' between 16 and 30),
+						       count(*) filter (where validade - date '2026-10-06' > 30)
+						  from movia.documento where atual and dono_tipo = 'veiculo'""");
+				docs.next();
+				assertThat(docs.getInt(1)).isEqualTo(72);
+				assertThat(docs.getInt(2)).isZero();
+				assertThat(docs.getInt(3)).isEqualTo(18);
+				assertThat(docs.getInt(4)).isEqualTo(1);
+				assertThat(docs.getInt(5)).isEqualTo(1);
+				assertThat(docs.getInt(6)).isEqualTo(2);
+				assertThat(docs.getInt(7)).isEqualTo(68);
+			}
+			app.rollback();
+		}
+	}
+
 	private static void conferirMotoristas(String url) throws SQLException {
 		JsonNode massa;
 		try {

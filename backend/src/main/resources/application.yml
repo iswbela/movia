@@ -42,6 +42,13 @@ spring:
     problemdetails:
       enabled: true
 
+  # Arquivos dos documentos: até 10 MB, conferidos na aplicação (demanda 011a). O limite do
+  # servidor é um pouco maior, para a mensagem sair em pt-BR pela própria aplicação.
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 13MB
+
   # Sessões no banco (tabelas da migração V3); prazos por sessão em movia.sessao.
   session:
     timeout: ${movia.sessao.inatividade}
@@ -51,6 +58,13 @@ spring:
       cleanup-cron: "-"
 
 movia:
+  # Object storage compatível com S3 (MinIO no local, ADR-024). Credenciais só por variável de ambiente.
+  arquivos:
+    endereco: ${MOVIA_ARQUIVOS_ENDERECO:http://localhost:9000}
+    bucket: ${MOVIA_ARQUIVOS_BUCKET:movia-documentos}
+    regiao: ${MOVIA_ARQUIVOS_REGIAO:us-east-1}
+    usuario: ${MOVIA_ARQUIVOS_USUARIO:${MINIO_ROOT_USER:}}
+    senha: ${MOVIA_ARQUIVOS_SENHA:${MINIO_ROOT_PASSWORD:}}
   sessao:
     inatividade: ${MOVIA_SESSAO_INATIVIDADE:10h}
     lembrar: ${MOVIA_SESSAO_LEMBRAR:30d}
