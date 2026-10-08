@@ -1,7 +1,7 @@
 ---
 id: 021b
 titulo: Esquecer as senhas erradas antigas, proteger o resumo do e-mail e permitir que a senha provisória encerre o bloqueio de login
-status: em_revisao
+status: aprovada
 prioridade: MVP
 depende_de: [021]
 telas: ["Movia Login 1a (Login)"]
@@ -311,4 +311,4 @@ Conferido pelo dev em 08/10/2026 com um banco descartável e o backend na porta 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/021b-janela-e-desbloqueio-por-senha-provisoria.md`.
+- **1ª rodada: aprovada com ressalvas** (08/10/2026). Relatório: [`docs/qa/021b-janela-e-desbloqueio-por-senha-provisoria.md`](../qa/021b-janela-e-desbloqueio-por-senha-provisoria.md). Os 23 CAs passaram, sem falha de isolamento nem vazamento do segredo, e a janela não reabre o D-1 da 021 (9 rajadas). CI do PR #13 verde (run 37845589281, ponta a ponta 12). Um defeito baixo, D-1 (o Java e o banco contavam o tamanho do segredo de jeitos diferentes), corrigido em seguida com teste; as observações O-1 e O-4 entraram na ADR-023, e a O-2 (erro interno no login aparece como "Sua sessão terminou.") fica para uma demanda própria.
