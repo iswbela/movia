@@ -1,9 +1,17 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
+import { AbaDocumentos } from '../documentos/aba-documentos';
+import {
+  AbaDeDocumentos,
+  DocumentosService,
+  donoMotorista,
+  pendentes,
+  quadroDoMotorista,
+} from '../documentos/documento';
 import { data } from '../frota/onibus';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoMotorista } from './acoes-do-motorista';
@@ -31,12 +39,13 @@ const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
 /**
  * Ficha do motorista (demandas 013a e 013b): dados com CPF e CNH mascarados e o "Mostrar", que
  * registra a leitura no servidor; situação, ações conforme o perfil e o "Histórico de alterações"
- * (as leituras ficam gravadas, mas não aparecem na ficha). O estado ("pode dirigir") é derivado dos documentos e só aparece quando eles
- * estiverem no sistema (011); até lá, o quadro diz isso. Sem abas nesta fase.
+ * (as leituras ficam gravadas, mas não aparecem na ficha). A 011b traz as abas Resumo e Documentos
+ * (cada uma com endereço próprio, `?aba=documentos`) e o estado "Pode dirigir" / "Não pode dirigir",
+ * calculado pelos documentos.
  */
 @Component({
   selector: 'mv-ficha-do-motorista',
-  imports: [SemPermissao, CdkMenuTrigger, CdkMenu, CdkMenuItem],
+  imports: [SemPermissao, CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos],
   templateUrl: './ficha-do-motorista.html',
   // Mesmos estilos da ficha do ônibus, mais os desta tela.
   styleUrls: ['../frota/ficha-do-onibus.scss', './ficha-do-motorista.scss'],
@@ -47,6 +56,9 @@ export class FichaDoMotorista implements OnInit {
   private readonly sessaoService = inject(SessaoService);
   private readonly acoes = inject(AcoesDoMotorista);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly documentos = inject(DocumentosService);
+  /** Parâmetro `aba` do endereço (011b, RN-5). */
+  readonly aba = input<string | undefined>();
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
@@ -63,6 +75,29 @@ export class FichaDoMotorista implements OnInit {
   protected readonly quemEQuando = quemEQuando;
   protected readonly linhasDaEntrada = linhasDaEntrada;
 
+  protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
+  protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly abaAtual = computed(() => (this.aba() === 'documentos' ? 'documentos' : 'resumo'));
+  protected readonly donoDosDocumentos = computed(() => {
+    const m = this.motorista();
+    return m ? donoMotorista(m.id, m.nome) : null;
+  });
+
+  /** Documentos fora de "em dia"; vermelho se algum venceu, sem selo quando é zero. */
+  protected readonly selo = computed(() => {
+    const a = this.abaDeDocumentos();
+    return a ? pendentes(a.linhas) : { quantidade: 0, vencido: false };
+  });
+
+  /** A situação vem da aba quando ela já carregou, para o selo e o quadro concordarem. */
+  private readonly situacaoDocumental = computed(
+    () => this.abaDeDocumentos()?.situacao ?? this.motorista()?.situacaoDocumental ?? null,
+  );
+  protected readonly naoPodeDirigir = computed(
+    () => !!this.motorista()?.ativo && !!this.situacaoDocumental()?.indisponivel,
+  );
+  protected readonly iconeDoQuadro = { parado: '■', aviso: '!', neutro: '✓', desativado: '–' };
+
   protected readonly revelados = signal<Record<CampoSensivel, Revelado>>({
     cpf: OCULTO,
     cnh: OCULTO,
@@ -78,9 +113,12 @@ export class FichaDoMotorista implements OnInit {
       partes.push(`admissão em ${textoDaData(m.admissao)}`);
     }
     return {
-      situacao: m.ativo
-        ? 'Se o motorista pode dirigir ou não pode ser escalado vai aparecer aqui quando a CNH, o curso de transporte coletivo e o exame toxicológico estiverem no sistema, com as validades.'
-        : `Desativado em ${m.desativadoEm ? data(m.desativadoEm) : '—'} — ${(m.motivoDesativacao ?? '').toLowerCase()}. Não entra na escala; a ficha e o histórico continuam aqui.`,
+      quadro: m.ativo
+        ? quadroDoMotorista(this.situacaoDocumental() ?? m.situacaoDocumental)
+        : {
+            tom: 'desativado' as const,
+            texto: `Desativado em ${m.desativadoEm ? data(m.desativadoEm) : '—'} — ${(m.motivoDesativacao ?? '').toLowerCase()}. Não entra na escala; a ficha e o histórico continuam aqui.`,
+          },
       linha: partes.join(' · '),
       telefone: textoDoTelefone(m.telefone),
       admissao: textoDaData(m.admissao),
@@ -128,10 +166,39 @@ export class FichaDoMotorista implements OnInit {
         this.revelados.set({ cpf: OCULTO, cnh: OCULTO });
         this.estado.set('pronto');
         this.recarregarHistorico();
+        this.carregarDocumentos();
       },
       error: (e: HttpErrorResponse) =>
         this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
     });
+  }
+
+  protected carregarDocumentos(): void {
+    const dono = this.donoDosDocumentos();
+    if (!dono) {
+      return;
+    }
+    if (!this.abaDeDocumentos()) {
+      this.estadoDosDocumentos.set('carregando');
+    }
+    this.documentos.listar(dono).subscribe({
+      next: (a) => {
+        this.abaDeDocumentos.set(a);
+        this.estadoDosDocumentos.set('pronto');
+      },
+      error: () => this.estadoDosDocumentos.set('erro'),
+    });
+  }
+
+  protected irPara(aba: 'resumo' | 'documentos'): void {
+    void this.router.navigate(['/cadastros/motoristas', this.id], {
+      queryParams: aba === 'documentos' ? { aba } : {},
+    });
+  }
+
+  /** Depois de informar ou renovar: ficha, histórico e documentos de novo (011b, RN-6). */
+  protected aoRegistrar(): void {
+    this.carregar();
   }
 
   /** "Mostrar" pede o valor ao servidor (nova leitura registrada); "Ocultar" só esconde. */

@@ -15,6 +15,7 @@ import {
 } from '../compartilhado/lista/lista';
 import { Paginacao } from '../compartilhado/lista/paginacao';
 import { normalizar } from '../compartilhado/texto';
+import { notaDoParado } from '../documentos/documento';
 import { diaEMes } from '../frota/onibus';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoMotorista } from './acoes-do-motorista';
@@ -33,8 +34,8 @@ const POR_PAGINA = 12;
 /**
  * Cadastros › Motoristas: lista com busca, filtros de CNH e situação, ordenação e paginação, no
  * padrão da lista de ônibus (demandas 013a e 013b), com "Novo motorista" e o "⋯" de cada linha
- * conforme o perfil. Sem CPF nem CNH na lista; sem situação da escala nem documentos, que entram
- * com as demandas que têm esses dados.
+ * conforme o perfil, e "Pode dirigir" / "Não pode dirigir" pelos documentos (011b). Sem CPF nem CNH
+ * na lista; sem situação da escala, que entra com a escala.
  */
 @Component({
   selector: 'mv-lista-de-motoristas',
@@ -64,6 +65,7 @@ export class ListaDeMotoristas implements OnInit {
   protected readonly textoDoTelefone = textoDoTelefone;
   protected readonly textoDaData = textoDaData;
   protected readonly diaEMes = diaEMes;
+  protected readonly notaDoParado = notaDoParado;
   protected readonly colunas: { chave: ColunaDosMotoristas | null; rotulo: string }[] = [
     { chave: 'nome', rotulo: 'Nome' },
     { chave: null, rotulo: 'Telefone' },
@@ -86,17 +88,18 @@ export class ListaDeMotoristas implements OnInit {
       chave: 'situacao',
       rotulo: 'Situação',
       opcoes: [
-        { valor: 'ativo', rotulo: 'Ativos' },
+        { valor: 'pode', rotulo: 'Pode dirigir' },
+        { valor: 'nao-pode', rotulo: 'Não pode dirigir' },
         { valor: 'desativado', rotulo: 'Desativados' },
       ],
-      valoresDo: (m) => [m.ativo ? 'ativo' : 'desativado'],
+      valoresDo: (m) => [!m.ativo ? 'desativado' : naoPodeDirigir(m) ? 'nao-pode' : 'pode'],
     },
   ];
 
-  /** Sem o filtro Situação, os desativados ficam de fora (013b, RN-2). */
+  /** Sem o filtro Situação, os desativados ficam de fora (013b, RN-2; 011b, RN-4). */
   private readonly selecaoEfetiva = computed<Selecao>(() => {
     const s = this.selecao();
-    return (s['situacao'] ?? []).length ? s : { ...s, situacao: ['ativo'] };
+    return (s['situacao'] ?? []).length ? s : { ...s, situacao: ['pode', 'nao-pode'] };
   });
   private readonly ativos = computed(() => this.motoristas().filter((m) => m.ativo));
 
@@ -124,6 +127,17 @@ export class ListaDeMotoristas implements OnInit {
       texto: `${itens.filter((m) => m.cnhCategoria === categoria).length} com CNH ${categoria}`,
       ativo: marcados.length === 1 && marcados[0] === categoria,
     }));
+  });
+
+  /** "1 não pode dirigir", depois da busca e dos filtros; com contorno quando é o filtro (011b, RN-4). */
+  protected readonly contadorDeBloqueados = computed(() => {
+    const n = this.filtrados().filter(naoPodeDirigir).length;
+    const marcados = this.selecao()['situacao'] ?? [];
+    return {
+      quantidade: n,
+      texto: `${n} ${n === 1 ? 'não pode' : 'não podem'} dirigir`,
+      ativo: marcados.length === 1 && marcados[0] === 'nao-pode',
+    };
   });
 
   protected readonly chips = computed(() =>
@@ -210,8 +224,16 @@ export class ListaDeMotoristas implements OnInit {
 
   /** Clicar numa categoria filtra só ela; clicar de novo, ou em "motoristas", tira o filtro. */
   protected clicarNoContador(categoria: CategoriaDaCnh | null): void {
+    if (categoria === null && this.contadorDeBloqueados().ativo) {
+      this.marcar('situacao', []);
+    }
     const ativo = categoria !== null && this.contadores().find((c) => c.categoria === categoria)?.ativo;
     this.marcar('cnh', categoria === null || ativo ? [] : [categoria]);
+  }
+
+  /** Clicar em "N não podem dirigir" filtra só eles; clicar de novo tira o filtro. */
+  protected clicarNosBloqueados(): void {
+    this.marcar('situacao', this.contadorDeBloqueados().ativo ? [] : ['nao-pode']);
   }
 
   protected limparTudo(): void {
@@ -297,6 +319,11 @@ function valorDaColuna(m: MotoristaDaLista, coluna: ColunaDosMotoristas): string
     case 'admissao':
       return m.admissao;
     case 'situacao':
-      return m.ativo ? 'a' : 'b';
+      return !m.ativo ? 'c' : naoPodeDirigir(m) ? 'a' : 'b';
   }
+}
+
+/** Ativo com documento obrigatório vencido (011b, RN-2). */
+function naoPodeDirigir(m: MotoristaDaLista): boolean {
+  return m.ativo && !!m.situacaoDocumental?.indisponivel;
 }

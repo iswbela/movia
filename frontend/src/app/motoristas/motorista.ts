@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
+import { SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
 import { dataEHora } from '../frota/onibus';
 
 export type CategoriaDaCnh = 'D' | 'E';
@@ -32,6 +33,8 @@ export interface MotoristaDaLista {
   desativadoEm: string | null;
   /** Rótulo do motivo, ex.: "Saiu da empresa". */
   motivoDesativacao: string | null;
+  /** Calculada na leitura: "Não pode dirigir" quando algum obrigatório venceu (011b, RN-2). */
+  situacaoDocumental: SituacaoDocumental;
 }
 
 /** Ficha como a API devolve (GET /api/motoristas/{id}): CPF e CNH só mascarados (RN-5). */
@@ -47,6 +50,7 @@ export interface DadosDaFicha {
   desativadoEm: string | null;
   motivoDesativacao: string | null;
   versao: number;
+  situacaoDocumental: SituacaoDocumental;
 }
 
 /**
@@ -76,6 +80,8 @@ export interface EntradaDoHistorico {
   operacao: string;
   alteracoes: AlteracaoDoHistorico[];
   motivo: string | null;
+  /** Entradas de documento (011b, RN-9): o nome do tipo em "documento". */
+  detalhe?: Record<string, string> | null;
 }
 
 export interface PaginaDoHistorico {
@@ -252,6 +258,10 @@ export function quemEQuando(entrada: EntradaDoHistorico): string {
  * de CPF e CNH não vêm nesta rota: ficam gravadas para uma tela própria de acessos (P-2).
  */
 export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
+  const documento = entrada.detalhe?.['documento'];
+  if (documento) {
+    return linhasDoDocumento(documento, entrada.alteracoes);
+  }
   switch (entrada.operacao) {
     case 'criacao':
       return ['Fez o cadastro'];

@@ -1,3 +1,4 @@
+import { SITUACAO_VAZIA, SituacaoDocumental } from '../documentos/documento';
 import { MotoristaDaLista } from './motorista';
 
 /**
@@ -5,7 +6,7 @@ import { MotoristaDaLista } from './motorista';
  * do seed local (scripts/gerar_seed_motoristas.py, a partir de docs/design/dados-ficticios.json).
  * Só para testes.
  */
-export const MOTORISTAS_DE_TESTE: MotoristaDaLista[] = [
+const CADASTRO: Omit<MotoristaDaLista, 'situacaoDocumental'>[] = [
   { id: 'd7f9f5b4-ee31-5708-b20b-6234960768ad', nome: 'Ademir Pereira', telefone: '31900001001', cnhCategoria: 'D', admissao: '2011-09-05', ativo: true, desativadoEm: null, motivoDesativacao: null },
   { id: '4c0d06c1-4817-55fc-b80e-2a14f068c26c', nome: 'Cícero Valadares', telefone: '31900001002', cnhCategoria: 'E', admissao: '2014-07-28', ativo: true, desativadoEm: null, motivoDesativacao: null },
   { id: '6a1ce99d-a1e1-5b70-add0-967a29c5ccc1', nome: 'Fernando Martins', telefone: '31900001003', cnhCategoria: 'D', admissao: '2025-07-19', ativo: true, desativadoEm: null, motivoDesativacao: null },
@@ -38,3 +39,15 @@ export const MOTORISTAS_DE_TESTE: MotoristaDaLista[] = [
   { id: '2eb0dd24-3eda-5436-8ced-220aeede45b3', nome: 'Anderson Rodrigues', telefone: '31900001030', cnhCategoria: 'D', admissao: '2023-09-26', ativo: true, desativadoEm: null, motivoDesativacao: null },
   { id: 'b97519ed-086e-5145-a213-c6f3c4898aad', nome: 'Rafael Freitas', telefone: '31900001031', cnhCategoria: 'D', admissao: '2010-10-02', ativo: true, desativadoEm: null, motivoDesativacao: null },
 ];
+
+/** Rogério Campos não pode dirigir: exame toxicológico vencido em 05/10/2026, como no seed (011b). */
+export const SITUACAO_DO_ROGERIO: SituacaoDocumental = {
+  indisponivel: true,
+  vencidos: [{ tipo: 'Exame toxicológico', validade: '2026-10-05' }],
+  semData: [],
+};
+
+export const MOTORISTAS_DE_TESTE: MotoristaDaLista[] = CADASTRO.map((m) => ({
+  ...m,
+  situacaoDocumental: m.nome === 'Rogério Campos' ? SITUACAO_DO_ROGERIO : SITUACAO_VAZIA,
+}));

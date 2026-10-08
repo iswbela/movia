@@ -77,6 +77,19 @@
             <button type="button" class="contador todos" (click)="clicarNoContador(null)">
               {{ rotuloDosMotoristas() }}
             </button>
+            @if (contadorDeBloqueados(); as b) {
+              <button
+                type="button"
+                class="contador parados"
+                [class.com-parado]="b.quantidade > 0"
+                [class.ativo]="b.ativo"
+                [attr.aria-pressed]="b.ativo"
+                title="Documento vencido: não pode entrar na escala"
+                (click)="clicarNosBloqueados()"
+              >
+                <span class="ponto" aria-hidden="true"></span>{{ b.texto }}
+              </button>
+            }
             @for (c of contadores(); track c.categoria) {
               <button
                 type="button"
@@ -223,8 +236,13 @@
                         <td class="categoria">{{ m.cnhCategoria }}</td>
                         <td class="admissao">{{ textoDaData(m.admissao) }}</td>
                         <td class="situacao-da-linha">
-                          @if (m.ativo) {
-                            <span class="situacao frota"><span aria-hidden="true">●</span>Ativo</span>
+                          @if (m.ativo && m.situacaoDocumental.indisponivel) {
+                            <span class="situacao parado"
+                              ><span aria-hidden="true">■</span>Não pode dirigir</span
+                            >
+                            <span class="nota parado">{{ notaDoParado(m.situacaoDocumental) }}</span>
+                          } @else if (m.ativo) {
+                            <span class="situacao pode"><span aria-hidden="true">✓</span>Pode dirigir</span>
                           } @else {
                             <span class="situacao desativado"
                               ><span aria-hidden="true">–</span>Desativado</span
