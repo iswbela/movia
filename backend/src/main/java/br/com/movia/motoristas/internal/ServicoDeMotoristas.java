@@ -1,26 +1,50 @@
 package br.com.movia.motoristas.internal;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.movia.auditoria.Auditoria;
+import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.auditoria.LeiturasSensiveis;
+import br.com.movia.auditoria.Operacao;
+import br.com.movia.empresas.EmpresaContexto;
 
 /**
- * Leitura do cadastro de motoristas (demanda 013a). O isolamento entre empresas vem do banco (RLS):
- * as consultas não filtram por empresa, e o id de outra empresa simplesmente não é encontrado.
+ * Regras do cadastro de motoristas (demandas 013a e 013b): leitura com máscaras e "mostrar",
+ * validação com as mesmas mensagens da tela, unicidade de CPF e CNH na empresa (contando os
+ * desativados), edição simultânea, desativação com motivo e histórico. O isolamento entre empresas
+ * vem do banco (RLS): as consultas não filtram por empresa, e o id de outra empresa simplesmente
+ * não é encontrado. CPF e CNH digitados nunca vão para mensagem de erro nem para o log.
  */
 @Service
 class ServicoDeMotoristas {
 
 	static final String ENTIDADE = "motorista";
+	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	private static final Pattern ONZE_DIGITOS = Pattern.compile("^\\d{11}$");
+	/** DDD + 8 dígitos (fixo) ou DDD + 9 e mais 8 dígitos (celular). */
+	private static final Pattern TELEFONE = Pattern.compile("^[1-9]\\d(9\\d{8}|\\d{8})$");
+	private static final List<String> CATEGORIAS = List.of("D", "E");
+	private static final Map<String, String> MOTIVOS = Map.of("saiu_da_empresa", "Saiu da empresa", "mudou_de_funcao",
+			"Mudou de função", "cadastro_por_engano", "Cadastro por engano");
 
-	/** Campos que o "mostrar" revela: o nome na rota e o campo na entidade (RN-8). */
+	/** Campos que o "mostrar" revela: o nome na rota e o campo na entidade (013a, RN-8). */
 	private static final Map<String, CampoSensivel> SENSIVEIS = Map.of(
 			"cpf", new CampoSensivel("cpf", Motorista::getCpf),
 			"cnh", new CampoSensivel("cnhNumero", Motorista::getCnhNumero));
@@ -28,14 +52,32 @@ class ServicoDeMotoristas {
 	private record CampoSensivel(String campo, Function<Motorista, String> valor) {
 	}
 
+	/**
+	 * Dados digitados no painel "Novo motorista" / "Editar". Na edição, CPF e CNH nulos querem dizer
+	 * "manter o atual" (013b, RN-13). Admissão no formato aaaa-mm-dd, ou vazia.
+	 */
+	record Dados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria, String admissao) {
+	}
+
+	private record Normalizados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
+			LocalDate admissao) {
+	}
+
 	private final Motoristas motoristas;
 	private final TransactionTemplate transacao;
 	private final LeiturasSensiveis leituras;
+	private final Auditoria auditoria;
+	private final HistoricoDeRegistros historico;
+	private final Clock relogio;
 
-	ServicoDeMotoristas(Motoristas motoristas, TransactionTemplate transacao, LeiturasSensiveis leituras) {
+	ServicoDeMotoristas(Motoristas motoristas, TransactionTemplate transacao, LeiturasSensiveis leituras,
+			Auditoria auditoria, HistoricoDeRegistros historico, Optional<Clock> relogio) {
 		this.motoristas = motoristas;
 		this.transacao = transacao;
 		this.leituras = leituras;
+		this.auditoria = auditoria;
+		this.historico = historico;
+		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
 	List<Motorista> listar() {
@@ -48,7 +90,7 @@ class ServicoDeMotoristas {
 
 	/**
 	 * Devolve o valor completo do campo, depois de gravar a leitura na mesma transação. Se a
-	 * gravação falhar, a exceção desfaz tudo e o valor não sai (falha fechada, RN-9).
+	 * gravação falhar, a exceção desfaz tudo e o valor não sai (falha fechada, 013a RN-9).
 	 */
 	String mostrar(UUID id, String nomeDoCampo) {
 		CampoSensivel campo = SENSIVEIS.get(nomeDoCampo);
@@ -62,8 +104,198 @@ class ServicoDeMotoristas {
 		});
 	}
 
+	Motorista cadastrar(Dados dados) {
+		Map<String, String> erros = new LinkedHashMap<>();
+		Normalizados n = validar(dados, erros, true);
+		try {
+			return transacao.execute(s -> {
+				erros.putAll(duplicidades(n.cpf(), n.cnhNumero(), null));
+				if (!erros.isEmpty()) {
+					throw ProblemaDosMotoristas.camposInvalidos(erros);
+				}
+				UUID empresa = EmpresaContexto.atual().orElseThrow();
+				return motoristas.saveAndFlush(new Motorista(empresa, n.nome(), n.cpf(), n.telefone(), n.cnhNumero(),
+						n.cnhCategoria(), n.admissao()));
+			});
+		}
+		catch (DataIntegrityViolationException corrida) {
+			// Dois cadastros ao mesmo tempo: o banco garante a unicidade e o segundo recebe a mensagem.
+			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(n.cpf(), n.cnhNumero(), null)));
+		}
+	}
+
+	/** Devolve quantos campos mudaram (0 quando nada mudou, sem entrada no histórico). */
+	int editar(UUID id, int versao, Dados dados) {
+		Map<String, String> erros = new LinkedHashMap<>();
+		Normalizados n = validar(dados, erros, false);
+		try {
+			return transacao.execute(s -> {
+				Motorista motorista = carregar(id);
+				if (!motorista.isAtivo()) {
+					throw ProblemaDosMotoristas.conflito("Cadastro desativado não pode ser editado. Reative antes.");
+				}
+				if (motorista.getVersao() != versao) {
+					throw ProblemaDosMotoristas.conflito("Este cadastro foi alterado por outra pessoa enquanto você "
+							+ "editava. Feche e abra de novo para ver a versão atual.");
+				}
+				erros.putAll(duplicidades(n.cpf(), n.cnhNumero(), motorista.getId()));
+				if (!erros.isEmpty()) {
+					throw ProblemaDosMotoristas.camposInvalidos(erros);
+				}
+				int mudancas = motorista.atualizar(n.nome(), n.cpf() != null ? n.cpf() : motorista.getCpf(),
+						n.telefone(), n.cnhNumero() != null ? n.cnhNumero() : motorista.getCnhNumero(),
+						n.cnhCategoria(), n.admissao());
+				motoristas.flush();
+				return mudancas;
+			});
+		}
+		catch (DataIntegrityViolationException corrida) {
+			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(n.cpf(), n.cnhNumero(), id)));
+		}
+	}
+
+	/** Devolve o motivo como ele aparece na tela (ex.: "Saiu da empresa"). */
+	String desativar(UUID id, String motivoInformado) {
+		String motivo = Auditoria.exigirMotivo(motivoInformado).toLowerCase(Locale.ROOT);
+		if (!MOTIVOS.containsKey(motivo)) {
+			throw ProblemaDosMotoristas
+				.invalido("Escolha o motivo: saiu da empresa, mudou de função ou cadastro por engano.");
+		}
+		String rotulo = MOTIVOS.get(motivo);
+		transacao.executeWithoutResult(s -> {
+			Motorista motorista = carregar(id);
+			if (!motorista.isAtivo()) {
+				throw ProblemaDosMotoristas.conflito("Este cadastro já está desativado.");
+			}
+			auditoria.comMotivo(rotulo, Operacao.DESATIVACAO, () -> motorista.desativar(motivo, Instant.now(relogio)));
+		});
+		return rotulo;
+	}
+
+	void reativar(UUID id) {
+		transacao.executeWithoutResult(s -> {
+			Motorista motorista = carregar(id);
+			if (motorista.isAtivo()) {
+				throw ProblemaDosMotoristas.conflito("Este cadastro já está ativo.");
+			}
+			auditoria.comMotivo(null, Operacao.REATIVACAO, motorista::reativar);
+		});
+	}
+
+	HistoricoDeRegistros.Pagina historico(UUID id, int pagina, int tamanho) {
+		return transacao.execute(s -> {
+			carregar(id);
+			return historico.consultar(ENTIDADE, id, pagina, tamanho);
+		});
+	}
+
+	static String rotuloDoMotivo(String motivo) {
+		return motivo == null ? null : MOTIVOS.get(motivo);
+	}
+
 	private Motorista carregar(UUID id) {
 		return motoristas.findById(id).orElseThrow(ProblemaDosMotoristas::naoEncontrado);
+	}
+
+	/**
+	 * Valida e normaliza (013b, RN-14 e RN-15). Na edição, CPF e CNH ausentes ficam nulos ("manter").
+	 */
+	private Normalizados validar(Dados d, Map<String, String> erros, boolean novo) {
+		String nome = d.nome() == null ? "" : d.nome().strip().replaceAll("\\s+", " ");
+		if (nome.isEmpty()) {
+			erros.put("nome", "Informe o nome");
+		}
+		else if (nome.length() > 120) {
+			erros.put("nome", "Use até 120 caracteres");
+		}
+		String cpf = null;
+		if (novo || d.cpf() != null) {
+			cpf = digitos(d.cpf());
+			if (cpf.isEmpty()) {
+				erros.put("cpf", "Informe o CPF");
+			}
+			else if (!cpfValido(cpf)) {
+				erros.put("cpf", "CPF inválido. Confira os números.");
+			}
+		}
+		String telefone = digitos(d.telefone());
+		if (telefone.isEmpty()) {
+			erros.put("telefone", "Informe o telefone");
+		}
+		else if (!TELEFONE.matcher(telefone).matches()) {
+			erros.put("telefone", "Telefone com DDD, ex.: (31) 91234-5678");
+		}
+		String cnh = null;
+		if (novo || d.cnhNumero() != null) {
+			cnh = digitos(d.cnhNumero());
+			if (cnh.isEmpty()) {
+				erros.put("cnhNumero", "Informe o número da CNH");
+			}
+			else if (!ONZE_DIGITOS.matcher(cnh).matches()) {
+				erros.put("cnhNumero", "A CNH tem 11 números");
+			}
+		}
+		if (d.cnhCategoria() == null || !CATEGORIAS.contains(d.cnhCategoria())) {
+			erros.put("cnhCategoria", "Escolha a categoria da CNH");
+		}
+		LocalDate admissao = null;
+		if (d.admissao() != null && !d.admissao().isBlank()) {
+			try {
+				admissao = LocalDate.parse(d.admissao().strip());
+				if (admissao.isAfter(LocalDate.now(relogio.withZone(FUSO)))) {
+					erros.put("admissao", "A admissão não pode ser depois de hoje");
+				}
+			}
+			catch (DateTimeParseException invalida) {
+				erros.put("admissao", "Informe uma data válida (dd/mm/aaaa)");
+			}
+		}
+		if (!erros.isEmpty()) {
+			throw ProblemaDosMotoristas.camposInvalidos(erros);
+		}
+		return new Normalizados(nome, cpf, telefone, cnh, d.cnhCategoria(), admissao);
+	}
+
+	/** Mensagens de CPF e CNH repetidos na empresa; só cita motoristas da própria empresa (RLS). */
+	private Map<String, String> duplicidades(String cpf, String cnh, UUID ignorar) {
+		Map<String, String> erros = new LinkedHashMap<>();
+		if (cpf != null) {
+			motoristas.findByCpf(cpf)
+				.filter(m -> !m.getId().equals(ignorar))
+				.ifPresent(m -> erros.put("cpf", "Este CPF já é de " + m.getNome() + desativado(m) + "."));
+		}
+		if (cnh != null) {
+			motoristas.findByCnhNumero(cnh)
+				.filter(m -> !m.getId().equals(ignorar))
+				.ifPresent(m -> erros.put("cnhNumero", "Esta CNH já é de " + m.getNome() + desativado(m) + "."));
+		}
+		return erros;
+	}
+
+	private static String desativado(Motorista m) {
+		return m.isAtivo() ? "" : " (desativado)";
+	}
+
+	private static String digitos(String texto) {
+		return texto == null ? "" : texto.replaceAll("\\D", "");
+	}
+
+	/** 11 dígitos, não todos iguais, e os dois dígitos verificadores certos. */
+	static boolean cpfValido(String cpf) {
+		if (!ONZE_DIGITOS.matcher(cpf).matches() || cpf.chars().distinct().count() == 1) {
+			return false;
+		}
+		for (int tamanho = 9; tamanho <= 10; tamanho++) {
+			int soma = 0;
+			for (int i = 0; i < tamanho; i++) {
+				soma += (cpf.charAt(i) - '0') * (tamanho + 1 - i);
+			}
+			int resto = soma % 11;
+			if (cpf.charAt(tamanho) - '0' != (resto < 2 ? 0 : 11 - resto)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 }

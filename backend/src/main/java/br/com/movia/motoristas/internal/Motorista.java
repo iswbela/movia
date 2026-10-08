@@ -1,21 +1,25 @@
 package br.com.movia.motoristas.internal;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import br.com.movia.auditoria.Auditavel;
 import br.com.movia.auditoria.Sensivel;
 
 /**
- * Motorista de uma empresa (migração V7). CPF e número da CNH são dados sensíveis: só saem
+ * Motorista de uma empresa (migrações V7 e V8). CPF e número da CNH são dados sensíveis: só saem
  * mascarados, o valor completo só sai pelo "mostrar" com registro da leitura, e no histórico
  * aparecem sem valor (demanda 013a, RN-5, RN-9 e RN-10). O estado ("pode dirigir") é derivado
- * dos documentos e não é guardado aqui.
+ * dos documentos e não é guardado aqui. Com histórico, não é apagado: é desativado com motivo
+ * (demanda 013b; ADR-010).
  */
 @Entity
 @Table(name = "motorista")
@@ -47,6 +51,18 @@ class Motorista {
 
 	private LocalDate admissao;
 
+	@Column(nullable = false)
+	private boolean ativo;
+
+	@Column(name = "desativado_em")
+	private Instant desativadoEm;
+
+	@Column(name = "motivo_desativacao")
+	private String motivoDesativacao;
+
+	@Version
+	private int versao;
+
 	protected Motorista() {
 	}
 
@@ -60,6 +76,40 @@ class Motorista {
 		this.cnhNumero = cnhNumero;
 		this.cnhCategoria = cnhCategoria;
 		this.admissao = admissao;
+		this.ativo = true;
+	}
+
+	/** Troca os dados editáveis e devolve quantos campos mudaram (CPF e CNH contam, sem valor). */
+	int atualizar(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
+			LocalDate admissao) {
+		int mudancas = mudou(this.nome, nome) + mudou(this.cpf, cpf) + mudou(this.telefone, telefone)
+				+ mudou(this.cnhNumero, cnhNumero) + mudou(this.cnhCategoria, cnhCategoria)
+				+ mudou(this.admissao, admissao);
+		if (mudancas > 0) {
+			this.nome = nome;
+			this.cpf = cpf;
+			this.telefone = telefone;
+			this.cnhNumero = cnhNumero;
+			this.cnhCategoria = cnhCategoria;
+			this.admissao = admissao;
+		}
+		return mudancas;
+	}
+
+	void desativar(String motivo, Instant em) {
+		this.ativo = false;
+		this.motivoDesativacao = motivo;
+		this.desativadoEm = em;
+	}
+
+	void reativar() {
+		this.ativo = true;
+		this.motivoDesativacao = null;
+		this.desativadoEm = null;
+	}
+
+	private static int mudou(Object antes, Object depois) {
+		return Objects.equals(antes, depois) ? 0 : 1;
 	}
 
 	/** CPF com só do 4º ao 9º dígito à vista: {@code ***.339.907-**}. */
@@ -102,6 +152,22 @@ class Motorista {
 
 	LocalDate getAdmissao() {
 		return admissao;
+	}
+
+	boolean isAtivo() {
+		return ativo;
+	}
+
+	Instant getDesativadoEm() {
+		return desativadoEm;
+	}
+
+	String getMotivoDesativacao() {
+		return motivoDesativacao;
+	}
+
+	int getVersao() {
+		return versao;
 	}
 
 	/** Sem CPF nem CNH: o valor completo nunca vai para log nem mensagem de erro (RN-10). */
