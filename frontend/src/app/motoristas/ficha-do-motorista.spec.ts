@@ -199,6 +199,21 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     expect(dado('CPF')).toBe('009.339.907-31 Ocultar');
   });
 
+  it('QA 013b D-1: depois de recarregar (ex.: CPF trocado na edição), o valor mostrado volta à máscara', async () => {
+    await montar('diretor');
+    porNome('Mostrar CPF')!.click();
+    await atualizar();
+    http.expectOne(`/api/motoristas/${ID}/mostrar/cpf`).flush({ valor: '00933990731' });
+    await atualizar();
+    expect(dado('CPF')).toBe('009.339.907-31 Ocultar');
+
+    fixture.componentInstance['carregar']();
+    http.expectOne(`/api/motoristas/${ID}`).flush({ ...ROGERIO, cpfMascarado: '***.654.987-**', versao: 1 });
+    responderHistorico(SEM_HISTORICO);
+    await atualizar();
+    expect(dado('CPF')).toBe('***.654.987-** Mostrar');
+  });
+
   it('CA-17: administrativo mostra o número da CNH', async () => {
     await montar('administrativo');
     porNome('Mostrar número da CNH')!.click();

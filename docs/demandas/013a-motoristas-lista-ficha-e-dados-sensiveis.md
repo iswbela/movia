@@ -1,7 +1,7 @@
 ---
 id: 013a
 titulo: Ver os motoristas numa lista e abrir a ficha, com CPF e CNH mascarados e "mostrar" registrado
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [003, 004, 005]
 telas: ["Cadastros-Motoristas.dc.html (cabeçalho, caminho, menu e cartão de estado vazio)", "Cadastros-Onibus.dc.html (padrão da lista, como na 005)", "Cadastros-Onibus.dc.html (padrão da ficha, como na 006)"]
@@ -473,4 +473,4 @@ Branch: `demanda/013a-motoristas-lista-ficha-e-dados-sensiveis`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/013a-motoristas-lista-ficha-e-dados-sensiveis.md`.
+**Aprovada com ressalvas** em 08/10/2026, sobre a `main` (`cd677c1`): os 24 CAs passaram (o CA-3 sem comparação lado a lado com o editor de design). Ficam 2 defeitos baixos: id malformado na ficha mostra "erro de conexão" e a API responde 400 em inglês (D-1); busca e filtros da lista passam para o próximo usuário na mesma aba (D-2). Relatório: [`docs/qa/013a-motoristas-lista-ficha-e-dados-sensiveis.md`](../qa/013a-motoristas-lista-ficha-e-dados-sensiveis.md).

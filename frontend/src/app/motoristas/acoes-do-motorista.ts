@@ -33,8 +33,13 @@ export class AcoesDoMotorista {
 
   /** Na lista só há a linha: a ficha é carregada para ter a versão e as máscaras. */
   async editar(motorista: DadosDaFicha | MotoristaDaLista): Promise<boolean> {
-    const ficha =
-      'versao' in motorista ? motorista : await firstValueFrom(this.servico.buscar(motorista.id));
+    let ficha: DadosDaFicha;
+    try {
+      ficha = 'versao' in motorista ? motorista : await firstValueFrom(this.servico.buscar(motorista.id));
+    } catch {
+      this.avisos.mostrar({ texto: 'Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.' });
+      return false;
+    }
     const resultado = await this.abrirPainel({ motorista: ficha });
     if (resultado?.tipo !== 'editado') {
       return false;
