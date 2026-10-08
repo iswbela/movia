@@ -1,7 +1,7 @@
 ---
 id: 013b
 titulo: Cadastrar, corrigir e desativar motoristas, com histórico de alterações na ficha
-status: em_revisao
+status: aprovada
 prioridade: MVP
 depende_de: [003, 006, 013a]
 telas: ["Cadastros-Onibus.dc.html (padrão do painel Novo / Editar, passo Dados, como na 006)", "Cadastros-Onibus.dc.html (padrão do modal Desativar, do menu ⋯ e do Histórico de alterações, como na 006)", "Cadastros-Motoristas.dc.html (cartão de estado vazio)"]
@@ -494,4 +494,12 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-**Reprovada** em 08/10/2026, sobre a `main` (`cd677c1`): os 28 CAs passaram, mas há 1 defeito médio. Depois de trocar o CPF (ou a CNH) no "Editar", a ficha continua mostrando o número antigo revelado pelo "Mostrar" (D-1). Também há 2 baixos: edição no mesmo instante dá 500 em vez do 409 da RN-18 (D-2); "Editar" pela lista não dá retorno quando a ficha não carrega (D-3). Relatório: [`docs/qa/013b-motoristas-novo-editar-desativar-e-historico.md`](../qa/013b-motoristas-novo-editar-desativar-e-historico.md).
+**Aprovada** em 08/10/2026, na 2ª rodada, sobre a branch `ajuste/013b-correcoes-do-qa`.
+- Os 28 CAs passaram.
+- Os três defeitos da 1ª rodada foram corrigidos e cobertos por teste:
+  - D-1 (médio): a ficha volta à máscara depois de trocar o CPF ou a CNH;
+  - D-2: a edição no mesmo instante responde o 409 da RN-18;
+  - D-3: "Editar" pela lista avisa quando a ficha não carrega.
+- Na 1ª rodada, sobre `cd677c1`, a demanda tinha sido reprovada pelo D-1.
+
+Relatório: [`docs/qa/013b-motoristas-novo-editar-desativar-e-historico.md`](../qa/013b-motoristas-novo-editar-desativar-e-historico.md).

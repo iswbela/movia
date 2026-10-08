@@ -3,7 +3,7 @@
 - **Demanda:** `docs/demandas/013b-motoristas-novo-editar-desativar-e-historico.md`
 - **Código verificado:** `main` no commit `cd677c1` (PR #11, já mergeado sem QA a pedido da Isabela). Branch do QA: `qa/013-motoristas`.
 - **Data:** 08/10/2026
-- **Veredito:** **reprovada** (1 defeito de gravidade média, 2 baixos)
+- **Veredito:** **aprovada** na 2ª rodada (os 3 defeitos da 1ª rodada foram corrigidos). 1ª rodada: reprovada, com 1 defeito médio e 2 baixos.
 
 ## Como foi verificado
 
@@ -101,5 +101,32 @@
 
 ## Testes do QA acrescentados
 
-- `frontend/e2e-qa/motoristas-013b-qa.spec.ts` (24 testes).
+- `frontend/e2e-qa/motoristas-013b-qa.spec.ts` (24 testes; 26 na 2ª rodada, com "QA D-1" e "QA D-3").
 - `backend/src/test/java/br/com/movia/motoristas/internal/QaCorridasDoCadastroTest.java` (corrida do cadastro até o índice único, sem CPF nem CNH no log).
+
+## 2ª rodada (08/10/2026)
+
+Branch verificada: `ajuste/013b-correcoes-do-qa` (commits `4ea3d18`, `28a543a`, `3dd084a` e `f9bf1ed`, sobre `qa/013-motoristas`).
+
+**Suítes do zero:**
+- backend `clean verify`: 122 testes, nenhuma falha. Inclui `QaCorridasDoCadastroTest.qa_d2_edicaoNoMesmoInstanteRecebe409`;
+- frontend: lint limpo, 141 testes em 17 arquivos e build sem aviso.
+
+**Ponta a ponta:**
+- banco novo, uma spec por vez: `motoristas-013a-qa` com 18 de 18 e `motoristas-013b-qa` com 26 de 26 (os 24 da 1ª rodada mais "QA D-1" e "QA D-3");
+- em seguida, outro banco novo com as specs do repositório: `entrar` 6, `motoristas` 8, `onibus-006` 3 e `onibus` 2, total 19 de 19.
+
+| Defeito da 1ª rodada | Resultado | Evidência |
+|---|---|---|
+| D-1 (média): CPF antigo revelado depois de trocar o CPF no Editar | **corrigido** | `carregar()` volta `revelados` à máscara sempre que a ficha recarrega (`4ea3d18`). Na tela, com os passos do relatório: depois de "Mostrar CPF" e da troca, a ficha mostra a máscara do CPF novo com "Mostrar", e o número antigo não aparece mais (e2e QA "013b QA D-1"). Teste de componente "QA 013b D-1". |
+| D-2 (baixa): edição no mesmo instante dava 500 | **corrigido** | `editar` converte `OptimisticLockingFailureException` no 409 da RN-18 (`28a543a`). O teste novo segura a linha numa transação do dono, como a sonda da 1ª rodada, e confere o 409, a mensagem, que o nome da outra pessoa ficou gravado e que o log não tem CPF nem CNH. Com o `ServicoDeMotoristas` da 1ª rodada, o mesmo teste falha com `ObjectOptimisticLockingFailureException`, conferido nesta rodada. |
+| D-3 (baixa): "Editar" pela lista sem retorno com a ficha fora do ar | **corrigido** | `AcoesDoMotorista.editar` mostra "Não foi possível carregar o motorista. Verifique sua conexão e tente de novo." e não abre o painel (`3dd084a`). Na tela, com o `GET` da ficha derrubado: aparece o aviso e nenhum diálogo (e2e QA "013b QA D-3"). Teste de componente "QA 013b D-3". |
+
+**Regressão nos pontos tocados:**
+- CA-12, CA-13 e CA-15 continuam passando: edição com troca de CPF, máscaras no editar sem leitura e edição simultânea pela tela;
+- o CA-15, sequencial, continua com o 409 da conferência de versão;
+- o caminho novo só entra quando a gravação perde a corrida.
+
+**Observação:** o cadastro de ônibus (006) tem o mesmo padrão do D-2. Ficou como débito nas notas do dev, fora desta demanda.
+
+**Veredito da 2ª rodada: aprovada.** D-1, D-2 e D-3 foram corrigidos sem regressão. As observações O-1 a O-4 da 1ª rodada continuam como estão e não são defeitos.
