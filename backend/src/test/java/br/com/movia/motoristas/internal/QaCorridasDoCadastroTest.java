@@ -3,6 +3,7 @@ package br.com.movia.motoristas.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -107,6 +108,58 @@ class QaCorridasDoCadastroTest extends TesteIntegrado {
 		assertThat((String) JsonPath.read(r.getContentAsString(), "$.erros.cpf"))
 			.isEqualTo("Este CPF já é de Outro cadastro.");
 		assertThat(r.getContentAsString()).doesNotContain(CPF, CNH);
+		assertThat(saida.getAll()).as("log da aplicação").doesNotContain(CPF).doesNotContain(CNH);
+	}
+
+	/**
+	 * QA 013b D-2 / RN-18: outra edição confirma entre a conferência da versão e a gravação. A
+	 * resposta é o 409 da RN-18, e não um 500; nada é sobrescrito.
+	 */
+	@Test
+	void qa_d2_edicaoNoMesmoInstanteRecebe409(CapturedOutput saida) throws Exception {
+		UUID empresa = BancoComoDono.criarEmpresa(true);
+		ClienteDaApi api = admin(empresa);
+		MockHttpServletResponse criado = cadastrar(api, Map.of("nome", "Hélio Correia", "cpf", CPF, "telefone",
+				"31988776655", "cnhNumero", CNH, "cnhCategoria", "D", "admissao", "2026-10-01"));
+		assertThat(criado.getStatus()).isEqualTo(201);
+		String id = JsonPath.read(criado.getContentAsString(), "$.id");
+
+		MockHttpServletResponse r;
+		try (Connection dono = transacaoDoDono(empresa)) {
+			try (PreparedStatement st = dono.prepareStatement(
+					"update movia.motorista set nome = 'Hélio da outra pessoa', versao = versao + 1 where id = ?")) {
+				st.setObject(1, UUID.fromString(id));
+				st.executeUpdate();
+			}
+			// A API ainda lê a versão 0, passa pela conferência e espera a linha na gravação.
+			CompletableFuture<MockHttpServletResponse> resposta = CompletableFuture.supplyAsync(() -> {
+				try {
+					return mvc.perform(api.comSessao(put("/api/motoristas/" + id)).with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(JSON.writeValueAsString(Map.of("nome", "Hélio Correia Filho", "telefone",
+								"31988776655", "cnhCategoria", "D", "admissao", "2026-10-01", "versao", 0))))
+						.andReturn()
+						.getResponse();
+				}
+				catch (Exception e) {
+					throw new IllegalStateException(e);
+				}
+			});
+			Thread.sleep(1500);
+			dono.commit();
+			r = resposta.get();
+		}
+
+		assertThat(r.getStatus()).isEqualTo(409);
+		assertThat((String) JsonPath.read(r.getContentAsString(), "$.title")).isEqualTo(
+				"Este cadastro foi alterado por outra pessoa enquanto você editava. Feche e abra de novo para ver a versão atual.");
+		try (Connection c = transacaoDoDono(empresa);
+				PreparedStatement st = c.prepareStatement("select nome from movia.motorista where id = ?")) {
+			st.setObject(1, UUID.fromString(id));
+			var rs = st.executeQuery();
+			assertThat(rs.next()).isTrue();
+			assertThat(rs.getString(1)).isEqualTo("Hélio da outra pessoa");
+		}
 		assertThat(saida.getAll()).as("log da aplicação").doesNotContain(CPF).doesNotContain(CNH);
 	}
 

@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -41,6 +42,9 @@ class ServicoDeMotoristas {
 	/** DDD + 8 dígitos (fixo) ou DDD + 9 e mais 8 dígitos (celular). */
 	private static final Pattern TELEFONE = Pattern.compile("^[1-9]\\d(9\\d{8}|\\d{8})$");
 	private static final List<String> CATEGORIAS = List.of("D", "E");
+
+	private static final String ALTERADO_POR_OUTRA_PESSOA = "Este cadastro foi alterado por outra pessoa enquanto você "
+			+ "editava. Feche e abra de novo para ver a versão atual.";
 	/** Os únicos quatro motivos de desativação (013b, RN-19; "Outros": resposta da Isabela à P-1). */
 	private static final Map<String, String> MOTIVOS = Map.of("saiu_da_empresa", "Saiu da empresa", "mudou_de_funcao",
 			"Mudou de função", "cadastro_por_engano", "Cadastro por engano", "outros", "Outros");
@@ -136,8 +140,7 @@ class ServicoDeMotoristas {
 					throw ProblemaDosMotoristas.conflito("Cadastro desativado não pode ser editado. Reative antes.");
 				}
 				if (motorista.getVersao() != versao) {
-					throw ProblemaDosMotoristas.conflito("Este cadastro foi alterado por outra pessoa enquanto você "
-							+ "editava. Feche e abra de novo para ver a versão atual.");
+					throw ProblemaDosMotoristas.conflito(ALTERADO_POR_OUTRA_PESSOA);
 				}
 				erros.putAll(duplicidades(n.cpf(), n.cnhNumero(), motorista.getId()));
 				if (!erros.isEmpty()) {
@@ -152,6 +155,10 @@ class ServicoDeMotoristas {
 		}
 		catch (DataIntegrityViolationException corrida) {
 			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(n.cpf(), n.cnhNumero(), id)));
+		}
+		catch (OptimisticLockingFailureException corrida) {
+			// Outra edição confirmou entre a conferência da versão e a gravação (RN-18).
+			throw ProblemaDosMotoristas.conflito(ALTERADO_POR_OUTRA_PESSOA);
 		}
 	}
 
