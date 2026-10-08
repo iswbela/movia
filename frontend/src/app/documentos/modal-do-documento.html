@@ -16,6 +16,7 @@
       <button type="button" class="link" (click)="trocarArquivo(); seletor.click()">
         Trocar arquivo
       </button>
+      <button type="button" class="link" (click)="removerArquivo()">Remover arquivo</button>
     } @else {
       <span>
         Arraste o PDF ou a foto aqui, ou
@@ -35,7 +36,10 @@
     />
   </div>
   @if (erroDoArquivo(); as erro) {
-    <p class="erro" role="alert">{{ erro }}</p>
+    <p class="erro" role="alert">
+      <span class="texto">{{ erro }}</span>
+      <button type="button" class="link" (click)="removerArquivo()">Continuar sem arquivo</button>
+    </p>
   }
 
   <label class="campo">
@@ -59,7 +63,9 @@
     <p class="falha" role="alert">{{ mensagem }}</p>
   }
   <div class="acoes">
-    <button type="button" class="secundario" (click)="dialogo.close()">Cancelar</button>
+    <button type="button" class="secundario" [disabled]="salvando()" (click)="dialogo.close()">
+      Cancelar
+    </button>
     <button
       type="button"
       class="principal"

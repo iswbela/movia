@@ -73,7 +73,9 @@ describe('Modal do documento (demanda 011a)', () => {
   const campo = () => tela.querySelector<HTMLInputElement>('.campo input')!;
   const salvar = () => tela.querySelector<HTMLButtonElement>('button.principal')!;
   const mensagens = () =>
-    Array.from(tela.querySelectorAll('.erro')).map((e) => e.textContent!.trim());
+    Array.from(tela.querySelectorAll('.erro')).map((e) =>
+      (e.querySelector('.texto') ?? e).textContent!.trim(),
+    );
 
   async function digitar(valor: string) {
     campo().value = valor;
@@ -268,6 +270,52 @@ describe('Modal do documento (demanda 011a)', () => {
     await atualizar();
     expect(mensagens()).toContain('Envie um PDF ou uma foto (JPG ou PNG).');
     expect(fechar).not.toHaveBeenCalled();
+  });
+
+  it('QA 011a D-2: arquivo recusado não impede salvar só a validade', async () => {
+    await montar({ linha: LICENCA_DO_1011 });
+    await digitar('30/09/2027');
+    await escolher(arquivo('planilha.xlsx', 'application/vnd.ms-excel', 1000));
+    expect(salvar().disabled).toBe(true);
+
+    Array.from(tela.querySelectorAll<HTMLButtonElement>('button.link'))
+      .find((b) => b.textContent!.trim() === 'Continuar sem arquivo')!
+      .click();
+    await atualizar();
+    expect(mensagens()).toEqual([]);
+    expect(salvar().disabled).toBe(false);
+
+    salvar().click();
+    const corpo = http.expectOne('/api/onibus/b1/documentos').request.body as FormData;
+    expect(corpo.has('arquivo')).toBe(false);
+  });
+
+  it('QA 011a D-2: "Remover arquivo" tira o arquivo escolhido', async () => {
+    await montar({ linha: LICENCA_DO_1011 });
+    await escolher(arquivo('licenca-1011.pdf', 'application/pdf', 300 * 1024));
+    Array.from(tela.querySelectorAll<HTMLButtonElement>('button.link'))
+      .find((b) => b.textContent!.trim() === 'Remover arquivo')!
+      .click();
+    await atualizar();
+    expect(tela.querySelector('.area .nome')).toBeNull();
+    expect(tela.textContent).toContain('escolha um arquivo');
+  });
+
+  it('QA 011a D-3: enquanto salva, Esc, clique fora e "Cancelar" não fecham', async () => {
+    await montar({ linha: LICENCA_DO_1011 });
+    const dialogo = TestBed.inject(DialogRef);
+    await digitar('30/09/2027');
+    salvar().click();
+    await atualizar();
+    expect(dialogo.disableClose).toBe(true);
+    expect(tela.querySelector<HTMLButtonElement>('button.secundario')!.disabled).toBe(true);
+
+    http
+      .expectOne('/api/onibus/b1/documentos')
+      .flush({ title: 'Não foi possível salvar.' }, { status: 503, statusText: 'indisponível' });
+    await atualizar();
+    expect(dialogo.disableClose).toBe(false);
+    expect(tela.querySelector<HTMLButtonElement>('button.secundario')!.disabled).toBe(false);
   });
 
   it('"Cancelar" fecha sem resultado', async () => {

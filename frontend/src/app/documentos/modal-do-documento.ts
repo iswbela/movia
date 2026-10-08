@@ -161,6 +161,13 @@ export class ModalDoDocumento {
     this.arquivo.set(null);
   }
 
+  /** O arquivo é opcional: tira o escolhido ou o recusado e deixa salvar só a validade. */
+  protected removerArquivo(): void {
+    this.arquivo.set(null);
+    this.erroDoArquivo.set(null);
+    this.falha.set(null);
+  }
+
   protected salvar(): void {
     this.tocouValidade.set(true);
     const c = this.conferida();
@@ -168,6 +175,8 @@ export class ModalDoDocumento {
       return;
     }
     this.salvando.set(true);
+    // Esc e clique fora não fecham enquanto salva: a resposta precisa chegar à aba.
+    this.dialogo.disableClose = true;
     this.falha.set(null);
     this.servico.registrar(this.dados.onibusId, this.dados.linha, c.iso, this.arquivo()).subscribe({
       next: (r) => this.dialogo.close(r),
@@ -177,6 +186,7 @@ export class ModalDoDocumento {
 
   private recusado(erro: HttpErrorResponse): void {
     this.salvando.set(false);
+    this.dialogo.disableClose = false;
     const corpo = erro.error as {
       title?: string;
       erros?: { validade?: string; arquivo?: string };
