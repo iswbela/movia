@@ -410,17 +410,17 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
 
 ## Plano técnico
 - **Base:** a branch da 013a (PR #9). O PR desta demanda aponta para ela e pode ser rebaseado na `main` depois do merge da 013a. A 006 já está na `main`, então a operação `reativacao`, a coluna de versão fora do histórico, o painel, o modal, os avisos e `podeAdministrar` são reaproveitados.
-- **Banco:** `V9__motorista_desativacao_e_versao.sql` (a V8 está reservada para a 007) com `ativo`, `desativado_em`, `motivo_desativacao` (só os três códigos) e `versao`, além de um CHECK de coerência, como na V6 do ônibus.
+- **Banco:** `V10__motorista_desativacao_e_versao.sql` (a V8 é da 007 e a V9 é da 013a) com `ativo`, `desativado_em`, `motivo_desativacao` (só os quatro códigos) e `versao`, além de um CHECK de coerência, como na V6 do ônibus.
 - **Backend (`motoristas`):**
   - `POST /api/motoristas`, `PUT /api/motoristas/{id}` (com `versao`; CPF e CNH nulos mantêm os atuais), `POST /{id}/desativar` (motivo pelo código), `POST /{id}/reativar` e `GET /{id}/historico` (paginado, 10 por vez);
   - escrita só para `administrador` (`@PreAuthorize`) e leitura do histórico para quem vê motoristas;
   - validação com as mensagens da tela; CPF e CNH repetidos vêm do banco e da consulta antes de gravar; erro e log sem os números digitados.
 - **Frontend:**
-  - painel "Novo motorista" / "Editar o cadastro de N" com "Trocar" / "Manter o atual" para CPF e CNH;
+  - painel "Novo motorista" / "Editar o cadastro de N" com "Trocar" / "Manter o atual" para CPF e CNH e com máscara de digitação no telefone;
   - modal "Desativar", `AcoesDoMotorista` com os avisos e filtro e coluna Situação na lista;
   - "Novo motorista" no cabeçalho e no estado vazio;
   - ficha com chip, "Editar", "⋯" e a seção "Histórico" (alterações e leituras).
-- **Riscos:** com a 007, o autor do histórico ganha "(admin do sistema)". O texto da entrada usa só `autorNome` e precisa do ajuste quando a 007 entrar.
+- **Riscos:** nenhum aberto. A 007 entrou na `main` e o histórico mostra só o nome do autor, como as telas da 007.
 
 ## Notas do dev
 Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
@@ -442,7 +442,7 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 | CA-4 | `painel-do-motorista.spec` CA-4; `lista-de-motoristas.spec` "013b CA-4" |
 | CA-5 | `ca5_…`; `painel-do-motorista.spec` CA-5; `acoes-do-motorista.spec` CA-5; e2e |
 | CA-6 | `ca6_…`; `painel-do-motorista.spec` CA-6 |
-| CA-7 | `ca7_…`; `painel-do-motorista.spec` CA-7 |
+| CA-7 | `ca7_…`; `painel-do-motorista.spec` CA-7 e "RN-12/CA-7" (máscara do telefone ao digitar e ao colar) |
 | CA-8 | `ca8_…`; `painel-do-motorista.spec` CA-8 |
 | CA-9 | `ca9_…` (422 sem os números, log capturado, dois cadastros simultâneos) |
 | CA-10 | `ca10_…` |
@@ -453,7 +453,7 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 | CA-15 | `ca15_…`; `painel-do-motorista.spec` CA-15 |
 | CA-16 | `ca16_ca17_ca19_ca20_…`; `ficha-do-motorista.spec` "013b RN-6/CA-16"; e2e |
 | CA-17 | `ca16_ca17_ca19_ca20_…`; modal em `acoes-do-motorista.spec`; `ficha-do-motorista.spec` "013b RN-5"; e2e |
-| CA-18 | `ca18_…`; modal em `acoes-do-motorista.spec` |
+| CA-18 | `ca18_…` (inclui "Outros"); modal em `acoes-do-motorista.spec` (quatro opções) |
 | CA-19 e CA-20 | `ca16_ca17_ca19_ca20_…`; `acoes-do-motorista.spec`; e2e |
 | CA-21 | `ca21_ca22_ca25_…`; `ficha-do-motorista.spec`; e2e |
 | CA-22 | `ca21_ca22_ca25_…`; `ficha-do-motorista.spec` "013b CA-22" |
@@ -463,8 +463,9 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 | CA-27 e CA-28 | `ca27_ca28_…` |
 
 **Decisões**
-- Migração V9, porque a V8 é da 007, combinado com a sessão dela.
-- O motivo vai para a API como código (`saiu_da_empresa`, `mudou_de_funcao`, `cadastro_por_engano`), e a API devolve o rótulo, como na 006.
+- Migração V10: a V8 é da 007 e a 013a foi renumerada para V9 quando a 007 entrou antes. Combinado com as outras sessões (V11 para a 008, V12 para a 021).
+- Respostas da Isabela aplicadas: motivo "Outros" (sem texto livre; P-4 aberta), telefone com máscara de digitação (013a, P-2) e "Mostrar" também para tráfego (013a, P-3).
+- O motivo vai para a API como código (`saiu_da_empresa`, `mudou_de_funcao`, `cadastro_por_engano`, `outros`), e a API devolve o rótulo, como na 006.
 - O "de T" do total conta os ativos. Com "Desativados" no filtro, conta todos (ex.: "31 motoristas de 31"), para não aparecer "31 de 30".
 - Nos testes de backend, "o admin" é um usuário `administrador` criado no próprio teste. No ponta a ponta é a Marcela Bastos (seed da 006), porque com a 007 a equipe Movia deixa de ter vínculo.
 - A lista, a ficha e o painel reaproveitam os SCSS do ônibus (`styleUrls`), e as datas usam `data`, `dataEHora` e `diaEMes` de `frota/onibus.ts`.
@@ -473,7 +474,7 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 **Débitos**
 - Mover para `compartilhado/` os estilos comuns de lista, ficha e painel e as funções de data, hoje importados de `frota/`.
 - A hora das entradas vem do relógio do servidor. Os testes de backend conferem o autor e a ordem, e a hora com "08/10/2026, 10:20" é conferida no teste de componente.
-- Quando a 007 entrar, mostrar "(admin do sistema)" depois do nome do autor no Histórico.
+- A máscara do telefone reescreve o campo inteiro a cada tecla, então o cursor vai para o fim se o usuário editar no meio do número.
 
 <!-- ===== Seções do QA ===== -->
 

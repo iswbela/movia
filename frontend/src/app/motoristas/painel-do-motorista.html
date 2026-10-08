@@ -52,7 +52,7 @@
           placeholder="(31) 91234-5678"
           [attr.aria-invalid]="!!erroDe('telefone')"
           (blur)="tocou('telefone')"
-          (input)="digitou('telefone')"
+          (input)="digitouTelefone()"
         />
         @if (erroDe('telefone'); as erro) {
           <span class="erro" role="alert">{{ erro }}</span>

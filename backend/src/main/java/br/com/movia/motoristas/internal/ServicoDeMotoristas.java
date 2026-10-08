@@ -41,8 +41,9 @@ class ServicoDeMotoristas {
 	/** DDD + 8 dígitos (fixo) ou DDD + 9 e mais 8 dígitos (celular). */
 	private static final Pattern TELEFONE = Pattern.compile("^[1-9]\\d(9\\d{8}|\\d{8})$");
 	private static final List<String> CATEGORIAS = List.of("D", "E");
+	/** Os únicos quatro motivos de desativação (013b, RN-19; "Outros": resposta da Isabela à P-1). */
 	private static final Map<String, String> MOTIVOS = Map.of("saiu_da_empresa", "Saiu da empresa", "mudou_de_funcao",
-			"Mudou de função", "cadastro_por_engano", "Cadastro por engano");
+			"Mudou de função", "cadastro_por_engano", "Cadastro por engano", "outros", "Outros");
 
 	/** Campos que o "mostrar" revela: o nome na rota e o campo na entidade (013a, RN-8). */
 	private static final Map<String, CampoSensivel> SENSIVEIS = Map.of(
@@ -159,7 +160,7 @@ class ServicoDeMotoristas {
 		String motivo = Auditoria.exigirMotivo(motivoInformado).toLowerCase(Locale.ROOT);
 		if (!MOTIVOS.containsKey(motivo)) {
 			throw ProblemaDosMotoristas
-				.invalido("Escolha o motivo: saiu da empresa, mudou de função ou cadastro por engano.");
+				.invalido("Escolha o motivo: saiu da empresa, mudou de função, cadastro por engano ou outros.");
 		}
 		String rotulo = MOTIVOS.get(motivo);
 		transacao.executeWithoutResult(s -> {

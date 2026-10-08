@@ -139,8 +139,21 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
 
     await digitar(1, '123.456.789-09');
     await digitar(2, '(31) 3333-4444');
+    expect(campo(2).value).toBe('(31) 3333-4444');
     expect(erros()).not.toContain('CPF inválido. Confira os números.');
     expect(erros()).not.toContain('Telefone com DDD, ex.: (31) 91234-5678');
+  });
+
+  it('RN-12/CA-7: o telefone é formatado enquanto se digita ou cola, com ou sem pontuação', async () => {
+    await montar();
+    await digitar(2, '31988776655', false);
+    expect(campo(2).value).toBe('(31) 98877-6655');
+    await digitar(2, '3133334444', false);
+    expect(campo(2).value).toBe('(31) 3333-4444');
+    await digitar(2, '31 98877-6655 ramal 2', false);
+    expect(campo(2).value).toBe('(31) 98877-6655');
+    await digitar(2, '319', false);
+    expect(campo(2).value).toBe('(31) 9');
   });
 
   it('CA-5: cadastra Lívia Moreira com os dados normalizados e fecha o painel', async () => {
@@ -200,6 +213,7 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     expect(campo(3).value).toBe('*******3824');
     expect(tela.querySelectorAll('.opcao.marcada')[0].textContent!.trim()).toBe('D');
     expect(campo(4).value).toBe('20/11/2020');
+    expect(campo(2).value).toBe('(31) 90000-1025');
 
     botao('Trocar').click();
     await atualizar();

@@ -122,6 +122,7 @@ describe('Modal "Desativar o cadastro" (demanda 013b)', () => {
       'Saiu da empresa',
       'Mudou de função',
       'Cadastro por engano',
+      'Outros',
     ]);
     const desativar = tela.querySelector<HTMLButtonElement>('.principal')!;
     expect(desativar.disabled).toBe(true);

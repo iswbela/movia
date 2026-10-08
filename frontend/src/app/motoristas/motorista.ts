@@ -5,13 +5,18 @@ import { Observable, map } from 'rxjs';
 import { dataEHora } from '../frota/onibus';
 
 export type CategoriaDaCnh = 'D' | 'E';
-export type MotivoDeDesativacao = 'saiu_da_empresa' | 'mudou_de_funcao' | 'cadastro_por_engano';
+export type MotivoDeDesativacao =
+  | 'saiu_da_empresa'
+  | 'mudou_de_funcao'
+  | 'cadastro_por_engano'
+  | 'outros';
 
-/** Os únicos três motivos para desativar um motorista (013b, RN-19). */
+/** Os únicos quatro motivos para desativar um motorista (013b, RN-19). */
 export const ROTULO_DO_MOTIVO: Record<MotivoDeDesativacao, string> = {
   saiu_da_empresa: 'Saiu da empresa',
   mudou_de_funcao: 'Mudou de função',
   cadastro_por_engano: 'Cadastro por engano',
+  outros: 'Outros',
 };
 
 /** Linha da lista como a API devolve (GET /api/motoristas): sem CPF nem CNH (RN-6 da 013a). */
@@ -153,6 +158,27 @@ export function textoDoTelefone(telefone: string): string {
     return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   }
   return telefone;
+}
+
+/**
+ * Máscara de digitação do telefone (013b, RN-12): formata enquanto o usuário digita ou cola,
+ * com ou sem pontuação. "3198877" vira "(31) 9887-7"; com 11 dígitos, "(31) 98877-6655".
+ */
+export function mascararTelefone(texto: string): string {
+  const d = texto.replace(/\D/g, '').slice(0, 11);
+  if (d.length === 0) {
+    return '';
+  }
+  if (d.length <= 2) {
+    return `(${d}`;
+  }
+  if (d.length <= 6) {
+    return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  }
+  if (d.length <= 10) {
+    return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  }
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
 /** "2012-09-24" vira "24/09/2012"; sem data, "—". */

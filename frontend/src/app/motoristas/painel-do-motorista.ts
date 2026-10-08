@@ -12,6 +12,7 @@ import {
   MotoristasService,
   cpfValido,
   dataDigitada,
+  mascararTelefone,
   telefoneValido,
   textoDaData,
 } from './motorista';
@@ -58,7 +59,7 @@ export class PainelDoMotorista {
   protected readonly form = inject(NonNullableFormBuilder).group({
     nome: this.edicao?.nome ?? '',
     cpf: '',
-    telefone: this.edicao?.telefone ?? '',
+    telefone: mascararTelefone(this.edicao?.telefone ?? ''),
     cnhNumero: '',
     cnhCategoria: (this.edicao?.cnhCategoria ?? null) as CategoriaDaCnh | null,
     admissao: this.edicao?.admissao ? textoDaData(this.edicao.admissao) : '',
@@ -140,6 +141,16 @@ export class PainelDoMotorista {
       this.errosDoServidor.set(resto);
     }
     this.falha.set(null);
+  }
+
+  /** Formata o telefone enquanto o usuário digita ou cola (RN-12). */
+  protected digitouTelefone(): void {
+    const campo = this.form.controls.telefone;
+    const formatado = mascararTelefone(campo.value);
+    if (formatado !== campo.value) {
+      campo.setValue(formatado);
+    }
+    this.digitou('telefone');
   }
 
   protected escolherCategoria(categoria: CategoriaDaCnh): void {

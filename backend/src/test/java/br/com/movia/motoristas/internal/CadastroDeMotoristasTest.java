@@ -419,9 +419,15 @@ class CadastroDeMotoristasTest extends TesteIntegrado {
 		MockHttpServletResponse foraDaLista = desativar(admin, helio, "Aposentou");
 		assertThat(foraDaLista.getStatus()).isEqualTo(422);
 		assertThat((String) JsonPath.read(foraDaLista.getContentAsString(), "$.title"))
-			.isEqualTo("Escolha o motivo: saiu da empresa, mudou de função ou cadastro por engano.");
+			.isEqualTo("Escolha o motivo: saiu da empresa, mudou de função, cadastro por engano ou outros.");
 		assertThat((Boolean) JsonPath.read(ficha(admin, helio).getContentAsString(), "$.ativo")).isTrue();
 		assertThat(historicoDe(empresa, helio)).hasSize(antes);
+
+		// "Outros" é o quarto motivo (resposta da Isabela à P-1).
+		MockHttpServletResponse outros = desativar(admin, helio, "outros");
+		assertThat(outros.getStatus()).isEqualTo(200);
+		assertThat((String) JsonPath.read(outros.getContentAsString(), "$.motivo")).isEqualTo("Outros");
+		assertThat(historicoDe(empresa, helio).getFirst().motivo()).isEqualTo("Outros");
 	}
 
 	@Test
