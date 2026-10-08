@@ -4,6 +4,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { Avisos } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
 import { IconeDoMenu } from './icone-do-menu';
 import { ItemDoMenu, iniciais, menuDoPerfil } from './menu';
@@ -15,7 +16,7 @@ import { SemPermissao } from './sem-permissao';
  */
 @Component({
   selector: 'mv-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CdkMenuTrigger, CdkMenu, CdkMenuItem, IconeDoMenu, SemPermissao],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CdkMenuTrigger, CdkMenu, CdkMenuItem, IconeDoMenu, SemPermissao, Avisos],
   templateUrl: './casca.html',
   styleUrl: './casca.scss',
 })

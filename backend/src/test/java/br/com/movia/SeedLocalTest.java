@@ -63,13 +63,31 @@ class SeedLocalTest {
 			ResultSet usuarios = st.executeQuery(
 					"select count(*), bool_and(senha_hash like '{bcrypt}%' and senha_hash not like '%senha-do-seed%') from movia.usuario");
 			usuarios.next();
-			assertThat(usuarios.getInt(1)).isEqualTo(6);
+			assertThat(usuarios.getInt(1)).isEqualTo(7);
 			assertThat(usuarios.getBoolean(2)).isTrue();
 			ResultSet equipe = st.executeQuery("""
 					select count(*) from movia.empresas_do_usuario(
 					  (select id from movia.credencial_por_email('equipe.movia@exemplo.com.br')))""");
 			equipe.next();
 			assertThat(equipe.getInt(1)).isEqualTo(7);
+		}
+
+		// Demanda 005: os 18 veículos do JSON na Irmãos Lessa, vistos no contexto dela.
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet frota = st.executeQuery("""
+						select count(*), count(*) filter (where tipo = 'micro'), count(*) filter (where acessibilidade),
+						       count(*) filter (where carroceria is null)
+						  from movia.veiculo""");
+				frota.next();
+				assertThat(frota.getInt(1)).isEqualTo(18);
+				assertThat(frota.getInt(2)).isEqualTo(4);
+				assertThat(frota.getInt(3)).isEqualTo(4);
+				assertThat(frota.getInt(4)).isEqualTo(7);
+			}
+			app.rollback();
 		}
 	}
 

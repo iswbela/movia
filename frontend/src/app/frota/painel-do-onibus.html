@@ -1,0 +1,163 @@
+<form class="painel" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <header class="cabecalho">
+    <h2 id="mv-titulo-painel">{{ titulo }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <div class="corpo">
+    <div class="grade">
+      <label class="campo">
+        Prefixo
+        <input
+          formControlName="prefixo"
+          placeholder="Ex.: 1019"
+          [readOnly]="!!edicao"
+          [class.so-leitura]="!!edicao"
+          [attr.aria-invalid]="!!erroDe('prefixo')"
+          (blur)="tocou('prefixo')"
+          (input)="digitou('prefixo')"
+        />
+        @if (erroDe('prefixo'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+        @if (edicao) {
+          <span class="dica">O prefixo não muda depois de cadastrado.</span>
+        }
+      </label>
+      <label class="campo">
+        Placa
+        <input
+          formControlName="placa"
+          placeholder="ABC1D23"
+          class="placa"
+          [attr.aria-invalid]="!!erroDe('placa')"
+          (blur)="tocou('placa')"
+          (input)="digitou('placa')"
+        />
+        @if (erroDe('placa'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+
+    <fieldset class="escolha">
+      <legend>Tipo</legend>
+      <div class="opcoes">
+        @for (t of tipos; track t.valor) {
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="form.controls.tipo.value === t.valor"
+            [attr.aria-pressed]="form.controls.tipo.value === t.valor"
+            (click)="escolherTipo(t.valor)"
+          >
+            {{ t.rotulo }}
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <div class="grade">
+      <label class="campo">
+        Modelo (chassi)
+        <input
+          formControlName="modelo"
+          placeholder="Ex.: Mercedes OF-1721"
+          [attr.aria-invalid]="!!erroDe('modelo')"
+          (blur)="tocou('modelo')"
+          (input)="digitou('modelo')"
+        />
+        @if (erroDe('modelo'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Carroceria
+        <input formControlName="carroceria" placeholder="Ex.: Caio Apache Vip" (blur)="tocou('carroceria')" (input)="digitou('carroceria')" />
+        @if (erroDe('carroceria'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+
+    <div class="grade tres">
+      <label class="campo">
+        Ano
+        <input
+          formControlName="ano"
+          inputmode="numeric"
+          placeholder="2025"
+          [attr.aria-invalid]="!!erroDe('ano')"
+          (blur)="tocou('ano')"
+          (input)="digitou('ano')"
+        />
+        @if (erroDe('ano'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Lugares
+        <input
+          formControlName="lugares"
+          inputmode="numeric"
+          placeholder="46"
+          [attr.aria-invalid]="!!erroDe('lugares')"
+          (blur)="tocou('lugares')"
+          (input)="digitou('lugares')"
+        />
+        @if (erroDe('lugares'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Km atual
+        <input
+          formControlName="km"
+          inputmode="numeric"
+          placeholder="0"
+          [attr.aria-invalid]="!!erroDe('km')"
+          (blur)="tocou('km')"
+          (input)="digitou('km')"
+        />
+        @if (erroDe('km'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+
+    <div class="grade">
+      <fieldset class="escolha">
+        <legend>Ar-condicionado</legend>
+        <div class="opcoes">
+          <button type="button" class="opcao" [class.marcada]="form.controls.arCondicionado.value" [attr.aria-pressed]="form.controls.arCondicionado.value" (click)="escolher('arCondicionado', true)">Com</button>
+          <button type="button" class="opcao" [class.marcada]="!form.controls.arCondicionado.value" [attr.aria-pressed]="!form.controls.arCondicionado.value" (click)="escolher('arCondicionado', false)">Sem</button>
+        </div>
+      </fieldset>
+      <fieldset class="escolha">
+        <legend>Acessibilidade (elevador)</legend>
+        <div class="opcoes">
+          <button type="button" class="opcao" [class.marcada]="form.controls.acessibilidade.value" [attr.aria-pressed]="form.controls.acessibilidade.value" (click)="escolher('acessibilidade', true)">Com</button>
+          <button type="button" class="opcao" [class.marcada]="!form.controls.acessibilidade.value" [attr.aria-pressed]="!form.controls.acessibilidade.value" (click)="escolher('acessibilidade', false)">Sem</button>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+
+  <footer class="rodape">
+    <span class="aviso" role="status">
+      @if (falha(); as mensagem) {
+        {{ mensagem }}
+      } @else if (tentouSalvar() && temErro()) {
+        Corrija os campos marcados para continuar.
+      }
+    </span>
+    <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+    <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+      @if (salvando()) {
+        Salvando…
+      } @else {
+        {{ edicao ? 'Salvar alterações' : 'Salvar ônibus' }}
+      }
+    </button>
+  </footer>
+</form>

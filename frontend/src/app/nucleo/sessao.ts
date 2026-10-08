@@ -37,6 +37,11 @@ export class SessaoService {
 
   readonly sessao = this.estado.asReadonly();
   readonly temEmpresa = computed(() => !!this.estado()?.empresa);
+  /**
+   * Administradores (o da empresa e o do sistema, que entra com o perfil administrador) cadastram,
+   * editam, desativam e reativam (demanda 006). Os demais perfis da gestão só consultam.
+   */
+  readonly podeAdministrar = computed(() => this.estado()?.perfil?.codigo === 'administrador');
 
   /** Lê a sessão atual. Devolve null se não houver sessão (401). */
   carregar(): Observable<Sessao | null> {

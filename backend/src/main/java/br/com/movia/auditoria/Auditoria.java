@@ -49,7 +49,12 @@ public class Auditoria {
 	}
 
 	public void comMotivo(String motivo, Runnable acao) {
-		comMotivo(motivo, null, () -> {
+		comMotivo(motivo, null, acao);
+	}
+
+	/** Como {@link #comMotivo(String, Operacao, Supplier)}, para ações sem retorno. */
+	public void comMotivo(String motivo, Operacao operacao, Runnable acao) {
+		comMotivo(motivo, operacao, () -> {
 			acao.run();
 			return null;
 		});

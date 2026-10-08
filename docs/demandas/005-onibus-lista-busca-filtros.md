@@ -1,7 +1,7 @@
 ---
 id: 005
 titulo: Ver e encontrar os ônibus da frota numa lista com busca, filtros e ordenação
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [004]
 telas: ["Cadastros-Onibus.dc.html (lista: cabeçalho, contadores, busca, filtros e tabela)"]
@@ -232,8 +232,58 @@ Relógio dos testes: **06/10/2026** (fuso `America/Sao_Paulo`). Dados: seed loca
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Módulo novo `frota`:**
+  - migração `V5__veiculo`: tabela `veiculo` com `empresa_id`, RLS forçado e únicos por empresa para prefixo e placa;
+  - entidade `Veiculo`;
+  - `GET /api/onibus` para os perfis da gestão.
+- **Lista inteira numa resposta:** a frota de uma empresa de fretamento cabe numa resposta só. A busca, os filtros, a contagem por opção, a ordenação e a paginação são feitos na tela, na hora, como no design.
+- **Seed:**
+  - `scripts/gerar_seed_veiculos.py` gera `R__veiculos_ficticios.sql` a partir do `dados-ficticios.json`;
+  - o gerador da massa ganhou `acessibilidade` fixo (1007, 1010, 1016 e 1018), e o resto do JSON não mudou (conferido por comparação).
+- **Frontend:**
+  - peças reaproveitáveis do padrão de listas (ADR-008) em `compartilhado/lista/`:
+    - `lista.ts`: busca, filtros, contagem por opção, ordem natural e paginação;
+    - `ChipDeFiltro`: menu com overlay do CDK, foco preso e Esc;
+    - `Paginacao`;
+  - `Relogio` injetável para a idade;
+  - página `frota/lista-de-onibus`;
+  - tokens da lista em `styles.scss`;
+  - item Cadastros › Ônibus liberado no menu.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/005-onibus-lista-busca-filtros`.
+Branch: `demanda/005-onibus-lista-busca-filtros`. Ela parte da 004, ainda não mergeada.
+
+**CA → teste**
+
+| CA | Teste |
+|---|---|
+| CA-1 | e2e `005 CA-1 e CA-3` (menu → página, `aria-current`) + `casca.spec` (Motoristas e Clientes continuam indisponíveis) |
+| CA-2 | Comparação por captura em 1440×900 com o design (lista, chips e menu do filtro) |
+| CA-3 a CA-20 | `lista-de-onibus.spec` (um teste por CA, com os 18 ônibus do JSON e o relógio em 06/10/2026) |
+| CA-3, CA-18 | também e2e (`onibus.spec.ts`) |
+| CA-21, CA-22, CA-23 | `OnibusApiTest` (perfis da gestão, 403 para cliente e motorista, isolamento com o mesmo prefixo nas duas empresas, por API, repositório e query nativa) |
+| CA-24 | `CatalogoRlsTest` (veiculo no catálogo) |
+| Seed | `SeedLocalTest` (18 veículos, 4 micros, 4 com acessibilidade, 7 sem carroceria) |
+
+Peças genéricas da lista testadas em `lista.spec.ts`.
+
+**Como testar manualmente**
+1. Reiniciar o backend no perfil local, que aplica a V5 e o seed dos ônibus.
+2. Entrar com `diretor.lessa@exemplo.com.br`, abrir Cadastros › Ônibus.
+3. Buscar "torino", abrir Filtros, marcar Tipo › Micro e Ar-condicionado › Sem, ordenar por Km atual.
+4. Entrar com a equipe Movia na Expresso Vale Sereno: estado vazio.
+
+**Decisões**
+- **Contadores:** contam por tipo, como a demanda pede. O "N na frota" tira o filtro de tipo.
+- **Chips ativos:** um chip por filtro, com as opções juntas ("Tipo: Micro, Van"). O "×" tira o filtro inteiro.
+- **Ordenação por Tipo:** pelo rótulo (Micro, Ônibus, Van). Km vazio fica sempre no fim.
+- **Tabela:** semântica (`table`, `th` com `aria-sort`), com o visual do design.
+- **Playwright:**
+  - os testes rodam um de cada vez (`workers: 1`) e a espera das verificações subiu para 10 s;
+  - em paralelo, dois testes entrando com o mesmo usuário no servidor de desenvolvimento local falhavam por lentidão.
+
+**Débitos**
+- O alinhamento do design ao JSON (P-1), as faixas de idade por contrato (P-2) e a definição do "ano" (P-3) continuam em aberto.
 
 <!-- ===== Seções do QA ===== -->
 

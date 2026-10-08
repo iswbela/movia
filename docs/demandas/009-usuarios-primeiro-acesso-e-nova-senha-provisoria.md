@@ -1,0 +1,158 @@
+---
+id: 009
+titulo: Criar a própria senha no primeiro acesso e receber uma nova senha provisória quando esquecer
+status: pronta
+prioridade: MVP
+depende_de: [008]
+telas: ["Movia Login 1a (Login), adaptada para \"Crie sua senha\" (sem design próprio)", "Configurações › Usuários e perfis (008), menu ⋯ e modais"]
+perfis: [administrador, diretor, administrativo, trafego, manutencao]
+criada_em: 2026-10-08
+---
+
+# 009 — Criar a própria senha no primeiro acesso e receber uma nova senha provisória quando esquecer
+
+<!-- ===== Seções do ANALISTA ===== -->
+
+## Contexto e problema
+A 008 cadastra a pessoa com uma **senha provisória**, que o administrador vê uma vez e passa adiante (por WhatsApp, por exemplo). Sem esta demanda, essa senha vale para sempre como senha comum: quem a viu no caminho continua podendo entrar.
+
+Além disso, o link "Esqueci minha senha" do login diz "fale com o responsável pela sua empresa ou com o suporte Movia" (002, RN-23), mas o responsável não tem como ajudar.
+
+Esta é a segunda de três demandas de usuários (ver 008, "Contexto"). Não há design para a tela de criar senha: ela usa o layout do login (1a), do projeto "Movia Login".
+
+## Objetivo
+Quem entra com uma senha provisória cria a própria senha antes de usar o sistema, e o administrador gera uma nova senha provisória para quem esqueceu a sua, sem e-mail.
+
+## Histórias
+- Como pessoa recém-cadastrada, quero criar uma senha só minha no primeiro acesso, para ninguém mais saber a minha senha.
+- Como admin da empresa, quero gerar uma nova senha provisória para um funcionário que esqueceu a dele, para ele voltar a trabalhar sem chamar o suporte.
+- Como admin da empresa, quero ver quem ainda não fez o primeiro acesso, para cobrar a pessoa.
+
+## Regras de negócio
+
+**Primeiro acesso**
+- **RN-1** **Quando aparece:** depois de e-mail e senha corretos, se a senha da conta é **provisória** (008, RN-15), aparece a tela "Crie sua senha", **antes** da seleção de empresa ou da entrada direta (002, RN-9). _(fonte: 008 RN-15; [HIPÓTESE] para a posição no fluxo)_
+- **RN-2** **Tela "Crie sua senha"**, no layout da tela 1a da 002 (painel da foto e formulário de 440 px):
+  - título "Crie sua senha";
+  - texto "Você entrou com uma senha provisória. Para continuar, crie uma senha só sua.";
+  - campos "Nova senha" e "Repita a nova senha", cada um com o controle de mostrar e ocultar da 002 (CA-4);
+  - abaixo dos campos, a regra "Pelo menos 8 caracteres, com letras e números.";
+  - botão "Salvar e entrar";
+  - link "Sair", que encerra a sessão e volta ao login.
+
+  Em telas estreitas (390 px), segue a regra da 002 (RN-26). _(fonte: design 1a; textos: [HIPÓTESE])_
+- **RN-3** **Regras da nova senha:**
+
+  | Caso | Mensagem |
+  |---|---|
+  | Vazia | "Informe a nova senha" |
+  | Menos de 8 caracteres, ou sem letra, ou sem número | "Use pelo menos 8 caracteres, com letras e números." |
+  | Mais de 128 caracteres | "Use no máximo 128 caracteres." |
+  | Igual à provisória | "A nova senha precisa ser diferente da provisória." |
+  | Repetição diferente | "As senhas não são iguais." |
+
+  A API valida tudo de novo e recusa com 422 em `ProblemDetail` pt-BR. _(fonte: [HIPÓTESE], regra mínima; não há exigência legal conhecida; pergunta P-2)_
+- **RN-4** **Sessão restrita:** enquanto a senha não é trocada, a sessão só pode trocar a senha e sair. Qualquer outra rota recebe 403 em `ProblemDetail` com "Crie sua senha para continuar.", e a sessão não tem empresa. _(fonte: [HIPÓTESE], por segurança)_
+- **RN-5** **Ao salvar:**
+  - a senha nova é guardada só como hash (002, RN-12), e a marca de provisória sai;
+  - o identificador da sessão é renovado (002, RN-13), e o "Lembrar de mim" escolhido no login vale;
+  - o fluxo segue como na 002: uma empresa, entra direto; várias, modal de seleção;
+  - enquanto espera, o botão mostra "Salvando…"; com falha ou sem conexão, "Não foi possível salvar agora. Verifique sua conexão e tente de novo.", com os campos mantidos.
+
+  _(fonte: 002 RN-9, RN-12 e RN-13; textos de falha: padrão da 006)_
+- **RN-6** **Selo na lista (008):** enquanto a senha da pessoa é provisória, a linha dela mostra, ao lado do nome, o selo "Aguardando primeiro acesso". _(fonte: [HIPÓTESE])_
+
+**Nova senha provisória**
+- **RN-7** **Menu "⋯"** em cada linha da lista (008), para o administrador, com o item **"Gerar nova senha provisória"**. Não aparece na linha da própria pessoa logada. _(fonte: padrão do menu "⋯" da 006; [HIPÓTESE])_
+- **RN-8** **Conta de mais de uma empresa:** o admin da empresa só gera nova senha para quem **não tem vínculo ativo em outra empresa**. Para quem tem, o item aparece **desabilitado**, com a dica "Esta pessoa também acessa outra empresa. Peça a nova senha ao suporte Movia.", e a API responde 403 com o mesmo texto. O admin do sistema gera para qualquer pessoa. _(fonte: [HIPÓTESE], por segurança: o admin de uma empresa não pode tomar a conta que alguém usa em outra empresa; dica no item desabilitado: padrão da 004, RN-2)_
+- **RN-9** **Confirmação:** modal "Gerar nova senha provisória para Edson Pires?", com o texto "A senha atual deixa de valer agora, e a pessoa sai do Movia em todos os aparelhos. No próximo acesso, ela cria uma senha nova.", e os botões "Gerar senha" (grafite) e "Cancelar". _(fonte: PROMPT-DESIGN §12, confirmação com o resumo do impacto; textos: [HIPÓTESE])_
+- **RN-10** **Ao confirmar:**
+  - a senha anterior deixa de valer na hora;
+  - **todas as sessões abertas** da pessoa, em qualquer empresa, são encerradas; a próxima ação dela leva ao login com "Sua sessão terminou. Entre novamente." (002, RN-15);
+  - a senha nova é provisória (RN-1);
+  - abre o modal "Nova senha provisória", igual ao da 008 (RN-16), com o nome, a senha, "Copiar", o mesmo aviso de que ela não aparece de novo e "Fechar";
+  - a linha ganha o selo "Aguardando primeiro acesso".
+
+  _(fonte: 008 RN-15 e RN-16; ADR-017, "Sair" e expirar valem no servidor na hora)_
+- **RN-11** **"Esqueci minha senha"** continua com a mensagem da 002 (RN-23), que agora é verdadeira: o responsável pela empresa consegue gerar uma nova senha. _(fonte: 002 RN-23)_
+
+**Auditoria**
+- **RN-12** **Histórico (003):**
+  - **troca no primeiro acesso:** entrada "criou a própria senha" no histórico de cada empresa em que a pessoa tem vínculo ativo, com a pessoa como autor;
+  - **nova senha provisória:** entrada "gerou nova senha provisória" no histórico da empresa da sessão, com o administrador como autor (e a indicação "admin do sistema", quando for o caso, 007).
+
+  Nenhuma das duas guarda a senha, nem como campo sensível. A senha também nunca vai para o log. _(fonte: 003 RN-2, RN-7 e RN-8; [HIPÓTESE] para as empresas que recebem o registro)_
+
+## Critérios de aceite
+Relógio dos testes: **08/10/2026, 11:00** (fuso `America/Sao_Paulo`). Dados: seed local depois da 008. "Rafael Toledo" é uma pessoa cadastrada pelo teste, como no CA-8 da 008, com perfil Tráfego na Irmãos Lessa.
+
+**Primeiro acesso**
+- **CA-1** (aparece) Dado o Rafael com a senha provisória, Quando entra, Então vê "Crie sua senha", e não a página Início. Quando chama a rota de lista de ônibus da API, Então recebe 403 "Crie sua senha para continuar.".
+- **CA-2** (regras) Dado a tela "Crie sua senha", Quando o Rafael tenta salvar com cada valor abaixo, Então vê a mensagem da RN-3, e nada é enviado:
+
+  | Nova senha | Repetição | Mensagem |
+  |---|---|---|
+  | (vazia) | (vazia) | "Informe a nova senha" |
+  | "abc123" | "abc123" | "Use pelo menos 8 caracteres, com letras e números." |
+  | "abcdefgh" | "abcdefgh" | "Use pelo menos 8 caracteres, com letras e números." |
+  | "frota2026" | "frota2025" | "As senhas não são iguais." |
+
+  Dado uma chamada direta à API com a própria senha provisória como nova, Então recebe 422 "A nova senha precisa ser diferente da provisória.".
+- **CA-3** (sucesso) Dado a tela "Crie sua senha", Quando o Rafael salva "frota2026" nos dois campos, Então entra direto na Irmãos Lessa, com o topo "Rafael Toledo" e "Tráfego". Quando sai e entra de novo com "frota2026", Então não vê mais a tela. Quando tenta entrar com a senha provisória, Então recebe "E-mail ou senha incorretos. Verifique seus dados e tente novamente." (002, CA-6).
+- **CA-4** (várias empresas) Dado a Bruna Quintela, cadastrada pelo teste em três empresas (008, CA-12), Quando cria a senha, Então vê o modal de seleção com as três empresas.
+- **CA-5** (sair) Dado a tela "Crie sua senha", Quando o Rafael clica em "Sair", Então volta ao login, e uma chamada à API com a credencial antiga recebe 401.
+- **CA-6** (falha) Dado a tela "Crie sua senha" preenchida, Quando a rede cai ao salvar, Então os campos continuam preenchidos e aparece "Não foi possível salvar agora. Verifique sua conexão e tente de novo.".
+- **CA-7** (celular) Dado a tela "Crie sua senha" em 390 px de largura, Quando ela é aberta, Então o painel da foto não aparece e não há rolagem horizontal.
+- **CA-8** (selo) Dado a Marcela na lista, Quando o Rafael ainda não criou a senha, Então a linha dele mostra "Aguardando primeiro acesso". Depois do CA-3, Então o selo some.
+
+**Nova senha provisória**
+- **CA-9** (gerar) Dado a Marcela e o Edson Pires com uma sessão aberta, Quando a Marcela abre o "⋯" da linha do Edson, clica em "Gerar nova senha provisória" e confirma, Então:
+  - abre o modal "Nova senha provisória" com uma senha de 12 caracteres;
+  - a linha do Edson mostra "Aguardando primeiro acesso";
+  - a próxima ação do Edson na sessão aberta leva ao login com "Sua sessão terminou. Entre novamente.";
+  - a senha antiga do Edson não entra mais, e a nova leva à tela "Crie sua senha".
+- **CA-10** (cancelar) Dado o modal de confirmação aberto, Quando a Marcela clica em "Cancelar", Então nada muda, e o Edson continua com a mesma senha e a mesma sessão.
+- **CA-11** (conta de mais de uma empresa) Dado a Patrícia Moura com vínculo ativo na Irmãos Lessa e na Expresso Vale Sereno (como no CA-15 da 008), Quando a Marcela abre o "⋯" da linha da Patrícia, Então "Gerar nova senha provisória" está desabilitado, com a dica "Esta pessoa também acessa outra empresa. Peça a nova senha ao suporte Movia.". Pela API, ela recebe 403 com o mesmo texto, e a senha da Patrícia não muda. Dado a equipe Movia na Irmãos Lessa, Quando gera a nova senha da Patrícia, Então funciona.
+- **CA-12** (própria linha) Dado a Marcela, Quando abre a lista, Então a linha dela não tem "Gerar nova senha provisória".
+- **CA-13** (permissão) Dado o diretor `diretor.lessa@exemplo.com.br`, Quando chama a API de nova senha provisória para o Edson, Então recebe 403, e nada muda.
+
+**Isolamento e auditoria**
+- **CA-14** (isolamento) Dado as empresas A e B, criadas no teste, e uma pessoa só de A, Quando o admin da empresa de B chama a API de nova senha provisória com o id dessa pessoa, Então recebe 404, e a senha e as sessões da pessoa não mudam.
+- **CA-15** (histórico) Dado o CA-3, Quando se consulta o histórico da Irmãos Lessa pela API da 003, Então há "criou a própria senha" com Rafael Toledo como autor. Dado o CA-9, Então há "gerou nova senha provisória" com Marcela Bastos como autora. Nenhuma entrada e nenhuma linha de log contém a senha provisória nem a nova.
+
+**Não se aplica nesta demanda:** formatos de data, moeda e placa; sem conexão no app do motorista.
+
+## Dados de teste
+- **Seed local** (002, 006 e 007): Marcela Bastos (admin da empresa, CA-8 a CA-12), Edson Pires (CA-9, CA-10, CA-13), Patrícia Moura (CA-11), Sr. Lessa (CA-13) e Equipe Movia (admin do sistema, CA-11).
+- **Criados pelo próprio teste:** Rafael Toledo, só na Irmãos Lessa, com perfil Tráfego (CA-1 a CA-8, CA-15); Bruna Quintela, em três empresas (CA-4); o vínculo da Patrícia na Expresso Vale Sereno (CA-11); empresas A e B (CA-14). As senhas "frota2026" e "frota2025" são só de teste.
+
+## Fora do escopo
+- **E-mail de redefinição** e "Esqueci minha senha" sem ajuda do administrador.
+- **"Alterar minha senha"** dentro do sistema, para quem já tem senha própria.
+- **Prazo de validade** da senha provisória (pergunta P-1).
+- **Bloqueio por tentativas** erradas (002, P-3).
+- **Regras de senha configuráveis** por empresa e verificação contra senhas vazadas.
+- **Autenticação de dois fatores.**
+- **Editar, desativar e reativar** o acesso (010).
+
+## Perguntas em aberto
+- [ ] **P-1** (bloqueante? não) A senha provisória não expira nesta demanda: ela vale até o primeiro acesso ou até alguém gerar outra. Quer um prazo (por exemplo, 7 dias), depois do qual o administrador precisa gerar outra? — quem responde: Isabela
+- [ ] **P-2** (bloqueante? não) A regra mínima da senha é "pelo menos 8 caracteres, com letras e números". Serve, ou prefere outra? — quem responde: Isabela
+- [ ] **P-3** (bloqueante? não) Abrimos depois uma demanda de "Alterar minha senha" no menu do topo, para quem quer trocar a senha sem esquecer? — quem responde: Isabela
+
+## Notas do analista
+- **Tamanho estimado:** P a M (2 dias). Se apertar, o corte é o selo "Aguardando primeiro acesso" (RN-6, CA-8).
+- **Ordem:** a 008 e a 009 juntas são o mínimo para cadastrar pessoas reais. A 009 deve vir logo depois da 008.
+- **Segurança (RN-8):** sem essa regra, o admin de uma empresa poderia gerar nova senha para alguém que também é admin em outra empresa e entrar nela com essa conta. A 010 aplica a mesma regra à mudança de nome.
+- **Ligação:** a 010 acrescenta "Editar", "Desativar acesso" e "Reativar acesso" ao mesmo menu "⋯".
+
+<!-- ===== Seções do DEV ===== -->
+
+## Plano técnico
+## Notas do dev
+Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/009-usuarios-primeiro-acesso-e-nova-senha-provisoria`.
+
+<!-- ===== Seções do QA ===== -->
+
+## Resultado do QA
+Veredito e link para `docs/qa/009-usuarios-primeiro-acesso-e-nova-senha-provisoria.md`.

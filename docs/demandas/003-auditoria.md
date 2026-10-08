@@ -1,7 +1,7 @@
 ---
 id: 003
 titulo: Registrar quem fez o quê, quando e por quê, com histórico imutável por empresa
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [001, 002]
 telas: []

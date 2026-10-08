@@ -8,6 +8,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
+  // Um teste por vez: vários usam os mesmos usuários do seed e o servidor de desenvolvimento.
+  workers: 1,
+  expect: { timeout: 10_000 },
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? 'list' : [['list'], ['html', { open: 'never' }]],
   use: {

@@ -6,6 +6,7 @@ public enum Operacao {
 	CRIACAO("criacao"),
 	ALTERACAO("alteracao"),
 	DESATIVACAO("desativacao"),
+	REATIVACAO("reativacao"),
 	CANCELAMENTO("cancelamento"),
 	EXCLUSAO("exclusao"),
 	ENTRADA("entrada"),

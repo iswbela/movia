@@ -1,0 +1,94 @@
+import { Component, Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+
+export interface Aviso {
+  texto: string;
+  acao?: { rotulo: string; rota: string[] };
+}
+
+/** Avisos de rotina no rodapé da tela (ex.: "O 1019 foi cadastrado."), que somem em 10 segundos. */
+@Injectable({ providedIn: 'root' })
+export class AvisosService {
+  private readonly estado = signal<Aviso | null>(null);
+  private temporizador: ReturnType<typeof setTimeout> | undefined;
+
+  readonly atual = this.estado.asReadonly();
+
+  mostrar(aviso: Aviso): void {
+    clearTimeout(this.temporizador);
+    this.estado.set(aviso);
+    this.temporizador = setTimeout(() => this.fechar(), 10_000);
+  }
+
+  fechar(): void {
+    clearTimeout(this.temporizador);
+    this.estado.set(null);
+  }
+}
+
+@Component({
+  selector: 'mv-avisos',
+  template: `
+    @if (avisos.atual(); as aviso) {
+      <div class="aviso" role="status">
+        <span class="texto">{{ aviso.texto }}</span>
+        @if (aviso.acao; as acao) {
+          <button type="button" class="acao" (click)="seguir(acao.rota)">{{ acao.rotulo }}</button>
+        }
+        <button type="button" class="fechar" aria-label="Fechar aviso" (click)="avisos.fechar()">×</button>
+      </div>
+    }
+  `,
+  styles: `
+    .aviso {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: max-content;
+      max-width: calc(100vw - 48px);
+      padding: 14px 16px 14px 22px;
+      border-radius: 999px;
+      background: var(--mv-lista-grafite);
+      color: var(--mv-cor-branco);
+      font: 400 14px/1.4 var(--mv-fonte);
+      box-shadow: 0 12px 32px rgba(20, 24, 40, 0.25);
+    }
+    button {
+      border: 0;
+      background: transparent;
+      color: var(--mv-cor-branco);
+      cursor: pointer;
+      font: inherit;
+    }
+    .acao {
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+    .fechar {
+      padding: 0 4px;
+      color: var(--mv-lista-desabilitado);
+      font-size: 18px;
+      line-height: 1;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--mv-cor-branco);
+      outline-offset: 2px;
+    }
+  `,
+})
+export class Avisos {
+  protected readonly avisos = inject(AvisosService);
+  private readonly router = inject(Router);
+
+  protected seguir(rota: string[]): void {
+    this.avisos.fechar();
+    void this.router.navigate(rota);
+  }
+}

@@ -68,6 +68,30 @@
   --mv-raio-menu: 12px;
   --mv-largura-menu: 224px;
 
+  /* Listas: busca, filtros e tabela (padrão Viagens, ADR-008) */
+  --mv-lista-texto: #24221f;
+  --mv-lista-grafite: #24221f;
+  --mv-lista-apoio: #6b6966;
+  --mv-lista-secundario: #4b4a48;
+  --mv-lista-desabilitado: #b0afad;
+  --mv-lista-borda-chip: #e3e5e9;
+  --mv-lista-borda-caixa: #c9ccd1;
+  --mv-lista-divisor: #f0f1f3;
+  --mv-lista-linha-hover: #f9f9fa;
+  --mv-lista-chip-neutro: #f0f1f3;
+  --mv-lista-ativo-fundo: #e8eefb;
+  --mv-lista-ativo-fundo-hover: #dbe5f8;
+  --mv-lista-ativo-texto: #2456a8;
+  --mv-lista-limpar: #b3261a;
+  --mv-lista-esqueleto: #eef0f3;
+  --mv-aviso-campo: #a3470a;
+  --mv-situacao-frota-fundo: #eef2f7;
+  --mv-situacao-frota-texto: #3d4f66;
+  --mv-situacao-desativado-fundo: #f0f1f3;
+  --mv-situacao-desativado-texto: #6b6966;
+  --mv-raio-secao: 20px;
+  --mv-sombra-secao: 0 1px 2px rgba(20, 24, 40, 0.04);
+
   /* Tipografia */
   --mv-fonte: 'Poppins', system-ui, sans-serif;
 }
@@ -124,4 +148,13 @@ a:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Véus dos diálogos do CDK (painel lateral e modais), como no design. */
+.mv-veu-painel {
+  background: rgba(36, 34, 31, 0.35);
+}
+
+.mv-veu-modal-claro {
+  background: rgba(36, 34, 31, 0.45);
 }
