@@ -124,6 +124,8 @@ export class FichaDoMotorista implements OnInit {
     this.servico.buscar(this.id).subscribe({
       next: (m) => {
         this.motorista.set(m);
+        // Depois de editar, o valor mostrado pode não ser mais o atual: volta à máscara.
+        this.revelados.set({ cpf: OCULTO, cnh: OCULTO });
         this.estado.set('pronto');
         this.recarregarHistorico();
       },
