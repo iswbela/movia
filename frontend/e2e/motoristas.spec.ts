@@ -192,7 +192,7 @@ test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reati
   await expect(page.locator('.historico .entrada').first()).toContainText('Reativou o cadastro');
 });
 
-test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF aparece no histórico', async ({ page }) => {
+test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF não aparece no histórico da ficha', async ({ page }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await abrirMotoristas(page);
   await expect(page.getByRole('button', { name: 'Novo motorista' })).toHaveCount(0);
@@ -204,6 +204,7 @@ test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF aparece no 
   await page.getByRole('button', { name: 'Mostrar CPF' }).click();
   await expect(page.getByText('009.339.907-31')).toBeVisible();
   await page.reload();
-  await expect(page.locator('.historico .entrada').first()).toContainText('Sr. Lessa');
-  await expect(page.locator('.historico .entrada').first()).toContainText('Viu o CPF');
+  await expect(page.getByRole('heading', { name: 'Histórico de alterações' })).toBeVisible();
+  await expect(page.locator('.historico')).not.toContainText('Viu o CPF');
+  await expect(page.locator('.historico')).toContainText('Nenhuma alteração registrada desde o cadastro.');
 });

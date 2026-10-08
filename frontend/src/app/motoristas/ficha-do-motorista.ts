@@ -30,8 +30,8 @@ const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
 
 /**
  * Ficha do motorista (demandas 013a e 013b): dados com CPF e CNH mascarados e o "Mostrar", que
- * registra a leitura no servidor; situação, ações conforme o perfil e o "Histórico" (alterações e
- * leituras). O estado ("pode dirigir") é derivado dos documentos e só aparece quando eles
+ * registra a leitura no servidor; situação, ações conforme o perfil e o "Histórico de alterações"
+ * (as leituras ficam gravadas, mas não aparecem na ficha). O estado ("pode dirigir") é derivado dos documentos e só aparece quando eles
  * estiverem no sistema (011); até lá, o quadro diz isso. Sem abas nesta fase.
  */
 @Component({

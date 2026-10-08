@@ -431,27 +431,28 @@ class CadastroDeMotoristasTest extends TesteIntegrado {
 	}
 
 	@Test
-	void ca21_ca22_ca25_rotaDoHistoricoComLeiturasPaginacaoEPermissoes() throws Exception {
+	void ca21_ca22_ca25_rotaDoHistoricoSemLeiturasComPaginacaoEPermissoes() throws Exception {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		ClienteDaApi admin = entrarComo(empresa, "administrador").api();
 		ClienteDaApi diretor = entrarComo(empresa, "diretor").api();
 		ClienteDaApi trafego = entrarComo(empresa, "trafego").api();
 		String id = JsonPath.read(cadastrar(admin, livia()).getContentAsString(), "$.id");
 		UUID livia = UUID.fromString(id);
-		for (int i = 0; i < 10; i++) {
+		for (int i = 0; i < 11; i++) {
 			Map<String, Object> e = edicaoDe(admin, livia);
 			e.put("telefone", "319000000" + (10 + i));
 			editar(admin, livia, e);
 		}
 		mvc.perform(diretor.comSessao(post("/api/motoristas/" + livia + "/mostrar/cpf")).with(csrf()));
 
-		// 1 criação + 10 alterações + 1 leitura = 12 entradas.
+		// CA-21: a leitura fica gravada, mas a rota da ficha mostra só as 12 alterações (1 criação + 11).
+		assertThat(historicoDe(empresa, livia)).extracting(HistoricoDeRegistros.Entrada::operacao)
+			.contains(Operacao.LEITURA);
 		String pagina0 = historicoPelaApi(trafego, livia, 0).getContentAsString();
 		assertThat(JsonPath.<List<Object>>read(pagina0, "$.itens")).hasSize(10);
 		assertThat((Boolean) JsonPath.read(pagina0, "$.temMais")).isTrue();
 		assertThat((Integer) JsonPath.read(pagina0, "$.total")).isEqualTo(12);
-		assertThat((String) JsonPath.read(pagina0, "$.itens[0].operacao")).isEqualTo("leitura");
-		assertThat((String) JsonPath.read(pagina0, "$.itens[0].alteracoes[0].campo")).isEqualTo("cpf");
+		assertThat(JsonPath.<List<String>>read(pagina0, "$.itens[*].operacao")).containsOnly("alteracao");
 		assertThat(pagina0).doesNotContain(CPF_LIVIA);
 		String pagina1 = historicoPelaApi(diretor, livia, 1).getContentAsString();
 		assertThat(JsonPath.<List<String>>read(pagina1, "$.itens[*].operacao")).containsExactly("alteracao", "criacao");

@@ -305,26 +305,15 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
       await montar(perfil);
       expect(botao('Editar')).toBeUndefined();
       expect(porNome('Mais ações')).toBeNull();
-      expect(texto()).toContain('Histórico');
+      expect(texto()).toContain('Histórico de alterações');
       fixture.destroy();
       TestBed.resetTestingModule();
     }
   });
 
-  it('013b CA-12/CA-21: textos das entradas, do mais recente para o mais antigo', async () => {
+  it('013b CA-12: textos das entradas, do mais recente para o mais antigo', async () => {
     await montar('diretor', ROGERIO, {
       itens: [
-        entrada({
-          autorNome: 'Patrícia Moura',
-          ocorridoEm: '2026-10-08T13:25:00Z',
-          operacao: 'leitura',
-          alteracoes: [{ campo: 'cnhNumero', antes: null, depois: null, sensivel: true }],
-        }),
-        entrada({
-          autorNome: 'Sr. Lessa',
-          operacao: 'leitura',
-          alteracoes: [{ campo: 'cpf', antes: null, depois: null, sensivel: true }],
-        }),
         entrada({
           alteracoes: [
             { campo: 'telefone', antes: '31900001025', depois: '31987651025', sensivel: false },
@@ -338,13 +327,11 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
         entrada({ operacao: 'criacao' }),
       ],
       pagina: 0,
-      total: 6,
+      total: 4,
       temMais: false,
     });
-    expect(tela.querySelector('.historico h2')!.textContent).toBe('Histórico');
+    expect(tela.querySelector('.historico h2')!.textContent).toBe('Histórico de alterações');
     expect(historicoNaTela()).toEqual([
-      ['Patrícia Moura · 08/10/2026, 10:25', 'Viu o número da CNH'],
-      ['Sr. Lessa · 08/10/2026, 10:20', 'Viu o CPF'],
       [
         'Equipe Movia · 08/10/2026, 10:20',
         'Telefone: (31) 90000-1025 → (31) 98765-1025',
@@ -382,9 +369,11 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     expect(botao('Ver mais antigas')).toBeUndefined();
   });
 
-  it('013b CA-23: sem nenhuma entrada, "Nenhum registro desde o cadastro."', async () => {
+  it('013b CA-23: sem nenhuma entrada, "Nenhuma alteração registrada desde o cadastro."', async () => {
     await montar('diretor');
-    expect(tela.querySelector('.historico')!.textContent).toContain('Nenhum registro desde o cadastro.');
+    expect(tela.querySelector('.historico')!.textContent).toContain(
+      'Nenhuma alteração registrada desde o cadastro.',
+    );
   });
 
   it('013b CA-24: erro só no histórico não derruba a ficha, e "Tentar de novo" repete', async () => {

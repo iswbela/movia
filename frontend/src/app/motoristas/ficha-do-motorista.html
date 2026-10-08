@@ -142,7 +142,7 @@
             </dl>
 
             <section class="historico" aria-labelledby="mv-titulo-historico">
-              <h2 id="mv-titulo-historico">Histórico</h2>
+              <h2 id="mv-titulo-historico">Histórico de alterações</h2>
               @for (entrada of historico(); track $index) {
                 <div class="entrada">
                   <span class="quem">{{ quemEQuando(entrada) }}</span>
@@ -167,7 +167,7 @@
                 }
                 @default {
                   @if (historico().length === 0) {
-                    <p class="vazio">Nenhum registro desde o cadastro.</p>
+                    <p class="vazio">Nenhuma alteração registrada desde o cadastro.</p>
                   }
                   @if (temMaisHistorico()) {
                     <button type="button" class="ver-mais" (click)="verMaisAntigas()">

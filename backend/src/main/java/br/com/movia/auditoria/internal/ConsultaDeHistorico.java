@@ -34,10 +34,21 @@ class ConsultaDeHistorico implements HistoricoDeRegistros {
 
 	@Override
 	public Pagina consultar(String entidade, UUID registroId, int pagina, int tamanho) {
+		return consultar(entidade, registroId, pagina, tamanho, "");
+	}
+
+	@Override
+	public Pagina consultarAlteracoes(String entidade, UUID registroId, int pagina, int tamanho) {
+		return consultar(entidade, registroId, pagina, tamanho,
+				" and operacao <> '" + Operacao.LEITURA.codigo() + "'");
+	}
+
+	/** @param filtro trecho fixo do {@code where}, nunca vindo da requisição */
+	private Pagina consultar(String entidade, UUID registroId, int pagina, int tamanho, String filtro) {
 		if (pagina < 0 || tamanho < 1) {
 			throw new IllegalArgumentException("Página a partir de 0 e tamanho a partir de 1");
 		}
-		long total = jdbc.sql("select count(*) from movia.historico where entidade = ? and registro_id = ?")
+		long total = jdbc.sql("select count(*) from movia.historico where entidade = ? and registro_id = ?" + filtro)
 			.param(entidade)
 			.param(registroId)
 			.query(Long.class)
@@ -46,7 +57,7 @@ class ConsultaDeHistorico implements HistoricoDeRegistros {
 				select ocorrido_em, autor_tipo, autor_id, autor_nome, autor_admin_sistema, entidade, registro_id, operacao,
 				       alteracoes::text as alteracoes, detalhe::text as detalhe, motivo
 				  from movia.historico
-				 where entidade = ? and registro_id = ?
+				 where entidade = ? and registro_id = ?""" + filtro + """
 				 order by sequencia desc
 				 limit ? offset ?""")
 			.param(entidade)

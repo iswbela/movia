@@ -242,17 +242,15 @@ const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> =
   admissao: { rotulo: 'Admissão', valor: (v) => textoDaData(v) },
 };
 
-const LEITURAS: Record<string, string> = {
-  cpf: 'Viu o CPF',
-  cnhNumero: 'Viu o número da CNH',
-};
-
 /** "Sr. Lessa · 08/10/2026, 10:20". */
 export function quemEQuando(entrada: EntradaDoHistorico): string {
   return `${entrada.autorNome} · ${dataEHora(entrada.ocorridoEm)}`;
 }
 
-/** O que aparece em cada entrada do "Histórico", sem gênero (013b, RN-9). */
+/**
+ * O que aparece em cada entrada do "Histórico de alterações", sem gênero (013b, RN-9). As leituras
+ * de CPF e CNH não vêm nesta rota: ficam gravadas para uma tela própria de acessos (P-2).
+ */
 export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
   switch (entrada.operacao) {
     case 'criacao':
@@ -261,8 +259,6 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
       return [`Desativou o cadastro (${(entrada.motivo ?? '').toLowerCase()})`];
     case 'reativacao':
       return ['Reativou o cadastro'];
-    case 'leitura':
-      return entrada.alteracoes.map((a) => LEITURAS[a.campo] ?? 'Viu um dado sensível');
     default:
       return entrada.alteracoes
         .filter((a) => CAMPOS[a.campo])

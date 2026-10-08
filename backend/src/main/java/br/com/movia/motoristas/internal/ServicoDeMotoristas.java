@@ -183,10 +183,11 @@ class ServicoDeMotoristas {
 		});
 	}
 
+	/** Só o que mudou no cadastro: as leituras de CPF e CNH continuam gravadas, mas não aparecem aqui. */
 	HistoricoDeRegistros.Pagina historico(UUID id, int pagina, int tamanho) {
 		return transacao.execute(s -> {
 			carregar(id);
-			return historico.consultar(ENTIDADE, id, pagina, tamanho);
+			return historico.consultarAlteracoes(ENTIDADE, id, pagina, tamanho);
 		});
 	}
 
