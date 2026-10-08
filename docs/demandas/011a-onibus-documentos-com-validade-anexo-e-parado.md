@@ -1,7 +1,7 @@
 ---
 id: 011a
 titulo: Ver e renovar os documentos do ônibus, com anexo, e saber quando ele está parado por documento
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [003, 005, 006]
 telas: ["Cadastros-Onibus.dc.html (ficha: barra de abas e aba Documentos)", "Cadastros-Onibus.dc.html (modal Anexar documento renovado)", "Cadastros-Onibus.dc.html (lista: chip Parado (documento), contador e filtro Situação)", "Alertas.dc.html (faixas de severidade, cores e modal Anexar documento renovado)"]
@@ -550,11 +550,11 @@ Branch: `demanda/011a-onibus-documentos-com-validade-anexo-e-parado`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-**Reprovada** em 08/10/2026 (commit `ce02b28`). Relatório: [`docs/qa/011a-onibus-documentos-com-validade-anexo-e-parado.md`](../qa/011a-onibus-documentos-com-validade-anexo-e-parado.md).
+**Aprovada** em 08/10/2026, na 2ª rodada (commit `3c6d078`). Relatório: [`docs/qa/011a-onibus-documentos-com-validade-anexo-e-parado.md`](../qa/011a-onibus-documentos-com-validade-anexo-e-parado.md).
 
-- **Critérios:** os 28 passaram, com backend 140/140, frontend 198/198, ponta a ponta do repositório 21/21 e 26 testes de ponta a ponta do QA, mais 2 de backend.
-- **Defeitos:**
-  - **D-1 (média):** abrir o arquivo comum quando o storage falha abre uma aba com o JSON técnico ("Não foi possível salvar agora…"), em vez da mensagem da RN-15 na linha;
-  - **D-2 (baixa):** depois de escolher um arquivo recusado, não dá para salvar só a data (RN-21);
-  - **D-3 (baixa):** Esc durante o "Salvando…" fecha o modal; o salvamento conclui, mas a aba fica velha, e a nova tentativa recebe a mensagem de "outra pessoa".
-- **Para o analista:** O-3 (tom do chip "atenção"). **Transversal:** O-1 (erro inesperado vira 403 por causa do `/error` negado).
+- **1ª rodada (commit `ce02b28`): reprovada**, com D-1 (média: falha ao abrir o arquivo comum mostrava JSON técnico), D-2 (baixa: arquivo recusado impedia salvar só a data) e D-3 (baixa: Esc durante o "Salvando…" deixava a aba velha).
+- **2ª rodada:**
+  - os três defeitos e a O-4 (nome do arquivo protegido no cabeçalho) foram corrigidos e conferidos por testes de ponta a ponta do QA;
+  - os 28 critérios continuam passando;
+  - regressão: backend 143/143, frontend 202/202, ponta a ponta do repositório 21/21 e do QA 26/26, num banco novo.
+- **Ficam como observação, sem bloquear:** O-1 (erro interno vira 403 por causa do `/error` negado, afeta o sistema todo) e O-3 (tom do chip "atenção", para o analista).
