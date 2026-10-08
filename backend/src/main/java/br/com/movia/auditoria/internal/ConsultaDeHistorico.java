@@ -57,9 +57,7 @@ class ConsultaDeHistorico implements HistoricoDeRegistros {
 				select ocorrido_em, autor_tipo, autor_id, autor_nome, autor_admin_sistema, entidade, registro_id, operacao,
 				       alteracoes::text as alteracoes, detalhe::text as detalhe, motivo
 				  from movia.historico
-				 where entidade = ? and registro_id = ?""" + filtro + """
-				 order by sequencia desc
-				 limit ? offset ?""")
+				 where entidade = ? and registro_id = ?""" + filtro + " order by sequencia desc limit ? offset ?")
 			.param(entidade)
 			.param(registroId)
 			.param(tamanho)
