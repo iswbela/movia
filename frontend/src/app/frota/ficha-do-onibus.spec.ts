@@ -212,7 +212,7 @@ describe('Ficha do ônibus (demanda 006)', () => {
     expect(document.querySelector('.cdk-overlay-container .menu')!.textContent).toContain('Reativar');
   });
 
-  it('007 CA-13: a entrada do admin do sistema leva "(admin do sistema)"; a da admin da empresa, só o nome', async () => {
+  it('007 CA-13 e P-2: a entrada do admin do sistema mostra só o nome, como as demais', async () => {
     await montar('diretor');
     pedidoDaFicha.flush(O1009);
     await atualizar();
@@ -220,6 +220,6 @@ describe('Ficha do ônibus (demanda 006)', () => {
     responderHistorico([marcela, { ...equipe, autorNome: 'Equipe Movia', autorAdminDoSistema: true }]);
     await atualizar();
     const quem = Array.from(tela.querySelectorAll('.historico .quem')).map((q) => q.textContent);
-    expect(quem).toEqual(['Marcela Bastos · 07/10/2026, 14:32', 'Equipe Movia (admin do sistema) · 07/10/2026, 14:32']);
+    expect(quem).toEqual(['Marcela Bastos · 07/10/2026, 14:32', 'Equipe Movia · 07/10/2026, 14:32']);
   });
 });

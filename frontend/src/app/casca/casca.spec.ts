@@ -157,8 +157,11 @@ describe('Casca do sistema', () => {
   it('CA-10: perfil sem gestão vê "sem permissão", sem o menu lateral', async () => {
     await montar(sessao('Renata Duarte', 'cliente', 'Cliente', false));
     expect(tela.querySelector('nav')).toBeNull();
-    expect(tela.textContent).toContain('Seu perfil não tem acesso a esta área.');
-    expect(tela.textContent).toContain('Fale com Sr. Lessa.');
+    // 007 P-4: texto genérico, sem nome de ninguém da empresa.
+    expect(tela.querySelector('h1')!.textContent).toBe('Acesso não autorizado');
+    expect(tela.textContent).toContain('Seu perfil não tem permissão para acessar esta área.');
+    expect(tela.textContent).toContain('fale com o suporte Movia para revisar suas permissões.');
+    expect(tela.textContent).not.toContain('Sr. Lessa');
   });
 
   it('CA-14: nada de demonstração, busca, "Avisar um problema" nem sino', async () => {

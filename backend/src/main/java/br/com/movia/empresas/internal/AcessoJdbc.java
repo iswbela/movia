@@ -44,11 +44,4 @@ class AcessoJdbc {
 			.list();
 	}
 
-	/** Primeiro diretor da empresa do contexto. Precisa rodar dentro de uma transação com empresa. */
-	Optional<String> contatoDaEmpresa() {
-		return jdbc.sql("select movia.contato_da_empresa()")
-			.query((rs, linha) -> Optional.ofNullable(rs.getString(1)))
-			.single();
-	}
-
 }

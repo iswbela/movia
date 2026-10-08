@@ -12,7 +12,6 @@ import {
   OnibusService,
   ROTULO_DO_TIPO,
   data,
-  autorDaEntrada,
   dataEHora,
   idade,
   linhasDaEntrada,
@@ -48,7 +47,6 @@ export class FichaDoOnibus implements OnInit {
   private paginaDoHistorico = 0;
 
   protected readonly dataEHora = dataEHora;
-  protected readonly autorDaEntrada = autorDaEntrada;
   protected readonly linhasDaEntrada = linhasDaEntrada;
 
   protected readonly resumo = computed(() => {

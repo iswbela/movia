@@ -54,6 +54,9 @@ CREATE FUNCTION movia.autor_da_sessao(p_usuario uuid)
     SET search_path = movia, pg_temp
 AS $$ SELECT u.nome, u.admin_sistema FROM movia.usuario u WHERE u.id = p_usuario $$;
 
+-- A tela "sem permissão" não indica mais ninguém da empresa (P-4 da 007).
+DROP FUNCTION movia.contato_da_empresa();
+
 REVOKE ALL ON FUNCTION movia.credencial_por_email(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION movia.autor_da_sessao(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION movia.credencial_por_email(text) TO ${papelApp};

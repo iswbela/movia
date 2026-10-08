@@ -99,7 +99,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 ## ADR-016 — Identidade global do usuário, sem RLS
 - **Decisão (07/10/2026, demanda 002):**
   - A tabela `usuario` (nome, e-mail, hash da senha e situação) não tem `empresa_id` nem RLS, porque um usuário atravessa empresas.
-  - Ela não guarda dado de negócio e fica fechada para a aplicação (`REVOKE ALL`). Só as funções `credencial_por_email`, `empresas_do_usuario` e `contato_da_empresa` (`SECURITY DEFINER`) a leem.
+  - Ela não guarda dado de negócio e fica fechada para a aplicação (`REVOKE ALL`). Só as funções `credencial_por_email`, `empresas_do_usuario` e `autor_da_sessao` (`SECURITY DEFINER`) a leem. A `contato_da_empresa` saiu na demanda 007 (V8), quando a tela "sem permissão" deixou de indicar uma pessoa.
   - O acesso a cada empresa é o `vinculo` (usuário + empresa + perfil + ativo), que é tabela de negócio com RLS. O perfil vale por vínculo.
 - **Consequências:** é a única tabela sem RLS além de `empresa` (que tem RLS próprio) e das tabelas de sessão. Qualquer dado novo de pessoa que seja de uma empresa vai para tabela com `empresa_id`, não para `usuario`.
 
@@ -154,7 +154,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - **Onde fica:** coluna `admin_sistema` em `movia.usuario` (migração V8). É uma marca da identidade global (ADR-016), não um perfil de vínculo, porque não pertence a nenhuma empresa.
   - **O que dá:** acesso a todas as empresas **ativas**, uma por vez. Na empresa escolhida, o admin do sistema entra com o perfil `administrador`, então nenhuma regra de funcionalidade precisa conhecer a marca. A marca vale mais que um vínculo com outro perfil.
   - **Como é lida:** só pelas funções privilegiadas `credencial_por_email`, `empresas_do_usuario` e `autor_da_sessao`. A tabela de usuários continua fechada para a aplicação. A sessão guarda a marca em `UsuarioLogado.adminDoSistema` e só a usa para o rótulo do topo ("Admin do sistema") e para o histórico.
-  - **Histórico:** cada entrada feita por um admin do sistema, inclusive os acessos e a sessão expirada, grava `autor_admin_sistema = true` no histórico da empresa acessada. A ficha mostra "<nome> (admin do sistema)".
+  - **Histórico:** cada entrada feita por um admin do sistema, inclusive os acessos e a sessão expirada, grava `autor_admin_sistema = true` no histórico da empresa acessada. As telas mostram só o nome ("Equipe Movia"), sem a indicação (resposta da Isabela à P-2 da 007).
   - **Como é dada e retirada:** só direto no banco, pela equipe Movia, com o papel dono (procedimento no README). Nenhuma rota da API dá, retira ou devolve a marca, e campos com esse nome no corpo das requisições são ignorados.
 - **Por quê:**
   - não exige criar um vínculo a cada empresa nova;

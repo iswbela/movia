@@ -277,7 +277,7 @@ class AdminDoSistemaTest extends TesteIntegrado {
 		MockHttpServletResponse cliente = entrarComVinculo(semDiretor, "cliente", "Cliente").sessao();
 
 		assertThat(json(cliente, "$.perfil.acessaGestao")).isEqualTo("false");
-		assertThat(json(cliente, "$.contato")).isNull();
+		assertThat(cliente.getContentAsString()).doesNotContain("contato").doesNotContain("Equipe Movia");
 	}
 
 	// --- Auditoria ---

@@ -89,8 +89,9 @@ test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com hi
   await expect(page.locator('.placa')).toHaveText(placa);
   const historico = page.locator('.historico');
   await expect(historico).toContainText('Cadastrou o ônibus');
-  // 007 CA-13: a equipe Movia entra pela marca de admin do sistema, e o histórico mostra isso.
-  await expect(historico).toContainText('Equipe Movia (admin do sistema)');
+  // 007 CA-13 e P-2: a equipe Movia aparece só pelo nome, sem "(admin do sistema)".
+  await expect(historico).toContainText('Equipe Movia');
+  await expect(historico).not.toContainText('(admin do sistema)');
 
   // Editar
   await page.getByRole('button', { name: 'Editar' }).click();

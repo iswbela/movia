@@ -326,7 +326,7 @@ class SessaoApiTest extends TesteIntegrado {
 			MockHttpServletResponse r = sessao.entrar(quem, SENHA, false);
 			assertThat(r.getStatus()).isEqualTo(200);
 			assertThat(json(r, "$.perfil.acessaGestao")).isEqualTo("false");
-			assertThat(json(r, "$.contato")).isEqualTo("Ana Diretora");
+			assertThat(r.getContentAsString()).doesNotContain("contato").doesNotContain("Ana Diretora");
 			MockHttpServletResponse gestao = sessao.inicio();
 			assertThat(gestao.getStatus()).isEqualTo(403);
 			assertThat(json(gestao, "$.title")).isEqualTo("Seu perfil não tem acesso a esta área.");
@@ -334,7 +334,7 @@ class SessaoApiTest extends TesteIntegrado {
 	}
 
 	@Test
-	void ca34_semDiretorNaEmpresaNaoHaContato() throws Exception {
+	void ca34_sessaoNaoIndicaContatoNaEmpresa() throws Exception {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID cliente = BancoComoDono.criarUsuario("Cliente", email("cliente"), SENHA, true);
 		BancoComoDono.vincular(empresa, cliente, "cliente", true);
@@ -342,7 +342,7 @@ class SessaoApiTest extends TesteIntegrado {
 		MockHttpServletResponse r = api.entrar(email("cliente"), SENHA, false);
 
 		assertThat(r.getStatus()).isEqualTo(200);
-		assertThat(json(r, "$.contato")).isNull();
+		assertThat(r.getContentAsString()).doesNotContain("contato");
 	}
 
 }

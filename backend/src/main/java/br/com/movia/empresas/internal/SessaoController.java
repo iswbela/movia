@@ -21,7 +21,6 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,7 +28,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.movia.empresas.AcessoNaEmpresa;
-import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.empresas.UsuarioLogado.EmpresaDaSessao;
@@ -63,28 +61,25 @@ class SessaoController {
 
 	/**
 	 * Estado da sessão. Antes de escolher a empresa, {@code empresa} e {@code perfil} vêm nulos e
-	 * {@code empresas} traz as opções. {@code contato} só vem para perfis sem acesso à gestão.
+	 * {@code empresas} traz as opções.
 	 */
-	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
-			String contato) {
+	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas) {
 	}
 
 	private final AcessoJdbc acesso;
 	private final PasswordEncoder senhas;
 	private final SecurityContextRepository contextos;
 	private final ConfiguracaoDeSessao config;
-	private final TransactionTemplate transacao;
 	private final String hashDeComparacao;
 	private final ApplicationEventPublisher eventos;
 
 	SessaoController(AcessoJdbc acesso, PasswordEncoder senhas, SecurityContextRepository contextos,
-			ConfiguracaoDeSessao config, TransactionTemplate transacao, ApplicationEventPublisher eventos) {
+			ConfiguracaoDeSessao config, ApplicationEventPublisher eventos) {
 		this.eventos = eventos;
 		this.acesso = acesso;
 		this.senhas = senhas;
 		this.contextos = contextos;
 		this.config = config;
-		this.transacao = transacao;
 		this.hashDeComparacao = senhas.encode(UUID.randomUUID().toString());
 	}
 
@@ -199,15 +194,12 @@ class SessaoController {
 				.stream()
 				.map(e -> new Opcao(e.id(), e.codigo(), e.nome()))
 				.toList();
-			return new Sessao(quem, null, null, opcoes, null);
+			return new Sessao(quem, null, null, opcoes);
 		}
 		EmpresaDaSessao empresa = usuario.empresa();
 		Perfil perfil = usuario.perfil();
-		String contato = perfil.acessaGestao() ? null
-				: EmpresaContexto.executarComo(empresa.id(),
-						() -> transacao.execute(s -> acesso.contatoDaEmpresa().orElse(null)));
 		return new Sessao(quem, new Opcao(empresa.id(), empresa.codigo(), empresa.nome()),
-				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of(), contato);
+				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of());
 	}
 
 }

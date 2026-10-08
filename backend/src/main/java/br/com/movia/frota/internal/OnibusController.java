@@ -59,7 +59,7 @@ class OnibusController {
 	record ResultadoDaEdicao(int mudancas, Onibus onibus) {
 	}
 
-	/** @param autorAdminDoSistema a tela mostra "(admin do sistema)" depois do nome (RN-13 da 007) */
+	/** @param autorAdminDoSistema feita por um admin do sistema; a tela não exibe (P-2 da 007) */
 	record EntradaDoHistorico(Instant ocorridoEm, String autorNome, boolean autorAdminDoSistema, String operacao,
 			List<HistoricoDeRegistros.Alteracao> alteracoes, String motivo) {
 	}

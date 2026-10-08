@@ -90,7 +90,7 @@
               <h2 id="mv-titulo-historico">Histórico de alterações</h2>
               @for (entrada of historico(); track $index) {
                 <div class="entrada">
-                  <span class="quem">{{ autorDaEntrada(entrada) }} · {{ dataEHora(entrada.ocorridoEm) }}</span>
+                  <span class="quem">{{ entrada.autorNome }} · {{ dataEHora(entrada.ocorridoEm) }}</span>
                   @for (linha of linhasDaEntrada(entrada); track $index) {
                     <b class="o-que">{{ linha }}</b>
                   }
