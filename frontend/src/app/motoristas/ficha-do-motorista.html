@@ -53,20 +53,50 @@
               ><span aria-hidden="true">›</span>
               <b aria-current="page">{{ m.nome }}</b>
             </nav>
+            @if (m.ativo) {
+              <span class="situacao frota"><span aria-hidden="true">●</span>Ativo</span>
+            } @else {
+              <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
+            }
           </div>
+
+          @if (podeAdministrar()) {
+            <div class="acoes">
+              @if (m.ativo) {
+                <button type="button" class="editar" (click)="editar()">Editar</button>
+              }
+              <button
+                type="button"
+                class="mais"
+                aria-label="Mais ações"
+                [cdkMenuTriggerFor]="menuDaFicha"
+              >
+                ⋯
+              </button>
+            </div>
+            <ng-template #menuDaFicha>
+              <div class="menu" cdkMenu>
+                @if (m.ativo) {
+                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar()">
+                    Desativar
+                  </button>
+                } @else {
+                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar()">
+                    Reativar
+                  </button>
+                }
+              </div>
+            </ng-template>
+          }
 
           <section class="cartao principal">
             <div class="identidade">
               <span class="rotulo">Motorista</span>
               <h1>{{ m.nome }}</h1>
               <span class="linha">{{ resumo()?.linha }}</span>
-              <div class="quadro">
-                <span class="icone" aria-hidden="true">●</span>
-                <span>
-                  Se o motorista pode dirigir ou não pode ser escalado vai aparecer aqui quando a
-                  CNH, o curso de transporte coletivo e o exame toxicológico estiverem no sistema,
-                  com as validades.
-                </span>
+              <div class="quadro" [class.desativado]="!m.ativo">
+                <span class="icone" aria-hidden="true">{{ m.ativo ? '●' : '–' }}</span>
+                <span>{{ resumo()?.situacao }}</span>
               </div>
             </div>
 
@@ -110,6 +140,43 @@
                 <dd>{{ resumo()?.admissao }}</dd>
               </div>
             </dl>
+
+            <section class="historico" aria-labelledby="mv-titulo-historico">
+              <h2 id="mv-titulo-historico">Histórico de alterações</h2>
+              @for (entrada of historico(); track $index) {
+                <div class="entrada">
+                  <span class="quem">{{ quemEQuando(entrada) }}</span>
+                  @for (linha of linhasDaEntrada(entrada); track $index) {
+                    <b class="o-que">{{ linha }}</b>
+                  }
+                </div>
+              }
+              @switch (estadoDoHistorico()) {
+                @case ('carregando') {
+                  <div class="entrada esqueleto" aria-busy="true">
+                    <span class="barra"></span><span class="barra curta"></span>
+                  </div>
+                }
+                @case ('erro') {
+                  <div class="entrada" role="alert">
+                    <span>Não foi possível carregar o histórico.</span>
+                    <button type="button" class="link" (click)="recarregarHistorico()">
+                      Tentar de novo
+                    </button>
+                  </div>
+                }
+                @default {
+                  @if (historico().length === 0) {
+                    <p class="vazio">Nenhuma alteração registrada desde o cadastro.</p>
+                  }
+                  @if (temMaisHistorico()) {
+                    <button type="button" class="ver-mais" (click)="verMaisAntigas()">
+                      Ver mais antigas
+                    </button>
+                  }
+                }
+              }
+            </section>
           </section>
         }
       }

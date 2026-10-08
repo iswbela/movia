@@ -116,3 +116,95 @@ test('013a CA-11 e CA-14: a Expresso Vale Sereno não tem motoristas; id inexist
   await page.getByRole('button', { name: 'Voltar para motoristas' }).click();
   await expect(page).toHaveURL(/\/cadastros\/motoristas$/);
 });
+
+// ===== Demanda 013b =====
+
+/** CPF fictício válido, diferente a cada execução (o banco local guarda os cadastros anteriores). */
+function cpfFicticio(): string {
+  const nove = Array.from({ length: 9 }, (_, i) => (i === 0 ? 9 : Math.floor(Math.random() * 10)));
+  for (const tamanho of [9, 10]) {
+    const soma = nove.slice(0, tamanho).reduce((t, n, i) => t + n * (tamanho + 1 - i), 0);
+    const resto = soma % 11;
+    nove.push(resto < 2 ? 0 : 11 - resto);
+  }
+  return nove.join('');
+}
+
+const cnhFicticia = () => String(Math.floor(Math.random() * 1e10)).padStart(11, '9');
+
+test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reativa, e tudo vai para o histórico', async ({ page }) => {
+  const cpf = cpfFicticio();
+  await entrar(page, 'marcela.bastos@exemplo.com.br');
+  await abrirMotoristas(page);
+
+  await page.getByRole('button', { name: 'Novo motorista' }).click();
+  const painel = page.getByRole('dialog', { name: 'Novo motorista' });
+  await painel.getByLabel('Nome completo').fill('Lívia Moreira');
+  await painel.getByLabel('CPF').fill(cpf);
+  await painel.getByLabel('Telefone').fill('31 98877-6655');
+  await painel.getByLabel('Número da CNH').fill(cnhFicticia());
+  await painel.getByRole('button', { name: 'D', exact: true }).click();
+  await painel.getByLabel('Admissão').fill('01/10/2026');
+  await painel.getByRole('button', { name: 'Salvar motorista' }).click();
+  await expect(page.getByText('O cadastro de Lívia Moreira foi salvo.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ver ficha' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Lívia Moreira' })).toBeVisible();
+  await expect(page.getByText(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`)).toBeVisible();
+  await expect(page.locator('.historico')).toContainText('Marcela Bastos');
+  await expect(page.locator('.historico')).toContainText('Fez o cadastro');
+
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  const edicao = page.getByRole('dialog', { name: 'Editar o cadastro de Lívia Moreira' });
+  await expect(edicao.getByLabel('CPF')).toHaveValue(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`);
+  await edicao.getByLabel('Telefone').fill('(31) 98765-1025');
+  await edicao.getByRole('button', { name: 'E', exact: true }).click();
+  await edicao.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(
+    page.getByText('Alterações de Lívia Moreira salvas e registradas no histórico (2 mudanças).'),
+  ).toBeVisible();
+  await expect(page.locator('.historico .entrada').first()).toContainText(
+    'Telefone: (31) 98877-6655 → (31) 98765-1025',
+  );
+  await expect(page.locator('.historico .entrada').first()).toContainText('Categoria da CNH: D → E');
+
+  await page.getByRole('button', { name: 'Mais ações' }).click();
+  await page.getByRole('menuitem', { name: 'Desativar' }).click();
+  const modal = page.getByRole('dialog', { name: 'Desativar o cadastro de Lívia Moreira?' });
+  await expect(modal.getByRole('button', { name: 'Desativar' })).toBeDisabled();
+  await modal.getByRole('button', { name: 'Saiu da empresa' }).click();
+  await modal.getByRole('button', { name: 'Desativar' }).click();
+  await expect(
+    page.getByText(
+      'O cadastro de Lívia Moreira foi desativado (saiu da empresa). A ficha continua em Situação › Desativados.',
+    ),
+  ).toBeVisible();
+  await expect(page.locator('.topo .situacao')).toHaveText('–Desativado');
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+  await expect(page.locator('.historico .entrada').first()).toContainText(
+    'Desativou o cadastro (saiu da empresa)',
+  );
+
+  await page.getByRole('button', { name: 'Mais ações' }).click();
+  await page.getByRole('menuitem', { name: 'Reativar' }).click();
+  await expect(page.getByText('O cadastro de Lívia Moreira foi reativado.')).toBeVisible();
+  await expect(page.locator('.topo .situacao')).toHaveText('●Ativo');
+  await expect(page.locator('.historico .entrada').first()).toContainText('Reativou o cadastro');
+});
+
+test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF não aparece no histórico da ficha', async ({ page }) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  await abrirMotoristas(page);
+  await expect(page.getByRole('button', { name: 'Novo motorista' })).toHaveCount(0);
+  await page.getByLabel('Buscar por nome ou telefone').fill('rogerio');
+  await page.locator('tbody tr').first().click();
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mais ações' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Mostrar CPF' }).click();
+  await expect(page.getByText('009.339.907-31')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Histórico de alterações' })).toBeVisible();
+  await expect(page.locator('.historico')).not.toContainText('Viu o CPF');
+  await expect(page.locator('.historico')).toContainText('Nenhuma alteração registrada desde o cadastro.');
+});

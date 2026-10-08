@@ -6,6 +6,7 @@ import { SemPermissao } from '../casca/sem-permissao';
 import { ChipDeFiltro, OpcaoComContagem } from '../compartilhado/lista/chip-de-filtro';
 import {
   DefinicaoDeFiltro,
+  Selecao,
   comparar,
   contarOpcao,
   filtrar,
@@ -14,7 +15,9 @@ import {
 } from '../compartilhado/lista/lista';
 import { Paginacao } from '../compartilhado/lista/paginacao';
 import { normalizar } from '../compartilhado/texto';
+import { diaEMes } from '../frota/onibus';
 import { SessaoService } from '../nucleo/sessao';
+import { AcoesDoMotorista } from './acoes-do-motorista';
 import { ColunaDosMotoristas, EstadoDaListaDeMotoristas } from './estado-da-lista';
 import {
   CategoriaDaCnh,
@@ -28,9 +31,10 @@ import {
 const POR_PAGINA = 12;
 
 /**
- * Cadastros › Motoristas: lista com busca, filtro de CNH, ordenação e paginação, no padrão da lista
- * de ônibus (demanda 013a). Sem CPF nem CNH na lista; sem situação da escala nem documentos, que
- * entram com as demandas que têm esses dados.
+ * Cadastros › Motoristas: lista com busca, filtros de CNH e situação, ordenação e paginação, no
+ * padrão da lista de ônibus (demandas 013a e 013b), com "Novo motorista" e o "⋯" de cada linha
+ * conforme o perfil. Sem CPF nem CNH na lista; sem situação da escala nem documentos, que entram
+ * com as demandas que têm esses dados.
  */
 @Component({
   selector: 'mv-lista-de-motoristas',
@@ -44,6 +48,8 @@ export class ListaDeMotoristas implements OnInit {
   private readonly router = inject(Router);
   private readonly sessaoService = inject(SessaoService);
   private readonly lista = inject(EstadoDaListaDeMotoristas);
+  private readonly acoes = inject(AcoesDoMotorista);
+  protected readonly podeAdministrar = this.sessaoService.podeAdministrar;
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
@@ -57,11 +63,13 @@ export class ListaDeMotoristas implements OnInit {
 
   protected readonly textoDoTelefone = textoDoTelefone;
   protected readonly textoDaData = textoDaData;
+  protected readonly diaEMes = diaEMes;
   protected readonly colunas: { chave: ColunaDosMotoristas | null; rotulo: string }[] = [
     { chave: 'nome', rotulo: 'Nome' },
     { chave: null, rotulo: 'Telefone' },
     { chave: 'cnh', rotulo: 'CNH' },
     { chave: 'admissao', rotulo: 'Admissão' },
+    { chave: 'situacao', rotulo: 'Situação' },
   ];
 
   protected readonly filtros: DefinicaoDeFiltro<MotoristaDaLista>[] = [
@@ -74,7 +82,23 @@ export class ListaDeMotoristas implements OnInit {
       ],
       valoresDo: (m) => [m.cnhCategoria],
     },
+    {
+      chave: 'situacao',
+      rotulo: 'Situação',
+      opcoes: [
+        { valor: 'ativo', rotulo: 'Ativos' },
+        { valor: 'desativado', rotulo: 'Desativados' },
+      ],
+      valoresDo: (m) => [m.ativo ? 'ativo' : 'desativado'],
+    },
   ];
+
+  /** Sem o filtro Situação, os desativados ficam de fora (013b, RN-2). */
+  private readonly selecaoEfetiva = computed<Selecao>(() => {
+    const s = this.selecao();
+    return (s['situacao'] ?? []).length ? s : { ...s, situacao: ['ativo'] };
+  });
+  private readonly ativos = computed(() => this.motoristas().filter((m) => m.ativo));
 
   /** Nome por trecho, sem acentos; telefone só pelos dígitos (RN-14). */
   private readonly buscados = computed(() => {
@@ -88,7 +112,7 @@ export class ListaDeMotoristas implements OnInit {
     );
   });
   protected readonly filtrados = computed(() =>
-    filtrar(this.buscados(), this.filtros, this.selecao()),
+    filtrar(this.buscados(), this.filtros, this.selecaoEfetiva()),
   );
   protected readonly semMotoristas = computed(() => this.motoristas().length === 0);
 
@@ -109,7 +133,7 @@ export class ListaDeMotoristas implements OnInit {
       selecionados: this.selecao()[f.chave] ?? [],
       opcoes: f.opcoes.map((o): OpcaoComContagem => ({
         ...o,
-        quantidade: contarOpcao(this.buscados(), this.filtros, this.selecao(), f.chave, o.valor),
+        quantidade: contarOpcao(this.buscados(), this.filtros, this.selecaoEfetiva(), f.chave, o.valor),
       })),
     })),
   );
@@ -133,7 +157,10 @@ export class ListaDeMotoristas implements OnInit {
   protected readonly rotuloDoTotal = computed(() => {
     const n = this.filtrados().length;
     const texto = quantos(n);
-    return this.temBuscaOuFiltro() ? `${texto} de ${this.motoristas().length}` : texto;
+    // "de T": os ativos; com "Desativados" no filtro, todos.
+    const comDesativados = (this.selecao()['situacao'] ?? []).includes('desativado');
+    const total = comDesativados ? this.motoristas().length : this.ativos().length;
+    return this.temBuscaOuFiltro() ? `${texto} de ${total}` : texto;
   });
   protected readonly rotuloDosMotoristas = computed(() => quantos(this.filtrados().length));
 
@@ -220,6 +247,38 @@ export class ListaDeMotoristas implements OnInit {
     void this.router.navigate(['/cadastros/motoristas', motorista.id]);
   }
 
+  protected async novo(): Promise<void> {
+    if (await this.acoes.novo()) {
+      this.recarregar();
+    }
+  }
+
+  protected async editar(motorista: MotoristaDaLista): Promise<void> {
+    if (await this.acoes.editar(motorista)) {
+      this.recarregar();
+    }
+  }
+
+  protected async desativar(motorista: MotoristaDaLista): Promise<void> {
+    if (await this.acoes.desativar(motorista)) {
+      this.recarregar();
+    }
+  }
+
+  protected async reativar(motorista: MotoristaDaLista): Promise<void> {
+    if (await this.acoes.reativar(motorista)) {
+      this.recarregar();
+    }
+  }
+
+  /** Depois de uma ação: atualiza a lista sem voltar ao esqueleto. */
+  private recarregar(): void {
+    this.servico.listar().subscribe({
+      next: (lista) => this.motoristas.set(lista),
+      error: () => this.estado.set('erro'),
+    });
+  }
+
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
   }
@@ -237,5 +296,7 @@ function valorDaColuna(m: MotoristaDaLista, coluna: ColunaDosMotoristas): string
       return m.cnhCategoria;
     case 'admissao':
       return m.admissao;
+    case 'situacao':
+      return m.ativo ? 'a' : 'b';
   }
 }

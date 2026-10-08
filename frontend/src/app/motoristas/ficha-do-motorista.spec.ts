@@ -9,7 +9,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { FichaDoMotorista } from './ficha-do-motorista';
-import { DadosDaFicha as Ficha } from './motorista';
+import { EntradaDoHistorico, DadosDaFicha as Ficha, PaginaDoHistorico } from './motorista';
 
 const ID = '9607d0b6-0e22-5623-97a7-b44a42f3c448';
 
@@ -22,7 +22,14 @@ const ROGERIO: Ficha = {
   cnhNumeroMascarado: '*******4535',
   cnhCategoria: 'D',
   admissao: '2012-09-24',
+  ativo: true,
+  desativadoEm: null,
+  motivoDesativacao: null,
+  versao: 0,
 };
+
+const SEM_HISTORICO: PaginaDoHistorico = { itens: [], pagina: 0, total: 0, temMais: false };
+const HISTORICO_URL = `/api/motoristas/${ID}/historico`;
 
 function sessao(codigo: string): Sessao {
   return {
@@ -34,14 +41,18 @@ function sessao(codigo: string): Sessao {
   };
 }
 
-describe('Ficha do motorista (demanda 013a)', () => {
+describe('Ficha do motorista (demandas 013a e 013b)', () => {
   let fixture: ComponentFixture<FichaDoMotorista>;
   let http: HttpTestingController;
   let tela: HTMLElement;
   let pedido: TestRequest;
   let router: Router;
 
-  async function montar(perfil = 'diretor', resposta: Ficha | 404 | 'erro' | 'pendente' = ROGERIO) {
+  async function montar(
+    perfil = 'diretor',
+    resposta: Ficha | 404 | 'erro' | 'pendente' = ROGERIO,
+    historico: PaginaDoHistorico | 'erro' = SEM_HISTORICO,
+  ) {
     await TestBed.configureTestingModule({
       imports: [FichaDoMotorista],
       providers: [
@@ -70,8 +81,18 @@ describe('Ficha do motorista (demanda 013a)', () => {
       pedido.error(new ProgressEvent('error'), { status: 0 });
     } else if (resposta !== 'pendente') {
       pedido.flush(resposta);
+      responderHistorico(historico);
     }
     await atualizar();
+  }
+
+  function responderHistorico(historico: PaginaDoHistorico | 'erro', pagina = 0) {
+    const req = http.expectOne((r) => r.url === HISTORICO_URL && r.params.get('pagina') === String(pagina));
+    if (historico === 'erro') {
+      req.error(new ProgressEvent('error'), { status: 0 });
+    } else {
+      req.flush(historico);
+    }
   }
 
   async function atualizar() {
@@ -104,7 +125,7 @@ describe('Ficha do motorista (demanda 013a)', () => {
     expect(tela.querySelector('h1')!.textContent).toBe('Rogério Campos');
     expect(tela.querySelector('.linha')!.textContent).toBe('CNH categoria D · admissão em 24/09/2012');
     expect(tela.querySelector('.quadro')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      '● Se o motorista pode dirigir ou não pode ser escalado vai aparecer aqui quando a CNH, o curso de transporte coletivo e o exame toxicológico estiverem no sistema, com as validades.',
+      '●Se o motorista pode dirigir ou não pode ser escalado vai aparecer aqui quando a CNH, o curso de transporte coletivo e o exame toxicológico estiverem no sistema, com as validades.',
     );
     expect(Array.from(tela.querySelectorAll('.dados dt')).map((d) => d.textContent!.trim())).toEqual([
       'Nome',
@@ -150,6 +171,7 @@ describe('Ficha do motorista (demanda 013a)', () => {
     botao('Tentar de novo').click();
     await atualizar();
     http.expectOne(`/api/motoristas/${ID}`).flush(ROGERIO);
+    responderHistorico(SEM_HISTORICO);
     await atualizar();
     expect(tela.querySelector('h1')!.textContent).toBe('Rogério Campos');
   });
@@ -221,5 +243,147 @@ describe('Ficha do motorista (demanda 013a)', () => {
     await montar();
     botao('Voltar').click();
     expect(router.navigate).toHaveBeenCalledWith(['/cadastros/motoristas']);
+  });
+
+  // ===== Demanda 013b =====
+
+  const entrada = (parcial: Partial<EntradaDoHistorico>): EntradaDoHistorico => ({
+    ocorridoEm: '2026-10-08T13:20:00Z',
+    autorNome: 'Equipe Movia',
+    operacao: 'alteracao',
+    alteracoes: [],
+    motivo: null,
+    ...parcial,
+  });
+  const historicoNaTela = () =>
+    Array.from(tela.querySelectorAll('.historico .entrada')).map((e) =>
+      Array.from(e.querySelectorAll('.quem, .o-que')).map((x) => x.textContent!.trim()),
+    );
+  const LEANDRO: Ficha = {
+    ...ROGERIO,
+    nome: 'Leandro Fernandes',
+    ativo: false,
+    desativadoEm: '2026-10-08T13:20:00Z',
+    motivoDesativacao: 'Saiu da empresa',
+  };
+
+  it('013b RN-5: chip "Ativo" no alto; desativado mostra o chip e o quadro cinza', async () => {
+    await montar('diretor');
+    expect(tela.querySelector('.topo .situacao')!.textContent).toBe('●Ativo');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await montar('diretor', LEANDRO);
+    expect(tela.querySelector('.topo .situacao')!.textContent).toBe('–Desativado');
+    expect(tela.querySelector('.quadro')!.classList).toContain('desativado');
+    expect(tela.querySelector('.quadro')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      '–Desativado em 08/10/2026 — saiu da empresa. Não entra na escala; a ficha e o histórico continuam aqui.',
+    );
+  });
+
+  it('013b RN-6/CA-16: o admin vê "Editar" e o "⋯" no ativo; no desativado, só "⋯" com "Reativar" e o "Mostrar" continua', async () => {
+    await montar('administrador');
+    expect(botao('Editar')).toBeDefined();
+    porNome('Mais ações')!.click();
+    await atualizar();
+    const menu = () =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container [cdkmenuitem]')).map((b) =>
+        b.textContent!.trim(),
+      );
+    expect(menu()).toEqual(['Desativar']);
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await montar('administrador', LEANDRO);
+    expect(botao('Editar')).toBeUndefined();
+    porNome('Mais ações')!.click();
+    await atualizar();
+    expect(menu()).toEqual(['Reativar']);
+    expect(porNome('Mostrar CPF')).not.toBeNull();
+  });
+
+  it('013b CA-26: diretor, administrativo e tráfego não veem "Editar" nem o "⋯" da ficha', async () => {
+    for (const perfil of ['diretor', 'administrativo', 'trafego']) {
+      await montar(perfil);
+      expect(botao('Editar')).toBeUndefined();
+      expect(porNome('Mais ações')).toBeNull();
+      expect(texto()).toContain('Histórico de alterações');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('013b CA-12: textos das entradas, do mais recente para o mais antigo', async () => {
+    await montar('diretor', ROGERIO, {
+      itens: [
+        entrada({
+          alteracoes: [
+            { campo: 'telefone', antes: '31900001025', depois: '31987651025', sensivel: false },
+            { campo: 'cnhCategoria', antes: 'D', depois: 'E', sensivel: false },
+            { campo: 'cpf', antes: null, depois: null, sensivel: true },
+            { campo: 'admissao', antes: null, depois: '2026-10-01', sensivel: false },
+          ],
+        }),
+        entrada({ operacao: 'reativacao' }),
+        entrada({ operacao: 'desativacao', motivo: 'Saiu da empresa' }),
+        entrada({ operacao: 'criacao' }),
+      ],
+      pagina: 0,
+      total: 4,
+      temMais: false,
+    });
+    expect(tela.querySelector('.historico h2')!.textContent).toBe('Histórico de alterações');
+    expect(historicoNaTela()).toEqual([
+      [
+        'Equipe Movia · 08/10/2026, 10:20',
+        'Telefone: (31) 90000-1025 → (31) 98765-1025',
+        'Categoria da CNH: D → E',
+        'CPF: valor alterado',
+        'Admissão: — → 01/10/2026',
+      ],
+      ['Equipe Movia · 08/10/2026, 10:20', 'Reativou o cadastro'],
+      ['Equipe Movia · 08/10/2026, 10:20', 'Desativou o cadastro (saiu da empresa)'],
+      ['Equipe Movia · 08/10/2026, 10:20', 'Fez o cadastro'],
+    ]);
+    expect(texto()).not.toContain('Ver mais antigas');
+  });
+
+  it('013b CA-22: 10 por vez, com "Ver mais antigas" enquanto houver mais', async () => {
+    const alteracoes = Array.from({ length: 10 }, (_, i) =>
+      entrada({ alteracoes: [{ campo: 'nome', antes: `N${i + 1}`, depois: `N${i + 2}`, sensivel: false }] }),
+    );
+    await montar('diretor', ROGERIO, { itens: alteracoes, pagina: 0, total: 12, temMais: true });
+    expect(historicoNaTela()).toHaveLength(10);
+    botao('Ver mais antigas').click();
+    await atualizar();
+    responderHistorico(
+      {
+        itens: [entrada({ alteracoes: [{ campo: 'nome', antes: 'N0', depois: 'N1', sensivel: false }] }), entrada({ operacao: 'criacao' })],
+        pagina: 1,
+        total: 12,
+        temMais: false,
+      },
+      1,
+    );
+    await atualizar();
+    expect(historicoNaTela()).toHaveLength(12);
+    expect(historicoNaTela()[11][1]).toBe('Fez o cadastro');
+    expect(botao('Ver mais antigas')).toBeUndefined();
+  });
+
+  it('013b CA-23: sem nenhuma entrada, "Nenhuma alteração registrada desde o cadastro."', async () => {
+    await montar('diretor');
+    expect(tela.querySelector('.historico')!.textContent).toContain(
+      'Nenhuma alteração registrada desde o cadastro.',
+    );
+  });
+
+  it('013b CA-24: erro só no histórico não derruba a ficha, e "Tentar de novo" repete', async () => {
+    await montar('diretor', ROGERIO, 'erro');
+    expect(tela.querySelector('h1')!.textContent).toBe('Rogério Campos');
+    expect(tela.querySelector('.historico')!.textContent).toContain('Não foi possível carregar o histórico.');
+    botao('Tentar de novo').click();
+    await atualizar();
+    responderHistorico({ itens: [entrada({ operacao: 'criacao' })], pagina: 0, total: 1, temMais: false });
+    await atualizar();
+    expect(historicoNaTela()).toEqual([['Equipe Movia · 08/10/2026, 10:20', 'Fez o cadastro']]);
   });
 });

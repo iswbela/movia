@@ -1,0 +1,31 @@
+/* Painel do motorista: o que muda sobre os estilos do painel do ônibus. */
+.campo label {
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.campo input.so-leitura {
+  letter-spacing: 0.04em;
+}
+
+.trocar {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-lista-secundario);
+  font: 600 14px/1.3 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.escolha .erro {
+  display: block;
+  margin-top: 6px;
+  font: 500 14px/1.3 var(--mv-fonte);
+}
+
+.admissao {
+  max-width: 220px;
+}

@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 import { Direcao, Selecao } from '../compartilhado/lista/lista';
 
-export type ColunaDosMotoristas = 'nome' | 'cnh' | 'admissao';
+export type ColunaDosMotoristas = 'nome' | 'cnh' | 'admissao' | 'situacao';
 
 /**
  * Busca, filtros, ordenação e página da lista de motoristas, guardados fora da tela: o "Voltar"

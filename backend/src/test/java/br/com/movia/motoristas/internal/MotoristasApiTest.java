@@ -149,7 +149,7 @@ class MotoristasApiTest extends TesteIntegrado {
 
 		String json = listar(entrarComo(empresa, "diretor").api()).getContentAsString();
 		assertThat(JsonPath.<Map<String, Object>>read(json, "$[0]")).containsOnlyKeys("id", "nome", "telefone",
-				"cnhCategoria", "admissao");
+				"cnhCategoria", "admissao", "ativo", "desativadoEm", "motivoDesativacao");
 		assertThat((String) JsonPath.read(json, "$[0].telefone")).isEqualTo("31900001009");
 		assertThat((String) JsonPath.read(json, "$[0].cnhCategoria")).isEqualTo("D");
 		assertThat((String) JsonPath.read(json, "$[0].admissao")).isEqualTo("2012-09-24");
@@ -165,7 +165,8 @@ class MotoristasApiTest extends TesteIntegrado {
 		assertThat(r.getStatus()).isEqualTo(200);
 		String json = r.getContentAsString();
 		assertThat(JsonPath.<Map<String, Object>>read(json, "$")).containsOnlyKeys("id", "nome", "cpfMascarado",
-				"telefone", "cnhNumeroMascarado", "cnhCategoria", "admissao");
+				"telefone", "cnhNumeroMascarado", "cnhCategoria", "admissao", "ativo", "desativadoEm",
+				"motivoDesativacao", "versao");
 		assertThat((String) JsonPath.read(json, "$.cpfMascarado")).isEqualTo("***.339.907-**");
 		assertThat((String) JsonPath.read(json, "$.cnhNumeroMascarado")).isEqualTo("*******4535");
 		assertThat(json).doesNotContain(CPF, "009.339.907-31", CNH);
