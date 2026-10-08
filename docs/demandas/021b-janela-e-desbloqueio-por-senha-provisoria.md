@@ -1,7 +1,7 @@
 ---
 id: 021b
 titulo: Esquecer as senhas erradas antigas, proteger o resumo do e-mail e permitir que a senha provisória encerre o bloqueio de login
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [021]
 telas: ["Movia Login 1a (Login)"]
@@ -253,8 +253,60 @@ Nenhuma. As decisões vieram das respostas às P-1 a P-5 da 021. As hipóteses (
 - **Configuração:** segredo fictício em `.env.example`, nos testes (`TesteIntegrado`) e no job de ponta a ponta do CI.
 - **Documentos:** `docs/suporte.md` (novo), ADR-023, ADR-022 remetendo à 023, `README.md` e `docs/regras.md`.
 - **Riscos:** o segredo trafega até o banco em cada login, como parâmetro; com o log padrão do Postgres ele não é gravado, mas ligar `log_statement`/`log_min_duration_statement` em produção exige `log_parameter_max_length = 0` (registrado na ADR). A V15 exige `pgcrypto` e Postgres 17 ou mais novo (`pg_c_utf8`).
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/021b-janela-e-desbloqueio-por-senha-provisoria`.
+Branch: `demanda/021b-janela-e-desbloqueio-por-senha-provisoria` (parte da branch da 021, PR #12). Migração **V15**. **ADR-023** (a ADR-022 ganhou só uma nota de remissão e perdeu o `DELETE … resumo_do_email`).
+
+**Critério → teste** (backend em `backend/src/test/java/br/com/movia/empresas/internal/`)
+
+| CA | Teste |
+|---|---|
+| CA-1, CA-2, CA-3 | `JanelaEDesbloqueioTest.ca1_…`, `ca2_…`, `ca3_…` |
+| CA-4 | `JanelaComBloqueioLongoTest.ca4_…` (prazo de 48 h) |
+| CA-5 | `JanelaConfiguravelTest.ca5_…` (limite 2, prazo e janela de 1 min); `ConfiguracaoDoLoginTest.ca5_…` (`0`, `-1h`, `abc` e vazio impedem a subida, e a mensagem cita `movia.login.janela`); padrão de 24 h: `ConfiguracaoDoLoginTest.ca10_oApplicationYml…` e o efeito nos CA-1 e CA-2 |
+| CA-6 | `JanelaEDesbloqueioTest.ca6_…` (as 5 linhas gravadas pela função com instantes no passado; limpeza pelo método agendado) |
+| CA-7 | `JanelaEDesbloqueioTest.ca7_formasEquivalentes…` (API) e `ca7_noCalculoDoResumo…` (função do resumo) |
+| CA-8 | `JanelaEDesbloqueioTest.ca8_outroSegredoDaOutroResumo` e `ca8_trocarOSegredo…` |
+| CA-9 | `JanelaEDesbloqueioTest.ca9_…` |
+| CA-10 | `ConfiguracaoDoLoginTest.ca10_…` (sem a variável, valor sem resolver, em branco, 31 caracteres, `toString`); `JanelaEDesbloqueioTest.ca10_…` e `ca20_…` (log da aplicação sem o segredo) |
+| CA-11 | `MigracaoDasTentativasTest.ca11_…` (banco próprio migrado até a V12, linhas gravadas pelas funções da V12, depois até a última) |
+| CA-12 | `JanelaEDesbloqueioTest.ca12_…` |
+| CA-13 | `RespostaDoBloqueioTest.ca13_021b_…` (servidor em UTC; 10:00:20 → 10:16) e `JanelaEDesbloqueioTest.ca13_…` (API) |
+| CA-14 | `frontend/src/app/entrar/entrar.spec.ts`, "021 CA-16 e 021b CA-14" |
+| CA-15 | `frontend/e2e/bloqueio-021.spec.ts`, "021 CA-17 e 021b CA-15" (job "Ponta a ponta" do CI) |
+| CA-16, CA-17, CA-18 | `JanelaEDesbloqueioTest.ca16_…`, `ca17_…`, `ca18_…` |
+| CA-19 | `JanelaEDesbloqueioTest.ca19_…` (permissões, lista de funções no catálogo igual à da ADR-023, argumentos e resultados, OpenAPI, e o log do Postgres sem o segredo) |
+| CA-20 | `JanelaEDesbloqueioTest.ca20_…` |
+| CA-21 | passo manual (abaixo), conferido pelo dev em 08/10/2026 |
+| CA-22 | `docs/suporte.md`, ADR-023, `README.md` ("Por onde começar" e ambiente local) e `docs/regras.md` ("Estrutura") |
+| CA-23 | `BloqueioDeLoginTest` (16 testes), `BloqueioConfiguravelTest`, `RespostaDoBloqueioTest`, `entrar.spec.ts` "021 CA-16" e `e2e/bloqueio-021.spec.ts` continuam rodando |
+
+**Decisões**
+- **HMAC calculado no banco, segredo só no servidor da aplicação:** a função `resumo_do_email_com_segredo`, fechada para a aplicação, faz a normalização e o HMAC (`pgcrypto`). O backend passa o segredo em cada chamada, como parâmetro de `PreparedStatement`, e o banco não o guarda. Assim há um só cálculo, usado igual pela aplicação e pelo suporte, que chama as mesmas funções com o papel dono. Com o log padrão do Postgres, os parâmetros não são gravados (o `ca19` lê o log do contêiner depois de um erro com o segredo como parâmetro). A ADR-023 registra o cuidado com `log_parameter_max_length` para quem ligar o log de comandos.
+- **Minúsculas sem depender do idioma:** `COLLATE pg_c_utf8` (Postgres 17+; a imagem é a 18).
+- **Funções novas em vez de alterar as da V12:** a V15 apaga as linhas, remove as funções da V12 e cria as novas com o segredo (e a janela, em `registrar_falha_de_login`). Além do e-mail ou do instante, as funções recebem o segredo e os valores de configuração.
+- **Janela:** coluna `ultima_falha`, atualizada só pela falha que conta. A janela vale só sem bloqueio vigente; bloqueio vencido continua zerando como na 021.
+- **Padrão da janela no `application.yml`** (`${MOVIA_LOGIN_JANELA:24h}`), e não no `@DefaultValue` do record: com `@DefaultValue`, um valor vazio virava o padrão em silêncio, e a RN-3 pede que vazio impeça a subida.
+- **Segredo ausente:** o `application.yml` declara `segredo: ${MOVIA_LOGIN_SEGREDO}` sem padrão. Quando a variável falta, o Spring entrega o texto sem resolver; `ConfiguracaoDoLogin` recusa esse caso, o valor vazio e o com menos de 32 caracteres, sempre citando `MOVIA_LOGIN_SEGREDO` e nunca o valor. O `toString` esconde o segredo. Valores fictícios: `.env.example`, `TesteIntegrado.SEGREDO_DO_LOGIN` e o job de ponta a ponta do CI.
+- **`encerrarBloqueio(email)`** fica em `TentativasDeLogin` (pacote `empresas.internal`, onde também ficarão os usuários da 009) e devolve se havia falhas ou bloqueio. Nenhuma rota o chama.
+- **Testes com o "Sr. Lessa" criado no teste** (`diretor.lessa.<sufixo>@exemplo.com.br`), para que o log mascarado seja `di***@exemplo.com.br`, como nos CAs. A classe nova esvazia a tabela de tentativas (papel dono) antes de cada teste, então os e-mails sem conta dos CAs (`ninguem@`, `a.limpeza@` …) são usados literalmente.
+- **Testes da 021 alterados:** além do texto do detalhe, as chamadas diretas às funções em `BloqueioDeLoginTest.ca11_senhaCertaConferidaDepois…` usam a assinatura nova (com o segredo), e `RespostaDoBloqueioTest.ca14_…` usa o construtor novo de `ConfiguracaoDoLogin`. Nos `ca15_` da 021, `endsWith("… 10:15.")` virou `startsWith("Tente novamente às 10:15 (horário de Brasília).")`. Os nomes dos testes do frontend ganharam "021b CA-14/CA-15". Nada foi removido nem desligado.
+
+**Como testar manualmente (CA-21)**
+1. Acrescente ao `.env` a linha `MOVIA_LOGIN_SEGREDO` do `.env.example` (ou outra com 32 caracteres ou mais) e suba o banco, o backend no perfil local e o frontend (README).
+2. Na tela 1a, erre 5 vezes a senha de `julio.ramos@exemplo.com.br`: a 5ª mostra "Muitas tentativas de entrada." e "Tente novamente às HH:MM (horário de Brasília). Se esqueceu a senha, peça uma nova ao responsável da sua empresa.".
+3. Siga `docs/suporte.md`, "Encerrar o bloqueio de um e-mail", passos 2 a 4: a consulta mostra "bloqueado" com a mesma HH:MM da tela; o encerramento responde "falhas e bloqueio encerrados"; a consulta seguinte, "sem bloqueio".
+4. Entre com a senha do seed: entra direto na Irmãos Lessa.
+
+Conferido pelo dev em 08/10/2026 com um banco descartável e o backend na porta 8098. As tentativas foram feitas pela API com `curl`, e não pela tela, e com `docker exec` no lugar de `docker compose exec`, porque o banco não era o do compose. A 429 disse 18:22, a consulta mostrou "bloqueado / 18:22", o encerramento e a nova consulta deram o esperado, a entrada respondeu 200 na Irmãos Lessa, e nem o log da aplicação nem o do Postgres tinham o segredo. Sem o segredo no terminal, a consulta falha com "Segredo do login ausente ou com menos de 32 caracteres". Armadilha encontrada ao montar o procedimento: no `\bind`, `:'variavel'` manda as aspas junto; o certo é `:variavel`, como está no documento.
+
+**Débitos e riscos**
+- **`.env` existentes:** quem já tem `.env` precisa acrescentar `MOVIA_LOGIN_SEGREDO`, senão o backend não sobe (avisado no README). A produção precisa da variável antes do deploy.
+- **Segredo em trânsito:** vai ao banco em cada login, como parâmetro. Ligar `log_statement`/`log_min_duration_statement` sem `log_parameter_max_length = 0` o gravaria no log do banco (ADR-023).
+- **Requisitos do banco:** `pgcrypto` e Postgres 17+ (`pg_c_utf8`). O ambiente local, os testes e o CI já atendem; a hospedagem de produção ainda não foi decidida.
+- **Arquivo da 021:** o passo 3 de "Como testar manualmente" da 021 ainda mostra o `DELETE … resumo_do_email(…)`, porque a 021 não é editada (Notas do analista). Os documentos vivos (ADR, README e `docs/suporte.md`) não ensinam mais esse caminho.
+- **Ponta a ponta local:** não rodou nesta máquina (as portas 4200 e 8090 do Playwright estão com outras sessões). Fica para o job "Ponta a ponta" do CI.
+- **Verificação local:** backend `./mvnw verify` com 140 testes e 0 falhas (31 desta demanda); frontend `lint`, `test` (90 testes) e `build` verdes.
 
 <!-- ===== Seções do QA ===== -->
 
