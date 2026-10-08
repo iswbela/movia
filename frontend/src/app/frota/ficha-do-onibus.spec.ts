@@ -22,6 +22,7 @@ function entradas(n: number): EntradaDoHistorico[] {
   return Array.from({ length: n }, (_, i) => ({
     ocorridoEm: '2026-10-07T17:32:00Z',
     autorNome: 'Marcela Bastos',
+    autorAdminDoSistema: false,
     operacao: 'alteracao',
     alteracoes: [{ campo: 'kmAtual', antes: String(778_310 + i), depois: String(778_311 + i), sensivel: false }],
     motivo: null,
@@ -150,7 +151,16 @@ describe('Ficha do ônibus (demanda 006)', () => {
     Array.from(tela.querySelectorAll('button')).find((b) => b.textContent!.includes('Ver mais antigas'))!.click();
     await atualizar();
     responderHistorico(
-      [{ ocorridoEm: '2026-10-07T17:00:00Z', autorNome: 'Marcela Bastos', operacao: 'criacao', alteracoes: [], motivo: null }],
+      [
+        {
+          ocorridoEm: '2026-10-07T17:00:00Z',
+          autorNome: 'Marcela Bastos',
+          autorAdminDoSistema: false,
+          operacao: 'criacao',
+          alteracoes: [],
+          motivo: null,
+        },
+      ],
       false,
       1,
     );
@@ -200,5 +210,16 @@ describe('Ficha do ônibus (demanda 006)', () => {
     tela.querySelector<HTMLButtonElement>('.mais')!.click();
     await atualizar();
     expect(document.querySelector('.cdk-overlay-container .menu')!.textContent).toContain('Reativar');
+  });
+
+  it('007 CA-13: a entrada do admin do sistema leva "(admin do sistema)"; a da admin da empresa, só o nome', async () => {
+    await montar('diretor');
+    pedidoDaFicha.flush(O1009);
+    await atualizar();
+    const [marcela, equipe] = entradas(2);
+    responderHistorico([marcela, { ...equipe, autorNome: 'Equipe Movia', autorAdminDoSistema: true }]);
+    await atualizar();
+    const quem = Array.from(tela.querySelectorAll('.historico .quem')).map((q) => q.textContent);
+    expect(quem).toEqual(['Marcela Bastos · 07/10/2026, 14:32', 'Equipe Movia (admin do sistema) · 07/10/2026, 14:32']);
   });
 });

@@ -1,4 +1,4 @@
--- Admin do sistema (demanda 007, ADR-020).
+-- Admin do sistema (demanda 007, ADR-021).
 
 -- Marca global no usuário: acesso a todas as empresas ativas, sem vínculo (RN-2). A tabela de
 -- usuários continua fechada para a aplicação; a marca só é lida pelas funções abaixo e só é dada

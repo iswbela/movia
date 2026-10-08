@@ -12,7 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
  * Quem está usando o sistema nesta sessão e em qual empresa. Antes de escolher a empresa,
  * {@code empresa} e {@code perfil} são nulos. Fica guardado na sessão do servidor.
  *
- * @param adminDoSistema marca global de admin do sistema (demanda 007, ADR-020). Na empresa, ele
+ * @param adminDoSistema marca global de admin do sistema (demanda 007, ADR-021). Na empresa, ele
  * entra com o perfil administrador; a marca só serve para o rótulo do topo e o histórico.
  */
 public record UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa, Perfil perfil,

@@ -30,6 +30,8 @@ test('006 CA-32: a admin da empresa entra, vê "Novo ônibus" com o prefixo suge
   await entrar(page, 'marcela.bastos@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/);
   await expect(page.locator('.avatar')).toHaveText('MB');
+  // 007 CA-10: o perfil administrador por vínculo aparece como "Admin da empresa".
+  await expect(page.locator('header')).toContainText('Admin da empresa');
   await abrirOnibus(page);
 
   await page.getByRole('button', { name: 'Novo ônibus' }).click();
@@ -87,7 +89,8 @@ test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com hi
   await expect(page.locator('.placa')).toHaveText(placa);
   const historico = page.locator('.historico');
   await expect(historico).toContainText('Cadastrou o ônibus');
-  await expect(historico).toContainText('Equipe Movia');
+  // 007 CA-13: a equipe Movia entra pela marca de admin do sistema, e o histórico mostra isso.
+  await expect(historico).toContainText('Equipe Movia (admin do sistema)');
 
   // Editar
   await page.getByRole('button', { name: 'Editar' }).click();

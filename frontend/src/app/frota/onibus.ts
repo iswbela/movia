@@ -48,6 +48,8 @@ export interface AlteracaoDoHistorico {
 export interface EntradaDoHistorico {
   ocorridoEm: string;
   autorNome: string;
+  /** Feita por um admin do sistema (demanda 007, RN-12). */
+  autorAdminDoSistema: boolean;
   operacao: string;
   alteracoes: AlteracaoDoHistorico[];
   motivo: string | null;
@@ -157,6 +159,11 @@ export function data(instante: string): string {
 export function dataEHora(instante: string): string {
   const quando = new Date(instante);
   return `${DATA.format(quando)}, ${HORA.format(quando)}`;
+}
+
+/** "Equipe Movia (admin do sistema)" para o admin do sistema; os demais, só o nome (RN-13 da 007). */
+export function autorDaEntrada(entrada: EntradaDoHistorico): string {
+  return entrada.autorAdminDoSistema ? `${entrada.autorNome} (admin do sistema)` : entrada.autorNome;
 }
 
 /** Rótulos e valores dos campos do ônibus no histórico (RN-13 da demanda 006). */

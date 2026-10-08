@@ -67,7 +67,7 @@ public final class BancoComoDono {
 		}
 	}
 
-	/** Dá ou retira a marca de admin do sistema, como a equipe Movia faz direto no banco (ADR-020). */
+	/** Dá ou retira a marca de admin do sistema, como a equipe Movia faz direto no banco (ADR-021). */
 	public static void marcarAdminDoSistema(UUID usuario, boolean marca) {
 		try (Connection c = conectar();
 				PreparedStatement st = c.prepareStatement("update movia.usuario set admin_sistema = ? where id = ?")) {
