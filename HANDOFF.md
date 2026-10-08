@@ -323,7 +323,9 @@ Angular + Spring Boot (monólito modular com Spring Modulith) + PostgreSQL/PostG
 | 008 | Usuários: lista de quem acessa a empresa e cadastro em uma ou mais empresas, com senha provisória | M |
 | 009 | Usuários: troca da senha provisória no primeiro acesso e nova senha provisória | P |
 | 010 | Usuários: editar perfil e empresas, desativar e reativar o acesso com motivo e histórico | M |
-| 011 | Documentos com validade (veículo e motorista) + anexo | P |
+| 011a | Documentos do ônibus com validade, anexo e "Parado (documento)" | M |
+| 011b | Documentos do motorista, laudo protegido e "Pode dirigir" | M |
+| 011c | RENAVAM e chassi e passo Documentos no cadastro | M |
 | 012 | Importar planilha de ônibus e documentos | P |
 | 013 | Motoristas (cadastro e estado) | P |
 | 014 | Clientes, contratos (leve) e linhas com escala padrão | M |
