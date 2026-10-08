@@ -43,7 +43,8 @@ public record ConfiguracaoDoLogin(@DefaultValue("5") int limiteDeFalhas, @Defaul
 			throw new IllegalArgumentException("Defina a variável de ambiente " + VARIAVEL_DO_SEGREDO
 					+ " (movia.login.segredo), com pelo menos " + TAMANHO_MINIMO_DO_SEGREDO + " caracteres");
 		}
-		if (segredo.length() < TAMANHO_MINIMO_DO_SEGREDO) {
+		// Conta caracteres como o length() do banco: um emoji é 1, e não 2 unidades UTF-16.
+		if (segredo.codePointCount(0, segredo.length()) < TAMANHO_MINIMO_DO_SEGREDO) {
 			throw new IllegalArgumentException(VARIAVEL_DO_SEGREDO + " (movia.login.segredo) precisa ter pelo menos "
 					+ TAMANHO_MINIMO_DO_SEGREDO + " caracteres");
 		}

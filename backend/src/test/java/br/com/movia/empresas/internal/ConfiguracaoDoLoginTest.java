@@ -1,6 +1,7 @@
 package br.com.movia.empresas.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -93,6 +94,20 @@ class ConfiguracaoDoLoginTest {
 		});
 		contexto.withPropertyValues("movia.login.janela=24h", "movia.login.segredo=" + SEGREDO_32)
 			.run(ctx -> assertThat(ctx.getBean(ConfiguracaoDoLogin.class).segredo()).isEqualTo(SEGREDO_32));
+	}
+
+	@Test
+	void ca10_segredoConfereCaracteresComoOBanco() {
+		// 16 emojis: 32 unidades UTF-16, mas 16 caracteres para o length() do Postgres.
+		String emojis = "🚌".repeat(16);
+		assertThat(emojis).hasSize(32);
+		assertThatThrownBy(() -> new ConfiguracaoDoLogin(5, Duration.ofMinutes(15), Duration.ofHours(24), emojis))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("32");
+
+		String comAcentos = "ç".repeat(32);
+		assertThat(new ConfiguracaoDoLogin(5, Duration.ofMinutes(15), Duration.ofHours(24), comAcentos).segredo())
+			.isEqualTo(comAcentos);
 	}
 
 	@Test
