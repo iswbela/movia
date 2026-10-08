@@ -69,8 +69,33 @@ h1 {
     box-shadow: var(--mv-sombra-secao);
   }
 
+  &.parados {
+    background: var(--mv-situacao-desativado-fundo);
+    color: var(--mv-situacao-desativado-texto);
+
+    .ponto {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mv-lista-desabilitado);
+    }
+  }
+
+  &.com-parado {
+    background: var(--mv-documento-vencido-fundo);
+    color: var(--mv-documento-vencido-texto);
+
+    .ponto {
+      background: var(--mv-documento-selo-vencido);
+    }
+  }
+
   &.ativo {
     box-shadow: inset 0 0 0 2px var(--mv-lista-texto);
+  }
+
+  &.com-parado.ativo {
+    box-shadow: inset 0 0 0 2px var(--mv-documento-vencido-texto);
   }
 
   &.esqueleto {
@@ -389,6 +414,11 @@ button:focus-visible {
     background: var(--mv-situacao-desativado-fundo);
     color: var(--mv-situacao-desativado-texto);
   }
+
+  &.parado {
+    background: var(--mv-documento-vencido-fundo);
+    color: var(--mv-documento-vencido-texto);
+  }
 }
 
 .nota {
@@ -396,6 +426,10 @@ button:focus-visible {
   margin-top: 3px;
   color: var(--mv-lista-apoio);
   font-weight: 600;
+
+  &.parado {
+    color: var(--mv-documento-vencido-texto);
+  }
 }
 
 .acoes {

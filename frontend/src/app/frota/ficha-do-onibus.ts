@@ -4,6 +4,8 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { Router } from '@angular/router';
 
 import { Relogio } from '../compartilhado/relogio';
+import { AbaDocumentos } from '../documentos/aba-documentos';
+import { AbaDeDocumentos, DocumentosDoOnibusService, pendentes, quadroDoOnibus } from '../documentos/documento';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoOnibus } from './acoes-do-onibus';
 import {
@@ -21,19 +23,23 @@ import {
 
 /**
  * Ficha do ônibus (demanda 006): dados, situação, ações conforme o perfil e o "Histórico de
- * alterações". Sem abas nem fotos nesta fase: só o que o sistema já sabe de verdade.
+ * alterações". A demanda 011a traz as abas Resumo e Documentos (cada uma com endereço próprio,
+ * `?aba=documentos`) e a situação "Parado (documento)". Sem fotos nesta fase.
  */
 @Component({
   selector: 'mv-ficha-do-onibus',
-  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem],
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos],
   templateUrl: './ficha-do-onibus.html',
   styleUrl: './ficha-do-onibus.scss',
 })
 export class FichaDoOnibus implements OnInit {
   /** Vem da rota (withComponentInputBinding). */
   readonly id = input.required<string>();
+  /** Parâmetro `aba` do endereço (RN-13 da 011a). */
+  readonly aba = input<string | undefined>();
 
   private readonly servico = inject(OnibusService);
+  private readonly documentos = inject(DocumentosDoOnibusService);
   private readonly acoes = inject(AcoesDoOnibus);
   private readonly router = inject(Router);
   private readonly anoAtual = inject(Relogio).anoAtual();
@@ -45,8 +51,27 @@ export class FichaDoOnibus implements OnInit {
   protected readonly estadoDoHistorico = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly temMaisHistorico = signal(false);
   private paginaDoHistorico = 0;
+  protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
+  protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+
+  protected readonly abaAtual = computed(() => (this.aba() === 'documentos' ? 'documentos' : 'resumo'));
+
+  /** Documentos fora de "em dia"; vermelho se algum venceu, sem selo quando é zero (RN-13). */
+  protected readonly selo = computed(() => {
+    const a = this.abaDeDocumentos();
+    return a ? pendentes(a.linhas) : { quantidade: 0, vencido: false };
+  });
+
+  /** A situação vem da aba quando ela já carregou, para o selo e o quadro concordarem (RN-16). */
+  private readonly situacaoDocumental = computed(
+    () => this.abaDeDocumentos()?.situacao ?? this.onibus()?.situacaoDocumental ?? null,
+  );
+  protected readonly parado = computed(
+    () => !!this.onibus()?.ativo && !!this.situacaoDocumental()?.indisponivel,
+  );
 
   protected readonly dataEHora = dataEHora;
+  protected readonly iconeDoQuadro = { parado: '■', aviso: '!', neutro: '●', desativado: '–' };
   protected readonly linhasDaEntrada = linhasDaEntrada;
 
   protected readonly resumo = computed(() => {
@@ -62,9 +87,12 @@ export class FichaDoOnibus implements OnInit {
     return {
       tipo: `${ROTULO_DO_TIPO[o.tipo]} · ${o.modelo}${o.carroceria ? ' / ' + o.carroceria : ''}`,
       linha: partes.join(' · '),
-      situacao: o.ativo
-        ? 'Na frota. A situação do dia (pronto para rodar, em viagem, na oficina ou parado por documento) vai aparecer aqui quando documentos e manutenção estiverem no sistema.'
-        : `Desativado em ${o.desativadoEm ? data(o.desativadoEm) : '—'} — ${o.motivoDesativacao ?? ''}. Saiu da escala; a ficha e o histórico continuam aqui.`,
+      quadro: o.ativo
+        ? quadroDoOnibus(this.situacaoDocumental() ?? o.situacaoDocumental)
+        : {
+            tom: 'desativado' as const,
+            texto: `Desativado em ${o.desativadoEm ? data(o.desativadoEm) : '—'} — ${o.motivoDesativacao ?? ''}. Saiu da escala; a ficha e o histórico continuam aqui.`,
+          },
       dados: [
         { rotulo: 'Tipo', valor: ROTULO_DO_TIPO[o.tipo] },
         { rotulo: 'Modelo', valor: o.modelo },
@@ -91,9 +119,34 @@ export class FichaDoOnibus implements OnInit {
         this.onibus.set(o);
         this.estado.set('pronto');
         this.recarregarHistorico();
+        this.carregarDocumentos();
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
     });
+  }
+
+  protected carregarDocumentos(): void {
+    if (!this.abaDeDocumentos()) {
+      this.estadoDosDocumentos.set('carregando');
+    }
+    this.documentos.listar(this.id()).subscribe({
+      next: (a) => {
+        this.abaDeDocumentos.set(a);
+        this.estadoDosDocumentos.set('pronto');
+      },
+      error: () => this.estadoDosDocumentos.set('erro'),
+    });
+  }
+
+  protected irPara(aba: 'resumo' | 'documentos'): void {
+    void this.router.navigate(['/cadastros/onibus', this.id()], {
+      queryParams: aba === 'documentos' ? { aba } : {},
+    });
+  }
+
+  /** Depois de informar ou renovar: ficha, histórico e documentos de novo (RN-22). */
+  protected aoRegistrar(): void {
+    this.carregar();
   }
 
   protected recarregarHistorico(): void {

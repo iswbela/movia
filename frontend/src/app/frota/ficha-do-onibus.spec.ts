@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { Relogio } from '../compartilhado/relogio';
+import { SITUACAO_VAZIA } from '../documentos/documento';
 import { SessaoService } from '../nucleo/sessao';
 import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE } from './frota-de-teste';
@@ -76,7 +77,13 @@ describe('Ficha do ônibus (demanda 006)', () => {
 
   const texto = () => (tela.textContent ?? '').replace(/\s+/g, ' ');
 
-  afterEach(() => http.verify());
+  /** A aba Documentos (011a) carrega junto; nos testes da 006 ela responde vazia. */
+  afterEach(() => {
+    http
+      .match((r) => r.url.endsWith('/documentos'))
+      .forEach((r) => r.flush({ linhas: [], situacao: SITUACAO_VAZIA }));
+    http.verify();
+  });
 
   it('CA-5: caminho, identidade, linha de resumo, quadro e dados do 1009', async () => {
     await montar('diretor');
@@ -90,7 +97,8 @@ describe('Ficha do ônibus (demanda 006)', () => {
     expect(tela.querySelector('h1')!.textContent).toBe('1009');
     expect(tela.querySelector('.placa')!.textContent).toBe('HDP0R23');
     expect(texto()).toContain('2017 (9 anos) · 46 lugares · 778.310 km');
-    expect(texto()).toContain('Na frota. A situação do dia');
+    // 011a: o quadro diz a verdade sobre os documentos (substitui o texto da 006, RN-8).
+    expect(texto()).toContain('Na frota, com os documentos obrigatórios em dia.');
     const dados = Object.fromEntries(
       Array.from(tela.querySelectorAll('.dados > div')).map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]),
     );

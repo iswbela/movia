@@ -71,12 +71,70 @@
     background: var(--mv-situacao-desativado-fundo);
     color: var(--mv-situacao-desativado-texto);
   }
+
+  &.parado {
+    background: var(--mv-documento-vencido-fundo);
+    color: var(--mv-documento-vencido-texto);
+  }
 }
 
 .acoes {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+/* Barra de abas do design: só Resumo e Documentos (RN-13 da 011a). */
+.abas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-right: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-sombra-secao);
+}
+
+.aba {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mv-lista-secundario);
+  font: 700 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &.atual {
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.selo {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--mv-documento-selo-pendente);
+  color: var(--mv-cor-branco);
+  font: 800 12px/1 var(--mv-fonte);
+
+  &.vencido {
+    background: var(--mv-documento-selo-vencido);
+  }
 }
 
 .editar {
@@ -200,6 +258,16 @@
   &.desativado {
     background: var(--mv-situacao-desativado-fundo);
     color: var(--mv-situacao-desativado-texto);
+  }
+
+  &.parado {
+    background: var(--mv-documento-vencido-fundo);
+    color: var(--mv-documento-vencido-texto);
+  }
+
+  &.aviso {
+    background: var(--mv-documento-critico-fundo);
+    color: var(--mv-documento-critico-texto);
   }
 
   .icone {
