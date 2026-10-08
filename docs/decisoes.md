@@ -146,3 +146,13 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Contras da escolha:**
   - mudanças feitas fora do Hibernate (SQL direto) não são auditadas, então toda alteração de entidade auditável passa pela JPA;
   - o valor fica como texto no `jsonb`, sem tipo.
+
+## ADR-020 — Registro de leitura de dado sensível
+- **Contexto:** CPF, CNH, RENAVAM, chassi e exame toxicológico aparecem mascarados, e "mostrar" fica registrado (HANDOFF §6, regra 12). A 003 deixou o registro de leitura para a demanda de Motoristas, e a Isabela decidiu que o mecanismo nasce uma vez só (006, P-4). Complementa a ADR-019.
+- **Decisão (08/10/2026, demanda 013a):**
+  - O módulo `auditoria` expõe `LeiturasSensiveis.registrar(entidade, id, campo)`. Cada leitura vira uma linha em `movia.historico` com a operação `leitura`, o autor da sessão, o instante e o campo marcado como sensível, **sem o valor**.
+  - **Falha fechada:** o registro é gravado na transação de quem lê, antes de o valor ser devolvido. Se a gravação falhar, a transação é desfeita e o valor não sai. Sem transação ou sem empresa no contexto, o registro recusa a operação.
+  - O valor completo só sai por uma rota própria, um campo por chamada, com `Cache-Control: no-store`. Listas e fichas devolvem só a máscara, feita no servidor. Cada "Mostrar" é uma leitura nova; "Ocultar" fica na tela.
+  - Os mesmos campos têm `@Sensivel` na entidade, então criação e alteração vão para o histórico sem o valor (ADR-019, RN-8).
+- **Como outro módulo usa (ex.: 011, para RENAVAM, chassi e o laudo do toxicológico):** dentro da transação, carrega o registro (404 se não existir na empresa), chama `registrar` e só então devolve o valor.
+- **Consequências:** as leituras ficam junto das alterações no histórico de cada registro e aparecem na ficha (013b). Uma tela de "Acessos" com as leituras da empresa inteira fica para depois.
