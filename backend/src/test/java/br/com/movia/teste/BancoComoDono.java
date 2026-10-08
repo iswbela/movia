@@ -67,6 +67,32 @@ public final class BancoComoDono {
 		}
 	}
 
+	/** Dá ou retira a marca de admin do sistema, como a equipe Movia faz direto no banco (ADR-020). */
+	public static void marcarAdminDoSistema(UUID usuario, boolean marca) {
+		try (Connection c = conectar();
+				PreparedStatement st = c.prepareStatement("update movia.usuario set admin_sistema = ? where id = ?")) {
+			st.setBoolean(1, marca);
+			st.setObject(2, usuario);
+			st.executeUpdate();
+		}
+		catch (SQLException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	public static boolean ehAdminDoSistema(UUID usuario) {
+		try (Connection c = conectar();
+				PreparedStatement st = c.prepareStatement("select admin_sistema from movia.usuario where id = ?")) {
+			st.setObject(1, usuario);
+			var rs = st.executeQuery();
+			rs.next();
+			return rs.getBoolean(1);
+		}
+		catch (SQLException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	public static void vincular(UUID empresa, UUID usuario, String perfil, boolean ativo) {
 		executarNoContexto(empresa,
 				"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, ?)",

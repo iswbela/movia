@@ -173,7 +173,7 @@ class SessaoApiTest extends TesteIntegrado {
 
 		assertThat(r.getStatus()).isEqualTo(200);
 		assertThat(json(r, "$.empresa.nome")).isEqualTo("Expresso Teste");
-		assertThat(json(r, "$.perfil.rotulo")).isEqualTo("Administrador");
+		assertThat(json(r, "$.perfil.rotulo")).isEqualTo("Admin da empresa");
 		assertThat(json(api.inicio(), "$.empresa.codigo")).isEqualTo(BancoComoDono.codigoDa(b));
 	}
 

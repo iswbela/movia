@@ -8,8 +8,11 @@ import java.util.Arrays;
  */
 public enum Perfil {
 
-	/** Equipe Movia: acesso total a cada empresa (P-6 da demanda 002, a revisar). */
-	ADMINISTRADOR("administrador", "Administrador", true),
+	/**
+	 * Admin da empresa: acesso total àquela empresa. O admin do sistema também entra com este
+	 * perfil (demanda 007, RN-3).
+	 */
+	ADMINISTRADOR("administrador", "Admin da empresa", true),
 	DIRETOR("diretor", "Diretor", true),
 	ADMINISTRATIVO("administrativo", "Administrativo", true),
 	TRAFEGO("trafego", "Tráfego", true),

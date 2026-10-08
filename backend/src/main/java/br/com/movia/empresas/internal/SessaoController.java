@@ -115,7 +115,7 @@ class SessaoController {
 			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
 		}
 
-		UsuarioLogado usuario = new UsuarioLogado(credencial.id(), credencial.nome(), null, null);
+		UsuarioLogado usuario = new UsuarioLogado(credencial.id(), credencial.nome(), null, null, credencial.adminSistema());
 		if (empresas.size() == 1) {
 			AcessoJdbc.EmpresaDoUsuario unica = empresas.getFirst();
 			usuario = usuario.naEmpresa(new EmpresaDaSessao(unica.id(), unica.codigo(), unica.nome()),
@@ -168,7 +168,7 @@ class SessaoController {
 
 	private void publicar(AcessoNaEmpresa.Tipo tipo, UsuarioLogado usuario) {
 		eventos.publishEvent(new AcessoNaEmpresa(tipo, usuario.empresa().id(), usuario.usuarioId(), usuario.nome(),
-				usuario.perfil(), Instant.now()));
+				usuario.perfil(), usuario.adminDoSistema(), Instant.now()));
 	}
 
 	/** "diretor.lessa@exemplo.com.br" vira "di***@exemplo.com.br": o log não guarda o e-mail inteiro. */
@@ -207,7 +207,7 @@ class SessaoController {
 				: EmpresaContexto.executarComo(empresa.id(),
 						() -> transacao.execute(s -> acesso.contatoDaEmpresa().orElse(null)));
 		return new Sessao(quem, new Opcao(empresa.id(), empresa.codigo(), empresa.nome()),
-				new PerfilDaSessao(perfil.codigo(), perfil.rotulo(), perfil.acessaGestao()), List.of(), contato);
+				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of(), contato);
 	}
 
 }
