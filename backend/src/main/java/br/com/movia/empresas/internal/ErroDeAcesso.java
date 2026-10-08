@@ -43,7 +43,7 @@ class ErroDeAcesso extends RuntimeException {
 	}
 
 	/**
-	 * Entrada bloqueada por tentativas (RN-7 da 021): a hora vem no horário de Brasília,
+	 * Entrada bloqueada por tentativas (RN-7 da 021, com o texto da RN-9 da 021-b): a hora vem no horário de Brasília,
 	 * arredondada para o minuto seguinte quando o fim cai no meio de um minuto, e o Retry-After
 	 * traz os segundos que faltam, arredondados para cima.
 	 */
@@ -56,8 +56,8 @@ class ErroDeAcesso extends RuntimeException {
 		long milissegundos = Duration.between(agora, fim).toMillis();
 		long segundos = Math.max(1, (milissegundos + 999) / 1000);
 		return new ErroDeAcesso(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas de entrada.",
-				"Por segurança, o acesso com este e-mail foi bloqueado por alguns minutos. Tente novamente às "
-						+ HORA.format(minuto) + ".",
+				"Tente novamente às " + HORA.format(minuto)
+						+ " (horário de Brasília). Se esqueceu a senha, peça uma nova ao responsável da sua empresa.",
 				segundos);
 	}
 
