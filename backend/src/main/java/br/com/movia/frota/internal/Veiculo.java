@@ -1,15 +1,25 @@
 package br.com.movia.frota.internal;
 
+import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
-/** Ônibus, micro ou van da frota de uma empresa (migração V5). */
+import br.com.movia.auditoria.Auditavel;
+
+/**
+ * Ônibus, micro ou van da frota de uma empresa (migrações V5 e V6). Auditável: criação, alteração,
+ * desativação e reativação vão para o histórico (demanda 006). Com histórico, não é apagado:
+ * é desativado com motivo (ADR-010).
+ */
 @Entity
 @Table(name = "veiculo")
+@Auditavel("onibus")
 class Veiculo {
 
 	@Id
@@ -50,6 +60,15 @@ class Veiculo {
 	@Column(nullable = false)
 	private boolean ativo;
 
+	@Column(name = "desativado_em")
+	private Instant desativadoEm;
+
+	@Column(name = "motivo_desativacao")
+	private String motivoDesativacao;
+
+	@Version
+	private int versao;
+
 	protected Veiculo() {
 	}
 
@@ -68,6 +87,49 @@ class Veiculo {
 		this.arCondicionado = arCondicionado;
 		this.acessibilidade = acessibilidade;
 		this.ativo = true;
+	}
+
+	/** Troca os dados editáveis (o prefixo não muda) e devolve quantos campos mudaram. */
+	int atualizar(String placa, String tipo, String modelo, String carroceria, int ano, int lugares, Integer kmAtual,
+			boolean arCondicionado, boolean acessibilidade) {
+		int mudancas = 0;
+		mudancas += mudou(this.placa, placa);
+		mudancas += mudou(this.tipo, tipo);
+		mudancas += mudou(this.modelo, modelo);
+		mudancas += mudou(this.carroceria, carroceria);
+		mudancas += mudou(this.ano, (short) ano);
+		mudancas += mudou(this.lugares, (short) lugares);
+		mudancas += mudou(this.kmAtual, kmAtual);
+		mudancas += mudou(this.arCondicionado, arCondicionado);
+		mudancas += mudou(this.acessibilidade, acessibilidade);
+		if (mudancas > 0) {
+			this.placa = placa;
+			this.tipo = tipo;
+			this.modelo = modelo;
+			this.carroceria = carroceria;
+			this.ano = (short) ano;
+			this.lugares = (short) lugares;
+			this.kmAtual = kmAtual;
+			this.arCondicionado = arCondicionado;
+			this.acessibilidade = acessibilidade;
+		}
+		return mudancas;
+	}
+
+	void desativar(String motivo, Instant em) {
+		this.ativo = false;
+		this.motivoDesativacao = motivo;
+		this.desativadoEm = em;
+	}
+
+	void reativar() {
+		this.ativo = true;
+		this.motivoDesativacao = null;
+		this.desativadoEm = null;
+	}
+
+	private static int mudou(Object antes, Object depois) {
+		return Objects.equals(antes, depois) ? 0 : 1;
 	}
 
 	UUID getId() {
@@ -120,6 +182,18 @@ class Veiculo {
 
 	boolean isAtivo() {
 		return ativo;
+	}
+
+	Instant getDesativadoEm() {
+		return desativadoEm;
+	}
+
+	String getMotivoDesativacao() {
+		return motivoDesativacao;
+	}
+
+	int getVersao() {
+		return versao;
 	}
 
 }

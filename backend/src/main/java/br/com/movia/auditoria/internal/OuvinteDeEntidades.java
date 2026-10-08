@@ -51,7 +51,9 @@ class OuvinteDeEntidades implements PostInsertEventListener, PostUpdateEventList
 		String[] nomes = evento.getPersister().getPropertyNames();
 		List<Alteracao> alteracoes = new ArrayList<>();
 		for (int i = 0; i < nomes.length; i++) {
-			alteracoes.add(alteracao(evento.getPersister(), nomes[i], null, evento.getState()[i]));
+			if (!ehVersao(evento.getPersister(), i)) {
+				alteracoes.add(alteracao(evento.getPersister(), nomes[i], null, evento.getState()[i]));
+			}
 		}
 		gravar(auditavel, evento.getId(), Operacao.CRIACAO, alteracoes);
 	}
@@ -67,6 +69,9 @@ class OuvinteDeEntidades implements PostInsertEventListener, PostUpdateEventList
 		Object[] depois = evento.getState();
 		List<Alteracao> alteracoes = new ArrayList<>();
 		for (int i = 0; i < nomes.length; i++) {
+			if (ehVersao(evento.getPersister(), i)) {
+				continue;
+			}
 			Object anterior = antes == null ? null : antes[i];
 			if (antes != null && Objects.equals(texto(anterior), texto(depois[i]))) {
 				continue;
@@ -88,7 +93,9 @@ class OuvinteDeEntidades implements PostInsertEventListener, PostUpdateEventList
 		String[] nomes = evento.getPersister().getPropertyNames();
 		List<Alteracao> alteracoes = new ArrayList<>();
 		for (int i = 0; i < nomes.length; i++) {
-			alteracoes.add(alteracao(evento.getPersister(), nomes[i], evento.getDeletedState()[i], null));
+			if (!ehVersao(evento.getPersister(), i)) {
+				alteracoes.add(alteracao(evento.getPersister(), nomes[i], evento.getDeletedState()[i], null));
+			}
 		}
 		gravar(auditavel, evento.getId(), Operacao.EXCLUSAO, alteracoes);
 	}
@@ -113,6 +120,12 @@ class OuvinteDeEntidades implements PostInsertEventListener, PostUpdateEventList
 			return new Alteracao(campo, null, null, true);
 		}
 		return new Alteracao(campo, texto(antes), texto(depois), false);
+	}
+
+	/** A coluna de versão (controle de edição simultânea) não é dado do negócio e não vai para o histórico. */
+	private static boolean ehVersao(EntityPersister persister, int indice) {
+		return persister.isVersioned() && persister.getPropertyNames()[indice]
+			.equals(persister.getVersionMapping().getVersionAttribute().getAttributeName());
 	}
 
 	private static Auditavel auditavel(EntityPersister persister) {
