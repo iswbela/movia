@@ -1,7 +1,7 @@
 ---
 id: 013b
 titulo: Cadastrar, corrigir e desativar motoristas, com histórico de alterações e leituras na ficha
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 006, 013a]
 telas: ["Cadastros-Onibus.dc.html (padrão do painel Novo / Editar, passo Dados, como na 006)", "Cadastros-Onibus.dc.html (padrão do modal Desativar, do menu ⋯ e do Histórico de alterações, como na 006)", "Cadastros-Motoristas.dc.html (cartão de estado vazio)"]
@@ -402,8 +402,71 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Base:** a branch da 013a (PR #9). O PR desta demanda aponta para ela e pode ser rebaseado na `main` depois do merge da 013a. A 006 já está na `main`, então a operação `reativacao`, a coluna de versão fora do histórico, o painel, o modal, os avisos e `podeAdministrar` são reaproveitados.
+- **Banco:** `V9__motorista_desativacao_e_versao.sql` (a V8 está reservada para a 007) com `ativo`, `desativado_em`, `motivo_desativacao` (só os três códigos) e `versao`, além de um CHECK de coerência, como na V6 do ônibus.
+- **Backend (`motoristas`):**
+  - `POST /api/motoristas`, `PUT /api/motoristas/{id}` (com `versao`; CPF e CNH nulos mantêm os atuais), `POST /{id}/desativar` (motivo pelo código), `POST /{id}/reativar` e `GET /{id}/historico` (paginado, 10 por vez);
+  - escrita só para `administrador` (`@PreAuthorize`) e leitura do histórico para quem vê motoristas;
+  - validação com as mensagens da tela; CPF e CNH repetidos vêm do banco e da consulta antes de gravar; erro e log sem os números digitados.
+- **Frontend:**
+  - painel "Novo motorista" / "Editar o cadastro de N" com "Trocar" / "Manter o atual" para CPF e CNH;
+  - modal "Desativar", `AcoesDoMotorista` com os avisos e filtro e coluna Situação na lista;
+  - "Novo motorista" no cabeçalho e no estado vazio;
+  - ficha com chip, "Editar", "⋯" e a seção "Histórico" (alterações e leituras).
+- **Riscos:** com a 007, o autor do histórico ganha "(admin do sistema)". O texto da entrada usa só `autorNome` e precisa do ajuste quando a 007 entrar.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
+Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
+
+**Como testar manualmente**
+1. Backend no perfil `local`. Entre como `marcela.bastos@exemplo.com.br` (admin da empresa no seed da 006) e abra Cadastros › Motoristas.
+2. "Novo motorista": os erros aparecem ao sair de cada campo. Salve um motorista com CPF válido: aparece "O cadastro de … foi salvo." com "Ver ficha", e a ficha mostra "Fez o cadastro" no Histórico.
+3. Em "Editar", CPF e CNH aparecem mascarados. "Trocar" abre o campo vazio, e "Manter o atual" volta à máscara.
+4. "⋯" › "Desativar" › "Saiu da empresa": o chip vira "Desativado" e o motorista some da lista. Ele volta com o filtro Situação › Desativados. "Reativar" desfaz.
+5. Como `diretor.lessa@exemplo.com.br`: não há "Novo motorista", "Editar" nem "⋯" da ficha. Um "Mostrar CPF" aparece no Histórico como "Viu o CPF".
+
+**CAs e testes** (backend: `CadastroDeMotoristasTest`; frontend: specs em `app/motoristas/`; ponta a ponta: `e2e/motoristas.spec.ts`, testes "013b")
+
+| CA | Teste |
+|---|---|
+| CA-1 | `lista-de-motoristas.spec` "013b CA-1" |
+| CA-2 | `lista-de-motoristas.spec` "013b CA-2" e "013b CA-2/CA-26" |
+| CA-3 | `lista-de-motoristas.spec` "013b CA-3" |
+| CA-4 | `painel-do-motorista.spec` CA-4; `lista-de-motoristas.spec` "013b CA-4" |
+| CA-5 | `ca5_…`; `painel-do-motorista.spec` CA-5; `acoes-do-motorista.spec` CA-5; e2e |
+| CA-6 | `ca6_…`; `painel-do-motorista.spec` CA-6 |
+| CA-7 | `ca7_…`; `painel-do-motorista.spec` CA-7 |
+| CA-8 | `ca8_…`; `painel-do-motorista.spec` CA-8 |
+| CA-9 | `ca9_…` (422 sem os números, log capturado, dois cadastros simultâneos) |
+| CA-10 | `ca10_…` |
+| CA-11 | `painel-do-motorista.spec` CA-11 |
+| CA-12 | `ca12_…`; `painel-do-motorista.spec` CA-12; `acoes-do-motorista.spec`; `ficha-do-motorista.spec` "013b CA-12/CA-21"; e2e |
+| CA-13 | `ca13_…`; `painel-do-motorista.spec` CA-13; e2e |
+| CA-14 | `ca14_…`; `acoes-do-motorista.spec` |
+| CA-15 | `ca15_…`; `painel-do-motorista.spec` CA-15 |
+| CA-16 | `ca16_ca17_ca19_ca20_…`; `ficha-do-motorista.spec` "013b RN-6/CA-16"; e2e |
+| CA-17 | `ca16_ca17_ca19_ca20_…`; modal em `acoes-do-motorista.spec`; `ficha-do-motorista.spec` "013b RN-5"; e2e |
+| CA-18 | `ca18_…`; modal em `acoes-do-motorista.spec` |
+| CA-19 e CA-20 | `ca16_ca17_ca19_ca20_…`; `acoes-do-motorista.spec`; e2e |
+| CA-21 | `ca21_ca22_ca25_…`; `ficha-do-motorista.spec`; e2e |
+| CA-22 | `ca21_ca22_ca25_…`; `ficha-do-motorista.spec` "013b CA-22" |
+| CA-23 e CA-24 | `ficha-do-motorista.spec` "013b CA-23" e "013b CA-24" |
+| CA-25 | `ca21_ca22_ca25_…` |
+| CA-26 | `ca26_…`; `lista-de-motoristas.spec`; `ficha-do-motorista.spec` "013b CA-26"; e2e |
+| CA-27 e CA-28 | `ca27_ca28_…` |
+
+**Decisões**
+- Migração V9, porque a V8 é da 007, combinado com a sessão dela.
+- O motivo vai para a API como código (`saiu_da_empresa`, `mudou_de_funcao`, `cadastro_por_engano`), e a API devolve o rótulo, como na 006.
+- O "de T" do total conta os ativos. Com "Desativados" no filtro, conta todos (ex.: "31 motoristas de 31"), para não aparecer "31 de 30".
+- Nos testes de backend, "o admin" é um usuário `administrador` criado no próprio teste. No ponta a ponta é a Marcela Bastos (seed da 006), porque com a 007 a equipe Movia deixa de ter vínculo.
+- A lista, a ficha e o painel reaproveitam os SCSS do ônibus (`styleUrls`), e as datas usam `data`, `dataEHora` e `diaEMes` de `frota/onibus.ts`.
+- O ponta a ponta cria um motorista com CPF aleatório válido a cada execução, para não depender do estado do banco local.
+
+**Débitos**
+- Mover para `compartilhado/` os estilos comuns de lista, ficha e painel e as funções de data, hoje importados de `frota/`.
+- A hora das entradas vem do relógio do servidor. Os testes de backend conferem o autor e a ordem, e a hora com "08/10/2026, 10:20" é conferida no teste de componente.
+- Quando a 007 entrar, mostrar "(admin do sistema)" depois do nome do autor no Histórico.
 
 <!-- ===== Seções do QA ===== -->
 
