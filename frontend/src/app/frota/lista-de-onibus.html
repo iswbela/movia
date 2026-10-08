@@ -1,0 +1,195 @@
+<div class="pagina">
+  <header class="cabecalho">
+    <span class="subtitulo">Cadastros · Ônibus</span>
+    <h1>Sua frota</h1>
+  </header>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div class="contadores" aria-hidden="true">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <span class="contador esqueleto"></span>
+        }
+      </div>
+      <section class="cartao" aria-busy="true" aria-label="Carregando os ônibus">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+        }
+      </section>
+    }
+
+    @case ('erro') {
+      <section class="cartao estado" role="alert">
+        <p class="estado-titulo">
+          Não foi possível carregar os ônibus. Verifique sua conexão e tente de novo.
+        </p>
+        <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+      </section>
+    }
+
+    @default {
+      @if (frotaVazia()) {
+        <section class="cartao estado" role="status">
+          <p class="estado-titulo">Nenhum ônibus cadastrado ainda.</p>
+        </section>
+      } @else {
+        <div class="contadores">
+          <button type="button" class="contador todos" (click)="clicarNoContador(null)">
+            {{ filtrados().length }} na frota
+          </button>
+          @for (c of contadores(); track c.tipo) {
+            <button
+              type="button"
+              class="contador"
+              [class.ativo]="c.ativo"
+              [attr.aria-pressed]="c.ativo"
+              (click)="clicarNoContador(c.tipo)"
+            >
+              {{ c.texto }}
+            </button>
+          }
+        </div>
+
+        <section class="cartao barra">
+          <div class="linha-da-busca">
+            <label class="busca">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                placeholder="Buscar por prefixo, placa ou modelo"
+                aria-label="Buscar por prefixo, placa ou modelo"
+                [value]="busca()"
+                (input)="buscar($event)"
+              />
+            </label>
+            <button
+              type="button"
+              class="botao-filtros"
+              [class.aberto]="filtrosAbertos()"
+              [attr.aria-expanded]="filtrosAbertos()"
+              (click)="filtrosAbertos.set(!filtrosAbertos())"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M7 12h10M10 18h4" />
+              </svg>
+              Filtros
+              @if (quantosFiltros() > 0) {
+                <span class="selo-filtros">{{ quantosFiltros() }}</span>
+              }
+              <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
+            </button>
+          </div>
+
+          @if (filtrosAbertos()) {
+            <div class="chips">
+              @for (chip of chips(); track chip.chave) {
+                <mv-chip-de-filtro
+                  [rotulo]="chip.rotulo"
+                  [opcoes]="chip.opcoes"
+                  [selecionados]="chip.selecionados"
+                  (mudou)="marcar(chip.chave, $event)"
+                />
+              }
+            </div>
+          }
+
+          @if (temBuscaOuFiltro() && filtrosAtivos().length > 0) {
+            <div class="ativos">
+              @for (ativo of filtrosAtivos(); track ativo.chave) {
+                <button
+                  type="button"
+                  class="filtro-ativo"
+                  [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                  (click)="marcar(ativo.chave, [])"
+                >
+                  {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                </button>
+              }
+              <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+            </div>
+          }
+        </section>
+
+        <section class="cartao tabela-cartao">
+          <div class="titulo-da-tabela">
+            <h2>Ônibus cadastrados</h2>
+            <span class="total">{{ rotuloDoTotal() }}</span>
+          </div>
+
+          @if (filtrados().length === 0) {
+            <div class="sem-resultado" role="status">
+              <p>Nenhum ônibus com esses filtros</p>
+              <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+            </div>
+          } @else {
+            <div class="rolagem">
+              <table>
+                <thead>
+                  <tr>
+                    @for (coluna of colunas; track coluna.chave) {
+                      <th scope="col" [attr.aria-sort]="ariaSortDa(coluna.chave)">
+                        <button
+                          type="button"
+                          class="ordenar"
+                          [class.ordenada]="ariaSortDa(coluna.chave) !== 'none'"
+                          (click)="ordenarPor(coluna.chave)"
+                        >
+                          {{ coluna.rotulo
+                          }}<span class="seta-ordem" aria-hidden="true">{{
+                            setaDa(coluna.chave)
+                          }}</span>
+                        </button>
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of pagina().itens; track linha.onibus.id) {
+                    <tr>
+                      <td class="prefixo">{{ linha.onibus.prefixo }}</td>
+                      <td class="placa">{{ linha.onibus.placa }}</td>
+                      <td>{{ rotuloDoTipo[linha.onibus.tipo] }}</td>
+                      <td class="modelo">
+                        <span class="principal">{{ linha.onibus.modelo }}</span>
+                        <span class="apoio">{{ linha.onibus.carroceria || '—' }}</span>
+                      </td>
+                      <td>
+                        <span class="principal">{{ linha.onibus.ano }}</span>
+                        <span class="apoio">{{ textoDaIdade(linha.idade) }}</span>
+                      </td>
+                      <td>{{ linha.onibus.lugares }}</td>
+                      <td class="km">{{ textoDoKm(linha.onibus.kmAtual) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
+          }
+        </section>
+      }
+    }
+  }
+</div>

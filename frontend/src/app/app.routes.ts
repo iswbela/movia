@@ -20,6 +20,11 @@ export const routes: Routes = [
         title: 'Início · Movia',
         loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio),
       },
+      {
+        path: 'cadastros/onibus',
+        title: 'Ônibus · Movia',
+        loadComponent: () => import('./frota/lista-de-onibus').then((m) => m.ListaDeOnibus),
+      },
     ],
   },
   { path: '**', redirectTo: 'inicio' },

@@ -407,10 +407,10 @@ Relógio dos testes: **07/10/2026, 14:32** (fuso `America/Sao_Paulo`), salvo qua
 - **Versão de celular** da ficha e do painel.
 
 ## Perguntas em aberto
-- [ ] **P-1** (bloqueante? não) "Os números dos ônibus de vocês (o prefixo, como o 1009) são sempre só números, ou algum tem letra?" Até a resposta, o prefixo aceita letras, números e hífen (RN-17), porque outras empresas podem usar letras. — quem responde: diretor do cliente-piloto
+- [x] **P-1** (bloqueante? não) "Os números dos ônibus de vocês (o prefixo, como o 1009) são sempre só números, ou algum tem letra?" Até a resposta, o prefixo aceita letras, números e hífen (RN-17), porque outras empresas podem usar letras. — quem responde: diretor do cliente-piloto **Resposta da Isabela (08/10/2026):** sim, o prefixo pode ter letra (letras, números e hífen).
 - [ ] **P-2** (bloqueante? não) "Quem na empresa pode cadastrar um ônibus ou mudar os dados dele? E quem pode marcar um ônibus como vendido ou sucata?" Até a resposta, vale a tabela da RN-24. — quem responde: diretor do cliente-piloto
 - [ ] **P-3** (bloqueante? não) Os motivos de desativação são só Vendido, Sucata e Devolvido, como no design. Faltam "Cadastrado por engano" ou "Outro (descrever)"? E abrimos a demanda de "Excluir" (sem viagem nem manutenção) depois de Viagens (014) e da manutenção? — quem responde: Isabela
-- [ ] **P-4** (bloqueante? não) RENAVAM e chassi ficaram fora. Proponho que entrem com Documentos (007), porque vêm do CRLV, junto com o "mostrar" e o registro da leitura, que a 003 previa para Motoristas. Assim o mecanismo de dado sensível nasce uma vez só, na primeira demanda que precisar dele. De acordo? — quem responde: Isabela
+- [x] **P-4** (bloqueante? não) RENAVAM e chassi ficaram fora. Proponho que entrem com Documentos (007), porque vêm do CRLV, junto com o "mostrar" e o registro da leitura, que a 003 previa para Motoristas. Assim o mecanismo de dado sensível nasce uma vez só, na primeira demanda que precisar dele. De acordo? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** sim, RENAVAM e chassi entram com Documentos (007).
 - [ ] **P-5** (bloqueante? não) O quadro de situação de um ônibus na frota diz que a situação do dia "vai aparecer aqui quando documentos e manutenção estiverem no sistema" (RN-8). Prefere esse aviso ou um quadro mais curto, só com "Na frota"? — quem responde: Isabela
 
 ## Notas do analista

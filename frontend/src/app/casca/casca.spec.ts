@@ -108,8 +108,14 @@ describe('Casca do sistema', () => {
     await atualizar();
     expect(grupo.getAttribute('aria-expanded')).toBe('true');
     const subitens = Array.from(tela.querySelectorAll<HTMLElement>('.filhos .subitem'));
-    expect(subitens.map((s) => s.querySelector('span')!.childNodes[0].textContent!.trim())).toEqual(['Ônibus', 'Motoristas', 'Clientes e linhas']);
-    expect(subitens.every((s) => s.getAttribute('aria-disabled') === 'true')).toBe(true);
+    expect(subitens.map((s) => s.textContent!.replace('(em breve)', '').replace('Em breve', '').trim())).toEqual([
+      'Ônibus',
+      'Motoristas',
+      'Clientes e linhas',
+    ]);
+    // Ônibus foi liberado pela demanda 005; os outros continuam "em breve".
+    expect(subitens[0].getAttribute('href')).toBe('/cadastros/onibus');
+    expect(subitens.slice(1).every((s) => s.getAttribute('aria-disabled') === 'true')).toBe(true);
 
     grupo.click();
     await atualizar();

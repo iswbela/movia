@@ -35,7 +35,7 @@ export const MENU: readonly ItemDoMenu[] = [
   {
     rotulo: 'Cadastros',
     icone: 'cadastros',
-    filhos: [{ rotulo: 'Ônibus' }, { rotulo: 'Motoristas' }, { rotulo: 'Clientes e linhas' }],
+    filhos: [{ rotulo: 'Ônibus', rota: '/cadastros/onibus' }, { rotulo: 'Motoristas' }, { rotulo: 'Clientes e linhas' }],
   },
   {
     rotulo: 'Financeiro',
