@@ -19,6 +19,7 @@ Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínu
 | `docs/contexto.md` | O que sabemos do negócio, hipóteses e perguntas em aberto |
 | `docs/decisoes.md` | Decisões tomadas e pendentes |
 | `docs/regras.md` | Regras e fluxo de trabalho |
+| `docs/suporte.md` | Procedimentos do suporte da plataforma (bloqueio de login: consultar, encerrar, trocar o segredo e casos comuns) |
 
 ## Ambiente local
 
@@ -29,6 +30,8 @@ Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínu
    ```bash
    cp .env.example .env
    ```
+
+   O backend não sobe sem `MOVIA_LOGIN_SEGREDO` (segredo do resumo dos e-mails no bloqueio de login, com pelo menos 32 caracteres, ADR-023). Quem já tinha um `.env` precisa acrescentar essa linha, copiada do `.env.example`.
 
 2. Suba o banco (PostgreSQL + PostGIS) e o armazenamento de arquivos (MinIO):
 
