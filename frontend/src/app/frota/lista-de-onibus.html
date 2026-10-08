@@ -50,6 +50,19 @@
           <button type="button" class="contador todos" (click)="clicarNoContador(null)">
             {{ quantosNaFrota() }} na frota
           </button>
+          @if (contadorDeParados(); as p) {
+            <button
+              type="button"
+              class="contador parados"
+              [class.com-parado]="p.quantidade > 0"
+              [class.ativo]="p.ativo"
+              [attr.aria-pressed]="p.ativo"
+              title="Documento vencido: não pode entrar na escala"
+              (click)="clicarNosParados()"
+            >
+              <span class="ponto" aria-hidden="true"></span>{{ p.texto }}
+            </button>
+          }
           @for (c of contadores(); track c.tipo) {
             <button
               type="button"
@@ -203,7 +216,10 @@
                       <td>{{ linha.onibus.lugares }}</td>
                       <td class="km">{{ textoDoKm(linha.onibus.kmAtual) }}</td>
                       <td>
-                        @if (linha.onibus.ativo) {
+                        @if (linha.onibus.ativo && linha.onibus.situacaoDocumental.indisponivel) {
+                          <span class="situacao parado"><span aria-hidden="true">■</span>Parado (documento)</span>
+                          <span class="nota parado">{{ notaDoParado(linha.onibus.situacaoDocumental) }}</span>
+                        } @else if (linha.onibus.ativo) {
                           <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
                         } @else {
                           <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>

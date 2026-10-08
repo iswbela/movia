@@ -13,6 +13,7 @@ public abstract class TesteIntegrado {
 	@DynamicPropertySource
 	static void banco(DynamicPropertyRegistry registro) {
 		PostgresDeTeste.registrar(registro);
+		ArmazenamentoDeTeste.registrar(registro);
 	}
 
 }

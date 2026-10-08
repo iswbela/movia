@@ -108,7 +108,8 @@ describe('Lista de ônibus (demanda 005)', () => {
     await montar();
     expect(texto()).toContain('Cadastros · Ônibus');
     expect(texto()).toContain('Sua frota');
-    expect(contadores()).toEqual(['18 na frota', '11 ônibus', '4 micros', '3 vans']);
+    // 011a: o 1011 está parado por documento (licença vencida em 30/09).
+    expect(contadores()).toEqual(['18 na frota', '1 parado por documento', '11 ônibus', '4 micros', '3 vans']);
     expect(tela.querySelector('.total')!.textContent).toBe('18 ônibus');
     expect(prefixos()).toEqual([
       '1001',
@@ -159,7 +160,7 @@ describe('Lista de ônibus (demanda 005)', () => {
     await montar();
     await buscarPor('torino');
     expect(prefixos()).toEqual(['1001', '1003', '1005']);
-    expect(contadores()).toEqual(['3 na frota', '3 ônibus', '0 micros', '0 vans']);
+    expect(contadores()).toEqual(['3 na frota', '0 parados por documento', '3 ônibus', '0 micros', '0 vans']);
     await buscarPor('VOLARE');
     expect(prefixos()).toEqual(['1012', '1013', '1014', '1015']);
     await buscarPor('hdp0r23');
