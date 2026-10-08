@@ -1,7 +1,7 @@
 ---
 id: 006
 titulo: Cadastrar, corrigir e desativar ônibus, com ficha e histórico de alterações
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 005]
 telas: ["Cadastros-Onibus.dc.html (ficha, Resumo e Histórico de alterações)", "Cadastros-Onibus.dc.html (painel Novo ônibus / Editar, passo Dados)", "Cadastros-Onibus.dc.html (modal Desativar e menu ⋯)"]
@@ -470,8 +470,41 @@ Relógio dos testes: **07/10/2026, 14:32** (fuso `America/Sao_Paulo`), salvo qua
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco:** `V6__veiculo_desativacao_e_versao` acrescenta `desativado_em`, `motivo_desativacao` (vendido, sucata, devolvido), `versao` e a checagem de coerência entre `ativo` e os dois campos; recria a checagem de `historico.operacao` com `reativacao`.
+- **Backend (`frota`):** `ServicoDeOnibus` valida com as mesmas mensagens da tela, normaliza prefixo e placa, trata a corrida de cadastro pela restrição única e usa `@Version` para a edição simultânea (409 da RN-23). Escritas com `@PreAuthorize("hasRole('ADMINISTRADOR')")`. Rotas: `POST /api/onibus`, `GET|PUT /api/onibus/{id}`, `POST /api/onibus/{id}/desativar`, `POST /api/onibus/{id}/reativar`, `GET /api/onibus/{id}/historico?pagina=`.
+- **Auditoria (003):** `Operacao.REATIVACAO`, `Auditoria.comMotivo` para operações sem retorno e o campo de versão fora do histórico.
+- **Frontend:** ficha em `/cadastros/onibus/:id` (`FichaDoOnibus`), painel lateral `PainelDoOnibus` e modal `ModalDesativar` com CDK Dialog, ações e avisos centralizados em `AcoesDoOnibus` e `AvisosService`, estado da lista guardado em `EstadoDaListaDeOnibus` para o "Voltar". `SessaoService.podeAdministrar` esconde as ações de quem só consulta.
+- **Seed:** Marcela Bastos (administrador só na Irmãos Lessa), gerada por `scripts/gerar_dados_ficticios.py`.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/006-onibus-ficha-novo-editar-desativar`.
+Branch: `demanda/006-onibus-ficha-novo-editar-desativar` (sobre a 005).
+
+**Critério → teste**
+
+| CA | Teste |
+|---|---|
+| CA-1, CA-2, CA-3, CA-30 | `lista-de-onibus-006.spec.ts`; backend `listaTrazOsDesativadosComDataEMotivo` |
+| CA-4 | verificação manual com o design |
+| CA-5, CA-6, CA-7, CA-25 a CA-27 | `ficha-do-onibus.spec.ts`; e2e `006 CA-32` (ficha do 1009) |
+| CA-8, CA-10 a CA-12, CA-15, CA-17, CA-19 | `painel-do-onibus.spec.ts` |
+| CA-9 | `painel-do-onibus.spec.ts`; backend `ca9_cadastraNormalizaERegistraACriacaoComOAutor`; e2e `006 CA-9, 16, 21, 24 e 25` |
+| CA-12, CA-13 | backend `ca13_aApiValidaCadaCampoComAsMensagensDaTela`, `ca12_ca13_prefixoEPlacaRepetidosNaEmpresa_inclusiveDesativado`, `ca13_cadastrosSimultaneosComOMesmoPrefixo_soUmEhGravado` |
+| CA-14 | backend `ca14_mesmoPrefixoEPlacaSaoAceitosEmOutraEmpresa` |
+| CA-16 a CA-19 | backend `ca16_…`, `ca17_…`, `ca18_…`, `ca19_…`; e2e (edição do km) |
+| CA-20, CA-21 | backend `ca20_ca21_desativarComMotivoRegistraEBloqueiaAEdicao`; `ficha-do-onibus.spec.ts` (quadro); e2e |
+| CA-22, CA-23 | `painel-do-onibus.spec.ts` (modal); backend `ca22_ca23_motivoObrigatorioDaListaEDesativarDuasVezes` |
+| CA-24 | backend `ca24_reativarVoltaParaAFrotaERegistra`; e2e |
+| CA-25, CA-28 | backend `ca25_ca28_rotaDoHistoricoPaginadaDoMaisRecente` |
+| CA-29 | backend `ca29_ca30_soOsAdministradoresAlteram_osDemaisSoConsultam` (nome da numeração anterior); `ficha-do-onibus.spec.ts`; `lista-de-onibus-006.spec.ts`; e2e `006 CA-29` |
+| CA-31 | e2e `006 CA-9, 16, 21, 24 e 25` (autor "Equipe Movia") |
+| CA-32 | e2e `006 CA-32`; backend `SeedLocalTest` |
+| CA-33, CA-34 | backend `ca32_ca33_idDeOutraEmpresaResponde404EmTodasAsRotas` (nome da numeração anterior) |
+
+**Decisões**
+- O e2e de escrita roda na Viação Ipê Dourado, com prefixo e placa novos a cada execução, para não mudar a frota da Irmãos Lessa que o e2e da 005 confere.
+- Sem filtro de Situação, a lista esconde os desativados; o contador "N na frota" conta só os ativos.
+
+**Como testar manualmente:** entrar como `marcela.bastos@exemplo.com.br`, abrir Cadastros › Ônibus, "Novo ônibus" (prefixo 1019 sugerido), abrir a ficha pelo aviso, editar, desativar e reativar pelo "⋯", conferindo o histórico a cada passo.
 
 <!-- ===== Seções do QA ===== -->
 
