@@ -336,7 +336,8 @@ class BloqueioDeLoginTest extends TesteIntegrado {
 				"update movia.tentativa_de_login set falhas = 0",
 				"delete from movia.tentativa_de_login")) {
 			assertThatThrownBy(() -> jdbc.sql(comando).update()).as(comando)
-				.hasMessageContaining("permission denied");
+				.rootCause()
+				.hasMessageContaining("permission denied for table tentativa_de_login");
 		}
 
 		try (var c = BancoComoDono.conectar(); var st = c.createStatement(); var rs = st.executeQuery("""
