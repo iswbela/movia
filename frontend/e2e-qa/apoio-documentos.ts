@@ -2,6 +2,9 @@ import { APIResponse, Locator, Page, expect } from '@playwright/test';
 
 import { IML, sql } from './apoio';
 
+/** Pasta dos prints do QA (QA_PRINTS), fora de test-results, que o Playwright limpa a cada execução. */
+export const PRINTS = process.env['QA_PRINTS'] ?? 'test-results';
+
 /** Hoje em São Paulo, aaaa-mm-dd (o backend usa o relógio real no ambiente local). */
 export const HOJE_ISO = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
   new Date(),
@@ -41,7 +44,9 @@ export function situacaoEsperada(iso: string): string {
 }
 
 export function idDoOnibus(prefixo: string, empresa = IML): string {
-  return sql(`select id from movia.veiculo where prefixo = '${prefixo}' and empresa_id = '${empresa}'`);
+  return sql(
+    `select id from movia.veiculo where prefixo = '${prefixo}' and empresa_id = '${empresa}'`,
+  );
 }
 
 export function idDoTipo(nome: string, empresa = IML): string {
@@ -60,7 +65,9 @@ export function documentoAtual(prefixo: string, tipo: string, empresa = IML): st
 
 export function entradasDoOnibus(prefixo: string, empresa = IML): number {
   return Number(
-    sql(`select count(*) from movia.historico where registro_id = '${idDoOnibus(prefixo, empresa)}'`),
+    sql(
+      `select count(*) from movia.historico where registro_id = '${idDoOnibus(prefixo, empresa)}'`,
+    ),
   );
 }
 

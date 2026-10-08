@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { api, criarUsuario, entrar, IML } from './apoio';
 import {
+  PRINTS,
   abrirFicha,
   abrirListaDeOnibus,
   br,
@@ -34,8 +35,15 @@ test('011a CA-5: conteúdo da aba do 1003, 1006, 1011 e 1009, na ordem do catál
   await entrar(page, 'diretor.lessa@exemplo.com.br');
 
   await abrirFicha(page, '1003', 'documentos');
-  const ordem = (await page.locator('mv-aba-documentos tbody td.documento').allTextContents()).map((t) => t.trim());
-  expect(ordem).toEqual(['CRLV', 'Seguro APP/RC', 'Licença de fretamento', 'Aferição do cronotacógrafo']);
+  const ordem = (await page.locator('mv-aba-documentos tbody td.documento').allTextContents()).map(
+    (t) => t.trim(),
+  );
+  expect(ordem).toEqual([
+    'CRLV',
+    'Seguro APP/RC',
+    'Licença de fretamento',
+    'Aferição do cronotacógrafo',
+  ]);
   const seguro = linhaDoDocumento(page, 'Seguro APP/RC');
   await expect(seguro.locator('td.validade')).toHaveText('15/10/2026');
   await expect(seguro.locator('.situacao')).toHaveText(`!${situacaoEsperada('2026-10-15')}`);
@@ -67,9 +75,9 @@ test('011a CA-5: conteúdo da aba do 1003, 1006, 1011 e 1009, na ordem do catál
   );
 
   await abrirFicha(page, '1009', 'documentos');
-  const validades = (await page.locator('mv-aba-documentos tbody td.validade').allTextContents()).map((t) =>
-    t.trim(),
-  );
+  const validades = (
+    await page.locator('mv-aba-documentos tbody td.validade').allTextContents()
+  ).map((t) => t.trim());
   expect(validades).toEqual(['01/04/2027', '15/05/2027', '15/07/2027', '28/08/2028']);
   for (const chip of await page.locator('mv-aba-documentos tbody .situacao').all()) {
     await expect(chip).toHaveText('✓em dia');
@@ -120,7 +128,9 @@ test('011a CA-9: chip e quadro do 1011 (parado) e do 1009 (em dia); nenhuma fich
   }
 });
 
-test('011a CA-11: contadores, chip e nota na lista; contador e filtro Situação; ordenação', async ({ page }) => {
+test('011a CA-11: contadores, chip e nota na lista; contador e filtro Situação; ordenação', async ({
+  page,
+}) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await abrirListaDeOnibus(page);
   const contadores = page.locator('.contadores');
@@ -135,7 +145,9 @@ test('011a CA-11: contadores, chip e nota na lista; contador e filtro Situação
   // Todas as linhas, páginas inclusive
   const linha1011 = page.locator('tbody tr', { hasText: '1011' });
   await expect(linha1011).toContainText('■Parado (documento)');
-  await expect(linha1011.locator('.nota.parado')).toHaveText('licença de fretamento venceu em 30/09');
+  await expect(linha1011.locator('.nota.parado')).toHaveText(
+    'licença de fretamento venceu em 30/09',
+  );
   expect((await cores(linha1011.locator('.nota.parado'))).texto).toBe(VERMELHO.texto);
 
   await parados.click();
@@ -143,7 +155,9 @@ test('011a CA-11: contadores, chip e nota na lista; contador e filtro Situação
   await expect(page.locator('tbody tr')).toContainText('1011');
   await expect(parados).toHaveAttribute('aria-pressed', 'true');
   await expect(parados).toHaveClass(/ativo/);
-  await expect(page.getByRole('button', { name: /Remover filtro Situação: Parado \(documento\)/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Remover filtro Situação: Parado \(documento\)/ }),
+  ).toBeVisible();
   await expect(page.locator('.ativos')).toContainText('Situação: Parado (documento)');
 
   // Clicar de novo tira o filtro
@@ -201,7 +215,9 @@ test('011a CA-23 (tela): diretor, administrativo, tráfego e manutenção veem a
   }
 });
 
-test('011a CA-23 (API): os quatro perfis recebem 403 ao informar e renovar; nada muda', async ({ page }) => {
+test('011a CA-23 (API): os quatro perfis recebem 403 ao informar e renovar; nada muda', async ({
+  page,
+}) => {
   const onibus = idDoOnibus('1011');
   const antes = documentoAtual('1011', 'Licença de fretamento');
   const [docId] = antes.split('|');
@@ -288,7 +304,9 @@ test('011a CA-8 e RN-16: esqueleto, erro só da aba com "Tentar de novo" e o Res
     r.fulfill({ status: 500, contentType: 'application/problem+json', body: '{"title":"x"}' }),
   );
   await page.reload();
-  await expect(page.locator('mv-aba-documentos [role="alert"]')).toContainText('Não foi possível carregar os documentos.');
+  await expect(page.locator('mv-aba-documentos [role="alert"]')).toContainText(
+    'Não foi possível carregar os documentos.',
+  );
   await page.unroute('**/api/onibus/*/documentos');
 
   // Empresa sem tipo ativo de veículo (simulada na resposta)
@@ -296,7 +314,10 @@ test('011a CA-8 e RN-16: esqueleto, erro só da aba com "Tentar de novo" e o Res
     r.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ linhas: [], situacao: { indisponivel: false, vencidos: [], semData: [] } }),
+      body: JSON.stringify({
+        linhas: [],
+        situacao: { indisponivel: false, vencidos: [], semData: [] },
+      }),
     }),
   );
   await page.reload();
@@ -305,25 +326,29 @@ test('011a CA-8 e RN-16: esqueleto, erro só da aba com "Tentar de novo" e o Res
   );
 });
 
-test('011a responsivo e pt-BR: aba e lista em 1440 px sem rolagem lateral; 390 px só registrado (versão de celular fora do escopo)', async ({ page }) => {
+test('011a responsivo e pt-BR: aba e lista em 1440 px sem rolagem lateral; 390 px só registrado (versão de celular fora do escopo)', async ({
+  page,
+}) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   for (const largura of [1440, 390]) {
     await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
     await abrirFicha(page, '1011', 'documentos');
-    await page.screenshot({ path: `test-results/qa011a-aba-1011-${largura}.png`, fullPage: true });
+    await page.screenshot({ path: `${PRINTS}/qa011a-aba-1011-${largura}.png`, fullPage: true });
     const larguraDaPagina = await page.evaluate(() => document.documentElement.scrollWidth);
     if (largura === 1440) {
       expect(larguraDaPagina, `ficha ${largura}`).toBeLessThanOrEqual(largura + 1);
     }
     await abrirFicha(page, '1011');
-    await page.screenshot({ path: `test-results/qa011a-resumo-1011-${largura}.png`, fullPage: true });
+    await page.screenshot({ path: `${PRINTS}/qa011a-resumo-1011-${largura}.png`, fullPage: true });
     await abrirListaDeOnibus(page);
-    await page.screenshot({ path: `test-results/qa011a-lista-${largura}.png`, fullPage: true });
+    await page.screenshot({ path: `${PRINTS}/qa011a-lista-${largura}.png`, fullPage: true });
     const larguraDaLista = await page.evaluate(() => document.documentElement.scrollWidth);
     if (largura === 1440) {
       expect(larguraDaLista, `lista ${largura}`).toBeLessThanOrEqual(largura + 1);
     }
   }
-  await expect(page.locator('body')).not.toContainText(/undefined|null|NaN|INDISPONIVEL|EM_DIA|SEM_DATA/);
+  await expect(page.locator('body')).not.toContainText(
+    /undefined|null|NaN|INDISPONIVEL|EM_DIA|SEM_DATA/,
+  );
   expect(br('2026-09-30')).toBe('30/09/2026');
 });
