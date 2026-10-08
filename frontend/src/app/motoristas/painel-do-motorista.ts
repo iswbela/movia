@@ -1,0 +1,217 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+
+import { Relogio } from '../compartilhado/relogio';
+import {
+  CategoriaDaCnh,
+  DadosDaFicha,
+  DadosDoMotorista,
+  MotoristasService,
+  cpfValido,
+  dataDigitada,
+  telefoneValido,
+  textoDaData,
+} from './motorista';
+
+export interface DadosDoPainel {
+  /** Motorista em edição; ausente no "Novo motorista". */
+  motorista?: DadosDaFicha;
+}
+
+export type ResultadoDoPainel =
+  | { tipo: 'cadastrado'; motorista: DadosDaFicha }
+  | { tipo: 'editado'; mudancas: number; motorista: DadosDaFicha };
+
+type Campo = 'nome' | 'cpf' | 'telefone' | 'cnhNumero' | 'cnhCategoria' | 'admissao';
+
+const so = (texto: string) => texto.replace(/\D/g, '');
+
+/**
+ * Painel lateral "Novo motorista" / "Editar o cadastro de N" (013b, RN-12), no padrão do painel do
+ * ônibus. Valida na tela com as mesmas mensagens do servidor, que valida tudo de novo. CPF e CNH
+ * repetidos só aparecem depois de salvar, porque a tela não conhece os números dos outros.
+ */
+@Component({
+  selector: 'mv-painel-do-motorista',
+  imports: [ReactiveFormsModule],
+  templateUrl: './painel-do-motorista.html',
+  styleUrls: ['../frota/painel-do-onibus.scss', './painel-do-motorista.scss'],
+})
+export class PainelDoMotorista {
+  private readonly dados = inject<DadosDoPainel>(DIALOG_DATA);
+  private readonly dialogo = inject<DialogRef<ResultadoDoPainel>>(DialogRef);
+  private readonly servico = inject(MotoristasService);
+  private readonly hoje = hojeEmSaoPaulo(inject(Relogio).agora());
+
+  protected readonly edicao = this.dados.motorista;
+  protected readonly titulo = this.edicao
+    ? `Editar o cadastro de ${this.edicao.nome}`
+    : 'Novo motorista';
+  protected readonly categorias: CategoriaDaCnh[] = ['D', 'E'];
+  /** No editar, CPF e CNH ficam mascarados até "Trocar" (RN-13). */
+  protected readonly trocandoCpf = signal(!this.edicao);
+  protected readonly trocandoCnh = signal(!this.edicao);
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    nome: this.edicao?.nome ?? '',
+    cpf: '',
+    telefone: this.edicao?.telefone ?? '',
+    cnhNumero: '',
+    cnhCategoria: (this.edicao?.cnhCategoria ?? null) as CategoriaDaCnh | null,
+    admissao: this.edicao?.admissao ? textoDaData(this.edicao.admissao) : '',
+  });
+
+  private readonly valores = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+  private readonly tocados = signal<ReadonlySet<Campo>>(new Set());
+  protected readonly tentouSalvar = signal(false);
+  protected readonly salvando = signal(false);
+  protected readonly errosDoServidor = signal<Partial<Record<Campo, string>>>({});
+  protected readonly falha = signal<string | null>(null);
+
+  private readonly erros = computed<Partial<Record<Campo, string>>>(() => {
+    const v = { ...this.form.getRawValue(), ...this.valores() };
+    const erros: Partial<Record<Campo, string>> = {};
+    const nome = (v.nome ?? '').trim().replace(/\s+/g, ' ');
+    if (!nome) {
+      erros.nome = 'Informe o nome';
+    } else if (nome.length > 120) {
+      erros.nome = 'Use até 120 caracteres';
+    }
+    if (this.trocandoCpf()) {
+      const cpf = so(v.cpf ?? '');
+      if (!cpf) {
+        erros.cpf = 'Informe o CPF';
+      } else if (!cpfValido(cpf)) {
+        erros.cpf = 'CPF inválido. Confira os números.';
+      }
+    }
+    const telefone = so(v.telefone ?? '');
+    if (!telefone) {
+      erros.telefone = 'Informe o telefone';
+    } else if (!telefoneValido(telefone)) {
+      erros.telefone = 'Telefone com DDD, ex.: (31) 91234-5678';
+    }
+    if (this.trocandoCnh()) {
+      const cnh = so(v.cnhNumero ?? '');
+      if (!cnh) {
+        erros.cnhNumero = 'Informe o número da CNH';
+      } else if (!/^\d{11}$/.test(cnh)) {
+        erros.cnhNumero = 'A CNH tem 11 números';
+      }
+    }
+    if (!v.cnhCategoria) {
+      erros.cnhCategoria = 'Escolha a categoria da CNH';
+    }
+    const admissao = (v.admissao ?? '').trim();
+    if (admissao) {
+      const iso = dataDigitada(admissao);
+      if (!iso) {
+        erros.admissao = 'Informe uma data válida (dd/mm/aaaa)';
+      } else if (iso > this.hoje) {
+        erros.admissao = 'A admissão não pode ser depois de hoje';
+      }
+    }
+    return erros;
+  });
+
+  protected readonly temErro = computed(() => Object.keys(this.erros()).length > 0);
+
+  protected erroDe(campo: Campo): string | null {
+    const servidor = this.errosDoServidor()[campo];
+    if (servidor) {
+      return servidor;
+    }
+    return this.tentouSalvar() || this.tocados().has(campo) ? (this.erros()[campo] ?? null) : null;
+  }
+
+  protected tocou(campo: Campo): void {
+    this.tocados.set(new Set([...this.tocados(), campo]));
+  }
+
+  protected digitou(campo: Campo): void {
+    if (this.errosDoServidor()[campo]) {
+      const resto = { ...this.errosDoServidor() };
+      delete resto[campo];
+      this.errosDoServidor.set(resto);
+    }
+    this.falha.set(null);
+  }
+
+  protected escolherCategoria(categoria: CategoriaDaCnh): void {
+    this.form.controls.cnhCategoria.setValue(categoria);
+    this.digitou('cnhCategoria');
+  }
+
+  /** "Trocar" abre o campo vazio; "Manter o atual" volta à máscara (RN-13). */
+  protected alternarTroca(campo: 'cpf' | 'cnhNumero'): void {
+    const trocando = campo === 'cpf' ? this.trocandoCpf : this.trocandoCnh;
+    trocando.set(!trocando());
+    this.form.controls[campo].setValue('');
+    this.digitou(campo);
+    const tocados = new Set(this.tocados());
+    tocados.delete(campo);
+    this.tocados.set(tocados);
+  }
+
+  protected cancelar(): void {
+    this.dialogo.close();
+  }
+
+  protected salvar(): void {
+    if (this.salvando()) {
+      return;
+    }
+    this.tentouSalvar.set(true);
+    if (this.temErro()) {
+      return;
+    }
+    const v = this.form.getRawValue();
+    const dados: DadosDoMotorista = {
+      nome: v.nome.trim().replace(/\s+/g, ' '),
+      cpf: this.trocandoCpf() ? so(v.cpf) : null,
+      telefone: so(v.telefone),
+      cnhNumero: this.trocandoCnh() ? so(v.cnhNumero) : null,
+      cnhCategoria: v.cnhCategoria,
+      admissao: v.admissao.trim() ? dataDigitada(v.admissao) : null,
+    };
+    this.salvando.set(true);
+    this.falha.set(null);
+    const edicao = this.edicao;
+    if (edicao) {
+      this.servico.editar(edicao.id, edicao.versao, dados).subscribe({
+        next: (r) =>
+          this.dialogo.close({ tipo: 'editado', mudancas: r.mudancas, motorista: r.motorista }),
+        error: (e: HttpErrorResponse) => this.recusado(e),
+      });
+    } else {
+      this.servico.cadastrar(dados).subscribe({
+        next: (motorista) => this.dialogo.close({ tipo: 'cadastrado', motorista }),
+        error: (e: HttpErrorResponse) => this.recusado(e),
+      });
+    }
+  }
+
+  private recusado(erro: HttpErrorResponse): void {
+    this.salvando.set(false);
+    const corpo = erro.error as { title?: string; erros?: Partial<Record<Campo, string>> } | null;
+    if (erro.status === 422 && corpo?.erros) {
+      this.errosDoServidor.set(corpo.erros);
+      return;
+    }
+    if (erro.status === 409 || erro.status === 403 || erro.status === 422) {
+      this.falha.set(corpo?.title ?? 'Não foi possível salvar.');
+      return;
+    }
+    this.falha.set('Não foi possível salvar agora. Verifique sua conexão e tente de novo.');
+  }
+}
+
+/** "2026-10-08" no fuso de São Paulo. */
+function hojeEmSaoPaulo(agora: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(agora);
+}

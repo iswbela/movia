@@ -7,6 +7,23 @@
         <span class="subtitulo">Cadastros · Motoristas</span>
         <h1>Motoristas</h1>
       </div>
+      @if (podeAdministrar() && estado() === 'pronto') {
+        <button type="button" class="botao-novo" (click)="novo()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo motorista
+        </button>
+      }
     </header>
 
     @switch (estado()) {
@@ -51,6 +68,9 @@
               </svg>
             </span>
             <p class="estado-titulo">Nenhum motorista cadastrado ainda.</p>
+            @if (podeAdministrar()) {
+              <button type="button" class="botao" (click)="novo()">Novo motorista</button>
+            }
           </section>
         } @else {
           <div class="contadores">
@@ -192,6 +212,7 @@
                     @for (m of pagina().itens; track m.id) {
                       <tr
                         class="clicavel"
+                        [class.desativado]="!m.ativo"
                         tabindex="0"
                         [attr.aria-label]="'Abrir a ficha de ' + m.nome"
                         (click)="abrir(m)"
@@ -201,6 +222,21 @@
                         <td class="telefone">{{ textoDoTelefone(m.telefone) }}</td>
                         <td class="categoria">{{ m.cnhCategoria }}</td>
                         <td class="admissao">{{ textoDaData(m.admissao) }}</td>
+                        <td class="situacao-da-linha">
+                          @if (m.ativo) {
+                            <span class="situacao frota"><span aria-hidden="true">●</span>Ativo</span>
+                          } @else {
+                            <span class="situacao desativado"
+                              ><span aria-hidden="true">–</span>Desativado</span
+                            >
+                            @if (m.desativadoEm) {
+                              <span class="nota"
+                                >{{ m.motivoDesativacao?.toLowerCase() }} em
+                                {{ diaEMes(m.desativadoEm) }}</span
+                              >
+                            }
+                          }
+                        </td>
                         <td class="acoes-da-linha">
                           <button
                             type="button"
@@ -213,10 +249,36 @@
                             ⋯
                           </button>
                           <ng-template #menuDaLinha>
-                            <div class="menu-da-linha" cdkMenu>
+                            <div class="menu" cdkMenu>
                               <button type="button" cdkMenuItem (cdkMenuItemTriggered)="abrir(m)">
                                 Ver ficha
                               </button>
+                              @if (podeAdministrar()) {
+                                @if (m.ativo) {
+                                  <button
+                                    type="button"
+                                    cdkMenuItem
+                                    (cdkMenuItemTriggered)="editar(m)"
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    cdkMenuItem
+                                    (cdkMenuItemTriggered)="desativar(m)"
+                                  >
+                                    Desativar
+                                  </button>
+                                } @else {
+                                  <button
+                                    type="button"
+                                    cdkMenuItem
+                                    (cdkMenuItemTriggered)="reativar(m)"
+                                  >
+                                    Reativar
+                                  </button>
+                                }
+                              }
                             </div>
                           </ng-template>
                         </td>

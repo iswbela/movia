@@ -1,0 +1,143 @@
+<form class="painel" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <header class="cabecalho">
+    <h2 id="mv-titulo-painel">{{ titulo }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <div class="corpo">
+    <label class="campo">
+      Nome completo
+      <input
+        formControlName="nome"
+        placeholder="Ex.: Lívia Moreira"
+        [attr.aria-invalid]="!!erroDe('nome')"
+        (blur)="tocou('nome')"
+        (input)="digitou('nome')"
+      />
+      @if (erroDe('nome'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+
+    <div class="grade">
+      <div class="campo">
+        <label for="mv-campo-cpf">CPF</label>
+        @if (trocandoCpf()) {
+          <input
+            id="mv-campo-cpf"
+            formControlName="cpf"
+            inputmode="numeric"
+            placeholder="000.000.000-00"
+            [attr.aria-invalid]="!!erroDe('cpf')"
+            (blur)="tocou('cpf')"
+            (input)="digitou('cpf')"
+          />
+        } @else {
+          <input id="mv-campo-cpf" class="so-leitura" readonly [value]="edicao?.cpfMascarado" />
+        }
+        @if (edicao) {
+          <button type="button" class="trocar" (click)="alternarTroca('cpf')">
+            {{ trocandoCpf() ? 'Manter o atual' : 'Trocar' }}
+          </button>
+        }
+        @if (erroDe('cpf'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </div>
+      <label class="campo">
+        Telefone
+        <input
+          formControlName="telefone"
+          inputmode="tel"
+          placeholder="(31) 91234-5678"
+          [attr.aria-invalid]="!!erroDe('telefone')"
+          (blur)="tocou('telefone')"
+          (input)="digitou('telefone')"
+        />
+        @if (erroDe('telefone'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+
+    <div class="grade">
+      <div class="campo">
+        <label for="mv-campo-cnh">Número da CNH</label>
+        @if (trocandoCnh()) {
+          <input
+            id="mv-campo-cnh"
+            formControlName="cnhNumero"
+            inputmode="numeric"
+            placeholder="00000000000"
+            [attr.aria-invalid]="!!erroDe('cnhNumero')"
+            (blur)="tocou('cnhNumero')"
+            (input)="digitou('cnhNumero')"
+          />
+        } @else {
+          <input id="mv-campo-cnh" class="so-leitura" readonly [value]="edicao?.cnhNumeroMascarado" />
+        }
+        @if (edicao) {
+          <button type="button" class="trocar" (click)="alternarTroca('cnhNumero')">
+            {{ trocandoCnh() ? 'Manter o atual' : 'Trocar' }}
+          </button>
+        }
+        @if (erroDe('cnhNumero'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+        <span class="dica">O número de registro da CNH, com 11 números.</span>
+      </div>
+      <fieldset class="escolha">
+        <legend>Categoria da CNH</legend>
+        <div class="opcoes">
+          @for (c of categorias; track c) {
+            <button
+              type="button"
+              class="opcao"
+              [class.marcada]="form.controls.cnhCategoria.value === c"
+              [attr.aria-pressed]="form.controls.cnhCategoria.value === c"
+              (click)="escolherCategoria(c)"
+            >
+              {{ c }}
+            </button>
+          }
+        </div>
+        @if (erroDe('cnhCategoria'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </fieldset>
+    </div>
+
+    <label class="campo admissao">
+      Admissão
+      <input
+        formControlName="admissao"
+        inputmode="numeric"
+        placeholder="dd/mm/aaaa"
+        [attr.aria-invalid]="!!erroDe('admissao')"
+        (blur)="tocou('admissao')"
+        (input)="digitou('admissao')"
+      />
+      @if (erroDe('admissao'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+  </div>
+
+  <footer class="rodape">
+    <span class="aviso" role="status">
+      @if (falha(); as mensagem) {
+        {{ mensagem }}
+      } @else if (tentouSalvar() && temErro()) {
+        Corrija os campos marcados para continuar.
+      }
+    </span>
+    <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+    <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+      @if (salvando()) {
+        Salvando…
+      } @else {
+        {{ edicao ? 'Salvar alterações' : 'Salvar motorista' }}
+      }
+    </button>
+  </footer>
+</form>

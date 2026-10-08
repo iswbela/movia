@@ -145,18 +145,18 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const celulas = Array.from(tela.querySelectorAll('tbody tr td')).map((td) =>
       td.textContent!.trim(),
     );
-    expect(celulas).toEqual(['Rogério Campos', '(31) 90000-1009', 'D', '24/09/2012', '⋯']);
+    expect(celulas).toEqual(['Rogério Campos', '(31) 90000-1009', 'D', '24/09/2012', '●Ativo', '⋯']);
     expect(
       Array.from(tela.querySelectorAll('thead th')).map((th) =>
         th.textContent!.replace(/[↕↑↓]/g, '').trim(),
       ),
-    ).toEqual(['Nome', 'Telefone', 'CNH', 'Admissão', 'Ações']);
+    ).toEqual(['Nome', 'Telefone', 'CNH', 'Admissão', 'Situação', 'Ações']);
     expect(texto()).not.toMatch(/CPF|\*\*\*/);
   });
 
   it('RN-16: telefone fixo com 10 dígitos e admissão vazia', async () => {
     await montar([
-      { id: 'x', nome: 'Pessoa de Teste', telefone: '3133334444', cnhCategoria: 'E', admissao: null },
+      { id: 'x', nome: 'Pessoa de Teste', telefone: '3133334444', cnhCategoria: 'E', admissao: null, ativo: true, desativadoEm: null, motivoDesativacao: null },
     ]);
     const celulas = Array.from(tela.querySelectorAll('tbody tr td')).map((td) =>
       td.textContent!.trim(),
@@ -265,9 +265,9 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('RN-17: admissão vazia fica no fim nas duas direções', async () => {
     await montar([
-      { id: 'a', nome: 'Ana Sem Data', telefone: '31900000001', cnhCategoria: 'D', admissao: null },
-      { id: 'b', nome: 'Bia', telefone: '31900000002', cnhCategoria: 'D', admissao: '2020-01-01' },
-      { id: 'c', nome: 'Cida', telefone: '31900000003', cnhCategoria: 'D', admissao: '2021-01-01' },
+      { id: 'a', nome: 'Ana Sem Data', telefone: '31900000001', cnhCategoria: 'D', admissao: null, ativo: true, desativadoEm: null, motivoDesativacao: null },
+      { id: 'b', nome: 'Bia', telefone: '31900000002', cnhCategoria: 'D', admissao: '2020-01-01', ativo: true, desativadoEm: null, motivoDesativacao: null },
+      { id: 'c', nome: 'Cida', telefone: '31900000003', cnhCategoria: 'D', admissao: '2021-01-01', ativo: true, desativadoEm: null, motivoDesativacao: null },
     ]);
     await ordenarPor('Admissão');
     expect(nomes()).toEqual(['Bia', 'Cida', 'Ana Sem Data']);
@@ -370,5 +370,113 @@ describe('Lista de motoristas (demanda 013a)', () => {
     await configurar('trafego');
     await abrirTela();
     expect(contadores()[0]).toBe('31 motoristas');
+  });
+
+  // ===== Demanda 013b =====
+
+  const comLeandroDesativado = () =>
+    MOTORISTAS_DE_TESTE.map((m) =>
+      m.nome === 'Leandro Fernandes'
+        ? { ...m, ativo: false, desativadoEm: '2026-10-08T13:20:00Z', motivoDesativacao: 'Saiu da empresa' }
+        : m,
+    );
+
+  async function marcarSituacao(...rotulos: string[]) {
+    if (!tela.querySelector('mv-chip-de-filtro')) {
+      botao(/Filtros/).click();
+      await atualizar();
+    }
+    const chip = Array.from(tela.querySelectorAll('mv-chip-de-filtro')).find((c) =>
+      c.textContent!.includes('Situação'),
+    )!;
+    chip.querySelector<HTMLButtonElement>('button.chip')!.click();
+    await atualizar();
+    for (const rotulo of rotulos) {
+      const opcao = Array.from(overlay().querySelectorAll('label.opcao')).find(
+        (l) => l.querySelector('.rotulo-opcao')!.textContent!.trim() === rotulo,
+      )!;
+      opcao.querySelector<HTMLInputElement>('input')!.click();
+      await atualizar();
+    }
+    botao('Pronto', overlay()).click();
+    await atualizar();
+  }
+
+  async function itensDoMenu(nome: string) {
+    const linha = Array.from(tela.querySelectorAll('tbody tr')).find(
+      (tr) => tr.querySelector('.nome')!.textContent!.trim() === nome,
+    )!;
+    linha.querySelector<HTMLButtonElement>('.mais')!.click();
+    await atualizar();
+    const itens = Array.from(overlay().querySelectorAll<HTMLButtonElement>('[cdkmenuitem]')).map((b) =>
+      b.textContent!.trim(),
+    );
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    (overlay().querySelector('[cdkmenu]') as HTMLElement | null)?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await atualizar();
+    return itens;
+  }
+
+  it('013b CA-1: desativado fica fora sem o filtro; com "Desativados", aparece esmaecido, com a nota', async () => {
+    await montar(comLeandroDesativado());
+    expect(contadores()).toEqual(['30 motoristas', '22 com CNH D', '8 com CNH E']);
+    expect(tela.querySelector('.total')!.textContent).toBe('30 motoristas');
+    await buscarPor('leandro');
+    expect(texto()).toContain('Nenhum motorista com esses filtros');
+    await buscarPor('');
+    expect(tela.querySelector('tbody tr .situacao')!.textContent).toBe('●Ativo');
+
+    await marcarSituacao('Desativados');
+    expect(nomes()).toEqual(['Leandro Fernandes']);
+    const linha = tela.querySelector('tbody tr')!;
+    expect(linha.classList).toContain('desativado');
+    expect(linha.querySelector('.situacao')!.textContent).toBe('–Desativado');
+    expect(linha.querySelector('.nota')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'saiu da empresa em 08/10',
+    );
+
+    await marcarSituacao('Ativos');
+    expect(tela.querySelector('.total')!.textContent).toBe('31 motoristas de 31');
+    expect(texto()).toContain('Mostrando 1–12 de 31');
+  });
+
+  it('013b CA-2: o "⋯" do admin tem Editar e Desativar (ativo) ou Reativar (desativado); o do diretor, só "Ver ficha"', async () => {
+    await configurar('administrador');
+    await abrirTela(comLeandroDesativado());
+    expect(await itensDoMenu('Hélio Correia')).toEqual(['Ver ficha', 'Editar', 'Desativar']);
+    await marcarSituacao('Desativados');
+    expect(await itensDoMenu('Leandro Fernandes')).toEqual(['Ver ficha', 'Reativar']);
+  });
+
+  it('013b CA-2/CA-26: diretor não vê "Novo motorista" e o "⋯" só tem "Ver ficha"', async () => {
+    await configurar('diretor');
+    await abrirTela(comLeandroDesativado());
+    expect(texto()).not.toContain('Novo motorista');
+    expect(await itensDoMenu('Hélio Correia')).toEqual(['Ver ficha']);
+  });
+
+  it('013b CA-3: empresa sem motoristas mostra "Novo motorista" só para o administrador', async () => {
+    await configurar('administrador');
+    await abrirTela([]);
+    expect(texto()).toContain('Nenhum motorista cadastrado ainda.');
+    expect(botao('Novo motorista', tela.querySelector('.vazio')!)).toBeDefined();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await configurar('diretor');
+    await abrirTela([]);
+    expect(texto()).toContain('Nenhum motorista cadastrado ainda.');
+    expect(texto()).not.toContain('Novo motorista');
+  });
+
+  it('013b CA-4: "Novo motorista" no cabeçalho abre o painel', async () => {
+    await configurar('administrador');
+    await abrirTela();
+    botao(/Novo motorista/, tela.querySelector('.cabecalho')!).click();
+    await atualizar();
+    expect(document.querySelector('#mv-titulo-painel')!.textContent).toBe('Novo motorista');
+    (document.querySelector('mv-painel-do-motorista button.fechar') as HTMLButtonElement).click();
+    await atualizar();
   });
 });
