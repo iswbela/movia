@@ -200,14 +200,14 @@ test('011a CA-17: arquivo no modal do seguro do 1009 e na API; nada fica ligado 
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from([0x50, 0x4b, 3, 4, 0, 0]),
   });
-  await expect(modal.locator('.erro')).toHaveText('Envie um PDF ou uma foto (JPG ou PNG).');
+  await expect(modal.locator('.erro .texto')).toHaveText('Envie um PDF ou uma foto (JPG ou PNG).');
   await expect(modal.getByRole('button', { name: 'Salvar e atualizar validade' })).toBeDisabled();
   await arquivo.setInputFiles({
     name: 'grande.pdf',
     mimeType: 'application/pdf',
     buffer: pdf(11 * 1024 * 1024),
   });
-  await expect(modal.locator('.erro')).toHaveText(
+  await expect(modal.locator('.erro .texto')).toHaveText(
     'O arquivo passa de 10 MB. Envie um arquivo menor.',
   );
   await expect(modal.getByRole('button', { name: 'Salvar e atualizar validade' })).toBeDisabled();
@@ -264,24 +264,53 @@ test('011a CA-17: arquivo no modal do seguro do 1009 e na API; nada fica ligado 
   ).toBe('0');
 });
 
-test('011a CA-17 (sondagem): depois de escolher um arquivo recusado, dá para salvar só a data?', async ({
+test('011a D-2: arquivo recusado ou escolhido pode ser tirado, e salva-se só a validade', async ({
   page,
 }) => {
   await entrar(page, ADMIN);
   await abrirFicha(page, '1009', 'documentos');
+  const entradas = entradasDoOnibus('1009');
   const modal = await abrirModal(page, 'Seguro APP/RC', 'Anexar renovado');
-  await modal.locator('input[type="file"]').setInputFiles({
+  const arquivo = modal.locator('input[type="file"]');
+  const salvar = modal.getByRole('button', { name: 'Salvar e atualizar validade' });
+  await modal.getByRole('textbox', { name: 'Nova validade' }).fill('15/05/2028');
+
+  // Recusado: "Continuar sem arquivo" tira a mensagem e libera o botão
+  await arquivo.setInputFiles({
     name: 'planilha.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from([0x50, 0x4b, 3, 4]),
   });
-  await modal.getByRole('textbox', { name: 'Nova validade' }).fill(br(daquiAnos(1)));
-  const habilitado = await modal
-    .getByRole('button', { name: 'Salvar e atualizar validade' })
-    .isEnabled();
-  const temRemover = await modal.getByRole('button', { name: /Trocar arquivo|Remover/ }).count();
-  sondar(`botão habilitado=${habilitado}; botão para tirar o arquivo recusado=${temRemover}`);
-  await page.keyboard.press('Escape');
+  await expect(modal.locator('.erro')).toContainText('Envie um PDF ou uma foto (JPG ou PNG).');
+  await expect(salvar).toBeDisabled();
+  await modal.getByRole('button', { name: 'Continuar sem arquivo' }).click();
+  await expect(modal.locator('.erro')).toHaveCount(0);
+  await expect(salvar).toBeEnabled();
+
+  // Escolhido: "Remover arquivo" volta à área vazia
+  await arquivo.setInputFiles({
+    name: 'seguro-1009.pdf',
+    mimeType: 'application/pdf',
+    buffer: pdf(2048),
+  });
+  await expect(modal.locator('.area')).toContainText('✓ seguro-1009.pdf');
+  await modal.getByRole('button', { name: 'Remover arquivo' }).click();
+  await expect(modal.locator('.area')).not.toContainText('seguro-1009.pdf');
+  await expect(modal.locator('.area')).toContainText('Arraste o PDF ou a foto aqui');
+  await expect(salvar).toBeEnabled();
+
+  await salvar.click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText(
+    'Validade de seguro APP/RC atualizada para 15/05/2028.',
+  );
+  const seguro = linhaDoDocumento(page, 'Seguro APP/RC');
+  await expect(seguro.locator('td.validade')).toHaveText('15/05/2028');
+  await expect(seguro).toContainText('nenhum arquivo');
+  const [, validade, chave] = documentoAtual('1009', 'Seguro APP/RC').split('|');
+  expect(validade).toBe('2028-05-15');
+  expect(chave).toBe('');
+  expect(entradasDoOnibus('1009')).toBe(entradas + 1);
 });
 
 test('011a CA-18: duplo clique manda uma requisição; queda de rede e storage fora do ar mantêm o modal e nada muda', async ({
@@ -351,42 +380,59 @@ test('011a CA-18: duplo clique manda uma requisição; queda de rede e storage f
   expect(entradasDoOnibus('1009')).toBe(entradas + 1);
 });
 
-test('011a CA-18 (sondagem): Esc durante o "Salvando…" fecha o modal e a tela fica velha?', async ({
+test('011a D-3: enquanto salva, Esc, clique fora e "Cancelar" não fecham; depois de um erro, volta a fechar', async ({
   page,
 }) => {
   await entrar(page, ADMIN);
   await abrirFicha(page, '1009', 'documentos');
+  const entradas = entradasDoOnibus('1009');
+
+  // Erro: o modal volta a fechar com Esc
   await page.route('**/api/onibus/*/documentos', async (r) => {
     if (r.request().method() === 'POST') {
-      await new Promise((ok) => setTimeout(ok, 2500));
+      await new Promise((ok) => setTimeout(ok, 1500));
+      await r.abort('internetdisconnected');
+      return;
     }
     await r.continue();
   });
-  const modal = await abrirModal(page, 'Aferição do cronotacógrafo', 'Anexar renovado');
+  let modal = await abrirModal(page, 'Aferição do cronotacógrafo', 'Anexar renovado');
   await modal.getByRole('textbox', { name: 'Nova validade' }).fill('28/08/2029');
   await modal.getByRole('button', { name: 'Salvar e atualizar validade' }).click();
   await expect(modal.getByRole('button', { name: 'Salvando…' })).toBeVisible();
   await page.keyboard.press('Escape');
-  const fechou = (await modal.count()) === 0;
-  await page.waitForTimeout(4000);
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('.falha')).toHaveText(SALVAR_AGORA);
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveCount(0);
   await page.unroute('**/api/onibus/*/documentos');
-  const naTela = (
-    await linhaDoDocumento(page, 'Aferição do cronotacógrafo').locator('td.validade').textContent()
-  )?.trim();
-  const noBanco = documentoAtual('1009', 'Aferição do cronotacógrafo').split('|')[1];
-  sondar(
-    `modal fechou com Esc durante o envio=${fechou}; validade na tela=${naTela}; no banco=${noBanco}`,
+  expect(entradasDoOnibus('1009')).toBe(entradas);
+
+  // Resposta lenta: nada fecha o modal, e a aba é atualizada no fim
+  await page.route('**/api/onibus/*/documentos', async (r) => {
+    if (r.request().method() === 'POST') {
+      await new Promise((ok) => setTimeout(ok, 3000));
+    }
+    await r.continue();
+  });
+  modal = await abrirModal(page, 'Aferição do cronotacógrafo', 'Anexar renovado');
+  await modal.getByRole('textbox', { name: 'Nova validade' }).fill('28/08/2029');
+  await modal.getByRole('button', { name: 'Salvar e atualizar validade' }).click();
+  await expect(modal.getByRole('button', { name: 'Salvando…' })).toBeDisabled();
+  await expect(modal.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.mouse.click(5, 5);
+  await expect(modal).toBeVisible();
+  await expect(modal).toHaveCount(0, { timeout: 15_000 });
+  await page.unroute('**/api/onibus/*/documentos');
+  await expect(page.getByRole('status')).toContainText(
+    'Validade de aferição do cronotacógrafo atualizada para 28/08/2029.',
   );
-  // Tentar renovar de novo pela tela velha
-  if (fechou && naTela === '28/08/2028') {
-    const m2 = await abrirModal(page, 'Aferição do cronotacógrafo', 'Anexar renovado');
-    await m2.getByRole('textbox', { name: 'Nova validade' }).fill('28/08/2030');
-    await m2.getByRole('button', { name: 'Salvar e atualizar validade' }).click();
-    const falha = (await m2.locator('.falha').textContent({ timeout: 15_000 }))?.trim();
-    sondar(`nova tentativa pela tela velha: ${falha}`);
-    await page.screenshot({ path: `${PRINTS}/qa011a-esc-durante-envio.png` });
-    await m2.getByRole('button', { name: 'Cancelar' }).click();
-  }
+  await expect(
+    linhaDoDocumento(page, 'Aferição do cronotacógrafo').locator('td.validade'),
+  ).toHaveText('28/08/2029');
+  expect(documentoAtual('1009', 'Aferição do cronotacógrafo').split('|')[1]).toBe('2029-08-28');
+  expect(entradasDoOnibus('1009')).toBe(entradas + 1);
 });
 
 test('011a CA-13: admin renova a licença do 1011 com PDF; sai de parado; histórico e substituído', async ({
@@ -460,34 +506,55 @@ test('011a CA-20: manutenção abre o PDF comum numa aba nova, sem cache e sem l
   expect(h['x-content-type-options']).toBe('nosniff');
   expect(h['cache-control']).toContain('no-store');
   expect(h['content-disposition']).toMatch(/^inline/);
+  expect(h['content-disposition']).toContain('licenca-1011.pdf');
+  // Abre pela API, com a sessão (D-1): a aba nova recebe o conteúdo como blob
+  await expect(nova).toHaveURL(/^blob:/);
   await nova.close();
+  await expect(linhaDoDocumento(page, 'Licença de fretamento')).not.toContainText(
+    'Não foi possível abrir',
+  );
   const [docId] = documentoAtual('1011', 'Licença de fretamento').split('|');
   expect(leiturasDoDocumento(docId)).toEqual([]);
 });
 
-test('011a RN-15 (sondagem): abrir o arquivo comum com o storage fora do ar', async ({
+test('011a D-1: com o storage fora do ar, o arquivo comum mostra a mensagem na linha, sem página de erro', async ({
   page,
   context,
 }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
   await abrirFicha(page, '1011', 'documentos');
-  const link = linhaDoDocumento(page, 'Licença de fretamento').getByRole('link', {
-    name: /licenca-1011\.pdf/,
-  });
+  const linha = linhaDoDocumento(page, 'Licença de fretamento');
+  const link = linha.getByRole('link', { name: /licenca-1011\.pdf/ });
+  const [docId] = documentoAtual('1011', 'Licença de fretamento').split('|');
   docker('stop', MINIO);
   try {
-    const [nova] = await Promise.all([context.waitForEvent('page'), link.click()]);
-    await nova.waitForLoadState('domcontentloaded', { timeout: 90_000 });
-    await expect(nova.locator('body')).not.toBeEmpty({ timeout: 90_000 });
-    const texto = (await nova.locator('body').textContent()) ?? '';
-    await nova.screenshot({ path: `${PRINTS}/qa011a-arquivo-comum-storage-fora.png` });
-    const naLinha = await linhaDoDocumento(page, 'Licença de fretamento').textContent();
-    sondar(`aba nova: ${texto.slice(0, 300)} | linha: ${naLinha}`);
-    await nova.close();
+    const paginas: Page[] = [];
+    context.on('page', (p) => paginas.push(p));
+    const resposta = page.waitForResponse((r) => r.url().endsWith(`/documentos/${docId}/arquivo`), {
+      timeout: 90_000,
+    });
+    await link.click();
+    const r = await resposta;
+    expect(r.status()).toBe(503);
+    // O corpo da resposta do clique não fica disponível no navegador: confere pela API
+    const direta = await api(page, 'GET', new URL(r.url()).pathname);
+    expect(direta.status()).toBe(503);
+    expect(((await direta.json()) as { title: string }).title).toBe(
+      'Não foi possível abrir o arquivo agora. Tente de novo.',
+    );
+    await expect(linha).toContainText('Não foi possível abrir o arquivo agora. Tente de novo.');
+    // A aba aberta no clique é fechada: nenhuma página de erro fica para trás
+    await expect.poll(() => paginas.filter((p) => !p.isClosed()).length).toBe(0);
+    await page.screenshot({ path: `${PRINTS}/qa011a-r2-arquivo-comum-storage-fora.png` });
   } finally {
     docker('start', MINIO);
     await minioNoAr();
   }
+  // Com o storage de volta, abrir de novo funciona e a mensagem some
+  const [nova] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  await expect(nova).toHaveURL(/^blob:/);
+  await nova.close();
+  await expect(linha).not.toContainText('Não foi possível abrir');
 });
 
 test('011a CA-22: chave sem dado pessoal, bucket privado e chave do corpo ignorada', async ({
@@ -741,6 +808,9 @@ test('011a CA-21: o diretor abre o CRLV protegido; cada abertura é uma leitura;
     expect(r.status()).toBe(200);
     expect(r.headers()['content-type']).toBe('image/jpeg');
     expect(r.headers()['cache-control']).toContain('no-store');
+    // O-4: o nome original não sai no cabeçalho
+    expect(r.headers()['content-disposition']).toContain('documento.jpg');
+    expect(r.headers()['content-disposition']).not.toContain('crlv-1019');
     await expect(nova).toHaveURL(/^blob:/);
     await nova.close();
     const leituras = leiturasDoDocumento(docId);
@@ -778,6 +848,33 @@ test('011a CA-21: o diretor abre o CRLV protegido; cada abertura é uma leitura;
     );
   } finally {
     sql('grant insert on movia.historico to movia_app');
+  }
+  expect(leiturasDoDocumento(docId)).toHaveLength(base + 2);
+
+  // D-1 no protegido: storage fora do ar dá 503 com a mensagem de abrir, e a leitura não fica gravada
+  docker('stop', MINIO);
+  try {
+    await page.reload();
+    const resposta = page.waitForResponse((r) => r.url().endsWith(`/documentos/${docId}/arquivo`), {
+      timeout: 90_000,
+    });
+    await linhaDoDocumento(page, 'CRLV')
+      .getByRole('button', { name: /^Abrir/ })
+      .click();
+    const r = await resposta;
+    expect(r.status()).toBe(503);
+    // O corpo da resposta do clique não fica disponível no navegador: confere pela API
+    const direta = await api(page, 'GET', new URL(r.url()).pathname);
+    expect(direta.status()).toBe(503);
+    expect(((await direta.json()) as { title: string }).title).toBe(
+      'Não foi possível abrir o arquivo agora. Tente de novo.',
+    );
+    await expect(linhaDoDocumento(page, 'CRLV')).toContainText(
+      'Não foi possível abrir o arquivo agora. Tente de novo.',
+    );
+  } finally {
+    docker('start', MINIO);
+    await minioNoAr();
   }
   expect(leiturasDoDocumento(docId)).toHaveLength(base + 2);
 });
