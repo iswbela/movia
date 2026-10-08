@@ -1,0 +1,124 @@
+<div class="pagina">
+  @switch (estado()) {
+    @case ('carregando') {
+      <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando o ônibus">
+        <span class="barra curta"></span>
+        <span class="barra grande"></span>
+        <span class="barra"></span>
+        <span class="barra"></span>
+      </section>
+    }
+
+    @case ('nao-encontrado') {
+      <section class="cartao estado" role="alert">
+        <p class="estado-titulo">Ônibus não encontrado.</p>
+        <button type="button" class="botao" (click)="voltar()">Voltar para a frota</button>
+      </section>
+    }
+
+    @case ('erro') {
+      <section class="cartao estado" role="alert">
+        <p class="estado-titulo">Não foi possível carregar o ônibus. Verifique sua conexão e tente de novo.</p>
+        <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+      </section>
+    }
+
+    @default {
+      @if (onibus(); as o) {
+        @if (resumo(); as r) {
+          <div class="topo">
+            <button type="button" class="voltar" (click)="voltar()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Voltar
+            </button>
+            <nav class="caminho" aria-label="Caminho">
+              <span>Cadastros</span><span aria-hidden="true">›</span>
+              <button type="button" class="link" (click)="voltar()">Ônibus</button><span aria-hidden="true">›</span>
+              <b aria-current="page">{{ o.prefixo }}</b>
+            </nav>
+            @if (o.ativo) {
+              <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
+            } @else {
+              <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
+            }
+          </div>
+
+          @if (podeAdministrar()) {
+            <div class="acoes">
+              @if (o.ativo) {
+                <button type="button" class="editar" (click)="editar()">Editar</button>
+              }
+              <button type="button" class="mais" aria-label="Mais ações" [cdkMenuTriggerFor]="menuDaFicha">⋯</button>
+            </div>
+            <ng-template #menuDaFicha>
+              <div class="menu" cdkMenu>
+                @if (o.ativo) {
+                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar()">Desativar</button>
+                } @else {
+                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar()">Reativar</button>
+                }
+              </div>
+            </ng-template>
+          }
+
+          <section class="cartao principal">
+            <div class="identidade">
+              <span class="tipo">{{ r.tipo }}</span>
+              <div class="nome">
+                <h1>{{ o.prefixo }}</h1>
+                <span class="placa">{{ o.placa }}</span>
+              </div>
+              <span class="linha">{{ r.linha }}</span>
+              <div class="quadro" [class.desativado]="!o.ativo">
+                <span class="icone" aria-hidden="true">{{ o.ativo ? '●' : '–' }}</span>
+                <span>{{ r.situacao }}</span>
+              </div>
+            </div>
+
+            <dl class="dados">
+              @for (d of r.dados; track d.rotulo) {
+                <div>
+                  <dt>{{ d.rotulo }}</dt>
+                  <dd>{{ d.valor }}</dd>
+                </div>
+              }
+            </dl>
+
+            <section class="historico" aria-labelledby="mv-titulo-historico">
+              <h2 id="mv-titulo-historico">Histórico de alterações</h2>
+              @for (entrada of historico(); track $index) {
+                <div class="entrada">
+                  <span class="quem">{{ entrada.autorNome }} · {{ dataEHora(entrada.ocorridoEm) }}</span>
+                  @for (linha of linhasDaEntrada(entrada); track $index) {
+                    <b class="o-que">{{ linha }}</b>
+                  }
+                </div>
+              }
+              @switch (estadoDoHistorico()) {
+                @case ('carregando') {
+                  <div class="entrada esqueleto" aria-busy="true"><span class="barra"></span><span class="barra curta"></span></div>
+                }
+                @case ('erro') {
+                  <div class="entrada" role="alert">
+                    <span>Não foi possível carregar o histórico.</span>
+                    <button type="button" class="link" (click)="recarregarHistorico()">Tentar de novo</button>
+                  </div>
+                }
+                @default {
+                  @if (historico().length === 0) {
+                    <p class="vazio">Nenhuma alteração registrada desde o cadastro.</p>
+                  }
+                  @if (temMaisHistorico()) {
+                    <button type="button" class="ver-mais" (click)="verMaisAntigas()">Ver mais antigas</button>
+                  }
+                }
+              }
+            </section>
+          </section>
+        }
+      }
+    }
+  }
+</div>

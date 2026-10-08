@@ -25,6 +25,11 @@ export const routes: Routes = [
         title: 'Ônibus · Movia',
         loadComponent: () => import('./frota/lista-de-onibus').then((m) => m.ListaDeOnibus),
       },
+      {
+        path: 'cadastros/onibus/:id',
+        title: 'Ficha do ônibus · Movia',
+        loadComponent: () => import('./frota/ficha-do-onibus').then((m) => m.FichaDoOnibus),
+      },
     ],
   },
   { path: '**', redirectTo: 'inicio' },

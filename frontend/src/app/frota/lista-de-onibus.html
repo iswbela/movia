@@ -1,7 +1,17 @@
 <div class="pagina">
   <header class="cabecalho">
-    <span class="subtitulo">Cadastros · Ônibus</span>
-    <h1>Sua frota</h1>
+    <div class="titulos">
+      <span class="subtitulo">Cadastros · Ônibus</span>
+      <h1>Sua frota</h1>
+    </div>
+    @if (podeAdministrar() && estado() === 'pronto') {
+      <button type="button" class="botao-novo" (click)="novo()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Novo ônibus
+      </button>
+    }
   </header>
 
   @switch (estado()) {
@@ -31,11 +41,14 @@
       @if (frotaVazia()) {
         <section class="cartao estado" role="status">
           <p class="estado-titulo">Nenhum ônibus cadastrado ainda.</p>
+          @if (podeAdministrar()) {
+            <button type="button" class="botao" (click)="novo()">Novo ônibus</button>
+          }
         </section>
       } @else {
         <div class="contadores">
           <button type="button" class="contador todos" (click)="clicarNoContador(null)">
-            {{ filtrados().length }} na frota
+            {{ quantosNaFrota() }} na frota
           </button>
           @for (c of contadores(); track c.tipo) {
             <button
@@ -163,11 +176,19 @@
                         </button>
                       </th>
                     }
+                    <th scope="col"><span class="mv-somente-leitor">Ações</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (linha of pagina().itens; track linha.onibus.id) {
-                    <tr>
+                    <tr
+                      class="clicavel"
+                      [class.desativado]="!linha.onibus.ativo"
+                      tabindex="0"
+                      [attr.aria-label]="'Abrir a ficha do ' + linha.onibus.prefixo"
+                      (click)="abrirFicha(linha.onibus)"
+                      (keydown.enter)="abrirFicha(linha.onibus)"
+                    >
                       <td class="prefixo">{{ linha.onibus.prefixo }}</td>
                       <td class="placa">{{ linha.onibus.placa }}</td>
                       <td>{{ rotuloDoTipo[linha.onibus.tipo] }}</td>
@@ -181,12 +202,47 @@
                       </td>
                       <td>{{ linha.onibus.lugares }}</td>
                       <td class="km">{{ textoDoKm(linha.onibus.kmAtual) }}</td>
+                      <td>
+                        @if (linha.onibus.ativo) {
+                          <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
+                        } @else {
+                          <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
+                          @if (linha.onibus.desativadoEm) {
+                            <span class="nota">{{ linha.onibus.motivoDesativacao }} em {{ diaEMes(linha.onibus.desativadoEm) }}</span>
+                          }
+                        }
+                      </td>
+                      <td class="acoes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                        <button
+                          type="button"
+                          class="mais"
+                          [attr.aria-label]="'Mais ações do ' + linha.onibus.prefixo"
+                          [cdkMenuTriggerFor]="menuDaLinha"
+                          [cdkMenuTriggerData]="{ $implicit: linha.onibus }"
+                        >
+                          ⋯
+                        </button>
+                      </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
             <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
+
+            <ng-template #menuDaLinha let-onibus>
+              <div class="menu" cdkMenu>
+                <button type="button" cdkMenuItem (cdkMenuItemTriggered)="abrirFicha(onibus)">Ver ficha</button>
+                @if (podeAdministrar()) {
+                  @if (onibus.ativo) {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editar(onibus)">Editar</button>
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar(onibus)">Desativar</button>
+                  } @else {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar(onibus)">Reativar</button>
+                  }
+                }
+              </div>
+            </ng-template>
           }
         </section>
       }

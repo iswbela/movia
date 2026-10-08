@@ -142,7 +142,7 @@ describe('Lista de ônibus (demanda 005)', () => {
         const partes = Array.from(td.querySelectorAll('span')).map((s) => s.textContent!.trim());
         return partes.length ? partes.join(' ') : td.textContent!.trim();
       });
-    expect(celulas('1009')).toEqual([
+    expect(celulas('1009').slice(0, 7)).toEqual([
       '1009',
       'HDP0R23',
       'Ônibus',
@@ -185,7 +185,7 @@ describe('Lista de ônibus (demanda 005)', () => {
       Array.from(tela.querySelectorAll('mv-chip-de-filtro')).map((c) =>
         c.querySelector('button')!.childNodes[0].textContent!.trim(),
       ),
-    ).toEqual(['Tipo', 'Idade', 'Ar-condicionado']);
+    ).toEqual(['Situação', 'Tipo', 'Idade', 'Ar-condicionado']);
     await abrirChip('Tipo');
     await marcarNoMenu('Micro');
     await fecharMenu();
