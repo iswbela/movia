@@ -173,3 +173,32 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Consequências:**
   - retirar a marca vale a partir da próxima entrada; para cortar na hora, apagam-se as sessões do usuário (README);
   - um dia, com mais gente no suporte, a marca pode ganhar tela própria, com histórico (P-3 da 007).
+
+## ADR-024 — Arquivos em object storage, só pela API
+- **Contexto:** a 011a traz o primeiro anexo do sistema: o arquivo do documento renovado (CRLV, seguro, licença). Os arquivos de motorista (011b), as fotos e os anexos de manutenção vão usar o mesmo caminho. O `compose.yaml` já tinha um MinIO.
+- **Decisão (08/10/2026, demanda 011a):**
+  - **Onde fica:** object storage compatível com S3 (MinIO no ambiente local), num bucket **privado**, criado pela aplicação na primeira gravação. Endereço, bucket e credenciais vêm de `MOVIA_ARQUIVOS_*` (com o `MINIO_ROOT_*` do `.env` como padrão local). O acesso usa o AWS SDK v2, só o cliente síncrono.
+  - **Chave:** `{empresa_id}/{id aleatório}`, gerada pela aplicação e guardada no documento, numa tabela com RLS. A chave nunca vem da requisição e não tem o nome do arquivo nem dado pessoal. Arquivos com o mesmo nome em empresas diferentes nunca se encontram.
+  - **O que entra:** PDF, JPG ou PNG, até 10 MB. O tipo é conferido pelo **conteúdo** (assinatura do arquivo), não pela extensão. O nome original é limpo (sem caminho nem caracteres de controle, até 120 caracteres) e guardado só para exibir.
+  - **Como sai:** só pela API, depois de conferir a empresa da sessão (RLS) e o perfil. A resposta usa o tipo conferido no envio, `inline`, `X-Content-Type-Options: nosniff` e `Cache-Control: no-store`. Não há link direto para o storage.
+  - **Tipo protegido:** quando o tipo de documento tem "abertura registrada", abrir o arquivo grava uma leitura de dado sensível antes de entregar o conteúdo (ADR-020, falha fechada), e o nome do arquivo não aparece na tela nem no histórico.
+  - **Ordem da gravação:** o arquivo vai para o storage antes de o documento ser salvo. Se o storage estiver fora do ar, a resposta é 503 e nada muda no banco.
+- **Arquivos soltos:** se o banco recusar depois do envio (ex.: renovação simultânea), o arquivo fica no storage sem documento ligado. Ele nunca aparece na tela porque só se chega a um arquivo pelo documento. A limpeza desses arquivos é débito técnico: uma tarefa que compare as chaves do bucket com as do banco.
+- **Nada se apaga:** documento substituído guarda o arquivo dele, e não existe rota para apagar arquivo (ADR-010).
+- **Consequências:** os testes de integração sobem um MinIO com Testcontainers, e o CI do ponta a ponta sobe o `minio` do `compose.yaml`. A aplicação sobe mesmo com o storage fora do ar; só o envio e a abertura falham.
+
+## ADR-025 — Documentos com validade: tipos por empresa e situação calculada
+- **Contexto:** documento vencido tira o veículo (e, na 011b, o motorista) da escala (HANDOFF §6, regras 1 a 3). Cada empresa controla documentos diferentes e avisa com antecedências diferentes.
+- **Decisão (08/10/2026, demanda 011a):**
+  - **Módulo `documentos`:** dono genérico (veículo, motorista, empresa ou contrato; só veículo e motorista têm tela), tipo de documento, validade e arquivo opcional. Para cada dono e tipo há no máximo um documento **atual** (índice único parcial). A renovação cria um documento novo e marca o anterior como substituído, sem apagar.
+  - **Tipos e faixas são configuração por empresa**, em `movia.tipo_documento` e `movia.faixa_severidade`, com RLS. Cada tipo tem nome, dono, ordem, "obrigatório", "abertura registrada" e "ativo". As faixas são "crítico" e "atenção" em dias (padrão 15 e 30), e o banco garante `0 ≤ crítico < atenção ≤ 365`. A migração V16 cria o catálogo padrão para todas as empresas pela função `movia.criar_catalogo_de_documentos`. Não há tela de configuração nesta fase: a equipe Movia muda direto no banco (README).
+  - **Situação calculada na leitura,** nunca gravada: vencido, crítico, atenção, em dia ou sem data, pela validade, pelas faixas e pelo dia de hoje em `America/Sao_Paulo`. O documento vale até o fim do dia da validade. A situação muda sozinha à meia-noite, sem tarefa agendada e sem entrada no histórico.
+  - **"Parado (documento)":** o dono ativo com algum documento de tipo obrigatório e ativo vencido. "Sem data" é aviso e não para (decisão de 08/10/2026, P-2 da 011a). Tipo não obrigatório vencido aparece vencido, mas não para.
+  - **API pública:** `DocumentosDosDonos` entrega as linhas da aba, a situação de vários donos numa data (a lista calcula tudo numa consulta) e o registro de informar e renovar. A escala (015) e as viagens (018) vão perguntar pela data da viagem, não só pela de hoje.
+  - **Histórico:** as entradas do documento vão para o histórico do **dono** (`RegistroDeHistorico`, a API explícita da 008), com o nome do tipo no detalhe, e aparecem na ficha do ônibus junto das do cadastro.
+- **Por quê:**
+  - o catálogo muda por empresa sem mudar código (resposta do diretor à P-1 da 011a);
+  - situação gravada ficaria velha à meia-noite, e corrigir isso exigiria uma tarefa agendada que pode falhar.
+- **Consequências:**
+  - a lista de ônibus faz uma consulta a mais por carga (todos os documentos atuais da frota), e não uma por ônibus;
+  - uma empresa nova precisa do catálogo: `select movia.criar_catalogo_de_documentos('<id>')` (README), até o cadastro de empresas chamar a função sozinho.
