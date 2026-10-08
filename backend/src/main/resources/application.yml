@@ -56,6 +56,10 @@ movia:
     lembrar: ${MOVIA_SESSAO_LEMBRAR:30d}
     cookie-seguro: ${MOVIA_SESSAO_COOKIE_SEGURO:false}
     origens: ${MOVIA_FRONT_ORIGEM:http://localhost:4200}
+  # Bloqueio por tentativas erradas de login (demanda 021, ADR-022).
+  login:
+    limite-de-falhas: ${MOVIA_LOGIN_LIMITE_DE_FALHAS:5}
+    bloqueio: ${MOVIA_LOGIN_BLOQUEIO:15m}
 
 server:
   port: ${MOVIA_BACKEND_PORT:8090}
