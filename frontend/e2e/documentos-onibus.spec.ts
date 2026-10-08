@@ -117,12 +117,18 @@ test('011a CA-7, CA-15 e CA-21: ônibus novo sem documentos; informar com arquiv
   await expect(crlv).not.toContainText('crlv-novo.pdf');
   await expect(page.locator('.abas .selo')).toContainText('3');
 
-  // CA-21: abrir o arquivo protegido abre uma aba nova com o PDF
-  const [novaAba] = await Promise.all([
+  // CA-21: abrir o arquivo protegido busca o PDF pela API (com a leitura registrada) e abre uma aba nova.
+  // Sem interface, o Chromium não tem visualizador de PDF e trata o conteúdo como download; por isso
+  // o teste confere a resposta, e não o endereço da aba.
+  const [novaAba, resposta] = await Promise.all([
     page.context().waitForEvent('page'),
+    page.waitForResponse((r) => /\/documentos\/[0-9a-f-]+\/arquivo$/.test(r.url())),
     crlv.getByRole('button', { name: /^Abrir/ }).click(),
   ]);
-  await expect.poll(() => novaAba.url()).toMatch(/^blob:/);
+  expect(resposta.status()).toBe(200);
+  expect(resposta.headers()['content-type']).toContain('application/pdf');
+  expect(resposta.headers()['cache-control']).toContain('no-store');
+  await expect(crlv).not.toContainText('Não foi possível abrir o arquivo agora.');
   await novaAba.close();
 
   // RN-20: informar com data passada deixa o ônibus parado
