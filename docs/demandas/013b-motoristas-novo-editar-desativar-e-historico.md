@@ -1,7 +1,7 @@
 ---
 id: 013b
 titulo: Cadastrar, corrigir e desativar motoristas, com histórico de alterações na ficha
-status: aprovada
+status: concluida
 prioridade: MVP
 depende_de: [003, 006, 013a]
 telas: ["Cadastros-Onibus.dc.html (padrão do painel Novo / Editar, passo Dados, como na 006)", "Cadastros-Onibus.dc.html (padrão do modal Desativar, do menu ⋯ e do Histórico de alterações, como na 006)", "Cadastros-Motoristas.dc.html (cartão de estado vazio)"]

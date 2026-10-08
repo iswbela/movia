@@ -1,7 +1,7 @@
 ---
 id: 013a
 titulo: Ver os motoristas numa lista e abrir a ficha, com CPF e CNH mascarados e "mostrar" registrado
-status: aprovada
+status: concluida
 prioridade: MVP
 depende_de: [003, 004, 005]
 telas: ["Cadastros-Motoristas.dc.html (cabeçalho, caminho, menu e cartão de estado vazio)", "Cadastros-Onibus.dc.html (padrão da lista, como na 005)", "Cadastros-Onibus.dc.html (padrão da ficha, como na 006)"]
