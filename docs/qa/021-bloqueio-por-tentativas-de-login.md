@@ -165,3 +165,8 @@ Commit verificado: `a41bf5e` (PR #12). A verificação foi por leitura do códig
 **Veredito da 2ª rodada: aprovada.** D-1, D-2 e D-3 foram corrigidos sem regressão. Ficam só as observações O1 a O3, que não são defeitos.
 
 **Depois da aprovação (dev):** O1 e O2 foram atendidas no commit seguinte, que só acrescenta o teste determinístico `ca11_senhaCertaConferidaDepoisDaQuintaFalhaNaoApagaOBloqueio` e corrige o "Plano técnico", sem mudar código de produto.
+
+**Verificação local da O3 (08/10/2026, dev, depois da aprovação):** com o disco liberado, o backend do commit `6793592` rodou localmente (`./mvnw verify`: 109 testes, nenhuma falha) e a tela foi conferida no navegador, com banco descartável e um e-mail de teste sem conta.
+- **390 px:** as 4 primeiras senhas erradas mostram "E-mail ou senha incorretos."; a 5ª recebe 429 e mostra "Muitas tentativas de entrada." com "Tente novamente às 15:48." (bloqueio até 15:47:21, arredondado para o minuto seguinte, como na RN do CA-15). Sem rolagem horizontal.
+- **1440 px:** a mesma mensagem, sem rolagem horizontal. Uma 6ª tentativa recebeu 429 com a mesma hora (o prazo não se estende).
+- **Log e banco:** 5 "recusada", 1 "Login bloqueado" e 1 "durante bloqueio", sempre com o e-mail mascarado (`ve***@exemplo.test`); a tabela guarda só o resumo do e-mail.
