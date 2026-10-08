@@ -1,7 +1,7 @@
 ---
 id: 013b
 titulo: Cadastrar, corrigir e desativar motoristas, com histórico de alterações na ficha
-status: em_revisao
+status: reprovada
 prioridade: MVP
 depende_de: [003, 006, 013a]
 telas: ["Cadastros-Onibus.dc.html (padrão do painel Novo / Editar, passo Dados, como na 006)", "Cadastros-Onibus.dc.html (padrão do modal Desativar, do menu ⋯ e do Histórico de alterações, como na 006)", "Cadastros-Motoristas.dc.html (cartão de estado vazio)"]
@@ -488,4 +488,4 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/013b-motoristas-novo-editar-desativar-e-historico.md`.
+**Reprovada** em 08/10/2026, sobre a `main` (`cd677c1`): os 28 CAs passaram, mas há 1 defeito médio. Depois de trocar o CPF (ou a CNH) no "Editar", a ficha continua mostrando o número antigo revelado pelo "Mostrar" (D-1). Também há 2 baixos: edição no mesmo instante dá 500 em vez do 409 da RN-18 (D-2); "Editar" pela lista não dá retorno quando a ficha não carrega (D-3). Relatório: [`docs/qa/013b-motoristas-novo-editar-desativar-e-historico.md`](../qa/013b-motoristas-novo-editar-desativar-e-historico.md).
