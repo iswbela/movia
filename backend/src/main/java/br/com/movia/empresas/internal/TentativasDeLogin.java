@@ -68,9 +68,17 @@ class TentativasDeLogin {
 			.single();
 	}
 
-	/** Senha certa: as falhas anteriores deixam de contar (RN-4). */
-	void zerar(String email) {
-		jdbc.sql("select movia.zerar_falhas_de_login(?)").param(email).query().singleRow();
+	/**
+	 * Senha certa (RN-4 e RN-6): zera as falhas, a menos que o e-mail já esteja bloqueado, o que
+	 * acontece quando falhas em paralelo completam o limite enquanto esta senha era conferida. Nesse
+	 * caso devolve o fim do bloqueio e não apaga nada.
+	 */
+	Optional<Instant> confirmarSenhaCerta(String email, Instant agora) {
+		return jdbc.sql("""
+				select fim from (select movia.confirmar_senha_certa(?, ?) as fim) b where fim is not null""")
+			.params(email, utc(agora))
+			.query((rs, i) -> rs.getObject(1, OffsetDateTime.class).toInstant())
+			.optional();
 	}
 
 	/** Tira as linhas de bloqueios vencidos, que já não guardam falhas pendentes. */

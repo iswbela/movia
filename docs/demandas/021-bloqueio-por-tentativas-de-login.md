@@ -229,11 +229,20 @@ Branch: `demanda/021-bloqueio-por-tentativas-de-login`. Migração **V12** (V9 e
 2. Nas 4 primeiras, a tela mostra "E-mail ou senha incorretos."; na 5ª, "Muitas tentativas de entrada." com a hora (agora + 15 min).
 3. Para liberar antes do prazo: `DELETE FROM movia.tentativa_de_login WHERE email_resumo = movia.resumo_do_email('e-mail');` com o papel dono (ADR-022).
 
+**Correções depois da 1ª rodada do QA**
+- **D-1 (alta):** a senha certa passa por `confirmar_senha_certa`, que só apaga as falhas se o e-mail não estiver bloqueado e, se estiver, devolve o fim do bloqueio (429). Assim, uma senha certa conferida em paralelo com falhas não entra depois do bloqueio nem o apaga. Teste novo: `BloqueioDeLoginTest.ca11_senhaCertaNoMeioDeUmaRajadaNaoVenceNemApagaOBloqueio` (10 senhas erradas e 1 certa ao mesmo tempo; depois, a tentativa seguinte recebe 429).
+- **D-2 (baixa):** `registrar_falha_de_login` cria ou trava a linha numa só instrução (`INSERT … ON CONFLICT DO UPDATE … RETURNING`), então uma limpeza ou uma senha certa em paralelo não fazem a falha se perder.
+- **D-3 (baixa):** quando o 429 vem de um bloqueio completado em paralelo, o log diz "Tentativa de entrada durante bloqueio", e não "recusada".
+- **Observação:** `resumo_do_email` também ganhou `REVOKE … FROM PUBLIC`.
+- Como a V12 ainda não tinha entrado na `main`, as mudanças foram feitas nela mesma, sem migração nova.
+
 **Débitos e riscos**
+- **Crescimento da tabela (observação do QA):** linhas com 1 a 4 falhas, sem bloqueio, nunca são apagadas, porque a RN-4 não tem janela de tempo. Com e-mails inventados, a tabela cresce sem limite (cada linha tem cerca de 60 bytes). A resposta à P-2 (janela de 24 h, por exemplo) resolve: a limpeza passaria a apagar falhas antigas.
+- **Ordem das migrações (observação do QA):** a V12 tem número maior que as da 013a (V9), da 013b (V10) e da 008 (V11), que ainda não entraram, e o Flyway não aceita migrações fora de ordem. O CI usa banco novo e não é afetado. Quem aplicar a V12 num banco local antes delas precisa recriar o banco quando elas chegarem (`docker compose down -v`). O mais simples é fazer o merge da 021 depois da 008 e da 013a/013b, ou recriar o banco local.
 - Sem limite por IP: quem conhece um e-mail consegue mantê-lo bloqueado. Fica para o proxy reverso, antes da exposição na internet.
 - A verificação local ficou limitada: o disco da máquina de desenvolvimento encheu durante o trabalho (paginação do Windows em 43 GB) e o Docker parou. Os testes de backend (Testcontainers), de frontend e o ponta a ponta rodaram no CI do PR #12: backend com 107 testes, 18 deles desta demanda; frontend com o CA-16; ponta a ponta com 12 testes, o CA-17 passando de primeira.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/021-bloqueio-por-tentativas-de-login.md`.
+- **1ª rodada: reprovada** (08/10/2026). Relatório: [`docs/qa/021-bloqueio-por-tentativas-de-login.md`](../qa/021-bloqueio-por-tentativas-de-login.md). Os 18 critérios estão cobertos e o CI do PR #12 estava verde, mas o D-1 (alta) reprovou: numa rajada em paralelo, a senha certa entrava depois da 5ª falha e `zerar_falhas_de_login` apagava o bloqueio vigente (RN-6, RN-9 e RN-13). D-2 e D-3 eram baixos. Observações: crescimento da tabela e ordem das migrações.

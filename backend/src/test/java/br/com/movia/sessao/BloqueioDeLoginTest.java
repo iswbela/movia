@@ -300,6 +300,33 @@ class BloqueioDeLoginTest extends TesteIntegrado {
 		assertThat(entrar(email, SENHA).getStatus()).isEqualTo(429);
 	}
 
+	@Test
+	void ca11_senhaCertaNoMeioDeUmaRajadaNaoVenceNemApagaOBloqueio() throws Exception {
+		diretor("rajada");
+		String email = email("rajada");
+		CountDownLatch largada = new CountDownLatch(1);
+		List<Future<MockHttpServletResponse>> erradas = new ArrayList<>();
+		try (ExecutorService executor = Executors.newFixedThreadPool(11)) {
+			for (int i = 0; i < 10; i++) {
+				erradas.add(executor.submit(() -> {
+					largada.await();
+					return entrar(email, ERRADA);
+				}));
+			}
+			Future<MockHttpServletResponse> certa = executor.submit(() -> {
+				largada.await();
+				return entrar(email, SENHA);
+			});
+			largada.countDown();
+			for (Future<MockHttpServletResponse> f : erradas) {
+				assertThat(f.get().getStatus()).isIn(401, 429);
+			}
+			assertThat(certa.get().getStatus()).isIn(200, 429);
+		}
+		// A senha certa zera no máximo 4 falhas; as outras 6 ou mais bloqueiam, e o bloqueio fica.
+		assertBloqueado(entrar(email, ERRADA), "10:15", 900);
+	}
+
 	// --- Log, auditoria e isolamento ---
 
 	@Test

@@ -43,12 +43,11 @@ DECLARE
     v_falhas integer;
     v_ate    timestamptz;
 BEGIN
-    INSERT INTO movia.tentativa_de_login (email_resumo) VALUES (v_resumo) ON CONFLICT DO NOTHING;
-
-    SELECT t.falhas, t.bloqueado_ate INTO v_falhas, v_ate
-      FROM movia.tentativa_de_login t
-     WHERE t.email_resumo = v_resumo
-       FOR UPDATE;
+    -- Cria ou trava a linha numa só instrução: uma limpeza ou uma senha certa em paralelo não
+    -- deixam a falha sem linha para contar.
+    INSERT INTO movia.tentativa_de_login AS t (email_resumo) VALUES (v_resumo)
+        ON CONFLICT (email_resumo) DO UPDATE SET falhas = t.falhas
+        RETURNING t.falhas, t.bloqueado_ate INTO v_falhas, v_ate;
 
     IF v_ate > p_agora THEN
         RETURN QUERY SELECT v_ate, false;
@@ -73,12 +72,27 @@ BEGIN
 END
 $$;
 
--- Senha certa: as falhas anteriores deixam de contar (RN-4).
-CREATE FUNCTION movia.zerar_falhas_de_login(p_email text)
-    RETURNS void
-    LANGUAGE sql SECURITY DEFINER
+-- Senha certa (RN-4 e RN-6): apaga as falhas, a menos que o e-mail já esteja bloqueado, e devolve
+-- o fim do bloqueio nesse caso. Falhas em paralelo podem completar o limite enquanto a senha certa
+-- é conferida: ela então não entra nem apaga o bloqueio.
+CREATE FUNCTION movia.confirmar_senha_certa(p_email text, p_agora timestamptz)
+    RETURNS timestamptz
+    LANGUAGE plpgsql SECURITY DEFINER
     SET search_path = movia, pg_temp
-AS $$ DELETE FROM movia.tentativa_de_login t WHERE t.email_resumo = movia.resumo_do_email(p_email) $$;
+AS $$
+DECLARE
+    v_resumo bytea := movia.resumo_do_email(p_email);
+    v_ate    timestamptz;
+BEGIN
+    DELETE FROM movia.tentativa_de_login t
+     WHERE t.email_resumo = v_resumo AND coalesce(t.bloqueado_ate <= p_agora, true);
+
+    SELECT t.bloqueado_ate INTO v_ate
+      FROM movia.tentativa_de_login t
+     WHERE t.email_resumo = v_resumo AND t.bloqueado_ate > p_agora;
+    RETURN v_ate;
+END
+$$;
 
 -- Limpeza: bloqueios vencidos já não guardam falhas (a contagem recomeça do zero), então a linha
 -- pode sair. Falhas pendentes, sem bloqueio, ficam (RN-4: não há janela de tempo).
@@ -93,11 +107,12 @@ AS $$
     SELECT count(*)::integer FROM apagadas
 $$;
 
+REVOKE ALL ON FUNCTION movia.resumo_do_email(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION movia.fim_do_bloqueio_de_login(text, timestamptz) FROM PUBLIC;
 REVOKE ALL ON FUNCTION movia.registrar_falha_de_login(text, timestamptz, integer, interval) FROM PUBLIC;
-REVOKE ALL ON FUNCTION movia.zerar_falhas_de_login(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION movia.confirmar_senha_certa(text, timestamptz) FROM PUBLIC;
 REVOKE ALL ON FUNCTION movia.limpar_bloqueios_vencidos(timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION movia.fim_do_bloqueio_de_login(text, timestamptz) TO ${papelApp};
 GRANT EXECUTE ON FUNCTION movia.registrar_falha_de_login(text, timestamptz, integer, interval) TO ${papelApp};
-GRANT EXECUTE ON FUNCTION movia.zerar_falhas_de_login(text) TO ${papelApp};
+GRANT EXECUTE ON FUNCTION movia.confirmar_senha_certa(text, timestamptz) TO ${papelApp};
 GRANT EXECUTE ON FUNCTION movia.limpar_bloqueios_vencidos(timestamptz) TO ${papelApp};

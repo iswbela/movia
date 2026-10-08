@@ -100,18 +100,26 @@ class SessaoController {
 		boolean senhaConfere = senhas.matches(entrada.senha(),
 				credencial != null ? credencial.senhaHash() : hashDeComparacao);
 		if (credencial == null || !credencial.ativo() || !senhaConfere) {
-			log.warn("Tentativa de entrada recusada para {}", mascarar(entrada.email()));
 			TentativasDeLogin.Falha falha = tentativas.registrarFalha(entrada.email(), agora);
+			if (falha.fimDoBloqueio() != null && !falha.bloqueou()) {
+				// Tentativas em paralelo completaram o limite enquanto esta senha era conferida.
+				log.warn("Tentativa de entrada durante bloqueio para {}", mascarar(entrada.email()));
+				throw ErroDeAcesso.bloqueado(falha.fimDoBloqueio(), agora);
+			}
+			log.warn("Tentativa de entrada recusada para {}", mascarar(entrada.email()));
 			if (falha.bloqueou()) {
 				log.warn("Login bloqueado por tentativas para {}", mascarar(entrada.email()));
-			}
-			if (falha.fimDoBloqueio() != null) {
 				throw ErroDeAcesso.bloqueado(falha.fimDoBloqueio(), agora);
 			}
 			throw ErroDeAcesso.credenciaisInvalidas();
 		}
-		// A senha certa prova que é o dono, mesmo numa conta sem empresa (RN-4 da 021).
-		tentativas.zerar(entrada.email());
+		// A senha certa prova que é o dono, mesmo numa conta sem empresa (RN-4 da 021), mas não vence
+		// um bloqueio completado por tentativas em paralelo, nem o apaga (RN-6).
+		Optional<Instant> bloqueioEmParalelo = tentativas.confirmarSenhaCerta(entrada.email(), agora);
+		if (bloqueioEmParalelo.isPresent()) {
+			log.warn("Tentativa de entrada durante bloqueio para {}", mascarar(entrada.email()));
+			throw ErroDeAcesso.bloqueado(bloqueioEmParalelo.get(), agora);
+		}
 
 		List<AcessoJdbc.EmpresaDoUsuario> empresas = acesso.empresasDoUsuario(credencial.id());
 		if (empresas.isEmpty()) {
