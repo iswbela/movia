@@ -1,7 +1,7 @@
 ---
 id: 021b
 titulo: Esquecer as senhas erradas antigas, proteger o resumo do e-mail e permitir que a senha provisória encerre o bloqueio de login
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [021]
 telas: ["Movia Login 1a (Login)"]
@@ -240,6 +240,19 @@ Nenhuma. As decisões vieram das respostas às P-1 a P-5 da 021. As hipóteses (
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (V15, ADR-023):** apaga as linhas da V12 (RN-8), troca as funções da V12 por versões que recebem também o segredo e acrescenta a coluna `ultima_falha`.
+  - `resumo_do_email_com_segredo(email, segredo)`: HMAC-SHA256 (`pgcrypto`, já instalado pelo script de papéis) de `lower(btrim(normalize(email, NFKC)) COLLATE pg_c_utf8)` (RN-5 e RN-6). Fica fechada para a aplicação; só as funções abaixo a usam.
+  - `registrar_falha_de_login(email, segredo, agora, limite, prazo, janela)`: a lógica da V12 mais a janela (RN-1): sem bloqueio vigente e com a última falha há mais que a janela, a contagem recomeça em 1. Recusa durante bloqueio não mexe em `ultima_falha`.
+  - `fim_do_bloqueio_de_login`, `confirmar_senha_certa`: as da V12, com o segredo.
+  - `encerrar_bloqueio_de_login(email, segredo)`: apaga a linha do e-mail e diz se havia uma (RN-10 e RN-11).
+  - `limpar_tentativas_de_login(agora, janela)`: bloqueios vencidos e linhas sem bloqueio com a última falha fora da janela (RN-4).
+  - `resumo_do_email(text)` deixa de existir.
+- **Onde fica o segredo:** só na variável `MOVIA_LOGIN_SEGREDO` do servidor. O backend o passa às funções como parâmetro de cada chamada (nunca no texto do SQL); o banco não o guarda em tabela, função nem configuração. Assim o resumo tem um só cálculo, no banco, e o suporte usa as mesmas funções com o papel dono (RN-14).
+- **Backend (`empresas.internal`):** `ConfiguracaoDoLogin` ganha `janela` (padrão 24h) e `segredo` (sem padrão, pelo menos 32 caracteres, nunca no `toString`); `TentativasDeLogin` passa segredo e janela às funções, ganha `encerrarBloqueio(email)` com o log da RN-12 e a limpeza nova; `ErroDeAcesso.bloqueado` com o detalhe novo (RN-9).
+- **Frontend:** só os textos esperados nos testes da 021 (`entrar.spec.ts` e `e2e/bloqueio-021.spec.ts`).
+- **Configuração:** segredo fictício em `.env.example`, nos testes (`TesteIntegrado`) e no job de ponta a ponta do CI.
+- **Documentos:** `docs/suporte.md` (novo), ADR-023, ADR-022 remetendo à 023, `README.md` e `docs/regras.md`.
+- **Riscos:** o segredo trafega até o banco em cada login, como parâmetro; com o log padrão do Postgres ele não é gravado, mas ligar `log_statement`/`log_min_duration_statement` em produção exige `log_parameter_max_length = 0` (registrado na ADR). A V15 exige `pgcrypto` e Postgres 17 ou mais novo (`pg_c_utf8`).
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/021b-janela-e-desbloqueio-por-senha-provisoria`.
 
