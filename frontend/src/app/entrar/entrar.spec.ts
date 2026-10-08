@@ -175,6 +175,48 @@ describe('Entrar (login 1a)', () => {
     expect(tela.querySelector<HTMLInputElement>('#mv-senha')!.value).toBe('segredo');
   });
 
+  it('021 CA-16: bloqueio por tentativas mostra o alerta da API, sem marcar a senha, e ele fica ao digitar', async () => {
+    const bloqueio =
+      'Por segurança, o acesso com este e-mail foi bloqueado por alguns minutos. Tente novamente às 10:15.';
+    await montar();
+    digitar('mv-email', 'diretor.lessa@exemplo.com.br');
+    digitar('mv-senha', 'errada');
+    await enviar();
+    http
+      .expectOne('/api/sessao/entrar')
+      .flush(
+        { title: 'Muitas tentativas de entrada.', detail: bloqueio },
+        { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '900' } },
+      );
+    await atualizar();
+
+    const alerta = () => tela.querySelector('[role=alert]')?.textContent ?? '';
+    const senha = tela.querySelector<HTMLInputElement>('#mv-senha')!;
+    expect(alerta()).toContain('Muitas tentativas de entrada.' + bloqueio);
+    expect(senha.classList).not.toContain('com-erro');
+    expect(senha.getAttribute('aria-invalid')).toBe('false');
+    expect(tela.querySelector<HTMLInputElement>('#mv-email')!.value).toBe('diretor.lessa@exemplo.com.br');
+    expect(tela.querySelector<HTMLInputElement>('#mv-email')!.disabled).toBe(false);
+    expect(tela.querySelector<HTMLButtonElement>('button.entrar')!.disabled).toBe(false);
+    expect(texto()).not.toContain('Não foi possível entrar agora.');
+
+    digitar('mv-email', 'diretor.lessa@exemplo.com.b');
+    digitar('mv-senha', 'outra');
+    await atualizar();
+    expect(alerta()).toContain('Muitas tentativas de entrada.');
+
+    await enviar();
+    http
+      .expectOne('/api/sessao/entrar')
+      .flush(
+        { title: 'E-mail ou senha incorretos.', detail: 'Verifique seus dados e tente novamente.' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    await atualizar();
+    expect(alerta()).toContain('E-mail ou senha incorretos.');
+    expect(senha.classList).toContain('com-erro');
+  });
+
   it('CA-10: "Esqueci minha senha" mostra a mensagem sem requisição', async () => {
     await montar();
     tela.querySelector<HTMLAnchorElement>('.linha a')!.click();
