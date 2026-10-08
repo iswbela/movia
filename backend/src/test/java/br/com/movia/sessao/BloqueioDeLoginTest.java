@@ -115,9 +115,8 @@ class BloqueioDeLoginTest extends TesteIntegrado {
 		assertThat(r.getStatus()).isEqualTo(429);
 		assertThat(r.getContentType()).startsWith("application/problem+json");
 		assertThat(json(r, "$.title")).isEqualTo(TITULO_429);
-		assertThat(json(r, "$.detail")).isEqualTo(
-				"Por segurança, o acesso com este e-mail foi bloqueado por alguns minutos. Tente novamente às " + hora
-						+ ".");
+		assertThat(json(r, "$.detail")).isEqualTo("Tente novamente às " + hora
+				+ " (horário de Brasília). Se esqueceu a senha, peça uma nova ao responsável da sua empresa.");
 		assertThat(r.getHeader("Retry-After")).isEqualTo(String.valueOf(segundos));
 		assertThat(r.getCookie(ClienteDaApi.COOKIE)).isNull();
 	}
@@ -334,19 +333,21 @@ class BloqueioDeLoginTest extends TesteIntegrado {
 		String email = email("ordem");
 		OffsetDateTime agora = DEZ_HORAS.atOffset(ZoneOffset.UTC);
 		for (int i = 0; i < 5; i++) {
-			jdbc.sql("select bloqueou from movia.registrar_falha_de_login(?, ?, 5, make_interval(mins => 15))")
-				.params(email, agora)
+			jdbc.sql("""
+					select bloqueou
+					  from movia.registrar_falha_de_login(?, ?, ?, 5, make_interval(mins => 15), make_interval(hours => 24))""")
+				.params(email, SEGREDO_DO_LOGIN, agora)
 				.query(Boolean.class)
 				.single();
 		}
 
 		// A ordem que a rajada só produz às vezes: a senha certa é confirmada depois da 5ª falha.
-		OffsetDateTime fim = jdbc.sql("select movia.confirmar_senha_certa(?, ?)")
-			.params(email, agora)
+		OffsetDateTime fim = jdbc.sql("select movia.confirmar_senha_certa(?, ?, ?)")
+			.params(email, SEGREDO_DO_LOGIN, agora)
 			.query((rs, i) -> rs.getObject(1, OffsetDateTime.class))
 			.single();
-		OffsetDateTime aindaBloqueado = jdbc.sql("select movia.fim_do_bloqueio_de_login(?, ?)")
-			.params(email, agora)
+		OffsetDateTime aindaBloqueado = jdbc.sql("select movia.fim_do_bloqueio_de_login(?, ?, ?)")
+			.params(email, SEGREDO_DO_LOGIN, agora)
 			.query((rs, i) -> rs.getObject(1, OffsetDateTime.class))
 			.single();
 
