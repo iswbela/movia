@@ -1,7 +1,7 @@
 ---
 id: 013b
 titulo: Cadastrar, corrigir e desativar motoristas, com histórico de alterações na ficha
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [003, 006, 013a]
 telas: ["Cadastros-Onibus.dc.html (padrão do painel Novo / Editar, passo Dados, como na 006)", "Cadastros-Onibus.dc.html (padrão do modal Desativar, do menu ⋯ e do Histórico de alterações, como na 006)", "Cadastros-Motoristas.dc.html (cartão de estado vazio)"]
@@ -485,7 +485,21 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 - A hora das entradas vem do relógio do servidor. Os testes de backend conferem o autor e a ordem, e a hora com "08/10/2026, 10:20" é conferida no teste de componente.
 - A máscara do telefone reescreve o campo inteiro a cada tecla, então o cursor vai para o fim se o usuário editar no meio do número.
 
+**Correções depois do QA (08/10/2026)**
+- D-1: a ficha volta à máscara sempre que recarrega (depois de editar, desativar ou reativar). O valor revelado antes pode não ser mais o atual, e "Mostrar" de novo grava outra leitura. Teste: `ficha-do-motorista.spec.ts`, "QA 013b D-1".
+- D-2: a gravação que perde a corrida da versão (`OptimisticLockingFailureException`) responde o 409 da RN-18, com a mesma mensagem. Teste: `QaCorridasDoCadastroTest.qa_d2_edicaoNoMesmoInstanteRecebe409`, que segura a linha numa transação do dono, como o teste de corrida do QA.
+- D-3: "Editar" pela lista avisa "Não foi possível carregar o motorista. Verifique sua conexão e tente de novo." quando a ficha não carrega, e não abre o painel. Teste: `acoes-do-motorista.spec.ts`, "QA 013b D-3".
+- O cadastro de ônibus tem o mesmo padrão do D-2. Fica como débito, fora desta correção, para não mexer na 006.
+
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/013b-motoristas-novo-editar-desativar-e-historico.md`.
+**Aprovada** em 08/10/2026, na 2ª rodada, sobre a branch `ajuste/013b-correcoes-do-qa`.
+- Os 28 CAs passaram.
+- Os três defeitos da 1ª rodada foram corrigidos e cobertos por teste:
+  - D-1 (médio): a ficha volta à máscara depois de trocar o CPF ou a CNH;
+  - D-2: a edição no mesmo instante responde o 409 da RN-18;
+  - D-3: "Editar" pela lista avisa quando a ficha não carrega.
+- Na 1ª rodada, sobre `cd677c1`, a demanda tinha sido reprovada pelo D-1.
+
+Relatório: [`docs/qa/013b-motoristas-novo-editar-desativar-e-historico.md`](../qa/013b-motoristas-novo-editar-desativar-e-historico.md).

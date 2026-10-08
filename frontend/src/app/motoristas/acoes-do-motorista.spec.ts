@@ -75,6 +75,20 @@ describe('Ações do cadastro de motoristas e avisos (demanda 013b)', () => {
     expect(avisos.atual()!.texto).toBe('Nada mudou no cadastro de Hélio Correia.');
   });
 
+  it('QA 013b D-3: "Editar" pela lista avisa quando a ficha não carrega e não abre o painel', async () => {
+    resultado = { tipo: 'editado', mudancas: 1, motorista: LEANDRO };
+    configurar();
+    const abrir = vi.spyOn(TestBed.inject(Dialog), 'open');
+    const linha = { id: LEANDRO.id, nome: LEANDRO.nome } as unknown as Parameters<AcoesDoMotorista['editar']>[0];
+    const editou = TestBed.inject(AcoesDoMotorista).editar(linha);
+    http.expectOne(`/api/motoristas/${LEANDRO.id}`).flush({}, { status: 500, statusText: 'erro' });
+    expect(await editou).toBe(false);
+    expect(abrir).not.toHaveBeenCalled();
+    expect(avisos.atual()!.texto).toBe(
+      'Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.',
+    );
+  });
+
   it('CA-17: desativado com o motivo; CA-20: reativado', async () => {
     resultado = 'Saiu da empresa';
     configurar();
