@@ -59,7 +59,8 @@ class OnibusController {
 	record ResultadoDaEdicao(int mudancas, Onibus onibus) {
 	}
 
-	record EntradaDoHistorico(Instant ocorridoEm, String autorNome, String operacao,
+	/** @param autorAdminDoSistema feita por um admin do sistema; a tela não exibe (P-2 da 007) */
+	record EntradaDoHistorico(Instant ocorridoEm, String autorNome, boolean autorAdminDoSistema, String operacao,
 			List<HistoricoDeRegistros.Alteracao> alteracoes, String motivo) {
 	}
 
@@ -115,8 +116,8 @@ class OnibusController {
 		HistoricoDeRegistros.Pagina p = servico.historico(id, Math.max(pagina, 0), Math.clamp(tamanho, 1, 50));
 		List<EntradaDoHistorico> itens = p.itens()
 			.stream()
-			.map(e -> new EntradaDoHistorico(e.ocorridoEm(), e.autorNome(), e.operacao().codigo(), e.alteracoes(),
-					e.motivo()))
+			.map(e -> new EntradaDoHistorico(e.ocorridoEm(), e.autorNome(), e.autorAdminDoSistema(),
+					e.operacao().codigo(), e.alteracoes(), e.motivo()))
 			.toList();
 		return new PaginaDoHistorico(itens, p.pagina(), p.total(), (long) (p.pagina() + 1) * p.tamanho() < p.total());
 	}

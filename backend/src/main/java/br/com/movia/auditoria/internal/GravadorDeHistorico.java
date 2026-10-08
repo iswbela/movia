@@ -24,14 +24,15 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class GravadorDeHistorico {
 
-	record Autor(String tipo, UUID id, String nome, String tarefa) {
+	/** @param adminDoSistema indicação "admin do sistema" (demanda 007, RN-11 e RN-12) */
+	record Autor(String tipo, UUID id, String nome, String tarefa, boolean adminDoSistema) {
 
-		static Autor usuario(UUID id, String nome) {
-			return new Autor("usuario", id, nome, null);
+		static Autor usuario(UUID id, String nome, boolean adminDoSistema) {
+			return new Autor("usuario", id, nome, null, adminDoSistema);
 		}
 
 		static Autor sistema(String tarefa) {
-			return new Autor("sistema", null, "Sistema", tarefa);
+			return new Autor("sistema", null, "Sistema", tarefa, false);
 		}
 
 	}
@@ -50,7 +51,7 @@ class GravadorDeHistorico {
 
 	static Autor autorAtual() {
 		return UsuarioLogado.atual()
-			.map(u -> Autor.usuario(u.usuarioId(), u.nome()))
+			.map(u -> Autor.usuario(u.usuarioId(), u.nome(), u.adminDoSistema()))
 			.orElseGet(() -> Autor.sistema(ExecutorPorEmpresa.tarefaAtual().orElse(null)));
 	}
 
@@ -61,14 +62,16 @@ class GravadorDeHistorico {
 		}
 		jdbc.sql("""
 				insert into movia.historico (id, empresa_id, ocorrido_em, autor_tipo, autor_id, autor_nome,
-				                             entidade, registro_id, operacao, alteracoes, detalhe, motivo)
-				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?)""")
+				                             autor_admin_sistema, entidade, registro_id, operacao, alteracoes,
+				                             detalhe, motivo)
+				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?)""")
 			.param(UUID.randomUUID())
 			.param(r.empresaId())
 			.param(OffsetDateTime.ofInstant(r.ocorridoEm(), ZoneOffset.UTC))
 			.param(r.autor().tipo())
 			.param(r.autor().id())
 			.param(r.autor().nome())
+			.param(r.autor().adminDoSistema())
 			.param(r.entidade())
 			.param(r.registroId())
 			.param(r.operacao().codigo())

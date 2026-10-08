@@ -1,7 +1,7 @@
 ---
 id: 007
 titulo: Dar acesso total a uma empresa (admin da empresa) ou a todas as empresas (admin do sistema)
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [002, 003, 004, 006]
 telas: ["Movia Login 3a (Seleção de empresa)", "Sistema: topo (Cadastros-Onibus.dc.html)", "Cadastros-Onibus.dc.html (Histórico de alterações da ficha)"]
@@ -76,12 +76,12 @@ Um usuário marcado como admin do sistema entra em qualquer empresa ativa do Mov
   | Demais perfis | sem mudança (Diretor, Administrativo, Tráfego, Manutenção, Motorista, Cliente) |
 
   _(fonte: pedido da Isabela, 08/10/2026; textos: [HIPÓTESE], pergunta P-1)_
-- **RN-10** **"Sem permissão" (002, RN-25):** o admin do sistema **nunca** aparece como contato em "Fale com …", porque não é da empresa. A regra atual continua: primeiro diretor ativo em ordem alfabética; se não houver, "Fale com o suporte Movia.". _(fonte: Isabela, 08/10/2026, ao pedir esta demanda; 002 RN-25; pergunta P-4 sobre o admin da empresa como contato)_
+- **RN-10** **"Sem permissão" (002, RN-25):** a tela não indica mais nenhuma pessoa da empresa. Ela mostra o título "Acesso não autorizado", o texto "Seu perfil não tem permissão para acessar esta área." e a orientação "Se você acha que deveria ter acesso, fale com o suporte Movia para revisar suas permissões.". Com isso, o admin do sistema também nunca aparece como contato. _(fonte: resposta da Isabela à P-4, 08/10/2026, que sugeriu o sentido do texto e liberou ajustar a redação; 002 RN-25)_
 
 **Auditoria (003)**
 - **RN-11** **Acessos:** entrada, escolha de empresa, saída e sessão expirada do admin do sistema ficam no histórico **da empresa acessada** (003, RN-9), com o perfil `administrador` e a indicação "admin do sistema". Nenhuma outra empresa recebe registro. _(fonte: 003 RN-9; ADR-019)_
 - **RN-12** **Alterações:** toda entrada de histórico feita por um admin do sistema (criação, alteração, desativação, reativação de qualquer entidade auditável) guarda a mesma indicação. O autor continua vindo da sessão (003, RN-7). _(fonte: 003 RN-2 e RN-7; [HIPÓTESE] para guardar a indicação na própria entrada)_
-- **RN-13** **Como o histórico mostra:** na seção "Histórico de alterações" (006, RN-12), a entrada de um admin do sistema mostra "<nome> (admin do sistema) · dd/mm/aaaa, HH:mm". As entradas dos demais continuam só com o nome, sem perfil. _(fonte: [HIPÓTESE], para o diretor reconhecer uma alteração feita pela equipe Movia; pergunta P-2)_
+- **RN-13** **Como o histórico mostra:** na seção "Histórico de alterações" (006, RN-12), a entrada de um admin do sistema mostra só o nome, como as demais ("Equipe Movia · dd/mm/aaaa, HH:mm"). A indicação da RN-12 fica gravada, mas não aparece na tela. _(fonte: resposta da Isabela à P-2, 08/10/2026)_
 
 **Seed local**
 - **RN-14** **Equipe Movia no seed:**
@@ -117,13 +117,13 @@ Relógio dos testes: **08/10/2026, 09:15** (fuso `America/Sao_Paulo`). Dados: se
   | `diretor.lessa@exemplo.com.br` | Irmãos Lessa | "Diretor" |
 
   A palavra "Administrador" não aparece mais na interface.
-- **CA-11** (sem permissão) Dado `renata.duarte@exemplo.com.br` (cliente), Quando entra, Então vê "Seu perfil não tem acesso a esta área. Fale com Sr. Lessa.". Dado uma empresa de teste sem diretor, com um admin da empresa, e um admin do sistema que já entrou nela, Quando um usuário com perfil cliente dessa empresa entra, Então a mensagem termina com "Fale com o suporte Movia.", e o nome do admin do sistema não aparece.
+- **CA-11** (sem permissão) Dado `renata.duarte@exemplo.com.br` (cliente), Quando entra, Então vê "Acesso não autorizado", "Seu perfil não tem permissão para acessar esta área." e a orientação para falar com o suporte Movia, sem o nome de ninguém da empresa. Dado uma empresa de teste com um admin da empresa e um admin do sistema que já entrou nela, Quando um usuário com perfil cliente dessa empresa entra, Então a sessão não traz nenhum contato, e o nome do admin do sistema não aparece. _(ajustado pela resposta à P-4)_
 
 **Auditoria**
 - **CA-12** (acessos) Dado a equipe Movia, Quando entra, escolhe a Expresso Vale Sereno e sai, Então o histórico da Expresso Vale Sereno tem a escolha de empresa e a saída, com o perfil `administrador` e a indicação "admin do sistema". Nenhuma das outras 6 empresas ganha registro.
 - **CA-13** (alterações) Dado a ficha do 1010 na Irmãos Lessa, Quando a equipe Movia muda o km e, em seguida, a Marcela Bastos muda o km de novo, Então o histórico mostra, de cima para baixo:
-  - "Marcela Bastos · 08/10/2026, 09:15", sem sufixo;
-  - "Equipe Movia (admin do sistema) · 08/10/2026, 09:15".
+  - "Marcela Bastos · 08/10/2026, 09:15";
+  - "Equipe Movia · 08/10/2026, 09:15", sem sufixo (resposta à P-2).
 
   A entrada da equipe Movia guarda a indicação "admin do sistema", e a da Marcela não.
 
@@ -161,10 +161,15 @@ Relógio dos testes: **08/10/2026, 09:15** (fuso `America/Sao_Paulo`). Dados: se
 - **Qualquer visão com dados de várias empresas** (painel do Movia, relatórios entre empresas).
 
 ## Perguntas em aberto
-- [ ] **P-1** (bloqueante? não) Os rótulos ficam "Admin da empresa" (no lugar de "Administrador") e "Admin do sistema"? — quem responde: Isabela
-- [ ] **P-2** (bloqueante? não) No histórico das telas, a alteração feita pela equipe Movia aparece como "Equipe Movia (admin do sistema)". Assim o diretor sabe que não foi ninguém da empresa dele. Pode ser assim, ou prefere não mostrar? — quem responde: Isabela
-- [ ] **P-3** (bloqueante? não) A marca de admin do sistema só é dada ou retirada direto no banco, pela equipe Movia, com procedimento documentado. Quando houver mais gente no suporte, abrimos uma tela para isso, com histórico próprio? — quem responde: Isabela
-- [ ] **P-4** (bloqueante? não) Na tela "sem permissão", hoje aparece o primeiro diretor da empresa e, sem diretor, "o suporte Movia". Como agora o admin da empresa é quem dá acesso (008), ele deve aparecer quando não houver diretor, ou até antes do diretor? — quem responde: Isabela
+- [x] **P-1** (bloqueante? não) Os rótulos ficam "Admin da empresa" (no lugar de "Administrador") e "Admin do sistema"? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** sim.
+- [x] **P-2** (bloqueante? não) No histórico das telas, a alteração feita pela equipe Movia aparece como "Equipe Movia (admin do sistema)". Assim o diretor sabe que não foi ninguém da empresa dele. Pode ser assim, ou prefere não mostrar? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** mostrar só "Equipe Movia". Aplicado na RN-13 e no CA-13; a indicação continua gravada.
+- [x] **P-3** (bloqueante? não) A marca de admin do sistema só é dada ou retirada direto no banco, pela equipe Movia, com procedimento documentado. Quando houver mais gente no suporte, abrimos uma tela para isso, com histórico próprio? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** a ideia, por ora, é que o cadastro de usuários fique dentro de cada empresa, em Cadastros, filtrado pelo acesso de quem olha:
+  - quem só tem acesso à Irmãos Lessa vê só os usuários vinculados a ela e não fica sabendo se eles têm acesso a outras empresas;
+  - quem tem acesso à Irmãos Lessa e à empresa XYZ vê os usuários das duas, mas só os vínculos com essas duas;
+  - nessa tela, os administradores Movia escolhem quem tem acesso a quê, inclusive quem é administrador.
+
+  Ela pediu para pensarmos numa forma melhor depois. Vai como orientação para as demandas de usuários (008 a 010). Nesta demanda, a marca continua só pelo banco.
+- [x] **P-4** (bloqueante? não) Na tela "sem permissão", hoje aparece o primeiro diretor da empresa e, sem diretor, "o suporte Movia". Como agora o admin da empresa é quem dá acesso (008), ele deve aparecer quando não houver diretor, ou até antes do diretor? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** nenhuma pessoa; uma mensagem genérica de "Acesso não autorizado" que oriente procurar o suporte, com liberdade para melhorar a redação. Aplicado na RN-10 e no CA-11.
 
 ## Notas do analista
 - **Tamanho estimado:** P a M (1,5 a 2 dias): marca no usuário, lista e escolha de empresa, rótulos, indicação no histórico e seed. Se apertar, o corte é a RN-13 (sufixo na tela): a indicação continua gravada no histórico (RN-11 e RN-12) e aparece numa demanda futura.
@@ -180,8 +185,46 @@ Relógio dos testes: **08/10/2026, 09:15** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (`V8__admin_do_sistema`):**
+  - `usuario.admin_sistema` (marca global) e `historico.autor_admin_sistema` (indicação em cada entrada);
+  - `credencial_por_email` passa a devolver a marca;
+  - `empresas_do_usuario` devolve, para o admin do sistema ativo, todas as empresas ativas como `administrador` (RN-3 a RN-6). A escolha da empresa usa a mesma função, então empresa inativa recebe o 403 da 002;
+  - `autor_da_sessao` (nome e marca) substitui `nome_do_usuario` na limpeza de sessões expiradas.
+- **Backend:** `UsuarioLogado.adminDoSistema` e `rotuloDoPerfil()`. O perfil `administrador` passa a ter o rótulo "Admin da empresa". `AcessoNaEmpresa` e o `GravadorDeHistorico` levam a indicação; `HistoricoDeRegistros.Entrada` e a rota de histórico do ônibus a devolvem.
+- **Frontend:** o rótulo do topo vem pronto da sessão. A tela "sem permissão" tem o texto novo, sem contato. O histórico mostra só o nome (P-2).
+- **Respostas da Isabela (08/10/2026):** P-2 e P-4 mudaram a RN-10, a RN-13, o CA-11 e o CA-13. Por causa da P-4, a sessão não traz mais `contato`, e a função `contato_da_empresa` sai na V8.
+- **Seed:** a equipe Movia ganha a marca, os vínculos dela saem do seed e ficam inativos nos bancos que já os tinham.
+- **Documentação:** ADR-021, nota na ADR-012 e o procedimento de dar e retirar a marca no README.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/007-admin-da-empresa-e-admin-do-sistema`.
+Branch: `demanda/007-admin-da-empresa-e-admin-do-sistema`.
+
+**Critério → teste**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `AdminDoSistemaTest.ca1_ca2_…`; `SeedLocalTest.ca2_…` (7 empresas pela marca); e2e `CA-36b` (as 7, em ordem alfabética) |
+| CA-2 | `AdminDoSistemaTest.ca1_ca2_listaTodasAsEmpresasAtivasEmOrdemEEntraNumaEmpresaSemVinculo` |
+| CA-3 | `AdminDoSistemaTest.ca3_empresaInativaNaoPodeSerEscolhida` |
+| CA-4 | `SeedLocalTest.ca4_comUmaEmpresaSoOAdminDoSistemaTemSoEla` (banco próprio); a entrada direta com uma empresa é a da 002 (`SessaoApiTest.ca12_…`) |
+| CA-5 | `AdminDoSistemaTest.ca5_marcaValeMaisQueVinculo` |
+| CA-6 | `AdminDoSistemaTest.ca6_semMarcaNemVinculoContinuaSemAcesso_eAdminInativoNaoEntra` |
+| CA-7 | `AdminDoSistemaTest.ca7_ca13_…`; e2e `006 CA-9, 16, 21, 24 e 25` (equipe Movia na Viação Ipê Dourado) |
+| CA-8 | `AdminDoSistemaTest.ca8_naEmpresaEscolhidaNadaDeOutraEmpresaAparece`; e2e `005 CA-18` (lista vazia na Expresso Vale Sereno) |
+| CA-9 | `AdminDoSistemaTest.ca9_nenhumaRotaDaOuRetiraAMarca_eCampoDeMarcaNoCorpoEhIgnorado` |
+| CA-10 | `AdminDoSistemaTest.ca10_rotulosDoTopo`; `SessaoApiTest.ca16_…`; e2e `006 CA-32` ("Admin da empresa") e `CA-36b` ("Admin do sistema") |
+| CA-11 | `AdminDoSistemaTest.ca11_adminDoSistemaNuncaApareceComoContato`; `SessaoApiTest.ca33_…` e `ca34_sessaoNaoIndicaContatoNaEmpresa`; `casca.spec.ts` (CA-10, texto novo) |
+| CA-12 | `AdminDoSistemaTest.ca12_acessosFicamSoNaEmpresaAcessadaComAIndicacao`; `AcessosNoHistoricoTest.sessaoExpiradaDoAdminDoSistemaGuardaAIndicacao` |
+| CA-13 | `AdminDoSistemaTest.ca7_ca13_…` (indicação gravada); `ficha-do-onibus.spec.ts` (`007 CA-13 e P-2`, só o nome); e2e `006 CA-9, 16, 21, 24 e 25` |
+| CA-14 | `SeedLocalTest.ca2_…` (banco novo) e `SeedLocalTest.ca14_seedNovoInativaOsVinculosAntigosDaEquipeMovia` (banco com o seed da 002) |
+| CA-15 | ADR-021 e nota na ADR-012 (`docs/decisoes.md`) |
+
+**Decisões**
+- A indicação "admin do sistema" fica numa coluna própria do histórico (`autor_admin_sistema`), e não no `detalhe`, para servir a qualquer entidade e a futuras consultas.
+- Retirar a marca vale a partir da próxima entrada. Para cortar na hora, o README mostra como encerrar as sessões da pessoa.
+- **Numeração da migração:** a V7 está reservada para Motoristas (013a), desenvolvida em paralelo. Se esta demanda entrar antes, um banco local que já aplicou a V8 recusa a V7 depois. Nesse caso, basta recriar o banco local ou rodar o Flyway uma vez com `outOfOrder`. O CI usa banco novo e não é afetado.
+
+**Como testar manualmente:** entrar como `equipe.movia@exemplo.com.br` (modal com as 7 empresas), escolher a Irmãos Lessa (topo "Admin do sistema"), editar o km de um ônibus e conferir "Equipe Movia" no histórico. Depois, entrar como `marcela.bastos@exemplo.com.br` (topo "Admin da empresa") e como `renata.duarte@exemplo.com.br` ("Acesso não autorizado").
 
 <!-- ===== Seções do QA ===== -->
 

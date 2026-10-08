@@ -1,7 +1,7 @@
 import { EntradaDoHistorico, dataEHora, diaEMes, linhasDaEntrada } from './onibus';
 
 function entrada(parte: Partial<EntradaDoHistorico>): EntradaDoHistorico {
-  return { ocorridoEm: '2026-10-07T17:32:00Z', autorNome: 'Marcela Bastos', operacao: 'alteracao', alteracoes: [], motivo: null, ...parte };
+  return { ocorridoEm: '2026-10-07T17:32:00Z', autorNome: 'Marcela Bastos', autorAdminDoSistema: false, operacao: 'alteracao', alteracoes: [], motivo: null, ...parte };
 }
 
 describe('textos do histórico do ônibus (RN-12 e RN-13 da demanda 006)', () => {

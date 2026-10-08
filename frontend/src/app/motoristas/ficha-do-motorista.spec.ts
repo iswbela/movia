@@ -214,7 +214,7 @@ describe('Ficha do motorista (demanda 013a)', () => {
   it('CA-2: manutenção que chega por link direto vê "sem permissão" e a ficha não é pedida', async () => {
     await montar('manutencao');
     http.expectNone(`/api/motoristas/${ID}`);
-    expect(texto()).toContain('Seu perfil não tem acesso a esta área.');
+    expect(texto()).toContain('Seu perfil não tem permissão para acessar esta área.');
   });
 
   it('RN-19: "Voltar" e o caminho voltam para a lista', async () => {

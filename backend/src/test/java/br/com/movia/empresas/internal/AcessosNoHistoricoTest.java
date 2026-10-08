@@ -123,4 +123,23 @@ class AcessosNoHistoricoTest extends TesteIntegrado {
 		assertThat(api.sessao().getStatus()).isEqualTo(401);
 	}
 
+	@Test
+	void sessaoExpiradaDoAdminDoSistemaGuardaAIndicacao() throws Exception {
+		UUID empresa = BancoComoDono.criarEmpresa(true);
+		String email = email("suporte");
+		UUID suporte = BancoComoDono.criarUsuario("Equipe Movia", email, SENHA, true);
+		BancoComoDono.marcarAdminDoSistema(suporte, true);
+		ClienteDaApi api = new ClienteDaApi(mvc);
+		api.entrar(email, SENHA, false);
+		api.escolher(empresa);
+
+		Thread.sleep(2_000);
+		limpeza.limpar();
+
+		List<Entrada> entradas = acessos(empresa, suporte);
+		assertThat(entradas).extracting(Entrada::operacao)
+			.containsExactly(Operacao.SESSAO_EXPIRADA, Operacao.ESCOLHA_EMPRESA);
+		assertThat(entradas).allSatisfy(e -> assertThat(e.autorAdminDoSistema()).isTrue());
+	}
+
 }

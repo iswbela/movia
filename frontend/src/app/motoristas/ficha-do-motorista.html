@@ -1,5 +1,5 @@
 @if (!permitido()) {
-  <mv-sem-permissao [contato]="sessao()?.contato ?? null" (sair)="sair()" />
+  <mv-sem-permissao (sair)="sair()" />
 } @else {
   <div class="pagina">
     @switch (estado()) {

@@ -97,7 +97,7 @@ test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "s
   await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
 
   await page.goto('/cadastros/motoristas');
-  await expect(page.getByText('Seu perfil não tem acesso a esta área.')).toBeVisible();
+  await expect(page.getByText('Seu perfil não tem permissão para acessar esta área.')).toBeVisible();
 });
 
 test('013a CA-11 e CA-14: a Expresso Vale Sereno não tem motoristas; id inexistente não é encontrado', async ({ page }) => {
