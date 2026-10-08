@@ -1,6 +1,6 @@
 ---
 id: 013b
-titulo: Cadastrar, corrigir e desativar motoristas, com histórico de alterações e leituras na ficha
+titulo: Cadastrar, corrigir e desativar motoristas, com histórico de alterações na ficha
 status: em_revisao
 prioridade: MVP
 depende_de: [003, 006, 013a]
@@ -9,7 +9,7 @@ perfis: [administrador, diretor, administrativo, trafego, manutencao]
 criada_em: 2026-10-08
 ---
 
-# 013b — Cadastrar, corrigir e desativar motoristas, com histórico de alterações e leituras na ficha
+# 013b — Cadastrar, corrigir e desativar motoristas, com histórico de alterações na ficha
 
 <!-- ===== Seções do ANALISTA ===== -->
 
@@ -25,16 +25,16 @@ Esta é a segunda de duas demandas da linha "013 Motoristas (cadastro e estado)"
 
 O design não tem painel, modal nem histórico de motorista: `Cadastros-Motoristas.dc.html` é só um estado vazio. A referência visual é a da 006, em `Cadastros-Onibus.dc.html`. Campos, textos e motivos próprios do motorista estão marcados como `[HIPÓTESE]` quando não vêm de outra fonte.
 
-**Dado sensível.** CPF e número da CNH continuam mascarados (013a, RN-5). Esta demanda garante que o cadastro e a edição **também não expõem** esses valores, e que o histórico os registra como "valor alterado" (003, RN-8). As leituras registradas pelo "mostrar" da 013a passam a aparecer na ficha.
+**Dado sensível.** CPF e número da CNH continuam mascarados (013a, RN-5). Esta demanda garante que o cadastro e a edição **também não expõem** esses valores, e que o histórico os registra como "valor alterado" (003, RN-8). As leituras registradas pelo "mostrar" da 013a continuam gravadas no histórico da empresa, mas **não aparecem na ficha**: ficam para a futura tela de "Acessos" (P-2).
 
 ## Objetivo
-O admin da empresa cadastra um motorista novo, corrige os dados de um existente, desativa quem saiu da empresa (e reativa, se foi engano). Todos os perfis que veem motoristas consultam na ficha o histórico: quem mudou o quê, quando e por quê, e quem viu o CPF ou a CNH.
+O admin da empresa cadastra um motorista novo, corrige os dados de um existente, desativa quem saiu da empresa (e reativa, se foi engano). Todos os perfis que veem motoristas consultam na ficha o histórico de alterações: quem mudou o quê, quando e por quê.
 
 ## Histórias
 - Como admin da empresa, quero cadastrar um motorista que acabou de ser contratado, para ele existir no sistema antes de entrar na escala.
 - Como admin da empresa, quero corrigir o telefone ou a categoria da CNH de um motorista, para o cadastro bater com a realidade.
 - Como admin da empresa, quero desativar um motorista que saiu da empresa sem perder a ficha nem o histórico dele.
-- Como diretor, quero ver quem mudou um dado do motorista e quem viu o CPF dele, para confiar no cadastro e cumprir a LGPD.
+- Como diretor, quero ver quem mudou um dado do motorista, quando e por quê, para confiar no cadastro.
 
 ## Regras de negócio
 
@@ -71,11 +71,11 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
 - **RN-7** O "Mostrar" da 013a continua igual, para motorista ativo ou desativado. _(fonte: 013a, RN-8)_
 
 **Histórico**
-- **RN-8** A seção **"Histórico"** fica abaixo dos dados. Ela lê o histórico da 003, do mais recente para o mais antigo, **10 por vez**, com o botão "Ver mais antigas" enquanto houver mais. Cada entrada tem:
+- **RN-8** A seção **"Histórico de alterações"** fica abaixo dos dados. Ela lê o histórico da 003, do mais recente para o mais antigo, **10 por vez**, com o botão "Ver mais antigas" enquanto houver mais. Cada entrada tem:
   - na primeira linha, em cinza: "<nome do autor> · dd/mm/aaaa, HH:mm" (autor "Sistema" quando não houve usuário; com a 007, "(admin do sistema)" depois do nome, 007 RN-13);
   - abaixo, o que aconteceu (RN-9).
 
-  O título é "Histórico", e não "Histórico de alterações", porque a seção também mostra as leituras de dado sensível. _(fonte: 006, RN-12; leituras na ficha: [HIPÓTESE], pergunta P-2)_
+  A seção mostra **só as alterações do cadastro** (criação, alteração, desativação e reativação). As **leituras de dado sensível** da 013a **não aparecem** e não contam nos 10 por vez: continuam gravadas no histórico da empresa (013a, RN-9; ADR-020) e ficam para a futura tela de "Acessos", só para o diretor e o admin (HANDOFF §12). _(fonte: 006, RN-12; leituras fora da ficha: decisão de 08/10/2026, P-2)_
 - **RN-9** **Textos das entradas**, sem gênero, porque o motorista pode ser homem ou mulher:
 
   | Operação | Texto |
@@ -85,7 +85,6 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   | Alteração de campo sensível | "<Rótulo>: valor alterado" |
   | Desativação | "Desativou o cadastro (saiu da empresa)", com o motivo em minúsculas |
   | Reativação | "Reativou o cadastro" |
-  | Leitura de dado sensível (013a) | "Viu o CPF" ou "Viu o número da CNH" |
 
   Rótulos e valores das alterações:
   - Nome;
@@ -95,14 +94,15 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   - Admissão: `dd/mm/aaaa`;
   - valor vazio: "—".
 
-  _(fonte: 006, RN-13; 003, RN-8; textos: [HIPÓTESE])_
-- **RN-10** **Histórico sem nenhuma entrada** (ex.: motorista do seed que ninguém alterou nem consultou): "Nenhum registro desde o cadastro.". **Carregando:** linhas-esqueleto. **Erro:** "Não foi possível carregar o histórico.", com "Tentar de novo", sem derrubar o resto da ficha. _(fonte: 006, RN-14)_
+  Não há texto para leitura de dado sensível, porque as leituras não aparecem na seção (RN-8). _(fonte: 006, RN-13; 003, RN-8; textos: [HIPÓTESE]; sem leituras: decisão de 08/10/2026, P-2)_
+- **RN-10** **Histórico sem nenhuma alteração** (ex.: motorista do seed que ninguém alterou, mesmo que alguém tenha clicado em "Mostrar"): "Nenhuma alteração registrada desde o cadastro.". **Carregando:** linhas-esqueleto. **Erro:** "Não foi possível carregar o histórico.", com "Tentar de novo", sem derrubar o resto da ficha. _(fonte: 006, RN-14; texto do vazio igual ao da 006, com o título "Histórico de alterações": decisão de 08/10/2026, P-2)_
 - **RN-11** **Rota de consulta do histórico do motorista** (003, RN-11):
   - paginada, do mais recente para o mais antigo;
+  - devolve só criação, alteração, desativação e reativação; **não devolve as leituras** de dado sensível, nem as conta na paginação;
   - pode consultar quem pode ver a ficha (RN-23);
   - id inexistente ou de outra empresa: 404.
 
-  Se a 006 já tiver criado uma rota genérica por entidade, o dev a reaproveita, desde que a autorização siga a entidade motorista. _(fonte: 006, RN-15)_
+  As leituras continuam disponíveis só pela consulta de histórico da auditoria (003), até a tela de "Acessos". Se a 006 já tiver criado uma rota genérica por entidade, o dev a reaproveita, desde que a autorização siga a entidade motorista e as leituras fiquem de fora. _(fonte: 006, RN-15; leituras fora da rota: decisão de 08/10/2026, P-2)_
 
 **Novo e editar**
 - **RN-12** **Painel lateral** da 006:
@@ -182,7 +182,7 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
 - **RN-19** **Desativar:** abre o modal da 006, com:
   - título "Desativar o cadastro de Leandro Fernandes?";
   - texto "O motorista sai da escala e das sugestões, mas a ficha e o histórico continuam disponíveis no filtro “Desativados”. Cadastro com histórico não é apagado.";
-  - escolha obrigatória entre **Saiu da empresa · Mudou de função · Cadastro por engano · Outros**, os únicos quatro motivos. "Outros" não pede texto livre (pergunta P-4);
+  - escolha obrigatória entre **Saiu da empresa · Mudou de função · Cadastro por engano · Outros**, os únicos quatro motivos. "Outros" **não pede descrição** nem texto livre (P-4). Afastamento (licença, acidente) **não** é motivo de desativação: é situação da escala (015), com período (P-3, provisório);
   - botão "Desativar", desabilitado até a escolha, e "Cancelar".
 
   Ao confirmar:
@@ -190,7 +190,7 @@ O admin da empresa cadastra um motorista novo, corrige os dados de um existente,
   - o histórico ganha a desativação **com o motivo**;
   - aparece "O cadastro de Leandro Fernandes foi desativado (saiu da empresa). A ficha continua em Situação › Desativados.".
 
-  _(fonte: 006, RN-25; ADR-010; os quatro motivos: resposta da Isabela à P-1, em 08/10/2026)_
+  _(fonte: 006, RN-25; ADR-010; os quatro motivos: resposta da Isabela à P-1, em 08/10/2026; "Outros" sem descrição: decisão de 08/10/2026, P-4; afastamento fora dos motivos: decisão provisória de 08/10/2026, P-3, a confirmar com o diretor)_
 - **RN-20** **Motivo obrigatório** pelo mecanismo da 003 (`Auditoria.exigirMotivo`):
   - sem motivo, ou só com espaços: 422 "Informe o motivo.";
   - motivo fora da lista: 422 "Escolha o motivo: saiu da empresa, mudou de função, cadastro por engano ou outros.";
@@ -289,7 +289,7 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
   - a ficha mostra "(31) 98765-1025", categoria "E" e CPF `***.654.321-**`;
   - o histórico tem, no topo, "Equipe Movia · 08/10/2026, 10:20" com "Telefone: (31) 90000-1025 → (31) 98765-1025", "Categoria da CNH: D → E" e "CPF: valor alterado";
   - a entrada gravada no histórico não contém o CPF antigo nem `98765432100`.
-- **CA-13** (sensível no editar) Dado o painel "Editar o cadastro de Hélio Correia", Quando ele abre, Então CPF e Número da CNH aparecem mascarados, só para leitura, com "Trocar". A resposta da API que alimenta o formulário não contém CPF nem CNH completos, e o histórico não ganha entrada de leitura. Quando o admin clica em "Trocar" e depois em "Manter o atual", Então o campo volta à máscara. Quando salva só com outra mudança, Então CPF e CNH continuam os mesmos.
+- **CA-13** (sensível no editar) Dado o painel "Editar o cadastro de Hélio Correia", Quando ele abre, Então CPF e Número da CNH aparecem mascarados, só para leitura, com "Trocar". A resposta da API que alimenta o formulário não contém CPF nem CNH completos, e o histórico da empresa não ganha entrada de leitura (conferido pela consulta da auditoria, 003). Quando o admin clica em "Trocar" e depois em "Manter o atual", Então o campo volta à máscara. Quando salva só com outra mudança, Então CPF e CNH continuam os mesmos.
 - **CA-14** (sem mudança) Dado o painel de edição de Hélio Correia, Quando o admin salva sem mudar nada, Então vê "Nada mudou no cadastro de Hélio Correia." e o histórico não ganha entrada.
 - **CA-15** (edição simultânea) Dado o admin e um segundo usuário `administrador` da IML, criado no teste, com o painel de edição de Hélio Correia aberto, Quando o segundo salva primeiro e o admin salva depois, Então o admin recebe a mensagem da RN-18. Hélio Correia fica com a alteração do segundo usuário, e o histórico tem só a entrada dele.
 - **CA-16** (desativado não edita) Dado Leandro Fernandes desativado, Quando o admin abre a ficha, Então não há "Editar", mas o "Mostrar" continua. Dado uma chamada direta à API de edição dele, Então recebe 409 "Cadastro desativado não pode ser editado. Reative antes.".
@@ -315,9 +315,9 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
   Uma segunda chamada à API de reativação recebe 409 "Este cadastro já está ativo.".
 
 **Histórico**
-- **CA-21** (leituras na ficha) Dado que o diretor clicou em "Mostrar" no CPF de Rogério Campos às 10:20 e Patrícia Moura, no número da CNH às 10:25 (013a, CA-16 e CA-17), Quando qualquer perfil que vê motoristas abre a ficha de Rogério Campos, Então o histórico mostra, de cima para baixo, "Patrícia Moura · 08/10/2026, 10:25" com "Viu o número da CNH" e "Sr. Lessa · 08/10/2026, 10:20" com "Viu o CPF".
-- **CA-22** (paginação) Dado Lívia Moreira com a criação e mais 11 alterações, Quando a ficha abre, Então o histórico mostra as 10 mais recentes, da mais nova para a mais antiga, e o botão "Ver mais antigas". Ao clicar, Então aparecem as 2 restantes, a última é "Fez o cadastro", e o botão some.
-- **CA-23** (vazio) Dado um motorista do seed sem nenhuma entrada de histórico, Quando a ficha abre, Então a seção mostra "Nenhum registro desde o cadastro.".
+- **CA-21** (leituras fora da ficha) Dado que o diretor clicou em "Mostrar" no CPF de Rogério Campos, Quando qualquer perfil que vê motoristas abre a ficha dele, Então o "Histórico de alterações" não mostra a leitura, e a rota do histórico não a devolve; a leitura continua gravada no histórico da empresa (conferida pela consulta da auditoria, 003).
+- **CA-22** (paginação) Dado Lívia Moreira com a criação e mais 11 alterações (12 entradas, nenhuma leitura), Quando a ficha abre, Então o "Histórico de alterações" mostra as 10 mais recentes, da mais nova para a mais antiga, e o botão "Ver mais antigas". Ao clicar, Então aparecem as 2 restantes, a última é "Fez o cadastro", e o botão some.
+- **CA-23** (vazio) Dado um motorista do seed sem nenhuma alteração, como Rogério Campos mesmo depois da leitura do CA-21, Quando a ficha abre, Então a seção "Histórico de alterações" mostra "Nenhuma alteração registrada desde o cadastro.".
 - **CA-24** (erro só no histórico) Dado que a consulta do histórico falha e a da ficha não, Quando a ficha abre, Então os dados aparecem normalmente, e a seção mostra "Não foi possível carregar o histórico." com "Tentar de novo".
 - **CA-25** (rota de consulta) Dado a rota de histórico do motorista:
   - chamada pelo diretor ou por `julio.ramos@exemplo.com.br` (tráfego), devolve as entradas da mais recente para a mais antiga, paginadas;
@@ -345,8 +345,8 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
   |---|---|---|
   | **Hélio Correia** (`mot_025`) | (31) 90000-1025, categoria D | editar, permissões e motivo: CA-2, CA-12 a CA-15, CA-18, CA-26 |
   | **Leandro Fernandes** (`mot_016`) | CPF do seed `016.730.225-61`, categoria D | desativar e reativar: CA-1, CA-2, CA-8, CA-16, CA-17, CA-19, CA-20 |
-  | **Rogério Campos** (`mot_009`) | CNH do seed `00000094535` | CNH repetida e leituras: CA-8, CA-21 |
-  | Qualquer outro do seed, sem histórico | | CA-23 |
+  | **Rogério Campos** (`mot_009`) | CNH do seed `00000094535`; sem alterações no seed | CNH repetida, leitura fora da ficha e vazio: CA-8, CA-21, CA-23 |
+  | Qualquer outro do seed, sem alterações | | CA-23 |
 
 - **Motorista novo** (CA-5, CA-8, CA-22): **Lívia Moreira**, nome fictício que não aparece na massa; CPF `123.456.789-09` (válido, de exemplo); telefone (31) 98877-6655; CNH `12345678900`; categoria D; admissão 01/10/2026.
 - **CPF para a troca** (CA-12): `987.654.321-00` (válido, de exemplo).
@@ -357,7 +357,7 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
   |---|---|---|
   | Equipe Movia (`equipe.movia@exemplo.com.br`) | administrador | "o admin": CA-2 a CA-20 |
   | Sr. Lessa (`diretor.lessa@exemplo.com.br`) | diretor | CA-2, CA-21, CA-25, CA-26 |
-  | Patrícia Moura | administrativo | CA-21, CA-26 |
+  | Patrícia Moura | administrativo | CA-26 |
   | Júlio Ramos | tráfego | CA-25, CA-26 |
   | Edson Pires | manutenção | CA-25 |
   | Renata Duarte | cliente | CA-25 |
@@ -370,7 +370,9 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
 - **Excluir** cadastro (o motivo "Cadastro por engano" cobre o erro de cadastro).
 - **Passo Documentos** no painel, validade da CNH, curso, toxicológico e anexos (011).
 - **Estado derivado** ("Pode dirigir" / "Não pode ser escalado") (011).
-- **Situação da escala** (folga, férias, reserva, afastamento) como campo do cadastro (015; 013a, RN-28).
+- **Situação da escala** (folga, férias, reserva, afastamento) como campo do cadastro ou como motivo de desativação (015; 013a, RN-28; P-3).
+- **Exibir as leituras de dado sensível** (tela de "Acessos", futura, HANDOFF §12). Elas continuam gravadas (013a, RN-9), mas não aparecem na ficha nem na rota do histórico do motorista (P-2).
+- **Descrição em texto livre** no motivo "Outros" (P-4).
 - **Ligar o motorista a um usuário** do sistema (fase 2).
 - **"Desfazer"** nos avisos.
 - **Importar planilha** de motoristas e **exportar** a lista.
@@ -380,15 +382,19 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
 
 ## Perguntas em aberto
 - [x] **P-1** (bloqueante? não) Os motivos para desativar um motorista ficaram **Saiu da empresa · Mudou de função · Cadastro por engano** (o último faz o papel do "excluir", que não existe). Faltou algum, ou algum sobra? — quem responde: Isabela **Resposta da Isabela (08/10/2026):** "Adicione um 'Outros'." Os motivos ficam **Saiu da empresa · Mudou de função · Cadastro por engano · Outros**, os únicos quatro (RN-19, RN-20 e CA-18). "Outros" não pede texto livre; se for preciso descrever, a P-4 decide.
-- [ ] **P-2** (bloqueante? não) As leituras de CPF e CNH ("Sr. Lessa viu o CPF") aparecem no histórico da ficha, junto com as alterações, para todos que veem o motorista. Prefere assim, ou só para o diretor e o admin, ou só numa tela futura de "Acessos"? — quem responde: Isabela
+- [x] **P-2** (bloqueante? não) As leituras de CPF e CNH ("Sr. Lessa viu o CPF") aparecem no histórico da ficha, junto com as alterações, para todos que veem o motorista. Prefere assim, ou só para o diretor e o admin, ou só numa tela futura de "Acessos"? — quem responde: Isabela
   - **Pergunta da Isabela (08/10/2026):** "Não sei se é necessário um 'Viu o CPF'. Por que precisaríamos disso?"
   - **Explicação do analista:**
     - o **registro** da leitura é regra do produto (HANDOFF §6, regra 12: "mostrar" fica registrado; PROMPT-DEV §7, item 5). Ele serve de prestação de contas da LGPD: quem acessou o dado pessoal, quando e de qual pessoa;
     - agora que todos os perfis que veem motoristas podem "Mostrar" (013a, resposta à P-3), o registro passa a ser o único controle sobre esse acesso;
     - por isso o registro continua de qualquer jeito. O que está em aberto é só **onde ele aparece**: na ficha, para todos (como está na RN-8 e no CA-21), ou só numa futura tela de "Acessos", para o diretor e o admin.
-  - Até a resposta, a tela continua como está.
-- [ ] **P-3** (bloqueante? não) "Quando um motorista fica afastado por um tempo, por licença médica ou acidente, por exemplo, como vocês controlam hoje? Ele continua na lista dos motoristas da empresa?" Até a resposta, afastamento é situação da escala (015), com período, e não motivo de desativação. — quem responde: diretor do cliente-piloto
-- [ ] **P-4** (bloqueante? não) Quando o motivo da desativação for **"Outros"**, é preciso escrever o que aconteceu (ex.: "aposentou"), para ficar no histórico, ou basta escolher "Outros"? Até a resposta, "Outros" não pede texto, e o histórico mostra "Desativou o cadastro (outros)". — quem responde: Isabela
+  - **Decisão (08/10/2026, delegada pela Isabela ao dev):** as leituras **não aparecem na ficha**.
+    - O registro de cada "Mostrar" continua gravado no histórico da empresa (HANDOFF §6, regra 12; 013a, RN-9; ADR-020). Ele só não é exibido na seção de histórico da ficha, e a rota do histórico do motorista não o devolve.
+    - As leituras ficam para a futura tela de "Acessos", só para o diretor e o admin (demanda ainda sem número, já prevista no HANDOFF §12).
+    - Motivo: o histórico da ficha conta o que mudou no cadastro. As leituras são muitas, viram ruído para quem consulta e expõem quem olhou para todos que veem o motorista.
+    - Aplicado em: RN-8 (a seção volta a se chamar "Histórico de alterações", como na 006), RN-9 (sai o texto "Viu o CPF"), RN-10 (vazio "Nenhuma alteração registrada desde o cadastro.", como na 006), RN-11 (a rota não devolve as leituras), CA-21, CA-23 e "Fora do escopo".
+- [x] **P-3** (bloqueante? não) "Quando um motorista fica afastado por um tempo, por licença médica ou acidente, por exemplo, como vocês controlam hoje? Ele continua na lista dos motoristas da empresa?" — quem responde: diretor do cliente-piloto **Decisão (08/10/2026, delegada pela Isabela ao dev):** provisória, a confirmar na conversa com o diretor. Afastamento (licença, acidente) é situação da escala (015), com período, e não motivo de desativação. O motorista afastado continua ativo e na lista (RN-19 e "Fora do escopo").
+- [x] **P-4** (bloqueante? não) Quando o motivo da desativação for **"Outros"**, é preciso escrever o que aconteceu (ex.: "aposentou"), para ficar no histórico, ou basta escolher "Outros"? — quem responde: Isabela **Decisão (08/10/2026, delegada pela Isabela ao dev):** não. "Outros" não pede descrição, e o histórico mostra "Desativou o cadastro (outros)". Assim o fluxo continua simples, e o histórico não guarda texto livre, que poderia ter dado pessoal. Se faltar informação na prática, isso vira demanda nova (RN-19 e "Fora do escopo").
 
 ## Notas do analista
 - **Tamanho estimado:** M (2,5 a 3 dias), reaproveitando o painel, o modal, o aviso e a seção de histórico da 006. Se apertar, cortes nesta ordem, cada um virando demanda própria:
@@ -400,11 +406,13 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
 - **Duplicidade só ao salvar (RN-15):** na 006, o prefixo e a placa repetidos aparecem enquanto o usuário digita, porque a lista já tem esses valores. Aqui, a lista não tem CPF nem CNH (013a, RN-6), então a conferência é da API.
 - **Textos sem gênero:** "Fez o cadastro", "O cadastro de ... foi salvo" etc., para servir a motoristas homens e mulheres sem lógica de gênero na tela.
 - **Ligação:**
-  - 013a: lista, ficha, máscaras e leituras que esta demanda mostra no histórico;
+  - 013a: lista, ficha e máscaras. As leituras da 013a continuam gravadas, mas não aparecem no histórico desta demanda (P-2);
+  - tela de "Acessos" (futura, sem número, HANDOFF §12): mostra as leituras de dado sensível, só para o diretor e o admin;
   - 007: o admin do sistema herda as permissões da RN-23 e aparece com "(admin do sistema)" no histórico;
   - 011: passo e aba Documentos, estado derivado e a RN-25 (documentos de desativado não geram alerta);
   - 015 e 018: aplicam a RN-25 (desativado não entra na escala nem em viagem nova).
 - **Demanda futura sem número:** importar planilha de motoristas (a 012 cobre ônibus e documentos).
+- **Impacto das decisões de 08/10/2026 no que já foi feito:** a implementação seguia a versão anterior da RN-8 (seção "Histórico" com as leituras). Com a P-2, o dev ajusta o título da seção, o texto do vazio, a rota do histórico (sem leituras) e os testes do CA-21 e do CA-23, além do "Plano técnico" e do passo 5 do "Como testar manualmente", que ainda citam "Viu o CPF" no histórico. O dev ajustou tudo isso, inclusive o título da demanda, em 08/10/2026.
 
 <!-- ===== Seções do DEV ===== -->
 
@@ -419,7 +427,7 @@ Relógio dos testes: **08/10/2026, 10:20** (fuso `America/Sao_Paulo`), salvo qua
   - painel "Novo motorista" / "Editar o cadastro de N" com "Trocar" / "Manter o atual" para CPF e CNH e com máscara de digitação no telefone;
   - modal "Desativar", `AcoesDoMotorista` com os avisos e filtro e coluna Situação na lista;
   - "Novo motorista" no cabeçalho e no estado vazio;
-  - ficha com chip, "Editar", "⋯" e a seção "Histórico" (alterações e leituras).
+  - ficha com chip, "Editar", "⋯" e a seção "Histórico de alterações". As leituras ficam gravadas, mas a rota usa `HistoricoDeRegistros.consultarAlteracoes`, que as deixa de fora (P-2).
 - **Riscos:** nenhum aberto. A 007 entrou na `main` e o histórico mostra só o nome do autor, como as telas da 007.
 
 ## Notas do dev
@@ -430,7 +438,7 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 2. "Novo motorista": os erros aparecem ao sair de cada campo. Salve um motorista com CPF válido: aparece "O cadastro de … foi salvo." com "Ver ficha", e a ficha mostra "Fez o cadastro" no Histórico.
 3. Em "Editar", CPF e CNH aparecem mascarados. "Trocar" abre o campo vazio, e "Manter o atual" volta à máscara.
 4. "⋯" › "Desativar" › "Saiu da empresa": o chip vira "Desativado" e o motorista some da lista. Ele volta com o filtro Situação › Desativados. "Reativar" desfaz.
-5. Como `diretor.lessa@exemplo.com.br`: não há "Novo motorista", "Editar" nem "⋯" da ficha. Um "Mostrar CPF" aparece no Histórico como "Viu o CPF".
+5. Como `diretor.lessa@exemplo.com.br`: não há "Novo motorista", "Editar" nem "⋯" da ficha. Um "Mostrar CPF" fica gravado, mas não aparece no "Histórico de alterações".
 
 **CAs e testes** (backend: `CadastroDeMotoristasTest`; frontend: specs em `app/motoristas/`; ponta a ponta: `e2e/motoristas.spec.ts`, testes "013b")
 
@@ -447,7 +455,7 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 | CA-9 | `ca9_…` (422 sem os números, log capturado, dois cadastros simultâneos) |
 | CA-10 | `ca10_…` |
 | CA-11 | `painel-do-motorista.spec` CA-11 |
-| CA-12 | `ca12_…`; `painel-do-motorista.spec` CA-12; `acoes-do-motorista.spec`; `ficha-do-motorista.spec` "013b CA-12/CA-21"; e2e |
+| CA-12 | `ca12_…`; `painel-do-motorista.spec` CA-12; `acoes-do-motorista.spec`; `ficha-do-motorista.spec` "013b CA-12"; e2e |
 | CA-13 | `ca13_…`; `painel-do-motorista.spec` CA-13; e2e |
 | CA-14 | `ca14_…`; `acoes-do-motorista.spec` |
 | CA-15 | `ca15_…`; `painel-do-motorista.spec` CA-15 |
@@ -455,7 +463,7 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 | CA-17 | `ca16_ca17_ca19_ca20_…`; modal em `acoes-do-motorista.spec`; `ficha-do-motorista.spec` "013b RN-5"; e2e |
 | CA-18 | `ca18_…` (inclui "Outros"); modal em `acoes-do-motorista.spec` (quatro opções) |
 | CA-19 e CA-20 | `ca16_ca17_ca19_ca20_…`; `acoes-do-motorista.spec`; e2e |
-| CA-21 | `ca21_ca22_ca25_…`; `ficha-do-motorista.spec`; e2e |
+| CA-21 | `ca21_ca22_ca25_…` (a leitura fica gravada e a rota não a devolve); e2e `013b CA-21 e CA-26` (a ficha não mostra "Viu o CPF") |
 | CA-22 | `ca21_ca22_ca25_…`; `ficha-do-motorista.spec` "013b CA-22" |
 | CA-23 e CA-24 | `ficha-do-motorista.spec` "013b CA-23" e "013b CA-24" |
 | CA-25 | `ca21_ca22_ca25_…` |
@@ -464,6 +472,7 @@ Branch: `demanda/013b-motoristas-novo-editar-desativar-e-historico`.
 
 **Decisões**
 - Migração V10: a V8 é da 007 e a 013a foi renumerada para V9 quando a 007 entrou antes. Combinado com as outras sessões (V11 para a 008, V12 para a 021).
+- Decisões de 08/10/2026 (delegadas pela Isabela): as leituras não aparecem na ficha (P-2), "Outros" sem texto (P-4) e afastamento fica com a escala (P-3, a confirmar com o diretor).
 - Respostas da Isabela aplicadas: motivo "Outros" (sem texto livre; P-4 aberta), telefone com máscara de digitação (013a, P-2) e "Mostrar" também para tráfego (013a, P-3).
 - O motivo vai para a API como código (`saiu_da_empresa`, `mudou_de_funcao`, `cadastro_por_engano`, `outros`), e a API devolve o rótulo, como na 006.
 - O "de T" do total conta os ativos. Com "Desativados" no filtro, conta todos (ex.: "31 motoristas de 31"), para não aparecer "31 de 30".

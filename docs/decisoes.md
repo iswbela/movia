@@ -156,7 +156,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - O valor completo só sai por uma rota própria, um campo por chamada, com `Cache-Control: no-store`. Listas e fichas devolvem só a máscara, feita no servidor. Cada "Mostrar" é uma leitura nova; "Ocultar" fica na tela.
   - Os mesmos campos têm `@Sensivel` na entidade, então criação e alteração vão para o histórico sem o valor (ADR-019, RN-8).
 - **Como outro módulo usa (ex.: 011, para RENAVAM, chassi e o laudo do toxicológico):** dentro da transação, carrega o registro (404 se não existir na empresa), chama `registrar` e só então devolve o valor.
-- **Consequências:** as leituras ficam junto das alterações no histórico de cada registro e aparecem na ficha (013b). Uma tela de "Acessos" com as leituras da empresa inteira fica para depois.
+- **Consequências:** as leituras ficam gravadas junto das alterações no histórico de cada registro, mas a ficha mostra só as alterações (`HistoricoDeRegistros.consultarAlteracoes`; decisão de 08/10/2026 na 013b, P-2). As leituras serão exibidas numa futura tela de "Acessos", só para o diretor e o admin.
 
 ## ADR-021 — Admin do sistema como marca global no usuário
 - **Contexto:** a Isabela pediu dois administradores: o da empresa, com acesso total a ela, e o do sistema, com acesso a todas as empresas (demanda 007). Até aqui, a equipe Movia entrava em cada empresa por um vínculo `administrador` criado no seed (ADR-012, provisório).
