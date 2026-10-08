@@ -80,17 +80,15 @@
                   <dt>{{ s.rotulo }}</dt>
                   <dd>
                     <span class="valor" [class.revelado]="s.valor">{{ s.texto }}</span>
-                    @if (podeMostrar()) {
-                      <button
-                        type="button"
-                        class="mostrar"
-                        [disabled]="s.carregando"
-                        [attr.aria-label]="(s.valor ? 'Ocultar ' : 'Mostrar ') + s.nomeAcessivel"
-                        (click)="alternar(s.campo)"
-                      >
-                        {{ s.valor ? 'Ocultar' : 'Mostrar' }}
-                      </button>
-                    }
+                    <button
+                      type="button"
+                      class="mostrar"
+                      [disabled]="s.carregando"
+                      [attr.aria-label]="(s.valor ? 'Ocultar ' : 'Mostrar ') + s.nomeAcessivel"
+                      (click)="alternar(s.campo)"
+                    >
+                      {{ s.valor ? 'Ocultar' : 'Mostrar' }}
+                    </button>
                   </dd>
                   @if (s.erro) {
                     <span class="erro-mostrar" role="alert">Não foi possível mostrar agora. Tente de novo.</span>

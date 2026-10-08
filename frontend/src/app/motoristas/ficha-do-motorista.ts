@@ -8,7 +8,6 @@ import {
   CampoSensivel,
   DadosDaFicha,
   MotoristasService,
-  podeMostrarDadosSensiveis,
   podeVerMotoristas,
   textoDaData,
   textoDoCpf,
@@ -42,9 +41,6 @@ export class FichaDoMotorista implements OnInit {
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
-  protected readonly podeMostrar = computed(() =>
-    podeMostrarDadosSensiveis(this.sessao()?.perfil?.codigo),
-  );
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>(
     'carregando',

@@ -222,19 +222,16 @@ class MotoristasApiTest extends TesteIntegrado {
 	}
 
 	@Test
-	void ca18_trafegoVeAFichaMasNaoMostra() throws Exception {
+	void ca18_trafegoTambemMostra_eALeituraFicaRegistrada() throws Exception {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID rogerio = criarRogerio(empresa);
-		ClienteDaApi trafego = entrarComo(empresa, "trafego").api();
+		Usuario trafego = entrarComo(empresa, "trafego");
 
-		assertThat(ficha(trafego, rogerio).getStatus()).isEqualTo(200);
-		for (String campo : List.of("cpf", "cnh")) {
-			MockHttpServletResponse r = mostrar(trafego, rogerio, campo);
-			assertThat(r.getStatus()).isEqualTo(403);
-			assertThat(r.getContentType()).startsWith("application/problem+json");
-			assertThat(r.getContentAsString()).doesNotContain(CPF, CNH);
-		}
-		assertThat(leiturasDe(empresa, rogerio)).isEmpty();
+		MockHttpServletResponse r = mostrar(trafego.api(), rogerio, "cpf");
+		assertThat(r.getStatus()).isEqualTo(200);
+		assertThat((String) JsonPath.read(r.getContentAsString(), "$.valor")).isEqualTo(CPF);
+		assertThat(leiturasDe(empresa, rogerio)).singleElement()
+			.satisfies(e -> assertThat(e.autorNome()).isEqualTo(trafego.nome()));
 	}
 
 	@Test

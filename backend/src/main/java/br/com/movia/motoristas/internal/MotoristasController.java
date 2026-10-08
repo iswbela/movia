@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Lista e ficha dos motoristas (demanda 013a). Veem administrador, diretor, administrativo e
  * tráfego; manutenção não (PROMPT-DESIGN §3). CPF e número da CNH completos só saem pelo
- * "mostrar", para quem pode, com a leitura registrada. Os motoristas de uma empresa cabem numa
+ * "mostrar", com a leitura registrada; por enquanto, todos que veem podem mostrar (P-3). Os motoristas de uma empresa cabem numa
  * resposta só: busca, filtros e paginação da lista são feitos na tela.
  */
 @RestController
@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.RestController;
 class MotoristasController {
 
 	static final String VEEM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')";
-	static final String MOSTRAM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO')";
 
 	/** Linha da lista: sem CPF nem CNH, nem mascarados (RN-6). */
 	record ItemDaLista(UUID id, String nome, String telefone, String cnhCategoria, LocalDate admissao) {
@@ -68,7 +67,6 @@ class MotoristasController {
 
 	/** {@code campo}: {@code cpf} ou {@code cnh}. A resposta nunca vai para cache (RN-10). */
 	@PostMapping("/{id}/mostrar/{campo}")
-	@PreAuthorize(MOSTRAM)
 	ResponseEntity<Valor> mostrar(@PathVariable UUID id, @PathVariable String campo) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Valor(servico.mostrar(id, campo)));
 	}
