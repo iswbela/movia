@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { OpcaoDeEmpresa, Problema, Sessao, SessaoService } from '../nucleo/sessao';
 import { Carregamento } from './carregamento';
@@ -28,6 +29,7 @@ export class Entrar implements OnInit {
   private readonly sessao = inject(SessaoService);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
+  private leituraInicial?: Subscription;
 
   protected readonly ano = new Date().getFullYear();
   protected readonly etapa = signal<Etapa>('formulario');
@@ -49,7 +51,7 @@ export class Entrar implements OnInit {
     if (this.rota.snapshot.queryParamMap.get('sessao') === 'terminou') {
       this.alerta.set({ tipo: 'aviso', titulo: 'Sua sessão terminou. Entre novamente.' });
     }
-    this.sessao.carregar().subscribe({
+    this.leituraInicial = this.sessao.carregar().subscribe({
       next: (s) => {
         if (s) {
           this.seguir(s);
@@ -76,6 +78,8 @@ export class Entrar implements OnInit {
       return;
     }
 
+    // Uma leitura inicial ainda pendente não pode voltar depois do login e apagar a sessão nova.
+    this.leituraInicial?.unsubscribe();
     this.alerta.set(null);
     this.senhaIncorreta.set(false);
     this.etapa.set('enviando');
