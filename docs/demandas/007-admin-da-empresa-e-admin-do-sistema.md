@@ -1,7 +1,7 @@
 ---
 id: 007
 titulo: Dar acesso total a uma empresa (admin da empresa) ou a todas as empresas (admin do sistema)
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [002, 003, 004, 006]
 telas: ["Movia Login 3a (Seleção de empresa)", "Sistema: topo (Cadastros-Onibus.dc.html)", "Cadastros-Onibus.dc.html (Histórico de alterações da ficha)"]
@@ -180,8 +180,45 @@ Relógio dos testes: **08/10/2026, 09:15** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (`V8__admin_do_sistema`):**
+  - `usuario.admin_sistema` (marca global) e `historico.autor_admin_sistema` (indicação em cada entrada);
+  - `credencial_por_email` passa a devolver a marca;
+  - `empresas_do_usuario` devolve, para o admin do sistema ativo, todas as empresas ativas como `administrador` (RN-3 a RN-6). A escolha da empresa usa a mesma função, então empresa inativa recebe o 403 da 002;
+  - `autor_da_sessao` (nome e marca) substitui `nome_do_usuario` na limpeza de sessões expiradas.
+- **Backend:** `UsuarioLogado.adminDoSistema` e `rotuloDoPerfil()`. O perfil `administrador` passa a ter o rótulo "Admin da empresa". `AcessoNaEmpresa` e o `GravadorDeHistorico` levam a indicação; `HistoricoDeRegistros.Entrada` e a rota de histórico do ônibus a devolvem.
+- **Frontend:** `autorDaEntrada` mostra "<nome> (admin do sistema)" no histórico da ficha. O rótulo do topo vem pronto da sessão.
+- **Seed:** a equipe Movia ganha a marca, os vínculos dela saem do seed e ficam inativos nos bancos que já os tinham.
+- **Documentação:** ADR-021, nota na ADR-012 e o procedimento de dar e retirar a marca no README.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/007-admin-da-empresa-e-admin-do-sistema`.
+Branch: `demanda/007-admin-da-empresa-e-admin-do-sistema`.
+
+**Critério → teste**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `AdminDoSistemaTest.ca1_ca2_…`; `SeedLocalTest.ca2_…` (7 empresas pela marca); e2e `CA-36b` (as 7, em ordem alfabética) |
+| CA-2 | `AdminDoSistemaTest.ca1_ca2_listaTodasAsEmpresasAtivasEmOrdemEEntraNumaEmpresaSemVinculo` |
+| CA-3 | `AdminDoSistemaTest.ca3_empresaInativaNaoPodeSerEscolhida` |
+| CA-4 | `SeedLocalTest.ca4_comUmaEmpresaSoOAdminDoSistemaTemSoEla` (banco próprio); a entrada direta com uma empresa é a da 002 (`SessaoApiTest.ca12_…`) |
+| CA-5 | `AdminDoSistemaTest.ca5_marcaValeMaisQueVinculo` |
+| CA-6 | `AdminDoSistemaTest.ca6_semMarcaNemVinculoContinuaSemAcesso_eAdminInativoNaoEntra` |
+| CA-7 | `AdminDoSistemaTest.ca7_ca13_…`; e2e `006 CA-9, 16, 21, 24 e 25` (equipe Movia na Viação Ipê Dourado) |
+| CA-8 | `AdminDoSistemaTest.ca8_naEmpresaEscolhidaNadaDeOutraEmpresaAparece`; e2e `005 CA-18` (lista vazia na Expresso Vale Sereno) |
+| CA-9 | `AdminDoSistemaTest.ca9_nenhumaRotaDaOuRetiraAMarca_eCampoDeMarcaNoCorpoEhIgnorado` |
+| CA-10 | `AdminDoSistemaTest.ca10_rotulosDoTopo`; `SessaoApiTest.ca16_…`; e2e `006 CA-32` ("Admin da empresa") e `CA-36b` ("Admin do sistema") |
+| CA-11 | `AdminDoSistemaTest.ca11_adminDoSistemaNuncaApareceComoContato`; `SessaoApiTest.ca33_…` |
+| CA-12 | `AdminDoSistemaTest.ca12_acessosFicamSoNaEmpresaAcessadaComAIndicacao`; `AcessosNoHistoricoTest.sessaoExpiradaDoAdminDoSistemaGuardaAIndicacao` |
+| CA-13 | `AdminDoSistemaTest.ca7_ca13_…`; `ficha-do-onibus.spec.ts` (`007 CA-13`); e2e `006 CA-9, 16, 21, 24 e 25` |
+| CA-14 | `SeedLocalTest.ca2_…` (banco novo) e `SeedLocalTest.ca14_seedNovoInativaOsVinculosAntigosDaEquipeMovia` (banco com o seed da 002) |
+| CA-15 | ADR-021 e nota na ADR-012 (`docs/decisoes.md`) |
+
+**Decisões**
+- A indicação "admin do sistema" fica numa coluna própria do histórico (`autor_admin_sistema`), e não no `detalhe`, para servir a qualquer entidade e a futuras consultas.
+- Retirar a marca vale a partir da próxima entrada. Para cortar na hora, o README mostra como encerrar as sessões da pessoa.
+- **Numeração da migração:** a V7 está reservada para Motoristas (013a), desenvolvida em paralelo. Se esta demanda entrar antes, um banco local que já aplicou a V8 recusa a V7 depois. Nesse caso, basta recriar o banco local ou rodar o Flyway uma vez com `outOfOrder`. O CI usa banco novo e não é afetado.
+
+**Como testar manualmente:** entrar como `equipe.movia@exemplo.com.br` (modal com as 7 empresas), escolher a Irmãos Lessa (topo "Admin do sistema"), editar o km de um ônibus e conferir "Equipe Movia (admin do sistema)" no histórico. Depois, entrar como `marcela.bastos@exemplo.com.br` (topo "Admin da empresa").
 
 <!-- ===== Seções do QA ===== -->
 
