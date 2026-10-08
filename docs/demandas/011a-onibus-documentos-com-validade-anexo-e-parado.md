@@ -1,7 +1,7 @@
 ---
 id: 011a
 titulo: Ver e renovar os documentos do ônibus, com anexo, e saber quando ele está parado por documento
-status: aprovada
+status: concluida
 prioridade: MVP
 depende_de: [003, 005, 006]
 telas: ["Cadastros-Onibus.dc.html (ficha: barra de abas e aba Documentos)", "Cadastros-Onibus.dc.html (modal Anexar documento renovado)", "Cadastros-Onibus.dc.html (lista: chip Parado (documento), contador e filtro Situação)", "Alertas.dc.html (faixas de severidade, cores e modal Anexar documento renovado)"]
