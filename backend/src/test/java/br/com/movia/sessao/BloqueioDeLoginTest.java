@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -325,6 +327,34 @@ class BloqueioDeLoginTest extends TesteIntegrado {
 		}
 		// A senha certa zera no máximo 4 falhas; as outras 6 ou mais bloqueiam, e o bloqueio fica.
 		assertBloqueado(entrar(email, ERRADA), "10:15", 900);
+	}
+
+	@Test
+	void ca11_senhaCertaConferidaDepoisDaQuintaFalhaNaoApagaOBloqueio() {
+		String email = email("ordem");
+		OffsetDateTime agora = DEZ_HORAS.atOffset(ZoneOffset.UTC);
+		for (int i = 0; i < 5; i++) {
+			jdbc.sql("select bloqueou from movia.registrar_falha_de_login(?, ?, 5, make_interval(mins => 15))")
+				.params(email, agora)
+				.query(Boolean.class)
+				.single();
+		}
+
+		// A ordem que a rajada só produz às vezes: a senha certa é confirmada depois da 5ª falha.
+		OffsetDateTime fim = jdbc.sql("select movia.confirmar_senha_certa(?, ?)")
+			.params(email, agora)
+			.query((rs, i) -> rs.getObject(1, OffsetDateTime.class))
+			.single();
+		OffsetDateTime aindaBloqueado = jdbc.sql("select movia.fim_do_bloqueio_de_login(?, ?)")
+			.params(email, agora)
+			.query((rs, i) -> rs.getObject(1, OffsetDateTime.class))
+			.single();
+
+		Instant esperado = DEZ_HORAS.plus(Duration.ofMinutes(15));
+		assertThat(fim).isNotNull();
+		assertThat(fim.toInstant()).isEqualTo(esperado);
+		assertThat(aindaBloqueado).isNotNull();
+		assertThat(aindaBloqueado.toInstant()).isEqualTo(esperado);
 	}
 
 	// --- Log, auditoria e isolamento ---

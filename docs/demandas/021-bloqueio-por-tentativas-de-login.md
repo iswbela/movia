@@ -1,7 +1,7 @@
 ---
 id: 021
 titulo: Bloquear por alguns minutos a entrada com um e-mail depois de várias senhas erradas seguidas
-status: em_revisao
+status: aprovada
 prioridade: MVP
 depende_de: [002, 003]
 telas: ["Movia Login 1a (Login)"]
@@ -192,12 +192,12 @@ Relógio dos testes de backend: **08/10/2026, 10:00:00** (fuso `America/Sao_Paul
 - **Banco (V12, ADR-022):** tabela `movia.tentativa_de_login` (`email_resumo` = SHA-256 do e-mail normalizado, `falhas`, `bloqueado_ate`), fechada para o papel da aplicação. Funções `SECURITY DEFINER`:
   - `fim_do_bloqueio_de_login(email, agora)`: fim do bloqueio, se ainda valer;
   - `registrar_falha_de_login(email, agora, limite, prazo)`: conta a falha com a linha travada (`FOR UPDATE`, RN-13). Bloqueio valendo: não conta nem prolonga. Bloqueio vencido: recomeça do zero. Falha que completa o limite: bloqueia e devolve `bloqueou = true`;
-  - `zerar_falhas_de_login(email)`: senha certa (RN-4);
+  - `confirmar_senha_certa(email, agora)`: senha certa (RN-4 e RN-6). Zera as falhas, a menos que o e-mail já esteja bloqueado; nesse caso devolve o fim do bloqueio e não apaga nada;
   - `limpar_bloqueios_vencidos(agora)`: limpeza de hora em hora.
 - **Backend (`empresas.internal`):**
   - `ConfiguracaoDoLogin` (`movia.login.limite-de-falhas`, `movia.login.bloqueio`; padrão 5 e 15m);
   - `TentativasDeLogin`: chamadas às funções, relógio injetável (`Clock` opcional, como em `ServicoDeOnibus`) e a limpeza agendada;
-  - `SessaoController.entrar`: consulta o bloqueio antes de conferir a senha; na falha, registra e devolve 429 se bloqueou ou se já estava bloqueado; na senha certa, zera antes de conferir as empresas (RN-4, conta sem empresa);
+  - `SessaoController.entrar`: consulta o bloqueio antes de conferir a senha; na falha, registra e devolve 429 se bloqueou ou se já estava bloqueado; na senha certa, chama `confirmar_senha_certa` antes de conferir as empresas (RN-4, conta sem empresa) e responde 429 se falhas em paralelo já bloquearam o e-mail (RN-6);
   - `ErroDeAcesso.bloqueado` monta o 429 (hora de Brasília arredondada para cima, segundos arredondados para cima) e `ErrosDaApi` acrescenta o `Retry-After`.
 - **Frontend:** `Entrar.mostrarErroDeEntrada` trata o 429 como o 401/403, sem marcar a senha. Como `limparErroDeEntrada` só limpa o alerta do 401, o do 429 fica enquanto a pessoa digita.
 
@@ -230,7 +230,7 @@ Branch: `demanda/021-bloqueio-por-tentativas-de-login`. Migração **V12** (V9 e
 3. Para liberar antes do prazo: `DELETE FROM movia.tentativa_de_login WHERE email_resumo = movia.resumo_do_email('e-mail');` com o papel dono (ADR-022).
 
 **Correções depois da 1ª rodada do QA**
-- **D-1 (alta):** a senha certa passa por `confirmar_senha_certa`, que só apaga as falhas se o e-mail não estiver bloqueado e, se estiver, devolve o fim do bloqueio (429). Assim, uma senha certa conferida em paralelo com falhas não entra depois do bloqueio nem o apaga. Teste novo: `BloqueioDeLoginTest.ca11_senhaCertaNoMeioDeUmaRajadaNaoVenceNemApagaOBloqueio` (10 senhas erradas e 1 certa ao mesmo tempo; depois, a tentativa seguinte recebe 429).
+- **D-1 (alta):** a senha certa passa por `confirmar_senha_certa`, que só apaga as falhas se o e-mail não estiver bloqueado e, se estiver, devolve o fim do bloqueio (429). Assim, uma senha certa conferida em paralelo com falhas não entra depois do bloqueio nem o apaga. Teste novo: `BloqueioDeLoginTest.ca11_senhaCertaNoMeioDeUmaRajadaNaoVenceNemApagaOBloqueio` (10 senhas erradas e 1 certa ao mesmo tempo; depois, a tentativa seguinte recebe 429) e, depois da aprovação, `ca11_senhaCertaConferidaDepoisDaQuintaFalhaNaoApagaOBloqueio`, que força a ordem que a rajada só produz às vezes.
 - **D-2 (baixa):** `registrar_falha_de_login` cria ou trava a linha numa só instrução (`INSERT … ON CONFLICT DO UPDATE … RETURNING`), então uma limpeza ou uma senha certa em paralelo não fazem a falha se perder.
 - **D-3 (baixa):** quando o 429 vem de um bloqueio completado em paralelo, o log diz "Tentativa de entrada durante bloqueio", e não "recusada".
 - **Observação:** `resumo_do_email` também ganhou `REVOKE … FROM PUBLIC`.
@@ -246,3 +246,4 @@ Branch: `demanda/021-bloqueio-por-tentativas-de-login`. Migração **V12** (V9 e
 
 ## Resultado do QA
 - **1ª rodada: reprovada** (08/10/2026). Relatório: [`docs/qa/021-bloqueio-por-tentativas-de-login.md`](../qa/021-bloqueio-por-tentativas-de-login.md). Os 18 critérios estão cobertos e o CI do PR #12 estava verde, mas o D-1 (alta) reprovou: numa rajada em paralelo, a senha certa entrava depois da 5ª falha e `zerar_falhas_de_login` apagava o bloqueio vigente (RN-6, RN-9 e RN-13). D-2 e D-3 eram baixos. Observações: crescimento da tabela e ordem das migrações.
+- **2ª rodada: aprovada** (08/10/2026). Relatório: [`docs/qa/021-bloqueio-por-tentativas-de-login.md`](../qa/021-bloqueio-por-tentativas-de-login.md), seção "2ª rodada". O commit `a41bf5e` corrige D-1 (`confirmar_senha_certa` não apaga nem vence um bloqueio completado em paralelo), D-2 (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) e D-3 (log "durante bloqueio"), e faz o `REVOKE` de `resumo_do_email`. CI verde (run 37811864618: backend 108 testes, ponta a ponta 12). Sem regressão no CA-10 nem no CA-12. Observações: teste de rajada probabilístico, "Plano técnico" ainda cita `zerar_falhas_de_login`, responsivo não verificado em navegador. As duas primeiras foram atendidas depois da aprovação (teste determinístico e plano técnico corrigido), sem mudança de código de produto.

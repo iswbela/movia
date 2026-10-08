@@ -107,3 +107,61 @@ O disco da máquina estava cheio e o Docker, parado, então nada foi compilado n
 
 - Corrigir o D-1 e cobri-lo com um teste de rajada com a senha certa (sugestão: novo CA a combinar com o analista, ou extensão do CA-11).
 - O D-2 e o D-3 podem ser corrigidos junto ou registrados como débito.
+
+## 2ª rodada (08/10/2026)
+
+Commit verificado: `a41bf5e` (PR #12). A verificação foi por leitura do código e dos testes pela API do GitHub e pelo CI, porque o disco da máquina continua cheio (nada foi compilado nem rodado localmente).
+
+**CI (run 37811864618, commit a41bf5e):** todos os jobs verdes.
+- Backend: 108 testes sem falha; `BloqueioDeLoginTest` 15, `BloqueioConfiguravelTest` 1, `RespostaDoBloqueioTest` 3.
+- Frontend: lint, 13 arquivos de teste e build.
+- Ponta a ponta: 12 aprovados.
+- "Nenhum teste desligado": verde.
+
+| Defeito da 1ª rodada | Resultado | Evidência |
+|---|---|---|
+| D-1 (alta): senha certa em paralelo entra depois da 5ª falha e apaga o bloqueio | **corrigido** | Veja abaixo. |
+| D-2 (baixa): falha perdida se a linha some entre o `INSERT` e o `SELECT … FOR UPDATE` | **corrigido** | Veja abaixo. |
+| D-3 (baixa): log "recusada" no 429 vindo de bloqueio em paralelo | **corrigido** | Veja abaixo. |
+| Observação: `resumo_do_email` sem `REVOKE … FROM PUBLIC` | **corrigido** | `V12`: `REVOKE ALL ON FUNCTION movia.resumo_do_email(text) FROM PUBLIC`. |
+| Observações: crescimento da tabela e ordem das migrações | **registradas** | Estão nos "Débitos e riscos" da demanda, ligadas à P-2 e à ordem do merge. |
+
+**D-1: como a correção funciona**
+- `zerar_falhas_de_login` deu lugar a `confirmar_senha_certa(email, agora)`.
+- A função apaga a linha só se não houver bloqueio valendo (`coalesce(bloqueado_ate <= p_agora, true)`). Depois consulta de novo e devolve o fim do bloqueio, se houver.
+- `SessaoController` responde 429 nesse caso e só cria a sessão quando volta vazio.
+
+**D-1: análise da concorrência (READ COMMITTED, função `VOLATILE`)**
+- **5ª falha grava primeiro:** o `DELETE` espera a trava da linha e reavalia o `WHERE` na versão já bloqueada, então não apaga. O `SELECT` seguinte tem foto nova e enxerga o bloqueio, e a resposta é 429.
+- **Senha certa grava primeiro:** ela chegou antes da 5ª falha e entra, como numa sequência. As falhas seguintes recomeçam em 1 e bloqueiam na 5ª.
+- **Resposta ao atacante:** o 429 da senha certa é igual ao das senhas erradas (mesmo corpo, mesmo `Retry-After`, bcrypt nos dois casos), então não revela a senha.
+- **Sequência normal:** o bloqueio vigente continua barrado antes do bcrypt (`fim_do_bloqueio_de_login`). Com bloqueio vencido, a senha certa apaga a linha e entra, como no CA-4.
+
+**D-1: teste novo `ca11_senhaCertaNoMeioDeUmaRajadaNaoVenceNemApagaOBloqueio`**
+- Dispara 10 senhas erradas e 1 certa ao mesmo tempo. Depois exige que a tentativa seguinte receba 429, às 10:15, com `Retry-After: 900`.
+- Com o código antigo, falharia sempre que a senha certa terminasse depois da 5ª falha.
+
+**D-2:** `registrar_falha_de_login` passou a criar ou travar a linha numa só instrução: `INSERT … ON CONFLICT (email_resumo) DO UPDATE SET falhas = t.falhas RETURNING …`.
+- Se uma limpeza ou uma senha certa apaga a linha ao mesmo tempo, o `INSERT` espera, tenta de novo e cria a linha com 1 falha.
+- A função sempre recebe uma linha travada, e a falha não se perde.
+
+**D-3:** quando `registrar_falha_de_login` devolve `bloqueou = false` com um fim de bloqueio, o log diz "Tentativa de entrada durante bloqueio" e a resposta é 429. Também passa a dizer isso quando a senha certa esbarra num bloqueio em paralelo. O caminho normal continua igual: "recusada" e, na 5ª, "Login bloqueado por tentativas".
+
+**Regressão nos pontos pedidos**
+- **CA-12, ordem e contagem dos logs:**
+  - a linha "recusada" agora é gravada depois de contar a falha, mas continua antes de "Login bloqueado";
+  - as contagens do teste continuam valendo (5 "recusada", 1 "bloqueado", 2 "durante bloqueio");
+  - o e-mail continua mascarado, sem senha;
+  - `ca12` passou.
+- **CA-10, conta sem empresa:** `confirmar_senha_certa` roda antes de conferir as empresas, como o zerar antigo. A senha certa zera e responde 403; depois vêm 4 respostas 401 e a 5ª falha recebe 429. `ca10` passou.
+- **Demais CAs:** os testes da 1ª rodada continuam passando (CA-1 a CA-18), e o frontend não mudou.
+- **Isolamento:** a tabela continua fechada (`ca13`), a função nova é `SECURITY DEFINER` com `search_path` fixo e `EXECUTE` só para o papel da aplicação.
+
+**Observações (não reprovam)**
+- **O1:** o teste de rajada é probabilístico, porque depende da ordem em que as threads terminam. Ele passa com o código novo em qualquer ordem, mas pegaria o defeito antigo só em parte das execuções. Fica sugerido um teste determinístico direto na função: 5 falhas, depois `confirmar_senha_certa`, que deve devolver o fim do bloqueio sem apagar a linha.
+- **O2:** o "Plano técnico" da demanda ainda cita `zerar_falhas_de_login` e "na senha certa, zera antes de conferir as empresas". Falta trocar por `confirmar_senha_certa` e pelo 429 em paralelo.
+- **O3:** não verifiquei o responsivo (390 e 1440 px) em navegador, nas duas rodadas. A tela não mudou desde a 1ª rodada, o 429 reaproveita o alerta do 401 e o CA-17 passa no ponta a ponta.
+
+**Veredito da 2ª rodada: aprovada.** D-1, D-2 e D-3 foram corrigidos sem regressão. Ficam só as observações O1 a O3, que não são defeitos.
+
+**Depois da aprovação (dev):** O1 e O2 foram atendidas no commit seguinte, que só acrescenta o teste determinístico `ca11_senhaCertaConferidaDepoisDaQuintaFalhaNaoApagaOBloqueio` e corrige o "Plano técnico", sem mudar código de produto.
