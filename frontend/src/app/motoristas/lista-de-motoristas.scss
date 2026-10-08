@@ -1,0 +1,90 @@
+/* Lista de motoristas: o que muda sobre os estilos da lista de ônibus (padrão de listas). */
+.nome {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.telefone,
+.admissao {
+  white-space: nowrap;
+}
+
+.sem-ordem {
+  color: var(--mv-lista-apoio);
+  font: 600 14px/1.25 var(--mv-fonte);
+}
+
+.clicavel {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: -2px;
+  }
+}
+
+.acoes-da-linha {
+  width: 56px;
+  text-align: right;
+}
+
+.mais {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mv-lista-secundario);
+  font: 600 18px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-casca-fundo);
+  }
+}
+
+.menu-da-linha {
+  width: 200px;
+  padding: 6px;
+  background: var(--mv-cor-branco);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(20, 24, 40, 0.16);
+  display: flex;
+  flex-direction: column;
+
+  button {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--mv-lista-texto);
+    font: 600 14px/1.2 var(--mv-fonte);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus {
+      background: var(--mv-casca-fundo);
+      outline: none;
+    }
+  }
+}
+
+/* Estado vazio: o cartão do design Cadastros-Motoristas, só com o ícone e a frase. */
+.vazio {
+  padding: 64px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.icone-vazio {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-secundario);
+  display: grid;
+  place-items: center;
+}

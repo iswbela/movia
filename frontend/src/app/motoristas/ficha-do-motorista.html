@@ -1,0 +1,118 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando o motorista">
+          <span class="barra curta"></span>
+          <span class="barra grande"></span>
+          <span class="barra"></span>
+          <span class="barra"></span>
+        </section>
+      }
+
+      @case ('nao-encontrado') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">Motorista não encontrado.</p>
+          <button type="button" class="botao" (click)="voltar()">Voltar para motoristas</button>
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (motorista(); as m) {
+          <div class="topo">
+            <button type="button" class="voltar" (click)="voltar()">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Voltar
+            </button>
+            <nav class="caminho" aria-label="Caminho">
+              <span>Cadastros</span><span aria-hidden="true">›</span>
+              <button type="button" class="link" (click)="voltar()">Motoristas</button
+              ><span aria-hidden="true">›</span>
+              <b aria-current="page">{{ m.nome }}</b>
+            </nav>
+          </div>
+
+          <section class="cartao principal">
+            <div class="identidade">
+              <span class="rotulo">Motorista</span>
+              <h1>{{ m.nome }}</h1>
+              <span class="linha">{{ resumo()?.linha }}</span>
+              <div class="quadro">
+                <span class="icone" aria-hidden="true">●</span>
+                <span>
+                  Se o motorista pode dirigir ou não pode ser escalado vai aparecer aqui quando a
+                  CNH, o curso de transporte coletivo e o exame toxicológico estiverem no sistema,
+                  com as validades.
+                </span>
+              </div>
+            </div>
+
+            <dl class="dados">
+              <div>
+                <dt>Nome</dt>
+                <dd>{{ m.nome }}</dd>
+              </div>
+              @for (s of sensiveis(); track s.campo) {
+                <div class="sensivel">
+                  <dt>{{ s.rotulo }}</dt>
+                  <dd>
+                    <span class="valor" [class.revelado]="s.valor">{{ s.texto }}</span>
+                    <button
+                      type="button"
+                      class="mostrar"
+                      [disabled]="s.carregando"
+                      [attr.aria-label]="(s.valor ? 'Ocultar ' : 'Mostrar ') + s.nomeAcessivel"
+                      (click)="alternar(s.campo)"
+                    >
+                      {{ s.valor ? 'Ocultar' : 'Mostrar' }}
+                    </button>
+                  </dd>
+                  @if (s.erro) {
+                    <span class="erro-mostrar" role="alert">Não foi possível mostrar agora. Tente de novo.</span>
+                  }
+                </div>
+                @if (s.campo === 'cpf') {
+                  <div>
+                    <dt>Telefone</dt>
+                    <dd>{{ resumo()?.telefone }}</dd>
+                  </div>
+                }
+              }
+              <div>
+                <dt>Categoria da CNH</dt>
+                <dd>{{ m.cnhCategoria }}</dd>
+              </div>
+              <div>
+                <dt>Admissão</dt>
+                <dd>{{ resumo()?.admissao }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+      }
+    }
+  </div>
+}
