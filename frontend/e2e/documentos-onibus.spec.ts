@@ -29,7 +29,9 @@ function identidadeNova() {
 /** Um PDF mínimo: o servidor confere o conteúdo, não só a extensão. */
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
 
-test('011a CA-9, CA-11 e CA-6: o 1011 parado na lista e na ficha; a aba tem endereço próprio', async ({ page }) => {
+test('011a CA-9, CA-11 e CA-6: o 1011 parado na lista e na ficha; a aba tem endereço próprio', async ({
+  page,
+}) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await abrirOnibus(page);
 
@@ -135,7 +137,9 @@ test('011a CA-7, CA-15 e CA-21: ônibus novo sem documentos; informar com arquiv
   const licenca = page.locator('tbody tr', { hasText: 'Licença de fretamento' });
   await licenca.getByRole('button', { name: 'Informar' }).click();
   await modal.getByRole('textbox', { name: 'Validade' }).fill('01/09/2026');
-  await expect(modal).toContainText(`Essa validade já passou: o ${prefixo} vai ficar parado por documento.`);
+  await expect(modal).toContainText(
+    `Essa validade já passou: o ${prefixo} vai ficar parado por documento.`,
+  );
   await modal.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('status')).toContainText(
     `Validade de licença de fretamento informada. O ${prefixo} está parado por documento.`,
