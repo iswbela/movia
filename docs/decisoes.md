@@ -163,3 +163,18 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Consequências:**
   - retirar a marca vale a partir da próxima entrada; para cortar na hora, apagam-se as sessões do usuário (README);
   - um dia, com mais gente no suporte, a marca pode ganhar tela própria, com histórico (P-3 da 007).
+
+## ADR-022 — Tentativas de login em tabela global fechada
+- **Contexto:** o login não podia aceitar tentativas sem limite antes do uso real (002, P-3). A demanda 021 bloqueia por alguns minutos a entrada com um e-mail depois de várias senhas erradas seguidas, inclusive para e-mail sem conta, para não revelar quem tem conta.
+- **Decisão (08/10/2026, demanda 021):**
+  - **Onde fica:** tabela `movia.tentativa_de_login` (migração V12), com o resumo SHA-256 do e-mail normalizado, as falhas seguidas e o fim do bloqueio. Não guarda o e-mail legível nem a senha.
+  - **Exceção à RN-3 da 001, como `usuario` (ADR-016):** não tem `empresa_id` nem RLS, porque o login acontece antes de haver empresa. Fica fechada para a aplicação (`REVOKE ALL`). O acesso é só pelas funções `SECURITY DEFINER` `fim_do_bloqueio_de_login`, `registrar_falha_de_login`, `zerar_falhas_de_login` e `limpar_bloqueios_vencidos`, que recebem um e-mail (ou um instante) e nunca listam e-mails.
+  - **Contagem atômica:** `registrar_falha_de_login` trava a linha do e-mail (`SELECT … FOR UPDATE`), então tentativas simultâneas não passam do limite.
+  - **Valores:** 5 falhas seguidas bloqueiam por 15 minutos, iguais para todo o Movia. Mudam pelas propriedades `movia.login.limite-de-falhas` e `movia.login.bloqueio` (variáveis `MOVIA_LOGIN_LIMITE_DE_FALHAS` e `MOVIA_LOGIN_BLOQUEIO`).
+  - **Limpeza:** de hora em hora, `TentativasDeLogin` apaga as linhas de bloqueios vencidos, que já não guardam falhas. Falhas pendentes, sem bloqueio, ficam (021, RN-4).
+- **Por quê:**
+  - contar por e-mail informado, e não por usuário, é o que mantém a mesma resposta para quem tem e quem não tem conta;
+  - guardar só o resumo evita que e-mails inventados por quem testa senhas fiquem legíveis no banco.
+- **Consequências:**
+  - quem conhece o e-mail de alguém consegue mantê-lo bloqueado; por isso as sessões abertas não caem, e o limite por IP no proxy reverso continua necessário antes da exposição na internet (021, notas);
+  - não há desbloqueio manual (021, P-3); para liberar antes do prazo, a equipe Movia apaga a linha no banco com o papel dono: `DELETE FROM movia.tentativa_de_login WHERE email_resumo = movia.resumo_do_email('pessoa@exemplo.com.br');`.
