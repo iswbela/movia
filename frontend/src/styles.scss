@@ -92,6 +92,10 @@
   --mv-raio-secao: 20px;
   --mv-sombra-secao: 0 1px 2px rgba(20, 24, 40, 0.04);
 
+  /* Fichas: quadro de estado em tom neutro (motoristas, demanda 013a) */
+  --mv-quadro-neutro-fundo: #eef2f7;
+  --mv-quadro-neutro-texto: #3d4f66;
+
   /* Tipografia */
   --mv-fonte: 'Poppins', system-ui, sans-serif;
 }
