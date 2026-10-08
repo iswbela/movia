@@ -45,6 +45,12 @@
       "perfil": "cliente",
       "cliente_id": "cli_pedra_alta",
       "email": "renata.duarte@pedraalta.exemplo"
+    },
+    {
+      "id": "usr_admin",
+      "nome": "Marcela Bastos",
+      "perfil": "administrador",
+      "email": "marcela@lessa.exemplo"
     }
   ],
   "clientes": [

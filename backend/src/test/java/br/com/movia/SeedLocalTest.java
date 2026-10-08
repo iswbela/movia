@@ -63,7 +63,7 @@ class SeedLocalTest {
 			ResultSet usuarios = st.executeQuery(
 					"select count(*), bool_and(senha_hash like '{bcrypt}%' and senha_hash not like '%senha-do-seed%') from movia.usuario");
 			usuarios.next();
-			assertThat(usuarios.getInt(1)).isEqualTo(6);
+			assertThat(usuarios.getInt(1)).isEqualTo(7);
 			assertThat(usuarios.getBoolean(2)).isTrue();
 			ResultSet equipe = st.executeQuery("""
 					select count(*) from movia.empresas_do_usuario(

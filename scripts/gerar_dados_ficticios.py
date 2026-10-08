@@ -133,6 +133,8 @@ usuarios = [
     {"id": "usr_man", "nome": "Edson Pires", "perfil": "manutencao", "email": "edson@lessa.exemplo"},
     {"id": "usr_cli", "nome": "Renata Duarte", "perfil": "cliente", "cliente_id": "cli_pedra_alta",
      "email": "renata.duarte@pedraalta.exemplo"},
+    # Admin da empresa (demanda 006, RN-32): fixa, sem sorteio, para não mudar o resto da massa.
+    {"id": "usr_admin", "nome": "Marcela Bastos", "perfil": "administrador", "email": "marcela@lessa.exemplo"},
 ]
 
 # ---------------------------------------------------------------- clientes e contratos
