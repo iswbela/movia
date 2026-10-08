@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpXsrfTokenExtractor } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 
 export interface OpcaoDeEmpresa {
   id: string;
@@ -33,6 +33,7 @@ const CHAVE_TEVE_SESSAO = 'movia.teveSessao';
 @Injectable({ providedIn: 'root' })
 export class SessaoService {
   private readonly http = inject(HttpClient);
+  private readonly xsrf = inject(HttpXsrfTokenExtractor);
   private readonly estado = signal<Sessao | null>(null);
 
   readonly sessao = this.estado.asReadonly();
@@ -58,9 +59,10 @@ export class SessaoService {
   }
 
   entrar(email: string, senha: string, lembrar: boolean): Observable<Sessao> {
-    return this.http
-      .post<Sessao>('/api/sessao/entrar', { email, senha, lembrar })
-      .pipe(tap((s) => this.definir(s)));
+    return this.garantirTokenCsrf().pipe(
+      switchMap(() => this.http.post<Sessao>('/api/sessao/entrar', { email, senha, lembrar })),
+      tap((s) => this.definir(s)),
+    );
   }
 
   escolherEmpresa(empresaId: string): Observable<Sessao> {
@@ -90,6 +92,17 @@ export class SessaoService {
     const tinha = this.estado() !== null || lerMarca();
     this.esquecer();
     return tinha;
+  }
+
+  /**
+   * O POST de entrar precisa do cookie XSRF-TOKEN, que chega com a leitura inicial da sessão.
+   * Se o clique vier antes dela (backend lento), lê a sessão de novo só para receber o cookie.
+   */
+  private garantirTokenCsrf(): Observable<unknown> {
+    if (this.xsrf.getToken()) {
+      return of(null);
+    }
+    return this.http.get('/api/sessao').pipe(catchError(() => of(null)));
   }
 
   private definir(sessao: Sessao): void {

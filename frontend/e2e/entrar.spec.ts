@@ -1,4 +1,4 @@
-import { Page, expect, test } from '@playwright/test';
+import { Page, Request, expect, test } from '@playwright/test';
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
@@ -38,6 +38,34 @@ test('CA-36a: o diretor entra direto na Irmãos Lessa', async ({ page }) => {
   await expect(page.locator('header')).toContainText('Diretor');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
+  await sair(page);
+});
+
+test('entra mesmo clicando antes de a leitura inicial da sessão voltar (cookie CSRF)', async ({ page }) => {
+  // Segura a primeira leitura da sessão, como acontece com o backend recém-iniciado: o cookie
+  // XSRF-TOKEN ainda não chegou quando a pessoa clica em "Entrar".
+  let liberar = () => {};
+  const liberada = new Promise<void>((resolver) => (liberar = resolver));
+  const seguradas: Request[] = [];
+  await page.route('**/api/sessao', async (rota) => {
+    if (seguradas.length === 0) {
+      seguradas.push(rota.request());
+      await liberada;
+    }
+    await rota.continue().catch(() => undefined);
+  });
+
+  try {
+    await entrar(page, 'diretor.lessa@exemplo.com.br');
+    await expect(page).toHaveURL(/\/inicio$/);
+  } finally {
+    liberar();
+  }
+  // A leitura atrasada, se ainda chegar, não pode apagar a sessão nova.
+  await seguradas[0]?.response().catch(() => null);
+  await page.evaluate(() => new Promise((resolver) => setTimeout(resolver, 200)));
+  await expect(page.locator('header')).toContainText('Sr. Lessa');
+  await expect(page.getByText('Requisição recusada')).toHaveCount(0);
   await sair(page);
 });
 
