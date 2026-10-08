@@ -12,7 +12,7 @@ import br.com.movia.auditoria.Auditavel;
 import br.com.movia.auditoria.Sensivel;
 
 /**
- * Motorista de uma empresa (migração V7). CPF e número da CNH são dados sensíveis: só saem
+ * Motorista de uma empresa (migração V9). CPF e número da CNH são dados sensíveis: só saem
  * mascarados, o valor completo só sai pelo "mostrar" com registro da leitura, e no histórico
  * aparecem sem valor (demanda 013a, RN-5, RN-9 e RN-10). O estado ("pode dirigir") é derivado
  * dos documentos e não é guardado aqui.
