@@ -1,7 +1,7 @@
 ---
 id: 021
 titulo: Bloquear por alguns minutos a entrada com um e-mail depois de várias senhas erradas seguidas
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [002, 003]
 telas: ["Movia Login 1a (Login)"]
@@ -231,7 +231,7 @@ Branch: `demanda/021-bloqueio-por-tentativas-de-login`. Migração **V12** (V9 e
 
 **Débitos e riscos**
 - Sem limite por IP: quem conhece um e-mail consegue mantê-lo bloqueado. Fica para o proxy reverso, antes da exposição na internet.
-- A verificação local ficou limitada: o disco da máquina de desenvolvimento encheu durante o trabalho (paginação do Windows em 43 GB) e o Docker parou. Os testes de backend (Testcontainers), de frontend e o ponta a ponta rodaram no CI do PR.
+- A verificação local ficou limitada: o disco da máquina de desenvolvimento encheu durante o trabalho (paginação do Windows em 43 GB) e o Docker parou. Os testes de backend (Testcontainers), de frontend e o ponta a ponta rodaram no CI do PR #12: backend com 107 testes, 18 deles desta demanda; frontend com o CA-16; ponta a ponta com 12 testes, o CA-17 passando de primeira.
 
 <!-- ===== Seções do QA ===== -->
 
