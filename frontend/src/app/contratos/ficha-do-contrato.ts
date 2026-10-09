@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { SemPermissao } from '../casca/sem-permissao';
 import { Relogio } from '../compartilhado/relogio';
 import { hojeEmSaoPaulo } from '../documentos/aba-documentos';
+import { LinhasService, ResumoDaLinha } from '../linhas/linha';
 import { SessaoService } from '../nucleo/sessao';
 import {
   Contrato,
@@ -19,11 +20,11 @@ import {
 
 type Aba = 'resumo' | 'turnos' | 'linhas' | 'passageiros' | 'medicoes' | 'documentos' | 'historico';
 
-/** As abas do A5; as que ainda não têm dados aparecem "Em breve" (014a). */
+/** As abas do A5; as que ainda não têm dados aparecem "Em breve" (014a; linhas na 014b). */
 const ABAS: { chave: Aba; rotulo: string; emBreve: boolean }[] = [
   { chave: 'resumo', rotulo: 'Resumo', emBreve: false },
   { chave: 'turnos', rotulo: 'Turnos e dias', emBreve: false },
-  { chave: 'linhas', rotulo: 'Linhas e pontos', emBreve: true },
+  { chave: 'linhas', rotulo: 'Linhas e pontos', emBreve: false },
   { chave: 'passageiros', rotulo: 'Passageiros', emBreve: true },
   { chave: 'medicoes', rotulo: 'Medições', emBreve: true },
   { chave: 'documentos', rotulo: 'Documentos', emBreve: true },
@@ -39,7 +40,7 @@ const ABAS: { chave: Aba; rotulo: string; emBreve: boolean }[] = [
   selector: 'mv-ficha-do-contrato',
   imports: [SemPermissao],
   templateUrl: './ficha-do-contrato.html',
-  styleUrls: ['../frota/ficha-do-onibus.scss', './contratos.scss'],
+  styleUrls: ['../frota/ficha-do-onibus.scss', './contratos.scss', '../linhas/linhas.scss'],
 })
 export class FichaDoContrato implements OnInit {
   /** Vem da rota (withComponentInputBinding). */
@@ -47,6 +48,7 @@ export class FichaDoContrato implements OnInit {
   readonly aba = input<string | undefined>();
 
   private readonly servico = inject(ContratosService);
+  private readonly servicoDeLinhas = inject(LinhasService);
   private readonly router = inject(Router);
   private readonly sessaoService = inject(SessaoService);
   private readonly hoje = hojeEmSaoPaulo(inject(Relogio).agora());
@@ -58,6 +60,9 @@ export class FichaDoContrato implements OnInit {
     'carregando',
   );
   protected readonly contrato = signal<Contrato | null>(null);
+  /** Linhas do contrato (014b); null enquanto carrega. A falha não derruba a ficha. */
+  protected readonly linhas = signal<ResumoDaLinha[] | null>(null);
+  protected readonly erroNasLinhas = signal(false);
   protected readonly abas = ABAS;
   protected readonly rotuloDaSituacao = ROTULO_DA_SITUACAO;
   protected readonly dataBr = dataBr;
@@ -115,10 +120,24 @@ export class FichaDoContrato implements OnInit {
       next: (c) => {
         this.contrato.set(c);
         this.estado.set('pronto');
+        this.carregarLinhas();
       },
       error: (e: HttpErrorResponse) =>
         this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
     });
+  }
+
+  protected carregarLinhas(): void {
+    this.linhas.set(null);
+    this.erroNasLinhas.set(false);
+    this.servicoDeLinhas.listar(this.id()).subscribe({
+      next: (lista) => this.linhas.set(lista),
+      error: () => this.erroNasLinhas.set(true),
+    });
+  }
+
+  protected abrirLinha(linha: ResumoDaLinha): void {
+    void this.router.navigate(['/cadastros/linhas', linha.id]);
   }
 
   protected irPara(aba: Aba): void {

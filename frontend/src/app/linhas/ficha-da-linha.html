@@ -1,0 +1,125 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando a linha">
+          <span class="barra curta"></span>
+          <span class="barra grande"></span>
+          <span class="barra"></span>
+        </section>
+      }
+
+      @case ('nao-encontrado') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">Linha não encontrada.</p>
+          <button type="button" class="botao" (click)="voltar()">Voltar para linhas</button>
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar a linha. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (linha(); as l) {
+          <div class="topo">
+            <button type="button" class="voltar" (click)="voltar()">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Voltar
+            </button>
+            <nav class="caminho" aria-label="Caminho">
+              <span>Cadastros</span><span aria-hidden="true">›</span>
+              <button type="button" class="link" (click)="voltar()">Linhas</button
+              ><span aria-hidden="true">›</span>
+              <b aria-current="page">{{ l.codigo }}</b>
+            </nav>
+          </div>
+
+          <section class="cartao principal">
+            <div class="identidade">
+              <span class="tipo">{{ l.cliente }} · {{ l.contrato }}</span>
+              <div class="nome">
+                <h1>Linha {{ l.codigo }}</h1>
+              </div>
+              <span class="linha">{{ l.nome }}</span>
+            </div>
+
+            <dl class="dados">
+              <div>
+                <dt>Contrato</dt>
+                <dd>
+                  <button type="button" class="link" (click)="abrirContrato(l.contratoId)">
+                    {{ l.contrato }}
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>Km por viagem</dt>
+                <dd>{{ textoDoKm(l.kmPorViagem) }}</dd>
+              </div>
+              <div>
+                <dt>Duração</dt>
+                <dd>{{ textoDaDuracao(l.duracaoMin) }}</dd>
+              </div>
+            </dl>
+
+            <h2 class="secao">Pontos de embarque</h2>
+            @if (l.pontos.length === 0) {
+              <p class="vazio">Nenhum ponto cadastrado.</p>
+            } @else {
+              <ol class="pontos" aria-label="Pontos de embarque">
+                @for (p of l.pontos; track p.ordem) {
+                  <li>
+                    <span class="ordem" aria-hidden="true">{{ p.ordem }}</span>
+                    <span class="ponto">{{ p.nome }}</span>
+                    <span class="apoio">{{
+                      p.minutosAntesDaChegada === 0
+                        ? 'Chegada'
+                        : p.minutosAntesDaChegada + ' min antes da chegada'
+                    }}</span>
+                  </li>
+                }
+              </ol>
+            }
+
+            <h2 class="secao">Escala padrão</h2>
+            @if (l.escalaPadrao.length === 0) {
+              <p class="vazio">Nenhum turno no contrato.</p>
+            } @else {
+              <dl class="dados escala">
+                @for (e of l.escalaPadrao; track e.turnoId) {
+                  <div>
+                    <dt>Turno {{ e.turno }} · {{ e.inicio }}–{{ e.fim }}</dt>
+                    <dd>
+                      {{ e.veiculo ? 'Ônibus ' + e.veiculo : 'Sem ônibus definido' }}
+                      <span class="apoio">{{ e.motorista ?? 'Sem motorista definido' }}</span>
+                    </dd>
+                  </div>
+                }
+              </dl>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}

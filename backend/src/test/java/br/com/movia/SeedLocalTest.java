@@ -120,6 +120,30 @@ class SeedLocalTest {
 		conferirDocumentos(url);
 		conferirCrlv(url);
 		conferirContratos(url);
+		conferirLinhas(url);
+	}
+
+	/** CA-6 da 014b: 12 linhas, 50 pontos e 26 escalas padrão completas na IML. */
+	private static void conferirLinhas(String url) throws SQLException {
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet r = st.executeQuery("""
+						select (select count(*) from movia.linha), (select count(*) from movia.ponto_embarque),
+						       (select count(*) from movia.escala_padrao),
+						       (select count(*) from movia.escala_padrao where veiculo_id is null or motorista_id is null),
+						       (select string_agg(p.nome, ',' order by p.ordem) from movia.ponto_embarque p
+						          join movia.linha l on l.id = p.linha_id where l.codigo = '101')""");
+				r.next();
+				assertThat(r.getInt(1)).isEqualTo(12);
+				assertThat(r.getInt(2)).isEqualTo(50);
+				assertThat(r.getInt(3)).isEqualTo(26);
+				assertThat(r.getInt(4)).isZero();
+				assertThat(r.getString(5)).startsWith("Praça do Eldorado,");
+			}
+			app.rollback();
+		}
 	}
 
 	/** CA-6 da 014a: 5 clientes, 5 contratos e 10 turnos da massa na IML. */

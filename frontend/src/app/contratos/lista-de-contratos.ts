@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { SemPermissao } from '../casca/sem-permissao';
 import { normalizar } from '../compartilhado/texto';
 import { SessaoService } from '../nucleo/sessao';
+import { AbasDeClientes } from './abas-de-clientes';
 import {
   ContratosService,
   ROTULO_DA_SITUACAO,
@@ -20,7 +21,7 @@ import {
  */
 @Component({
   selector: 'mv-lista-de-contratos',
-  imports: [SemPermissao],
+  imports: [SemPermissao, AbasDeClientes],
   templateUrl: './lista-de-contratos.html',
   // Mesmos estilos da lista de ônibus (padrão de listas, ADR-008), mais os desta tela.
   styleUrls: ['../frota/lista-de-onibus.scss', './contratos.scss'],
