@@ -1,0 +1,138 @@
+@if (estado() === 'sem-permissao') {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Vencimentos e alertas</span>
+        <h1>O que vence e o que precisa de atenção</h1>
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="grupos" aria-busy="true" aria-label="Carregando os alertas">
+          @for (g of [1, 2]; track g) {
+            <section class="cartao grupo esqueleto">
+              @for (i of [1, 2, 3]; track i) {
+                <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+              }
+            </section>
+          }
+        </div>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar os alertas. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        <div class="resumo">
+          @for (r of resumo(); track r.severidade) {
+            <button
+              type="button"
+              [class]="'cartao-resumo ' + r.severidade"
+              [class.ativo]="severidade() === r.severidade"
+              [attr.aria-pressed]="severidade() === r.severidade"
+              (click)="filtrar(r.severidade)"
+            >
+              <span class="rotulo"><span class="bolinha" aria-hidden="true"></span>{{ r.rotulo }}</span>
+              <span class="numero">{{ r.numero }}</span>
+              <span class="sub">{{ r.subtitulo }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="colunas">
+          <section class="principal-coluna">
+            <div class="categorias" role="group" aria-label="Categoria">
+              <span class="rotulo-categoria">Categoria</span>
+              @for (c of categorias; track c.valor) {
+                @if (c.disponivel) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [class.ativo]="categoria() === c.valor"
+                    [attr.aria-pressed]="categoria() === c.valor"
+                    (click)="escolherCategoria(c.valor)"
+                  >
+                    {{ c.rotulo }}
+                  </button>
+                } @else {
+                  <button type="button" class="chip indisponivel" aria-disabled="true" title="Em breve">
+                    {{ c.rotulo }}<span class="mv-somente-leitor"> (em breve)</span>
+                    <span class="dica" aria-hidden="true">Em breve</span>
+                  </button>
+                }
+              }
+            </div>
+
+            @if (semAlertas()) {
+              <section class="cartao estado" role="status">
+                <p class="estado-titulo">Nenhum documento vencido ou perto de vencer.</p>
+              </section>
+            } @else if (grupos().length === 0) {
+              <section class="cartao estado" role="status">
+                <p class="estado-titulo">Nenhum alerta nesta categoria.</p>
+                <button type="button" class="botao" (click)="limparFiltros()">Limpar filtros</button>
+              </section>
+            } @else {
+              @for (g of grupos(); track g.severidade) {
+                <section [class]="'cartao grupo ' + g.severidade" [attr.aria-label]="g.rotulo">
+                  <div class="titulo-do-grupo">
+                    <span class="bolinha" aria-hidden="true"></span>
+                    <h2>{{ g.rotulo }}</h2>
+                    <span class="contagem">{{ g.contagem }}</span>
+                  </div>
+                  @for (a of g.itens; track a.donoId + a.texto) {
+                    <div class="alerta">
+                      <div class="corpo">
+                        <div class="texto">{{ a.texto }}</div>
+                        <span class="chip-categoria">{{ a.categoria }}</span>
+                      </div>
+                      <div class="prazo">
+                        <div class="dias">{{ a.prazo }}</div>
+                        <div class="data">{{ dataBrasileira(a.validade) }}</div>
+                      </div>
+                      <a class="ver" [routerLink]="rotaDoDono(a)" [queryParams]="{ aba: 'documentos' }">{{
+                        textoDoLink(a)
+                      }}</a>
+                    </div>
+                  }
+                </section>
+              }
+            }
+          </section>
+
+          <aside class="cartao como-funciona">
+            <h2>Como funciona</h2>
+            <ul>
+              <li class="vencido">
+                <span class="bolinha" aria-hidden="true"></span>
+                <span><b>Vencido</b> — veículo ou motorista não entra em nova viagem.</span>
+              </li>
+              <li class="critico">
+                <span class="bolinha" aria-hidden="true"></span>
+                <span><b>Crítico</b> — vence em até {{ painel()?.criticoDias }} dias.</span>
+              </li>
+              <li class="atencao">
+                <span class="bolinha" aria-hidden="true"></span>
+                <span><b>Atenção</b> — até {{ painel()?.atencaoDias }} dias.</span>
+              </li>
+              <li class="planejamento">
+                <span class="bolinha" aria-hidden="true"></span>
+                <span><b>Planejamento</b> — {{ resumo()[3].subtitulo }}.</span>
+              </li>
+            </ul>
+            <p class="nota">Renovar o documento na ficha atualiza a validade e tira o alerta.</p>
+          </aside>
+        </div>
+      }
+    }
+  </div>
+}

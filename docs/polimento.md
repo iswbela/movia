@@ -12,3 +12,7 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Início | Versão de celular fiel ao design | 019a |
 | Início | "Bom dia" vale de 00:00 a 11:59 pela regra da demanda; na madrugada talvez "Boa noite" | 019a |
 | Início | Ao entrar, `GET /api/inicio` é chamado duas vezes (carregamento e tela); aproveitar a primeira resposta | 019a |
+| Alertas | Conferir o layout lado a lado com `Alertas.dc.html` (pesos de fonte, espaçamentos, fundo da linha); dica "Em breve" dos chips de categoria só no passar do mouse | 016a |
+| Alertas | Versão de celular e a barra inferior com "Alertas" (004, P-2) | 016a |
+| Alertas | O sino consulta `GET /api/alertas/total` a cada página aberta; se pesar, juntar com a conferência da sessão | 016a |
+| Alertas | Quadro "Como funciona": o texto do Vencido sem "as já escaladas viram alerta na escala" até a escala existir (015a) | 016a |

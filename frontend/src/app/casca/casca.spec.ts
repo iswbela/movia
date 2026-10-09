@@ -87,7 +87,8 @@ describe('Casca do sistema', () => {
 
   it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
     await montar(DIRETOR);
-    for (const rotulo of ['Operação', 'Viagens', 'Mapa', 'Alertas', 'Financeiro', 'Relatórios', 'Configurações']) {
+    // Alertas foi liberado pela 016a.
+    for (const rotulo of ['Operação', 'Viagens', 'Mapa', 'Financeiro', 'Relatórios', 'Configurações']) {
       const el = item(rotulo);
       expect(el.getAttribute('aria-disabled')).toBe('true');
       expect(el.getAttribute('href')).toBeNull();
@@ -177,7 +178,46 @@ describe('Casca do sistema', () => {
     expect(tela.textContent).not.toContain('Sr. Lessa');
   });
 
-  it('CA-14: nada de demonstração, busca, "Avisar um problema" nem sino', async () => {
+  it('016a CA-1: "Alertas" no menu leva a /alertas', async () => {
+    await montar(DIRETOR);
+    expect(item('Alertas').getAttribute('href')).toBe('/alertas');
+  });
+
+  it('016a CA-5: o sino mostra o total do perfil e leva a /alertas', async () => {
+    await montar(DIRETOR);
+    http.expectOne('/api/alertas/total').flush({ total: 7 });
+    await atualizar();
+    const sino = tela.querySelector<HTMLAnchorElement>('.sino')!;
+    expect(sino.getAttribute('href')).toBe('/alertas');
+    expect(sino.getAttribute('aria-label')).toBe('Alertas: 7');
+    expect(sino.querySelector('.selo-do-sino')!.textContent).toBe('7');
+  });
+
+  it('016a CA-5: sem alertas, o sino aparece sem selo', async () => {
+    await montar(DIRETOR);
+    http.expectOne('/api/alertas/total').flush({ total: 0 });
+    await atualizar();
+    expect(tela.querySelector('.sino')).not.toBeNull();
+    expect(tela.querySelector('.selo-do-sino')).toBeNull();
+    expect(tela.querySelector('.sino')!.getAttribute('aria-label')).toBe('Alertas: 0');
+  });
+
+  it('016a CA-8: se a consulta do sino falha, ele fica sem selo e a casca continua de pé', async () => {
+    await montar(DIRETOR);
+    http.expectOne('/api/alertas/total').flush(null, { status: 500, statusText: 'Erro' });
+    await atualizar();
+    expect(tela.querySelector('.selo-do-sino')).toBeNull();
+    expect(tela.querySelector('.sino')!.getAttribute('aria-label')).toBe('Alertas');
+    expect(tela.querySelector('nav')).not.toBeNull();
+  });
+
+  it('016a RN-5: perfil sem gestão não vê o sino nem consulta o total', async () => {
+    await montar(sessao('Renata Duarte', 'cliente', 'Cliente', false));
+    expect(tela.querySelector('.sino')).toBeNull();
+    http.expectNone('/api/alertas/total');
+  });
+
+  it('CA-14: nada de demonstração, busca nem "Avisar um problema"', async () => {
     await montar(DIRETOR);
     for (const texto of ['Reiniciar demo', 'Relógio da demo', 'Precisa de ajuda?', 'Buscar no sistema', 'Avisar um problema']) {
       expect(tela.textContent).not.toContain(texto);

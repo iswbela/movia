@@ -4,6 +4,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { AlertasService } from '../alertas/alertas-api';
 import { Avisos } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
 import { IconeDoMenu } from './icone-do-menu';
@@ -25,6 +26,7 @@ export class Casca implements OnInit {
   private readonly router = inject(Router);
   private readonly documento = inject(DOCUMENT);
   private readonly destruir = inject(DestroyRef);
+  private readonly alertas = inject(AlertasService);
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly semPermissao = computed(() => this.sessao()?.perfil?.acessaGestao === false);
@@ -32,12 +34,21 @@ export class Casca implements OnInit {
   protected readonly iniciais = computed(() => iniciais(this.sessao()?.usuario.nome ?? ''));
   /** Grupos abertos, pelo rótulo. */
   protected readonly abertos = signal<ReadonlySet<string>>(new Set());
+  /** Total de alertas do sino (016a); nulo enquanto não chega ou se a consulta falhar (sem selo). */
+  protected readonly totalDeAlertas = signal<number | null>(null);
 
   ngOnInit(): void {
     this.abrirGrupoDaPaginaAtual();
+    if (this.router.navigated) {
+      this.contarAlertas();
+    }
+    // O sino se atualiza ao abrir uma página, sem atualização automática (016a).
     const navegacao = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
-      .subscribe(() => this.abrirGrupoDaPaginaAtual());
+      .subscribe(() => {
+        this.abrirGrupoDaPaginaAtual();
+        this.contarAlertas();
+      });
     this.destruir.onDestroy(() => navegacao.unsubscribe());
 
     // Ao voltar para a aba, confere se a sessão ainda vale; se terminou, o interceptor leva ao login.
@@ -71,6 +82,16 @@ export class Casca implements OnInit {
 
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
+  }
+
+  private contarAlertas(): void {
+    if (this.semPermissao()) {
+      return;
+    }
+    this.alertas.total().subscribe({
+      next: (total) => this.totalDeAlertas.set(total),
+      error: () => this.totalDeAlertas.set(null),
+    });
   }
 
   private abrirGrupoDaPaginaAtual(): void {

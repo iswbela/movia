@@ -141,7 +141,7 @@ test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo
   await page.locator('body').click({ position: { x: 1, y: 1 } });
 
   const ordem: string[] = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 11; i++) {
     await page.keyboard.press('Tab');
     ordem.push(((await page.evaluate(() => document.activeElement?.textContent)) ?? '').trim());
   }
@@ -156,7 +156,9 @@ test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo
     'Relatórios',
     'Configurações',
   ]);
-  expect(ordem[9]).toContain('Patrícia Moura');
+  // 016a: o sino dos alertas fica antes do usuário, no topo.
+  expect(ordem[9]).toMatch(/^\d*$/);
+  expect(ordem[10]).toContain('Patrícia Moura');
 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeFocused();
