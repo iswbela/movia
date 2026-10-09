@@ -72,12 +72,23 @@ public interface ContribuicaoDoInicio {
 	}
 
 	/**
-	 * Um número com o seu texto: a tela mostra "{valor} {rotulo}".
+	 * Um número com o seu texto: a tela mostra "{valor} {rotulo}", ou "{valorFormatado} {rotulo}" quando
+	 * o valor vem formatado.
+	 * @param valor inteiro; para dinheiro e percentual, o valor arredondado (o texto vai em
+	 *        {@code valorFormatado})
 	 * @param rotulo já no singular ou no plural certo ("parado por documento", "parados por documento")
 	 * @param link rota da lista já filtrada (ex.: {@code /cadastros/onibus?situacao=parado}); nulo se
 	 *        ainda não existe a lista
+	 * @param valorFormatado o valor já escrito como a tela mostra ("R$ 410.535,00", "99,1%", "Só 1 de 5");
+	 *        nulo usa o {@code valor} com o separador de milhar (026, ADR-027)
 	 */
-	record Numero(long valor, String rotulo, Severidade severidade, String link) {
+	record Numero(long valor, String rotulo, Severidade severidade, String link, String valorFormatado) {
+
+		/** Número inteiro, o caso comum. */
+		public Numero(long valor, String rotulo, Severidade severidade, String link) {
+			this(valor, rotulo, severidade, link, null);
+		}
+
 	}
 
 	/** Uma linha de texto de um bloco: "Licença de fretamento — ônibus 1011" · "vencido há 6 dias". */

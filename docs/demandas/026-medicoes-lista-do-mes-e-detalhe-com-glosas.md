@@ -1,7 +1,7 @@
 ---
 id: 026
 titulo: Medições só para ver (lista do mês e detalhe com glosas)
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [014a, 018a, 018c, 019a]
 telas: ["PROMPT-DESIGN A10 Medições (lista do mês e detalhe)", "Fluxo4.dc.html (lista e detalhe A10)", "PROMPT-DESIGN §11, Medição de setembro/2026", "Painel v2.dc.html, cartão Setembro (A1)"]
@@ -99,6 +99,15 @@ Dados: seed local da IML, D = 06/10/2026.
 ## Notas do analista
 - **Datas relativas.** Com D diferente de 06/10/2026, as viagens das falhas mudam de data, e algumas podem sair do mês da competência. A medição continua com os totais da massa. Isso é aceito, como os números dos alertas no plano (§4).
 - Se a 029 estender o seed das viagens até 01/09 (ver a 029), as viagens passam a bater com estes totais. Mesmo assim, a 026 continua com os totais gravados.
+
+## Plano técnico
+- **Módulo novo `medicoes`** (`br.com.movia.medicoes`): API pública `MedicoesDaEmpresa` (RN-7), `ServicoDeMedicoes` (JdbcClient na transação com a empresa do contexto, como a 023), `MedicoesController` (`GET /api/medicoes?competencia=AAAA-MM` e `GET /api/medicoes/{id}`, só administrador, diretor e administrativo) e `MedicoesNoInicio` (lugar `MES_ANTERIOR`, bloco `BLOCO_MEDICOES`). Depende só das APIs públicas `ContratosDaEmpresa` (número, cliente, cobrança e tolerância) e `ViagensDaEmpresa` (data, código, linha, turno e sentido de cada falha, RN-5).
+- **V30** (`V30__medicoes.sql`): `medicao` (única por empresa, contrato e competência; totais gravados, RN-2), `medicao_item`, `medicao_falha` (viagem obrigatória) e `medicao_evento`, todas com `empresa_id`, índice começando por `empresa_id`, RLS com FORCE e política por `movia.empresa_atual()`. Reversão comentada no fim.
+- **Seed:** `scripts/gerar_seed_medicoes.py` gera `db/seed-local/R__viagens_ficticias_medicoes.sql` (roda depois das viagens), ids `uuid5`, competência = mês anterior a D e evento em D−5 às 08:00.
+- **Pontualidade** (RN-3) calculada na leitura, com meia para cima numa casa.
+- **ADR-027:** `Numero` ganha `valorFormatado` opcional (texto pronto: "R$ 410.535,00", "99,1%"); um construtor com os 4 campos de antes mantém as contribuições existentes. A tela do Início mostra o texto quando vem.
+- **Frontend:** `financeiro/medicoes` (lista com seletor de competência, filtro Status no endereço e linha de total) e `financeiro/medicoes/:id` (página do detalhe); menu Financeiro com Medições · Contas · Rentabilidade (as duas últimas "Em breve").
+- **Riscos:** conflito de merge no menu, no `CatalogoRlsTest` e no ADR-027 com a 027; a falha cuja viagem sai do mês com outro D (aceito na demanda).
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->

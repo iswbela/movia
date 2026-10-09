@@ -1,0 +1,232 @@
+package br.com.movia.medicoes.internal;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import br.com.movia.contratos.ContratosDaEmpresa;
+import br.com.movia.medicoes.MedicoesDaEmpresa;
+import br.com.movia.viagens.ViagensDaEmpresa;
+
+/**
+ * Consultas das medições (demanda 026), só leitura, na transação com a empresa do contexto: o RLS isola as
+ * empresas. Os totais e os itens são os gravados (RN-2); a pontualidade é calculada aqui (RN-3). Número e
+ * cliente do contrato, cobrança e tolerância vêm da {@link ContratosDaEmpresa}; data, código, linha, turno
+ * e sentido de cada falha, da {@link ViagensDaEmpresa} (RN-5).
+ */
+@Service
+class ServicoDeMedicoes implements MedicoesDaEmpresa {
+
+	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+	private static final BigDecimal CEM = BigDecimal.valueOf(100);
+
+	private static final String CONSULTA = """
+			select id, competencia, contrato_id, versao, status, nota_fiscal, dias_operacao, km_em_linha,
+			       viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras,
+			       atrasos_acima_tolerancia, valor_total
+			  from movia.medicao
+			""";
+
+	/** Uma medição como está no banco, antes de saber o número e o cliente do contrato. */
+	private record Registro(UUID id, YearMonth competencia, UUID contratoId, int versao, String status,
+			String notaFiscal, int diasDeOperacao, int kmEmLinha, int previstas, int realizadas, int naoRealizadas,
+			int extras, int atrasos, BigDecimal valor) {
+	}
+
+	/** A lista de uma competência e as competências que têm medição, da mais recente para a mais antiga. */
+	record Lista(String competencia, List<String> competencias, List<Resumo> medicoes) {
+	}
+
+	/**
+	 * As regras do contrato que a tela resume ("Fixo mensal por veículo · tolerância 10 min · glosa ...").
+	 * @param modelo {@code fixo_mensal_por_veiculo}, {@code por_viagem} ou {@code por_km}
+	 */
+	record Regras(String modelo, int toleranciaMin, BigDecimal glosaNaoRealizada, BigDecimal glosaAtraso) {
+	}
+
+	/** Um item do cálculo; a glosa vem negativa. */
+	record Item(String descricao, BigDecimal valor) {
+	}
+
+	/**
+	 * Uma viagem com falha.
+	 * @param viagem código da viagem ("V-20260908-010"), RN-5
+	 * @param tipo {@code nao_realizada} ou {@code atraso}
+	 * @param atrasoMin só no atraso
+	 * @param abonavel "pode ser abonada" (o abono vem na 026b)
+	 */
+	record Falha(UUID viagemId, String viagem, LocalDate data, String linha, String turno, String sentido,
+			String tipo, Integer atrasoMin, String motivo, BigDecimal glosa, boolean abonavel) {
+	}
+
+	record Evento(LocalDate data, String hora, String quem, String oQue) {
+	}
+
+	/**
+	 * O detalhe.
+	 * @param regras nulas se o contrato não está visível (não acontece com o RLS e a chave estrangeira)
+	 * @param falhas da mais antiga para a mais recente
+	 */
+	record Medicao(Resumo resumo, int versao, int diasDeOperacao, int kmEmLinha, Regras regras, List<Item> itens,
+			List<Falha> falhas, List<Evento> historico) {
+	}
+
+	private final JdbcClient jdbc;
+	private final TransactionTemplate transacao;
+	private final ContratosDaEmpresa contratos;
+	private final ViagensDaEmpresa viagens;
+
+	ServicoDeMedicoes(JdbcClient jdbc, TransactionTemplate transacao, ContratosDaEmpresa contratos,
+			ViagensDaEmpresa viagens) {
+		this.jdbc = jdbc;
+		this.transacao = transacao;
+		this.contratos = contratos;
+		this.viagens = viagens;
+	}
+
+	@Override
+	public List<Resumo> daCompetencia(YearMonth competencia) {
+		return transacao.execute(s -> {
+			List<Registro> registros = jdbc.sql(CONSULTA + "where competencia = ?")
+				.param(competencia.atDay(1))
+				.query(ServicoDeMedicoes::registro)
+				.list();
+			if (registros.isEmpty()) {
+				return List.<Resumo>of();
+			}
+			Map<UUID, ContratosDaEmpresa.Resumo> porId = contratos.listar()
+				.stream()
+				.collect(Collectors.toMap(ContratosDaEmpresa.Resumo::id, Function.identity()));
+			return registros.stream()
+				.map(r -> resumo(r, porId.get(r.contratoId())))
+				.sorted(Comparator.comparing(Resumo::contrato, Comparator.nullsLast(Comparator.naturalOrder())))
+				.toList();
+		});
+	}
+
+	/** A lista da competência pedida e as competências que têm medição. */
+	Lista listar(YearMonth competencia) {
+		return transacao.execute(s -> {
+			List<String> competencias = jdbc
+				.sql("select distinct competencia from movia.medicao order by competencia desc")
+				.query((rs, i) -> YearMonth.from(rs.getObject(1, LocalDate.class)).toString())
+				.list();
+			return new Lista(competencia.toString(), competencias, daCompetencia(competencia));
+		});
+	}
+
+	/** O detalhe com os itens, as falhas e o histórico; vazio se não existe na empresa. */
+	Optional<Medicao> buscar(UUID id) {
+		return transacao.execute(s -> jdbc.sql(CONSULTA + "where id = ?")
+			.param(id)
+			.query(ServicoDeMedicoes::registro)
+			.optional()
+			.map(this::detalhe));
+	}
+
+	private Medicao detalhe(Registro r) {
+		Optional<ContratosDaEmpresa.Contrato> contrato = contratos.buscar(r.contratoId());
+		Resumo resumo = new Resumo(r.id(), r.competencia().toString(), r.contratoId(),
+				contrato.map(ContratosDaEmpresa.Contrato::numero).orElse(null),
+				contrato.map(c -> c.cliente().nome()).orElse(null), r.previstas(), r.realizadas(), r.naoRealizadas(),
+				r.extras(), r.atrasos(), pontualidade(r.realizadas(), r.atrasos()), r.valor(), r.status(),
+				r.notaFiscal());
+		Regras regras = contrato.map(c -> new Regras(c.cobranca() == null ? null : c.cobranca().modelo(),
+				c.toleranciaAtrasoMin(), c.cobranca() == null ? null : c.cobranca().glosaViagemNaoRealizada(),
+				c.cobranca() == null ? null : c.cobranca().glosaAtraso()))
+			.orElse(null);
+		List<Item> itens = jdbc.sql("select descricao, valor from movia.medicao_item where medicao_id = ? order by ordem")
+			.param(r.id())
+			.query((rs, i) -> new Item(rs.getString("descricao"), rs.getBigDecimal("valor")))
+			.list();
+		List<Falha> falhas = jdbc.sql("""
+				select viagem_id, tipo, atraso_min, motivo, glosa, abonavel
+				  from movia.medicao_falha where medicao_id = ?""")
+			.param(r.id())
+			.query((rs, i) -> falhaGravada(rs))
+			.list()
+			.stream()
+			.map(this::falha)
+			.sorted(Comparator.comparing(Falha::data, Comparator.nullsLast(Comparator.naturalOrder()))
+				.thenComparing(Falha::viagem, Comparator.nullsLast(Comparator.naturalOrder())))
+			.toList();
+		List<Evento> historico = jdbc
+			.sql("select quando, quem, o_que from movia.medicao_evento where medicao_id = ? order by quando, id")
+			.param(r.id())
+			.query((rs, i) -> {
+				ZonedDateTime quando = rs.getObject("quando", OffsetDateTime.class).atZoneSameInstant(FUSO);
+				return new Evento(quando.toLocalDate(), quando.format(HORA), rs.getString("quem"),
+						rs.getString("o_que"));
+			})
+			.list();
+		return new Medicao(resumo, r.versao(), r.diasDeOperacao(), r.kmEmLinha(), regras, itens, falhas, historico);
+	}
+
+	/** A falha como está no banco, antes de buscar a viagem. */
+	private record FalhaGravada(UUID viagemId, String tipo, Integer atrasoMin, String motivo, BigDecimal glosa,
+			boolean abonavel) {
+	}
+
+	private static FalhaGravada falhaGravada(ResultSet rs) throws SQLException {
+		int atraso = rs.getInt("atraso_min");
+		Integer atrasoMin = rs.wasNull() ? null : atraso;
+		return new FalhaGravada(rs.getObject("viagem_id", UUID.class), rs.getString("tipo"), atrasoMin,
+				rs.getString("motivo"), rs.getBigDecimal("glosa"), rs.getBoolean("abonavel"));
+	}
+
+	private Falha falha(FalhaGravada f) {
+		Optional<ViagensDaEmpresa.Resumo> v = viagens.buscar(f.viagemId()).map(ViagensDaEmpresa.Viagem::resumo);
+		return new Falha(f.viagemId(), v.map(ViagensDaEmpresa.Resumo::codigo).orElse(null),
+				v.map(ViagensDaEmpresa.Resumo::data).orElse(null), v.map(ViagensDaEmpresa.Resumo::linha).orElse(null),
+				v.map(ViagensDaEmpresa.Resumo::turno).orElse(null), v.map(ViagensDaEmpresa.Resumo::sentido).orElse(null),
+				f.tipo(), f.atrasoMin(), f.motivo(), f.glosa(), f.abonavel());
+	}
+
+	private static Resumo resumo(Registro r, ContratosDaEmpresa.Resumo contrato) {
+		return new Resumo(r.id(), r.competencia().toString(), r.contratoId(), contrato == null ? null : contrato.numero(),
+				contrato == null ? null : contrato.cliente(), r.previstas(), r.realizadas(), r.naoRealizadas(),
+				r.extras(), r.atrasos(), pontualidade(r.realizadas(), r.atrasos()), r.valor(), r.status(),
+				r.notaFiscal());
+	}
+
+	/**
+	 * RN-3: (realizadas - atrasos acima da tolerância) / realizadas, em %, com uma casa e meia para cima.
+	 * Extras não entram. Nula sem viagem realizada.
+	 */
+	static BigDecimal pontualidade(int realizadas, int atrasos) {
+		if (realizadas <= 0) {
+			return null;
+		}
+		return BigDecimal.valueOf((long) realizadas - atrasos)
+			.multiply(CEM)
+			.divide(BigDecimal.valueOf(realizadas), 1, RoundingMode.HALF_UP);
+	}
+
+	private static Registro registro(ResultSet rs, int i) throws SQLException {
+		return new Registro(rs.getObject("id", UUID.class), YearMonth.from(rs.getObject("competencia", LocalDate.class)),
+				rs.getObject("contrato_id", UUID.class), rs.getInt("versao"), rs.getString("status"),
+				rs.getString("nota_fiscal"), rs.getInt("dias_operacao"), rs.getInt("km_em_linha"),
+				rs.getInt("viagens_previstas"), rs.getInt("viagens_realizadas"), rs.getInt("viagens_nao_realizadas"),
+				rs.getInt("viagens_extras"), rs.getInt("atrasos_acima_tolerancia"), rs.getBigDecimal("valor_total"));
+	}
+
+}
