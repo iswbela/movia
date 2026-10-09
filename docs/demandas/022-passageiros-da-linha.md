@@ -1,7 +1,7 @@
 ---
 id: 022
 titulo: Passageiros da linha, por turno, só para ver
-status: em_andamento
+status: concluida
 trilha: rapida
 depende_de: [014b]
 telas: ["PROMPT-DESIGN A5 (aba Passageiros)", "ficha da linha (014b)"]
@@ -56,8 +56,47 @@ Nenhum.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend:**
+  - A V28 cria `passageiro`, com RLS e índice por `empresa_id`, linha e turno.
+  - O módulo `passageiros` só lê, com `JdbcClient`.
+  - A consulta pública é `PassageirosDaEmpresa`, com `daLinha(linha)` e `contagemDoContrato(contrato)`.
+  - As rotas são `/api/passageiros?linha=` e `/api/passageiros/contagem?contrato=`.
+- **Seed:** `scripts/gerar_seed_passageiros.py` gera `R__veiculos_ficticios_linhas_e_escala_passageiros.sql`. O nome faz o Flyway rodá-lo depois do seed das linhas.
+- **Frontend:**
+  - `passageiros/` tem dois componentes, `mv-passageiros-da-linha` e `mv-passageiros-do-contrato`.
+  - A ficha da linha ganha as abas Resumo e Passageiros.
+  - Na ficha do contrato, a aba Passageiros deixa de ser "Em breve".
+
 ## Notas do dev
+Branch: `demanda/022-passageiros-da-linha`.
+
+**Migração:** a 022 tinha a V20. Passou para a **V28**, a pedido da coordenação: a V21 (Viagens) entrou antes, e a V22 até a V27 estão reservadas para a onda 2.
+
+**Critérios de aceite e testes**
+| CA | Teste |
+|---|---|
+| CA-1 | `PassageirosApiTest.ca1_...`; `passageiros.spec.ts` "CA-1"; e2e `passageiros.spec.ts` (1º teste) |
+| CA-2 | `passageiros.spec.ts` "CA-2"; e2e (1º teste) |
+| CA-3 | `ca3_contagemPorLinhaETurnoDoContrato`; `passageiros.spec.ts` "CA-3"; e2e (2º teste) |
+| CA-4 | `ca4_manutencaoClienteEMotoristaRecebem403` |
+| CA-5 | `ca5_outraEmpresaNaoVeOsPassageiros`; `CatalogoRlsTest` |
+| CA-6 | `SeedLocalTest.conferirPassageiros`; o script do seed gera o mesmo arquivo de novo (MD5 conferido) |
+| RN-2 | `rn2_soNomeMatriculaTurnoEPonto`: a resposta só tem id, nome, matrícula, turno e ponto |
+
+**Decisões**
+- O filtro por turno usa botões com `aria-pressed`, e não o chip de seleção múltipla das listas. Só um turno por vez faz mais sentido aqui.
+- A busca acha a matrícula por parte do número. No nome, ela ignora acentos e maiúsculas.
+- A contagem do contrato traz todos os turnos de cada linha, inclusive os sem passageiros, para as colunas fecharem.
+- Os passageiros só são pedidos quando a aba abre.
+
+**Débitos:**
+- A junção com linha, turno e ponto é feita por SQL. A troca pelas consultas públicas fica para quando houver consulta em lote.
+- O build e o e2e locais não terminaram porque a máquina estava sem memória. Fica valendo o CI do PR.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+**Sem QA**, por decisão da Isabela (trilha rápida, 09/10/2026). A demanda foi aceita com os testes do dev:
+- backend com `PassageirosApiTest` (5), catálogo do RLS e seed;
+- frontend com 275 testes e lint;
+- CI do PR, que inclui o build e o ponta a ponta.

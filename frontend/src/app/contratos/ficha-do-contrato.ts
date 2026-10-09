@@ -7,6 +7,7 @@ import { Relogio } from '../compartilhado/relogio';
 import { hojeEmSaoPaulo } from '../documentos/aba-documentos';
 import { LinhasService, ResumoDaLinha } from '../linhas/linha';
 import { SessaoService } from '../nucleo/sessao';
+import { PassageirosDoContrato } from '../passageiros/passageiros-do-contrato';
 import {
   Contrato,
   ContratosService,
@@ -20,12 +21,12 @@ import {
 
 type Aba = 'resumo' | 'turnos' | 'linhas' | 'passageiros' | 'medicoes' | 'documentos' | 'historico';
 
-/** As abas do A5; as que ainda não têm dados aparecem "Em breve" (014a; linhas na 014b). */
+/** As abas do A5; as que ainda não têm dados aparecem "Em breve" (014a; linhas na 014b; passageiros na 022). */
 const ABAS: { chave: Aba; rotulo: string; emBreve: boolean }[] = [
   { chave: 'resumo', rotulo: 'Resumo', emBreve: false },
   { chave: 'turnos', rotulo: 'Turnos e dias', emBreve: false },
   { chave: 'linhas', rotulo: 'Linhas e pontos', emBreve: false },
-  { chave: 'passageiros', rotulo: 'Passageiros', emBreve: true },
+  { chave: 'passageiros', rotulo: 'Passageiros', emBreve: false },
   { chave: 'medicoes', rotulo: 'Medições', emBreve: true },
   { chave: 'documentos', rotulo: 'Documentos', emBreve: true },
   { chave: 'historico', rotulo: 'Histórico', emBreve: true },
@@ -38,7 +39,7 @@ const ABAS: { chave: Aba; rotulo: string; emBreve: boolean }[] = [
  */
 @Component({
   selector: 'mv-ficha-do-contrato',
-  imports: [SemPermissao],
+  imports: [SemPermissao, PassageirosDoContrato],
   templateUrl: './ficha-do-contrato.html',
   styleUrls: ['../frota/ficha-do-onibus.scss', './contratos.scss', '../linhas/linhas.scss'],
 })

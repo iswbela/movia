@@ -1,0 +1,137 @@
+/* Passageiros nas fichas da linha e do contrato (022). */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aviso {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-cor-marca);
+  font: 600 14px/1.45 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.turnos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.turno {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--mv-lista-grafite);
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.quantos {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.busca {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--mv-lista-borda-caixa);
+  border-radius: 10px;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 1px;
+  }
+}
+
+.contador {
+  font: 600 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  th {
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--mv-lista-divisor);
+    text-align: left;
+    font-weight: 600;
+    color: var(--mv-lista-apoio);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 9px 12px 9px 0;
+    border-bottom: 1px solid var(--mv-lista-divisor);
+  }
+
+  .nome {
+    font-weight: 600;
+  }
+
+  .numero {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tr.clicavel {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--mv-lista-linha-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mv-cor-marca);
+      outline-offset: -2px;
+    }
+  }
+
+  tfoot td {
+    border-bottom: 0;
+    font-weight: 700;
+  }
+}
