@@ -1,7 +1,7 @@
 ---
 id: 011b
 titulo: Ver e renovar os documentos do motorista, com o laudo protegido, e saber se ele pode dirigir
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [011a, 013a, 013b]
 telas: ["Cadastros-Onibus.dc.html (padrão da barra de abas, da aba Documentos e do modal Anexar documento renovado, como na 011a)", "Cadastros-Onibus.dc.html (padrão do chip, da nota, do contador e do filtro Situação, como na 011a)", "Alertas.dc.html (faixas de severidade e cores)"]
@@ -355,4 +355,8 @@ Branch: `demanda/011b-motoristas-documentos-laudo-protegido-e-pode-dirigir`, cri
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/011b-motoristas-documentos-laudo-protegido-e-pode-dirigir.md`.
+**Sem QA** por decisão da Isabela (09/10/2026). A demanda entrou com os testes do dev:
+- backend `clean verify` com 158 testes;
+- frontend com 227 testes, lint e build;
+- ponta a ponta local com 23 de 23;
+- CI do PR.
