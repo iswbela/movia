@@ -148,15 +148,15 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
     expect(tela.querySelector('.topo .situacao')!.textContent!.trim()).toBe('●Na frota');
     expect(tela.querySelector('.quadro')!.classList).toContain('neutro');
     expect(texto()).toContain(
-      'Na frota, com os documentos obrigatórios em dia. Viagem e oficina vão aparecer aqui quando a escala e a manutenção estiverem no sistema.',
+      'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
     );
     // RN-13: sem selo quando todos estão em dia.
     expect(tela.querySelector('.selo')).toBeNull();
   });
 
-  it('RN-13 e CA-5: barra só com Resumo e Documentos; selo "1" vermelho no 1011', async () => {
+  it('RN-13 e CA-5: barra com Resumo, Documentos e Manutenção (024); selo "1" vermelho no 1011', async () => {
     await montar(O1011);
-    expect(abas()).toEqual(['Resumo', 'Documentos 1 fora de em dia']);
+    expect(abas()).toEqual(['Resumo', 'Documentos 1 fora de em dia', 'Manutenção']);
     const selo = tela.querySelector('.selo')!;
     expect(selo.classList).toContain('vencido');
     expect(aba('Resumo').classList).toContain('atual');

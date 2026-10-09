@@ -16,13 +16,15 @@ import br.com.movia.documentos.TextosDosDocumentos;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
+import br.com.movia.manutencao.OnibusNaOficina;
 
 /**
  * A frota no Início (019a), e exemplo de contribuição (ADR-027):
  * <ul>
- * <li>bloco "Frota": "17 de 18 aptos" e "1 parado por documento", com link para a lista filtrada.
- * Apto = ônibus ativo sem documento obrigatório vencido; desativados ficam fora do total (RN-4).
- * Em viagem, livres e em manutenção entram com a 018a e a 024;</li>
+ * <li>bloco "Frota": "15 de 18 aptos", "2 na oficina" e "1 parado por documento", com link para as
+ * listas. Apto = ônibus ativo sem documento obrigatório vencido e fora da oficina; desativados ficam
+ * fora do total (RN-4 da 019a). Na oficina vem da manutenção ({@link OnibusNaOficina}, 024); o ônibus
+ * parado por documento e na oficina conta só como parado (RN-3 da 024);</li>
  * <li>um item "Bloqueante · documento" por ônibus parado, com "Ver documentos";</li>
  * <li>os ônibus ativos para os alertas de documento ({@link DonosComDocumentos}).</li>
  * </ul>
@@ -32,10 +34,12 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 
 	private final ServicoDeOnibus servico;
 	private final DocumentosDosDonos documentos;
+	private final OnibusNaOficina oficina;
 
-	FrotaNoInicio(ServicoDeOnibus servico, DocumentosDosDonos documentos) {
+	FrotaNoInicio(ServicoDeOnibus servico, DocumentosDosDonos documentos, OnibusNaOficina oficina) {
 		this.servico = servico;
 		this.documentos = documentos;
+		this.oficina = oficina;
 	}
 
 	@Override
@@ -54,11 +58,18 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 			}
 		}
 		int parados = itens.size();
-		int aptos = ativos.size() - parados;
+		Map<UUID, OnibusNaOficina.Passagem> naOficina = oficina.agora();
+		int soNaOficina = (int) ativos.stream()
+			.filter(v -> naOficina.containsKey(v.getId()))
+			.filter(v -> situacoes.get(v.getId()) == null || !situacoes.get(v.getId()).indisponivel())
+			.count();
+		int aptos = ativos.size() - parados - soNaOficina;
 		Bloco frota = new Bloco(LugaresDoInicio.FROTA_E_MOTORISTAS, LugaresDoInicio.BLOCO_FROTA, null,
 				new Numero(aptos, "de " + ativos.size() + (ativos.size() == 1 ? " apto" : " aptos"), Severidade.NEUTRO,
 						"/cadastros/onibus"),
-				List.of(new Numero(parados, parados == 1 ? "parado por documento" : "parados por documento",
+				List.of(new Numero(soNaOficina, "na oficina",
+						soNaOficina > 0 ? Severidade.ATENCAO : Severidade.NEUTRO, "/manutencao?aba=os"),
+						new Numero(parados, parados == 1 ? "parado por documento" : "parados por documento",
 						parados > 0 ? Severidade.BLOQUEANTE : Severidade.NEUTRO, "/cadastros/onibus?situacao=parado")),
 				List.of(), LugaresDoInicio.GESTAO);
 		return new Contribuicao(List.of(frota), itens);

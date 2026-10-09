@@ -54,6 +54,20 @@ export const routes: Routes = [
         ],
       },
       {
+        // Manutenção só para ver (024): kanban e plano, com o detalhe da OS em /manutencao/os/:id.
+        path: 'manutencao',
+        title: 'Manutenção · Movia',
+        loadComponent: () =>
+          import('./manutencao/tela-de-manutencao').then((m) => m.TelaDeManutencao),
+        children: [
+          {
+            path: 'os/:id',
+            title: 'Ordem de serviço · Movia',
+            loadComponent: () => import('./manutencao/painel-da-os').then((m) => m.PainelDaOs),
+          },
+        ],
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>

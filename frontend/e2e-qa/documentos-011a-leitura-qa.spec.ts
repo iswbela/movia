@@ -120,7 +120,7 @@ test('011a CA-9: chip e quadro do 1011 (parado) e do 1009 (em dia); nenhuma fich
   await abrirFicha(page, '1009');
   await expect(page.locator('.topo .situacao')).toHaveText('●Na frota');
   await expect(page.locator('.quadro')).toContainText(
-    'Na frota, com os documentos obrigatórios em dia. Viagem e oficina vão aparecer aqui quando a escala e a manutenção estiverem no sistema.',
+    'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
   );
   for (const p of ['1011', '1009', '1003']) {
     await abrirFicha(page, p);

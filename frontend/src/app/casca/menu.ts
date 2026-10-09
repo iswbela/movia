@@ -48,6 +48,8 @@ export const MENU: readonly ItemDoMenu[] = [
     icone: 'cadastros',
     filhos: [
       { rotulo: 'Ônibus', rota: '/cadastros/onibus' },
+      // [HIPÓTESE] da 024 (RN-7): Manutenção logo abaixo de Ônibus (PROMPT-DESIGN §6 junta os dois).
+      { rotulo: 'Manutenção', rota: '/manutencao' },
       // Manutenção não vê motoristas (PROMPT-DESIGN §3; demanda 013a, RN-11).
       {
         rotulo: 'Motoristas',

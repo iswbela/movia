@@ -1,0 +1,207 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Manutenção</span>
+        <h1>Ordens de serviço e plano preventivo</h1>
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando a manutenção">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar a manutenção. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        <div class="contadores indicadores" aria-label="Indicadores da manutenção">
+          <span class="contador todos abertas">{{ abertas() }}</span>
+          @for (nome of indicadores; track nome) {
+            <span class="contador em-breve-indicador"
+              >{{ nome }} <span class="chip-em-breve">Em breve</span></span
+            >
+          }
+        </div>
+
+        <div class="abas" role="tablist" aria-label="Manutenção">
+          <button
+            type="button"
+            role="tab"
+            class="aba"
+            [class.ativa]="aba() === 'os'"
+            [attr.aria-selected]="aba() === 'os'"
+            (click)="abrirAba('os')"
+          >
+            Ordens de serviço
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="aba"
+            [class.ativa]="aba() === 'plano'"
+            [attr.aria-selected]="aba() === 'plano'"
+            (click)="abrirAba('plano')"
+          >
+            Plano preventivo
+          </button>
+        </div>
+
+        @if (aba() === 'os') {
+          <div class="barra-do-kanban">
+            <label class="interruptor">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="filtros().canceladas"
+                (change)="alternarCanceladas()"
+              />
+              Mostrar canceladas
+            </label>
+          </div>
+
+          <div class="kanban" aria-label="Ordens de serviço por status">
+            @for (coluna of colunas(); track coluna.status) {
+              <section class="coluna" [attr.aria-label]="coluna.rotulo">
+                <header class="titulo-da-coluna">
+                  <h2>{{ coluna.rotulo }}</h2>
+                  <span class="contagem">{{ coluna.ordens.length }}</span>
+                </header>
+                @for (os of coluna.ordens; track os.id) {
+                  <button
+                    type="button"
+                    class="cartao-os"
+                    [attr.aria-label]="'Abrir a ' + os.numero"
+                    (click)="abrir(os)"
+                  >
+                    <span class="numero-os">{{ os.numero }}</span>
+                    <span class="prefixo-os">Ônibus {{ os.veiculo }}</span>
+                    <span class="nota">{{ rotuloDoTipo[os.tipo] }} · {{ os.origem }}</span>
+                    <span class="nota">{{ os.oficina }}</span>
+                    @if (os.impedeRodar || os.retrabalho || os.paradoHoras !== null) {
+                      <span class="selos-os">
+                        @if (os.impedeRodar) {
+                          <span class="selo-os impede">Impede rodar</span>
+                        }
+                        @if (os.retrabalho) {
+                          <span class="selo-os retrabalho">RETRABALHO</span>
+                        }
+                        @if (textoDoParado(os); as parado) {
+                          <span class="selo-os parado">{{ parado }}</span>
+                        }
+                      </span>
+                    }
+                  </button>
+                } @empty {
+                  <p class="vazio-coluna">Nenhuma OS</p>
+                }
+              </section>
+            }
+          </div>
+        } @else {
+          <section class="cartao barra">
+            <div class="chips">
+              @for (chip of chips(); track chip.chave) {
+                <mv-chip-de-filtro
+                  [rotulo]="chip.rotulo"
+                  [opcoes]="chip.opcoes"
+                  [selecionados]="chip.selecionados"
+                  (mudou)="marcar(chip.chave, $event)"
+                />
+              }
+              @if (temFiltro()) {
+                <button type="button" class="limpar" (click)="limparFiltros()">
+                  Limpar filtros
+                </button>
+              }
+            </div>
+          </section>
+
+          <section class="cartao tabela-cartao">
+            <div class="titulo-da-tabela">
+              <h2>Plano preventivo</h2>
+              <span class="total">{{ rotuloDoPlano() }}</span>
+            </div>
+            @if (planoFiltrado().length === 0) {
+              <div class="sem-resultado" role="status">
+                @if (temFiltro()) {
+                  <p>Nenhum item com esses filtros</p>
+                  <button type="button" class="botao" (click)="limparFiltros()">
+                    Limpar filtros
+                  </button>
+                } @else {
+                  <p>Nenhum item no plano preventivo.</p>
+                }
+              </div>
+            } @else {
+              <div class="rolagem">
+                <table class="tabela-plano">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ônibus</th>
+                      <th scope="col">Item</th>
+                      <th scope="col">Intervalo</th>
+                      <th scope="col">Último</th>
+                      <th scope="col">Próximo</th>
+                      <th scope="col">Faltam</th>
+                      <th scope="col">Situação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of planoFiltrado(); track p.id) {
+                      <tr>
+                        <td class="prefixo">{{ p.veiculo }}</td>
+                        <td>{{ p.item }}</td>
+                        <td>{{ textoDoIntervalo(p) }}</td>
+                        <td>{{ textoDoUltimo(p) }}</td>
+                        <td>{{ textoDoProximo(p) }}</td>
+                        <td class="faltam">
+                          <span>{{ textoDoFaltam(p) }}</span>
+                          <span
+                            class="progresso"
+                            role="progressbar"
+                            aria-label="Intervalo já percorrido"
+                            [attr.aria-valuenow]="p.progresso"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            ><span
+                              [class]="'preenchido ' + (p.situacao ?? 'sem')"
+                              [style.width.%]="p.progresso"
+                            ></span
+                          ></span>
+                        </td>
+                        <td>
+                          @if (p.situacao) {
+                            <span [class]="'situacao-plano ' + p.situacao">{{
+                              rotuloDaSituacao[p.situacao]
+                            }}</span>
+                          } @else {
+                            —
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+  <router-outlet />
+}

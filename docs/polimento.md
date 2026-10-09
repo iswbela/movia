@@ -28,3 +28,8 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Ocorrências | Ao mudar um filtro com o painel aberto, o painel fecha (o filtro navega para `/ocorrencias`), como em Viagens | 023 |
 | Início | Item da quebra: o design diz "Ver ordem de serviço" e traz um resumo do texto livre; hoje é "Ver ocorrência" e uma frase calculada ("Ônibus 1009 quebrou na linha 302 às 05:28.") até a 024 | 023 |
 | Viagens | Painel da viagem: as ocorrências só com nº, tipo e status; talvez hora e gravidade, como no design | 023 |
+| Manutenção | Conferir o kanban, o painel da OS e o plano contra o `Mapa.html` do editor de design (a 024 seguiu o PROMPT-DESIGN A8 e o padrão das Viagens, sem o conector); posição do item no menu (hoje em Cadastros, abaixo de Ônibus) | 024 |
+| Manutenção | Indicadores do mês como frases ("1 quebra a cada 18.400 km rodados"...) quando existirem; hoje só "Em breve" | 024 |
+| Manutenção | "Parado há" acima de 48 h em dias ("parado há 2 dias"); hoje sempre em horas | 024 |
+| Manutenção | OS aberta pela ficha do ônibus abre o painel sobre o kanban; abrir sobre a ficha e voltar a ela ao fechar | 024 |
+| Manutenção | Chip, contador e filtro "Na oficina" e coluna "Próxima preventiva" na lista de ônibus | 024 |

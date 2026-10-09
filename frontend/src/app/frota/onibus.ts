@@ -30,6 +30,13 @@ export interface Onibus {
   /** Só na ficha, mascarados; nulos sem valor (011c, RN-3). */
   renavamMascarado?: string | null;
   chassiMascarado?: string | null;
+  /** Só na ficha: a OS que deixa o ônibus na oficina agora; nula fora dela (024, RN-3). */
+  oficina?: {
+    os: string;
+    numero: string;
+    status: 'aberta' | 'em_diagnostico' | 'aguardando_peca' | 'em_execucao';
+    previsao: string | null;
+  } | null;
 }
 
 /** RENAVAM e chassi do painel (011c); nulo mantém o atual. */
