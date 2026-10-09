@@ -307,6 +307,10 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   2. devolva `new Bloco(LugaresDoInicio.VIAGENS_DE_HOJE, LugaresDoInicio.BLOCO_VIAGENS, null, principal, detalhes, lista, perfis)` com os números calculados na empresa do contexto (o RLS faz o isolamento) e, se houver, os itens de "Precisa de você";
   3. não mexa no `inicio` nem na tela, salvo para um componente especial em `inicio/cartoes/`;
   4. teste: o número com a massa, o perfil que não vê e o isolamento (modelos: `InicioComOSeedTest`, que sobe a aplicação num banco com o seed do perfil local, e `InicioIsolamentoTest`). O teste do "em breve" daquele bloco muda de lado.
+- **Ampliação (09/10/2026, demanda 018a): linha do tempo no próprio `Bloco`.** A linha do tempo das "Viagens de hoje" não cabia no `Bloco`. Escolha: ampliar o contrato, e não criar uma rota do módulo, para a Home continuar com uma chamada só.
+  - `Bloco` ganhou o campo opcional `linhaDoTempo` (lista de `Marca(hora "HH:mm", severidade, texto)`). Nulo = o bloco não tem faixa; lista vazia = faixa sem marcas (empresa sem viagens hoje). Um construtor com os 7 campos de antes mantém as contribuições existentes sem mudança.
+  - `Severidade` ganhou `INFORMATIVO` (azul, "em andamento"), no fim do enum, para não mudar a ordem dos itens de "Precisa de você".
+  - A tela desenha a faixa (04h à 01h, com a marca "agora · HH:MM" pela hora da resposta) em `frontend/src/app/inicio/cartoes/linha-do-tempo.ts` sempre que o bloco traz `linhaDoTempo`. O Mapa (025) pode reaproveitar o mesmo campo, se precisar.
 - **Consequências:**
   - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
   - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.

@@ -1,0 +1,75 @@
+import { Page, expect, test } from '@playwright/test';
+
+const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
+
+/**
+ * Demanda 018a, ponta a ponta com o seed: as viagens entram com as datas relativas a hoje (plano
+ * acelerado, seção 4), então os números são os da massa em qualquer dia.
+ */
+async function entrar(page: Page, email: string) {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/inicio$/);
+}
+
+test('018a CA-1, CA-2 e CA-4: o diretor entra em Viagens, vê Hoje e abre a 007', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  await page.locator('nav').getByRole('link', { name: 'Viagens', exact: true }).click();
+  await expect(page).toHaveURL(/\/viagens$/);
+  await expect(page.locator('.aba.ativa')).toHaveText('Já aconteceram');
+  await expect(page.locator('.total')).toHaveText('18 viagens');
+
+  await page.getByRole('tab', { name: 'Marcadas' }).click();
+  await expect(page.locator('.sem-resultado')).toHaveText('Nenhuma viagem marcada.');
+
+  await page.getByRole('tab', { name: 'Hoje' }).click();
+  await expect(page).toHaveURL(/aba=hoje/);
+  await expect(page.locator('.indicadores .contador')).toHaveText([
+    '53 viagens',
+    '10 concluídas',
+    '4 em andamento',
+    '39 programadas',
+    '2 atrasadas',
+  ]);
+  const v007 = page.getByRole('row', { name: 'Abrir a viagem 007' });
+  await expect(v007).toContainText('05:10 → 05:10');
+  await expect(v007).toContainText('Metalúrgica Ferrovale');
+  await expect(v007).toContainText('Vinícius Lima');
+  await expect(v007).toContainText('32/36');
+  await expect(v007).toContainText('Atrasada');
+  await expect(v007).toContainText('41 min');
+
+  await v007.click();
+  await expect(page).toHaveURL(/\/viagens\/[0-9a-f-]{36}\?aba=hoje$/);
+  const painel = page.locator('.painel');
+  await expect(painel.getByRole('heading', { level: 2 })).toHaveText('Viagem 007');
+  await expect(painel.locator('.trechos li')).toHaveCount(2);
+  await expect(painel.locator('.trechos li').first()).toContainText('Quebrou no ponto 2');
+  await expect(painel.locator('.pontos li')).toHaveCount(5);
+  await painel.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page).toHaveURL(/\/viagens\?aba=hoje$/);
+});
+
+test('018a CA-7: no Início, "2 atrasadas acima da tolerância" abre Hoje com a 004 e a 007', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  const cartao = page.locator('.cartao[data-chave="viagens-de-hoje"]');
+  await expect(cartao.locator('.principal')).toHaveText('53 viagens');
+  await expect(cartao.locator('mv-linha-do-tempo .barra')).toHaveCount(53);
+  await cartao.getByRole('link', { name: '2 atrasadas acima da tolerância' }).click();
+  await expect(page).toHaveURL(/\/viagens\?aba=hoje&problema=atraso$/);
+  await expect(page.locator('tbody .numero')).toHaveText(['004', '007']);
+});
+
+test('018a CA-5: a manutenção não vê o item Viagens', async ({ page }) => {
+  await entrar(page, 'edson.pires@exemplo.com.br');
+  await expect(page.locator('nav')).toContainText('Início');
+  await expect(page.locator('nav').getByRole('link', { name: 'Viagens', exact: true })).toHaveCount(
+    0,
+  );
+});

@@ -38,8 +38,9 @@ test('019a CA-1, CA-2 e CA-3: o diretor vê o Início e os números levam às li
     'Próximos 30 dias',
   ].map((t) => (t === 'Setembro' ? /^[A-ZÇ][a-zç]+$/ : t)));
 
-  // CA-2: sem dono, "Em breve" e nenhum número.
-  for (const chave of ['viagens-de-hoje', 'em-viagem-agora', 'mes-anterior', 'proximos-30-dias']) {
+  // CA-2: sem dono, "Em breve" e nenhum número. Viagens de hoje acendeu com a 018a.
+  await expect(cartao(page, 'viagens-de-hoje').locator('.principal')).toHaveText('53 viagens');
+  for (const chave of ['em-viagem-agora', 'mes-anterior', 'proximos-30-dias']) {
     await expect(cartao(page, chave).locator('.chip')).toHaveText('Em breve');
     await expect(cartao(page, chave).locator('.principal')).toHaveCount(0);
   }

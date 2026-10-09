@@ -26,6 +26,19 @@ export const routes: Routes = [
         loadComponent: () => import('./alertas/alertas').then((m) => m.Alertas),
       },
       {
+        // Viagens só para ver (018a): a lista, com o detalhe no painel lateral em /viagens/:id.
+        path: 'viagens',
+        title: 'Viagens · Movia',
+        loadComponent: () => import('./viagens/lista-de-viagens').then((m) => m.ListaDeViagens),
+        children: [
+          {
+            path: ':id',
+            title: 'Viagem · Movia',
+            loadComponent: () => import('./viagens/painel-da-viagem').then((m) => m.PainelDaViagem),
+          },
+        ],
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>

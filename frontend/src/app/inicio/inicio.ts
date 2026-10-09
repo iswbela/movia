@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { SemPermissao } from '../casca/sem-permissao';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
+import { LinhaDoTempo } from './cartoes/linha-do-tempo';
 import {
   Bloco,
   Cartao,
@@ -33,7 +34,7 @@ interface CartaoNaTela {
  */
 @Component({
   selector: 'mv-inicio',
-  imports: [RouterLink, NgTemplateOutlet, SemPermissao],
+  imports: [RouterLink, NgTemplateOutlet, SemPermissao, LinhaDoTempo],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
 })

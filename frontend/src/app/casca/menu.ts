@@ -29,7 +29,13 @@ export interface ItemDoMenu {
 export const MENU: readonly ItemDoMenu[] = [
   { rotulo: 'Início', icone: 'inicio', rota: '/inicio' },
   { rotulo: 'Operação', icone: 'operacao' },
-  { rotulo: 'Viagens', icone: 'viagens' },
+  // Manutenção não vê viagens (PROMPT-DESIGN §3; demanda 018a, RN-6).
+  {
+    rotulo: 'Viagens',
+    icone: 'viagens',
+    rota: '/viagens',
+    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+  },
   { rotulo: 'Mapa', icone: 'mapa' },
   { rotulo: 'Alertas', icone: 'alertas', rota: '/alertas' },
   {

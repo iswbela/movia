@@ -16,3 +16,10 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Alertas | Versão de celular e a barra inferior com "Alertas" (004, P-2) | 016a |
 | Alertas | O sino consulta `GET /api/alertas/total` a cada página aberta; se pesar, juntar com a conferência da sessão | 016a |
 | Alertas | Quadro "Como funciona": o texto do Vencido sem "as já escaladas viram alerta na escala" até a escala existir (015a) | 016a |
+| Viagens | Conferir a lista e o painel contra o `Mapa.html` do editor de design (a 018a usou o bloco B de `prompts-design.md` e o `Painel v2.dc.html`, sem o conector) | 018a |
+| Viagens | Atalhos de período (Hoje, Ontem, Últimos 7 dias, Setembro/2026; Amanhã, Próximos 7/30 dias) no lugar dos dois campos de data, e o período começando em "Setembro/2026" | 018a |
+| Viagens | Indicadores e faixa do dia (04h às 01h, com "agora") também na aba Hoje da lista, como no design; hoje só o Início tem a linha do tempo | 018a |
+| Viagens | Seta de ordenação nas colunas e menu "⋯" por linha (ações vêm na 018b) | 018a |
+| Viagens | Painel: mostrar o horário previsto de cada ponto (a massa traz `pontos_previstos`) e destacar o ponto da quebra na 007 | 018a |
+| Viagens | Ao mudar um filtro com o painel aberto, o painel fecha (o filtro navega para `/viagens`) | 018a |
+| Início | Linha do tempo: barras do mesmo horário empilhadas por deslocamento de 6 px; conferir com o design e mostrar o nº da viagem ao passar o mouse com um balão próprio | 018a |

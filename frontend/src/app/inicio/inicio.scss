@@ -261,6 +261,11 @@ a.chip:hover {
   color: #1b6b33;
 }
 
+.sev-INFORMATIVO {
+  background: var(--mv-viagem-em-andamento-fundo);
+  color: var(--mv-viagem-em-andamento-texto);
+}
+
 .lista .ponto.sev-BLOQUEANTE {
   background: #ec3013;
 }

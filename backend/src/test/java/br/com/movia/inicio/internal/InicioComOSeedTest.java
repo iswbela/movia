@@ -132,14 +132,15 @@ class InicioComOSeedTest {
 	void ca2_cartoesSemDonoVemEmBreveESemNenhumNumero() throws Exception {
 		String corpo = inicio(entrar("diretor.lessa@exemplo.com.br"));
 
-		for (String chave : List.of("viagens", "em-viagem", "avisos", "ocorrencias", "medicoes", "contas")) {
+		// "viagens" deixou de ser "em breve" com a 018a (ViagensComOSeedTest, CA-7).
+		for (String chave : List.of("em-viagem", "avisos", "ocorrencias", "medicoes", "contas")) {
 			Map<String, Object> b = JsonPath.<List<Map<String, Object>>>read(corpo, bloco(chave)).getFirst();
 			assertThat(b.get("emBreve")).as(chave).isEqualTo(true);
 			assertThat(b.get("principal")).as(chave).isNull();
 			assertThat((List<?>) b.get("detalhes")).as(chave).isEmpty();
 			assertThat((List<?>) b.get("lista")).as(chave).isEmpty();
 		}
-		for (String chave : List.of("frota", "motoristas", "alertas")) {
+		for (String chave : List.of("viagens", "frota", "motoristas", "alertas")) {
 			assertThat(JsonPath.<List<Boolean>>read(corpo, bloco(chave) + ".emBreve")).as(chave).containsExactly(false);
 		}
 	}
@@ -190,7 +191,10 @@ class InicioComOSeedTest {
 				"0 não podem dirigir");
 		assertThat(numeros(corpo, "alertas")).containsExactly("0 vencidos", "0 críticos", "0 atenção");
 		assertThat(JsonPath.<List<?>>read(corpo, "$.cartoes[0].itens")).isEmpty();
-		assertThat(JsonPath.<List<Boolean>>read(corpo, bloco("viagens") + ".emBreve")).containsExactly(true);
+		// 018a, CA-7: sem viagens, o cartão mostra 0 e nenhuma barra.
+		assertThat(numeros(corpo, "viagens")).containsExactly("0 viagens", "0 concluídas", "0 em andamento",
+				"0 programadas", "0 atrasadas acima da tolerância");
+		assertThat(JsonPath.<List<Object>>read(corpo, bloco("viagens") + ".linhaDoTempo[*]")).isEmpty();
 		assertThat(corpo).doesNotContain("1011", "Rogério", "Irmãos Lessa");
 	}
 
