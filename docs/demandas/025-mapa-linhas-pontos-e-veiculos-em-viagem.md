@@ -1,7 +1,7 @@
 ---
 id: 025
 titulo: Mapa das linhas, dos pontos e dos veículos em viagem
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [014b, 018a, 019a]
 telas: ["PROMPT-DESIGN A1, item 3 (mapa com os veículos em viagem)", "Painel v2.dc.html, cartão Em viagem agora", "Mapa.html (item Mapa do menu, ADR-013)"]
@@ -107,5 +107,38 @@ Dados: seed local da IML, relógio 06/10/2026, 06:40 (`America/Sao_Paulo`).
 - **Riscos:** os tiles do OSM exigem internet e seguem a política de uso do OSM (só para a demonstração); a posição depende do relógio real (às 15h, os 4 veículos estão a 100%).
 
 ## Notas do dev
-<!-- DEV: Notas do dev -->
+**Como testar manualmente** (perfil local, com o seed):
+1. Entre como `diretor.lessa@exemplo.com.br`. No Início, "Em viagem agora" mostra "4 em viagem", as 4 linhas ("Linha 101 · 1001" e "N% · chega 07:23"), o mini mapa com os prefixos e "posição estimada às HH:MM". Clique em "4 em viagem".
+2. Em `/mapa`: 12 linhas em traço reto com uma cor por contrato (legenda embaixo), os pontos (o nome e "N min antes da chegada" ao passar o mouse), as portarias com marcador quadrado, os 4 veículos em azul, o aviso "Posição estimada às HH:MM — sem rastreador" e "© OpenStreetMap" no canto.
+3. Filtre Linha "101": o endereço fica `/mapa?linha=101`, aparece "Linha: 101 ×", o mapa se ajusta à 101 e as outras linhas ficam apagadas. Clique no 1001 (na lista ou no mapa): o painel mostra "Viagem 010" (link), Fernando Martins, volta, "06:08 → 07:23", o próximo ponto e "Posição estimada pelo horário, sem rastreador".
+4. Ficha da linha 101 e painel de uma viagem: "Ver no mapa" abre `/mapa?linha=101` (ou o código da linha da viagem).
+5. `edson.pires@exemplo.com.br` (manutenção): sem "Mapa" no menu, `/mapa` diz "Acesso não autorizado", e o cartão do Início mostra os números e os prefixos sem link.
+6. Sem internet, o fundo some e aparece "Mapa de fundo indisponível"; linhas, pontos e veículos continuam.
+
+Atenção: com o relógio real, os números mudam. Os da tabela valem às 06:40; depois de 07:23, os 4 estão a 100%, no fim do trajeto (notas do analista).
+
+**Decisões:**
+- Módulo `mapa` novo, sem tabela, que só lê `LinhasDaEmpresa` e `ViagensDaEmpresa`; nenhuma API pública precisou mudar (o `Resumo` já tinha a chegada prevista).
+- A estimativa (RN-3) é uma classe pura (`EstimativaDaPosicao`), com teste de unidade. Detalhes: o percentual usa os segundos decorridos e arredonda; antes da saída, o veículo fica no primeiro ponto do sentido (0%); depois do último ponto ou a 100%, no último. Sem nenhum ponto com coordenada, o veículo vai para a lista sem marcador.
+- Veículo da viagem com trechos: o do último trecho (RN-2), lido pelo detalhe da viagem só para as viagens em andamento.
+- Contrato do Início: o `Bloco` ganhou o campo `mapa` (ADR-027, ampliado). O cartão não pede `/api/mapa`, para a manutenção ver os prefixos e a Home continuar com uma chamada só.
+- Leaflet 1.9.4 e tiles do OpenStreetMap (ADR-028). A tela fala com o mapa por `DesenhoDoMapa`, que os testes de componente trocam por um desenho falso. ADR-013 atualizado: posições estimadas.
+- Filtro: Cliente e Linha filtram as linhas do mapa e também a lista "Em viagem agora" e os veículos desenhados (só os das linhas do filtro).
+- O link "Viagem 010" abre `/viagens/<id>?aba=hoje`, com a aba Hoje atrás do painel.
+- `allowedCommonJsDependencies: ["leaflet"]` no `angular.json`, porque o Leaflet é CommonJS.
+
+**Testes por CA:**
+- CA-1: `MapaComOSeedTest.ca1_12Linhas50PontosE4VeiculosComOsNumerosDaTabela`; `mapa.spec.ts` "CA-1"; `e2e/mapa.spec.ts`.
+- CA-2: `EstimativaDaPosicaoTest.ca2_as0640…` e `ca2_as0730…` (unidade); `MapaComOSeedTest.ca2_aApiDevolveO1001…`.
+- CA-3: `mapa.spec.ts` "CA-3" (filtro no endereço, chip, ajuste, painel e clique no marcador); `linhas.spec.ts` "025, CA-3"; `viagens.spec.ts` (Ver no mapa no painel); `e2e/mapa.spec.ts`.
+- CA-4: `MapaComOSeedTest.ca4_…` (Júlio, Patrícia, Edson e Renata); `MapaApiTest.ca4_…` (motorista criado no teste); `casca.spec.ts` "025 CA-4/RN-5"; `mapa.spec.ts` "CA-4"; `e2e/mapa.spec.ts`.
+- CA-5: `MapaApiTest.ca5_empresaBVeSoALinhaEOVeiculoDeB_eOCartaoDeBMostra1EmViagem`.
+- CA-6: `MapaComOSeedTest.ca6_…` (diretor, EVS e manutenção sem link); `inicio.spec.ts` "025 CA-6"; `inicio/cartoes/mapa.spec.ts`; `InicioComOSeedTest.ca2_…` ("em-viagem" deixou de ser "em breve").
+- CA-7: `mapa.spec.ts` "CA-7" (esqueleto, erro com "Tentar de novo", fundo indisponível) e o vazio; `desenho-do-mapa.spec.ts` (o Leaflet de verdade no jsdom, com a atribuição).
+
+**Débitos técnicos:**
+- Os tiles do OpenStreetMap são só para a demonstração; produção precisa de um provedor de tiles (ADR-028).
+- O `ServicoDoMapa` chama `LinhasDaEmpresa.buscar` uma vez por linha (12 consultas) e o detalhe de cada viagem em andamento. Se pesar, uma consulta pública "linhas com os pontos" resolve.
+- Acabamento em `docs/polimento.md` (6 linhas da 025).
+
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
