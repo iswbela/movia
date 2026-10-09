@@ -382,9 +382,12 @@ describe('Viagens (demanda 018a)', () => {
     expect(Array.from(painel.querySelectorAll('.em-breve li')).map(texto)).toEqual([
       'Lista de passageiros Em breve',
       'Checklist Em breve',
-      'Mapa Em breve',
       'Histórico de alterações Em breve',
     ]);
+    // 025: "Ver no mapa" substitui o "Mapa · Em breve".
+    expect(painel.querySelector('a[href="/mapa?linha=302"]')!.textContent!.trim()).toBe(
+      'Ver no mapa',
+    );
     expect(painel.querySelector('a[href="/cadastros/linhas/l302"]')).not.toBeNull();
     expect(painel.querySelector('a[href="/cadastros/onibus/o1007"]')).not.toBeNull();
 

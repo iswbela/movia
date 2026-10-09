@@ -20,7 +20,7 @@ import {
 } from './viagem';
 
 /** O que ainda não existe no detalhe, sem número (plano acelerado: nada de dado inventado). */
-const EM_BREVE = ['Lista de passageiros', 'Checklist', 'Mapa', 'Histórico de alterações'];
+const EM_BREVE = ['Lista de passageiros', 'Checklist', 'Histórico de alterações'];
 
 /**
  * Detalhe da viagem no painel lateral (018a), na rota `/viagens/:id`, sobre a lista: cabeçalho com

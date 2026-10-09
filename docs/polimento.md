@@ -43,3 +43,9 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Início | O `desde` dos itens da escala é o dia (o contrato do item só tem data), não a hora da saída da primeira viagem | 015a |
 | Medições | Conferir a lista e o detalhe contra o `Mapa.html` do editor de design (a 026 seguiu o `Fluxo4.dc.html`); faltam o resumo "Total medido · 1 de 5 faturada" acima da tabela, o "Abrir →" por linha, a legenda do ciclo de status, o número "Atrasos > 10 min" com a tolerância do contrato e a ordem das linhas do design (hoje por número do contrato) | 026 |
 | Início | Cartão "Setembro": valor medido e pontualidade como dois números grandes lado a lado, a faixa de 5 segmentos (1 verde por medição faturada) e o link "medições" no título, como no design; hoje a pontualidade e as faturadas vão como chips | 026 |
+| Mapa | Conferir a tela contra o `Mapa.html` do editor de design (a 025 seguiu o PROMPT-DESIGN A1, item 3, o cartão do `Painel v2.dc.html` e o padrão das listas, sem o conector) | 025 |
+| Mapa | Cores por contrato fixas no código (o Leaflet desenha com atributos SVG, que não leem variáveis CSS); trazer para os tokens do design | 025 |
+| Mapa | Os 12 marcadores das portarias se sobrepõem quando as linhas chegam ao mesmo cliente; juntar num marcador só, com o nome do cliente | 025 |
+| Mapa | Veículos muito próximos sobrepõem os prefixos (1001 e 1002 no começo da volta); afastar ou agrupar | 025 |
+| Mapa | Versão de celular: o mapa ocupa a tela e a lista "Em viagem agora" vira uma gaveta | 025 |
+| Início | Cartão "Em viagem agora": no design, o mini mapa fica à esquerda e as linhas com a barra do percentual à direita, e a legenda fica ao lado do título; hoje a lista genérica vem antes e o mini mapa embaixo, sem fundo de mapa | 025 |

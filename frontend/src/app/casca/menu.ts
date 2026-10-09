@@ -49,7 +49,13 @@ export const MENU: readonly ItemDoMenu[] = [
     rota: '/viagens',
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
   },
-  { rotulo: 'Mapa', icone: 'mapa' },
+  // Manutenção não vê o Mapa: as linhas são dados de contrato (025, RN-5).
+  {
+    rotulo: 'Mapa',
+    icone: 'mapa',
+    rota: '/mapa',
+    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+  },
   { rotulo: 'Alertas', icone: 'alertas', rota: '/alertas' },
   {
     rotulo: 'Cadastros',
