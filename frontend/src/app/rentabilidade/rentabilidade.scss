@@ -1,0 +1,67 @@
+// Rentabilidade (028): o que a tela acrescenta ao padrão de listas e às Medições.
+
+.aviso-estimativa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 20px;
+  border: 1px solid var(--mv-alerta-atencao);
+  border-left-width: 6px;
+  border-radius: var(--mv-raio-cartao);
+  background: var(--mv-alerta-atencao-fundo);
+  color: var(--mv-alerta-atencao-texto);
+  font: 500 16px/1.4 var(--mv-fonte);
+
+  .icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--mv-alerta-atencao);
+    color: var(--mv-cor-branco);
+    font-weight: 700;
+  }
+}
+
+.contrato-da-linha {
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.receita a {
+  color: var(--mv-lista-ativo-texto);
+  font-weight: 600;
+}
+
+.negativa {
+  color: var(--mv-alerta-vencido-texto);
+  font-weight: 700;
+}
+
+.prejuizo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  .texto {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--mv-alerta-vencido-fundo);
+    font-size: 14px;
+  }
+}
+
+.em-prejuizo {
+  background: var(--mv-alerta-vencido-fundo);
+}
+
+.nota-da-massa {
+  margin: 16px 0 0;
+  color: var(--mv-lista-secundario);
+  font-size: 14px;
+}

@@ -86,7 +86,7 @@ export const MENU: readonly ItemDoMenu[] = [
     filhos: [
       { rotulo: 'Medições', rota: '/financeiro/medicoes' },
       { rotulo: 'Contas' },
-      { rotulo: 'Rentabilidade' },
+      { rotulo: 'Rentabilidade', rota: '/financeiro/rentabilidade' },
     ],
   },
   { rotulo: 'Relatórios', icone: 'relatorios', separadorAntes: true },
