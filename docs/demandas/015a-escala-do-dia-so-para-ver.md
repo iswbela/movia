@@ -79,7 +79,7 @@ Itens de "Precisa de você agora" (lugar `PRECISA_DE_VOCE`, ADR-027), um por con
 ## Plano técnico
 - **Módulo novo `escala`** (só leitura, sem entidade JPA): `ServicoDaEscala` monta a escala do dia com `ViagensDaEmpresa.doDia`, `LinhasDaEmpresa` (fileiras e veículo padrão), `ContratosDaEmpresa` (turnos do grupo) e `DocumentosDosDonos.situacoes` (Parado e Pode dirigir na data). Veículos e motoristas ativos para "Livres" vêm por SQL de leitura nas tabelas `veiculo` e `motorista`, como as junções de Viagens e Ocorrências.
 - **Cálculo puro** `CalculoDosConflitos` (sem banco, com teste unitário): RN-1 a RN-4, um conflito por veículo, por motorista e por par sobreposto; textos da RN-3.
-- **Ponto de extensão do CF-1:** interface pública `escala.VeiculosIndisponiveis` (motivo por veículo numa data). A escala recebe todas as implementações; a do documento é interna. A 024 liga o "Na oficina" implementando a interface (ou com um adaptador interno que chama a consulta pública dela).
+- **Veículo indisponível (RN-2):** interface pública `escala.VeiculosIndisponiveis` (motivo por veículo numa data), com duas implementações internas: `ParadoPorDocumento` (011a) e `NaOficina`, que chama a API pública `manutencao.OnibusNaOficina` (024, já na `main`).
 - **`ViagensDaEmpresa.Resumo`** ganha `chegadaPrevista` (RN-4).
 - **`GET /api/escala`** (administrador, diretor, administrativo, tráfego; os outros 403) e **`EscalaNoInicio`** (itens de "Precisa de você", ADR-027).
 - **Migração V29** `ausencia_motorista` (folga e férias, início, fim, observação), com `empresa_id`, RLS forçado e índice por `empresa_id`. Seed `scripts/gerar_seed_escala.py` → `R__motoristas_ficticios_ausencias.sql`, datas relativas a D.
@@ -89,25 +89,26 @@ Itens de "Precisa de você agora" (lugar `PRECISA_DE_VOCE`, ADR-027), um por con
 ## Notas do dev
 
 **Como testar manualmente** (perfil `local`, com o seed):
-1. Entre como `diretor.lessa@exemplo.com.br`. Em "Precisa de você agora" aparecem "Bloqueante · escala" (Rogério Campos) e "Bloqueante · horário" (Paulo Barbosa e a van 1016), com "Ver na escala".
-2. Clique em "Ver na escala" (ou Operação → Escala do dia, `/escala`): 5 clientes, 12 linhas, 53 blocos, os chips "53 viagens · 10 concluídas · 4 em andamento · 39 programadas · 2 bloqueantes" e a marca "agora · HH:MM".
-3. Os blocos 012, 042, 053 e 037 estão vermelhos com "!"; clique na 012: painel com Rogério Campos, 1003, o conflito e "Ver viagem" (`/viagens/:id`).
-4. "Alertas de hoje" com os 2 cartões; "Livres" com 1007, 1008, 1010, 1015, 1018 e, esmaecido, o 1011 "Parado (documento)"; Adriano Gomes e Anderson Rodrigues; "Fora hoje" com Luiz Batista, Sérgio Quintino (folga) e Rafael Freitas ("Férias até …", D+14).
+1. Entre como `diretor.lessa@exemplo.com.br`. Em "Precisa de você agora" aparecem "Bloqueante · escala" (Rogério Campos e o 1009 na oficina) e "Bloqueante · horário" (Paulo Barbosa e a van 1016), com "Ver na escala".
+2. Clique em "Ver na escala" (ou Operação → Escala do dia, `/escala`): 5 clientes, 12 linhas, 53 blocos, os chips "53 viagens · 10 concluídas · 4 em andamento · 39 programadas · 3 bloqueantes" e a marca "agora · HH:MM".
+3. Os blocos 012, 042, 031, 034, 051, 053 e 037 estão vermelhos com "!" (a 007, concluída, não); clique na 012: painel com Rogério Campos, 1003, o conflito e "Ver viagem" (`/viagens/:id`).
+4. "Alertas de hoje" com os 3 cartões (CF-2, CF-1 e CF-3); "Livres" com 1007, 1008, 1010, 1018 e, esmaecidos, o 1011 "Parado (documento)" e o 1015 "Na oficina"; Adriano Gomes e Anderson Rodrigues; "Fora hoje" com Luiz Batista, Sérgio Quintino (folga) e Rafael Freitas ("Férias até …", D+14).
 5. Como `edson.pires@exemplo.com.br` (manutenção): o grupo Operação só tem Ocorrências; `/escala` mostra "Acesso não autorizado"; `GET /api/escala` dá 403.
 
 **Testes por critério:**
 - CA-1: `EscalaComOSeedTest.ca1_…`; `escala.spec.ts` "CA-1: 5 grupos…" e "CA-1: clicar na 012…"; e2e `escala.spec.ts` (015a CA-7, CA-1, CA-2 e CA-4).
-- CA-2: `EscalaComOSeedTest.ca2_…` (textos, blocos e "nada gravado" pela fotografia das tabelas antes e depois); `CalculoDosConflitosTest.ca2_…`; `escala.spec.ts` "CA-2".
-- CA-3: `EscalaComOSeedTest.ca3_…` (1011 na 015, 012 concluída, 16/10 com o 1003 em 012/022/028/042/048 e o CF-1 pelo ponto de extensão, numa transação desfeita); `CalculoDosConflitosTest` (oficina, parado, van no feminino, concluída/cancelada fora, encostar não conta, meia-noite).
+- CA-2: `EscalaComOSeedTest.ca2_…` (CF-2, CF-1 e CF-3 com os textos, blocos e "nada gravado" pela fotografia das tabelas antes e depois); `CalculoDosConflitosTest.ca2_…`; `escala.spec.ts` "CA-2".
+- CA-3: `EscalaComOSeedTest.ca3_…` (1011 na 015, 012 concluída, 16/10 com o 1003 em 012/022/028/042/048 e o CF-1 com a oficina da 024, numa transação desfeita); `CalculoDosConflitosTest` (oficina, parado, van no feminino, concluída/cancelada fora, encostar não conta, meia-noite).
 - CA-4: `EscalaComOSeedTest.ca4_…`; `escala.spec.ts` "CA-4".
 - CA-5: `EscalaComOSeedTest.ca5_…` (Júlio e Patrícia 200; Edson e Renata 403); `EscalaApiTest.ca5_…` (motorista, manutenção e cliente criados no teste: 403); `escala.spec.ts` "CA-5" (sem botão de ação; menu e "Acesso não autorizado"); e2e da manutenção.
 - CA-6: `EscalaApiTest.ca6_…` (A com sobreposição e folga; B sem conflito, viagem, ausência nem nome de A, na escala e no Início); `CatalogoRlsTest` inclui `ausencia_motorista`.
-- CA-7: `EscalaComOSeedTest.ca7_…`; `InicioComOSeedTest.ca1_…` atualizado com os 2 itens novos entre os de documento e a quebra.
+- CA-7: `EscalaComOSeedTest.ca7_…`; `InicioComOSeedTest.ca1_…` atualizado com os 3 itens novos entre os de documento e a quebra.
 - CA-8: `EscalaComOSeedTest.ca8_…` (3 ausências na IML); o script `scripts/gerar_seed_escala.py` gera o mesmo arquivo de novo (conferido pelo md5); `escala.spec.ts` "CA-8" (esqueleto, erro com "Tentar de novo", "Nenhuma viagem hoje." e "Nenhum conflito na escala de hoje.").
 
 **Decisões:**
 - **Migração V29** (era V22): a V23 já estava na `main` e V24 a V28 estão reservadas (024 a 028; a 022 usa a V28). Uma V22 depois da V23 ficaria fora de ordem no Flyway. O plano foi atualizado.
-- **CF-1 sem a 024:** a 024 não entrou na `main` antes deste PR. O cálculo recebe todas as implementações de `br.com.movia.escala.VeiculosIndisponiveis` (veículo → motivo, com o texto no masculino e no feminino). A do documento é interna (`ParadoPorDocumento`). A 024 liga o "Na oficina" implementando a interface; o teste `ca3_comA024ONaOficinaDo1009GeraOCf1` prova o caminho com uma implementação de teste. Registrado em `docs/polimento.md`.
+- **CF-1 com a 024:** a 024 entrou na `main` durante a 015a. O cálculo recebe todas as implementações de `br.com.movia.escala.VeiculosIndisponiveis` (veículo → motivo, com o texto no masculino e no feminino): `ParadoPorDocumento` e `NaOficina`, um adaptador interno que usa a API pública `manutencao.OnibusNaOficina`. A oficina é a de agora (a 024 não sabe quando o ônibus sai), e vale para o dia da escala. Com isso, a massa dá 3 bloqueantes, como no design.
+- **Diferença com o CA-4 por causa da 024** [HIPÓTESE]: o 1015 está na oficina na massa da 024; pela RN-5 ele aparece em "Livres" por último, esmaecido, como "Na oficina" (depois do 1011), e não como apto. O CA-4 foi escrito antes da 024.
 - **Módulo novo `escala`**, só leitura, sem entidade JPA. A consulta roda numa transação somente leitura. Veículos e motoristas ativos (para "Livres") e as ausências vêm por SQL de leitura, como as junções de Viagens e Ocorrências; frota e motoristas não têm API pública para isso.
 - **`ViagensDaEmpresa.Resumo` ganhou `chegadaPrevista`** (RN-4). Horário antes das 04h conta no dia seguinte, como na linha do tempo da 018a.
 - **Rótulos dos cartões** [HIPÓTESE]: "Bloqueante · veículo indisponível", "Bloqueante · motorista não pode dirigir" e "Bloqueante · sobreposição de horário" na Escala; no Início, "Bloqueante · escala" e "Bloqueante · horário", como na demanda. Sobreposição com só o veículo em comum: "O ônibus 1017 está em duas viagens…"; viagem em andamento leva ", em andamento" também na sobreposição.

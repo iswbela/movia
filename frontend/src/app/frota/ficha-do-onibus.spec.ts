@@ -98,7 +98,7 @@ describe('Ficha do ônibus (demanda 006)', () => {
     expect(tela.querySelector('.placa')!.textContent).toBe('HDP0R23');
     expect(texto()).toContain('2017 (9 anos) · 46 lugares · 778.310 km');
     // 011a: o quadro diz a verdade sobre os documentos (substitui o texto da 006, RN-8).
-    expect(texto()).toContain('Na frota, com os documentos obrigatórios em dia.');
+    expect(texto()).toContain('Na frota, com os documentos obrigatórios em dia e fora da oficina.');
     const dados = Object.fromEntries(
       Array.from(tela.querySelectorAll('.dados > div')).map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]),
     );

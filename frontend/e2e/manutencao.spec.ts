@@ -1,0 +1,77 @@
+import { Page, expect, test } from '@playwright/test';
+
+const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
+
+/**
+ * Demanda 024, ponta a ponta com o seed. As datas das OS e do plano são relativas a hoje (RN-8), e
+ * "parado há" depende da hora: o teste confere os textos que não mudam com o relógio.
+ */
+async function entrar(page: Page, email: string) {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/inicio$/);
+}
+
+test('024 CA-5, CA-1 e CA-2: "2 na oficina" leva ao kanban, e a OS-0241 abre no painel', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  const naOficina = page
+    .locator('.cartao[data-chave="frota"]')
+    .getByRole('link', { name: /na oficina/ });
+  await expect(naOficina).toHaveText(/2\s*na oficina/);
+  await naOficina.click();
+  await expect(page).toHaveURL(/\/manutencao\?aba=os$/);
+
+  await expect(page.locator('.abertas')).toHaveText('5 OS abertas');
+  const coluna = (rotulo: string) =>
+    page.locator('.coluna', { has: page.getByRole('heading', { name: rotulo }) });
+  await expect(coluna('Aberta').locator('.contagem')).toHaveText('2');
+  await expect(coluna('Em diagnóstico').locator('.numero-os')).toHaveText(['OS-0241']);
+  await expect(coluna('Concluída').locator('.numero-os')).toHaveText([
+    'OS-0235',
+    'OS-0233',
+    'OS-0231',
+  ]);
+  await expect(page.getByRole('button', { name: 'Abrir a OS-0231' })).toContainText('RETRABALHO');
+  await expect(page.getByRole('button', { name: 'Abrir a OS-0241' })).toContainText('Impede rodar');
+  await expect(page.getByRole('button', { name: 'Abrir a OS-0241' })).toContainText(
+    /parado há \d+ h/,
+  );
+
+  await page.getByRole('switch').check();
+  await expect(coluna('Cancelada').locator('.numero-os')).toHaveText(['OS-0230']);
+
+  await page.getByRole('button', { name: 'Abrir a OS-0241' }).click();
+  await expect(page).toHaveURL(/\/manutencao\/os\/[0-9a-f-]+/);
+  const painel = page.getByRole('dialog');
+  await expect(painel.getByRole('heading', { name: 'OS-0241' })).toBeVisible();
+  await expect(painel).toContainText('ocorrência OC-0405 (quebra em viagem)');
+  await expect(painel).toContainText('Edson Pires');
+
+  // O endereço do painel abre direto.
+  await page.reload();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'OS-0241' })).toBeVisible();
+});
+
+test('024 CA-3 e CA-4: plano com o filtro "Vencida" e a ficha do 1009 na oficina', async ({
+  page,
+}) => {
+  await entrar(page, 'edson.pires@exemplo.com.br');
+  await page.goto('/manutencao?aba=plano');
+  await expect(page.locator('.tabela-plano tbody tr')).toHaveCount(88);
+  await expect(page.locator('.tabela-plano tbody tr').first()).toContainText('vencida há 1.200 km');
+  await page.goto('/manutencao?aba=plano&situacao=vencida');
+  await expect(page.locator('.tabela-plano tbody tr')).toHaveCount(2);
+
+  await page.goto('/cadastros/onibus');
+  await page.locator('tbody tr', { hasText: '1009' }).click();
+  await expect(page.locator('.topo .situacao')).toHaveText('▲Na oficina');
+  await expect(page.locator('.quadro')).toContainText('Na oficina pela OS-0241 (em diagnóstico)');
+  await page.getByRole('button', { name: 'Manutenção', exact: true }).click();
+  await expect(page).toHaveURL(/\?aba=manutencao$/);
+  await expect(page.locator('.tabela-os tbody tr')).toHaveCount(1);
+  await expect(page.locator('.tabela-plano tbody tr')).toHaveCount(5);
+});

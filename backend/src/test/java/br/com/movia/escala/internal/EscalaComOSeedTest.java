@@ -12,16 +12,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,7 +37,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.jayway.jsonpath.JsonPath;
 
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.escala.VeiculosIndisponiveis;
 import br.com.movia.escala.internal.ServicoDaEscala.ConflitoDoDia;
 import br.com.movia.escala.internal.ServicoDaEscala.EscalaDoDia;
 import br.com.movia.teste.BancoComOSeed;
@@ -50,7 +45,7 @@ import br.com.movia.teste.PostgresDeTeste;
 
 /**
  * Demanda 015a com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
- * relógio às 06:40 em São Paulo. Os cenários que mudam a massa (CA-3) rodam numa transação desfeita
+ * relógio às 06:40 em São Paulo. Com a 024, o 1009 e o 1015 estão na oficina. Os cenários que mudam a massa (CA-3) rodam numa transação desfeita
  * no fim.
  */
 @SpringBootTest
@@ -64,37 +59,12 @@ class EscalaComOSeedTest {
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 
-	/**
-	 * Faz o papel da 024 pelo ponto de extensão: os veículos daqui ficam "Na oficina". Vazio, não muda
-	 * nada.
-	 */
-	static final class OficinaDeTeste implements VeiculosIndisponiveis {
-
-		final Set<UUID> naOficina = ConcurrentHashMap.newKeySet();
-
-		@Override
-		public Map<UUID, Motivo> naData(Collection<UUID> veiculos, LocalDate dia) {
-			Map<UUID, Motivo> motivos = new LinkedHashMap<>();
-			veiculos.stream()
-				.filter(naOficina::contains)
-				.forEach(v -> motivos.put(v,
-						new Motivo("na_oficina", "Na oficina", "está na oficina", "está na oficina")));
-			return motivos;
-		}
-
-	}
-
 	@TestConfiguration
 	static class Configuracao {
 
 		@Bean
 		Clock relogio() {
 			return Clock.fixed(DEMO, ZoneId.of("America/Sao_Paulo"));
-		}
-
-		@Bean
-		OficinaDeTeste oficinaDeTeste() {
-			return new OficinaDeTeste();
 		}
 
 	}
@@ -116,16 +86,8 @@ class EscalaComOSeedTest {
 	@Autowired
 	PlatformTransactionManager transacoes;
 
-	@Autowired
-	OficinaDeTeste oficina;
-
 	@Value("${spring.flyway.url}")
 	String urlDoBanco;
-
-	@AfterEach
-	void esvaziarAOficina() {
-		oficina.naOficina.clear();
-	}
 
 	@Test
 	void ca1_quadroCom5Grupos12Fileiras53BlocosEOsChips_a007_a053_ea012() throws Exception {
@@ -145,7 +107,7 @@ class EscalaComOSeedTest {
 		assertThat(JsonPath.<Integer>read(corpo, "$.resumo.concluidas")).isEqualTo(10);
 		assertThat(JsonPath.<Integer>read(corpo, "$.resumo.emAndamento")).isEqualTo(4);
 		assertThat(JsonPath.<Integer>read(corpo, "$.resumo.programadas")).isEqualTo(39);
-		assertThat(JsonPath.<Integer>read(corpo, "$.resumo.bloqueantes")).isEqualTo(2);
+		assertThat(JsonPath.<Integer>read(corpo, "$.resumo.bloqueantes")).isEqualTo(3);
 
 		Map<String, Object> v007 = bloco(corpo, "007");
 		assertThat(v007).containsEntry("veiculo", "1007")
@@ -165,7 +127,7 @@ class EscalaComOSeedTest {
 	}
 
 	@Test
-	void ca2_exatamenteCf2ECf3ComOsTextos_blocosVermelhos_semCf1NemCf4_eNadaGravado() throws Exception {
+	void ca2_exatamenteCf2Cf1ECf3ComOsTextos_blocosVermelhos_semCf4_eNadaGravado() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		Map<String, String> antes = fotografia();
 
@@ -174,19 +136,21 @@ class EscalaComOSeedTest {
 		assertThat(fotografia()).as("nenhuma linha gravada").isEqualTo(antes);
 		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[*].texto")).containsExactly(
 				"Rogério Campos não pode dirigir e está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).",
+				"Ônibus 1009 está na oficina e continua escalado em 3 viagens: 031 (14:10), 034 (15:05) e 051 (23:53).",
 				"Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[*].tipo"))
-			.containsExactly("MOTORISTA_NAO_PODE_DIRIGIR", "SOBREPOSICAO");
+			.containsExactly("MOTORISTA_NAO_PODE_DIRIGIR", "VEICULO_INDISPONIVEL", "SOBREPOSICAO");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[0].viagens[*].numero")).containsExactly("012",
 				"042");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[1].viagens[*].numero")).containsExactly("053",
+		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[1].viagens[*].numero")).containsExactly("031",
+				"034", "051");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[2].viagens[*].numero")).containsExactly("053",
 				"037");
-		for (String numero : List.of("012", "042", "053", "037")) {
+		for (String numero : List.of("012", "042", "031", "034", "051", "053", "037")) {
 			assertThat((List<?>) bloco(corpo, numero).get("conflitos")).as(numero).isNotEmpty();
 		}
-		for (String numero : List.of("031", "034", "051")) {
-			assertThat((List<?>) bloco(corpo, numero).get("conflitos")).as(numero).isEmpty();
-		}
+		// O trecho do 1009 na 007 (concluída) não gera conflito (RN-1).
+		assertThat((List<?>) bloco(corpo, "007").get("conflitos")).isEmpty();
 		assertThat(corpo).doesNotContain("1002 (2018)", "completa 8 anos", "AVISO");
 	}
 
@@ -201,7 +165,7 @@ class EscalaComOSeedTest {
 
 		assertThat(escala.conflitos()).extracting(ConflitoDoDia::texto)
 			.contains("Ônibus 1011 está parado (documento vencido) e continua escalado em 1 viagem: 015 (07:05).");
-		assertThat(escala.resumo().bloqueantes()).isEqualTo(3);
+		assertThat(escala.resumo().bloqueantes()).isEqualTo(4);
 	}
 
 	@Test
@@ -237,16 +201,13 @@ class EscalaComOSeedTest {
 
 	@Test
 	void ca3_comA024ONaOficinaDo1009GeraOCf1() {
-		EscalaDoDia escala = naImlDesfazendo(() -> {
-			oficina.naOficina
-				.add(jdbc.sql("select id from movia.veiculo where prefixo = '1009'").query(UUID.class).single());
-			return servico.montar(D, "06:40");
-		});
+		EscalaDoDia escala = naImlDesfazendo(() -> servico.montar(D, "06:40"));
 
-		assertThat(escala.conflitos()).extracting(ConflitoDoDia::texto).containsExactly(
-				"Rogério Campos não pode dirigir e está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).",
-				"Ônibus 1009 está na oficina e continua escalado em 3 viagens: 031 (14:10), 034 (15:05) e 051 (23:53).",
-				"Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).");
+		ConflitoDoDia cf1 = escala.conflitos().get(1);
+		assertThat(cf1.tipo()).isEqualTo("VEICULO_INDISPONIVEL");
+		assertThat(cf1.texto()).isEqualTo(
+				"Ônibus 1009 está na oficina e continua escalado em 3 viagens: 031 (14:10), 034 (15:05) e 051 (23:53).");
+		assertThat(cf1.viagens()).extracting(ServicoDaEscala.ViagemCitada::numero).containsExactly("031", "034", "051");
 	}
 
 	@Test
@@ -254,10 +215,11 @@ class EscalaComOSeedTest {
 		String corpo = corpo(chamar(entrar("diretor.lessa@exemplo.com.br"), "/api/escala"));
 
 		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.veiculos[*].prefixo")).containsExactly("1007", "1008",
-				"1010", "1015", "1018", "1011");
+				"1010", "1018", "1011", "1015");
 		assertThat(JsonPath.<List<Boolean>>read(corpo, "$.livres.veiculos[*].disponivel")).containsExactly(true, true,
-				true, true, true, false);
-		assertThat(JsonPath.<String>read(corpo, "$.livres.veiculos[5].rotulo")).isEqualTo("Parado (documento)");
+				true, true, false, false);
+		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.veiculos[*].rotulo")).endsWith("Parado (documento)",
+				"Na oficina");
 		assertThat(JsonPath.<String>read(corpo, "$.livres.veiculos[0].tipo")).isEqualTo("onibus");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.motoristas[*].nome")).containsExactly("Adriano Gomes",
 				"Anderson Rodrigues");
@@ -284,9 +246,10 @@ class EscalaComOSeedTest {
 		List<Map<String, Object>> daEscala = JsonPath.read(corpo, "$.cartoes[0].itens[?(@.rota == '/escala')]");
 
 		assertThat(daEscala).extracting(i -> i.get("rotulo"))
-			.containsExactly("Bloqueante · escala", "Bloqueante · horário");
+			.containsExactly("Bloqueante · escala", "Bloqueante · escala", "Bloqueante · horário");
 		assertThat(daEscala).extracting(i -> (String) i.get("texto"))
 			.satisfiesExactly(t -> assertThat(t).startsWith("Rogério Campos"),
+					t -> assertThat(t).startsWith("Ônibus 1009 está na oficina"),
 					t -> assertThat(t).startsWith("Paulo Barbosa e a van 1016"));
 		assertThat(daEscala).extracting(i -> i.get("acao")).containsOnly("Ver na escala");
 		assertThat(daEscala).extracting(i -> i.get("severidade")).containsOnly("BLOQUEANTE");

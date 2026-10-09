@@ -1,0 +1,140 @@
+<div class="fundo" (click)="fechar()" aria-hidden="true"></div>
+<aside
+  class="painel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-da-os"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+>
+  <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div aria-busy="true" aria-label="Carregando a OS">
+        <h2 id="titulo-da-os" class="mv-somente-leitor">Carregando a OS</h2>
+        @for (i of [1, 2, 3, 4]; track i) {
+          <span class="esqueleto"></span>
+        }
+      </div>
+    }
+    @case ('erro') {
+      <div class="estado" role="alert">
+        <h2 id="titulo-da-os">Não foi possível carregar a OS.</h2>
+        <p>Verifique sua conexão e tente de novo.</p>
+        <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+      </div>
+    }
+    @case ('nao-encontrada') {
+      <div class="estado" role="status">
+        <h2 id="titulo-da-os">OS não encontrada.</h2>
+      </div>
+    }
+    @default {
+      @if (os(); as o) {
+        <header class="cabecalho-do-painel">
+          <span class="codigo"
+            >{{ rotuloDoTipo[o.tipo] }} · aberta em {{ quando(o.abertura) }}</span
+          >
+          <h2 id="titulo-da-os">{{ o.numero }}</h2>
+          <div class="selos">
+            <span class="status-viagem programada">{{ rotuloDoStatus[o.status] }}</span>
+            @if (o.impedeRodar) {
+              <span class="selo-os impede">Impede rodar</span>
+            }
+            @if (o.retrabalho) {
+              <span class="selo-os retrabalho">RETRABALHO</span>
+            }
+            @if (textoDoParado(o); as parado) {
+              <span class="selo-os parado">{{ parado }}</span>
+            }
+          </div>
+        </header>
+
+        <section>
+          <h3>Ordem de serviço</h3>
+          <dl>
+            <div>
+              <dt>Ônibus</dt>
+              <dd>
+                <a
+                  [routerLink]="['/cadastros/onibus', o.veiculoId]"
+                  [queryParams]="{ aba: 'manutencao' }"
+                  >{{ o.veiculo }}</a
+                >
+              </dd>
+            </div>
+            <div>
+              <dt>Tipo</dt>
+              <dd>{{ rotuloDoTipo[o.tipo] }}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{{ rotuloDoStatus[o.status] }}</dd>
+            </div>
+            <div>
+              <dt>Origem</dt>
+              <dd>{{ o.origem }}</dd>
+            </div>
+            <div>
+              <dt>Oficina</dt>
+              <dd>{{ o.oficina }}</dd>
+            </div>
+            <div>
+              <dt>Responsável</dt>
+              <dd>{{ o.responsavel ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Impede rodar</dt>
+              <dd>{{ o.impedeRodar ? 'Sim' : 'Não' }}</dd>
+            </div>
+            <div>
+              <dt>Retrabalho</dt>
+              <dd>{{ o.retrabalho ? 'Sim' : 'Não' }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>Datas</h3>
+          <dl>
+            <div>
+              <dt>Abertura</dt>
+              <dd>{{ quando(o.abertura) }}</dd>
+            </div>
+            <div>
+              <dt>Previsão</dt>
+              <dd>{{ quando(o.previsao) }}</dd>
+            </div>
+            <div>
+              <dt>Conclusão</dt>
+              <dd>{{ quando(o.conclusao) }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>Descrição</h3>
+          <p class="observacao">{{ o.descricao }}</p>
+          @if (o.observacao) {
+            <p class="observacao"><strong>Observação:</strong> {{ o.observacao }}</p>
+          }
+          @if (o.motivoCancelamento) {
+            <p class="observacao">
+              <strong>Motivo do cancelamento:</strong> {{ o.motivoCancelamento }}
+            </p>
+          }
+        </section>
+
+        <section>
+          <h3>Mais sobre a OS</h3>
+          <ul class="em-breve">
+            @for (item of emBreve; track item) {
+              <li>{{ item }} <span class="chip-em-breve">Em breve</span></li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</aside>

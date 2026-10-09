@@ -7,9 +7,9 @@ import java.util.UUID;
 
 /**
  * Quem sabe que um veículo não pode rodar num dia (015a, RN-2) se apresenta à Escala por esta
- * interface, e a Escala recebe todas as implementações por injeção. O documento vencido ("Parado
- * (documento)", 011a) é uma implementação interna da Escala; a Manutenção (024) liga o "Na oficina"
- * implementando-a. Roda na empresa do contexto; o isolamento vem do banco (RLS).
+ * interface, e a Escala recebe todas as implementações por injeção. Hoje são duas, internas da
+ * Escala: o documento vencido ("Parado (documento)", 011a) e a oficina ("Na oficina", pela consulta
+ * pública da Manutenção, 024). Roda na empresa do contexto; o isolamento vem do banco (RLS).
  */
 public interface VeiculosIndisponiveis {
 
