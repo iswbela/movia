@@ -33,6 +33,16 @@ export const routes: Routes = [
           import('./motoristas/ficha-do-motorista').then((m) => m.FichaDoMotorista),
       },
       {
+        path: 'cadastros/clientes',
+        title: 'Clientes e contratos · Movia',
+        loadComponent: () => import('./contratos/lista-de-contratos').then((m) => m.ListaDeContratos),
+      },
+      {
+        path: 'cadastros/clientes/:id',
+        title: 'Contrato · Movia',
+        loadComponent: () => import('./contratos/ficha-do-contrato').then((m) => m.FichaDoContrato),
+      },
+      {
         path: 'cadastros/onibus',
         title: 'Ônibus · Movia',
         loadComponent: () => import('./frota/lista-de-onibus').then((m) => m.ListaDeOnibus),
