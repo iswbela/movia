@@ -59,6 +59,13 @@ const LINHA_101: Linha = {
       latitude: null,
       longitude: null,
     },
+    {
+      ordem: 3,
+      nome: 'Portaria da mina',
+      minutosAntesDaChegada: 0,
+      latitude: null,
+      longitude: null,
+    },
   ],
   escalaPadrao: [
     {
@@ -204,6 +211,7 @@ describe('Ficha da linha (demanda 014b)', () => {
     expect(Array.from(tela.querySelectorAll('.pontos li')).map(texto)).toEqual([
       '1Praça do Eldorado75 min antes da chegada',
       '2Av. João César60 min antes da chegada',
+      '3Portaria da minaChegada',
     ]);
     expect(Array.from(tela.querySelectorAll('.escala > div')).map(texto)).toEqual([
       'Turno A · 06:00–14:00 Ônibus 1001 Carlos Pereira',

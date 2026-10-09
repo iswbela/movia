@@ -91,7 +91,11 @@
                   <li>
                     <span class="ordem" aria-hidden="true">{{ p.ordem }}</span>
                     <span class="ponto">{{ p.nome }}</span>
-                    <span class="apoio">{{ p.minutosAntesDaChegada }} min antes da chegada</span>
+                    <span class="apoio">{{
+                      p.minutosAntesDaChegada === 0
+                        ? 'Chegada'
+                        : p.minutosAntesDaChegada + ' min antes da chegada'
+                    }}</span>
                   </li>
                 }
               </ol>
