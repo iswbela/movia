@@ -1,0 +1,150 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Operação · Ocorrências</span>
+        <h1>O que aconteceu nas viagens e com os ônibus</h1>
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando as ocorrências">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar as ocorrências. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        <section class="cartao barra">
+          <div class="linha-da-busca">
+            <button
+              type="button"
+              class="botao-filtros"
+              [class.aberto]="filtrosAbertos()"
+              [attr.aria-expanded]="filtrosAbertos()"
+              (click)="filtrosAbertos.set(!filtrosAbertos())"
+            >
+              Filtros
+              <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
+            </button>
+          </div>
+
+          @if (filtrosAbertos()) {
+            <div class="chips">
+              @for (chip of chips(); track chip.chave) {
+                <mv-chip-de-filtro
+                  [rotulo]="chip.rotulo"
+                  [opcoes]="chip.opcoes"
+                  [selecionados]="chip.selecionados"
+                  (mudou)="marcar(chip.chave, $event)"
+                />
+              }
+            </div>
+          }
+
+          @if (filtrosAtivos().length > 0) {
+            <div class="ativos">
+              @for (ativo of filtrosAtivos(); track ativo.chave) {
+                <button
+                  type="button"
+                  class="filtro-ativo"
+                  [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                  (click)="remover(ativo.chave)"
+                >
+                  {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                </button>
+              }
+              <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+            </div>
+          }
+        </section>
+
+        <section class="cartao tabela-cartao">
+          <div class="titulo-da-tabela">
+            <h2>Ocorrências</h2>
+            <span class="total">{{ contador() }}</span>
+          </div>
+
+          @if (filtradas().length === 0) {
+            @if (filtrosAtivos().length > 0) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhuma ocorrência com esses filtros</p>
+                <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+              </div>
+            } @else {
+              <div class="sem-resultado" role="status">
+                <p>Nenhuma ocorrência registrada.</p>
+              </div>
+            }
+          } @else {
+            <div class="rolagem">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Nº</th>
+                    <th scope="col">Quando</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Gravidade</th>
+                    <th scope="col">Ônibus</th>
+                    <th scope="col">Linha</th>
+                    <th scope="col">Viagem</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Responsável</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (o of pagina().itens; track o.id) {
+                    @let s = seloDoStatus(o.status);
+                    @let g = seloDaGravidade(o.gravidade);
+                    <tr
+                      class="clicavel"
+                      tabindex="0"
+                      [attr.aria-label]="'Abrir a ocorrência ' + o.numero"
+                      (click)="abrir(o)"
+                      (keydown.enter)="abrir(o)"
+                    >
+                      <td class="numero">{{ o.numero }}</td>
+                      <td class="quando">{{ textoDoQuando(o) }}</td>
+                      <td>{{ rotuloDoTipo(o.tipo) }}</td>
+                      <td>
+                        <span [class]="'selo-ocorrencia gravidade-' + g.classe"
+                          ><span aria-hidden="true">{{ g.icone }}</span
+                          >{{ g.texto }}</span
+                        >
+                      </td>
+                      <td>{{ o.veiculo ?? '—' }}</td>
+                      <td>{{ o.linha ?? '—' }}</td>
+                      <td>{{ o.viagem ?? '—' }}</td>
+                      <td>
+                        <span [class]="'selo-ocorrencia status-' + s.classe"
+                          ><span aria-hidden="true">{{ s.icone }}</span
+                          >{{ s.texto }}</span
+                        >
+                      </td>
+                      <td>{{ o.responsavel ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
+          }
+        </section>
+      }
+    }
+  </div>
+  <router-outlet />
+}

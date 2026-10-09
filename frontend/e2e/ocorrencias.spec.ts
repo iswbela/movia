@@ -1,0 +1,45 @@
+import { Page, expect, test } from '@playwright/test';
+
+const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
+
+/**
+ * Demanda 023, ponta a ponta com o seed: as ocorrências entram com as datas relativas a hoje (plano
+ * acelerado, seção 4), então os números são os da massa em qualquer dia.
+ */
+async function entrar(page: Page, email: string) {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/inicio$/);
+}
+
+test('023 CA-7, CA-1 e CA-3: do Início às abertas, e o painel da OC-0405 com o histórico', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  const quebra = page.locator('.precisa .item', { hasText: 'Quebra · em tratamento' });
+  await expect(quebra).toContainText('Ônibus 1009 quebrou na linha 302 às 05:28.');
+
+  await page.getByRole('link', { name: '3 ocorrências abertas' }).click();
+  await expect(page).toHaveURL(/\/ocorrencias\?status=aberta(,|%2C)em_tratamento$/);
+  await expect(page.locator('tbody .numero')).toHaveText(['OC-0406', 'OC-0405', 'OC-0404']);
+
+  await page.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(page.locator('.total')).toHaveText('6 ocorrências · 3 abertas');
+
+  await page.getByRole('row', { name: 'Abrir a ocorrência OC-0405' }).click();
+  await expect(page).toHaveURL(/\/ocorrencias\/[0-9a-f-]{36}$/);
+  const painel = page.locator('.painel');
+  await expect(painel.getByRole('heading', { level: 2 })).toHaveText('Quebra');
+  await expect(painel).toContainText('007 · linha 302 · 1º ida');
+  await expect(painel).toContainText('Vinícius Lima');
+  await expect(painel).toContainText('OS-0241');
+  await expect(painel.locator('.historico li')).toHaveCount(4);
+
+  // O endereço abre o painel direto.
+  await page.goto(page.url());
+  await expect(page.locator('.painel .historico li').last()).toContainText(
+    'Passageiros transferidos para o 1007',
+  );
+});
