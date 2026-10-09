@@ -1,7 +1,7 @@
 ---
 id: 028
 titulo: Rentabilidade por contrato só para ver
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [014a, 026]
 telas: ["PROMPT-DESIGN B1 Rentabilidade por contrato", "PROMPT-DESIGN §11, Rentabilidade por contrato — setembro/2026"]
@@ -77,5 +77,13 @@ Dados: seed local da IML (com a 026), D = 06/10/2026.
 - O `Relatorios.dc.html` mostra outras margens (24,3%, 25,3%…), com custos diretos sem os veículos. A fonte usada é o B1 e a §11 do PROMPT-DESIGN, que batem com a massa. O dev registra a divergência em `docs/polimento.md`.
 - O total de manutenção (R$ 29.251,24) é o mesmo custo de manutenção de setembro da §11, o que confirma a massa.
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Plano técnico
+- **V32** (`V32__rentabilidade.sql`): tabela `movia.rentabilidade_custo` (empresa, contrato, competência no dia 1, combustível, motoristas, manutenção, veículos, motoristas alocados, km estimado), única por empresa + contrato + competência, índice `(empresa_id, competencia)`, RLS com ENABLE + FORCE. Reversível (comentário com o DROP).
+- **Seed:** `scripts/gerar_seed_rentabilidade.py` gera `db/seed-local/R__viagens_ficticias_rentabilidade.sql` (uuid5, IML, competência = mês anterior a D, reaplicado a cada subida), só com os custos (RN-4).
+- **Backend:** módulo novo `rentabilidade` (`internal/ServicoDeRentabilidade` e `RentabilidadeController`, `GET /api/rentabilidade?competencia=AAAA-MM`, só administrador, diretor e administrativo). A receita vem da `MedicoesDaEmpresa` na leitura (RN-2); número e cliente do contrato sem medição vêm da `ContratosDaEmpresa`. Custo total, margem e margem % calculados na leitura (RN-3), por linha e no total.
+- **Frontend:** `frontend/src/app/rentabilidade/` (tela, serviço e funções de formatação), rota `/financeiro/rentabilidade`, subitem do menu Financeiro ativado. Estados: esqueleto, erro com "Tentar de novo", mês sem custos, sem permissão.
+- **Testes:** API com Postgres real (perfis, isolamento A/B, receita lida da medição), teste com o seed da IML (números da tabela), `CatalogoRlsTest` com a tabela nova, testes de componente (tabela, destaque, estados) e do menu.
+- **Riscos:** a ordem das linhas (a tabela da demanda segue a massa; a tela ordena pelo número do contrato, como Medições) e o total quando um contrato não tem medição ([HIPÓTESE]: a margem do total soma só os contratos com receita).
+
+<!-- DEV: Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
