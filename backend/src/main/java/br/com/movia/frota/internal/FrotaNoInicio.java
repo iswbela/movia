@@ -72,8 +72,16 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 	@Override
 	public Map<UUID, String> ativos() {
 		Map<UUID, String> ativos = new LinkedHashMap<>();
-		servico.listar().stream().filter(Veiculo::isAtivo).forEach(v -> ativos.put(v.getId(), "ônibus " + v.getPrefixo()));
+		servico.listar()
+			.stream()
+			.filter(Veiculo::isAtivo)
+			.forEach(v -> ativos.put(v.getId(), nomeDoTipo(v.getTipo()) + " " + v.getPrefixo()));
 		return ativos;
+	}
+
+	/** "ônibus 1011", "micro 1014", "van 1018" nos textos dos alertas (016a). */
+	static String nomeDoTipo(String tipo) {
+		return "onibus".equals(tipo) ? "ônibus" : tipo;
 	}
 
 	@Override

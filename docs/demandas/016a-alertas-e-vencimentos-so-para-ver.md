@@ -1,7 +1,7 @@
 ---
 id: 016a
 titulo: Alertas e vencimentos só para ver
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [011a, 011b, 019a]
 telas: ["Alertas.dc.html (resumo por severidade, filtro Categoria, grupos, quadro Como funciona e sino do topo)", "PROMPT-DESIGN A9 Vencimentos e alertas", "PROMPT-DESIGN A1, cartão Ocorrências e alertas (da 019a)"]
@@ -94,6 +94,17 @@ Relógio dos testes: **06/10/2026, 06:40** (`America/Sao_Paulo`), salvo quando o
 - **Exportar** (Excel e PDF), versão de celular e a barra inferior com "Alertas" (004, P-2).
 - **Atualização automática** do sino sem recarregar.
 - Acabamento visual: vai para `docs/polimento.md`.
+
+## Plano técnico
+- **Backend, módulo `documentos`, sem migração (RN-6):**
+  - `ServicoDeDocumentos.alertas` passa a devolver também os tipos obrigatórios sem documento ("sem data", RN-2), se o tipo é obrigatório (para o "(opcional)", RN-4) e as faixas da empresa lidas na mesma transação;
+  - `internal/PainelDeAlertas`: o único cálculo, por perfil (`DonosComDocumentos.perfis()`, RN-5), com a ordem dos grupos e, no grupo, da validade mais antiga para a mais nova. A tela, o sino e o cartão 4 do Início usam este cálculo;
+  - `internal/AlertasController`: `GET /api/alertas` (faixas e alertas) e `GET /api/alertas/total` (sino). Motorista e cliente já recebem 403 da regra de `/api/**`;
+  - `AlertasNoInicio` passa a usar o `PainelDeAlertas`, e os 3 números ganham link para `/alertas?severidade=...`. O módulo `inicio` não muda;
+  - `FrotaNoInicio.ativos()` usa o tipo do veículo nos textos ("micro 1014").
+- **Frontend:** rota `/alertas` (`alertas/`), item "Alertas" do menu com rota, sino no topo da casca (contagem a cada navegação, sem selo se falhar ou se for zero). A Home não muda: ela já segue o link dos números.
+- **Testes:** `AlertasComOSeedTest` (massa da IML), `AlertasIsolamentoTest` (empresas do teste), spec do componente e da casca.
+- **Riscos:** o sino faz uma chamada a mais por navegação (leve); conflito com a 018a só no `InicioComOSeedTest` (uma asserção de links).
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
