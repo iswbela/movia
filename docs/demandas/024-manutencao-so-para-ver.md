@@ -1,7 +1,7 @@
 ---
 id: 024
 titulo: Manutenção só para ver (OS em kanban e planos preventivos)
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [005, 011a, 019a]
 telas: ["Mapa.html: Manutenção (kanban de OS, detalhe da OS, plano preventivo) e ficha do ônibus, aba Manutenção", "PROMPT-DESIGN A8 Manutenção, A6 (aba Manutenção) e §11 Ordens de serviço"]
@@ -56,5 +56,13 @@ Detalhe **"N na oficina"** no cartão 3 (Frota e motoristas), dono 019a. O módu
 - Link da origem para a ocorrência (023); configuração das faixas da RN-2; versão de celular; acabamento (`docs/polimento.md`).
 - Testes da 011a que conferem o texto neutro do quadro mudam junto (RN-3).
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Plano técnico
+- **Migração V24** (`V24__manutencao.sql`): `ordem_servico` (nº, ônibus por id, tipo, status com os 6 valores, origem e responsável em texto, oficina própria ou terceirizada com o nome, abertura, previsão, conclusão, impede rodar, retrabalho, observação, motivo do cancelamento) e `plano_preventivo` (item, intervalo em km e/ou dias, último km e/ou última data). As duas com `empresa_id`, RLS forçado, política por `empresa_atual()` e índices começando por `empresa_id`. Reversível (DROP no comentário, como as anteriores).
+- **Módulo `manutencao`** (backend), só leitura: `ManutencaoController` (`GET /api/manutencao/os`, `/os/{id}`, `/plano`, `/onibus/{id}`), perfis da gestão; `ServicoDeManutencao` com `JdbcClient` na transação da empresa (RLS), junção com `veiculo` só para prefixo, km atual e ativo, sem dependência Java da frota. Próximo, faltam e situação do plano calculados na leitura (RN-2); "parado há" e "na oficina" calculados com o relógio (RN-3, RN-4).
+- **API pública `manutencao.OnibusNaOficina`**: ônibus ativos na oficina agora (por id), com a OS que os prende. A frota usa: `FrotaNoInicio` passa a "15 de 18 aptos" · "2 na oficina" · "1 parado por documento" e a ficha (`GET /api/onibus/{id}`) ganha o campo `oficina`.
+- **Seed**: `scripts/gerar_seed_manutencao.py` → `db/seed-local/R__veiculos_ficticios_manutencao.sql` (o nome pedido, `R__manutencao_...`, rodaria antes do seed dos veículos, que as OS referenciam), datas relativas a hoje como nas viagens.
+- **Frontend**: `manutencao/` com a tela `/manutencao` (abas OS e Plano, kanban, filtro "Mostrar canceladas", filtros do plano), o painel `/manutencao/os/:id`, e a aba Manutenção da ficha do ônibus (`?aba=manutencao`). Chip e quadro "Na oficina" na ficha; texto neutro da 011a atualizado. Item "Manutenção" no menu, em Cadastros, abaixo de Ônibus (RN-7, hipótese).
+- **Riscos**: a ordem dos seeds repetíveis do Flyway (resolvida pelo nome); testes da 011a e da 019a que conferem textos e números mudam junto.
+
+<!-- DEV: Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
