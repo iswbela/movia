@@ -187,6 +187,101 @@ describe('Início (demanda 019a)', () => {
 
   afterEach(() => http.verify());
 
+  it('025 CA-6: "Em viagem agora" com 4 em viagem, as linhas, o mini mapa e a legenda', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    const marcador = (rotulo: string, latitude: number, longitude: number, percentual: number) => ({
+      rotulo,
+      latitude,
+      longitude,
+      percentual,
+    });
+    painel.cartoes[2] = cartao('em-viagem-agora', 2, 'Em viagem agora', [
+      {
+        chave: 'em-viagem',
+        titulo: null,
+        emBreve: false,
+        principal: { valor: 4, rotulo: 'em viagem', severidade: 'INFORMATIVO', link: '/mapa' },
+        detalhes: [],
+        lista: [
+          {
+            texto: 'Linha 101 · 1001',
+            complemento: '43% · chega 07:23',
+            severidade: 'INFORMATIVO',
+          },
+          {
+            texto: 'Linha 102 · 1002',
+            complemento: '52% · chega 07:11',
+            severidade: 'INFORMATIVO',
+          },
+          {
+            texto: 'Linha 103 · 1003',
+            complemento: '78% · chega 06:50',
+            severidade: 'INFORMATIVO',
+          },
+          {
+            texto: 'Linha 501 · 1017',
+            complemento: '69% · chega 06:51',
+            severidade: 'INFORMATIVO',
+          },
+        ],
+        mapa: {
+          legenda: 'posição estimada às 06:40',
+          marcadores: [
+            marcador('1001', -20.126, -43.9, 43),
+            marcador('1002', -20.05, -44.0, 52),
+            marcador('1003', -20.0, -43.87, 78),
+            marcador('1017', -19.95, -44.1, 69),
+          ],
+        },
+      },
+    ]);
+    await responder(painel);
+
+    const emViagem = cartaoDe('em-viagem-agora')!;
+    expect(limpo(emViagem)).not.toContain('Em breve');
+    expect(limpo(emViagem.querySelector('.principal'))).toBe('4 em viagem');
+    expect(emViagem.querySelector('a.principal')!.getAttribute('href')).toBe('/mapa');
+    expect(Array.from(emViagem.querySelectorAll('.lista li')).map(limpo)).toEqual([
+      'Linha 101 · 1001 43% · chega 07:23',
+      'Linha 102 · 1002 52% · chega 07:11',
+      'Linha 103 · 1003 78% · chega 06:50',
+      'Linha 501 · 1017 69% · chega 06:51',
+    ]);
+    expect(limpo(emViagem.querySelector('mv-mini-mapa .legenda'))).toBe(
+      'posição estimada às 06:40',
+    );
+    expect(Array.from(emViagem.querySelectorAll('mv-mini-mapa .prefixo')).map(limpo)).toEqual([
+      '1001',
+      '1002',
+      '1003',
+      '1017',
+    ]);
+    expect(emViagem.querySelector('mv-mini-mapa a.caixa')!.getAttribute('href')).toBe('/mapa');
+  });
+
+  it('025 CA-6: na Expresso Vale Sereno, "0 em viagem" e nenhum veículo', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    painel.cartoes[2] = cartao('em-viagem-agora', 2, 'Em viagem agora', [
+      {
+        chave: 'em-viagem',
+        titulo: null,
+        emBreve: false,
+        principal: { valor: 0, rotulo: 'em viagem', severidade: 'INFORMATIVO', link: '/mapa' },
+        detalhes: [],
+        lista: [],
+        mapa: { legenda: 'posição estimada às 06:40', marcadores: [] },
+      },
+    ]);
+    await responder(painel);
+
+    const emViagem = cartaoDe('em-viagem-agora')!;
+    expect(limpo(emViagem.querySelector('.principal'))).toBe('0 em viagem');
+    expect(emViagem.querySelectorAll('.lista li')).toHaveLength(0);
+    expect(emViagem.querySelectorAll('mv-mini-mapa .prefixo')).toHaveLength(0);
+  });
+
   it('018a CA-7: "Viagens de hoje" com os números, os links e a linha do tempo', async () => {
     await montar();
     const painel = painelDoDiretor();

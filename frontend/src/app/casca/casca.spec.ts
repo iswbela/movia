@@ -89,8 +89,8 @@ describe('Casca do sistema', () => {
 
   it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
     await montar(DIRETOR);
-    // Alertas foi liberado pela 016a, Viagens pela 018a; Operação virou grupo com a 023.
-    for (const rotulo of ['Mapa', 'Financeiro', 'Relatórios', 'Configurações']) {
+    // Alertas foi liberado pela 016a, Viagens pela 018a, Mapa pela 025; Operação virou grupo com a 023.
+    for (const rotulo of ['Financeiro', 'Relatórios', 'Configurações']) {
       const el = item(rotulo);
       expect(el.getAttribute('aria-disabled')).toBe('true');
       expect(el.getAttribute('href')).toBeNull();
@@ -164,6 +164,16 @@ describe('Casca do sistema', () => {
     expect(menuDoPerfil('manutencao').map((i) => i.rotulo)).not.toContain('Viagens');
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
       expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Viagens');
+    }
+  });
+
+  it('025 CA-4/RN-5: Mapa leva a /mapa e some para a manutenção', async () => {
+    await montar(DIRETOR);
+    expect(item('Mapa').getAttribute('href')).toBe('/mapa');
+    expect(item('Mapa').getAttribute('aria-disabled')).toBeNull();
+    expect(menuDoPerfil('manutencao').map((i) => i.rotulo)).not.toContain('Mapa');
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+      expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Mapa');
     }
   });
 

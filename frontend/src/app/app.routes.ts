@@ -39,6 +39,12 @@ export const routes: Routes = [
         ],
       },
       {
+        // Mapa (025): linhas, pontos e veículos em viagem, na posição estimada; filtro no endereço.
+        path: 'mapa',
+        title: 'Mapa · Movia',
+        loadComponent: () => import('./mapa/mapa').then((m) => m.Mapa),
+      },
+      {
         // Escala do dia só para ver (015a): quadro, conflitos calculados e livres.
         path: 'escala',
         title: 'Escala do dia · Movia',

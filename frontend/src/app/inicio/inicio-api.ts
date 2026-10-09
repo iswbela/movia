@@ -16,6 +16,21 @@ export interface Marca {
   texto: string;
 }
 
+/** Um marcador do mini mapa (025): o prefixo do veículo na posição estimada. */
+export interface Marcador {
+  rotulo: string;
+  latitude: number;
+  longitude: number;
+  percentual: number;
+}
+
+/** Mini mapa de um bloco (Em viagem agora, 025). */
+export interface MiniMapa {
+  /** "posição estimada às 06:40". */
+  legenda: string;
+  marcadores: Marcador[];
+}
+
 /** "{valor} {rotulo}": "17 de 18 aptos", "1 parado por documento". */
 export interface Numero {
   valor: number;
@@ -40,6 +55,8 @@ export interface Bloco {
   lista: LinhaDoBloco[];
   /** Faixa do dia (Viagens de hoje, 018a); null quando o bloco não tem. */
   linhaDoTempo?: Marca[] | null;
+  /** Mini mapa (Em viagem agora, 025); null quando o bloco não tem. */
+  mapa?: MiniMapa | null;
 }
 
 export interface ItemPrecisaDeVoce {

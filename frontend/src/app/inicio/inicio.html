@@ -99,6 +99,9 @@
                       </div>
                     }
                     <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
+                    @if (b.mapa; as m) {
+                      <mv-mini-mapa [mapa]="m" [link]="b.principal?.link ?? null" />
+                    }
                     @if (b.linhaDoTempo; as marcas) {
                       <mv-linha-do-tempo
                         [marcas]="marcas"
