@@ -39,6 +39,12 @@ export const routes: Routes = [
         ],
       },
       {
+        // Escala do dia só para ver (015a): quadro, conflitos calculados e livres.
+        path: 'escala',
+        title: 'Escala do dia · Movia',
+        loadComponent: () => import('./escala/escala').then((m) => m.Escala),
+      },
+      {
         // Ocorrências só para ver (023): a lista, com o detalhe no painel lateral em /ocorrencias/:id.
         path: 'ocorrencias',
         title: 'Ocorrências · Movia',

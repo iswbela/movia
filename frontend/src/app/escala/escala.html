@@ -1,0 +1,311 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Operação · Escala do dia</span>
+        <h1>Quem dirige o quê hoje</h1>
+      </div>
+      @if (dia()) {
+        <span class="dia">{{ dia() }}</span>
+      }
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="contadores" aria-hidden="true">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <span class="contador esqueleto"></span>
+          }
+        </div>
+        <section
+          class="cartao quadro-esqueleto"
+          aria-busy="true"
+          aria-label="Carregando a escala do dia"
+        >
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+            <div class="fileira-esqueleto"><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar a escala do dia. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (chips(); as c) {
+          <div class="contadores">
+            <span class="contador todos">{{ c.viagens }}</span>
+            <span class="contador concluidas"
+              ><span class="ponto" aria-hidden="true"></span>{{ c.concluidas }}</span
+            >
+            <span class="contador em-andamento"
+              ><span class="ponto" aria-hidden="true"></span>{{ c.emAndamento }}</span
+            >
+            <span class="contador programadas"
+              ><span class="ponto" aria-hidden="true"></span>{{ c.programadas }}</span
+            >
+            <span class="contador bloqueantes" [class.com-bloqueante]="c.temBloqueante"
+              ><span class="ponto" aria-hidden="true"></span>{{ c.bloqueantes }}</span
+            >
+          </div>
+        }
+
+        <div class="corpo">
+          <section class="cartao quadro" aria-label="Quadro da escala de hoje">
+            @if (semViagens()) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhuma viagem hoje.</p>
+              </div>
+            } @else {
+              <div class="rolagem-do-quadro">
+                <div class="grade cabeca" [style.grid-template-columns]="'200px ' + largura + 'px'">
+                  <div class="rotulo-fixo">Linha · veículo</div>
+                  <div class="faixa-de-horas">
+                    @for (m of marcos; track m.rotulo) {
+                      <span class="hora" [style.left.px]="m.esquerda">{{ m.rotulo }}</span>
+                    }
+                    @if (agora(); as a) {
+                      <span class="agora-rotulo" [style.left.px]="a.esquerda"
+                        >agora · {{ a.hora }}</span
+                      >
+                    }
+                  </div>
+                </div>
+
+                @for (g of escala()!.grupos; track g.cliente) {
+                  <div class="grupo">
+                    <span class="nome-do-grupo">{{ g.cliente }}</span>
+                    @if (g.turnos) {
+                      <span class="turnos">· {{ g.turnos }}</span>
+                    }
+                  </div>
+                  @for (l of g.linhas; track l.id) {
+                    <div
+                      class="grade fileira"
+                      [style.grid-template-columns]="'200px ' + largura + 'px'"
+                    >
+                      <div class="rotulo-fixo linha">
+                        <span>
+                          <span class="codigo">{{ l.codigo }}</span>
+                          @if (l.veiculo) {
+                            <span class="apoio-da-linha"> · {{ l.veiculo }}</span>
+                          }
+                        </span>
+                        <span class="nome-da-linha">{{ l.nome }}</span>
+                      </div>
+                      <div class="pista">
+                        @for (m of marcos; track m.rotulo) {
+                          <span class="divisa" [style.left.px]="m.esquerda"></span>
+                        }
+                        @if (agora(); as a) {
+                          <span class="agora" [style.left.px]="a.esquerda"></span>
+                        }
+                        @for (b of l.viagens; track b.id) {
+                          @let s = seloDoBloco(b);
+                          @let g2 = geometria(b);
+                          <button
+                            type="button"
+                            [class]="'bloco ' + s.classe"
+                            [class.selecionado]="selecionada()?.bloco?.id === b.id"
+                            [style.left.px]="g2.esquerda"
+                            [style.width.px]="g2.largura"
+                            [attr.aria-label]="descricao(b, l)"
+                            [attr.title]="descricao(b, l)"
+                            [attr.data-numero]="b.numero"
+                            (click)="selecionar(b, l)"
+                          >
+                            <span class="linha-1">
+                              @if (s.icone) {
+                                <span aria-hidden="true">{{ s.icone }}</span>
+                              }
+                              {{ b.veiculo ?? '—' }}
+                            </span>
+                            <span class="linha-2">
+                              @if (b.atrasoMin > 0) {
+                                <span class="atraso">+{{ b.atrasoMin }} min</span> ·
+                              }
+                              @if (b.tipo === 'extra') {
+                                <span class="extra">E</span> ·
+                              }
+                              {{ b.sentido }} {{ b.turno }}</span
+                            >
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+              <div class="legenda">
+                <span><span class="amostra concluida"></span>concluída</span>
+                <span><span class="amostra em-andamento"></span>em andamento</span>
+                <span><span class="amostra programada"></span>programada</span>
+                <span><span class="amostra conflito"></span>conflito bloqueante</span>
+                <span class="dica"
+                  >E = viagem extra · role para o lado para ver a noite · clique numa viagem para
+                  ver os detalhes</span
+                >
+              </div>
+            }
+          </section>
+
+          <aside class="lateral">
+            @if (selecionada(); as s) {
+              <section class="cartao painel selecionada" aria-label="Viagem selecionada">
+                <div class="cabeca-do-painel">
+                  <span class="rotulo-do-painel">Viagem selecionada</span>
+                  <button
+                    type="button"
+                    class="fechar"
+                    aria-label="Fechar a viagem selecionada"
+                    (click)="fechar()"
+                  >
+                    ×
+                  </button>
+                </div>
+                <p class="titulo-da-viagem">
+                  Viagem {{ s.bloco.numero }} · {{ s.bloco.sentido }} · turno {{ s.bloco.turno }}
+                  @if (s.bloco.tipo === 'extra') {
+                    · extra
+                  }
+                </p>
+                <p class="dados-da-viagem">
+                  Linha {{ s.linha.codigo }} — {{ s.linha.nome }}<br />
+                  {{ s.bloco.saida }}
+                  @if (s.bloco.chegada) {
+                    → {{ s.bloco.chegada }}
+                  }
+                  @if (s.bloco.atrasoMin > 0) {
+                    · atraso de {{ s.bloco.atrasoMin }} min
+                  }
+                  <br />
+                  Motorista <b>{{ s.bloco.motorista ?? '—' }}</b> · Veículo
+                  <b>{{ s.bloco.veiculo ?? '—' }}</b>
+                </p>
+                @for (c of conflitosDaSelecionada(); track c.id) {
+                  <p class="conflito-da-viagem"><span aria-hidden="true">!</span> {{ c.texto }}</p>
+                }
+                <a class="ver-viagem" [routerLink]="['/viagens', s.bloco.id]">Ver viagem</a>
+              </section>
+            }
+
+            <section class="cartao painel" aria-labelledby="titulo-alertas">
+              <div class="cabeca-da-secao">
+                <span class="icone alerta" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 3 2 20h20L12 3z"></path>
+                    <path d="M12 10v4M12 17h.01"></path>
+                  </svg>
+                </span>
+                <h2 id="titulo-alertas">Alertas de hoje</h2>
+                <span class="quantos">{{ escala()!.conflitos.length }}</span>
+              </div>
+              @for (c of escala()!.conflitos; track c.id) {
+                <article class="alerta-da-escala">
+                  <span class="rotulo-do-alerta"
+                    ><span class="ponto" aria-hidden="true"></span>{{ c.rotulo }}</span
+                  >
+                  <p class="texto-do-alerta">{{ c.texto }}</p>
+                  <p class="viagens-do-alerta">
+                    {{ c.viagens.length === 1 ? 'Viagem' : 'Viagens' }}
+                    @for (v of c.viagens; track v.id; let ultima = $last) {
+                      <b>{{ v.numero }}</b
+                      >{{ ultima ? '' : ' · ' }}
+                    }
+                  </p>
+                </article>
+              } @empty {
+                <p class="sem-alerta" role="status">Nenhum conflito na escala de hoje.</p>
+              }
+            </section>
+
+            <section class="cartao painel" aria-labelledby="titulo-livres">
+              <div class="cabeca-da-secao">
+                <span class="icone livre" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path>
+                    <path d="M15 18H9"></path>
+                    <path
+                      d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"
+                    ></path>
+                    <circle cx="17" cy="18" r="2"></circle>
+                    <circle cx="7" cy="18" r="2"></circle>
+                  </svg>
+                </span>
+                <h2 id="titulo-livres">Livres</h2>
+                <span class="quantos">{{ contagemDosLivres() }}</span>
+              </div>
+              <ul class="livres" aria-label="Veículos livres">
+                @for (v of escala()!.livres.veiculos; track v.id) {
+                  <li class="livre" [class.indisponivel]="!v.disponivel">
+                    <b>{{ v.prefixo }}</b>
+                    <span class="descricao">{{ descricaoDoVeiculo(v) }}</span>
+                    <span class="selo" [class.ruim]="!v.disponivel"
+                      ><span aria-hidden="true">{{ v.disponivel ? '✓' : '!' }}</span
+                      >{{ v.rotulo }}</span
+                    >
+                  </li>
+                } @empty {
+                  <li class="vazio">Nenhum veículo livre.</li>
+                }
+              </ul>
+              <ul class="livres" aria-label="Motoristas livres">
+                @for (m of escala()!.livres.motoristas; track m.id) {
+                  <li class="livre" [class.indisponivel]="!m.podeDirigir">
+                    <b>{{ m.nome }}</b>
+                    <span class="descricao">motorista</span>
+                    <span class="selo" [class.ruim]="!m.podeDirigir"
+                      ><span aria-hidden="true">{{ m.podeDirigir ? '✓' : '!' }}</span
+                      >{{ m.podeDirigir ? 'Pode dirigir' : 'Não pode dirigir' }}</span
+                    >
+                  </li>
+                } @empty {
+                  <li class="vazio">Nenhum motorista livre.</li>
+                }
+              </ul>
+              @if (escala()!.livres.foraHoje.length > 0) {
+                <h3 class="fora-hoje">Fora hoje</h3>
+                <ul class="livres" aria-label="Fora hoje">
+                  @for (a of escala()!.livres.foraHoje; track a.id) {
+                    <li class="livre fora">
+                      <b>{{ a.nome }}</b>
+                      <span class="selo neutro"
+                        ><span aria-hidden="true">–</span>{{ a.texto }}</span
+                      >
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          </aside>
+        </div>
+      }
+    }
+  </div>
+}
