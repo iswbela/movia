@@ -19,3 +19,8 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Viagens | Painel: mostrar o horário previsto de cada ponto (a massa traz `pontos_previstos`) e destacar o ponto da quebra na 007 | 018a |
 | Viagens | Ao mudar um filtro com o painel aberto, o painel fecha (o filtro navega para `/viagens`) | 018a |
 | Início | Linha do tempo: barras do mesmo horário empilhadas por deslocamento de 6 px; conferir com o design e mostrar o nº da viagem ao passar o mouse com um balão próprio | 018a |
+| Ocorrências | Conferir a lista e o painel contra o `Mapa.html` do editor de design (não há tela de Ocorrências exportada; a 023 usou o B3 do PROMPT-DESIGN, a massa e o padrão de Viagens) | 023 |
+| Ocorrências | Busca livre, filtro de período, exportar Excel e PDF, e seta de ordenação nas colunas | 023 |
+| Ocorrências | Ao mudar um filtro com o painel aberto, o painel fecha (o filtro navega para `/ocorrencias`), como em Viagens | 023 |
+| Início | Item da quebra: o design diz "Ver ordem de serviço" e traz um resumo do texto livre; hoje é "Ver ocorrência" e uma frase calculada ("Ônibus 1009 quebrou na linha 302 às 05:28.") até a 024 | 023 |
+| Viagens | Painel da viagem: as ocorrências só com nº, tipo e status; talvez hora e gravidade, como no design | 023 |
