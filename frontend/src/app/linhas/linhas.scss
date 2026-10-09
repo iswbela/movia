@@ -1,0 +1,82 @@
+/* Linhas e pontos: o que muda sobre a ficha do ônibus e a do contrato (014b). */
+.pontos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+
+  li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    column-gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--mv-lista-divisor);
+    font: 400 15px/1.45 var(--mv-fonte);
+  }
+
+  .ordem {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+    font: 700 13px/1 var(--mv-fonte);
+  }
+
+  .ponto {
+    font-weight: 600;
+    color: var(--mv-lista-texto);
+  }
+}
+
+.linhas-do-contrato {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    border-top: 1px solid var(--mv-lista-divisor);
+  }
+
+  button {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    font: 400 15px/1.45 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+
+  button:hover {
+    background: var(--mv-lista-linha-hover);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: -2px;
+  }
+
+  .codigo {
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 640px) {
+  .linhas-do-contrato button {
+    grid-template-columns: 48px 1fr;
+  }
+
+  .linhas-do-contrato .apoio:last-child {
+    grid-column: 2;
+  }
+}
