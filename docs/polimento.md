@@ -49,3 +49,4 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Mapa | Veículos muito próximos sobrepõem os prefixos (1001 e 1002 no começo da volta); afastar ou agrupar | 025 |
 | Mapa | Versão de celular: o mapa ocupa a tela e a lista "Em viagem agora" vira uma gaveta | 025 |
 | Início | Cartão "Em viagem agora": no design, o mini mapa fica à esquerda e as linhas com a barra do percentual à direita, e a legenda fica ao lado do título; hoje a lista genérica vem antes e o mini mapa embaixo, sem fundo de mapa | 025 |
+| Contas | Conferir o resumo, as abas e os grupos contra o `Mapa.html` do editor de design (a 027 seguiu o PROMPT-DESIGN B2 e §11 e o padrão das Viagens); gráfico do saldo previsto dia a dia (B2); cartão "Próximos 30 dias" com os 4 valores grandes, como no A1 (hoje o a receber é o principal e os outros vão como chips); "Saldo não informado" e a aba vazia são [HIPÓTESE] | 027 |
