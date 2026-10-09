@@ -1,0 +1,101 @@
+---
+id: 029
+titulo: Relatório do mês por cliente (pontualidade e ocorrências) só para ver
+status: pronta
+trilha: rapida
+depende_de: [014a, 018a, 018c, 023]
+telas: ["Relatorios.dc.html: Pontualidade por contrato e Atrasos e viagens perdidas", "PROMPT-DESIGN B5 (relatório do mês do cliente: viagens, pontualidade e ocorrências)", "PROMPT-DESIGN B3 (ocorrências)"]
+perfis: [administrador, diretor, administrativo, trafego]
+migracao: nenhuma
+criada_em: 2026-10-09
+---
+
+# 029 — Relatório do mês por cliente
+
+## Objetivo
+O escritório abre "Relatórios" e vê, para um mês, a pontualidade e as falhas de cada cliente, calculadas a partir das viagens, e as ocorrências registradas nas viagens dele. É a base do relatório que um dia vai para o cliente (B5). Para os números baterem com as medições, o seed das viagens passa a cobrir setembro inteiro.
+
+## O que a tela mostra
+"D" como na 018a (nos testes, 06/10/2026).
+- **Seed das viagens** (`scripts/gerar_seed_viagens.py`, regras da 018c sem mudança): as regulares passam a ir de **D−35** (01/09) a D−1. Hoje elas vão até D−30.
+  - São 242 viagens novas: 244 regulares de 01/09 a 05/09, menos 2 que colidem com as falhas de 02/09 e 05/09 (018c, RN-3).
+  - Com isso, a IML fica com 1.965 viagens, e "Já aconteceram" com 1.604.
+  - Setembro fica com 720, 208, 252, 84 e 120 viagens por contrato, como as medições.
+  - Os testes da 018a e da 018c que contam viagens mudam junto (ver a 018c, CA-7).
+- **Menu:** o item "Relatórios" deixa de ser "Em breve" e abre `/relatorios`.
+- **Cabeçalho:** "Relatórios" e "Como foi a operação em setembro". Seletor de mês, com o mês anterior aberto [HIPÓTESE]; o mês atual aparece como "outubro (até hoje)". O mês fica no endereço (`?mes=2026-09`).
+- **Resumo:** viagens realizadas sobre as previstas ("1.379 / 1.384"), não realizadas (5), atrasos acima da tolerância (13) e pontualidade (99,1%).
+- **Por cliente**, uma linha por cliente, da maior pontualidade para a menor:
+  - colunas: Cliente · Contrato · Viagens (realizadas/previstas) · Não realizadas · Atrasos · Pontualidade · Ocorrências;
+  - barra de pontualidade como no design, sem a linha de "meta" [HIPÓTESE: os contratos não têm meta];
+  - a ordem usa o valor sem arredondar (Vertente 99,03% antes de Pedra Alta 99,02%);
+  - setembro:
+
+  | Cliente | Contrato | Viagens | Não real. | Atrasos | Pontualidade | Ocorrências |
+  |---|---|---|---|---|---|---|
+  | Atlas Log — Centro de Distribuição | CT-2025-009 | 84 / 84 | 0 | 0 | 100,0% | 0 |
+  | Hospital Vida Plena | CT-2026-001 | 120 / 120 | 0 | 1 | 99,2% | 0 |
+  | Laticínios Vertente | CT-2025-002 | 207 / 208 | 1 | 2 | 99,0% | 0 |
+  | Mineração Pedra Alta | CT-2024-007 | 716 / 720 | 4 | 7 | 99,0% | 0 |
+  | Metalúrgica Ferrovale | CT-2023-011 | 252 / 252 | 0 | 3 | 98,8% | 0 |
+
+- **Atrasos e viagens perdidas por motivo** (o quadro do design): os motivos das viagens, agrupados pelo texto, sem categorias inventadas, com a quantidade e a divisão entre atraso e não realizada. Em setembro são 18:
+  - "Trânsito intenso" 4; "Chuva forte" 3;
+  - "Acidente na via" 2; "Quebra do veículo sem reserva disponível a tempo" 2;
+  - outros 7 motivos com 1 cada.
+- **Detalhe do cliente** (painel lateral, `?cliente=<id>`):
+  - as viagens com falha no mês: Data · Viagem (link) · Linha / turno / sentido · Falha · Motivo;
+  - as ocorrências registradas nas viagens do cliente: nº (link para `/ocorrencias/:id`), quando, tipo e status. Sem nenhuma: "Nenhuma ocorrência registrada neste mês.".
+- **Outubro (até hoje):** só contam as viagens já terminadas (concluídas ou não realizadas). As programadas e as em andamento ficam fora. Ocorrências sem viagem aparecem numa linha à parte, "Sem cliente (garagem ou sem viagem)".
+- **Estados:**
+  - carregando: esqueleto;
+  - erro ou sem conexão: "Tentar de novo";
+  - mês sem viagens: "Nenhuma viagem neste mês." [HIPÓTESE];
+  - sem permissão: "Acesso não autorizado" (007).
+
+## Cartão na Home
+Nenhum.
+
+## Regras
+- **RN-1** **Sem tabela nova.** Tudo é calculado na leitura a partir da `ViagensDaEmpresa`, da `ContratosDaEmpresa` e da consulta pública das ocorrências (023, RN-5). Se faltar uma consulta por período, o dev amplia as APIs públicas e registra a escolha. _(fonte: plano §5)_
+- **RN-2** **Contas do relatório:**
+  - previstas = viagens regulares do mês, menos as canceladas;
+  - realizadas = concluídas;
+  - atrasos = concluídas com atraso acima da tolerância (018a, RN-3);
+  - pontualidade = (realizadas − atrasos) ÷ realizadas, com uma casa decimal, a mesma regra da 026 (RN-3).
+
+  Extras ficam fora [HIPÓTESE: o seed não tem extras em setembro, e a medição conta 10]. _(fonte: conta conferida com a massa)_
+- **RN-3** **Ocorrências por cliente:** cada ocorrência vai para o cliente pelo contrato da viagem (OC → viagem → contrato → cliente). Ocorrência sem viagem não tem cliente [HIPÓTESE]. O mês é o da data da ocorrência.
+- **RN-4** **Perfis** [HIPÓTESE: o relatório não mostra valores, então é operação, e não financeiro]:
+  - `administrador`, `diretor`, `administrativo` e `trafego` veem;
+  - `manutencao` recebe 403, porque o relatório é por cliente e contrato (014a, RN-3);
+  - `motorista` e `cliente` recebem 403. O portal do cliente é a B5.
+
+## Critérios de aceite
+Dados: seed local da IML com a extensão acima, D = 06/10/2026.
+- **CA-1** (setembro) Dado `diretor.lessa@exemplo.com.br`, Quando abre "Relatórios", Então vê "setembro" aberto, o resumo "1.379 / 1.384", 5, 13 e 99,1%, e as 5 linhas da tabela acima, na ordem. Os números batem com a lista de Medições (026).
+- **CA-2** (motivos e detalhe) Então o quadro por motivo soma 18, com "Trânsito intenso" 4 e "Chuva forte" 3. Quando clica em Metalúrgica Ferrovale, Então o painel lista 3 atrasos (16/09, 18/09 e 28/09) com o link da viagem e "Nenhuma ocorrência registrada neste mês.".
+- **CA-3** (outubro) Quando escolhe "outubro (até hoje)", Então:
+  - Mineração Pedra Alta: 125 viagens, 1 atraso e 99,2%, com a OC-0406;
+  - Metalúrgica Ferrovale: 39 viagens, 1 atraso e 97,4%, com a OC-0405;
+  - Laticínios Vertente: 100,0%, com a OC-0404;
+  - "Sem cliente": 3 ocorrências (OC-0403, OC-0402 e OC-0401);
+  - o resumo mostra "228 / 230 · 99,1%" [HIPÓTESE: o denominador é o de realizadas], e as viagens programadas e em andamento de hoje não entram.
+- **CA-4** (seed estendido) Dado o seed local, Então a IML tem 1.965 viagens, 1.604 em "Já aconteceram" (de 01/09 a D−1), e setembro tem 1.384 viagens regulares. O script gera o mesmo arquivo de novo, e as viagens que já existiam não mudam.
+- **CA-5** (perfis) Dado `julio.ramos@exemplo.com.br` (tráfego) e `patricia.moura@exemplo.com.br` (administrativo), Então veem o relatório. Dado `edson.pires@exemplo.com.br` (manutenção), `renata.duarte@exemplo.com.br` (cliente) e um motorista criado no teste, Quando chamam `/api/relatorios`, Então recebem 403, e a manutenção não vê "Relatórios" no menu.
+- **CA-6** (isolamento) Dado as empresas A e B, criadas no teste, cada uma com um contrato, uma viagem concluída com atraso e uma ocorrência nessa viagem, Quando um usuário de B abre o relatório do mês, Então vê só o cliente de B, com 1 atraso e 1 ocorrência.
+- **CA-7** (estados) Dado uma resposta lenta, Então aparece o esqueleto. Dado que a API falha, Então aparece o erro com "Tentar de novo". Dado um mês sem viagens, Então aparece "Nenhuma viagem neste mês.". _(teste de componente)_
+
+## Fora do escopo
+- Faturamento, margem, frota e evolução em 12 meses do `Relatorios.dc.html` (a 026 e a 028 já mostram o dinheiro).
+- Ocupação por linha, "Leitura do mês", comparar com o mês anterior, exportar PDF, enviar ao cliente e portal do cliente (B5).
+- Categorias de motivo; meta de pontualidade por contrato.
+- Acabamento: `docs/polimento.md`.
+
+## Notas do analista
+- **Decisão sobre o seed (não bloqueia):** sem a extensão, o relatório de setembro daria, por exemplo, 98,8% na Pedra Alta, e a medição dá 99,0%. Seriam dois números diferentes para a mesma coisa em duas telas (HANDOFF §3). A extensão é a opção que a 018c deixou para a Isabela e custa 242 viagens. Se ela preferir não estender, o relatório mostra "setembro com viagens a partir de 06/09", e os números da tabela mudam.
+- Com D diferente de 06/10/2026, as viagens mudam de data e os totais por mês mudam um pouco, como já aceito no plano (§4). Os testes usam `movia.dia_da_massa`.
+- Os motivos do design ("Pane mecânica", "Cancelada pelo cliente") não existem na massa. Aqui valem os textos da massa.
+
+<!-- DEV: Plano técnico · Notas do dev -->
+<!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->

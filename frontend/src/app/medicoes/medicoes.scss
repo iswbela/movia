@@ -1,0 +1,222 @@
+// Medições (026): o que a lista e o detalhe acrescentam ao padrão de listas (frota/lista-de-onibus.scss).
+
+.cabecalho {
+  align-items: flex-end;
+}
+
+.competencia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 600 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+
+  select {
+    min-width: 180px;
+    padding: 8px 12px;
+    border: 1px solid var(--mv-lista-borda-chip);
+    border-radius: var(--mv-raio);
+    background: var(--mv-cor-branco);
+    color: var(--mv-lista-texto);
+    font: 600 15px/1.4 var(--mv-fonte);
+  }
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.contrato,
+.data,
+.viagem {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.linha-total {
+  th,
+  td {
+    font-weight: 700;
+    border-top: 2px solid var(--mv-borda);
+  }
+
+  th {
+    text-align: left;
+  }
+}
+
+.selo-medicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font: 600 14px/1.4 var(--mv-fonte);
+  white-space: nowrap;
+
+  &.status-rascunho {
+    background: var(--mv-viagem-programada-fundo);
+    color: var(--mv-viagem-programada-texto);
+  }
+
+  &.status-em-conferencia,
+  &.falha-atraso {
+    background: var(--mv-viagem-atrasada-fundo);
+    color: var(--mv-viagem-atrasada-texto);
+  }
+
+  &.status-enviada {
+    background: var(--mv-viagem-em-andamento-fundo);
+    color: var(--mv-viagem-em-andamento-texto);
+  }
+
+  &.status-aprovada,
+  &.status-faturada {
+    background: var(--mv-viagem-no-horario-fundo);
+    color: var(--mv-viagem-no-horario-texto);
+  }
+
+  &.status-contestada,
+  &.falha-nao-realizada {
+    background: var(--mv-viagem-nao-realizada-fundo);
+    color: var(--mv-viagem-nao-realizada-texto);
+  }
+}
+
+.caminho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 15px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mv-lista-ativo-texto);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  b {
+    color: var(--mv-lista-texto);
+  }
+}
+
+.cabecalho-medicao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.versao {
+  font: 500 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.resumo-do-contrato {
+  margin: 0;
+  color: var(--mv-lista-secundario);
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.numero-medicao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  border-radius: var(--mv-raio-cartao);
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-sombra-secao);
+
+  .rotulo {
+    font-size: 14px;
+    color: var(--mv-lista-apoio);
+  }
+
+  b {
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.secao-medicao {
+  padding: 20px 24px;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+  }
+}
+
+.itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--mv-lista-divisor);
+  }
+
+  .valor {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .glosa {
+    color: var(--mv-viagem-nao-realizada-texto);
+  }
+
+  .total-a-faturar {
+    border-bottom: 0;
+    font-weight: 700;
+    font-size: 17px;
+  }
+}
+
+.abonavel {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--mv-lista-ativo-fundo);
+  color: var(--mv-lista-ativo-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+  white-space: nowrap;
+}
+
+.sem-glosa {
+  color: var(--mv-lista-apoio);
+}
+
+.historico {
+  margin: 0;
+  padding-left: 20px;
+
+  li {
+    margin-bottom: 8px;
+  }
+
+  .quando {
+    margin-right: 8px;
+    color: var(--mv-lista-apoio);
+    font-variant-numeric: tabular-nums;
+  }
+}

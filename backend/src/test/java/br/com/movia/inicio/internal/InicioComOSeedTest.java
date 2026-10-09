@@ -142,21 +142,22 @@ class InicioComOSeedTest {
 	void ca2_cartoesSemDonoVemEmBreveESemNenhumNumero() throws Exception {
 		String corpo = inicio(entrar("diretor.lessa@exemplo.com.br"));
 
-		// "viagens" deixou de ser "em breve" com a 018a e "ocorrencias" com a 023 (CA-7 de cada uma).
-		for (String chave : List.of("em-viagem", "avisos", "medicoes", "contas")) {
+		// "viagens" deixou de ser "em breve" com a 018a, "ocorrencias" com a 023 (CA-7 de cada uma) e
+		// "medicoes" com a 026 (CA-6).
+		for (String chave : List.of("em-viagem", "avisos", "contas")) {
 			Map<String, Object> b = JsonPath.<List<Map<String, Object>>>read(corpo, bloco(chave)).getFirst();
 			assertThat(b.get("emBreve")).as(chave).isEqualTo(true);
 			assertThat(b.get("principal")).as(chave).isNull();
 			assertThat((List<?>) b.get("detalhes")).as(chave).isEmpty();
 			assertThat((List<?>) b.get("lista")).as(chave).isEmpty();
 		}
-		for (String chave : List.of("viagens", "frota", "motoristas", "alertas", "ocorrencias")) {
+		for (String chave : List.of("viagens", "frota", "motoristas", "alertas", "ocorrencias", "medicoes")) {
 			assertThat(JsonPath.<List<Boolean>>read(corpo, bloco(chave) + ".emBreve")).as(chave).containsExactly(false);
 		}
 	}
 
 	@Test
-	void ca4_trafegoEManutencaoNaoRecebemOsCartoesDeDinheiro_administrativoRecebeEmBreve() throws Exception {
+	void ca4_trafegoEManutencaoNaoRecebemOsCartoesDeDinheiro_administrativoRecebe() throws Exception {
 		for (String email : List.of("julio.ramos@exemplo.com.br", "edson.pires@exemplo.com.br")) {
 			String corpo = inicio(entrar(email));
 			assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[*].chave")).as(email)
@@ -167,7 +168,7 @@ class InicioComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(administrativo, "$.cartoes[*].chave")).containsExactly(
 				"precisa-de-voce", "viagens-de-hoje", "em-viagem-agora", "frota-e-motoristas",
 				"alertas-e-ocorrencias", "mes-anterior", "proximos-30-dias");
-		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("medicoes") + ".emBreve")).containsExactly(true);
+		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("medicoes") + ".emBreve")).containsExactly(false);
 		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("contas") + ".emBreve")).containsExactly(true);
 	}
 

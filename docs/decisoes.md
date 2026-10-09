@@ -311,6 +311,10 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - `Bloco` ganhou o campo opcional `linhaDoTempo` (lista de `Marca(hora "HH:mm", severidade, texto)`). Nulo = o bloco não tem faixa; lista vazia = faixa sem marcas (empresa sem viagens hoje). Um construtor com os 7 campos de antes mantém as contribuições existentes sem mudança.
   - `Severidade` ganhou `INFORMATIVO` (azul, "em andamento"), no fim do enum, para não mudar a ordem dos itens de "Precisa de você".
   - A tela desenha a faixa (04h à 01h, com a marca "agora · HH:MM" pela hora da resposta) em `frontend/src/app/inicio/cartoes/linha-do-tempo.ts` sempre que o bloco traz `linhaDoTempo`. O Mapa (025) pode reaproveitar o mesmo campo, se precisar.
+- **Ampliação (09/10/2026, demanda 026): valores em reais e percentual no `Numero`.** O `valor` do `Numero` é inteiro e a tela o escreve com o separador de milhar; o cartão "Setembro" precisa de "R$ 410.535,00" e "99,1%". Escolha: o mais simples, um texto já formatado pelo módulo.
+  - `Numero` ganhou o campo opcional `valorFormatado` (ex.: "R$ 410.535,00", "99,1%", "Só 1 de 5"). Quando vem, a tela mostra "{valorFormatado} {rotulo}" no lugar de "{valor} {rotulo}"; nulo mantém o comportamento de antes. O `valor` continua inteiro (o valor arredondado), para quem precisar comparar.
+  - Um construtor com os 4 campos de antes mantém as contribuições existentes sem mudança.
+  - A formatação em pt-BR fica no módulo que contribui (`medicoes/internal/MedicoesNoInicio`: `reais` e `percentual`). A 027 (Contas) usa o mesmo campo.
 - **Consequências:**
   - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
   - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.
