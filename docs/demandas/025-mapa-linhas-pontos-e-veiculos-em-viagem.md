@@ -1,7 +1,7 @@
 ---
 id: 025
 titulo: Mapa das linhas, dos pontos e dos veículos em viagem
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [014b, 018a, 019a]
 telas: ["PROMPT-DESIGN A1, item 3 (mapa com os veículos em viagem)", "Painel v2.dc.html, cartão Em viagem agora", "Mapa.html (item Mapa do menu, ADR-013)"]
@@ -92,5 +92,20 @@ Dados: seed local da IML, relógio 06/10/2026, 06:40 (`America/Sao_Paulo`).
 - O relógio real move os veículos: numa demonstração às 15h, os 4 estarão a 100%, no fim do trajeto, porque o status vem do seed (018a, RN-8). Se a Isabela preferir, a estimativa pode usar a hora da massa (06:40) até haver status vivo. Isso não bloqueia.
 - Os tiles do OpenStreetMap exigem internet e seguem a política de uso do OSM, aceitável para a demonstração. Para produção, avaliar um provedor de tiles (ADR do dev). A política de segurança de conteúdo (CSP) da casca precisa liberar o servidor de tiles.
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Plano técnico
+- **Backend, módulo novo `mapa`** (sem tabela, sem migração), que só lê as APIs públicas `LinhasDaEmpresa` (linhas e pontos com latitude e longitude) e `ViagensDaEmpresa` (viagens de hoje e, para a viagem em andamento com trechos, o veículo do último trecho):
+  - `mapa/internal/EstimativaDaPosicao`: a conta da RN-3, pura, com teste de unidade (CA-2);
+  - `mapa/internal/ServicoDoMapa` e `MapaController` (`GET /api/mapa`, só administrador, diretor, administrativo e tráfego);
+  - `mapa/internal/MapaNoInicio`: acende o bloco `BLOCO_EM_VIAGEM` do lugar `EM_VIAGEM_AGORA`.
+- **Contrato do Início (ADR-027):** o `Bloco` ganha o campo opcional `mapa` (`MiniMapa`: legenda e marcadores com prefixo, latitude, longitude e percentual), no molde da `linhaDoTempo` da 018a. A Home continua com uma chamada só, e a manutenção vê o mini mapa sem chamar `/api/mapa` (que é 403 para ela). O `Numero` não muda (a 026 mexe nele).
+- **Frontend:**
+  - Leaflet 1.9.4 (BSD-2-Clause), com versão exata no `package.json`, e o CSS do Leaflet nos estilos globais; tiles do OpenStreetMap com a atribuição "© OpenStreetMap";
+  - `mapa/mapa.ts` (rota `/mapa`), com filtro Cliente e Linha no endereço, lista "Em viagem agora", painel do veículo e os estados;
+  - `inicio/cartoes/mapa.ts`: mini mapa do cartão, desenhado sem tiles (marcadores posicionados pela caixa das coordenadas);
+  - item "Mapa" do menu com rota e perfis; "Ver no mapa" na ficha da linha e no painel da viagem.
+- **Documentação:** ADR-028 (Leaflet e OpenStreetMap), ADR-013 atualizado (posições estimadas) e ADR-027 ampliado (campo `mapa` do `Bloco`).
+- **Riscos:** os tiles do OSM exigem internet e seguem a política de uso do OSM (só para a demonstração); a posição depende do relógio real (às 15h, os 4 veículos estão a 100%).
+
+## Notas do dev
+<!-- DEV: Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
