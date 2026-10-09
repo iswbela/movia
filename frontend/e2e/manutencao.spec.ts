@@ -70,7 +70,7 @@ test('024 CA-3 e CA-4: plano com o filtro "Vencida" e a ficha do 1009 na oficina
   await page.locator('tbody tr', { hasText: '1009' }).click();
   await expect(page.locator('.topo .situacao')).toHaveText('▲Na oficina');
   await expect(page.locator('.quadro')).toContainText('Na oficina pela OS-0241 (em diagnóstico)');
-  await page.getByRole('button', { name: 'Manutenção' }).click();
+  await page.getByRole('button', { name: 'Manutenção', exact: true }).click();
   await expect(page).toHaveURL(/\?aba=manutencao$/);
   await expect(page.locator('.tabela-os tbody tr')).toHaveCount(1);
   await expect(page.locator('.tabela-plano tbody tr')).toHaveCount(5);
