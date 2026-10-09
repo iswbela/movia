@@ -49,3 +49,8 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Mapa | Veículos muito próximos sobrepõem os prefixos (1001 e 1002 no começo da volta); afastar ou agrupar | 025 |
 | Mapa | Versão de celular: o mapa ocupa a tela e a lista "Em viagem agora" vira uma gaveta | 025 |
 | Início | Cartão "Em viagem agora": no design, o mini mapa fica à esquerda e as linhas com a barra do percentual à direita, e a legenda fica ao lado do título; hoje a lista genérica vem antes e o mini mapa embaixo, sem fundo de mapa | 025 |
+| Rentabilidade | Conferir a tela contra o `Mapa.html` do editor de design (a 028 seguiu o B1 e a §11 do PROMPT-DESIGN, sem tela exportada); o `Relatorios.dc.html` mostra outras margens (24,3%, 25,3%…), com custos diretos sem os veículos: vale a §11, que bate com a massa | 028 |
+| Rentabilidade | Ordem das linhas: a tela ordena pelo número do contrato, como Medições; a §11 lista na ordem da massa (CT-2024-007 primeiro) | 028 |
+| Rentabilidade | A nota "Custo de motorista usado: R$ 5.300,00/mês… 30 dos 31 motoristas" é texto fixo da massa da IML; virar dado (custo por motorista e motoristas no rateio) com as regras de rateio | 028 |
+| Rentabilidade | Texto e ícone da margem negativa ("▼ prejuízo") são [HIPÓTESE]; conferir com o design. Linha do contrato no prejuízo com fundo vermelho claro | 028 |
+| Rentabilidade | Km estimado vem na API e não aparece na tela (o B1 não tem a coluna); custo por km fica para depois | 028 |

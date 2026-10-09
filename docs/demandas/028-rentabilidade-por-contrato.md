@@ -1,7 +1,7 @@
 ---
 id: 028
 titulo: Rentabilidade por contrato só para ver
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [014a, 026]
 telas: ["PROMPT-DESIGN B1 Rentabilidade por contrato", "PROMPT-DESIGN §11, Rentabilidade por contrato — setembro/2026"]
@@ -85,5 +85,34 @@ Dados: seed local da IML (com a 026), D = 06/10/2026.
 - **Testes:** API com Postgres real (perfis, isolamento A/B, receita lida da medição), teste com o seed da IML (números da tabela), `CatalogoRlsTest` com a tabela nova, testes de componente (tabela, destaque, estados) e do menu.
 - **Riscos:** a ordem das linhas (a tabela da demanda segue a massa; a tela ordena pelo número do contrato, como Medições) e o total quando um contrato não tem medição ([HIPÓTESE]: a margem do total soma só os contratos com receita).
 
-<!-- DEV: Notas do dev -->
+## Notas do dev
+**Como testar manualmente**
+1. Suba o banco e o backend no perfil `local` (com `MOVIA_LOGIN_SEGREDO` definido) e o frontend.
+2. Entre como `diretor.lessa@exemplo.com.br` e abra Financeiro › Rentabilidade (`/financeiro/rentabilidade`): competência "Setembro/2026", o aviso amarelo no topo, as 5 linhas e o total da tabela da demanda; o Hospital Vida Plena com "▼ −R$ 4.123,00 prejuízo" e "−18,5%" em vermelho.
+3. Clique na receita do CT-2024-007: abre o detalhe da medição dele.
+4. Entre como `julio.ramos@exemplo.com.br` (tráfego): o Financeiro some do menu e `/financeiro/rentabilidade` mostra "Acesso não autorizado"; `GET /api/rentabilidade` dá 403.
+5. `python scripts/gerar_seed_rentabilidade.py` duas vezes gera o mesmo arquivo (`git diff` vazio).
+
+**CAs e testes**
+- CA-1: `RentabilidadeComOSeedTest.ca1_setembroCom5ContratosEOTotalDaMassa_eCa2SoOVidaPlenaNegativo` (API com o seed) e `rentabilidade.spec.ts` "CA-1" (tela, R$ pt-BR); ponta a ponta em `e2e/rentabilidade.spec.ts`.
+- CA-2: `RentabilidadeComOSeedTest.ca2_aReceitaDoCT2024007LevaAMedicaoDele` e `rentabilidade.spec.ts` "CA-2" (vermelho, ícone, "prejuízo", único; link da receita); ponta a ponta.
+- CA-3: `RentabilidadeComOSeedTest.ca3_aMedicaoDoCT2026001Em26443ZeraAMargem_semMexerNosCustos` (muda a medição numa transação desfeita e confere que `rentabilidade_custo` não mudou) e `rentabilidade.spec.ts` "CA-3 (tela)".
+- CA-4: `RentabilidadeComOSeedTest.ca4_administrativoVe_trafegoManutencaoEClienteRecebem403`, `RentabilidadeApiTest.ca4_...` (com motorista criado no teste) e `rentabilidade.spec.ts` "CA-4"; menu em `casca.spec.ts` "026 CA-4 e 028".
+- CA-5: `RentabilidadeApiTest.ca5_empresaBVeSoOContratoDeB_eOTotalSoSomaB` e `CatalogoRlsTest` (com `rentabilidade_custo`).
+- CA-6: `RentabilidadeComOSeedTest.ca6_seedCom5CustosNaImlUmPorContratoEmSetembro`; a regeração idêntica foi conferida à mão (md5 igual); esqueleto e erro em `rentabilidade.spec.ts` "CA-6".
+
+**Decisões**
+- Módulo novo `rentabilidade` (não `financeiro`), como `medicoes`: lê a receita pela `MedicoesDaEmpresa` e o número e o cliente do contrato pela `ContratosDaEmpresa`. Nenhum ADR novo.
+- A tabela só lista contratos **com custo** na competência; medição sem custo não aparece [HIPÓTESE]. Contrato com custo e sem medição: receita, margem e margem % nulas ("—").
+- Total: os custos somam todos os contratos; receita, margem e margem % somam só os contratos com medição [HIPÓTESE].
+- Margem % com uma casa, meia para cima (−18,47 vira −18,5); receita zero dá margem % nula.
+- O seletor de competência lista os meses que têm custo; o mês aberto entra mesmo sem custo, como em Medições.
+- Ordem das linhas pelo número do contrato (como Medições); a tabela da demanda segue a ordem da massa (registrado em `docs/polimento.md`).
+- O aviso fica fora do `@switch` de estados: aparece também no esqueleto, no erro e no mês vazio.
+- Seed em `R__viagens_ficticias_rentabilidade.sql`, para o Flyway rodá-lo depois dos contratos e das medições.
+
+**Débitos**
+- A nota "Custo de motorista usado: R$ 5.300,00/mês… 30 dos 31 motoristas" é texto fixo da massa; deve virar dado junto com as regras de rateio (polimento).
+- O km estimado é gravado e devolvido pela API, mas não aparece na tela (o B1 não tem a coluna).
+- O ponta a ponta não rodou nesta máquina (memória); fica para o CI.
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
