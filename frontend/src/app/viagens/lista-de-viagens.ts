@@ -20,6 +20,7 @@ import {
   Aba,
   ResumoDaViagem,
   ViagensService,
+  milhar,
   plural,
   podeVerViagens,
   statusNaTela,
@@ -224,7 +225,7 @@ export class ListaDeViagens implements OnInit {
   });
   protected readonly rotuloDoTotal = computed(() => {
     const texto = plural(this.filtradas().length, 'viagem', 'viagens');
-    return this.temBuscaOuFiltro() ? `${texto} de ${this.viagens().length}` : texto;
+    return this.temBuscaOuFiltro() ? `${texto} de ${milhar(this.viagens().length)}` : texto;
   });
   protected readonly pagina = computed(() =>
     paginar(this.filtradas(), this.indiceDaPagina(), POR_PAGINA),

@@ -21,10 +21,14 @@ test('018a CA-1, CA-2 e CA-4: o diretor entra em Viagens, vê Hoje e abre a 007'
   await page.locator('nav').getByRole('link', { name: 'Viagens', exact: true }).click();
   await expect(page).toHaveURL(/\/viagens$/);
   await expect(page.locator('.aba.ativa')).toHaveText('Já aconteceram');
-  await expect(page.locator('.total')).toHaveText('18 viagens');
+  // Com a massa de regulares da 018c (CA-7 e CA-8 dela): paginada, com o total completo.
+  await expect(page.locator('.total')).toHaveText('1.362 viagens');
+  await expect(page.locator('mv-paginacao')).toContainText('Mostrando 1–20 de 1.362');
 
   await page.getByRole('tab', { name: 'Marcadas' }).click();
-  await expect(page.locator('.sem-resultado')).toHaveText('Nenhuma viagem marcada.');
+  await expect(page.locator('.total')).toHaveText('308 viagens');
+  await expect(page.locator('tbody tr').first()).toContainText('04:15');
+  await expect(page.locator('tbody .numero').first()).toHaveText('001');
 
   await page.getByRole('tab', { name: 'Hoje' }).click();
   await expect(page).toHaveURL(/aba=hoje/);

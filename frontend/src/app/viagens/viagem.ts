@@ -154,7 +154,14 @@ export function textoDoKm(km: number | null): string {
   return km == null ? '—' : `${KM.format(km)} km`;
 }
 
-/** "N viagem/viagens", "N concluída/concluídas"... */
+const MILHAR = new Intl.NumberFormat('pt-BR');
+
+/** 1362 vira "1.362". */
+export function milhar(n: number): string {
+  return MILHAR.format(n);
+}
+
+/** "N viagem/viagens", "N concluída/concluídas"..., com o separador de milhar ("1.362 viagens"). */
 export function plural(n: number, singular: string, pluralDe: string): string {
-  return `${n} ${n === 1 ? singular : pluralDe}`;
+  return `${milhar(n)} ${n === 1 ? singular : pluralDe}`;
 }

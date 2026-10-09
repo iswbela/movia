@@ -100,6 +100,29 @@ const PASSADAS: ResumoDaViagem[] = [
   },
 ];
 
+/** No molde da massa da 018c: 1.344 regulares no horário e, no fim, as 18 de setembro. */
+const MASSA_PASSADA: ResumoDaViagem[] = Array.from({ length: 1362 }, (_, i) => {
+  const setembro = i >= 1344;
+  return {
+    ...deHoje(1),
+    id: `m${i + 1}`,
+    numero: String(i + 1).padStart(3, '0'),
+    data: setembro ? '2026-09-10' : '2026-10-05',
+    status: 'concluida',
+    veiculo: setembro ? null : '1009',
+    motorista: setembro ? null : 'Vinícius Lima',
+    atrasoMin: setembro ? 20 : 0,
+    acimaDaTolerancia: setembro,
+  };
+});
+
+const MASSA_MARCADA: ResumoDaViagem[] = Array.from({ length: 308 }, (_, i) => ({
+  ...deHoje(15),
+  id: `f${i + 1}`,
+  numero: String(i + 1).padStart(3, '0'),
+  data: '2026-10-07',
+}));
+
 const DETALHE_007: Viagem = {
   resumo: { ...V007, status: 'concluida' },
   linhaNome: 'Contagem (Cidade Industrial) → Ferrovale',
@@ -382,6 +405,44 @@ describe('Viagens (demanda 018a)', () => {
     http.expectOne('/api/viagens?aba=hoje').flush([]);
     await atualizar();
     expect(texto(tela.querySelector('.sem-resultado'))).toBe('Nenhuma viagem hoje.');
+  });
+
+  it('018c CA-8: 1.362 passadas paginadas, com filtro e busca sobre todas; 308 marcadas', async () => {
+    await abrir('/viagens');
+    http.expectOne('/api/viagens?aba=aconteceram').flush(MASSA_PASSADA);
+    await atualizar();
+
+    const rodape = () => texto(tela.querySelector('mv-paginacao'));
+    expect(texto(tela.querySelector('.total'))).toBe('1.362 viagens');
+    expect(linhas()).toHaveLength(20);
+    expect(rodape()).toContain('Mostrando 1–20 de 1.362');
+    expect(rodape()).toContain('Página 1 de 69');
+    botao('Próxima ›').click();
+    await atualizar();
+    expect(rodape()).toContain('Mostrando 21–40 de 1.362');
+    expect(numeros()[0]).toBe('021');
+
+    // "Só com problema" vale para as 1.362, não só para a página: ficam as 18 do fim da lista.
+    tela.querySelector<HTMLInputElement>('input[role="switch"]')!.click();
+    await atualizar();
+    expect(texto(tela.querySelector('.total'))).toBe('18 viagens de 1.362');
+    expect(rodape()).toContain('Mostrando 1–18 de 18');
+    expect(linhas()).toHaveLength(18);
+
+    tela.querySelector<HTMLInputElement>('input[role="switch"]')!.click();
+    await atualizar();
+    await buscar('1360');
+    expect(texto(tela.querySelector('.total'))).toBe('1 viagem de 1.362');
+    expect(numeros()).toEqual(['1360']);
+    await buscar('');
+
+    botao('Marcadas').click();
+    await atualizar();
+    http.expectOne('/api/viagens?aba=marcadas').flush(MASSA_MARCADA);
+    await atualizar();
+    expect(texto(tela.querySelector('.total'))).toBe('308 viagens');
+    expect(rodape()).toContain('Mostrando 1–20 de 308');
+    expect(rodape()).toContain('Página 1 de 16');
   });
 
   it('CA-5: a manutenção vê "sem permissão" e a lista não é pedida', async () => {
