@@ -1,0 +1,120 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Cadastros · Clientes e linhas</span>
+        <h1>Linhas e pontos</h1>
+      </div>
+    </header>
+    <mv-abas-de-clientes atual="linhas" />
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando as linhas">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar as linhas. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (linhas().length === 0) {
+          <section class="cartao estado" role="status">
+            <p class="estado-titulo">Nenhuma linha cadastrada ainda.</p>
+          </section>
+        } @else {
+          <section class="cartao barra">
+            <div class="linha-da-busca">
+              <label class="busca">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  placeholder="Buscar por linha ou cliente"
+                  aria-label="Buscar por linha ou cliente"
+                  [value]="busca()"
+                  (input)="buscar($event)"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="cartao tabela-cartao">
+            <div class="titulo-da-tabela">
+              <h2>Linhas</h2>
+              <span class="total">{{ rotuloDoTotal() }}</span>
+            </div>
+
+            @if (filtradas().length === 0) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhuma linha com essa busca</p>
+                <button type="button" class="botao" (click)="busca.set('')">Limpar busca</button>
+              </div>
+            } @else {
+              <div class="rolagem">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="sem-ordem">Linha</th>
+                      <th scope="col" class="sem-ordem">Contrato</th>
+                      <th scope="col" class="sem-ordem">Turnos</th>
+                      <th scope="col" class="sem-ordem">Pontos</th>
+                      <th scope="col" class="sem-ordem">Km por viagem</th>
+                      <th scope="col" class="sem-ordem">Duração</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (l of filtradas(); track l.id) {
+                      <tr
+                        class="clicavel"
+                        tabindex="0"
+                        [attr.aria-label]="'Abrir a linha ' + l.codigo"
+                        (click)="abrir(l)"
+                        (keydown.enter)="abrir(l)"
+                      >
+                        <td>
+                          <span class="principal numero">{{ l.codigo }}</span>
+                          <span class="apoio">{{ l.nome }}</span>
+                        </td>
+                        <td>
+                          <span class="principal">{{ l.contrato }}</span>
+                          <span class="apoio">{{ l.cliente }}</span>
+                        </td>
+                        <td>{{ l.turnos.join(', ') }}</td>
+                        <td>{{ l.pontos }}</td>
+                        <td>{{ textoDoKm(l.kmPorViagem) }}</td>
+                        <td>{{ textoDaDuracao(l.duracaoMin) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}
