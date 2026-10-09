@@ -202,3 +202,33 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Consequências:**
   - a lista de ônibus faz uma consulta a mais por carga (todos os documentos atuais da frota), e não uma por ônibus;
   - uma empresa nova precisa do catálogo: `select movia.criar_catalogo_de_documentos('<id>')` (README), até o cadastro de empresas chamar a função sozinho.
+
+## ADR-026 — Painel com o passo Documentos: cadastro e documentos gravados juntos
+- **Contexto:** a 011c leva os documentos para o painel Novo / Editar do ônibus e do motorista, com RENAVAM e chassi no ônibus. Salvar o cadastro e depois cada documento, em chamadas separadas, deixaria um ônibus salvo pela metade quando um documento falhasse.
+- **Decisão (09/10/2026, demanda 011c):**
+  - **Um envio só:** o painel manda tudo num `multipart/form-data`:
+    - a parte `dados`, um JSON com o cadastro, RENAVAM, chassi e as linhas do passo Documentos;
+    - um arquivo por tipo, em `arquivo.<tipoId>`.
+
+    As rotas são `POST /api/onibus/cadastro` e `POST /api/onibus/{id}/cadastro`, e as mesmas em `/api/motoristas`. As rotas JSON da 006 e da 013b continuam valendo.
+  - **Tudo ou nada:**
+    - o módulo `documentos` expõe `DocumentosDosDonos.aplicarNoCadastro`, que roda na transação de quem chama;
+    - o dono valida e grava o cadastro e depois chama o módulo; qualquer recusa desfaz tudo;
+    - os arquivos vão para o storage antes de gravar no banco; se o banco recusar depois, ficam soltos, como na ADR-024.
+  - **Informar, corrigir e substituir:**
+    - linha sem documento e com validade: informa o primeiro documento;
+    - linha com documento e validade diferente: **corrige** o mesmo documento. O histórico mostra "validade: antes → depois", sem guardar um documento anterior, porque não houve renovação (decisão de 08/10/2026, P-2 da 011c);
+    - arquivo novo numa linha que já tem arquivo: **substitui**, e o anterior fica em `documento_arquivo_anterior` (V17);
+    - renovar continua só pela aba Documentos.
+  - **Edição simultânea:**
+    - cada linha leva o id e a versão do documento que a tela mostrava;
+    - se outra pessoa informou, renovou ou corrigiu depois que o painel abriu, o módulo recusa (`DocumentoAlteradoPorOutraPessoa`);
+    - o dono transforma essa recusa no 409 dele.
+  - **RENAVAM e chassi:**
+    - são dados do ônibus, sensíveis (`@Sensivel`);
+    - aparecem mascarados na ficha e nunca na lista;
+    - o "Mostrar" registra a leitura (ADR-020);
+    - são únicos na empresa, contando os desativados.
+- **Consequências:**
+  - o histórico do ônibus passa a usar `consultarAlteracoes`, para as leituras de RENAVAM e chassi não aparecerem na ficha;
+  - o painel carrega as linhas do passo Documentos só ao entrar nele: `/tipos-de-documento` no novo, a aba Documentos no editar.
