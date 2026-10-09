@@ -75,7 +75,7 @@ describe('Alertas (016a)', () => {
     Array.from(tela().querySelectorAll('.cartao-resumo .numero')).map((e) => e.textContent!.trim());
   const subtitulos = () =>
     Array.from(tela().querySelectorAll('.cartao-resumo .sub')).map((e) => e.textContent!.trim());
-  const grupos = () => Array.from(tela().querySelectorAll('.grupo h2')).map((e) => e.textContent!.trim());
+  const grupos = () => Array.from(tela().querySelectorAll('.grupo-de-alertas h2')).map((e) => e.textContent!.trim());
   const textos = () => Array.from(tela().querySelectorAll('.alerta .texto')).map((e) => e.textContent!.trim());
   const cartao = (rotulo: string) =>
     Array.from(tela().querySelectorAll<HTMLButtonElement>('.cartao-resumo')).find((b) =>
@@ -99,7 +99,7 @@ describe('Alertas (016a)', () => {
       'mais de 30 dias ou sem data',
     ]);
     expect(grupos()).toEqual(['Vencido', 'Crítico', 'Atenção']);
-    expect(Array.from(tela().querySelectorAll('.grupo .contagem')).map((e) => e.textContent)).toEqual([
+    expect(Array.from(tela().querySelectorAll('.grupo-de-alertas .contagem')).map((e) => e.textContent)).toEqual([
       '2 alertas',
       '2 alertas',
       '3 alertas',
@@ -214,7 +214,7 @@ describe('Alertas (016a)', () => {
     await abrir();
     harness.detectChanges();
     expect(tela().querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(tela().querySelectorAll('.grupo.esqueleto').length).toBeGreaterThan(0);
+    expect(tela().querySelectorAll('.grupo-de-alertas.esqueleto').length).toBeGreaterThan(0);
     http.expectOne('/api/alertas').flush(MASSA);
   });
 

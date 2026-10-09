@@ -13,7 +13,7 @@
       @case ('carregando') {
         <div class="grupos" aria-busy="true" aria-label="Carregando os alertas">
           @for (g of [1, 2]; track g) {
-            <section class="cartao grupo esqueleto">
+            <section class="cartao grupo-de-alertas esqueleto">
               @for (i of [1, 2, 3]; track i) {
                 <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
               }
@@ -83,7 +83,7 @@
               </section>
             } @else {
               @for (g of grupos(); track g.severidade) {
-                <section [class]="'cartao grupo ' + g.severidade" [attr.aria-label]="g.rotulo">
+                <section [class]="'cartao grupo-de-alertas ' + g.severidade" [attr.aria-label]="g.rotulo">
                   <div class="titulo-do-grupo">
                     <span class="bolinha" aria-hidden="true"></span>
                     <h2>{{ g.rotulo }}</h2>

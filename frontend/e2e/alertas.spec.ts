@@ -28,8 +28,8 @@ test('016a CA-1, CA-2, CA-5 e CA-6: o diretor abre Alertas pelo menu, filtra e a
   const quantosVencidos = Number((await vencidosNoInicio.textContent())!.trim().split(' ')[0]);
   await vencidosNoInicio.click();
   await expect(page).toHaveURL(/\/alertas\?severidade=vencido$/);
-  await expect(page.locator('.grupo h2')).toHaveText(['Vencido']);
-  await expect(page.locator('.grupo .alerta')).toHaveCount(quantosVencidos);
+  await expect(page.locator('.grupo-de-alertas h2')).toHaveText(['Vencido']);
+  await expect(page.locator('.grupo-de-alertas .alerta')).toHaveCount(quantosVencidos);
 
   // CA-1: pelo menu, todos os grupos; o sino mostra o total do resumo.
   await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Alertas' }).click();
@@ -39,14 +39,14 @@ test('016a CA-1, CA-2, CA-5 e CA-6: o diretor abre Alertas pelo menu, filtra e a
   const numeros = await numerosDoResumo(page);
   expect(numeros[0]).toBe(quantosVencidos);
   const total = numeros.reduce((a, b) => a + b, 0);
-  await expect(page.locator('.grupo .alerta')).toHaveCount(total);
+  await expect(page.locator('.grupo-de-alertas .alerta')).toHaveCount(total);
   await expect(page.locator('.sino')).toHaveAttribute('aria-label', `Alertas: ${total}`);
-  await expect(page.locator('.grupo').first()).toContainText('Licença de fretamento — ônibus 1011');
+  await expect(page.locator('.grupo-de-alertas').first()).toContainText('Licença de fretamento — ônibus 1011');
 
   // CA-2: o cartão Vencido filtra e vai para o endereço.
   await page.locator('.cartao-resumo', { hasText: 'Vencido' }).click();
   await expect(page).toHaveURL(/\/alertas\?severidade=vencido$/);
-  await expect(page.locator('.grupo h2')).toHaveText(['Vencido']);
+  await expect(page.locator('.grupo-de-alertas h2')).toHaveText(['Vencido']);
 
   // CA-1: "Ver veículo" abre a ficha na aba Documentos.
   await page.locator('.alerta', { hasText: 'ônibus 1011' }).getByRole('link', { name: 'Ver veículo' }).click();
