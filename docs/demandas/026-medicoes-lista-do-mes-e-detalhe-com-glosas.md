@@ -1,7 +1,7 @@
 ---
 id: 026
 titulo: Medições só para ver (lista do mês e detalhe com glosas)
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [014a, 018a, 018c, 019a]
 telas: ["PROMPT-DESIGN A10 Medições (lista do mês e detalhe)", "Fluxo4.dc.html (lista e detalhe A10)", "PROMPT-DESIGN §11, Medição de setembro/2026", "Painel v2.dc.html, cartão Setembro (A1)"]
@@ -108,6 +108,37 @@ Dados: seed local da IML, D = 06/10/2026.
 - **ADR-027:** `Numero` ganha `valorFormatado` opcional (texto pronto: "R$ 410.535,00", "99,1%"); um construtor com os 4 campos de antes mantém as contribuições existentes. A tela do Início mostra o texto quando vem.
 - **Frontend:** `financeiro/medicoes` (lista com seletor de competência, filtro Status no endereço e linha de total) e `financeiro/medicoes/:id` (página do detalhe); menu Financeiro com Medições · Contas · Rentabilidade (as duas últimas "Em breve").
 - **Riscos:** conflito de merge no menu, no `CatalogoRlsTest` e no ADR-027 com a 027; a falha cuja viagem sai do mês com outro D (aceito na demanda).
+
+## Notas do dev
+
+**Como testar manualmente** (perfil `local`, com o seed): entre como `diretor.lessa@exemplo.com.br`; no Início, o cartão "Setembro" mostra "R$ 410.535,00 valor medido", "99,1% pontualidade" e "Só 1 de 5 medições foi faturada". Clique no valor (abre Financeiro › Medições) ou abra o menu Financeiro › Medições: "Setembro/2026", 5 linhas e o total. Filtre Status "Faturada" (só o CT-2025-009). Abra o CT-2024-007: 4 itens, total R$ 233.020,00, 11 viagens com falha, o selo "pode ser abonada" só na última; clique na viagem da quebra do dia 08 para abrir o painel em Viagens. Entre como `julio.ramos@exemplo.com.br`: sem "Financeiro" no menu e `/financeiro/medicoes` mostra "Acesso não autorizado". O seed é regerado com `python scripts/gerar_seed_medicoes.py` (rodado duas vezes: mesmo hash).
+
+**CAs e testes**
+
+| CA | Backend | Frontend |
+|---|---|---|
+| CA-1 | `MedicoesComOSeedTest.ca1_setembroCom5MedicoesComOsNumerosDaMassa_eAPontualidadeCalculada` | `medicoes.spec.ts` "CA-1" e "Totais das medições (RN-3)"; e2e `medicoes.spec.ts` |
+| CA-2 | `MedicoesComOSeedTest.ca2_detalheDoCT2024007ComItensFalhasEmOrdemSoAUltimaAbonavelEHistorico` (inclui o painel da V-20260908-010 em Viagens) | `medicoes.spec.ts` "CA-2"; e2e `medicoes.spec.ts` |
+| CA-3 | `MedicoesComOSeedTest.ca3_ct2025009FaturadaComTresItensESemFalha_ct2025002ComTresFalhasSemGlosa` | `medicoes.spec.ts` "CA-3" (2 testes: filtro e detalhes) |
+| CA-4 | `MedicoesComOSeedTest.ca4_administrativoVe_trafegoManutencaoEClienteRecebem403`; `MedicoesApiTest.ca4_motoristaTrafegoManutencaoEClienteRecebem403NaListaENoDetalhe_administrativoVe` | `medicoes.spec.ts` "CA-4" (2 testes); `casca.spec.ts` "026 CA-4"; e2e "026 CA-4" |
+| CA-5 | `MedicoesApiTest.ca5_empresaBNaoVeAMedicaoDeA_naListaNoDetalheNemNoCartaoDoInicio`; `CatalogoRlsTest` com as 4 tabelas; `InicioIsolamentoTest` continua zerado para B | — |
+| CA-6 | `MedicoesComOSeedTest.ca6_cartaoSetembroComValorPontualidadeEFaturadas_trafegoNaoRecebe_evsZerado`; `InicioComOSeedTest` (ca2 e ca4 mudaram de lado) | `inicio.spec.ts` "026 CA-6"; e2e `medicoes.spec.ts` |
+| CA-7 | `MedicoesComOSeedTest.ca7_seedCom5Medicoes12Itens18FalhasCadaUmaComViagemE5Eventos`; script conferido rodando duas vezes (mesmo hash) | `medicoes.spec.ts` "CA-7" (esqueleto, erro e "Tentar de novo" na lista e no detalhe) |
+
+**Decisões**
+- **ADR-027 ampliado:** `Numero` ganhou `valorFormatado` (texto pronto); construtor de 4 campos mantém as contribuições existentes. A tela do Início mostra o texto quando vem. A 027 reaproveita.
+- **Cartão:** "Só 1 de 5" vai em `valorFormatado` e "medições foi faturada" no rótulo, com severidade `CRITICO` (laranja #a3470a, como no design; o `ATENCAO` do contrato é amarelo). Pontualidade como chip, com link para a lista. Textos fora da massa [HIPÓTESE]: "Nenhuma de N medições foi faturada", "Só N de M medições foram faturadas" e "N de N medições faturadas" (verde). Sem medição: "R$ 0,00 valor medido" e "Nenhuma medição no mês". A faixa de 5 segmentos foi para `docs/polimento.md`.
+- **API:** `GET /api/medicoes?competencia=AAAA-MM` devolve a competência, as competências que têm medição e as medições; sem o parâmetro, o mês anterior ao de hoje. `GET /api/medicoes/{id}` traz as regras do contrato (modelo, tolerância, glosas, da `ContratosDaEmpresa`), itens, falhas (data, código, linha, turno e sentido da `ViagensDaEmpresa`, RN-5) e histórico.
+- **Ordem da lista:** pelo número do contrato (a tabela da demanda segue a ordem da massa); fica no polimento.
+- **Linha de total:** somada na tela sobre as linhas filtradas (com o filtro "Faturada", o total é o do CT-2025-009); a pontualidade do total segue a RN-3 sobre as somas, como no cartão.
+- **Seletor de competência:** um `select` com os meses que têm medição (e o mês aberto, se não tiver), na URL como `?competencia=`.
+- **Status:** valores da massa (`aprovada`, sem "pelo cliente" no código); `contestada` já existe no CHECK e no selo.
+- **Menu:** Financeiro virou grupo com Medições · Contas · Rentabilidade; as duas últimas "Em breve" até a 027 e a 028.
+
+**Débitos técnicos**
+- O detalhe chama `ViagensDaEmpresa.buscar` uma vez por falha (até 11 no CT-2024-007, cada uma com trechos e pontos). Se pesar, uma consulta pública de várias viagens por id.
+- A pontualidade do total está nos dois lados (backend, para o cartão; tela, para a linha de total filtrada).
+- Ponta a ponta não rodado nesta máquina (portas e memória); fica com o CI.
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
