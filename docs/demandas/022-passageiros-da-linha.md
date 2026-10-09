@@ -6,7 +6,7 @@ trilha: rapida
 depende_de: [014b]
 telas: ["PROMPT-DESIGN A5 (aba Passageiros)", "ficha da linha (014b)"]
 perfis: [administrador, diretor, administrativo, trafego]
-migracao: V20
+migracao: V28
 criada_em: 2026-10-09
 ---
 
