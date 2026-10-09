@@ -1,7 +1,7 @@
 ---
 id: 018a
 titulo: Viagens só para ver
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [014a, 014b, 019a]
 telas: ["PROMPT-DESIGN A3 Viagens (lista) e A4 Viagem (detalhe)", "prompts-design.md, bloco B (Viagens.dc.html no Mapa.html): abas, filtros, tabela e painel Ver", "Painel v2.dc.html, cartão Viagens de hoje (A1)", "PROMPT-DESIGN §11, Painel do dia e Viagens de hoje que já começaram ou têm problema"]
@@ -83,5 +83,43 @@ Dados: seed local da IML, com D = hoje. Os exemplos usam D = 06/10/2026.
 - **Frontend:** `viagens/` com a lista (abas, busca, chips, "Só com problema", período, indicadores de Hoje, filtros no endereço) e o painel lateral em `/viagens/:id`; item "Viagens" no menu sem a manutenção.
 - **Riscos:** o seed reaplicado sobrescreve alterações locais nas viagens da massa (aceitável no perfil local; revisar na 018b); a mudança no `Bloco` tem construtor compatível para não mexer nas contribuições existentes.
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Notas do dev
+
+**Como testar manualmente**
+1. Suba o ambiente local (perfil `local`, com o seed) e entre como `diretor.lessa@exemplo.com.br`.
+2. Início: o cartão "Viagens de hoje" mostra 53, os 4 números e a linha do tempo com 53 barras (8 verdes, 2 vermelhas, 4 azuis, 39 cinza). "2 atrasadas acima da tolerância" abre `/viagens?aba=hoje&problema=atraso` com a 004 e a 007.
+3. Menu "Viagens": abre em Já aconteceram (18 viagens de setembro, com "—" onde a massa não tem dado); Marcadas mostra "Nenhuma viagem marcada.".
+4. Aba Hoje: indicadores "53 viagens · 10 concluídas · 4 em andamento · 39 programadas · 2 atrasadas"; filtre Cliente, ligue "Só com problema", busque "1009" e "9999".
+5. Clique na 007: painel com "Concluída", "Atrasada · 41 min", os 2 trechos, 32/36, km rodado 23 (soma dos trechos), os 5 pontos e o "Em breve". A 053 tem o selo "Extra".
+6. Entre como `edson.pires@exemplo.com.br` (manutenção): sem o item Viagens; no Início, os números sem link.
+
+**Testes por CA**
+| CA | Backend | Frontend |
+|---|---|---|
+| CA-1 | `ViagensComOSeedTest.ca1_hojeTem53ViagensPelaSaidaPrevistaEA007ComOsDadosDaMassa` | `viagens.spec.ts` "CA-1"; e2e `viagens.spec.ts` "018a CA-1, CA-2 e CA-4" |
+| CA-2 | `ViagensComOSeedTest.ca2_jaAconteceramTemAs18DeSetembro_eMarcadasVazia` | `viagens.spec.ts` "CA-2"; e2e idem |
+| CA-3 | `ViagensComOSeedTest.ca3_dadosDosFiltros_pedraAlta24_problema004e007_onibus1009` | `viagens.spec.ts` "CA-3" (chip no endereço, indicadores, "Só com problema", busca, sem resultado) |
+| CA-4 | `ViagensComOSeedTest.ca4_detalheDa007ComTrechosEPontos_eA053Extra`; `ViagensApiTest.ca4_…` | `viagens.spec.ts` "CA-4" (007 e 053); e2e idem |
+| CA-5 | `ViagensApiTest.ca5_trafegoEAdministrativoVeem_manutencaoClienteEMotoristaRecebem403` | `casca.spec.ts` "018a CA-5/RN-6"; `viagens.spec.ts` "CA-5"; e2e "018a CA-5" |
+| CA-6 | `ViagensApiTest.ca6_empresaBNaoVeAViagemDeA_naListaNoDetalheNemNoInicio`; `CatalogoRlsTest` com `viagem` e `viagem_trecho` | — |
+| CA-7 | `ViagensComOSeedTest.ca7_cartaoViagensDeHojeComNumerosLinksELinhaDoTempo`; `InicioComOSeedTest.ca6_…` (EVS com 0 e sem barras) | `linha-do-tempo.spec.ts`; `inicio.spec.ts` "018a CA-7"; `viagens.spec.ts` "CA-7"; e2e "018a CA-7" |
+| CA-8 | `ViagensComOSeedTest.ca8_seedTem71ViagensE2TrechosNaIml_53EmD`; o script gera o mesmo arquivo (conferido rodando duas vezes: mesmo hash) | `viagens.spec.ts` "CA-8" (esqueleto, erro e "Tentar de novo") |
+
+**Decisões**
+- **Módulo `viagens`** próprio (não `operacao`), como no plano acelerado e na RN-7. API pública `ViagensDaEmpresa` com `doDia` e `buscar`; as abas usam um método interno do serviço.
+- **Datas relativas a hoje:** o seed `R__viagens_ficticias.sql` usa D = hoje em São Paulo, ou `movia.dia_da_massa` quando definido (os testes com o seed fixam 06/10/2026 por `spring.flyway.init-sqls` em `BancoComOSeed`). Tem `${flyway:timestamp}` num comentário para o Flyway reaplicá-lo a cada subida, com upsert pelo id; assim as datas acompanham o dia. A restrição de nº único por empresa e dia é adiável (`DEFERRABLE`) para o deslocamento das datas não colidir no meio do upsert.
+- **Horários** gravados como `timestamptz` (instantes) e mostrados em "HH:mm" de Brasília; a chegada pode passar da meia-noite.
+- **"Atrasada"** na tela = concluída com atraso acima da tolerância do contrato; com atraso dentro da tolerância, "No horário" e o atraso na coluna. No painel, o status gravado ("Concluída") e o selo do atraso aparecem separados (RN-2).
+- **Linha do tempo:** ampliação do `Bloco` do ADR-027 (campo `linhaDoTempo` e severidade `INFORMATIVO`), registrada no ADR. A não realizada também ganha barra vermelha.
+- **Km rodado:** final − inicial; sem eles, a soma dos trechos (007: 7 + 16 = 23 km).
+- **Busca** por nº, linha, motorista e ônibus da viagem (não olha os trechos nem o código "V-…").
+- **"Só com problema"** vai para o endereço como `problema=sim`; o link do Início usa `problema=atraso` (só o atraso acima da tolerância), com o chip "Atraso acima da tolerância".
+- A 019a, CA-2: o teste do "em breve" deixou de incluir "viagens" (backend e ponta a ponta).
+
+**Débitos técnicos**
+- O seed reaplicado a cada subida sobrescreve, no ambiente local, alterações feitas nas viagens da massa. Rever na 018b, quando houver edição.
+- Os nomes de contrato, cliente, linha, turno, ônibus e motorista vêm por junção no banco, como nas linhas (014b); quando houver consultas públicas por id, trocar.
+- A tolerância é buscada pela `ContratosDaEmpresa.buscar` uma vez por contrato em cada chamada (5 contratos na IML).
+- Os detalhes de acabamento estão em `docs/polimento.md`.
+
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
