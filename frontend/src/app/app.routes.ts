@@ -86,6 +86,12 @@ export const routes: Routes = [
           import('./medicoes/detalhe-da-medicao').then((m) => m.DetalheDaMedicao),
       },
       {
+        // Contas a pagar e a receber só para ver (027): aba e filtros no endereço.
+        path: 'financeiro/contas',
+        title: 'Contas · Movia',
+        loadComponent: () => import('./contas/tela-de-contas').then((m) => m.TelaDeContas),
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>

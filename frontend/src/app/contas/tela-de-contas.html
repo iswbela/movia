@@ -1,0 +1,182 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Financeiro · Contas</span>
+        <h1>Contas a pagar e a receber</h1>
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando as contas">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar as contas. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @let r = painel()!.resumo;
+        <section class="resumo-contas" aria-label="Resumo dos próximos 30 dias">
+          <div class="numero-conta">
+            <span class="rotulo">A receber</span>
+            <b>{{ reais(r.aReceber) }}</b>
+            @if (r.emAtraso > 0) {
+              <span class="nota atraso">+ {{ reais(r.emAtraso) }} em atraso</span>
+            }
+          </div>
+          <div class="numero-conta">
+            <span class="rotulo">A pagar</span>
+            <b>{{ reais(r.aPagar) }}</b>
+          </div>
+          <div class="numero-conta">
+            <span class="rotulo">Saldo hoje</span>
+            @if (r.saldo; as s) {
+              <b>{{ reais(s.valor) }}</b>
+              @if (s.observacao) {
+                <span class="nota">{{ s.observacao }}</span>
+              }
+            } @else {
+              <b class="sem-saldo">Saldo não informado</b>
+            }
+          </div>
+          @if (r.saldoPrevisto !== null) {
+            <div class="numero-conta previsto">
+              <span class="rotulo">Saldo previsto</span>
+              <b [class.negativo]="r.saldoPrevisto < 0">{{ reais(r.saldoPrevisto) }}</b>
+              <span class="nota">se tudo for pago e recebido</span>
+            </div>
+          }
+        </section>
+
+        <div class="abas" role="tablist" aria-label="Contas">
+          @for (a of abas; track a.chave) {
+            <button
+              type="button"
+              role="tab"
+              class="aba"
+              [class.ativa]="aba() === a.chave"
+              [attr.aria-selected]="aba() === a.chave"
+              (click)="abrirAba(a.chave)"
+            >
+              {{ a.rotulo }}
+            </button>
+          }
+        </div>
+
+        <section class="cartao barra">
+          <div class="chips">
+            @for (chip of chips(); track chip.chave) {
+              <mv-chip-de-filtro
+                [rotulo]="chip.rotulo"
+                [opcoes]="chip.opcoes"
+                [selecionados]="chip.selecionados"
+                (mudou)="marcar(chip.chave, $event)"
+              />
+            }
+          </div>
+
+          @if (filtrosAtivos().length > 0) {
+            <div class="ativos">
+              @for (ativo of filtrosAtivos(); track ativo.chave) {
+                <button
+                  type="button"
+                  class="filtro-ativo"
+                  [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                  (click)="remover(ativo.chave)"
+                >
+                  {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                </button>
+              }
+              <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+            </div>
+          }
+        </section>
+
+        <section class="cartao tabela-cartao">
+          <div class="titulo-da-tabela">
+            <h2>{{ aba() === 'receber' ? 'A receber' : 'A pagar' }}</h2>
+            <span class="total">{{ contador() }}</span>
+          </div>
+
+          @if (grupos().length === 0) {
+            <div class="sem-resultado" role="status">
+              @if (filtrosAtivos().length > 0) {
+                <p>Nenhuma conta com esses filtros</p>
+                <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+              } @else {
+                <p>{{ vazioDaAba() }}</p>
+              }
+            </div>
+          } @else {
+            @for (g of grupos(); track g.situacao) {
+              <details
+                [class]="'grupo grupo-' + g.situacao"
+                [attr.data-situacao]="g.situacao"
+                [open]="g.situacao !== 'quitada' || quitadaNoFiltro()"
+              >
+                <summary>
+                  <span class="titulo-do-grupo">{{ g.titulo }}</span
+                  >&ngsp;<span class="resumo-do-grupo"
+                    >{{ g.contas.length }} {{ g.contas.length === 1 ? 'conta' : 'contas' }} ·
+                    {{ reais(g.total) }}</span
+                  >
+                </summary>
+                <div class="rolagem">
+                  <table class="tabela-contas">
+                    <thead>
+                      <tr>
+                        <th scope="col">Vencimento</th>
+                        @if (aba() === 'receber') {
+                          <th scope="col">Cliente</th>
+                          <th scope="col">Descrição</th>
+                        } @else {
+                          <th scope="col">Descrição</th>
+                          <th scope="col">Categoria</th>
+                        }
+                        <th scope="col" class="num">Valor</th>
+                        <th scope="col">Situação</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (c of g.contas; track c.id) {
+                        <tr [attr.data-numero]="c.numero">
+                          <td class="data">{{ dataBr(c.vencimento) }}</td>
+                          @if (aba() === 'receber') {
+                            <td>{{ c.cliente ?? '—' }}</td>
+                            <td class="descricao">{{ c.descricao }}</td>
+                          } @else {
+                            <td class="descricao">{{ c.descricao }}</td>
+                            <td>{{ c.categoria }}</td>
+                          }
+                          <td class="num">{{ reais(c.valor) }}</td>
+                          <td>
+                            <span [class]="'situacao-conta situacao-' + c.situacao">{{
+                              situacao(c)
+                            }}</span>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            }
+          }
+        </section>
+      }
+    }
+  </div>
+}

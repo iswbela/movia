@@ -79,7 +79,7 @@ export const MENU: readonly ItemDoMenu[] = [
     perfis: ['administrador', 'diretor', 'administrativo'],
     filhos: [
       { rotulo: 'Medições', rota: '/financeiro/medicoes' },
-      { rotulo: 'Contas' },
+      { rotulo: 'Contas', rota: '/financeiro/contas' },
       { rotulo: 'Rentabilidade' },
     ],
   },

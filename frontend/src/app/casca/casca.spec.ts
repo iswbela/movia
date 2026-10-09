@@ -181,14 +181,15 @@ describe('Casca do sistema', () => {
     }
   });
 
-  it('026 CA-4: o grupo Financeiro tem Medições (/financeiro/medicoes), Contas e Rentabilidade em breve; o tráfego não o vê', async () => {
+  it('026 CA-4 e 027: o grupo Financeiro tem Medições, Contas (/financeiro/contas) e Rentabilidade em breve; o tráfego não o vê', async () => {
     await montar(DIRETOR);
     const grupo = item('Financeiro') as HTMLButtonElement;
     expect(grupo.classList).toContain('grupo');
     grupo.click();
     await atualizar();
     expect(item('Medições').getAttribute('href')).toBe('/financeiro/medicoes');
-    for (const rotulo of ['Contas', 'Rentabilidade']) {
+    expect(item('Contas').getAttribute('href')).toBe('/financeiro/contas');
+    for (const rotulo of ['Rentabilidade']) {
       expect(item(rotulo).getAttribute('href')).toBeNull();
       expect(item(rotulo).textContent).toContain('Em breve');
     }
