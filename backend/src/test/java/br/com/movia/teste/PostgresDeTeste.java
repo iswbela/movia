@@ -69,6 +69,9 @@ public final class PostgresDeTeste {
 			.withEnv("MOVIA_DB_APP_PASSWORD", SENHA_APP)
 			.withCopyFileToContainer(MountableFile.forHostPath(script, 0755),
 					"/docker-entrypoint-initdb.d/20-movia-papeis.sh")
+			// Cada contexto Spring em cache mantém o seu pool (até 10 conexões), e os testes com
+			// propriedades próprias criam contextos a mais: o padrão de 100 conexões não basta.
+			.withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=500")
 			// A primeira subida do PostGIS instala as extensões e pode passar de um minuto.
 			.withStartupTimeout(Duration.ofMinutes(3));
 		container.start();

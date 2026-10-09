@@ -164,7 +164,9 @@ export class Entrar implements OnInit {
 
   private mostrarErroDeEntrada(erro: HttpErrorResponse): void {
     const problema = erro.error as Problema | null;
-    if (erro.status === 401 || erro.status === 403) {
+    // 429: entrada bloqueada por tentativas (021). Usa o mesmo alerta, sem marcar a senha, e o
+    // alerta fica na tela enquanto a pessoa digita.
+    if (erro.status === 401 || erro.status === 403 || erro.status === 429) {
       this.senhaIncorreta.set(erro.status === 401);
       this.alerta.set({ tipo: 'erro', titulo: problema?.title ?? '', detalhe: problema?.detail });
       return;

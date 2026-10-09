@@ -335,10 +335,11 @@ Angular + Spring Boot (monólito modular com Spring Modulith) + PostgreSQL/PostG
 | 018 | Viagens: CRUD com abas e filtros | M |
 | 019 | Home "pontos que precisam de atenção" | M |
 | 020 | Resumo diário por e-mail + link de WhatsApp | P |
+| 021 | Bloqueio por tentativas erradas de login (5 falhas seguidas no mesmo e-mail bloqueiam por 15 minutos) | P |
 
 Tamanhos: P até 1 dia · M de 2 a 3 dias · G deve ser quebrada em duas demandas.
 
-**Ordem sugerida (08/10/2026):** 006 → 007 → 013 (013a e 013b) → 008 → 009 → 010 → 011 em diante. A Isabela quer seguir com a 006 primeiro. A 007 vem antes dos usuários porque a 008 usa o admin do sistema. A 013 subiu na fila porque os documentos do motorista (011) precisam do motorista cadastrado, e foi dividida em 013a (lista, ficha e dados sensíveis) e 013b (novo, editar, desativar e histórico), M cada. A 008 e a 009 juntas são o mínimo para cadastrar pessoas reais, e o bloqueio por tentativas de login (002, P-3, ainda sem número) também precisa vir antes do uso real.
+**Ordem sugerida (08/10/2026):** 006 → 007 → 013 (013a e 013b) → 008 → 009 → 010 → 011 em diante. A Isabela quer seguir com a 006 primeiro. A 007 vem antes dos usuários porque a 008 usa o admin do sistema. A 013 subiu na fila porque os documentos do motorista (011) precisam do motorista cadastrado, e foi dividida em 013a (lista, ficha e dados sensíveis) e 013b (novo, editar, desativar e histórico), M cada. A 008 e a 009 juntas são o mínimo para cadastrar pessoas reais, e o bloqueio por tentativas de login (021, 002 P-3, com a 021-b) entra em paralelo às demais e precisa estar concluído antes do uso real.
 
 O antigo item "001 Esqueleto" passava de 3 dias e foi dividido nas demandas 001 a 003 (07/10/2026). Os demais itens só foram renumerados.
 
@@ -356,7 +357,7 @@ Em 08/10/2026, entraram as demandas 007 a 010 (administradores e usuários), ped
 - manutenção (plano preventivo e OS).
 
 **Demandas futuras ainda sem número** (registradas nas notas das demandas 007 a 010):
-- bloqueio por tentativas erradas de login (002, P-3), antes do uso real;
+- bloqueio por tentativas erradas de login (002, P-3): agora é a demanda 021. O desbloqueio manual por um administrador e o aviso por e-mail ao dono da conta ficaram fora dela e continuam sem número (021, P-3 e P-5);
 - tela para dar e retirar a marca de admin do sistema (007, P-3);
 - tela de "Acessos" para o diretor ver quem entrou na empresa, inclusive a equipe Movia (003);
 - convite e redefinição de senha por e-mail (008, P-2);
@@ -375,6 +376,7 @@ Em 08/10/2026, entraram as demandas 007 a 010 (administradores e usuários), ped
 | `docs/demandas/001-esqueleto-multiempresa-rls.md`, `002-login-perfis-selecao-empresa.md`, `003-auditoria.md` | Primeiras demandas de desenvolvimento (esqueleto, login e auditoria) |
 | `docs/demandas/004-casca-menu-lateral-e-topo.md`, `005-onibus-lista-busca-filtros.md`, `006-onibus-ficha-novo-editar-desativar.md` | Casca do sistema e cadastro de ônibus (lista; ficha, novo, editar, desativar e histórico) |
 | `docs/demandas/007-admin-da-empresa-e-admin-do-sistema.md`, `008-usuarios-lista-e-cadastro-em-varias-empresas.md`, `009-usuarios-primeiro-acesso-e-nova-senha-provisoria.md`, `010-usuarios-editar-desativar-reativar-acesso.md` | Administradores (da empresa e do sistema) e cadastro de usuários em Configurações |
+| `docs/demandas/021-bloqueio-por-tentativas-de-login.md` | Bloqueio da entrada por tentativas erradas de login (obrigatória antes do uso real) |
 | `docs/design/PROMPT-DESIGN.md`, `PROMPT-DESIGN-v1.md` | Prompts originais do protótipo (completo e enxuto) |
 | `docs/design/prompts-design.md` | **Prompts das rodadas de ajuste:** Home (1–5), Viagens, Cadastros |
 | `docs/design/dados-ficticios.json`, `dados-ficticios-design.json` | Massa de dados fictícios (completa e reduzida) |
