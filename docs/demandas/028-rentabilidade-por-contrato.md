@@ -114,5 +114,5 @@ Dados: seed local da IML (com a 026), D = 06/10/2026.
 **Débitos**
 - A nota "Custo de motorista usado: R$ 5.300,00/mês… 30 dos 31 motoristas" é texto fixo da massa; deve virar dado junto com as regras de rateio (polimento).
 - O km estimado é gravado e devolvido pela API, mas não aparece na tela (o B1 não tem a coluna).
-- O ponta a ponta não rodou nesta máquina (memória); fica para o CI.
+- O ponta a ponta não rodou nesta máquina (memória); passou no CI do PR #31.
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
