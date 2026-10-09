@@ -1,7 +1,7 @@
 ---
 id: 011c
 titulo: Informar RENAVAM, chassi e documentos ao cadastrar ou editar ônibus e motoristas
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [011a, 011b]
 telas: ["Cadastros-Onibus.dc.html (painel Novo ônibus / Editar: barra de passos e passo Documentos)", "Cadastros-Onibus.dc.html (ficha, Resumo: RENAVAM e Chassi na grade de dados)", "Cadastros-Onibus.dc.html (padrão do painel, aplicado ao motorista como na 013b)"]
@@ -370,4 +370,8 @@ Os testes `ca*` sem classe indicada são de `CadastroComDocumentosTest` (ônibus
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/011c-renavam-chassi-e-passo-documentos-no-cadastro.md`.
+**Sem QA**, por decisão da Isabela (09/10/2026), para priorizar o desenvolvimento. A demanda foi aceita com os testes do dev:
+- backend `clean verify`: 229 testes;
+- frontend: 253 testes, lint e build;
+- ponta a ponta local: 24 de 24;
+- CI do PR.
