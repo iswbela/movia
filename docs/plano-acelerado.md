@@ -62,7 +62,7 @@ Cada linha é uma demanda curta, com um agente `analista` (escreve) e um agente 
 | 1 | 022 | Passageiros da linha | 014b | V28 (era V20; a V21 entrou antes) | sessão "Cadastro de motoristas" |
 | 2 | 018a | Viagens (abas Já aconteceram / Hoje / Marcadas, mais o detalhe) | 014b | V21 | trilha Operação |
 | 2 | 018c | Massa de viagens regulares: 30 dias passados e 7 marcados (só seed) | 018a | (sem tabela) | trilha Operação |
-| 2 | 015a | Escala do dia, só para ver, com os conflitos calculados | 018a | V22 | trilha Operação |
+| 2 | 015a | Escala do dia, só para ver, com os conflitos calculados | 018a | V29 (era V22; a V23 entrou antes e V24 a V28 estão reservadas) | trilha Operação |
 | 2 | 023 | Ocorrências (lista e detalhe) | 018a | V23 | trilha Operação |
 | 3 | 016a | Alertas e vencimentos (lista por severidade e contador no sino) | 011 | (sem tabela) | trilha Atenção |
 | 3 | 024 | Manutenção: OS em kanban só para ver, planos preventivos e aba na ficha do ônibus | 005 | V24 | trilha Atenção |
