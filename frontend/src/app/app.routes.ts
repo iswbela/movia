@@ -21,6 +21,18 @@ export const routes: Routes = [
         loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio),
       },
       {
+        path: 'cadastros/motoristas',
+        title: 'Motoristas · Movia',
+        loadComponent: () =>
+          import('./motoristas/lista-de-motoristas').then((m) => m.ListaDeMotoristas),
+      },
+      {
+        path: 'cadastros/motoristas/:id',
+        title: 'Ficha do motorista · Movia',
+        loadComponent: () =>
+          import('./motoristas/ficha-do-motorista').then((m) => m.FichaDoMotorista),
+      },
+      {
         path: 'cadastros/onibus',
         title: 'Ônibus · Movia',
         loadComponent: () => import('./frota/lista-de-onibus').then((m) => m.ListaDeOnibus),

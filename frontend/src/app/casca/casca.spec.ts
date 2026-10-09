@@ -113,9 +113,10 @@ describe('Casca do sistema', () => {
       'Motoristas',
       'Clientes e linhas',
     ]);
-    // Ônibus foi liberado pela demanda 005; os outros continuam "em breve".
+    // Ônibus foi liberado pela demanda 005 e Motoristas pela 013a; Clientes e linhas continua "em breve".
     expect(subitens[0].getAttribute('href')).toBe('/cadastros/onibus');
-    expect(subitens.slice(1).every((s) => s.getAttribute('aria-disabled') === 'true')).toBe(true);
+    expect(subitens[1].getAttribute('href')).toBe('/cadastros/motoristas');
+    expect(subitens[2].getAttribute('aria-disabled')).toBe('true');
 
     grupo.click();
     await atualizar();
@@ -152,6 +153,17 @@ describe('Casca do sistema', () => {
     expect(rotulosDe('diretor')).toContain('Financeiro');
     expect(rotulosDe('administrativo')).toContain('Financeiro');
     expect(rotulosDe('administrador')).toContain('Financeiro');
+  });
+
+  it('013a CA-2/RN-11: Motoristas some para manutenção e aparece para os demais perfis da gestão', () => {
+    const cadastrosDe = (perfil: string) =>
+      menuDoPerfil(perfil)
+        .find((i) => i.rotulo === 'Cadastros')!
+        .filhos!.map((f) => f.rotulo);
+    expect(cadastrosDe('manutencao')).toEqual(['Ônibus', 'Clientes e linhas']);
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+      expect(cadastrosDe(perfil)).toEqual(['Ônibus', 'Motoristas', 'Clientes e linhas']);
+    }
   });
 
   it('CA-10: perfil sem gestão vê "sem permissão", sem o menu lateral', async () => {

@@ -66,6 +66,15 @@ class ServicoDeOnibus {
 		return transacao.execute(s -> carregar(id));
 	}
 
+	/** Para alterar documentos: 404 se não existe na empresa, 409 se está desativado (011a, RN-17). */
+	Veiculo exigirNaFrota(UUID id) {
+		Veiculo onibus = buscar(id);
+		if (!onibus.isAtivo()) {
+			throw ProblemaDaFrota.conflito("Ônibus desativado não pode ser editado. Reative antes.");
+		}
+		return onibus;
+	}
+
 	Veiculo cadastrar(Dados dados) {
 		String prefixo = normalizarPrefixo(dados.prefixo());
 		String placa = normalizarPlaca(dados.placa());

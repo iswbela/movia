@@ -1,0 +1,284 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+
+import { SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
+import { dataEHora } from '../frota/onibus';
+
+export type CategoriaDaCnh = 'D' | 'E';
+export type MotivoDeDesativacao =
+  | 'saiu_da_empresa'
+  | 'mudou_de_funcao'
+  | 'cadastro_por_engano'
+  | 'outros';
+
+/** Os únicos quatro motivos para desativar um motorista (013b, RN-19). */
+export const ROTULO_DO_MOTIVO: Record<MotivoDeDesativacao, string> = {
+  saiu_da_empresa: 'Saiu da empresa',
+  mudou_de_funcao: 'Mudou de função',
+  cadastro_por_engano: 'Cadastro por engano',
+  outros: 'Outros',
+};
+
+/** Linha da lista como a API devolve (GET /api/motoristas): sem CPF nem CNH (RN-6 da 013a). */
+export interface MotoristaDaLista {
+  id: string;
+  nome: string;
+  /** Só os dígitos, com DDD. */
+  telefone: string;
+  cnhCategoria: CategoriaDaCnh;
+  /** aaaa-mm-dd, ou null quando não informada. */
+  admissao: string | null;
+  ativo: boolean;
+  desativadoEm: string | null;
+  /** Rótulo do motivo, ex.: "Saiu da empresa". */
+  motivoDesativacao: string | null;
+  /** Calculada na leitura: "Não pode dirigir" quando algum obrigatório venceu (011b, RN-2). */
+  situacaoDocumental: SituacaoDocumental;
+}
+
+/** Ficha como a API devolve (GET /api/motoristas/{id}): CPF e CNH só mascarados (RN-5). */
+export interface DadosDaFicha {
+  id: string;
+  nome: string;
+  cpfMascarado: string;
+  telefone: string;
+  cnhNumeroMascarado: string;
+  cnhCategoria: CategoriaDaCnh;
+  admissao: string | null;
+  ativo: boolean;
+  desativadoEm: string | null;
+  motivoDesativacao: string | null;
+  versao: number;
+  situacaoDocumental: SituacaoDocumental;
+}
+
+/**
+ * O que o painel envia. Na edição, CPF e CNH nulos mantêm os atuais: o formulário nunca recebe
+ * os valores completos (013b, RN-13).
+ */
+export interface DadosDoMotorista {
+  nome: string;
+  cpf: string | null;
+  telefone: string;
+  cnhNumero: string | null;
+  cnhCategoria: CategoriaDaCnh | null;
+  /** aaaa-mm-dd, ou null. */
+  admissao: string | null;
+}
+
+export interface AlteracaoDoHistorico {
+  campo: string;
+  antes: string | null;
+  depois: string | null;
+  sensivel: boolean;
+}
+
+export interface EntradaDoHistorico {
+  ocorridoEm: string;
+  autorNome: string;
+  operacao: string;
+  alteracoes: AlteracaoDoHistorico[];
+  motivo: string | null;
+  /** Entradas de documento (011b, RN-9): o nome do tipo em "documento". */
+  detalhe?: Record<string, string> | null;
+}
+
+export interface PaginaDoHistorico {
+  itens: EntradaDoHistorico[];
+  pagina: number;
+  total: number;
+  temMais: boolean;
+}
+
+/** Campos que o "Mostrar" revela, com a leitura registrada no servidor (RN-8 e RN-9). */
+export type CampoSensivel = 'cpf' | 'cnh';
+
+/**
+ * Veem a lista e a ficha e, por enquanto, podem "mostrar" CPF e CNH, sempre com a leitura
+ * registrada (RN-11 da 013a, resposta da Isabela à P-3). Manutenção, motorista e cliente não.
+ */
+const VEEM_MOTORISTAS = ['administrador', 'diretor', 'administrativo', 'trafego'];
+
+export function podeVerMotoristas(perfil: string | undefined): boolean {
+  return !!perfil && VEEM_MOTORISTAS.includes(perfil);
+}
+
+@Injectable({ providedIn: 'root' })
+export class MotoristasService {
+  private readonly http = inject(HttpClient);
+
+  listar(): Observable<MotoristaDaLista[]> {
+    return this.http.get<MotoristaDaLista[]>('/api/motoristas');
+  }
+
+  buscar(id: string): Observable<DadosDaFicha> {
+    return this.http.get<DadosDaFicha>(`/api/motoristas/${id}`);
+  }
+
+  /** Cada chamada é uma leitura nova, registrada no histórico do motorista. */
+  mostrar(id: string, campo: CampoSensivel): Observable<string> {
+    return this.http
+      .post<{ valor: string }>(`/api/motoristas/${id}/mostrar/${campo}`, {})
+      .pipe(map((r) => r.valor));
+  }
+
+  cadastrar(dados: DadosDoMotorista): Observable<DadosDaFicha> {
+    return this.http.post<DadosDaFicha>('/api/motoristas', dados);
+  }
+
+  editar(
+    id: string,
+    versao: number,
+    dados: DadosDoMotorista,
+  ): Observable<{ mudancas: number; motorista: DadosDaFicha }> {
+    return this.http.put<{ mudancas: number; motorista: DadosDaFicha }>(`/api/motoristas/${id}`, {
+      versao,
+      ...dados,
+    });
+  }
+
+  /** Devolve o rótulo do motivo, ex.: "Saiu da empresa". */
+  desativar(id: string, motivo: MotivoDeDesativacao): Observable<{ motivo: string }> {
+    return this.http.post<{ motivo: string }>(`/api/motoristas/${id}/desativar`, { motivo });
+  }
+
+  reativar(id: string): Observable<void> {
+    return this.http.post<void>(`/api/motoristas/${id}/reativar`, {});
+  }
+
+  historico(id: string, pagina: number): Observable<PaginaDoHistorico> {
+    return this.http.get<PaginaDoHistorico>(`/api/motoristas/${id}/historico`, {
+      params: { pagina, tamanho: 10 },
+    });
+  }
+}
+
+/** "31900001009" vira "(31) 90000-1009"; "3133334444" vira "(31) 3333-4444". */
+export function textoDoTelefone(telefone: string): string {
+  const d = telefone.replace(/\D/g, '');
+  if (d.length === 11) {
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  }
+  if (d.length === 10) {
+    return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  }
+  return telefone;
+}
+
+/**
+ * Máscara de digitação do telefone (013b, RN-12): formata enquanto o usuário digita ou cola,
+ * com ou sem pontuação. "3198877" vira "(31) 9887-7"; com 11 dígitos, "(31) 98877-6655".
+ */
+export function mascararTelefone(texto: string): string {
+  const d = texto.replace(/\D/g, '').slice(0, 11);
+  if (d.length === 0) {
+    return '';
+  }
+  if (d.length <= 2) {
+    return `(${d}`;
+  }
+  if (d.length <= 6) {
+    return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  }
+  if (d.length <= 10) {
+    return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  }
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+/** "2012-09-24" vira "24/09/2012"; sem data, "—". */
+export function textoDaData(data: string | null): string {
+  if (!data) {
+    return '—';
+  }
+  const [ano, mes, dia] = data.split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+/** "00933990731" vira "009.339.907-31". */
+export function textoDoCpf(cpf: string): string {
+  return `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`;
+}
+
+/** 11 dígitos, não todos iguais, e os dois dígitos verificadores certos (mesma regra do servidor). */
+export function cpfValido(cpf: string): boolean {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) {
+    return false;
+  }
+  for (let tamanho = 9; tamanho <= 10; tamanho++) {
+    let soma = 0;
+    for (let i = 0; i < tamanho; i++) {
+      soma += Number(cpf[i]) * (tamanho + 1 - i);
+    }
+    const resto = soma % 11;
+    if (Number(cpf[tamanho]) !== (resto < 2 ? 0 : 11 - resto)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** DDD + 8 dígitos (fixo) ou DDD + 9 e mais 8 dígitos (celular). */
+export function telefoneValido(digitos: string): boolean {
+  return /^[1-9]\d(9\d{8}|\d{8})$/.test(digitos);
+}
+
+/** "01/10/2026" vira "2026-10-01"; data inexistente ou fora do formato, null. */
+export function dataDigitada(texto: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto.trim());
+  if (!m) {
+    return null;
+  }
+  const [, dia, mes, ano] = m;
+  const data = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)));
+  if (data.getUTCDate() !== Number(dia) || data.getUTCMonth() !== Number(mes) - 1) {
+    return null;
+  }
+  return `${ano}-${mes}-${dia}`;
+}
+
+/** Rótulos e valores dos campos do motorista no histórico (013b, RN-9). */
+const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> = {
+  nome: { rotulo: 'Nome', valor: (v) => v },
+  cpf: { rotulo: 'CPF', valor: (v) => v },
+  telefone: { rotulo: 'Telefone', valor: (v) => textoDoTelefone(v) },
+  cnhNumero: { rotulo: 'Número da CNH', valor: (v) => v },
+  cnhCategoria: { rotulo: 'Categoria da CNH', valor: (v) => v },
+  admissao: { rotulo: 'Admissão', valor: (v) => textoDaData(v) },
+};
+
+/** "Sr. Lessa · 08/10/2026, 10:20". */
+export function quemEQuando(entrada: EntradaDoHistorico): string {
+  return `${entrada.autorNome} · ${dataEHora(entrada.ocorridoEm)}`;
+}
+
+/**
+ * O que aparece em cada entrada do "Histórico de alterações", sem gênero (013b, RN-9). As leituras
+ * de CPF e CNH não vêm nesta rota: ficam gravadas para uma tela própria de acessos (P-2).
+ */
+export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
+  const documento = entrada.detalhe?.['documento'];
+  if (documento) {
+    return linhasDoDocumento(documento, entrada.alteracoes);
+  }
+  switch (entrada.operacao) {
+    case 'criacao':
+      return ['Fez o cadastro'];
+    case 'desativacao':
+      return [`Desativou o cadastro (${(entrada.motivo ?? '').toLowerCase()})`];
+    case 'reativacao':
+      return ['Reativou o cadastro'];
+    default:
+      return entrada.alteracoes
+        .filter((a) => CAMPOS[a.campo])
+        .map((a) => {
+          const campo = CAMPOS[a.campo];
+          if (a.sensivel) {
+            return `${campo.rotulo}: valor alterado`;
+          }
+          const valor = (v: string | null) => (v == null || v === '' ? '—' : campo.valor(v));
+          return `${campo.rotulo}: ${valor(a.antes)} → ${valor(a.depois)}`;
+        });
+  }
+}

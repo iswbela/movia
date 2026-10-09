@@ -1,0 +1,50 @@
+package br.com.movia.motoristas.internal;
+
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+
+/** Recusa de uma operação no motorista, convertida em {@code ProblemDetail} pt-BR. */
+class ProblemaDosMotoristas extends RuntimeException {
+
+	private final HttpStatus status;
+	private final Map<String, String> erros;
+
+	private ProblemaDosMotoristas(HttpStatus status, String mensagem, Map<String, String> erros) {
+		super(mensagem);
+		this.status = status;
+		this.erros = erros;
+	}
+
+	/** 422 com a mensagem de cada campo, as mesmas da tela, sem repetir o que foi digitado. */
+	static ProblemaDosMotoristas camposInvalidos(Map<String, String> erros) {
+		return new ProblemaDosMotoristas(HttpStatus.UNPROCESSABLE_CONTENT, "Corrija os campos marcados para continuar.",
+				Map.copyOf(erros));
+	}
+
+	static ProblemaDosMotoristas invalido(String mensagem) {
+		return new ProblemaDosMotoristas(HttpStatus.UNPROCESSABLE_CONTENT, mensagem, Map.of());
+	}
+
+	static ProblemaDosMotoristas conflito(String mensagem) {
+		return new ProblemaDosMotoristas(HttpStatus.CONFLICT, mensagem, Map.of());
+	}
+
+	/** Também para o id de outra empresa, sem revelar que ele existe. */
+	static ProblemaDosMotoristas naoEncontrado() {
+		return new ProblemaDosMotoristas(HttpStatus.NOT_FOUND, "Motorista não encontrado.", Map.of());
+	}
+
+	static ProblemaDosMotoristas campoDesconhecido() {
+		return new ProblemaDosMotoristas(HttpStatus.NOT_FOUND, "Campo não encontrado.", Map.of());
+	}
+
+	HttpStatus status() {
+		return status;
+	}
+
+	Map<String, String> erros() {
+		return erros;
+	}
+
+}

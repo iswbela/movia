@@ -1,0 +1,45 @@
+/* Lista de motoristas: o que muda sobre os estilos da lista de ônibus (padrão de listas). */
+.nome {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.telefone,
+.admissao {
+  white-space: nowrap;
+}
+
+.sem-ordem {
+  color: var(--mv-lista-apoio);
+  font: 600 14px/1.25 var(--mv-fonte);
+}
+
+.acoes-da-linha {
+  width: 56px;
+  text-align: right;
+}
+
+/* Estado vazio: o cartão do design Cadastros-Motoristas, só com o ícone e a frase. */
+.vazio {
+  padding: 64px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.icone-vazio {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-secundario);
+  display: grid;
+  place-items: center;
+}
+
+/* "Pode dirigir" (011b, RN-4): verde, com as cores de "em dia" dos documentos. */
+.situacao.pode {
+  background: var(--mv-documento-em-dia-fundo);
+  color: var(--mv-documento-em-dia-texto);
+}

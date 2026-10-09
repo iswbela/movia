@@ -20,6 +20,7 @@ public abstract class TesteIntegrado {
 	static void banco(DynamicPropertyRegistry registro) {
 		PostgresDeTeste.registrar(registro);
 		registro.add("movia.login.segredo", () -> SEGREDO_DO_LOGIN);
+		ArmazenamentoDeTeste.registrar(registro);
 	}
 
 }

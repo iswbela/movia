@@ -1,0 +1,228 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando o motorista">
+          <span class="barra curta"></span>
+          <span class="barra grande"></span>
+          <span class="barra"></span>
+          <span class="barra"></span>
+        </section>
+      }
+
+      @case ('nao-encontrado') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">Motorista não encontrado.</p>
+          <button type="button" class="botao" (click)="voltar()">Voltar para motoristas</button>
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (motorista(); as m) {
+          <div class="topo">
+            <button type="button" class="voltar" (click)="voltar()">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Voltar
+            </button>
+            <nav class="caminho" aria-label="Caminho">
+              <span>Cadastros</span><span aria-hidden="true">›</span>
+              <button type="button" class="link" (click)="voltar()">Motoristas</button
+              ><span aria-hidden="true">›</span>
+              <b aria-current="page">{{ m.nome }}</b>
+            </nav>
+            @if (naoPodeDirigir()) {
+              <span class="situacao parado"><span aria-hidden="true">■</span>Não pode dirigir</span>
+            } @else if (m.ativo) {
+              <span class="situacao pode"><span aria-hidden="true">✓</span>Pode dirigir</span>
+            } @else {
+              <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
+            }
+          </div>
+
+          <div class="acoes">
+            <nav class="abas" aria-label="Seções da ficha">
+              <button
+                type="button"
+                class="aba"
+                [class.atual]="abaAtual() === 'resumo'"
+                [attr.aria-current]="abaAtual() === 'resumo' ? 'page' : null"
+                (click)="irPara('resumo')"
+              >
+                Resumo
+              </button>
+              <button
+                type="button"
+                class="aba"
+                [class.atual]="abaAtual() === 'documentos'"
+                [attr.aria-current]="abaAtual() === 'documentos' ? 'page' : null"
+                (click)="irPara('documentos')"
+              >
+                Documentos
+                @if (selo().quantidade > 0) {
+                  <span class="selo" [class.vencido]="selo().vencido">
+                    {{ selo().quantidade }}<span class="mv-somente-leitor"> fora de em dia</span>
+                  </span>
+                }
+              </button>
+            </nav>
+            @if (podeAdministrar()) {
+              @if (m.ativo) {
+                <button type="button" class="editar" (click)="editar()">Editar</button>
+              }
+              <button
+                type="button"
+                class="mais"
+                aria-label="Mais ações"
+                [cdkMenuTriggerFor]="menuDaFicha"
+              >
+                ⋯
+              </button>
+            }
+          </div>
+          <ng-template #menuDaFicha>
+              <div class="menu" cdkMenu>
+                @if (m.ativo) {
+                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar()">
+                    Desativar
+                  </button>
+                } @else {
+                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar()">
+                    Reativar
+                  </button>
+                }
+              </div>
+          </ng-template>
+
+          @if (abaAtual() === 'documentos') {
+            <section class="cartao principal" aria-label="Documentos">
+              <mv-aba-documentos
+                [dono]="donoDosDocumentos()!"
+                [ativo]="m.ativo"
+                [podeAlterar]="podeAdministrar()"
+                [estado]="estadoDosDocumentos()"
+                [aba]="abaDeDocumentos()"
+                (tentarDeNovo)="carregarDocumentos()"
+                (registrado)="aoRegistrar()"
+              />
+            </section>
+          } @else {
+          <section class="cartao principal">
+            <div class="identidade">
+              <span class="rotulo">Motorista</span>
+              <h1>{{ m.nome }}</h1>
+              <span class="linha">{{ resumo()?.linha }}</span>
+              @if (resumo(); as r) {
+                <div [class]="'quadro ' + r.quadro.tom">
+                  <span class="icone" aria-hidden="true">{{ iconeDoQuadro[r.quadro.tom] }}</span>
+                  <span>{{ r.quadro.texto }}</span>
+                </div>
+              }
+            </div>
+
+            <dl class="dados">
+              <div>
+                <dt>Nome</dt>
+                <dd>{{ m.nome }}</dd>
+              </div>
+              @for (s of sensiveis(); track s.campo) {
+                <div class="sensivel">
+                  <dt>{{ s.rotulo }}</dt>
+                  <dd>
+                    <span class="valor" [class.revelado]="s.valor">{{ s.texto }}</span>
+                    <button
+                      type="button"
+                      class="mostrar"
+                      [disabled]="s.carregando"
+                      [attr.aria-label]="(s.valor ? 'Ocultar ' : 'Mostrar ') + s.nomeAcessivel"
+                      (click)="alternar(s.campo)"
+                    >
+                      {{ s.valor ? 'Ocultar' : 'Mostrar' }}
+                    </button>
+                  </dd>
+                  @if (s.erro) {
+                    <span class="erro-mostrar" role="alert">Não foi possível mostrar agora. Tente de novo.</span>
+                  }
+                </div>
+                @if (s.campo === 'cpf') {
+                  <div>
+                    <dt>Telefone</dt>
+                    <dd>{{ resumo()?.telefone }}</dd>
+                  </div>
+                }
+              }
+              <div>
+                <dt>Categoria da CNH</dt>
+                <dd>{{ m.cnhCategoria }}</dd>
+              </div>
+              <div>
+                <dt>Admissão</dt>
+                <dd>{{ resumo()?.admissao }}</dd>
+              </div>
+            </dl>
+
+            <section class="historico" aria-labelledby="mv-titulo-historico">
+              <h2 id="mv-titulo-historico">Histórico de alterações</h2>
+              @for (entrada of historico(); track $index) {
+                <div class="entrada">
+                  <span class="quem">{{ quemEQuando(entrada) }}</span>
+                  @for (linha of linhasDaEntrada(entrada); track $index) {
+                    <b class="o-que">{{ linha }}</b>
+                  }
+                </div>
+              }
+              @switch (estadoDoHistorico()) {
+                @case ('carregando') {
+                  <div class="entrada esqueleto" aria-busy="true">
+                    <span class="barra"></span><span class="barra curta"></span>
+                  </div>
+                }
+                @case ('erro') {
+                  <div class="entrada" role="alert">
+                    <span>Não foi possível carregar o histórico.</span>
+                    <button type="button" class="link" (click)="recarregarHistorico()">
+                      Tentar de novo
+                    </button>
+                  </div>
+                }
+                @default {
+                  @if (historico().length === 0) {
+                    <p class="vazio">Nenhuma alteração registrada desde o cadastro.</p>
+                  }
+                  @if (temMaisHistorico()) {
+                    <button type="button" class="ver-mais" (click)="verMaisAntigas()">
+                      Ver mais antigas
+                    </button>
+                  }
+                }
+              }
+            </section>
+          </section>
+          }
+        }
+      }
+    }
+  </div>
+}

@@ -13,6 +13,12 @@ public interface HistoricoDeRegistros {
 
 	Pagina consultar(String entidade, UUID registroId, int pagina, int tamanho);
 
+	/**
+	 * Como {@link #consultar}, sem as leituras de dado sensível: só o que mudou no registro. As
+	 * leituras continuam gravadas (ADR-020) e ficam para uma tela própria de acessos (demanda 013b).
+	 */
+	Pagina consultarAlteracoes(String entidade, UUID registroId, int pagina, int tamanho);
+
 	record Alteracao(String campo, String antes, String depois, boolean sensivel) {
 	}
 

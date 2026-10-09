@@ -1,3 +1,4 @@
+import { SITUACAO_VAZIA, SituacaoDocumental } from '../documentos/documento';
 import { Onibus } from './onibus';
 
 /**
@@ -5,7 +6,7 @@ import { Onibus } from './onibus';
  * docs/design/dados-ficticios.json (gerados com o mesmo critério de scripts/gerar_seed_veiculos.py).
  * Só para testes.
  */
-export const FROTA_DE_TESTE: Onibus[] = [
+const CADASTRO: Omit<Onibus, 'situacaoDocumental'>[] = [
   {
     id: '667df18a-9d95-5dc9-b8d8-42592ddfafcc',
     prefixo: '1001',
@@ -259,3 +260,15 @@ export const FROTA_DE_TESTE: Onibus[] = [
     ativo: true,
   },
 ];
+
+/** O 1011 está parado: licença de fretamento venceu em 30/09/2026, como no seed (demanda 011a). */
+export const SITUACAO_DO_1011: SituacaoDocumental = {
+  indisponivel: true,
+  vencidos: [{ tipo: 'Licença de fretamento', validade: '2026-09-30' }],
+  semData: [],
+};
+
+export const FROTA_DE_TESTE: Onibus[] = CADASTRO.map((o) => ({
+  ...o,
+  situacaoDocumental: o.prefixo === '1011' ? SITUACAO_DO_1011 : SITUACAO_VAZIA,
+}));

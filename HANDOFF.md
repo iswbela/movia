@@ -323,7 +323,9 @@ Angular + Spring Boot (monólito modular com Spring Modulith) + PostgreSQL/PostG
 | 008 | Usuários: lista de quem acessa a empresa e cadastro em uma ou mais empresas, com senha provisória | M |
 | 009 | Usuários: troca da senha provisória no primeiro acesso e nova senha provisória | P |
 | 010 | Usuários: editar perfil e empresas, desativar e reativar o acesso com motivo e histórico | M |
-| 011 | Documentos com validade (veículo e motorista) + anexo | P |
+| 011a | Documentos do ônibus com validade, anexo e "Parado (documento)" | M |
+| 011b | Documentos do motorista, laudo protegido e "Pode dirigir" | M |
+| 011c | RENAVAM e chassi e passo Documentos no cadastro | M |
 | 012 | Importar planilha de ônibus e documentos | P |
 | 013 | Motoristas (cadastro e estado) | P |
 | 014 | Clientes, contratos (leve) e linhas com escala padrão | M |
@@ -337,7 +339,7 @@ Angular + Spring Boot (monólito modular com Spring Modulith) + PostgreSQL/PostG
 
 Tamanhos: P até 1 dia · M de 2 a 3 dias · G deve ser quebrada em duas demandas.
 
-**Ordem sugerida (08/10/2026):** 006 → 007 → 008 → 009 → 010 → 011 em diante. A Isabela quer seguir com a 006 primeiro. A 007 vem antes dos usuários porque a 008 usa o admin do sistema. A 008 e a 009 juntas são o mínimo para cadastrar pessoas reais. A 021 (bloqueio por tentativas de login, 002 P-3) entra em paralelo às demais e precisa estar concluída antes do uso real.
+**Ordem sugerida (08/10/2026):** 006 → 007 → 013 (013a e 013b) → 008 → 009 → 010 → 011 em diante. A Isabela quer seguir com a 006 primeiro. A 007 vem antes dos usuários porque a 008 usa o admin do sistema. A 013 subiu na fila porque os documentos do motorista (011) precisam do motorista cadastrado, e foi dividida em 013a (lista, ficha e dados sensíveis) e 013b (novo, editar, desativar e histórico), M cada. A 008 e a 009 juntas são o mínimo para cadastrar pessoas reais, e o bloqueio por tentativas de login (021, 002 P-3, com a 021-b) entra em paralelo às demais e precisa estar concluído antes do uso real.
 
 O antigo item "001 Esqueleto" passava de 3 dias e foi dividido nas demandas 001 a 003 (07/10/2026). Os demais itens só foram renumerados.
 

@@ -1,0 +1,315 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Cadastros · Motoristas</span>
+        <h1>Motoristas</h1>
+      </div>
+      @if (podeAdministrar() && estado() === 'pronto') {
+        <button type="button" class="botao-novo" (click)="novo()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo motorista
+        </button>
+      }
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="contadores" aria-hidden="true">
+          @for (i of [1, 2, 3]; track i) {
+            <span class="contador esqueleto"></span>
+          }
+        </div>
+        <section class="cartao" aria-busy="true" aria-label="Carregando os motoristas">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar os motoristas. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (semMotoristas()) {
+          <section class="cartao estado vazio" role="status">
+            <span class="icone-vazio" aria-hidden="true">
+              <svg
+                width="34"
+                height="34"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21v-1a7 7 0 0 1 16 0v1" />
+              </svg>
+            </span>
+            <p class="estado-titulo">Nenhum motorista cadastrado ainda.</p>
+            @if (podeAdministrar()) {
+              <button type="button" class="botao" (click)="novo()">Novo motorista</button>
+            }
+          </section>
+        } @else {
+          <div class="contadores">
+            <button type="button" class="contador todos" (click)="clicarNoContador(null)">
+              {{ rotuloDosMotoristas() }}
+            </button>
+            @if (contadorDeBloqueados(); as b) {
+              <button
+                type="button"
+                class="contador parados"
+                [class.com-parado]="b.quantidade > 0"
+                [class.ativo]="b.ativo"
+                [attr.aria-pressed]="b.ativo"
+                title="Documento vencido: não pode entrar na escala"
+                (click)="clicarNosBloqueados()"
+              >
+                <span class="ponto" aria-hidden="true"></span>{{ b.texto }}
+              </button>
+            }
+            @for (c of contadores(); track c.categoria) {
+              <button
+                type="button"
+                class="contador"
+                [class.ativo]="c.ativo"
+                [attr.aria-pressed]="c.ativo"
+                (click)="clicarNoContador(c.categoria)"
+              >
+                {{ c.texto }}
+              </button>
+            }
+          </div>
+
+          <section class="cartao barra">
+            <div class="linha-da-busca">
+              <label class="busca">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  placeholder="Buscar por nome ou telefone"
+                  aria-label="Buscar por nome ou telefone"
+                  [value]="busca()"
+                  (input)="buscar($event)"
+                />
+              </label>
+              <button
+                type="button"
+                class="botao-filtros"
+                [class.aberto]="filtrosAbertos()"
+                [attr.aria-expanded]="filtrosAbertos()"
+                (click)="filtrosAbertos.set(!filtrosAbertos())"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M7 12h10M10 18h4" />
+                </svg>
+                Filtros
+                @if (quantosFiltros() > 0) {
+                  <span class="selo-filtros">{{ quantosFiltros() }}</span>
+                }
+                <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
+              </button>
+            </div>
+
+            @if (filtrosAbertos()) {
+              <div class="chips">
+                @for (chip of chips(); track chip.chave) {
+                  <mv-chip-de-filtro
+                    [rotulo]="chip.rotulo"
+                    [opcoes]="chip.opcoes"
+                    [selecionados]="chip.selecionados"
+                    (mudou)="marcar(chip.chave, $event)"
+                  />
+                }
+              </div>
+            }
+
+            @if (temBuscaOuFiltro() && filtrosAtivos().length > 0) {
+              <div class="ativos">
+                @for (ativo of filtrosAtivos(); track ativo.chave) {
+                  <button
+                    type="button"
+                    class="filtro-ativo"
+                    [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                    (click)="marcar(ativo.chave, [])"
+                  >
+                    {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                  </button>
+                }
+                <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+              </div>
+            }
+          </section>
+
+          <section class="cartao tabela-cartao">
+            <div class="titulo-da-tabela">
+              <h2>Motoristas cadastrados</h2>
+              <span class="total">{{ rotuloDoTotal() }}</span>
+            </div>
+
+            @if (filtrados().length === 0) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhum motorista com esses filtros</p>
+                <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+              </div>
+            } @else {
+              <div class="rolagem">
+                <table>
+                  <thead>
+                    <tr>
+                      @for (coluna of colunas; track coluna.rotulo) {
+                        @if (coluna.chave; as chave) {
+                          <th scope="col" [attr.aria-sort]="ariaSortDa(chave)">
+                            <button
+                              type="button"
+                              class="ordenar"
+                              [class.ordenada]="ariaSortDa(chave) !== 'none'"
+                              (click)="ordenarPor(chave)"
+                            >
+                              {{ coluna.rotulo
+                              }}<span class="seta-ordem" aria-hidden="true">{{ setaDa(chave) }}</span>
+                            </button>
+                          </th>
+                        } @else {
+                          <th scope="col" class="sem-ordem">{{ coluna.rotulo }}</th>
+                        }
+                      }
+                      <th scope="col"><span class="mv-somente-leitor">Ações</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of pagina().itens; track m.id) {
+                      <tr
+                        class="clicavel"
+                        [class.desativado]="!m.ativo"
+                        tabindex="0"
+                        [attr.aria-label]="'Abrir a ficha de ' + m.nome"
+                        (click)="abrir(m)"
+                        (keydown.enter)="abrir(m)"
+                      >
+                        <td class="nome">{{ m.nome }}</td>
+                        <td class="telefone">{{ textoDoTelefone(m.telefone) }}</td>
+                        <td class="categoria">{{ m.cnhCategoria }}</td>
+                        <td class="admissao">{{ textoDaData(m.admissao) }}</td>
+                        <td class="situacao-da-linha">
+                          @if (m.ativo && m.situacaoDocumental.indisponivel) {
+                            <span class="situacao parado"
+                              ><span aria-hidden="true">■</span>Não pode dirigir</span
+                            >
+                            <span class="nota parado">{{ notaDoParado(m.situacaoDocumental) }}</span>
+                          } @else if (m.ativo) {
+                            <span class="situacao pode"><span aria-hidden="true">✓</span>Pode dirigir</span>
+                          } @else {
+                            <span class="situacao desativado"
+                              ><span aria-hidden="true">–</span>Desativado</span
+                            >
+                            @if (m.desativadoEm) {
+                              <span class="nota"
+                                >{{ m.motivoDesativacao?.toLowerCase() }} em
+                                {{ diaEMes(m.desativadoEm) }}</span
+                              >
+                            }
+                          }
+                        </td>
+                        <td class="acoes-da-linha">
+                          <button
+                            type="button"
+                            class="mais"
+                            [attr.aria-label]="'Ações de ' + m.nome"
+                            [cdkMenuTriggerFor]="menuDaLinha"
+                            (click)="$event.stopPropagation()"
+                            (keydown.enter)="$event.stopPropagation()"
+                          >
+                            ⋯
+                          </button>
+                          <ng-template #menuDaLinha>
+                            <div class="menu" cdkMenu>
+                              <button type="button" cdkMenuItem (cdkMenuItemTriggered)="abrir(m)">
+                                Ver ficha
+                              </button>
+                              @if (podeAdministrar()) {
+                                @if (m.ativo) {
+                                  <button
+                                    type="button"
+                                    cdkMenuItem
+                                    (cdkMenuItemTriggered)="editar(m)"
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    cdkMenuItem
+                                    (cdkMenuItemTriggered)="desativar(m)"
+                                  >
+                                    Desativar
+                                  </button>
+                                } @else {
+                                  <button
+                                    type="button"
+                                    cdkMenuItem
+                                    (cdkMenuItemTriggered)="reativar(m)"
+                                  >
+                                    Reativar
+                                  </button>
+                                }
+                              }
+                            </div>
+                          </ng-template>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}

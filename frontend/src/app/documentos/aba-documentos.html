@@ -1,0 +1,117 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <div class="esqueleto" aria-busy="true" aria-label="Carregando os documentos">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="linha-esqueleto"><span></span><span></span><span></span></div>
+      }
+    </div>
+  }
+
+  @case ('erro') {
+    <div class="estado" role="alert">
+      <p>Não foi possível carregar os documentos. Verifique sua conexão e tente de novo.</p>
+      <button type="button" class="botao" (click)="tentarDeNovo.emit()">Tentar de novo</button>
+    </div>
+  }
+
+  @default {
+    @if (aba(); as a) {
+      @if (a.linhas.length === 0) {
+        <p class="estado">{{ dono().semTipos }}</p>
+      } @else {
+        <div class="rolagem">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Documento</th>
+                <th scope="col">Validade</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Arquivo</th>
+                @if (podeAlterar() && ativo()) {
+                  <th scope="col"><span class="mv-somente-leitor">Ação</span></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (linha of a.linhas; track linha.tipoId) {
+                <tr>
+                  <td class="documento">
+                    {{ linha.tipo }}
+                    @if (!linha.obrigatorio) {
+                      <span class="opcional">(opcional)</span>
+                    }
+                  </td>
+                  <td class="validade">
+                    {{ linha.validade ? dataBr(linha.validade) : 'sem data' }}
+                  </td>
+                  <td>
+                    <span class="situacao" [class]="'situacao ' + linha.situacao.toLowerCase()">
+                      <span aria-hidden="true">{{ icone[linha.situacao] }}</span
+                      >{{ textoDaSituacao(linha) }}
+                    </span>
+                  </td>
+                  <td class="arquivo">
+                    @if (!linha.temArquivo) {
+                      <span class="sem-arquivo"
+                        ><span aria-hidden="true">▤</span> nenhum arquivo</span
+                      >
+                    } @else if (linha.aberturaRegistrada) {
+                      <span class="protegido">
+                        <span aria-hidden="true">🔒</span> Arquivo protegido
+                        <button
+                          type="button"
+                          class="abrir"
+                          title="A abertura fica registrada."
+                          [attr.aria-label]="
+                            'Abrir ' + linha.tipo + '. A abertura fica registrada.'
+                          "
+                          (click)="abrir(linha)"
+                        >
+                          Abrir
+                        </button>
+                      </span>
+                    } @else {
+                      <a
+                        class="nome-do-arquivo"
+                        target="_blank"
+                        rel="noopener"
+                        [href]="urlDoArquivo(linha)"
+                        (click)="abrir(linha, $event)"
+                      >
+                        <span aria-hidden="true">▤</span> {{ linha.arquivoNome }}
+                      </a>
+                    }
+                    @if (falhaAoAbrir() === linha.tipoId) {
+                      <span class="erro" role="alert"
+                        >Não foi possível abrir o arquivo agora. Tente de novo.</span
+                      >
+                    }
+                  </td>
+                  @if (podeAlterar() && ativo()) {
+                    <td class="acao">
+                      @if (linha.documentoId) {
+                        <button
+                          type="button"
+                          class="botao-linha"
+                          [class.claro]="linha.situacao === 'EM_DIA'"
+                          (click)="alterar(linha)"
+                        >
+                          Anexar renovado
+                        </button>
+                      } @else {
+                        <button type="button" class="botao-linha" (click)="alterar(linha)">
+                          Informar
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="nota">{{ dono().nota }}</p>
+      }
+    }
+  }
+}

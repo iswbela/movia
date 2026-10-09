@@ -38,21 +38,49 @@
               <button type="button" class="link" (click)="voltar()">Ônibus</button><span aria-hidden="true">›</span>
               <b aria-current="page">{{ o.prefixo }}</b>
             </nav>
-            @if (o.ativo) {
+            @if (parado()) {
+              <span class="situacao parado"><span aria-hidden="true">■</span>Parado (documento)</span>
+            } @else if (o.ativo) {
               <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
             } @else {
               <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
             }
           </div>
 
-          @if (podeAdministrar()) {
-            <div class="acoes">
+          <div class="acoes">
+            <nav class="abas" aria-label="Seções da ficha">
+              <button
+                type="button"
+                class="aba"
+                [class.atual]="abaAtual() === 'resumo'"
+                [attr.aria-current]="abaAtual() === 'resumo' ? 'page' : null"
+                (click)="irPara('resumo')"
+              >
+                Resumo
+              </button>
+              <button
+                type="button"
+                class="aba"
+                [class.atual]="abaAtual() === 'documentos'"
+                [attr.aria-current]="abaAtual() === 'documentos' ? 'page' : null"
+                (click)="irPara('documentos')"
+              >
+                Documentos
+                @if (selo().quantidade > 0) {
+                  <span class="selo" [class.vencido]="selo().vencido">
+                    {{ selo().quantidade }}<span class="mv-somente-leitor"> fora de em dia</span>
+                  </span>
+                }
+              </button>
+            </nav>
+            @if (podeAdministrar()) {
               @if (o.ativo) {
                 <button type="button" class="editar" (click)="editar()">Editar</button>
               }
               <button type="button" class="mais" aria-label="Mais ações" [cdkMenuTriggerFor]="menuDaFicha">⋯</button>
-            </div>
-            <ng-template #menuDaFicha>
+            }
+          </div>
+          <ng-template #menuDaFicha>
               <div class="menu" cdkMenu>
                 @if (o.ativo) {
                   <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar()">Desativar</button>
@@ -60,9 +88,21 @@
                   <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar()">Reativar</button>
                 }
               </div>
-            </ng-template>
-          }
+          </ng-template>
 
+          @if (abaAtual() === 'documentos') {
+            <section class="cartao principal" aria-label="Documentos">
+              <mv-aba-documentos
+                [dono]="donoDosDocumentos()!"
+                [ativo]="o.ativo"
+                [podeAlterar]="podeAdministrar()"
+                [estado]="estadoDosDocumentos()"
+                [aba]="abaDeDocumentos()"
+                (tentarDeNovo)="carregarDocumentos()"
+                (registrado)="aoRegistrar()"
+              />
+            </section>
+          } @else {
           <section class="cartao principal">
             <div class="identidade">
               <span class="tipo">{{ r.tipo }}</span>
@@ -71,9 +111,9 @@
                 <span class="placa">{{ o.placa }}</span>
               </div>
               <span class="linha">{{ r.linha }}</span>
-              <div class="quadro" [class.desativado]="!o.ativo">
-                <span class="icone" aria-hidden="true">{{ o.ativo ? '●' : '–' }}</span>
-                <span>{{ r.situacao }}</span>
+              <div [class]="'quadro ' + r.quadro.tom">
+                <span class="icone" aria-hidden="true">{{ iconeDoQuadro[r.quadro.tom] }}</span>
+                <span>{{ r.quadro.texto }}</span>
               </div>
             </div>
 
@@ -117,6 +157,7 @@
               }
             </section>
           </section>
+          }
         }
       }
     }

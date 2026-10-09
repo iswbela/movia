@@ -92,6 +92,21 @@
   --mv-raio-secao: 20px;
   --mv-sombra-secao: 0 1px 2px rgba(20, 24, 40, 0.04);
 
+  /* Documentos: situação de cada documento e "Parado (documento)" (design Cadastros-Onibus e Alertas, 011a) */
+  --mv-documento-vencido-fundo: #fdecea;
+  --mv-documento-vencido-texto: #b3261a;
+  --mv-documento-critico-fundo: #fff0e3;
+  --mv-documento-critico-texto: #a3470a;
+  --mv-documento-atencao-fundo: #fff8e1;
+  --mv-documento-atencao-texto: #7a5600;
+  --mv-documento-em-dia-fundo: #eaf6ef;
+  --mv-documento-em-dia-texto: #1b6b33;
+  --mv-documento-sem-data-fundo: #f0f1f3;
+  --mv-documento-sem-data-texto: #4b4a48;
+  /* Selo da aba Documentos e bolinha do contador "parados por documento" */
+  --mv-documento-selo-vencido: #e23a2b;
+  --mv-documento-selo-pendente: #e0702a;
+
   /* Tipografia */
   --mv-fonte: 'Poppins', system-ui, sans-serif;
 }

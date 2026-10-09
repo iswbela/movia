@@ -104,6 +104,34 @@ DELETE FROM movia.spring_session
 
 No seed local, `equipe.movia@exemplo.com.br` é admin do sistema.
 
+### Tipos de documento e faixas de aviso
+
+Tipos de documento e faixas de severidade são configuração de cada empresa (ADR-025). Ainda não há tela: a equipe Movia muda direto no banco, com o papel dono (`movia_owner`). Essas mudanças não vão para o histórico. As tabelas têm RLS, então cada comando define a empresa antes, na mesma transação.
+
+```sql
+BEGIN;
+SELECT set_config('app.empresa_id', '<id da empresa>', true);
+
+-- Catálogo padrão de uma empresa nova (7 tipos e faixas 15/30); não repete o que já existe
+SELECT movia.criar_catalogo_de_documentos('<id da empresa>');
+
+-- Mudar as faixas (o banco exige 0 <= crítico < atenção <= 365)
+UPDATE movia.faixa_severidade SET critico_dias = 10, atencao_dias = 45;
+
+-- Tipo novo, não obrigatório, para ônibus (dono_tipo: veiculo ou motorista)
+INSERT INTO movia.tipo_documento (id, empresa_id, nome, dono_tipo, obrigatorio, abertura_registrada, ordem)
+VALUES (gen_random_uuid(), '<id da empresa>', 'Vistoria do cliente', 'veiculo', false, false, 50);
+
+-- Deixar de controlar um tipo (some da aba e não para mais o ônibus; os documentos continuam guardados)
+UPDATE movia.tipo_documento SET ativo = false WHERE nome = 'Aferição do cronotacógrafo' AND dono_tipo = 'veiculo';
+
+-- Mudar se o tipo para o ônibus quando vence, ou se abrir o arquivo fica registrado
+UPDATE movia.tipo_documento SET obrigatorio = false, abertura_registrada = true WHERE nome = 'Seguro APP/RC';
+COMMIT;
+```
+
+O id da empresa sai de `SELECT id, nome FROM movia.listar_empresas();`.
+
 ## Fluxo de trabalho
 
 Pedido → demanda (`docs/demandas/`) → desenvolvimento na branch `demanda/NNN-slug` → QA (`docs/qa/`) → merge. Detalhes e status em `docs/regras.md`.

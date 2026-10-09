@@ -2,19 +2,29 @@ package br.com.movia;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import br.com.movia.teste.PostgresDeTeste;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * CA-2 e RN-13: o seed do perfil local cria as 7 empresas, respeitando o RLS. Roda num banco
@@ -105,6 +115,153 @@ class SeedLocalTest {
 			}
 			app.rollback();
 		}
+
+		conferirMotoristas(url);
+		conferirDocumentos(url);
+	}
+
+	/**
+	 * Demanda 011a: catálogo padrão em todas as empresas (CA-1) e os 72 documentos dos veículos da
+	 * IML, sem arquivo, com a situação da massa no relógio da demo (CA-27). Demanda 011b: os 93
+	 * documentos dos motoristas, 3 por motorista, com o exame de Rogério Campos vencido (CA-18).
+	 */
+	private static void conferirDocumentos(String url) throws SQLException {
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				for (String empresa : List.of("6f1c2a40-1e55-4a7a-9c1d-000000000001", "6f1c2a40-1e55-4a7a-9c1d-000000000003")) {
+					st.execute("select set_config('app.empresa_id', '" + empresa + "', true)");
+					ResultSet catalogo = st.executeQuery("""
+							select count(*) filter (where dono_tipo = 'veiculo'), count(*) filter (where dono_tipo = 'motorista'),
+							       (select critico_dias || '/' || atencao_dias from movia.faixa_severidade)
+							  from movia.tipo_documento""");
+					catalogo.next();
+					assertThat(catalogo.getInt(1)).as(empresa).isEqualTo(4);
+					assertThat(catalogo.getInt(2)).as(empresa).isEqualTo(3);
+					assertThat(catalogo.getString(3)).as(empresa).isEqualTo("15/30");
+				}
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet docs = st.executeQuery("""
+						select count(*), count(*) filter (where arquivo_chave is not null),
+						       count(distinct dono_id),
+						       count(*) filter (where validade < date '2026-10-06'),
+						       count(*) filter (where validade - date '2026-10-06' between 0 and 15),
+						       count(*) filter (where validade - date '2026-10-06' between 16 and 30),
+						       count(*) filter (where validade - date '2026-10-06' > 30)
+						  from movia.documento where atual and dono_tipo = 'veiculo'""");
+				docs.next();
+				assertThat(docs.getInt(1)).isEqualTo(72);
+				assertThat(docs.getInt(2)).isZero();
+				assertThat(docs.getInt(3)).isEqualTo(18);
+				assertThat(docs.getInt(4)).isEqualTo(1);
+				assertThat(docs.getInt(5)).isEqualTo(1);
+				assertThat(docs.getInt(6)).isEqualTo(2);
+				assertThat(docs.getInt(7)).isEqualTo(68);
+
+				ResultSet mot = st.executeQuery("""
+						select count(*), count(*) filter (where d.arquivo_chave is not null),
+						       count(distinct d.dono_id),
+						       count(*) filter (where d.validade < date '2026-10-06'),
+						       count(*) filter (where d.validade - date '2026-10-06' between 0 and 15),
+						       count(*) filter (where d.validade - date '2026-10-06' between 16 and 30),
+						       count(*) filter (where d.validade - date '2026-10-06' > 30),
+						       string_agg(t.nome, ',') filter (where d.validade < date '2026-10-06'),
+						       count(distinct d.dono_id || '/' || d.tipo_id)
+						  from movia.documento d join movia.tipo_documento t on t.id = d.tipo_id
+						 where d.atual and d.dono_tipo = 'motorista'""");
+				mot.next();
+				assertThat(mot.getInt(1)).isEqualTo(93);
+				assertThat(mot.getInt(2)).isZero();
+				assertThat(mot.getInt(3)).isEqualTo(31);
+				assertThat(mot.getInt(4)).isEqualTo(1);
+				assertThat(mot.getInt(5)).isEqualTo(1);
+				assertThat(mot.getInt(6)).isEqualTo(1);
+				assertThat(mot.getInt(7)).isEqualTo(90);
+				assertThat(mot.getString(8)).isEqualTo("Exame toxicológico");
+				assertThat(mot.getInt(9)).isEqualTo(93);
+				// O vencido é de Rogério Campos (mot_009).
+				ResultSet rogerio = st.executeQuery("""
+						select m.nome from movia.documento d join movia.motorista m on m.id = d.dono_id
+						 where d.atual and d.dono_tipo = 'motorista' and d.validade < date '2026-10-06'""");
+				rogerio.next();
+				assertThat(rogerio.getString(1)).isEqualTo("Rogério Campos");
+			}
+			app.rollback();
+		}
+	}
+
+	/** CA-23 da demanda 013a: os 31 motoristas da massa, com CPF e CNH fictícios coerentes com ela. */
+	private static void conferirMotoristas(String url) throws SQLException {
+		JsonNode massa;
+		try {
+			massa = JsonMapper.builder().build().readTree(
+					Files.readString(Path.of("..", "docs", "design", "dados-ficticios.json"))).get("motoristas");
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		Map<String, JsonNode> porNome = new HashMap<>();
+		massa.forEach(m -> porNome.put(m.get("nome").asString(), m));
+
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet rs = st.executeQuery(
+						"select nome, cpf, telefone, cnh_numero, cnh_categoria, admissao from movia.motorista");
+				Set<String> cpfs = new HashSet<>();
+				Set<String> cnhs = new HashSet<>();
+				int total = 0;
+				while (rs.next()) {
+					total++;
+					JsonNode m = porNome.get(rs.getString("nome"));
+					assertThat(m).as(rs.getString("nome")).isNotNull();
+					String cpf = rs.getString("cpf");
+					String cnh = rs.getString("cnh_numero");
+					assertThat(cpfValido(cpf)).as("CPF de " + rs.getString("nome")).isTrue();
+					assertThat("***." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-**")
+						.isEqualTo(m.get("cpf").asString());
+					assertThat(cnh).hasSize(11).endsWith(m.get("cnh").get("numero").asString().substring(7));
+					assertThat(rs.getString("telefone")).isEqualTo(m.get("telefone").asString().replaceAll("\\D", ""));
+					assertThat(rs.getString("cnh_categoria")).isEqualTo(m.get("cnh").get("categoria").asString());
+					assertThat(rs.getDate("admissao").toLocalDate().toString()).isEqualTo(m.get("admissao").asString());
+					cpfs.add(cpf);
+					cnhs.add(cnh);
+				}
+				assertThat(total).isEqualTo(massa.size()).isEqualTo(31);
+				assertThat(cpfs).hasSize(31);
+				assertThat(cnhs).hasSize(31);
+				ResultSet rogerio = st.executeQuery(
+						"select cpf, cnh_numero from movia.motorista where nome = 'Rogério Campos'");
+				rogerio.next();
+				assertThat(rogerio.getString(1)).isEqualTo("00933990731");
+				assertThat(rogerio.getString(2)).isEqualTo("00000094535");
+				// RN-2: status, observação, validades e jornada não viram coluna.
+				ResultSet colunas = st.executeQuery("""
+						select string_agg(column_name, ',') from information_schema.columns
+						 where table_schema = 'movia' and table_name = 'motorista'""");
+				colunas.next();
+				assertThat(colunas.getString(1)).doesNotContain("status", "observacao", "validade", "jornada", "ear");
+			}
+			app.rollback();
+		}
+	}
+
+	private static boolean cpfValido(String cpf) {
+		if (!cpf.matches("\\d{11}") || cpf.chars().distinct().count() == 1) {
+			return false;
+		}
+		for (int tamanho = 9; tamanho <= 10; tamanho++) {
+			int soma = 0;
+			for (int i = 0; i < tamanho; i++) {
+				soma += (cpf.charAt(i) - '0') * (tamanho + 1 - i);
+			}
+			int resto = soma % 11;
+			if (cpf.charAt(tamanho) - '0' != (resto < 2 ? 0 : 11 - resto)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

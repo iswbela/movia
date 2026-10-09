@@ -12,7 +12,9 @@ public enum Operacao {
 	ENTRADA("entrada"),
 	ESCOLHA_EMPRESA("escolha_empresa"),
 	SAIDA("saida"),
-	SESSAO_EXPIRADA("sessao_expirada");
+	SESSAO_EXPIRADA("sessao_expirada"),
+	/** Leitura de dado sensível, como "mostrar CPF" (demanda 013a). */
+	LEITURA("leitura");
 
 	private final String codigo;
 

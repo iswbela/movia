@@ -1,0 +1,79 @@
+<div class="modal" role="document">
+  <h2 id="mv-titulo-documento">{{ titulo }}</h2>
+  <p class="sub">{{ subtitulo }}</p>
+
+  <div
+    class="area"
+    [class.arrastando]="arrastando()"
+    [class.escolhido]="!!arquivo()"
+    [class.com-erro]="!!erroDoArquivo()"
+    (dragover)="arrastar($event, true)"
+    (dragleave)="arrastar($event, false)"
+    (drop)="soltar($event)"
+  >
+    @if (arquivo(); as a) {
+      <span class="nome">✓ {{ a.name }}</span>
+      <button type="button" class="link" (click)="trocarArquivo(); seletor.click()">
+        Trocar arquivo
+      </button>
+      <button type="button" class="link" (click)="removerArquivo()">Remover arquivo</button>
+    } @else {
+      <span>
+        Arraste o PDF ou a foto aqui, ou
+        <button type="button" class="link escolher" (click)="seletor.click()">
+          escolha um arquivo
+        </button>
+      </span>
+    }
+    <input
+      #seletor
+      type="file"
+      class="mv-somente-leitor"
+      tabindex="-1"
+      aria-label="Arquivo do documento"
+      accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+      (change)="escolher($event)"
+    />
+  </div>
+  @if (erroDoArquivo(); as erro) {
+    <p class="erro" role="alert">
+      <span class="texto">{{ erro }}</span>
+      <button type="button" class="link" (click)="removerArquivo()">Continuar sem arquivo</button>
+    </p>
+  }
+
+  <label class="campo">
+    {{ rotuloDaValidade }}
+    <input
+      inputmode="numeric"
+      placeholder="dd/mm/aaaa"
+      [value]="validade()"
+      [attr.aria-invalid]="!!erroDaValidade()"
+      (input)="digitar($event)"
+      (blur)="tocouValidade.set(true)"
+    />
+  </label>
+  @if (erroDaValidade(); as erro) {
+    <p class="erro" role="alert">{{ erro }}</p>
+  } @else if (avisoDeParado(); as aviso) {
+    <p class="aviso" role="status">{{ aviso }}</p>
+  }
+
+  @if (falha(); as mensagem) {
+    <p class="falha" role="alert">{{ mensagem }}</p>
+  }
+  <div class="acoes">
+    <button type="button" class="secundario" [disabled]="salvando()" (click)="dialogo.close()">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="principal"
+      [disabled]="!valida() || salvando()"
+      [attr.aria-busy]="salvando()"
+      (click)="salvar()"
+    >
+      {{ salvando() ? 'Salvando…' : rotuloDoBotao }}
+    </button>
+  </div>
+</div>

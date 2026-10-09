@@ -88,7 +88,8 @@ describe('Lista de ônibus com situação e ações (demanda 006)', () => {
   it('CA-1: sem filtro, o desativado some; com "Desativados", aparece esmaecido com a nota', async () => {
     await montar('diretor');
     expect(prefixos()).not.toContain('1008');
-    expect(contadores().slice(0, 2)).toEqual(['17 na frota', '10 ônibus']);
+    // 011a: o contador "parados por documento" vem logo depois de "na frota".
+    expect(contadores().slice(0, 3)).toEqual(['17 na frota', '1 parado por documento', '10 ônibus']);
     expect(linha('1009').textContent).toContain('Na frota');
 
     await marcarSituacao('Desativados');

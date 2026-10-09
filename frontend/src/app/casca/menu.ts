@@ -35,7 +35,16 @@ export const MENU: readonly ItemDoMenu[] = [
   {
     rotulo: 'Cadastros',
     icone: 'cadastros',
-    filhos: [{ rotulo: 'Ônibus', rota: '/cadastros/onibus' }, { rotulo: 'Motoristas' }, { rotulo: 'Clientes e linhas' }],
+    filhos: [
+      { rotulo: 'Ônibus', rota: '/cadastros/onibus' },
+      // Manutenção não vê motoristas (PROMPT-DESIGN §3; demanda 013a, RN-11).
+      {
+        rotulo: 'Motoristas',
+        rota: '/cadastros/motoristas',
+        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+      },
+      { rotulo: 'Clientes e linhas' },
+    ],
   },
   {
     rotulo: 'Financeiro',
