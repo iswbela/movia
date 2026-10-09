@@ -81,12 +81,12 @@
                       @if (p.link) {
                         @let r = rota(p.link);
                         <a class="principal" [routerLink]="r.caminho" [queryParams]="r.parametros">
-                          <span class="valor">{{ p.valor.toLocaleString('pt-BR') }}</span
+                          <span class="valor">{{ valor(p) }}</span
                           >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
                         </a>
                       } @else {
                         <div class="principal">
-                          <span class="valor">{{ p.valor.toLocaleString('pt-BR') }}</span
+                          <span class="valor">{{ valor(p) }}</span
                           >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
                         </div>
                       }
