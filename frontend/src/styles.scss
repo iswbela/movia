@@ -107,6 +107,20 @@
   --mv-documento-selo-vencido: #e23a2b;
   --mv-documento-selo-pendente: #e0702a;
 
+  /* Alertas: bolinha e cor de cada severidade (design Alertas, 016a) */
+  --mv-alerta-vencido: #e23a2b;
+  --mv-alerta-vencido-texto: #c6281a;
+  --mv-alerta-vencido-fundo: #fdecea;
+  --mv-alerta-critico: #e0702a;
+  --mv-alerta-critico-texto: #a3470a;
+  --mv-alerta-critico-fundo: #fff5ea;
+  --mv-alerta-atencao: #d9a300;
+  --mv-alerta-atencao-texto: #7a5600;
+  --mv-alerta-atencao-fundo: #fff8e1;
+  --mv-alerta-planejamento: #7a95a8;
+  --mv-alerta-planejamento-texto: #4a6274;
+  --mv-alerta-planejamento-fundo: #eceff3;
+
   /* Viagens: status com cor + ícone + texto (prompts-design B5) e barras da linha do tempo (018a) */
   --mv-viagem-no-horario-fundo: #eaf6ef;
   --mv-viagem-no-horario-texto: #1b6b33;

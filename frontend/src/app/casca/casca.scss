@@ -222,9 +222,42 @@ nav {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 12px;
   padding: 16px 32px;
   background: var(--mv-cor-branco);
   border-bottom: 1px solid var(--mv-casca-borda);
+}
+
+/* Sino dos alertas (design Alertas, 016a). */
+.sino {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--mv-alerta-vencido-fundo);
+  color: var(--mv-alerta-vencido-texto);
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.selo-do-sino {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--mv-alerta-vencido);
+  color: var(--mv-cor-branco);
+  font: 800 11px/1 var(--mv-fonte);
 }
 
 .usuario {
