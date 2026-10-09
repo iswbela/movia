@@ -80,6 +80,8 @@ test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com hi
   await painel.getByRole('textbox', { name: /^Modelo/ }).fill('Volare W9 Fly');
   await painel.getByRole('textbox', { name: /^Ano/ }).fill('2025');
   await painel.getByRole('textbox', { name: /^Lugares/ }).fill('30');
+  // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
+  await painel.getByRole('button', { name: 'Continuar' }).click();
   await painel.getByRole('button', { name: 'Salvar ônibus' }).click();
 
   const aviso = page.getByRole('status');
@@ -97,6 +99,8 @@ test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com hi
   await page.getByRole('button', { name: 'Editar' }).click();
   await expect(painel.getByRole('textbox', { name: /^Prefixo/ })).toHaveAttribute('readonly', '');
   await painel.getByRole('textbox', { name: /^Km atual/ }).fill('12.500');
+  // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
+  await painel.getByRole('button', { name: 'Continuar' }).click();
   await painel.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(aviso).toContainText(`Alterações do ${prefixo} salvas e registradas no histórico (1 mudança).`);
   await expect(historico).toContainText('Km atual: — → 12.500');

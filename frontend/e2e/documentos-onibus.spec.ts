@@ -84,6 +84,8 @@ test('011a CA-7, CA-15 e CA-21: ônibus novo sem documentos; informar com arquiv
   await painel.getByRole('textbox', { name: /^Modelo/ }).fill('Volare W9 Fly');
   await painel.getByRole('textbox', { name: /^Ano/ }).fill('2025');
   await painel.getByRole('textbox', { name: /^Lugares/ }).fill('30');
+  // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
+  await painel.getByRole('button', { name: 'Continuar' }).click();
   await painel.getByRole('button', { name: 'Salvar ônibus' }).click();
   await page.getByRole('status').getByRole('button', { name: 'Ver ficha' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(prefixo);

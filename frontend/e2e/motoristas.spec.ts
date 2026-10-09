@@ -145,6 +145,8 @@ test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reati
   await painel.getByLabel('Número da CNH').fill(cnhFicticia());
   await painel.getByRole('button', { name: 'D', exact: true }).click();
   await painel.getByLabel('Admissão').fill('01/10/2026');
+  // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
+  await painel.getByRole('button', { name: 'Continuar' }).click();
   await painel.getByRole('button', { name: 'Salvar motorista' }).click();
   await expect(page.getByText('O cadastro de Lívia Moreira foi salvo.')).toBeVisible();
   await page.getByRole('button', { name: 'Ver ficha' }).click();
@@ -159,6 +161,8 @@ test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reati
   await expect(edicao.getByLabel('CPF')).toHaveValue(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`);
   await edicao.getByLabel('Telefone').fill('(31) 98765-1025');
   await edicao.getByRole('button', { name: 'E', exact: true }).click();
+  // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
+  await edicao.getByRole('button', { name: 'Continuar' }).click();
   await edicao.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(
     page.getByText('Alterações de Lívia Moreira salvas e registradas no histórico (2 mudanças).'),
