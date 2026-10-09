@@ -4,9 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -14,6 +20,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,6 +35,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
+import br.com.movia.teste.PostgresDeTeste;
 
 /**
  * Demanda 018a com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
@@ -41,6 +49,8 @@ class ViagensComOSeedTest {
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
+	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 
 	@TestConfiguration
 	static class ComRelogio {
@@ -59,6 +69,9 @@ class ViagensComOSeedTest {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Value("${spring.flyway.url}")
+	String urlDoBanco;
 
 	@Test
 	void ca1_hojeTem53ViagensPelaSaidaPrevistaEA007ComOsDadosDaMassa() throws Exception {
@@ -90,30 +103,32 @@ class ViagensComOSeedTest {
 			.containsEntry("data", "2026-10-06");
 	}
 
+	/** Com a massa de regulares da 018c (CA-7 dela): 1.362 em Já aconteceram e 308 em Marcadas. */
 	@Test
-	void ca2_jaAconteceramTemAs18DeSetembro_eMarcadasVazia() throws Exception {
+	void ca2_jaAconteceram1362ComAs18DeSetembro_eMarcadas308() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		List<Map<String, Object>> passadas = lista(diretor, null);
 
-		assertThat(passadas).hasSize(18);
-		assertThat(passadas.getFirst().get("data")).isEqualTo("2026-09-30");
+		assertThat(passadas).hasSize(1362);
+		assertThat(passadas.getFirst().get("data")).isEqualTo("2026-10-05");
 		assertThat(passadas.getLast().get("data")).isEqualTo("2026-09-02");
 		List<Map<String, Object>> naoRealizadas = passadas.stream()
 			.filter(v -> "nao_realizada".equals(v.get("status")))
 			.toList();
 		assertThat(naoRealizadas).hasSize(5).allMatch(v -> v.get("motivo") != null);
-		assertThat(passadas.stream().filter(v -> "concluida".equals(v.get("status"))))
+		assertThat(passadas.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia")))
 			.hasSize(13)
-			.allMatch(v -> (Boolean) v.get("acimaDaTolerancia"));
-		assertThat(passadas).allMatch(v -> v.get("veiculo") == null && v.get("motorista") == null
-				&& v.get("passageirosEmbarcados") == null && v.get("saidaReal") == null);
+			.allMatch(v -> "concluida".equals(v.get("status")));
+		assertThat(setembro(passadas)).hasSize(18)
+			.allMatch(v -> v.get("veiculo") == null && v.get("motorista") == null
+					&& v.get("passageirosEmbarcados") == null && v.get("saidaReal") == null);
 		Map<String, Object> pneu = passadas.stream()
 			.filter(v -> "V-20260905-006".equals(v.get("codigo")))
 			.findFirst()
 			.orElseThrow();
 		assertThat(pneu).containsEntry("motivo", "Pneu furado na saída da garagem").containsEntry("linha", "104");
 
-		assertThat(lista(diretor, "marcadas")).isEmpty();
+		assertThat(lista(diretor, "marcadas")).hasSize(308);
 	}
 
 	@Test
@@ -187,18 +202,171 @@ class ViagensComOSeedTest {
 	}
 
 	@Test
-	void ca8_seedTem71ViagensE2TrechosNaIml_53EmD() throws Exception {
+	void ca8_seedTem1723ViagensE2TrechosNaIml_53EmD() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		List<Map<String, Object>> hoje = lista(diretor, "hoje");
 		assertThat(hoje).hasSize(53).allMatch(v -> "2026-10-06".equals(v.get("data")));
 		int total = hoje.size() + lista(diretor, null).size() + lista(diretor, "marcadas").size();
-		assertThat(total).isEqualTo(71);
+		assertThat(total).isEqualTo(1723);
 		int trechos = 0;
 		for (Map<String, Object> v : hoje) {
 			trechos += JsonPath.<List<Object>>read(corpo(chamar(diretor, "/api/viagens/" + v.get("id"))), "$.trechos")
 				.size();
 		}
 		assertThat(trechos).isEqualTo(2);
+	}
+
+	// --- 018c: massa de viagens regulares ---
+
+	@Test
+	void c018_ca1_jaAconteceram1362DeDmenos1aDmenos34_5NaoRealizadas13Atrasadas1344NoHorario() throws Exception {
+		List<Map<String, Object>> passadas = lista(entrar("diretor.lessa@exemplo.com.br"), null);
+
+		assertThat(passadas).hasSize(1362).allMatch(v -> {
+			LocalDate d = LocalDate.parse((String) v.get("data"));
+			return !d.isAfter(D.minusDays(1)) && !d.isBefore(D.minusDays(34));
+		});
+		assertThat(passadas.stream().filter(v -> "nao_realizada".equals(v.get("status")))).hasSize(5)
+			.allMatch(v -> v.get("motivo") != null);
+		assertThat(passadas.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia"))).hasSize(13);
+		assertThat(passadas.stream()
+			.filter(v -> "concluida".equals(v.get("status")) && !(Boolean) v.get("acimaDaTolerancia")))
+			.hasSize(1344)
+			.allMatch(v -> (Integer) v.get("atrasoMin") == 0 && v.get("saidaPrevista").equals(v.get("saidaReal"))
+					&& v.get("veiculo") != null && v.get("motorista") != null
+					&& v.get("passageirosEmbarcados") != null);
+
+		// "Só com problema": continuam as 18 de setembro, sem os dados que a massa não tem ("—" na tela).
+		List<Map<String, Object>> comProblema = passadas.stream()
+			.filter(v -> (Boolean) v.get("acimaDaTolerancia") || "nao_realizada".equals(v.get("status")))
+			.toList();
+		assertThat(comProblema).hasSize(18).isEqualTo(setembro(passadas));
+	}
+
+	@Test
+	void c018_ca2_marcadas308ProgramadasDeDmais1aDmais7_primeiraA001Da202As0415() throws Exception {
+		List<Map<String, Object>> marcadas = lista(entrar("diretor.lessa@exemplo.com.br"), "marcadas");
+
+		assertThat(marcadas).hasSize(308)
+			.allMatch(v -> "programada".equals(v.get("status")) && v.get("saidaReal") == null
+					&& v.get("passageirosEmbarcados") == null && v.get("veiculo") != null && v.get("motorista") != null)
+			.allMatch(v -> {
+				LocalDate d = LocalDate.parse((String) v.get("data"));
+				return !d.isBefore(D.plusDays(1)) && !d.isAfter(D.plusDays(7));
+			});
+		assertThat(marcadas.getFirst()).containsEntry("numero", "001")
+			.containsEntry("data", "2026-10-07")
+			.containsEntry("linha", "202")
+			.containsEntry("turno", "1º")
+			.containsEntry("sentido", "ida")
+			.containsEntry("saidaPrevista", "04:15");
+	}
+
+	@Test
+	void c018_ca3_viagensPorDiaPeloCalendarioDaMassa_eSemRepetirLinhaTurnoESentido() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		List<Map<String, Object>> todas = new ArrayList<>(lista(diretor, null));
+		todas.addAll(lista(diretor, "hoje"));
+		todas.addAll(lista(diretor, "marcadas"));
+		Map<String, Long> porDia = todas.stream()
+			.collect(Collectors.groupingBy(v -> (String) v.get("data"), Collectors.counting()));
+
+		for (int desloc : new int[] { -1, 1, 2, 3, 7 }) {
+			assertThat(porDia).as("D%+d", desloc).containsEntry(D.plusDays(desloc).toString(), 52L);
+		}
+		assertThat(porDia).containsEntry(D.minusDays(3).toString(), 36L)
+			.containsEntry(D.plusDays(4).toString(), 36L)
+			.containsEntry(D.minusDays(2).toString(), 28L)
+			.containsEntry(D.plusDays(5).toString(), 28L)
+			.containsEntry("2026-09-07", 36L)
+			.containsEntry("2026-10-12", 36L);
+		assertThat(todas.stream().filter(v -> "2026-09-07".equals(v.get("data")) && v.get("veiculo") == null)
+			.map(v -> v.get("codigo"))).containsExactly("V-20260907-014");
+		assertThat(todas.stream().filter(v -> "2026-10-12".equals(v.get("data"))).map(v -> (String) v.get("cliente")))
+			.doesNotContain("Metalúrgica Ferrovale", "Atlas Log — Centro de Distribuição");
+
+		List<Map<String, Object>> regulares = todas.stream().filter(v -> "regular".equals(v.get("tipo"))).toList();
+		assertThat(regulares.stream()
+			.map(v -> v.get("data") + "|" + v.get("linha") + "|" + v.get("turno") + "|" + v.get("sentido"))
+			.distinct()
+			.count()).isEqualTo(regulares.size());
+	}
+
+	@Test
+	void c018_ca4_a007DeDmenos1ComAEscalaPadrao_eA042DeDmenos24ComONumeroTrocado() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		List<Map<String, Object>> passadas = lista(diretor, null);
+
+		String v007 = corpo(chamar(diretor, "/api/viagens/" + doDia(passadas, D.minusDays(1), "007").get("id")));
+		assertThat((String) JsonPath.read(v007, "$.resumo.linha")).isEqualTo("302");
+		assertThat((String) JsonPath.read(v007, "$.resumo.turno")).isEqualTo("1º");
+		assertThat((String) JsonPath.read(v007, "$.resumo.sentido")).isEqualTo("ida");
+		assertThat((String) JsonPath.read(v007, "$.resumo.saidaPrevista")).isEqualTo("05:10");
+		assertThat((String) JsonPath.read(v007, "$.resumo.saidaReal")).isEqualTo("05:10");
+		assertThat((String) JsonPath.read(v007, "$.resumo.status")).isEqualTo("concluida");
+		assertThat((Integer) JsonPath.read(v007, "$.resumo.atrasoMin")).isZero();
+		assertThat((Boolean) JsonPath.read(v007, "$.resumo.acimaDaTolerancia")).isFalse();
+		assertThat((String) JsonPath.read(v007, "$.resumo.veiculo")).isEqualTo("1009");
+		assertThat((String) JsonPath.read(v007, "$.resumo.motorista")).isEqualTo("Vinícius Lima");
+		assertThat((Integer) JsonPath.read(v007, "$.resumo.passageirosPrevistos")).isEqualTo(36);
+		assertThat((Integer) JsonPath.read(v007, "$.resumo.passageirosEmbarcados")).isBetween(33, 36);
+		assertThat(((Number) JsonPath.read(v007, "$.kmPrevisto")).intValue()).isEqualTo(22);
+		assertThat((Integer) JsonPath.read(v007, "$.kmRodado")).isBetween(22, 24);
+		assertThat((Integer) JsonPath.read(v007, "$.kmFinal")).isLessThanOrEqualTo(778303);
+		assertThat(JsonPath.<List<Object>>read(v007, "$.trechos")).isEmpty();
+
+		LocalDate dia12 = D.minusDays(24);
+		assertThat(doDia(passadas, dia12, "042")).containsEntry("linha", "104")
+			.containsEntry("turno", "A")
+			.containsEntry("sentido", "volta")
+			.containsEntry("status", "concluida");
+		assertThat(doDia(passadas, dia12, "029")).containsEntry("linha", "103")
+			.containsEntry("turno", "C")
+			.containsEntry("sentido", "ida")
+			.containsEntry("veiculo", null)
+			.containsEntry("acimaDaTolerancia", true);
+	}
+
+	/** Reaplica o seed com outro D numa transação desfeita no fim, como o Flyway faria na subida seguinte. */
+	@Test
+	void c018_ca5_seedReaplicadoComOutroDiaContinuaCom1723SemDuplicar() throws Exception {
+		String seed;
+		try (var arquivo = getClass().getResourceAsStream("/db/seed-local/R__viagens_ficticias.sql")) {
+			seed = new String(arquivo.readAllBytes(), StandardCharsets.UTF_8).replace("${flyway:timestamp}", "teste");
+		}
+		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
+				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
+			c.setAutoCommit(false);
+			try {
+				st.execute("set local movia.dia_da_massa = '2026-10-07'");
+				st.execute(seed);
+				st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+				try (ResultSet rs = st.executeQuery("""
+						select count(*), count(distinct (data, numero)), min(data), max(data),
+						       count(*) filter (where data = '2026-10-07')
+						  from movia.viagem""")) {
+					rs.next();
+					assertThat(rs.getInt(1)).isEqualTo(1723);
+					assertThat(rs.getInt(2)).isEqualTo(1723);
+					assertThat(rs.getObject(3, LocalDate.class)).isEqualTo(LocalDate.of(2026, 9, 3));
+					assertThat(rs.getObject(4, LocalDate.class)).isEqualTo(LocalDate.of(2026, 10, 14));
+					assertThat(rs.getInt(5)).isEqualTo(53);
+				}
+			}
+			finally {
+				c.rollback();
+			}
+		}
+	}
+
+	@Test
+	void c018_ca6_outraEmpresaNaoVeNenhumaViagemNasTresAbas() throws Exception {
+		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
+		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
+
+		assertThat(lista(equipe, null)).isEmpty();
+		assertThat(lista(equipe, "hoje")).isEmpty();
+		assertThat(lista(equipe, "marcadas")).isEmpty();
 	}
 
 	// --- apoio ---
@@ -224,6 +392,18 @@ class ViagensComOSeedTest {
 
 	private static Map<String, Object> daViagem(List<Map<String, Object>> viagens, String numero) {
 		return viagens.stream().filter(v -> numero.equals(v.get("numero"))).findFirst().orElseThrow();
+	}
+
+	/** As viagens de setembro da massa: as únicas passadas sem veículo (as regulares têm a escala padrão). */
+	private static List<Map<String, Object>> setembro(List<Map<String, Object>> viagens) {
+		return viagens.stream().filter(v -> v.get("veiculo") == null).toList();
+	}
+
+	private static Map<String, Object> doDia(List<Map<String, Object>> viagens, LocalDate dia, String numero) {
+		return viagens.stream()
+			.filter(v -> dia.toString().equals(v.get("data")) && numero.equals(v.get("numero")))
+			.findFirst()
+			.orElseThrow();
 	}
 
 	private static Map<String, Long> contarPorStatus(List<Map<String, Object>> viagens) {
