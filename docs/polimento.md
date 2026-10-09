@@ -23,3 +23,8 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Viagens | Painel: mostrar o horário previsto de cada ponto (a massa traz `pontos_previstos`) e destacar o ponto da quebra na 007 | 018a |
 | Viagens | Ao mudar um filtro com o painel aberto, o painel fecha (o filtro navega para `/viagens`) | 018a |
 | Início | Linha do tempo: barras do mesmo horário empilhadas por deslocamento de 6 px; conferir com o design e mostrar o nº da viagem ao passar o mouse com um balão próprio | 018a |
+| Manutenção | Conferir o kanban, o painel da OS e o plano contra o `Mapa.html` do editor de design (a 024 seguiu o PROMPT-DESIGN A8 e o padrão das Viagens, sem o conector); posição do item no menu (hoje em Cadastros, abaixo de Ônibus) | 024 |
+| Manutenção | Indicadores do mês como frases ("1 quebra a cada 18.400 km rodados"...) quando existirem; hoje só "Em breve" | 024 |
+| Manutenção | "Parado há" acima de 48 h em dias ("parado há 2 dias"); hoje sempre em horas | 024 |
+| Manutenção | OS aberta pela ficha do ônibus abre o painel sobre o kanban; abrir sobre a ficha e voltar a ela ao fechar | 024 |
+| Manutenção | Chip, contador e filtro "Na oficina" e coluna "Próxima preventiva" na lista de ônibus | 024 |
