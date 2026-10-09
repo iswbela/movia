@@ -17,6 +17,7 @@ import {
   linhaDaData,
   rotaDoLink,
   saudacao,
+  valorDoNumero,
 } from './inicio-api';
 
 /** Um cartão na tela: o lugar inteiro ou, em lugar "separado", um bloco dele (Frota, Motoristas). */
@@ -84,7 +85,11 @@ export class Inicio implements OnInit {
   }
 
   protected texto(n: Numero): string {
-    return `${n.valor.toLocaleString('pt-BR')} ${n.rotulo}`;
+    return `${valorDoNumero(n)} ${n.rotulo}`;
+  }
+
+  protected valor(n: Numero): string {
+    return valorDoNumero(n);
   }
 
   protected rota(link: string): { caminho: string; parametros: Record<string, string> } {

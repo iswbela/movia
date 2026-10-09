@@ -80,6 +80,18 @@ export const routes: Routes = [
         ],
       },
       {
+        // Medições só para ver (026): a lista do mês e o detalhe em página.
+        path: 'financeiro/medicoes',
+        title: 'Medições · Movia',
+        loadComponent: () => import('./medicoes/lista-de-medicoes').then((m) => m.ListaDeMedicoes),
+      },
+      {
+        path: 'financeiro/medicoes/:id',
+        title: 'Medição · Movia',
+        loadComponent: () =>
+          import('./medicoes/detalhe-da-medicao').then((m) => m.DetalheDaMedicao),
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>

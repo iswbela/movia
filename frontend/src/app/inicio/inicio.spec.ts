@@ -329,6 +329,64 @@ describe('Início (demanda 019a)', () => {
     expect(limpo(viagens.querySelector('.rotulo-agora'))).toBe('agora · 06:40');
   });
 
+  it('026 CA-6: cartão "Setembro" com o valor em reais, a pontualidade e as faturadas, com os links', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    painel.cartoes[painel.cartoes.findIndex((c) => c.chave === 'mes-anterior')] = cartao(
+      'mes-anterior',
+      5,
+      'Setembro',
+      [
+        {
+          chave: 'medicoes',
+          titulo: null,
+          emBreve: false,
+          principal: {
+            valor: 410535,
+            rotulo: 'valor medido',
+            severidade: 'NEUTRO',
+            link: '/financeiro/medicoes',
+            valorFormatado: 'R$ 410.535,00',
+          },
+          detalhes: [
+            {
+              valor: 99,
+              rotulo: 'pontualidade',
+              severidade: 'NEUTRO',
+              link: '/financeiro/medicoes',
+              valorFormatado: '99,1%',
+            },
+            {
+              valor: 1,
+              rotulo: 'medições foi faturada',
+              severidade: 'CRITICO',
+              link: '/financeiro/medicoes?status=faturada',
+              valorFormatado: 'Só 1 de 5',
+            },
+          ],
+          lista: [],
+        },
+      ],
+    );
+    await responder(painel);
+
+    const setembro = cartaoDe('mes-anterior')!;
+    expect(limpo(setembro.querySelector('.principal'))).toBe('R$ 410.535,00 valor medido');
+    expect(setembro.querySelector('a.principal')!.getAttribute('href')).toBe(
+      '/financeiro/medicoes',
+    );
+    expect(setembro.textContent).not.toContain('Em breve');
+    expect(chips('mes-anterior')).toEqual([
+      '99,1% pontualidade',
+      'Só 1 de 5 medições foi faturada',
+    ]);
+    const faturadas = Array.from(setembro.querySelectorAll('a.chip')).find((a) =>
+      limpo(a).startsWith('Só 1 de 5'),
+    )!;
+    expect(faturadas.getAttribute('href')).toBe('/financeiro/medicoes?status=faturada');
+    expect(faturadas.classList).toContain('sev-CRITICO');
+  });
+
   it('CA-1: saudação, data, "atualizado às 06:40" e os cartões na ordem, com os números e textos', async () => {
     await montar();
     await responder(painelDoDiretor());
