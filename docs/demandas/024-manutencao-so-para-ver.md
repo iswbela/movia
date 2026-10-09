@@ -1,7 +1,7 @@
 ---
 id: 024
 titulo: Manutenção só para ver (OS em kanban e planos preventivos)
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [005, 011a, 019a]
 telas: ["Mapa.html: Manutenção (kanban de OS, detalhe da OS, plano preventivo) e ficha do ônibus, aba Manutenção", "PROMPT-DESIGN A8 Manutenção, A6 (aba Manutenção) e §11 Ordens de serviço"]
@@ -64,5 +64,36 @@ Detalhe **"N na oficina"** no cartão 3 (Frota e motoristas), dono 019a. O módu
 - **Frontend**: `manutencao/` com a tela `/manutencao` (abas OS e Plano, kanban, filtro "Mostrar canceladas", filtros do plano), o painel `/manutencao/os/:id`, e a aba Manutenção da ficha do ônibus (`?aba=manutencao`). Chip e quadro "Na oficina" na ficha; texto neutro da 011a atualizado. Item "Manutenção" no menu, em Cadastros, abaixo de Ônibus (RN-7, hipótese).
 - **Riscos**: a ordem dos seeds repetíveis do Flyway (resolvida pelo nome); testes da 011a e da 019a que conferem textos e números mudam junto.
 
-<!-- DEV: Notas do dev -->
+## Notas do dev
+**Como testar manualmente** (perfil `local`, com o seed):
+1. Entre como `diretor.lessa@exemplo.com.br`. No Início, o cartão Frota mostra "15 de 18 aptos", "2 na oficina" e "1 parado por documento"; clique em "2 na oficina": abre `/manutencao?aba=os`.
+2. No kanban: "5 OS abertas", indicadores do mês "Em breve", colunas 2 · 1 · 1 · 1 · 3; a OS-0241 com "Impede rodar" e "parado há N h"; a OS-0231 com "RETRABALHO". Ligue "Mostrar canceladas": aparece a coluna Cancelada com a OS-0230.
+3. Clique na OS-0241: o painel abre em `/manutencao/os/<id>`; recarregue a página e ele abre direto. A OS-0230 mostra o motivo do cancelamento.
+4. Aba Plano preventivo: 88 linhas, 1003 e 1015 vencidas no alto e o 1005 próximo; o filtro Situação "Vencida" deixa 2.
+5. Cadastros › Ônibus › 1009: chip "Na oficina", o quadro com a OS-0241 e a previsão de amanhã às 12:00; aba Manutenção com a OS-0241 e os 5 itens do plano. O 1001 mostra "Nenhuma OS para este ônibus.".
+
+**CAs e testes**
+- CA-1: `ManutencaoComOSeedTest.ca1_…`, `manutencao.spec.ts` "CA-1" (colunas, selos, "Em breve", sem arrastar, canceladas, coluna vazia), `e2e/manutencao.spec.ts`.
+- CA-2: `ManutencaoComOSeedTest.ca2_…`, `manutencao.spec.ts` "CA-2" (painel e endereço direto), e2e.
+- CA-3: `RegrasDoPlanoTest`, `ManutencaoComOSeedTest.ca3_…`, `manutencao.spec.ts` "CA-3", e2e.
+- CA-4: `ManutencaoComOSeedTest.ca4_…` (ficha e aba pela API), `manutencao.spec.ts` "CA-4" (chip, quadro, aba, 1011 parado e na oficina, sem OS), e2e.
+- CA-5: `ManutencaoComOSeedTest.ca5_…`, `InicioComOSeedTest` (números atualizados), e2e.
+- CA-6: `ManutencaoApiTest.ca6_…` (5 perfis 200; cliente e motorista 403 em `ProblemDetail`), `ManutencaoComOSeedTest.ca6_…` (Renata), `casca.spec.ts` (item do menu por perfil), `manutencao.spec.ts` "CA-6".
+- CA-7: `ManutencaoApiTest.ca7_…` (lista, detalhe, aba e ficha com ids de A dão 404, Home de B, escrita barrada pelo RLS) e `CatalogoRlsTest` (as duas tabelas novas).
+- CA-8: `ManutencaoComOSeedTest.ca8_…` (9 OS, 88 planos, situação, faltam km e próxima data iguais à massa). O script rodado duas vezes gerou o mesmo arquivo (mesmo md5) e o JSON não mudou; não há teste automático do script (o CI não roda Python).
+
+**Decisões**
+- Seed em `R__veiculos_ficticios_manutencao.sql`, e não `R__manutencao_ficticios.sql`: os seeds repetíveis rodam em ordem alfabética, e "manutencao" viria antes de "veiculos", que as OS referenciam (falharia num banco novo).
+- Ordem dentro das colunas pela RN-4 (abertura mais recente primeiro): na coluna Aberta sai OS-0239 (05/10 19:55) antes da OS-0240 (05/10 16:10); a seção "O que a tela mostra" listava ao contrário.
+- O módulo `manutencao` não depende da frota em Java: prefixo, km atual e ativo vêm por junção no banco, como nas viagens. A frota depende da API pública `OnibusNaOficina` (ficha e Início).
+- A ficha recebe a OS que prende o ônibus no campo `oficina` de `GET /api/onibus/{id}` (só na ficha, nulo na lista). Com mais de uma OS, vale a aberta mais recentemente.
+- "Na oficina" no Início com severidade de atenção (amarelo) quando maior que zero; aptos = ativos − parados por documento − só na oficina.
+- Plano sem km atual do ônibus e só com intervalo em km fica sem situação ("—"), no fim da tabela.
+- Item do menu em Cadastros, abaixo de Ônibus (RN-7, hipótese: o `Mapa.html` não estava acessível nesta sessão).
+- Limites de 1.000 km e 15 dias ficam em constantes de `RegrasDoPlano` até a configuração por empresa da 024b.
+
+**Débitos**
+- OS aberta pela ficha abre o painel sobre o kanban, não sobre a ficha (em `docs/polimento.md`).
+- "Parado há" sempre em horas.
+
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
