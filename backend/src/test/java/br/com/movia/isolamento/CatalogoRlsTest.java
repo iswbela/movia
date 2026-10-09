@@ -68,7 +68,8 @@ class CatalogoRlsTest extends TesteIntegrado {
 		assertThat(tabelas).as("o teste precisa enxergar as tabelas de negócio").contains("amostra", "vinculo", "historico", "amostra_auditavel", "veiculo", "motorista",
 				"tipo_documento", "faixa_severidade", "documento", "documento_arquivo_anterior", "cliente", "contrato", "linha", "ponto_embarque", "escala_padrao",
 				"contrato_turno", "viagem", "viagem_trecho", "ocorrencia", "ocorrencia_evento", "ordem_servico",
-				"plano_preventivo", "medicao", "medicao_item", "medicao_falha", "medicao_evento");
+				"plano_preventivo", "ausencia_motorista", "medicao", "medicao_item", "medicao_falha",
+				"medicao_evento");
 		assertThat(problemas).as("tabelas que descumprem a RN-3").isEmpty();
 	}
 

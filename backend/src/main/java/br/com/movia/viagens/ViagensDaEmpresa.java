@@ -27,8 +27,10 @@ public interface ViagensDaEmpresa {
 	 *        ou {@code nao_realizada}; o atraso é um selo, não um status (RN-2)
 	 * @param acimaDaTolerancia atraso gravado maior que a tolerância do contrato (RN-3)
 	 * @param motivo do atraso ou da não realização
+	 * @param chegadaPrevista "HH:mm"; pode ser depois da meia-noite (Escala, 015a)
 	 */
-	record Resumo(UUID id, String numero, String codigo, LocalDate data, String saidaPrevista, String saidaReal,
+	record Resumo(UUID id, String numero, String codigo, LocalDate data, String saidaPrevista, String chegadaPrevista,
+			String saidaReal,
 			UUID contratoId, String contrato, UUID clienteId, String cliente, UUID linhaId, String linha, String turno,
 			String sentido, String tipo, UUID veiculoId, String veiculo, UUID motoristaId, String motorista,
 			Integer passageirosEmbarcados, Integer passageirosPrevistos, String status, int atrasoMin,

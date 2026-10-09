@@ -1,0 +1,210 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export type StatusDaViagemNaEscala =
+  'programada' | 'em_andamento' | 'concluida' | 'cancelada' | 'nao_realizada';
+
+/** Uma viagem de hoje no quadro: um bloco da saída à chegada prevista. */
+export interface BlocoDaEscala {
+  id: string;
+  /** "012". */
+  numero: string;
+  /** "06:05". */
+  saida: string;
+  /** "06:50"; pode passar da meia-noite ("00:33"). */
+  chegada: string | null;
+  turno: string;
+  sentido: 'ida' | 'volta';
+  tipo: 'regular' | 'extra';
+  status: StatusDaViagemNaEscala;
+  atrasoMin: number;
+  veiculo: string | null;
+  motorista: string | null;
+  /** Ids dos conflitos bloqueantes em que a viagem está. */
+  conflitos: string[];
+}
+
+export interface FileiraDaEscala {
+  id: string;
+  codigo: string;
+  nome: string;
+  /** Veículo padrão da linha (escala padrão, 014b). */
+  veiculo: string | null;
+  viagens: BlocoDaEscala[];
+}
+
+export interface GrupoDaEscala {
+  cliente: string;
+  /** "A 06:00–14:00 · B 14:00–22:00 · C 22:00–06:00". */
+  turnos: string;
+  linhas: FileiraDaEscala[];
+}
+
+export interface ConflitoDaEscala {
+  id: string;
+  tipo: 'VEICULO_INDISPONIVEL' | 'MOTORISTA_NAO_PODE_DIRIGIR' | 'SOBREPOSICAO';
+  /** "Bloqueante · sobreposição de horário". */
+  rotulo: string;
+  texto: string;
+  viagens: { id: string; numero: string }[];
+}
+
+export interface VeiculoLivre {
+  id: string;
+  prefixo: string;
+  tipo: 'onibus' | 'micro' | 'van';
+  lugares: number;
+  ano: number;
+  /** "apto", "parado_documento" ou "na_oficina". */
+  situacao: string;
+  /** "Apto", "Parado (documento)". */
+  rotulo: string;
+  disponivel: boolean;
+}
+
+export interface MotoristaLivre {
+  id: string;
+  nome: string;
+  podeDirigir: boolean;
+}
+
+export interface Ausente {
+  id: string;
+  nome: string;
+  tipo: 'folga' | 'ferias';
+  fim: string;
+  /** "Folga", "Férias até 20/10/2026". */
+  texto: string;
+}
+
+/** GET /api/escala: a escala de hoje (015a). */
+export interface EscalaDoDia {
+  /** "2026-10-06". */
+  dia: string;
+  /** "06:40", no horário de Brasília. */
+  agora: string;
+  resumo: {
+    viagens: number;
+    concluidas: number;
+    emAndamento: number;
+    programadas: number;
+    bloqueantes: number;
+  };
+  grupos: GrupoDaEscala[];
+  conflitos: ConflitoDaEscala[];
+  livres: { veiculos: VeiculoLivre[]; motoristas: MotoristaLivre[]; foraHoje: Ausente[] };
+}
+
+@Injectable({ providedIn: 'root' })
+export class EscalaService {
+  private readonly http = inject(HttpClient);
+
+  hoje(): Observable<EscalaDoDia> {
+    return this.http.get<EscalaDoDia>('/api/escala');
+  }
+}
+
+/** Quem vê a Escala do dia (RN-8). */
+export const VEEM_ESCALA: readonly string[] = [
+  'administrador',
+  'diretor',
+  'administrativo',
+  'trafego',
+];
+
+export function podeVerEscala(perfil: string | undefined): boolean {
+  return !!perfil && VEEM_ESCALA.includes(perfil);
+}
+
+/** O quadro vai das 04h de hoje à 01h de amanhã, 80 px por hora (design Escala). */
+export const HORA_PX = 80;
+const INICIO_MIN = 4 * 60;
+const MARGEM_PX = 12;
+export const LARGURA_DA_FAIXA = 21 * HORA_PX + 2 * MARGEM_PX;
+
+/** Os marcos de hora do cabeçalho: 04h, 05h, …, 00h, 01h. */
+export const MARCOS: { rotulo: string; esquerda: number }[] = Array.from(
+  { length: 22 },
+  (_, i) => ({
+    rotulo: `${String((4 + i) % 24).padStart(2, '0')}h`,
+    esquerda: MARGEM_PX + i * HORA_PX,
+  }),
+);
+
+/** "06:05" em minutos desde 0h; antes das 04h conta no dia seguinte. */
+export function minutos(hora: string): number {
+  const [h, m] = hora.split(':').map(Number);
+  const total = h * 60 + m;
+  return total < INICIO_MIN ? total + 24 * 60 : total;
+}
+
+/** Posição em px no quadro. */
+export function posicao(hora: string): number {
+  return MARGEM_PX + ((minutos(hora) - INICIO_MIN) / 60) * HORA_PX;
+}
+
+/** Esquerda e largura do bloco, da saída à chegada prevista (mínimo de 72 px para caber o texto). */
+export function geometria(b: Pick<BlocoDaEscala, 'saida' | 'chegada'>): {
+  esquerda: number;
+  largura: number;
+} {
+  const esquerda = posicao(b.saida);
+  const fim = b.chegada ? posicao(b.chegada) : esquerda;
+  return { esquerda, largura: Math.max(72, fim - esquerda - 2) };
+}
+
+const DIAS_DA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+/** "2026-10-06" vira "Hoje · ter 06/10". */
+export function textoDoDia(dia: string): string {
+  const [ano, mes, d] = dia.split('-').map(Number);
+  const semana = DIAS_DA_SEMANA[new Date(Date.UTC(ano, mes - 1, d)).getUTCDay()];
+  return `Hoje · ${semana} ${String(d).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
+}
+
+/** Cor + ícone + texto do bloco: vermelho com "!" quando está num conflito bloqueante (A2). */
+export function seloDoBloco(b: Pick<BlocoDaEscala, 'status' | 'conflitos'>): {
+  classe: string;
+  icone: string;
+  texto: string;
+} {
+  const status = textoDoStatus(b.status);
+  if (b.conflitos.length > 0) {
+    return { classe: 'conflito', icone: '!', texto: `${status}, com conflito bloqueante` };
+  }
+  switch (b.status) {
+    case 'concluida':
+      return { classe: 'concluida', icone: '✓', texto: status };
+    case 'em_andamento':
+      return { classe: 'em-andamento', icone: '▶', texto: status };
+    default:
+      return { classe: 'programada', icone: '', texto: status };
+  }
+}
+
+export function textoDoStatus(status: StatusDaViagemNaEscala): string {
+  switch (status) {
+    case 'concluida':
+      return 'concluída';
+    case 'em_andamento':
+      return 'em andamento';
+    case 'cancelada':
+      return 'cancelada';
+    case 'nao_realizada':
+      return 'não realizada';
+    default:
+      return 'programada';
+  }
+}
+
+/** "ônibus · 46 lug. · 2023". */
+export function descricaoDoVeiculo(v: Pick<VeiculoLivre, 'tipo' | 'lugares' | 'ano'>): string {
+  const tipo = v.tipo === 'onibus' ? 'ônibus' : v.tipo;
+  return `${tipo} · ${v.lugares} lug. · ${v.ano}`;
+}
+
+/** "N singular/plural". */
+export function plural(n: number, singular: string, pluralDe: string): string {
+  return `${n.toLocaleString('pt-BR')} ${n === 1 ? singular : pluralDe}`;
+}

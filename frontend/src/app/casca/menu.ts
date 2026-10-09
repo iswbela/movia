@@ -32,7 +32,15 @@ export const MENU: readonly ItemDoMenu[] = [
   {
     rotulo: 'Operação',
     icone: 'operacao',
-    filhos: [{ rotulo: 'Ocorrências', rota: '/ocorrencias' }],
+    filhos: [
+      // Manutenção, motorista e cliente não abrem a Escala (015a, RN-8).
+      {
+        rotulo: 'Escala do dia',
+        rota: '/escala',
+        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+      },
+      { rotulo: 'Ocorrências', rota: '/ocorrencias' },
+    ],
   },
   // Manutenção não vê viagens (PROMPT-DESIGN §3; demanda 018a, RN-6).
   {
