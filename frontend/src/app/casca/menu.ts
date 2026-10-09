@@ -42,7 +42,7 @@ export const MENU: readonly ItemDoMenu[] = [
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
   },
   { rotulo: 'Mapa', icone: 'mapa' },
-  { rotulo: 'Alertas', icone: 'alertas' },
+  { rotulo: 'Alertas', icone: 'alertas', rota: '/alertas' },
   {
     rotulo: 'Cadastros',
     icone: 'cadastros',

@@ -114,25 +114,37 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 		});
 	}
 
-	/** Documento atual de tipo ativo que pede atenção numa data (019a, RN-5). */
-	record Alerta(UUID donoId, String tipo, LocalDate validade, SituacaoDoDocumento situacao, long dias) {
+	/**
+	 * Documento de tipo ativo que pede atenção numa data (019a, RN-5; 016a, RN-1 e RN-2): vencido,
+	 * crítico, atenção ou, para tipo obrigatório sem documento, sem data ({@code validade} e
+	 * {@code dias} nulos).
+	 */
+	record Alerta(UUID donoId, String tipo, boolean obrigatorio, LocalDate validade, SituacaoDoDocumento situacao,
+			Long dias) {
+	}
+
+	/** Os alertas dos donos e as faixas da empresa usadas no cálculo, lidos na mesma transação. */
+	record AlertasComFaixas(List<Alerta> alertas, int criticoDias, int atencaoDias) {
 	}
 
 	/**
 	 * Documentos atuais dos donos, de tipos ativos (obrigatórios ou não), vencidos, críticos ou em
-	 * atenção na data, pelas faixas da empresa. "Sem data" e "em dia" não entram.
+	 * atenção na data, pelas faixas da empresa, e os tipos obrigatórios sem documento ("sem data").
+	 * "Em dia" não entra.
 	 */
-	List<Alerta> alertas(DonoTipo donoTipo, Collection<UUID> donos, LocalDate data) {
-		if (donos.isEmpty()) {
-			return List.of();
-		}
+	AlertasComFaixas alertas(DonoTipo donoTipo, Collection<UUID> donos, LocalDate data) {
 		return transacao.execute(s -> {
 			FaixasDeSeveridade f = faixasDaEmpresa();
-			Map<UUID, TipoDeDocumento> ativos = tipos.findByDonoTipoAndAtivoTrueOrderByOrdemAscNomeAsc(donoTipo.codigo())
-				.stream()
+			if (donos.isEmpty()) {
+				return new AlertasComFaixas(List.of(), f.getCriticoDias(), f.getAtencaoDias());
+			}
+			List<TipoDeDocumento> tiposAtivos = tipos.findByDonoTipoAndAtivoTrueOrderByOrdemAscNomeAsc(donoTipo.codigo());
+			Map<UUID, TipoDeDocumento> ativos = tiposAtivos.stream()
 				.collect(Collectors.toMap(TipoDeDocumento::getId, Function.identity()));
 			List<Alerta> lista = new ArrayList<>();
+			Map<UUID, java.util.Set<UUID>> comDocumento = new HashMap<>();
 			for (Documento d : documentos.findByDonoTipoAndDonoIdInAndAtualTrue(donoTipo.codigo(), donos)) {
+				comDocumento.computeIfAbsent(d.getDonoId(), k -> new java.util.HashSet<>()).add(d.getTipoId());
 				TipoDeDocumento t = ativos.get(d.getTipoId());
 				if (t == null) {
 					continue;
@@ -140,11 +152,19 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 				SituacaoDoDocumento situacao = CalculoDaSituacao.situacao(d.getValidade(), data, f);
 				if (situacao == SituacaoDoDocumento.VENCIDO || situacao == SituacaoDoDocumento.CRITICO
 						|| situacao == SituacaoDoDocumento.ATENCAO) {
-					lista.add(new Alerta(d.getDonoId(), t.getNome(), d.getValidade(), situacao,
+					lista.add(new Alerta(d.getDonoId(), t.getNome(), t.isObrigatorio(), d.getValidade(), situacao,
 							CalculoDaSituacao.dias(d.getValidade(), data)));
 				}
 			}
-			return lista;
+			for (UUID dono : donos) {
+				java.util.Set<UUID> tem = comDocumento.getOrDefault(dono, java.util.Set.of());
+				for (TipoDeDocumento t : tiposAtivos) {
+					if (t.isObrigatorio() && !tem.contains(t.getId())) {
+						lista.add(new Alerta(dono, t.getNome(), true, null, SituacaoDoDocumento.SEM_DATA, null));
+					}
+				}
+			}
+			return new AlertasComFaixas(lista, f.getCriticoDias(), f.getAtencaoDias());
 		});
 	}
 

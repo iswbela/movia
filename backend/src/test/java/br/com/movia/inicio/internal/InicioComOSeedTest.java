@@ -107,9 +107,10 @@ class InicioComOSeedTest {
 		assertThat(links(corpo, "motoristas")).containsExactly(null, "/cadastros/motoristas?situacao=pode",
 				"/cadastros/motoristas?situacao=nao-pode");
 
-		// Alertas: 2 vencidos · 2 críticos · 3 atenção e os 3 mais urgentes, sem link
+		// Alertas: 2 vencidos · 2 críticos · 3 atenção, cada um leva ao grupo da tela (016a), e os 3 mais urgentes
 		assertThat(numeros(corpo, "alertas")).containsExactly("2 vencidos", "2 críticos", "3 atenção");
-		assertThat(links(corpo, "alertas")).containsOnlyNulls();
+		assertThat(links(corpo, "alertas")).containsExactly("/alertas?severidade=vencido",
+				"/alertas?severidade=critico", "/alertas?severidade=atencao");
 		assertThat(JsonPath.<List<String>>read(corpo, bloco("alertas") + ".lista[*].texto")).containsExactly(
 				"Licença de fretamento — ônibus 1011", "Exame toxicológico — Rogério Campos",
 				"Seguro APP/RC — ônibus 1003");

@@ -21,6 +21,11 @@ export const routes: Routes = [
         loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio),
       },
       {
+        path: 'alertas',
+        title: 'Alertas · Movia',
+        loadComponent: () => import('./alertas/alertas').then((m) => m.Alertas),
+      },
+      {
         // Viagens só para ver (018a): a lista, com o detalhe no painel lateral em /viagens/:id.
         path: 'viagens',
         title: 'Viagens · Movia',

@@ -16,11 +16,20 @@ Entram:
 - as viagens de hoje da massa, com os trechos da 007;
 - as viagens de setembro citadas nas falhas das medições (não realizadas e atrasos). A massa não traz
   veículo, motorista, passageiros, km nem horário real delas; os horários previstos vêm da viagem de
-  hoje com a mesma linha, turno e sentido [HIPÓTESE, RN-5 da 018a].
+  hoje com a mesma linha, turno e sentido [HIPÓTESE, RN-5 da 018a];
+- as viagens regulares de D-30 a D-1 (concluídas, no horário) e de D+1 a D+7 (programadas), tiradas
+  das 52 regulares de hoje (demanda 018c). O dia da semana é o da data da massa (calendário fixo,
+  D = terça), com os dias de operação do contrato e os feriados da janela; o dia que já tem viagem de
+  setembro com a mesma linha, turno e sentido não ganha a regular. Veículo e motorista vêm da escala
+  padrão (a mesma regra de gerar_seed_linhas.py). As variações (passageiros, km) usam uma semente
+  fixa por viagem, e o hodômetro é encadeado para trás por veículo a partir do menor km de hoje.
+  Para o arquivo caber em menos de 1 MB, as linhas das regulares saem sem os "::tipo": o PostgreSQL
+  tira o tipo da coluna das linhas tipadas do mesmo VALUES.
 """
 import json
+import random
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,6 +44,18 @@ NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")  # gerar_
 NAMESPACE_MOTORISTAS = uuid.UUID("6d2e4b10-8c3a-4e7f-b1d5-2a9c0f4e7b13")  # gerar_seed_motoristas.py
 NAMESPACE_LINHAS = uuid.UUID("e2b8d4f6-1a3c-4b5d-9e7f-0c2a4b6d8e1f")  # gerar_seed_linhas.py
 NAMESPACE_VIAGENS = uuid.UUID("9a4c2e81-7b3d-4f05-8c6e-1d2f3a4b5c67")
+
+# Janela das regulares (018c): deslocamentos em relação a D.
+PASSADAS = range(-30, 0)
+MARCADAS = range(1, 8)
+# Dias de operação dos contratos da massa (segunda = 0).
+DIAS_DE_OPERACAO = {
+    "todos os dias": {0, 1, 2, 3, 4, 5, 6},
+    "segunda a sábado": {0, 1, 2, 3, 4, 5},
+    "segunda a sexta": {0, 1, 2, 3, 4},
+}
+# Feriados nacionais da janela: os contratos de segunda a sexta não rodam (RN-2 da 018c).
+FERIADOS = {date(2026, 9, 7), date(2026, 10, 12)}
 
 COLUNAS = [
     ("id", "uuid"),
@@ -96,6 +117,18 @@ def linha_sql(colunas, registro):
     return "    (" + ", ".join(valor(registro.get(c), t) for c, t in colunas) + ")"
 
 
+def valor_sem_tipo(v):
+    if v is None:
+        return "NULL"
+    if isinstance(v, (int, float)):
+        return str(v)
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def linha_sql_sem_tipo(colunas, registro):
+    return "    (" + ", ".join(valor_sem_tipo(registro.get(c)) for c, _ in colunas) + ")"
+
+
 def contrato(chave):
     return uuid.uuid5(NAMESPACE_CONTRATOS, chave)
 
@@ -152,6 +185,7 @@ def main():
             })
 
     passadas = 0
+    setembro = []
     for m in dados["medicoes"]:
         for f in m.get("falhas", []):
             linha = linha_por_codigo[f["linha"]]
@@ -172,7 +206,10 @@ def main():
                 "atraso_min": f.get("atraso_min", 0),
                 "motivo": f["motivo"],
             })
+            setembro.append((dia, linha["id"], f["turno"], f["sentido"], numero_de(f["viagem_id"])))
             passadas += 1
+
+    regulares = gerar_regulares(dados, setembro)
 
     dia_d = (
         "coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,\n"
@@ -200,7 +237,7 @@ def main():
         "       v.km_final, v.atraso_min, v.observacao, v.motivo\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
-        + ",\n".join(linha_sql(COLUNAS, r) for r in viagens)
+        + ",\n".join([linha_sql(COLUNAS, r) for r in viagens] + [linha_sql_sem_tipo(COLUNAS, r) for r in regulares])
         + f"\n  ) AS v ({nomes})\n"
         "ON CONFLICT (id) DO UPDATE SET\n"
         "    data = EXCLUDED.data, numero = EXCLUDED.numero, contrato_id = EXCLUDED.contrato_id,\n"
@@ -228,10 +265,101 @@ def main():
         "SELECT set_config('app.empresa_id', '', true);\n"
     )
     SAIDA.write_text(sql, encoding="utf-8", newline="\n")
+    novas_passadas = sum(1 for r in regulares if r["desloc"] < 0)
     print(
-        f"OK: {len(viagens)} viagens ({len(viagens) - passadas} de hoje e {passadas} de setembro) "
-        f"e {len(trechos)} trechos em {SAIDA.relative_to(ROOT)}"
+        f"OK: {len(viagens) + len(regulares)} viagens ({len(viagens) - passadas} de hoje, {passadas} de setembro, "
+        f"{novas_passadas} regulares passadas e {len(regulares) - novas_passadas} marcadas) "
+        f"e {len(trechos)} trechos em {SAIDA.relative_to(ROOT)} ({SAIDA.stat().st_size} bytes)"
     )
+
+
+def gerar_regulares(dados, setembro):
+    """As regulares de D-30 a D-1 e de D+1 a D+7, a partir das 52 regulares de hoje (018c)."""
+    dias_do_contrato = {c["id"]: DIAS_DE_OPERACAO[c["dias_operacao"]] for c in dados["contratos"]}
+    seg_a_sex = {c["id"] for c in dados["contratos"] if c["dias_operacao"] == "segunda a sexta"}
+    linha_por_id = {l["id"]: l for l in dados["linhas"]}
+    km_do_cadastro = {v["prefixo"]: v["km_atual"] for v in dados["veiculos"]}
+    modelos = [v for v in dados["viagens_hoje"] if v["tipo"] == "regular"]
+    numero_do_modelo = {(m["linha_id"], m["turno"], m["sentido"]): numero_de(m["id"]) for m in modelos}
+
+    # Escala padrão (014b): veículo padrão da linha e motorista da 1ª viagem de hoje na linha e turno.
+    motorista_padrao = {}
+    for v in dados["viagens_hoje"]:
+        motorista_padrao.setdefault((v["linha_id"], v["turno"]), v["motorista_id"])
+
+    # Hodômetro: o menor km inicial de hoje por veículo (viagem ou trecho), senão o do cadastro.
+    km_de_hoje = {}
+    for v in dados["viagens_hoje"]:
+        marcas = [(v["veiculo_prefixo"], v["km_inicial"])] + [
+            (t["veiculo_prefixo"], t["km_inicial"]) for t in v.get("trechos", [])
+        ]
+        for prefixo, km in marcas:
+            if prefixo and km is not None:
+                km_de_hoje[prefixo] = min(km, km_de_hoje.get(prefixo, km))
+
+    # RN-3 e RN-4: setembro ocupa a linha, turno e sentido e o nº no dia.
+    ocupado = {(dia, linha, turno, sentido) for dia, linha, turno, sentido, _ in setembro}
+    troca_de_numero = {
+        (dia, numero): numero_do_modelo[(linha, turno, sentido)]
+        for dia, linha, turno, sentido, numero in setembro
+    }
+
+    regulares = []
+    for desloc in [*PASSADAS, *MARCADAS]:
+        dia = DIA_DA_MASSA + timedelta(days=desloc)
+        for m in modelos:
+            if dia.weekday() not in dias_do_contrato[m["contrato_id"]]:
+                continue
+            if dia in FERIADOS and m["contrato_id"] in seg_a_sex:
+                continue
+            if (dia, m["linha_id"], m["turno"], m["sentido"]) in ocupado:
+                continue
+            chave = f"{m['id']}:{desloc}"
+            sorteio = random.Random(chave)
+            numero = numero_de(m["id"])
+            linha = linha_por_id[m["linha_id"]]
+            passada = desloc < 0
+            saida = datetime.fromisoformat(m["saida_prevista"]) + timedelta(days=desloc)
+            chegada = datetime.fromisoformat(m["chegada_prevista"]) + timedelta(days=desloc)
+            regulares.append({
+                "id": uuid.uuid5(NAMESPACE_VIAGENS, chave),
+                "numero": troca_de_numero.get((dia, numero), numero),
+                "desloc": desloc,
+                "contrato_id": contrato(m["contrato_id"]),
+                "linha_id": uuid.uuid5(NAMESPACE_LINHAS, m["linha_id"]),
+                "turno_id": contrato(m["contrato_id"] + ":" + m["turno"]),
+                "sentido": m["sentido"],
+                "tipo": "regular",
+                "status": "concluida" if passada else "programada",
+                "saida_prevista": relativo(saida.isoformat()),
+                "chegada_prevista": relativo(chegada.isoformat()),
+                "saida_real": relativo(saida.isoformat()) if passada else None,
+                "chegada_real": relativo(chegada.isoformat()) if passada else None,
+                "veiculo_id": uuid.uuid5(NAMESPACE_VEICULOS, linha["veiculo_padrao"]),
+                "motorista_id": uuid.uuid5(NAMESPACE_MOTORISTAS, motorista_padrao[(m["linha_id"], m["turno"])]),
+                "passageiros_previstos": m["passageiros_previstos"],
+                "passageiros_embarcados": m["passageiros_previstos"] - sorteio.randint(0, 3) if passada else None,
+                "km_previsto": m["km_previsto"],
+                "atraso_min": 0,
+                # Apoio do hodômetro, fora do SQL.
+                "_prefixo": linha["veiculo_padrao"],
+                "_saida": saida,
+                "_rodado": m["km_previsto"] + sorteio.randint(0, 2) if passada else None,
+                "_vazio": sorteio.randint(0, 3),
+            })
+
+    # RN-5: para trás por veículo, o km final de uma viagem nunca passa do km inicial da seguinte.
+    por_veiculo = {}
+    for r in regulares:
+        if r["desloc"] < 0:
+            por_veiculo.setdefault(r["_prefixo"], []).append(r)
+    for prefixo, lista in por_veiculo.items():
+        cursor = km_de_hoje.get(prefixo, km_do_cadastro[prefixo])
+        for r in sorted(lista, key=lambda r: (r["_saida"], r["numero"]), reverse=True):
+            r["km_final"] = cursor - r["_vazio"]
+            r["km_inicial"] = r["km_final"] - r["_rodado"]
+            cursor = r["km_inicial"]
+    return regulares
 
 
 if __name__ == "__main__":
