@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
+import { SITUACAO_VAZIA } from '../documentos/documento';
 import { AvisosService } from '../compartilhado/avisos';
 import { AcoesDoMotorista } from './acoes-do-motorista';
 import { ModalDesativarMotorista } from './modal-desativar-motorista';
@@ -21,6 +22,7 @@ const LEANDRO: DadosDaFicha = {
   ativo: true,
   desativadoEm: null,
   motivoDesativacao: null,
+  situacaoDocumental: SITUACAO_VAZIA,
   versao: 0,
 };
 

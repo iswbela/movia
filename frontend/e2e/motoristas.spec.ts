@@ -188,7 +188,8 @@ test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reati
   await page.getByRole('button', { name: 'Mais ações' }).click();
   await page.getByRole('menuitem', { name: 'Reativar' }).click();
   await expect(page.getByText('O cadastro de Lívia Moreira foi reativado.')).toBeVisible();
-  await expect(page.locator('.topo .situacao')).toHaveText('●Ativo');
+  // 011b: sem documentos, o chip mostra "Pode dirigir" no lugar de "Ativo".
+  await expect(page.locator('.topo .situacao')).toHaveText('✓Pode dirigir');
   await expect(page.locator('.historico .entrada').first()).toContainText('Reativou o cadastro');
 });
 

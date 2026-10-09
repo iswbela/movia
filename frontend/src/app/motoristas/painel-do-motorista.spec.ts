@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { SITUACAO_VAZIA } from '../documentos/documento';
 import { Relogio } from '../compartilhado/relogio';
 import { DadosDaFicha } from './motorista';
 import { DadosDoPainel, PainelDoMotorista } from './painel-do-motorista';
@@ -26,6 +27,7 @@ const HELIO: DadosDaFicha = {
   ativo: true,
   desativadoEm: null,
   motivoDesativacao: null,
+  situacaoDocumental: SITUACAO_VAZIA,
   versao: 3,
 };
 

@@ -7,6 +7,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { SITUACAO_VAZIA } from '../documentos/documento';
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { MotoristaDaLista } from './motorista';
@@ -118,7 +119,8 @@ describe('Lista de motoristas (demanda 013a)', () => {
     expect(texto()).toContain('Cadastros · Motoristas');
     expect(tela.querySelector('h1')!.textContent).toBe('Motoristas');
     expect(texto()).not.toContain('dados de exemplo');
-    expect(contadores()).toEqual(['31 motoristas', '23 com CNH D', '8 com CNH E']);
+    // 011b: o contador "não podem dirigir" vem logo depois de "motoristas" (Rogério Campos).
+    expect(contadores()).toEqual(['31 motoristas', '1 não pode dirigir', '23 com CNH D', '8 com CNH E']);
     expect(tela.querySelector('h2')!.textContent).toBe('Motoristas cadastrados');
     expect(tela.querySelector('.total')!.textContent).toBe('31 motoristas');
     expect(nomes()).toEqual([
@@ -145,7 +147,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const celulas = Array.from(tela.querySelectorAll('tbody tr td')).map((td) =>
       td.textContent!.trim(),
     );
-    expect(celulas).toEqual(['Rogério Campos', '(31) 90000-1009', 'D', '24/09/2012', '●Ativo', '⋯']);
+    expect(celulas).toEqual(['Rogério Campos', '(31) 90000-1009', 'D', '24/09/2012', '■Não pode dirigirexame toxicológico venceu em 05/10', '⋯']);
     expect(
       Array.from(tela.querySelectorAll('thead th')).map((th) =>
         th.textContent!.replace(/[↕↑↓]/g, '').trim(),
@@ -156,7 +158,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('RN-16: telefone fixo com 10 dígitos e admissão vazia', async () => {
     await montar([
-      { id: 'x', nome: 'Pessoa de Teste', telefone: '3133334444', cnhCategoria: 'E', admissao: null, ativo: true, desativadoEm: null, motivoDesativacao: null },
+      { id: 'x', nome: 'Pessoa de Teste', telefone: '3133334444', cnhCategoria: 'E', admissao: null, ativo: true, desativadoEm: null, motivoDesativacao: null, situacaoDocumental: SITUACAO_VAZIA },
     ]);
     const celulas = Array.from(tela.querySelectorAll('tbody tr td')).map((td) =>
       td.textContent!.trim(),
@@ -171,7 +173,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
     expect(nomes()).toEqual(['José Rezende']);
     await buscarPor('FERNAND');
     expect(nomes()).toEqual(['Fernando Martins', 'Leandro Fernandes']);
-    expect(contadores()).toEqual(['2 motoristas', '2 com CNH D', '0 com CNH E']);
+    expect(contadores()).toEqual(['2 motoristas', '0 não podem dirigir', '2 com CNH D', '0 com CNH E']);
     await buscarPor('1009');
     expect(nomes()).toEqual(['Rogério Campos']);
     await buscarPor('(31) 90000-1009');
@@ -265,9 +267,9 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('RN-17: admissão vazia fica no fim nas duas direções', async () => {
     await montar([
-      { id: 'a', nome: 'Ana Sem Data', telefone: '31900000001', cnhCategoria: 'D', admissao: null, ativo: true, desativadoEm: null, motivoDesativacao: null },
-      { id: 'b', nome: 'Bia', telefone: '31900000002', cnhCategoria: 'D', admissao: '2020-01-01', ativo: true, desativadoEm: null, motivoDesativacao: null },
-      { id: 'c', nome: 'Cida', telefone: '31900000003', cnhCategoria: 'D', admissao: '2021-01-01', ativo: true, desativadoEm: null, motivoDesativacao: null },
+      { id: 'a', nome: 'Ana Sem Data', telefone: '31900000001', cnhCategoria: 'D', admissao: null, ativo: true, desativadoEm: null, motivoDesativacao: null, situacaoDocumental: SITUACAO_VAZIA },
+      { id: 'b', nome: 'Bia', telefone: '31900000002', cnhCategoria: 'D', admissao: '2020-01-01', ativo: true, desativadoEm: null, motivoDesativacao: null, situacaoDocumental: SITUACAO_VAZIA },
+      { id: 'c', nome: 'Cida', telefone: '31900000003', cnhCategoria: 'D', admissao: '2021-01-01', ativo: true, desativadoEm: null, motivoDesativacao: null, situacaoDocumental: SITUACAO_VAZIA },
     ]);
     await ordenarPor('Admissão');
     expect(nomes()).toEqual(['Bia', 'Cida', 'Ana Sem Data']);
@@ -421,12 +423,12 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('013b CA-1: desativado fica fora sem o filtro; com "Desativados", aparece esmaecido, com a nota', async () => {
     await montar(comLeandroDesativado());
-    expect(contadores()).toEqual(['30 motoristas', '22 com CNH D', '8 com CNH E']);
+    expect(contadores()).toEqual(['30 motoristas', '1 não pode dirigir', '22 com CNH D', '8 com CNH E']);
     expect(tela.querySelector('.total')!.textContent).toBe('30 motoristas');
     await buscarPor('leandro');
     expect(texto()).toContain('Nenhum motorista com esses filtros');
     await buscarPor('');
-    expect(tela.querySelector('tbody tr .situacao')!.textContent).toBe('●Ativo');
+    expect(tela.querySelector('tbody tr .situacao')!.textContent).toBe('✓Pode dirigir');
 
     await marcarSituacao('Desativados');
     expect(nomes()).toEqual(['Leandro Fernandes']);
@@ -437,7 +439,8 @@ describe('Lista de motoristas (demanda 013a)', () => {
       'saiu da empresa em 08/10',
     );
 
-    await marcarSituacao('Ativos');
+    // 011b: "Ativos" virou "Pode dirigir" e "Não pode dirigir".
+    await marcarSituacao('Pode dirigir', 'Não pode dirigir');
     expect(tela.querySelector('.total')!.textContent).toBe('31 motoristas de 31');
     expect(texto()).toContain('Mostrando 1–12 de 31');
   });

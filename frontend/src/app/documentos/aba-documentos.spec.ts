@@ -12,6 +12,7 @@ import {
   DocumentoRegistrado,
   LinhaDeDocumento,
   SITUACAO_VAZIA,
+  donoOnibus,
 } from './documento';
 import { ModalDoDocumento } from './modal-do-documento';
 
@@ -112,8 +113,7 @@ describe('Aba Documentos do ônibus (demanda 011a)', () => {
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AbaDocumentos);
-    fixture.componentRef.setInput('onibusId', ONIBUS);
-    fixture.componentRef.setInput('prefixo', '1011');
+    fixture.componentRef.setInput('dono', donoOnibus(ONIBUS, '1011'));
     fixture.componentRef.setInput('ativo', opcoes.ativo ?? true);
     fixture.componentRef.setInput('podeAlterar', opcoes.podeAlterar ?? true);
     fixture.componentRef.setInput('estado', opcoes.estado ?? 'pronto');
@@ -327,8 +327,7 @@ describe('Aba Documentos do ônibus (demanda 011a)', () => {
       ModalDoDocumento,
       expect.objectContaining({
         data: {
-          onibusId: ONIBUS,
-          prefixo: '1011',
+          dono: donoOnibus(ONIBUS, '1011'),
           linha: ABA_DO_1011.linhas[2],
           hoje: '2026-10-06',
         },

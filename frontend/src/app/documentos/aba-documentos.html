@@ -17,7 +17,7 @@
   @default {
     @if (aba(); as a) {
       @if (a.linhas.length === 0) {
-        <p class="estado">Nenhum tipo de documento configurado para ônibus nesta empresa.</p>
+        <p class="estado">{{ dono().semTipos }}</p>
       } @else {
         <div class="rolagem">
           <table>
@@ -110,10 +110,7 @@
             </tbody>
           </table>
         </div>
-        <p class="nota">
-          Anexar o documento renovado atualiza a validade. Documento obrigatório vencido tira o
-          ônibus da escala.
-        </p>
+        <p class="nota">{{ dono().nota }}</p>
       }
     }
   }

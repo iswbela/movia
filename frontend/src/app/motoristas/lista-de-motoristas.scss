@@ -37,3 +37,9 @@
   display: grid;
   place-items: center;
 }
+
+/* "Pode dirigir" (011b, RN-4): verde, com as cores de "em dia" dos documentos. */
+.situacao.pode {
+  background: var(--mv-documento-em-dia-fundo);
+  color: var(--mv-documento-em-dia-texto);
+}

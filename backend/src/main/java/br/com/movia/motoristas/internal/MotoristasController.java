@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.movia.auditoria.HistoricoDeRegistros;
+import br.com.movia.documentos.DocumentosDosDonos;
+import br.com.movia.documentos.DonoTipo;
 
 /**
  * Cadastro de motoristas (demandas 013a e 013b). Veem administrador, diretor, administrativo e
@@ -37,26 +39,32 @@ class MotoristasController {
 	static final String VEEM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')";
 	static final String SO_ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
 
-	/** Linha da lista: sem CPF nem CNH, nem mascarados (013a, RN-6). */
+	/**
+	 * Linha da lista: sem CPF nem CNH, nem mascarados (013a, RN-6).
+	 * @param situacaoDocumental calculada na leitura, nunca editada: "Não pode dirigir" quando algum
+	 * documento obrigatório venceu (011b, RN-2)
+	 */
 	record ItemDaLista(UUID id, String nome, String telefone, String cnhCategoria, LocalDate admissao, boolean ativo,
-			Instant desativadoEm, String motivoDesativacao) {
+			Instant desativadoEm, String motivoDesativacao, DocumentosDosDonos.SituacaoDocumental situacaoDocumental) {
 
-		static ItemDaLista de(Motorista m) {
+		static ItemDaLista de(Motorista m, DocumentosDosDonos.SituacaoDocumental situacao) {
 			return new ItemDaLista(m.getId(), m.getNome(), m.getTelefone(), m.getCnhCategoria(), m.getAdmissao(),
-					m.isAtivo(), m.getDesativadoEm(), ServicoDeMotoristas.rotuloDoMotivo(m.getMotivoDesativacao()));
+					m.isAtivo(), m.getDesativadoEm(), ServicoDeMotoristas.rotuloDoMotivo(m.getMotivoDesativacao()),
+					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao);
 		}
 
 	}
 
-	/** Ficha: CPF e CNH só mascarados (013a, RN-5); nenhum campo de estado derivado (RN-23). */
+	/** Ficha: CPF e CNH só mascarados (013a, RN-5); estado calculado pelos documentos (011b, RN-2). */
 	record Ficha(UUID id, String nome, String cpfMascarado, String telefone, String cnhNumeroMascarado,
 			String cnhCategoria, LocalDate admissao, boolean ativo, Instant desativadoEm, String motivoDesativacao,
-			int versao) {
+			int versao, DocumentosDosDonos.SituacaoDocumental situacaoDocumental) {
 
-		static Ficha de(Motorista m) {
+		static Ficha de(Motorista m, DocumentosDosDonos.SituacaoDocumental situacao) {
 			return new Ficha(m.getId(), m.getNome(), Motorista.mascararCpf(m.getCpf()), m.getTelefone(),
 					Motorista.mascararCnh(m.getCnhNumero()), m.getCnhCategoria(), m.getAdmissao(), m.isAtivo(),
-					m.getDesativadoEm(), ServicoDeMotoristas.rotuloDoMotivo(m.getMotivoDesativacao()), m.getVersao());
+					m.getDesativadoEm(), ServicoDeMotoristas.rotuloDoMotivo(m.getMotivoDesativacao()), m.getVersao(),
+					situacao);
 		}
 
 	}
@@ -79,27 +87,34 @@ class MotoristasController {
 	record ResultadoDaEdicao(int mudancas, Ficha motorista) {
 	}
 
+	/** @param detalhe nas entradas de documento, o nome do tipo ({@code documento}), demanda 011b */
 	record EntradaDoHistorico(Instant ocorridoEm, String autorNome, String operacao,
-			List<HistoricoDeRegistros.Alteracao> alteracoes, String motivo) {
+			List<HistoricoDeRegistros.Alteracao> alteracoes, String motivo, Map<String, String> detalhe) {
 	}
 
 	record PaginaDoHistorico(List<EntradaDoHistorico> itens, int pagina, long total, boolean temMais) {
 	}
 
 	private final ServicoDeMotoristas servico;
+	private final DocumentosDosDonos documentos;
 
-	MotoristasController(ServicoDeMotoristas servico) {
+	MotoristasController(ServicoDeMotoristas servico, DocumentosDosDonos documentos) {
 		this.servico = servico;
+		this.documentos = documentos;
 	}
 
+	/** A situação de todos sai numa consulta só, e não uma por motorista. */
 	@GetMapping
 	List<ItemDaLista> listar() {
-		return servico.listar().stream().map(ItemDaLista::de).toList();
+		List<Motorista> todos = servico.listar();
+		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = documentos.situacoes(DonoTipo.MOTORISTA,
+				todos.stream().map(Motorista::getId).toList(), documentos.hoje());
+		return todos.stream().map(m -> ItemDaLista.de(m, situacoes.get(m.getId()))).toList();
 	}
 
 	@GetMapping("/{id}")
 	Ficha ficha(@PathVariable UUID id) {
-		return Ficha.de(servico.buscar(id));
+		return comSituacao(servico.buscar(id));
 	}
 
 	/** {@code campo}: {@code cpf} ou {@code cnh}. A resposta nunca vai para cache (013a, RN-10). */
@@ -112,7 +127,7 @@ class MotoristasController {
 	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize(SO_ADMINISTRADOR)
 	Ficha cadastrar(@RequestBody ServicoDeMotoristas.Dados dados) {
-		return Ficha.de(servico.cadastrar(dados));
+		return comSituacao(servico.cadastrar(dados));
 	}
 
 	/** CPF e CNH ausentes (nulos) mantêm os atuais: o formulário nunca recebe os valores completos. */
@@ -120,7 +135,7 @@ class MotoristasController {
 	@PreAuthorize(SO_ADMINISTRADOR)
 	ResultadoDaEdicao editar(@PathVariable UUID id, @RequestBody Edicao edicao) {
 		int mudancas = servico.editar(id, edicao.versao(), edicao.dados());
-		return new ResultadoDaEdicao(mudancas, Ficha.de(servico.buscar(id)));
+		return new ResultadoDaEdicao(mudancas, comSituacao(servico.buscar(id)));
 	}
 
 	@PostMapping("/{id}/desativar")
@@ -143,9 +158,13 @@ class MotoristasController {
 		List<EntradaDoHistorico> itens = p.itens()
 			.stream()
 			.map(e -> new EntradaDoHistorico(e.ocorridoEm(), e.autorNome(), e.operacao().codigo(), e.alteracoes(),
-					e.motivo()))
+					e.motivo(), e.detalhe()))
 			.toList();
 		return new PaginaDoHistorico(itens, p.pagina(), p.total(), (long) (p.pagina() + 1) * p.tamanho() < p.total());
+	}
+
+	private Ficha comSituacao(Motorista m) {
+		return Ficha.de(m, documentos.situacao(DonoTipo.MOTORISTA, m.getId(), documentos.hoje()));
 	}
 
 }

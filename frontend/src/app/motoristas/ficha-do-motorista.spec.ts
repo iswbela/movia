@@ -7,6 +7,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
+import { SITUACAO_VAZIA } from '../documentos/documento';
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { FichaDoMotorista } from './ficha-do-motorista';
 import { EntradaDoHistorico, DadosDaFicha as Ficha, PaginaDoHistorico } from './motorista';
@@ -25,6 +26,7 @@ const ROGERIO: Ficha = {
   ativo: true,
   desativadoEm: null,
   motivoDesativacao: null,
+  situacaoDocumental: SITUACAO_VAZIA,
   versao: 0,
 };
 
@@ -114,7 +116,13 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
       .textContent!.replace(/\s+/g, ' ')
       .trim();
 
-  afterEach(() => http.verify());
+  /** A aba Documentos (011b) carrega junto; nos testes da 013 ela responde vazia. */
+  afterEach(() => {
+    http
+      .match((r) => r.url.endsWith('/documentos'))
+      .forEach((r) => r.flush({ linhas: [], situacao: SITUACAO_VAZIA }));
+    http.verify();
+  });
 
   it('CA-13: caminho, bloco principal, quadro neutro e dados com CPF e CNH mascarados', async () => {
     await montar();
@@ -125,7 +133,8 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     expect(tela.querySelector('h1')!.textContent).toBe('Rogério Campos');
     expect(tela.querySelector('.linha')!.textContent).toBe('CNH categoria D · admissão em 24/09/2012');
     expect(tela.querySelector('.quadro')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      '●Se o motorista pode dirigir ou não pode ser escalado vai aparecer aqui quando a CNH, o curso de transporte coletivo e o exame toxicológico estiverem no sistema, com as validades.',
+      // 011b: o quadro mostra o estado calculado pelos documentos (substitui o texto da 013a, RN-23).
+      '✓Pode dirigir: documentos obrigatórios em dia.',
     );
     expect(Array.from(tela.querySelectorAll('.dados dt')).map((d) => d.textContent!.trim())).toEqual([
       'Nome',
@@ -141,7 +150,8 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     expect(dado('Número da CNH')).toBe('*******4535 Mostrar');
     expect(dado('Categoria da CNH')).toBe('D');
     expect(dado('Admissão')).toBe('24/09/2012');
-    for (const proibido of ['Pode dirigir', 'Não pode ser escalado', 'toxicológico vencido', 'férias', 'Editar']) {
+    // 011b: "Pode dirigir" passa a aparecer; "Não pode ser escalado" foi trocado por "Não pode dirigir" (P-1).
+    for (const proibido of ['Não pode ser escalado', 'toxicológico vencido', 'férias', 'Editar']) {
       expect(texto()).not.toContain(proibido);
     }
     expect(tela.querySelector('[role=tablist]')).toBeNull();
@@ -282,9 +292,9 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     motivoDesativacao: 'Saiu da empresa',
   };
 
-  it('013b RN-5: chip "Ativo" no alto; desativado mostra o chip e o quadro cinza', async () => {
+  it('013b RN-5 e 011b RN-3: chip "Pode dirigir" no alto; desativado mostra o chip e o quadro cinza', async () => {
     await montar('diretor');
-    expect(tela.querySelector('.topo .situacao')!.textContent).toBe('●Ativo');
+    expect(tela.querySelector('.topo .situacao')!.textContent).toBe('✓Pode dirigir');
     fixture.destroy();
     TestBed.resetTestingModule();
     await montar('diretor', LEANDRO);
