@@ -43,7 +43,12 @@ export const MENU: readonly ItemDoMenu[] = [
         rota: '/cadastros/motoristas',
         perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
       },
-      { rotulo: 'Clientes e linhas' },
+      // Manutenção não vê contratos (PROMPT-DESIGN §3; demanda 014a, RN-3).
+      {
+        rotulo: 'Clientes e linhas',
+        rota: '/cadastros/clientes',
+        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+      },
     ],
   },
   {

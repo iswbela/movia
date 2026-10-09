@@ -113,10 +113,10 @@ describe('Casca do sistema', () => {
       'Motoristas',
       'Clientes e linhas',
     ]);
-    // Ônibus foi liberado pela demanda 005 e Motoristas pela 013a; Clientes e linhas continua "em breve".
+    // Ônibus foi liberado pela demanda 005, Motoristas pela 013a e Clientes e linhas pela 014a.
     expect(subitens[0].getAttribute('href')).toBe('/cadastros/onibus');
     expect(subitens[1].getAttribute('href')).toBe('/cadastros/motoristas');
-    expect(subitens[2].getAttribute('aria-disabled')).toBe('true');
+    expect(subitens[2].getAttribute('href')).toBe('/cadastros/clientes');
 
     grupo.click();
     await atualizar();
@@ -160,7 +160,8 @@ describe('Casca do sistema', () => {
       menuDoPerfil(perfil)
         .find((i) => i.rotulo === 'Cadastros')!
         .filhos!.map((f) => f.rotulo);
-    expect(cadastrosDe('manutencao')).toEqual(['Ônibus', 'Clientes e linhas']);
+    // 014a: a manutenção também não vê Clientes e linhas (sem contratos, PROMPT-DESIGN §3).
+    expect(cadastrosDe('manutencao')).toEqual(['Ônibus']);
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
       expect(cadastrosDe(perfil)).toEqual(['Ônibus', 'Motoristas', 'Clientes e linhas']);
     }
