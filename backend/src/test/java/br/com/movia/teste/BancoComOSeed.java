@@ -1,0 +1,63 @@
+package br.com.movia.teste;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/**
+ * Um banco próprio, no mesmo contêiner de {@link PostgresDeTeste}, com as migrações e o seed do
+ * perfil local (a massa da IML e as 7 empresas), para os testes que conferem os números da massa
+ * (019a). Inclui a tabela de amostra dos testes ({@code db/teste}), que as entidades de teste
+ * exigem. O seed respeita o RLS, como no ambiente local, e o isolamento continua ligado. Sem
+ * object storage: credenciais fictícias, que estes testes não usam.
+ */
+public final class BancoComOSeed {
+
+	public static final String SENHA_DO_SEED = "senha-do-seed";
+
+	private BancoComOSeed() {
+	}
+
+	/** Cria o banco vazio (recriado a cada contexto) e registra a aplicação e o Flyway nele. */
+	public static void registrar(DynamicPropertyRegistry registro, String nome) {
+		String url = criar(nome);
+		registro.add("spring.datasource.url", () -> url);
+		registro.add("spring.datasource.username", () -> PostgresDeTeste.PAPEL_APP);
+		registro.add("spring.datasource.password", () -> PostgresDeTeste.SENHA_APP);
+		registro.add("spring.flyway.url", () -> url);
+		registro.add("spring.flyway.user", () -> PostgresDeTeste.PAPEL_DONO);
+		registro.add("spring.flyway.password", () -> PostgresDeTeste.SENHA_DONO);
+		registro.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/teste,classpath:db/seed-local");
+		registro.add("spring.flyway.placeholders.senhaSeed", () -> SENHA_DO_SEED);
+		registro.add("movia.login.segredo", () -> TesteIntegrado.SEGREDO_DO_LOGIN);
+		registro.add("movia.arquivos.usuario", () -> "teste-sem-storage");
+		registro.add("movia.arquivos.senha", () -> "teste-sem-storage-senha");
+	}
+
+	private static String criar(String nome) {
+		PostgreSQLContainer pg = PostgresDeTeste.container();
+		try (Connection admin = pg.createConnection(""); Statement st = admin.createStatement()) {
+			st.execute("drop database if exists " + nome + " with (force)");
+			st.execute("create database " + nome);
+		}
+		catch (SQLException e) {
+			throw new IllegalStateException(e);
+		}
+		String url = pg.getJdbcUrl().replace("/movia", "/" + nome);
+		try (Connection admin = DriverManager.getConnection(url, pg.getUsername(), pg.getPassword());
+				Statement st = admin.createStatement()) {
+			st.execute("create extension if not exists pgcrypto");
+			st.execute("create schema movia authorization " + PostgresDeTeste.PAPEL_DONO);
+			st.execute("revoke all on schema movia from public");
+		}
+		catch (SQLException e) {
+			throw new IllegalStateException(e);
+		}
+		return url;
+	}
+
+}

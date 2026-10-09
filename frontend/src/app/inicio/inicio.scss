@@ -1,0 +1,347 @@
+// Início do A1 (design Painel v2): cartões brancos com cantos de 20px, números grandes e chips por
+// severidade (cor + ponto + texto).
+
+:host {
+  display: block;
+}
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mv-lista-texto);
+}
+
+.saudacao {
+  h1 {
+    margin: 0;
+    font: 700 30px/1.15 var(--mv-fonte);
+    letter-spacing: -0.02em;
+  }
+
+  .data {
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: var(--mv-lista-apoio);
+  }
+}
+
+h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.titulo-da-secao {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 14px;
+
+  .quantos {
+    font-size: 15px;
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.itens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 22px 20px;
+  background: var(--mv-cor-branco);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(45, 43, 43, 0.05),
+    0 8px 24px rgba(45, 43, 43, 0.05);
+
+  .frase {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .acao {
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: #f3f1f0;
+    color: #2a2826;
+    font-weight: 700;
+    font-size: 15px;
+    text-align: center;
+    text-decoration: none;
+
+    &:hover {
+      background: #e9e6e5;
+    }
+  }
+}
+
+.selo {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+// Grade de 12 colunas, na disposição do design: viagens e mapa; frota, motoristas e alertas; mês
+// anterior e próximos 30 dias.
+.grade {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+
+  > .cartao {
+    grid-column: span 6;
+  }
+
+  > [data-chave='frota'],
+  > [data-chave='motoristas'] {
+    grid-column: span 3;
+  }
+
+  > [data-chave='mes-anterior'] {
+    grid-column: span 4;
+  }
+
+  > [data-chave='proximos-30-dias'] {
+    grid-column: span 8;
+  }
+}
+
+@media (max-width: 1100px) {
+  .grade > .cartao,
+  .grade > [data-chave] {
+    grid-column: span 12;
+  }
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 28px;
+  background: var(--mv-cor-branco);
+  border-radius: 20px;
+  box-shadow:
+    0 1px 2px rgba(45, 43, 43, 0.05),
+    0 8px 24px rgba(45, 43, 43, 0.05);
+}
+
+.principal {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+
+  .valor {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .rotulo {
+    font-size: 16px;
+    color: var(--mv-lista-apoio);
+  }
+}
+
+a.principal:hover .rotulo {
+  text-decoration: underline;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.chip:hover {
+  text-decoration: underline;
+}
+
+.em-breve-cartao {
+  margin: 0;
+}
+
+.chip.em-breve {
+  background: #f0eeed;
+  color: #605d5d;
+  font-weight: 500;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid #f0eeed;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .texto {
+    flex: 1;
+  }
+
+  .complemento {
+    font-weight: 600;
+    background: none;
+  }
+}
+
+.ponto {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.lista .ponto {
+  width: 10px;
+  height: 10px;
+}
+
+// Severidades (design Painel v2 e Alertas).
+.sev-BLOQUEANTE {
+  background: #ffe5df;
+  color: #ae1800;
+}
+
+.sev-CRITICO {
+  background: #ffe8d6;
+  color: #a3470a;
+}
+
+.sev-ATENCAO {
+  background: #fff1c7;
+  color: #7a5600;
+}
+
+.sev-NEUTRO {
+  background: #f0eeed;
+  color: #605d5d;
+}
+
+.sev-POSITIVO {
+  background: #e3f3e8;
+  color: #1b6b33;
+}
+
+.lista .ponto.sev-BLOQUEANTE {
+  background: #ec3013;
+}
+
+.lista .ponto.sev-CRITICO {
+  background: #e0702a;
+}
+
+.lista .ponto.sev-ATENCAO {
+  background: #d9a300;
+}
+
+.lista .complemento {
+  background: none;
+}
+
+.erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 26px 28px;
+  background: var(--mv-erro-fundo);
+  border: 1px solid var(--mv-erro-borda);
+  border-radius: 20px;
+  color: var(--mv-erro-texto);
+
+  p {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+.botao {
+  padding: 10px 18px;
+  border: none;
+  border-radius: var(--mv-raio);
+  background: var(--mv-cor-marca);
+  color: var(--mv-cor-branco);
+  font: 600 15px var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-cor-marca-hover);
+  }
+}
+
+.esqueleto {
+  min-height: 150px;
+
+  .barra {
+    display: block;
+    height: 14px;
+    width: 70%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f0eeed 0%, #f7f6f5 50%, #f0eeed 100%);
+    background-size: 200% 100%;
+    animation: brilho 1.4s ease-in-out infinite;
+  }
+
+  .curta {
+    width: 40%;
+  }
+
+  .grande {
+    height: 36px;
+    width: 55%;
+  }
+}
+
+@keyframes brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto .barra {
+    animation: none;
+  }
+}

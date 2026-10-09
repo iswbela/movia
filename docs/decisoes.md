@@ -275,3 +275,38 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Consequências:**
   - o histórico do ônibus passa a usar `consultarAlteracoes`, para as leituras de RENAVAM e chassi não aparecerem na ficha;
   - o painel carrega as linhas do passo Documentos só ao entrar nele: `/tipos-de-documento` no novo, a aba Documentos no editar.
+
+## ADR-027 — Início com cartões que cada módulo acende (contrato `ContribuicaoDoInicio`)
+- **Contexto:** a Home (A1) mostra números de quase todos os módulos. Se a Home consultasse cada módulo, ela dependeria de todos, e cada demanda nova mexeria no mesmo código (plano acelerado, seção 3).
+- **Decisão (09/10/2026, demanda 019a):**
+  - **Módulo `inicio`, sem tabela.** Ele define a interface pública `br.com.movia.inicio.ContribuicaoDoInicio` e as chaves de `LugaresDoInicio`, e monta `GET /api/inicio` para a empresa e o perfil da sessão. O `inicio` não depende de nenhum módulo de negócio: os módulos é que implementam a interface, e o `inicio` recebe a lista de implementações por injeção. O `ApplicationModules.verify()` garante a direção.
+  - **Os 7 lugares** ficam num catálogo do `inicio`, na ordem do design, com os blocos esperados em cada um e os perfis que veem:
+
+    | Ordem | Lugar (`LugaresDoInicio`) | Blocos | Perfis |
+    |---|---|---|---|
+    | 0 | `PRECISA_DE_VOCE` | (itens de todos os módulos) | gestão |
+    | 1 | `VIAGENS_DE_HOJE` | `BLOCO_VIAGENS` | gestão |
+    | 2 | `EM_VIAGEM_AGORA` | `BLOCO_EM_VIAGEM` | gestão |
+    | 3 | `FROTA_E_MOTORISTAS` (cada bloco num cartão) | `BLOCO_FROTA`, `BLOCO_MOTORISTAS` | gestão; motoristas sem a manutenção |
+    | 4 | `ALERTAS_E_OCORRENCIAS` | `BLOCO_ALERTAS`, `BLOCO_AVISOS`, `BLOCO_OCORRENCIAS` | gestão |
+    | 5 | `MES_ANTERIOR` (título = mês anterior, "Setembro") | `BLOCO_MEDICOES` | administrador, diretor, administrativo |
+    | 6 | `PROXIMOS_30_DIAS` | `BLOCO_CONTAS` | administrador, diretor, administrativo |
+  - **O que uma contribuição devolve** (`contribuir(PedidoDoInicio)`, com o perfil e o dia de hoje em `America/Sao_Paulo`):
+    - **blocos** (`Bloco`): lugar, chave, título (nulo usa o do catálogo), número principal, detalhes e lista, e os perfis que veem. Cada número (`Numero`) tem valor, rótulo já no plural certo, severidade e link para a lista já filtrada (nulo quando a lista ainda não existe);
+    - **itens de "Precisa de você agora"** (`Item`): rótulo ("Bloqueante · documento"), texto, severidade, ação, rota, `desde` (para ordenar) e perfis que veem.
+  - **Regras da montagem:**
+    - bloco esperado sem contribuição sai `emBreve: true`, sem principal, detalhes nem lista ("nada de dado inventado");
+    - lugar ou bloco que o perfil não vê **não vem** na resposta, nem como "em breve";
+    - cada bloco tem um dono só: dois donos para o mesmo bloco é erro de programação (exceção);
+    - os itens saem por severidade e, na mesma severidade, do mais antigo (`desde`) para o mais novo;
+    - a resposta mantém o campo `empresa` da 002 (lido do banco pelo `empresas.EmpresaAtual`, com o isolamento) e traz `atualizadoEm`.
+  - **A tela** (`frontend/src/app/inicio/`) desenha os cartões de forma genérica a partir da resposta. Componente especial (linha do tempo, mapa) entra em `frontend/src/app/inicio/cartoes/`, um arquivo por cartão.
+  - **Alertas de documento sem o `documentos` conhecer os donos:** o `documentos` define a interface pública `DonosComDocumentos` (tipo do dono, donos ativos com o nome para os textos e perfis que veem), que a frota e os motoristas implementam. O bloco "Alertas" (`AlertasNoInicio`) conta vencidos, críticos e atenção dos donos ativos e lista os 3 mais urgentes. A consulta é interna do `documentos`: a API pública `DocumentosDosDonos` não precisou mudar (RN-8 da 019a). A 016a pode usar o mesmo caminho para a tela de Alertas.
+- **Receita para acender um cartão** (ex.: 018a, Viagens de hoje):
+  1. no módulo, crie um bean interno que implementa `ContribuicaoDoInicio` (modelo: `frota/internal/FrotaNoInicio.java`);
+  2. devolva `new Bloco(LugaresDoInicio.VIAGENS_DE_HOJE, LugaresDoInicio.BLOCO_VIAGENS, null, principal, detalhes, lista, perfis)` com os números calculados na empresa do contexto (o RLS faz o isolamento) e, se houver, os itens de "Precisa de você";
+  3. não mexa no `inicio` nem na tela, salvo para um componente especial em `inicio/cartoes/`;
+  4. teste: o número com a massa, o perfil que não vê e o isolamento (modelos: `InicioComOSeedTest`, que sobe a aplicação num banco com o seed do perfil local, e `InicioIsolamentoTest`). O teste do "em breve" daquele bloco muda de lado.
+- **Consequências:**
+  - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
+  - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.
