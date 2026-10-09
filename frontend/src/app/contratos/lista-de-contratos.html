@@ -1,0 +1,124 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Cadastros · Clientes e linhas</span>
+        <h1>Clientes e contratos</h1>
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando os contratos">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar os contratos. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (semContratos()) {
+          <section class="cartao estado" role="status">
+            <p class="estado-titulo">Nenhum contrato cadastrado ainda.</p>
+          </section>
+        } @else {
+          <section class="cartao barra">
+            <div class="linha-da-busca">
+              <label class="busca">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  placeholder="Buscar por contrato, cliente ou cidade"
+                  aria-label="Buscar por contrato, cliente ou cidade"
+                  [value]="busca()"
+                  (input)="buscar($event)"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="cartao tabela-cartao">
+            <div class="titulo-da-tabela">
+              <h2>Contratos</h2>
+              <span class="total">{{ rotuloDoTotal() }}</span>
+            </div>
+
+            @if (filtrados().length === 0) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhum contrato com essa busca</p>
+                <button type="button" class="botao" (click)="busca.set('')">Limpar busca</button>
+              </div>
+            } @else {
+              <div class="rolagem">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="sem-ordem">Contrato</th>
+                      <th scope="col" class="sem-ordem">Cliente</th>
+                      <th scope="col" class="sem-ordem">Turnos</th>
+                      <th scope="col" class="sem-ordem">Dias</th>
+                      <th scope="col" class="sem-ordem">Cobrança</th>
+                      <th scope="col" class="sem-ordem">Vigência</th>
+                      <th scope="col" class="sem-ordem">Situação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of filtrados(); track c.id) {
+                      <tr
+                        class="clicavel"
+                        tabindex="0"
+                        [attr.aria-label]="'Abrir o contrato ' + c.numero"
+                        (click)="abrir(c)"
+                        (keydown.enter)="abrir(c)"
+                      >
+                        <td class="numero">{{ c.numero }}</td>
+                        <td>
+                          <span class="principal">{{ c.cliente }}</span>
+                          <span class="apoio">{{ c.cidade }}</span>
+                        </td>
+                        <td class="turnos">{{ textoDosTurnos(c.turnos) }}</td>
+                        <td>{{ c.diasDeOperacao }}</td>
+                        <td>{{ rotuloDoModelo[c.cobrancaModelo] }}</td>
+                        <td class="vigencia">
+                          {{ dataBr(c.vigenciaInicio) }} a {{ dataBr(c.vigenciaFim) }}
+                        </td>
+                        <td>
+                          <span class="situacao" [class]="'situacao ' + c.situacao.toLowerCase()">
+                            {{ rotuloDaSituacao[c.situacao] }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}

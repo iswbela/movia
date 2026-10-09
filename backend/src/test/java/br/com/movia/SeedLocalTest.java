@@ -119,6 +119,28 @@ class SeedLocalTest {
 		conferirMotoristas(url);
 		conferirDocumentos(url);
 		conferirCrlv(url);
+		conferirContratos(url);
+	}
+
+	/** CA-6 da 014a: 5 clientes, 5 contratos e 10 turnos da massa na IML. */
+	private static void conferirContratos(String url) throws SQLException {
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet r = st.executeQuery("""
+						select (select count(*) from movia.cliente), (select count(*) from movia.contrato),
+						       (select count(*) from movia.contrato_turno),
+						       (select string_agg(codigo, ',' order by ordem) from movia.contrato_turno t
+						          join movia.contrato c on c.id = t.contrato_id where c.numero = 'CT-2024-007')""");
+				r.next();
+				assertThat(r.getInt(1)).isEqualTo(5);
+				assertThat(r.getInt(2)).isEqualTo(5);
+				assertThat(r.getInt(3)).isEqualTo(10);
+				assertThat(r.getString(4)).isEqualTo("A,B,C");
+			}
+			app.rollback();
+		}
 	}
 
 	/**

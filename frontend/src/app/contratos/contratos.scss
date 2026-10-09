@@ -1,0 +1,53 @@
+/* Clientes e contratos: o que muda sobre os estilos da lista e da ficha do ônibus (014a). */
+.numero {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.turnos {
+  max-width: 260px;
+}
+
+.vigencia {
+  white-space: nowrap;
+}
+
+.situacao.vigente {
+  background: var(--mv-documento-em-dia-fundo);
+  color: var(--mv-documento-em-dia-texto);
+}
+
+.situacao.a_iniciar {
+  background: var(--mv-situacao-frota-fundo);
+  color: var(--mv-situacao-frota-texto);
+}
+
+.situacao.encerrado {
+  background: var(--mv-situacao-desativado-fundo);
+  color: var(--mv-situacao-desativado-texto);
+}
+
+.secao {
+  margin: 8px 0 0;
+  font: 700 15px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.apoio {
+  display: block;
+  font-weight: 400;
+  color: var(--mv-lista-apoio);
+}
+
+.exigencias {
+  margin: 0;
+  padding-left: 20px;
+  font: 400 15px/1.6 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.em-breve {
+  margin: 0;
+  font: 600 15px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
