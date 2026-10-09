@@ -63,7 +63,7 @@ Contribuições desta demanda para `GET /api/inicio`:
 - **Módulo novo `inicio`** (sem tabela):
   - API pública `ContribuicaoDoInicio` (blocos dos cartões e itens de "Precisa de você", cada um com os perfis que veem) e `LugaresDoInicio` (os 7 lugares do design e os blocos esperados em cada um);
   - `GET /api/inicio` passa do `empresas` para o `inicio`: junta as contribuições, filtra pelo perfil da sessão e marca "em breve" o bloco sem dono. O campo `empresa` continua igual (lido do banco pelo `empresas`, com o isolamento).
-- **Contribuições:** `frota` (Frota e o item do ônibus parado), `motoristas` (Motoristas e o item de quem não pode dirigir) e `documentos` (Alertas). Para os alertas, o `documentos` define a interface pública `DonosDosDocumentos`, que frota e motoristas implementam (donos ativos, nome e perfis que veem): assim o `documentos` não depende de quem tem documento.
+- **Contribuições:** `frota` (Frota e o item do ônibus parado), `motoristas` (Motoristas e o item de quem não pode dirigir) e `documentos` (Alertas). Para os alertas, o `documentos` define a interface pública `DonosComDocumentos`, que frota e motoristas implementam (donos ativos, nome e perfis que veem): assim o `documentos` não depende de quem tem documento.
 - **Frontend:** Home genérica em `inicio/` (esqueleto, erro com "Tentar de novo", cartões e "Em breve"); as listas de ônibus e motoristas leem `?situacao=`.
 - **ADR-027** com o contrato e a receita de uma contribuição.
 - **Riscos:** o `GET /api/inicio` também confere a sessão a cada clique no menu, e passa a ler a frota e os documentos (algumas consultas a mais); textos com o nome do tipo de documento, que é configurável (sem concordância de gênero, como na 011a).
