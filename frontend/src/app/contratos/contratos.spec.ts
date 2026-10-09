@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { Relogio } from '../compartilhado/relogio';
+import { ResumoDaLinha } from '../linhas/linha';
 import { SessaoService } from '../nucleo/sessao';
 import {
   Contrato,
@@ -134,6 +135,8 @@ async function atualizar(fixture: ComponentFixture<unknown>) {
   fixture.detectChanges();
 }
 
+const ERRO = { status: 500, statusText: 'erro' };
+
 const texto = (el: HTMLElement) => el.textContent!.replace(/\s+/g, ' ');
 
 describe('Textos dos contratos (demanda 014a)', () => {
@@ -219,13 +222,21 @@ describe('Lista de contratos (demanda 014a)', () => {
 });
 
 describe('Ficha do contrato (demanda 014a)', () => {
-  async function montar(perfil: string, contrato: Contrato, aba?: string) {
+  async function montar(
+    perfil: string,
+    contrato: Contrato,
+    aba?: string,
+    linhas: ResumoDaLinha[] | 'erro' = [],
+  ) {
     const ctx = await configurar(perfil);
     const fixture = TestBed.createComponent(FichaDoContrato);
     fixture.componentRef.setInput('id', contrato.id);
     fixture.componentRef.setInput('aba', aba);
     fixture.detectChanges();
     ctx.http.expectOne(`/api/contratos/${contrato.id}`).flush(contrato);
+    ctx.http
+      .expectOne((r) => r.url === '/api/linhas' && r.params.get('contrato') === contrato.id)
+      .flush(linhas === 'erro' ? {} : linhas, linhas === 'erro' ? ERRO : undefined);
     await atualizar(fixture);
     return { ...ctx, fixture, tela: fixture.nativeElement as HTMLElement };
   }
@@ -283,9 +294,47 @@ describe('Ficha do contrato (demanda 014a)', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/cadastros/clientes', 'ct7'], {
       queryParams: { aba: 'linhas' },
     });
-    fixture.componentRef.setInput('aba', 'linhas');
+    fixture.componentRef.setInput('aba', 'passageiros');
     await atualizar(fixture);
     expect(texto(tela)).toContain('Em breve.');
+    http.verify();
+  });
+
+  it('CA-3 da 014b: a aba Linhas e pontos lista as linhas do contrato e abre a ficha', async () => {
+    const linha: ResumoDaLinha = {
+      id: 'l101',
+      codigo: '101',
+      nome: 'Eldorado – Pedra Alta',
+      contratoId: 'ct7',
+      contrato: 'CT-2024-007',
+      cliente: 'Mineração Pedra Alta',
+      turnos: ['A', 'B', 'C'],
+      pontos: 4,
+      kmPorViagem: 62,
+      duracaoMin: 75,
+    };
+    const { tela, router, http } = await montar('trafego', CT_2024_007, 'linhas', [linha]);
+    const item = tela.querySelector('.linhas-do-contrato li button') as HTMLElement;
+    expect(texto(item).trim()).toBe('101Eldorado – Pedra Alta4 pontos · turnos A, B, C');
+    expect(item.getAttribute('aria-label')).toBe('Abrir a linha 101');
+    expect(texto(tela)).not.toContain('Em breve.');
+    item.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/linhas', 'l101']);
+    http.verify();
+  });
+
+  it('CA-3 da 014b: falha ao carregar as linhas não derruba a ficha; "Tentar de novo"', async () => {
+    const { tela, http, fixture } = await montar('diretor', CT_2024_007, 'linhas', 'erro');
+    expect(texto(tela)).toContain('Não foi possível carregar as linhas.');
+    expect(tela.querySelector('h1')!.textContent).toBe('CT-2024-007');
+    (
+      Array.from(tela.querySelectorAll('button')).find((b) =>
+        b.textContent!.includes('Tentar de novo'),
+      ) as HTMLElement
+    ).click();
+    http.expectOne((r) => r.url === '/api/linhas').flush([]);
+    await atualizar(fixture);
+    expect(texto(tela)).toContain('Nenhuma linha neste contrato.');
     http.verify();
   });
 
