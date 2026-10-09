@@ -1,7 +1,7 @@
 ---
 id: 016a
 titulo: Alertas e vencimentos só para ver
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [011a, 011b, 019a]
 telas: ["Alertas.dc.html (resumo por severidade, filtro Categoria, grupos, quadro Como funciona e sino do topo)", "PROMPT-DESIGN A9 Vencimentos e alertas", "PROMPT-DESIGN A1, cartão Ocorrências e alertas (da 019a)"]
@@ -105,6 +105,38 @@ Relógio dos testes: **06/10/2026, 06:40** (`America/Sao_Paulo`), salvo quando o
 - **Frontend:** rota `/alertas` (`alertas/`), item "Alertas" do menu com rota, sino no topo da casca (contagem a cada navegação, sem selo se falhar ou se for zero). A Home não muda: ela já segue o link dos números.
 - **Testes:** `AlertasComOSeedTest` (massa da IML), `AlertasIsolamentoTest` (empresas do teste), spec do componente e da casca.
 - **Riscos:** o sino faz uma chamada a mais por navegação (leve); conflito com a 018a só no `InicioComOSeedTest` (uma asserção de links).
+
+## Notas do dev
+**Como testar à mão** (perfil local, com o seed): entre como `diretor.lessa@exemplo.com.br`, clique em "Alertas" no menu ou no sino do topo. Com o relógio real, os números mudam com o tempo (plano, §4). Confira que o sino, a soma do resumo e os números do cartão "Alertas e ocorrências" do Início batem. Clique num cartão do resumo (o endereço ganha `?severidade=`), clique de novo para tirar. "Ver veículo" ou "Ver motorista" abre a ficha na aba Documentos. Entre como `edson.pires@exemplo.com.br`: só ônibus. Renove a licença do 1011 pela ficha (administrador) e recarregue: a linha some e o sino desce 1.
+
+**Decisões:**
+- Um cálculo só: `documentos/internal/PainelDeAlertas`, usado pela tela, pelo sino (`GET /api/alertas/total`) e pelo cartão 4 do Início (`AlertasNoInicio`). O módulo `inicio` não mudou; só a asserção dos links no `InicioComOSeedTest`.
+- O sino conta **todos** os grupos, inclusive Planejamento ("sem data"). O cartão do Início continua com vencido, crítico e atenção.
+- O sino é consultado ao abrir cada página da casca (evento de navegação), sem atualização automática. Se falhar, fica sem selo e com o nome "Alertas".
+- O subtítulo do Planejamento usa a faixa de atenção da empresa ("mais de 30 dias ou sem data" na IML).
+- "(opcional)" vale para qualquer alerta de tipo não obrigatório, não só o vencido, como na aba Documentos (011a, RN-14).
+- Os textos usam o tipo do veículo ("micro 1014"): `FrotaNoInicio.ativos()` passou a usar o tipo, o que vale também para a lista do Início.
+- Resposta 403 na tela mostra "Acesso não autorizado" (o perfil sem gestão já nem chega à casca).
+- No quadro "Como funciona", o Vencido diz só "veículo ou motorista não entra em nova viagem" (a escala ainda não existe).
+
+**Desvios da demanda:**
+- **CA-3, 16/10/2026:** o resumo dá **3 · 3 · 1 · 0**, não 3 · 1 · 3 · 0. Com crítico até 15 dias, a aferição do 1006 (28/10, 12 dias) e o CRLV do 1014 (31/10, 15 dias) passam a crítico, e só o curso do Thiago (03/11, 18 dias) fica em atenção. O teste confere 3 · 3 · 1 · 0.
+- **CA-3 (desativado e sem data), CA-5 (renovação) e CA-7:** testados com empresas criadas no teste (`AlertasIsolamentoTest`), não com Rogério, o 1019 e a renovação da Marcela no seed, para não alterar o banco com o seed que os outros testes leem. Um motorista desativado sai com todos os seus alertas (o do teste também tinha documentos "sem data").
+
+**Testes por CA:**
+
+| CA | Testes |
+|---|---|
+| CA-1 | `AlertasComOSeedTest.ca1_diretorVeOsSeteAlertasDaMassaNosGruposENaOrdem`; `alertas.spec.ts` "CA-1" (2); `casca.spec.ts` "016a CA-1"; e2e `alertas.spec.ts` (1º) |
+| CA-2 | `alertas.spec.ts` "CA-2" (3); e2e `alertas.spec.ts` (1º) |
+| CA-3 | `AlertasComOSeedTest.ca3_em16DeOutubroOSeguroDo1003Venceu`; `AlertasIsolamentoTest.ca3_desativadoSaiOSemDataVaiParaPlanejamentoENadaVaiParaOHistorico`; `alertas.spec.ts` "CA-3" |
+| CA-4 | `AlertasComOSeedTest.ca4_manutencaoSoVeOsAlertasDosOnibus`, `ca4_trafegoEAdministrativoVeemOsSete`, `ca4_clienteRecebe403NaListaENoTotal`; `AlertasIsolamentoTest.ca4_motoristaRecebe403NaListaENoTotal`; `casca.spec.ts` "016a RN-5"; e2e `alertas.spec.ts` (2º) |
+| CA-5 | `casca.spec.ts` "016a CA-5" (2); `AlertasComOSeedTest.ca1` (total 7); e2e `alertas.spec.ts` (sino = soma do resumo) |
+| CA-6 | `AlertasComOSeedTest.ca6_numerosDoCartaoDoInicioSaoOsDaTelaELevamAoGrupo`; `InicioComOSeedTest.ca1` (links); `alertas.spec.ts` "CA-6"; e2e `alertas.spec.ts` (1º) |
+| CA-7 | `AlertasIsolamentoTest.ca7_usuarioDeBVeSoOSeuAlertaEmAtencaoPelasFaixasDeB` (API e `PainelDeAlertas` no contexto de B); `alertas.spec.ts` "CA-7" |
+| CA-8 | `alertas.spec.ts` "CA-8" (3); `casca.spec.ts` "016a CA-8" |
+
+**Débitos:** os do `docs/polimento.md` (linhas da 016a). O e2e `entrar.spec.ts` (004 CA-13) passou a contar o sino na ordem do teclado.
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
