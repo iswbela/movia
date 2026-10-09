@@ -143,15 +143,16 @@ class InicioComOSeedTest {
 		String corpo = inicio(entrar("diretor.lessa@exemplo.com.br"));
 
 		// "viagens" deixou de ser "em breve" com a 018a, "ocorrencias" com a 023 (CA-7 de cada uma) e
-		// "medicoes" com a 026 (CA-6).
-		for (String chave : List.of("em-viagem", "avisos", "contas")) {
+		// "medicoes" com a 026 (CA-6) e "contas" com a 027 (CA-6).
+		for (String chave : List.of("em-viagem", "avisos")) {
 			Map<String, Object> b = JsonPath.<List<Map<String, Object>>>read(corpo, bloco(chave)).getFirst();
 			assertThat(b.get("emBreve")).as(chave).isEqualTo(true);
 			assertThat(b.get("principal")).as(chave).isNull();
 			assertThat((List<?>) b.get("detalhes")).as(chave).isEmpty();
 			assertThat((List<?>) b.get("lista")).as(chave).isEmpty();
 		}
-		for (String chave : List.of("viagens", "frota", "motoristas", "alertas", "ocorrencias", "medicoes")) {
+		for (String chave : List.of("viagens", "frota", "motoristas", "alertas", "ocorrencias", "medicoes",
+				"contas")) {
 			assertThat(JsonPath.<List<Boolean>>read(corpo, bloco(chave) + ".emBreve")).as(chave).containsExactly(false);
 		}
 	}
@@ -169,7 +170,7 @@ class InicioComOSeedTest {
 				"precisa-de-voce", "viagens-de-hoje", "em-viagem-agora", "frota-e-motoristas",
 				"alertas-e-ocorrencias", "mes-anterior", "proximos-30-dias");
 		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("medicoes") + ".emBreve")).containsExactly(false);
-		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("contas") + ".emBreve")).containsExactly(true);
+		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("contas") + ".emBreve")).containsExactly(false);
 	}
 
 	@Test
