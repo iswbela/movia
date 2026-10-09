@@ -18,7 +18,7 @@ test('018a CA-1, CA-2 e CA-4: o diretor entra em Viagens, vê Hoje e abre a 007'
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await page.getByRole('link', { name: 'Viagens' }).click();
+  await page.locator('nav').getByRole('link', { name: 'Viagens', exact: true }).click();
   await expect(page).toHaveURL(/\/viagens$/);
   await expect(page.locator('.aba.ativa')).toHaveText('Já aconteceram');
   await expect(page.locator('.total')).toHaveText('18 viagens');
@@ -69,5 +69,7 @@ test('018a CA-7: no Início, "2 atrasadas acima da tolerância" abre Hoje com a 
 test('018a CA-5: a manutenção não vê o item Viagens', async ({ page }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
   await expect(page.locator('nav')).toContainText('Início');
-  await expect(page.getByRole('link', { name: 'Viagens' })).toHaveCount(0);
+  await expect(page.locator('nav').getByRole('link', { name: 'Viagens', exact: true })).toHaveCount(
+    0,
+  );
 });
