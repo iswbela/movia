@@ -1,6 +1,6 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
 import { ChipDeFiltro, OpcaoComContagem } from '../compartilhado/lista/chip-de-filtro';
@@ -47,6 +47,7 @@ const POR_PAGINA = 12;
 export class ListaDeMotoristas implements OnInit {
   private readonly servico = inject(MotoristasService);
   private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute, { optional: true });
   private readonly sessaoService = inject(SessaoService);
   private readonly lista = inject(EstadoDaListaDeMotoristas);
   private readonly acoes = inject(AcoesDoMotorista);
@@ -197,7 +198,22 @@ export class ListaDeMotoristas implements OnInit {
 
   ngOnInit(): void {
     if (this.permitido()) {
+      this.aplicarSituacaoDaUrl();
       this.carregar();
+    }
+  }
+
+  /**
+   * `?situacao=` vindo do Início (019a, RN-7): substitui o filtro guardado, limpa a busca e volta
+   * para a página 1. Valor fora das opções do filtro Situação é ignorado.
+   */
+  private aplicarSituacaoDaUrl(): void {
+    const valor = this.rota?.snapshot.queryParamMap.get('situacao');
+    const opcoes = this.filtros.find((f) => f.chave === 'situacao')?.opcoes ?? [];
+    if (valor && opcoes.some((o) => o.valor === valor)) {
+      this.busca.set('');
+      this.selecao.set({ situacao: [valor] });
+      this.indiceDaPagina.set(0);
     }
   }
 

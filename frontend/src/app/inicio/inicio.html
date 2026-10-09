@@ -1,0 +1,142 @@
+@if (estado() === 'sem-permissao') {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="topo">
+      <h1>{{ titulo() }}</h1>
+      @if (data()) {
+        <p class="data">{{ data() }}</p>
+      }
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="grade" aria-busy="true" aria-label="Carregando o Início">
+          @for (e of esqueletos; track e) {
+            <div class="cartao esqueleto" aria-hidden="true">
+              <span class="barra curta"></span>
+              <span class="barra grande"></span>
+              <span class="barra"></span>
+            </div>
+          }
+        </div>
+      }
+      @case ('erro') {
+        <div class="erro" role="alert">
+          <p>Não foi possível carregar o Início. Verifique sua conexão e tente de novo.</p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </div>
+      }
+      @case ('pronto') {
+        @if (itens().length > 0) {
+          <section class="precisa" aria-labelledby="titulo-precisa">
+            <div class="titulo-da-secao">
+              <h2 id="titulo-precisa">Precisa de você agora</h2>
+              <span class="quantos"
+                >{{ itens().length }} {{ itens().length === 1 ? 'item' : 'itens' }}</span
+              >
+            </div>
+            <div class="itens">
+              @for (item of itens(); track $index) {
+                <article class="item">
+                  <span class="selo" [class]="'selo sev-' + item.severidade">
+                    <span class="ponto" aria-hidden="true"></span>{{ item.rotulo }}
+                  </span>
+                  <p class="frase">{{ item.texto }}</p>
+                  @let r = rota(item.rota);
+                  <a class="acao" [routerLink]="r.caminho" [queryParams]="r.parametros">{{
+                    item.acao
+                  }}</a>
+                </article>
+              }
+            </div>
+          </section>
+        }
+
+        <div class="grade">
+          @for (c of cartoes(); track c.chave) {
+            <article class="cartao" [attr.data-chave]="c.chave" [attr.aria-label]="c.titulo">
+              <h2>{{ c.titulo }}</h2>
+              @if (c.composto) {
+                <div class="chips">
+                  @for (b of c.blocos; track b.chave) {
+                    @if (b.emBreve) {
+                      <span class="chip em-breve">{{ b.titulo }} · Em breve</span>
+                    } @else {
+                      @for (n of b.detalhes; track $index) {
+                        <ng-container *ngTemplateOutlet="numero; context: { $implicit: n }" />
+                      }
+                    }
+                  }
+                </div>
+                @for (b of c.blocos; track b.chave) {
+                  <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
+                }
+              } @else {
+                @for (b of c.blocos; track b.chave) {
+                  @if (b.emBreve) {
+                    <p class="em-breve-cartao"><span class="chip em-breve">Em breve</span></p>
+                  } @else {
+                    @if (b.principal; as p) {
+                      @if (p.link) {
+                        @let r = rota(p.link);
+                        <a class="principal" [routerLink]="r.caminho" [queryParams]="r.parametros">
+                          <span class="valor">{{ p.valor.toLocaleString('pt-BR') }}</span
+                          >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
+                        </a>
+                      } @else {
+                        <div class="principal">
+                          <span class="valor">{{ p.valor.toLocaleString('pt-BR') }}</span
+                          >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
+                        </div>
+                      }
+                    }
+                    @if (b.detalhes.length > 0) {
+                      <div class="chips">
+                        @for (n of b.detalhes; track $index) {
+                          <ng-container *ngTemplateOutlet="numero; context: { $implicit: n }" />
+                        }
+                      </div>
+                    }
+                    <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
+                  }
+                }
+              }
+            </article>
+          }
+        </div>
+      }
+    }
+  </div>
+}
+
+<ng-template #numero let-n>
+  @if (n.link) {
+    @let r = rota(n.link);
+    <a
+      class="chip"
+      [class]="'chip sev-' + n.severidade"
+      [routerLink]="r.caminho"
+      [queryParams]="r.parametros"
+      >{{ texto(n) }}</a
+    >
+  } @else {
+    <span class="chip" [class]="'chip sev-' + n.severidade">{{ texto(n) }}</span>
+  }
+</ng-template>
+
+<ng-template #lista let-b>
+  @if (b.lista.length > 0) {
+    <ul class="lista">
+      @for (l of b.lista; track $index) {
+        <li>
+          <span class="ponto" [class]="'ponto sev-' + l.severidade" aria-hidden="true"></span>
+          <span class="texto">{{ l.texto }}</span
+          >&ngsp;<span class="complemento" [class]="'complemento sev-' + l.severidade">{{
+            l.complemento
+          }}</span>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>
