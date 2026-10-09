@@ -1,7 +1,7 @@
 ---
 id: 014a
 titulo: Clientes e contratos só para ver
-status: pronta
+status: concluida
 trilha: rapida
 depende_de: []
 telas: ["PROMPT-DESIGN A5 (Contrato, detalhe: aba Resumo e Turnos e dias)", "PROMPT-DESIGN §11, Clientes e contratos", "padrão de lista e ficha de Cadastros-Onibus (ADR-008)"]
@@ -67,8 +67,43 @@ Nenhum.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **V18:** tabelas `cliente`, `contrato` e `contrato_turno`, todas com RLS forçado e índices a partir de `empresa_id`.
+  - A cobrança fica em colunas tipadas, uma para cada valor possível do modelo.
+  - As outras exigências ficam em texto, uma por linha.
+- **Módulo `contratos`:** API pública `ContratosDaEmpresa` com `listar()` e `buscar(id)` (RN-5). As consultas são feitas com `JdbcClient`, na transação da empresa.
+- **Rotas `/api/contratos` e `/api/contratos/{id}`:** o tráfego recebe o contrato sem cobrança e sem reajuste (`semFinanceiro()`).
+- **Frontend:** em `contratos/`, a lista e a ficha com abas por endereço (`?aba=`), nas rotas `/cadastros/clientes` e `/cadastros/clientes/:id`, mais o item do menu.
+- **Seed:** `scripts/gerar_seed_contratos.py` gera `R__empresas_ficticias_contratos.sql`. O nome faz o arquivo rodar logo depois do seed das empresas, de que ele depende; `R__contratos…` rodaria antes.
+
 ## Notas do dev
+Branch: `demanda/014a-clientes-e-contratos`, a partir de `docs/plano-acelerado`, então o plano vai junto no PR.
+
+**Critérios de aceite e testes**
+| CA | Teste |
+|---|---|
+| CA-1 | `ContratosApiTest.ca1_...`; `contratos.spec.ts` "CA-1"; e2e `contratos.spec.ts` (1º teste) |
+| CA-2 | `ca2_fichaComClienteCobrancaReajusteExigenciasETurnos`; `contratos.spec.ts` "CA-2" (2); e2e (1º teste) |
+| CA-3 | `ca3_traficoNaoRecebeOsValoresDeCobrancaGlosaEReajuste`; `contratos.spec.ts` "CA-3"; e2e (2º teste) |
+| CA-4 | `ca4_manutencaoClienteEMotoristaRecebem403`; `contratos.spec.ts` "CA-4"; `casca.spec.ts`; e2e (2º teste) |
+| CA-5 | `ca5_outraEmpresaNaoVeOContrato`; `CatalogoRlsTest` (as três tabelas) |
+| CA-6 | `SeedLocalTest.conferirContratos`; o script do seed gera o mesmo arquivo de novo (MD5 conferido) |
+
+**Decisões**
+- Uma linha por contrato na lista. A massa tem um contrato por cliente.
+- A situação é calculada pela vigência (RN-2) e não usa o campo `status` da massa.
+- Na ficha, as abas Linhas e pontos, Passageiros, Medições, Documentos e Histórico aparecem como "Em breve".
+- Os valores aparecem com `Intl.NumberFormat` em reais.
+- Na casca, "Clientes e linhas" deixa de ser "em breve" e some para a manutenção (`casca.spec.ts` atualizado).
+
+**Para o ambiente local:** a 021b passou a exigir `MOVIA_LOGIN_SEGREDO` no `.env` para subir o backend.
+
+**Débitos:** o ícone do cliente e o mapa das linhas (A5) ficam para a 014b e para `docs/polimento.md`.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+**Sem QA**, por decisão da Isabela (trilha rápida, 09/10/2026). A demanda foi aceita com os testes do dev:
+- backend com `ContratosApiTest` (5), catálogo do RLS e seed;
+- frontend com 261 testes, lint e build;
+- ponta a ponta local de 27 de 27;
+- CI do PR.
