@@ -76,6 +76,11 @@
     background: var(--mv-documento-vencido-fundo);
     color: var(--mv-documento-vencido-texto);
   }
+
+  &.oficina {
+    background: var(--mv-documento-critico-fundo);
+    color: var(--mv-documento-critico-texto);
+  }
 }
 
 .acoes {

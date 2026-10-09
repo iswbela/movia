@@ -198,8 +198,15 @@ export function pendentes(linhas: LinhaDeDocumento[]): { quantidade: number; ven
   return { quantidade: fora.length, vencido: fora.some((l) => l.situacao === 'VENCIDO') };
 }
 
-/** Quadro de situação da ficha de um ônibus na frota (RN-11). */
-export function quadroDoOnibus(s: SituacaoDocumental): {
+/**
+ * Quadro de situação da ficha de um ônibus na frota (RN-11 da 011a). Com {@link oficina} (o texto
+ * "Na oficina pela OS-…" da 024, RN-3), o ônibus não pode entrar na escala; parado por documento e
+ * na oficina, o quadro cita os dois.
+ */
+export function quadroDoOnibus(
+  s: SituacaoDocumental,
+  oficina: string | null = null,
+): {
   tom: 'parado' | 'aviso' | 'neutro';
   texto: string;
 } {
@@ -207,8 +214,11 @@ export function quadroDoOnibus(s: SituacaoDocumental): {
     const vencidos = s.vencidos.map((v) => `${naFrase(v.tipo)} (venceu em ${dataBr(v.validade)})`);
     return {
       tom: 'parado',
-      texto: `Parado por documento vencido: ${emLista(vencidos)}. Não pode entrar na escala.`,
+      texto: `Parado por documento vencido: ${emLista(vencidos)}.${oficina ? ' ' + oficina : ''} Não pode entrar na escala.`,
     };
+  }
+  if (oficina) {
+    return { tom: 'parado', texto: `${oficina} Não pode entrar na escala.` };
   }
   if (s.semData.length > 0) {
     return {
@@ -219,7 +229,7 @@ export function quadroDoOnibus(s: SituacaoDocumental): {
   return {
     tom: 'neutro',
     texto:
-      'Na frota, com os documentos obrigatórios em dia. Viagem e oficina vão aparecer aqui quando a escala e a manutenção estiverem no sistema.',
+      'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
   };
 }
 

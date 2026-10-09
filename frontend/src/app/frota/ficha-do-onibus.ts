@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 
 import { Relogio } from '../compartilhado/relogio';
 import { AbaDocumentos } from '../documentos/aba-documentos';
+import { AbaManutencao } from '../manutencao/aba-manutencao';
+import { textoDaOficina } from '../manutencao/manutencao';
 import { AbaDeDocumentos, DocumentosService, donoOnibus, pendentes, quadroDoOnibus } from '../documentos/documento';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoOnibus } from './acoes-do-onibus';
@@ -32,11 +34,12 @@ const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
 /**
  * Ficha do ônibus (demanda 006): dados, situação, ações conforme o perfil e o "Histórico de
  * alterações". A demanda 011a traz as abas Resumo e Documentos (cada uma com endereço próprio,
- * `?aba=documentos`) e a situação "Parado (documento)". Sem fotos nesta fase.
+ * `?aba=documentos`) e a situação "Parado (documento)". A 024 traz a aba Manutenção
+ * (`?aba=manutencao`) e a situação "Na oficina". Sem fotos nesta fase.
  */
 @Component({
   selector: 'mv-ficha-do-onibus',
-  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos],
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos, AbaManutencao],
   templateUrl: './ficha-do-onibus.html',
   styleUrl: './ficha-do-onibus.scss',
 })
@@ -82,7 +85,9 @@ export class FichaDoOnibus implements OnInit {
     return o ? donoOnibus(o.id, o.prefixo) : null;
   });
 
-  protected readonly abaAtual = computed(() => (this.aba() === 'documentos' ? 'documentos' : 'resumo'));
+  protected readonly abaAtual = computed(() =>
+    this.aba() === 'documentos' || this.aba() === 'manutencao' ? this.aba()! : 'resumo',
+  );
 
   /** Documentos fora de "em dia"; vermelho se algum venceu, sem selo quando é zero (RN-13). */
   protected readonly selo = computed(() => {
@@ -97,6 +102,13 @@ export class FichaDoOnibus implements OnInit {
   protected readonly parado = computed(
     () => !!this.onibus()?.ativo && !!this.situacaoDocumental()?.indisponivel,
   );
+  /** "Na oficina pela OS-0241 (...)" quando a manutenção prende o ônibus (024, RN-3). */
+  private readonly textoDaOficina = computed(() => {
+    const o = this.onibus();
+    return o?.ativo && o.oficina ? textoDaOficina(o.oficina) : null;
+  });
+  /** O chip mostra "Parado (documento)" quando o ônibus também está na oficina (RN-3 da 024). */
+  protected readonly naOficina = computed(() => !this.parado() && !!this.textoDaOficina());
 
   protected readonly dataEHora = dataEHora;
   protected readonly iconeDoQuadro = { parado: '■', aviso: '!', neutro: '●', desativado: '–' };
@@ -116,7 +128,7 @@ export class FichaDoOnibus implements OnInit {
       tipo: `${ROTULO_DO_TIPO[o.tipo]} · ${o.modelo}${o.carroceria ? ' / ' + o.carroceria : ''}`,
       linha: partes.join(' · '),
       quadro: o.ativo
-        ? quadroDoOnibus(this.situacaoDocumental() ?? o.situacaoDocumental)
+        ? quadroDoOnibus(this.situacaoDocumental() ?? o.situacaoDocumental, this.textoDaOficina())
         : {
             tom: 'desativado' as const,
             texto: `Desativado em ${o.desativadoEm ? data(o.desativadoEm) : '—'} — ${o.motivoDesativacao ?? ''}. Saiu da escala; a ficha e o histórico continuam aqui.`,
@@ -186,9 +198,9 @@ export class FichaDoOnibus implements OnInit {
     });
   }
 
-  protected irPara(aba: 'resumo' | 'documentos'): void {
+  protected irPara(aba: 'resumo' | 'documentos' | 'manutencao'): void {
     void this.router.navigate(['/cadastros/onibus', this.id()], {
-      queryParams: aba === 'documentos' ? { aba } : {},
+      queryParams: aba === 'resumo' ? {} : { aba },
     });
   }
 

@@ -113,11 +113,13 @@ describe('Casca do sistema', () => {
     const subitens = Array.from(tela.querySelectorAll<HTMLElement>('.filhos .subitem'));
     expect(
       subitens.map((s) => s.textContent!.replace('(em breve)', '').replace('Em breve', '').trim()),
-    ).toEqual(['Ônibus', 'Motoristas', 'Clientes e linhas']);
-    // Ônibus foi liberado pela demanda 005, Motoristas pela 013a e Clientes e linhas pela 014a.
+    ).toEqual(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas']);
+    // Ônibus foi liberado pela demanda 005, Manutenção pela 024, Motoristas pela 013a e Clientes e
+    // linhas pela 014a.
     expect(subitens[0].getAttribute('href')).toBe('/cadastros/onibus');
-    expect(subitens[1].getAttribute('href')).toBe('/cadastros/motoristas');
-    expect(subitens[2].getAttribute('href')).toBe('/cadastros/clientes');
+    expect(subitens[1].getAttribute('href')).toBe('/manutencao');
+    expect(subitens[2].getAttribute('href')).toBe('/cadastros/motoristas');
+    expect(subitens[3].getAttribute('href')).toBe('/cadastros/clientes');
 
     grupo.click();
     await atualizar();
@@ -171,9 +173,10 @@ describe('Casca do sistema', () => {
         .find((i) => i.rotulo === 'Cadastros')!
         .filhos!.map((f) => f.rotulo);
     // 014a: a manutenção também não vê Clientes e linhas (sem contratos, PROMPT-DESIGN §3).
-    expect(cadastrosDe('manutencao')).toEqual(['Ônibus']);
+    // 024 CA-6: Manutenção aparece para os 5 perfis da gestão.
+    expect(cadastrosDe('manutencao')).toEqual(['Ônibus', 'Manutenção']);
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
-      expect(cadastrosDe(perfil)).toEqual(['Ônibus', 'Motoristas', 'Clientes e linhas']);
+      expect(cadastrosDe(perfil)).toEqual(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas']);
     }
   });
 

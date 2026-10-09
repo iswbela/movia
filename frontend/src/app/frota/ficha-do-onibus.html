@@ -40,6 +40,8 @@
             </nav>
             @if (parado()) {
               <span class="situacao parado"><span aria-hidden="true">■</span>Parado (documento)</span>
+            } @else if (naOficina()) {
+              <span class="situacao oficina"><span aria-hidden="true">▲</span>Na oficina</span>
             } @else if (o.ativo) {
               <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
             } @else {
@@ -72,6 +74,15 @@
                   </span>
                 }
               </button>
+              <button
+                type="button"
+                class="aba"
+                [class.atual]="abaAtual() === 'manutencao'"
+                [attr.aria-current]="abaAtual() === 'manutencao' ? 'page' : null"
+                (click)="irPara('manutencao')"
+              >
+                Manutenção
+              </button>
             </nav>
             @if (podeAdministrar()) {
               @if (o.ativo) {
@@ -101,6 +112,10 @@
                 (tentarDeNovo)="carregarDocumentos()"
                 (registrado)="aoRegistrar()"
               />
+            </section>
+          } @else if (abaAtual() === 'manutencao') {
+            <section class="cartao principal" aria-label="Manutenção">
+              <mv-aba-manutencao [onibus]="o.id" />
             </section>
           } @else {
           <section class="cartao principal">
