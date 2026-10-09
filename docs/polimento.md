@@ -33,3 +33,11 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Manutenção | "Parado há" acima de 48 h em dias ("parado há 2 dias"); hoje sempre em horas | 024 |
 | Manutenção | OS aberta pela ficha do ônibus abre o painel sobre o kanban; abrir sobre a ficha e voltar a ela ao fechar | 024 |
 | Manutenção | Chip, contador e filtro "Na oficina" e coluna "Próxima preventiva" na lista de ônibus | 024 |
+| Escala | Conferir o quadro, os cartões e "Livres" contra o `Mapa.html` do editor de design (a 015a usou a exportação local `Escala.dc.html`) | 015a |
+| Escala | Cor do conflito: o design pinta de laranja ("alerta"); a 015a segue o A2 (vermelho para bloqueante) | 015a |
+| Escala | O bloco vai da saída à chegada prevista; o design também soma o atraso à largura. Blocos curtos cortam o texto ("ida AD…"); o texto completo fica no balão do navegador | 015a |
+| Escala | "Livres agora" do design conta quem está entre duas viagens (11 veículos); a 015a mostra quem não tem viagem programada ou em andamento no dia (RN-5) | 015a |
+| Escala | Clicar no número da viagem num cartão de "Alertas de hoje" poderia selecionar o bloco no quadro | 015a |
+| Escala | Versão de celular (lista de conflitos no topo) | 015a |
+| Início | Rogério Campos aparece duas vezes em "Precisa de você" (documento, 019a, e escala, 015a); o design junta os dois num cartão só | 015a |
+| Início | O `desde` dos itens da escala é o dia (o contrato do item só tem data), não a hora da saída da primeira viagem | 015a |

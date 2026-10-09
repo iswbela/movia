@@ -135,7 +135,7 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 	private static Resumo resumo(Registro r, int tolerancia) {
 		String numero = String.format("%03d", r.numero());
 		return new Resumo(r.id(), numero, "V-" + r.data().format(DIA) + "-" + numero, r.data(), hora(r.saidaPrevista()),
-				hora(r.saidaReal()), r.contratoId(), r.contrato(), r.clienteId(), r.cliente(), r.linhaId(), r.linha(),
+				hora(r.chegadaPrevista()), hora(r.saidaReal()), r.contratoId(), r.contrato(), r.clienteId(), r.cliente(), r.linhaId(), r.linha(),
 				r.turno(), r.sentido(), r.tipo(), r.veiculoId(), r.veiculo(), r.motoristaId(), r.motorista(),
 				r.passageirosEmbarcados(), r.passageirosPrevistos(), r.status(), r.atrasoMin(),
 				r.atrasoMin() > tolerancia, r.motivo());
