@@ -1,0 +1,255 @@
+package br.com.movia.inicio.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.jayway.jsonpath.JsonPath;
+
+import br.com.movia.teste.BancoComOSeed;
+import br.com.movia.teste.ClienteDaApi;
+
+/**
+ * Demanda 019a: o {@code GET /api/inicio} com a massa da IML (seed do perfil local, com o
+ * isolamento ligado) e o relógio dos testes, 06/10/2026, 06:40 em São Paulo.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(InicioComOSeedTest.ComRelogio.class)
+class InicioComOSeedTest {
+
+	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	/** 06/10/2026, 06:40 em São Paulo. */
+	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
+	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
+
+	static final class RelogioAjustavel extends Clock {
+
+		volatile Instant agora = DEMO;
+
+		@Override
+		public ZoneId getZone() {
+			return FUSO;
+		}
+
+		@Override
+		public Clock withZone(ZoneId zona) {
+			return Clock.fixed(agora, zona);
+		}
+
+		@Override
+		public Instant instant() {
+			return agora;
+		}
+
+	}
+
+	@TestConfiguration
+	static class ComRelogio {
+
+		@Bean
+		RelogioAjustavel relogio() {
+			return new RelogioAjustavel();
+		}
+
+	}
+
+	@DynamicPropertySource
+	static void banco(DynamicPropertyRegistry registro) {
+		BancoComOSeed.registrar(registro, "movia_inicio_seed");
+	}
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	RelogioAjustavel relogio;
+
+	@AfterEach
+	void voltarODia() {
+		relogio.agora = DEMO;
+	}
+
+	@Test
+	void ca1_diretorVeOsSeteCartoesNaOrdemComOsNumerosDaMassa() throws Exception {
+		String corpo = inicio(entrar("diretor.lessa@exemplo.com.br"));
+
+		assertThat(JsonPath.<String>read(corpo, "$.empresa.codigo")).isEqualTo("IML");
+		assertThat(JsonPath.<String>read(corpo, "$.atualizadoEm")).isEqualTo("2026-10-06T09:40:00Z");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[*].titulo")).containsExactly("Precisa de você agora",
+				"Viagens de hoje", "Em viagem agora", "Frota e motoristas", "Alertas e ocorrências", "Setembro",
+				"Próximos 30 dias");
+		assertThat(JsonPath.<List<Integer>>read(corpo, "$.cartoes[*].ordem")).containsExactly(0, 1, 2, 3, 4, 5, 6);
+
+		// Frota e motoristas
+		assertThat(numeros(corpo, "frota")).containsExactly("17 de 18 aptos", "1 parado por documento");
+		assertThat(links(corpo, "frota")).containsExactly("/cadastros/onibus", "/cadastros/onibus?situacao=parado");
+		assertThat(numeros(corpo, "motoristas")).containsExactly("31 motoristas", "30 podem dirigir",
+				"1 não pode dirigir");
+		assertThat(links(corpo, "motoristas")).containsExactly(null, "/cadastros/motoristas?situacao=pode",
+				"/cadastros/motoristas?situacao=nao-pode");
+
+		// Alertas: 2 vencidos · 2 críticos · 3 atenção e os 3 mais urgentes, sem link
+		assertThat(numeros(corpo, "alertas")).containsExactly("2 vencidos", "2 críticos", "3 atenção");
+		assertThat(links(corpo, "alertas")).containsOnlyNulls();
+		assertThat(JsonPath.<List<String>>read(corpo, bloco("alertas") + ".lista[*].texto")).containsExactly(
+				"Licença de fretamento — ônibus 1011", "Exame toxicológico — Rogério Campos",
+				"Seguro APP/RC — ônibus 1003");
+		assertThat(JsonPath.<List<String>>read(corpo, bloco("alertas") + ".lista[*].complemento"))
+			.containsExactly("vencido há 6 dias", "vencido há 1 dia", "vence em 9 dias");
+
+		// Precisa de você agora
+		List<Map<String, Object>> itens = JsonPath.read(corpo, "$.cartoes[0].itens");
+		assertThat(itens).extracting(i -> i.get("texto")).containsExactly(
+				"Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.",
+				"Rogério Campos não pode dirigir: exame toxicológico venceu em 05/10/2026.");
+		assertThat(itens).extracting(i -> i.get("rotulo")).containsOnly("Bloqueante · documento");
+		assertThat(itens).extracting(i -> i.get("acao")).containsOnly("Ver documentos");
+		assertThat(itens).extracting(i -> (String) i.get("rota"))
+			.allMatch(r -> r.matches("/cadastros/(onibus|motoristas)/[0-9a-f-]{36}\\?aba=documentos"));
+	}
+
+	@Test
+	void ca2_cartoesSemDonoVemEmBreveESemNenhumNumero() throws Exception {
+		String corpo = inicio(entrar("diretor.lessa@exemplo.com.br"));
+
+		for (String chave : List.of("viagens", "em-viagem", "avisos", "ocorrencias", "medicoes", "contas")) {
+			Map<String, Object> b = JsonPath.<List<Map<String, Object>>>read(corpo, bloco(chave)).getFirst();
+			assertThat(b.get("emBreve")).as(chave).isEqualTo(true);
+			assertThat(b.get("principal")).as(chave).isNull();
+			assertThat((List<?>) b.get("detalhes")).as(chave).isEmpty();
+			assertThat((List<?>) b.get("lista")).as(chave).isEmpty();
+		}
+		for (String chave : List.of("frota", "motoristas", "alertas")) {
+			assertThat(JsonPath.<List<Boolean>>read(corpo, bloco(chave) + ".emBreve")).as(chave).containsExactly(false);
+		}
+	}
+
+	@Test
+	void ca4_trafegoEManutencaoNaoRecebemOsCartoesDeDinheiro_administrativoRecebeEmBreve() throws Exception {
+		for (String email : List.of("julio.ramos@exemplo.com.br", "edson.pires@exemplo.com.br")) {
+			String corpo = inicio(entrar(email));
+			assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[*].chave")).as(email)
+				.doesNotContain("mes-anterior", "proximos-30-dias")
+				.hasSize(5);
+		}
+		String administrativo = inicio(entrar("patricia.moura@exemplo.com.br"));
+		assertThat(JsonPath.<List<String>>read(administrativo, "$.cartoes[*].chave")).containsExactly(
+				"precisa-de-voce", "viagens-de-hoje", "em-viagem-agora", "frota-e-motoristas",
+				"alertas-e-ocorrencias", "mes-anterior", "proximos-30-dias");
+		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("medicoes") + ".emBreve")).containsExactly(true);
+		assertThat(JsonPath.<List<Boolean>>read(administrativo, bloco("contas") + ".emBreve")).containsExactly(true);
+	}
+
+	@Test
+	void ca4_clienteNaoEntraNaGestao() throws Exception {
+		ClienteDaApi cliente = entrar("renata.duarte@exemplo.com.br");
+		assertThat(cliente.inicio().getStatus()).isEqualTo(403);
+	}
+
+	@Test
+	void ca5_manutencaoVeAFrotaSemMotoristas() throws Exception {
+		String corpo = inicio(entrar("edson.pires@exemplo.com.br"));
+
+		assertThat(numeros(corpo, "frota")).containsExactly("17 de 18 aptos", "1 parado por documento");
+		assertThat(JsonPath.<List<?>>read(corpo, bloco("motoristas"))).isEmpty();
+		assertThat(numeros(corpo, "alertas")).containsExactly("1 vencido", "1 crítico", "2 atenção");
+		assertThat(corpo).doesNotContain("Rogério");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[0].itens[*].texto"))
+			.containsExactly("Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.");
+	}
+
+	@Test
+	void ca6_empresaSemOnibusNemMotoristas_zeradaESemPrecisaDeVoce() throws Exception {
+		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
+		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
+		String corpo = inicio(equipe);
+
+		assertThat(JsonPath.<String>read(corpo, "$.empresa.codigo")).isEqualTo("EVS");
+		assertThat(numeros(corpo, "frota")).containsExactly("0 de 0 aptos", "0 parados por documento");
+		assertThat(numeros(corpo, "motoristas")).containsExactly("0 motoristas", "0 podem dirigir",
+				"0 não podem dirigir");
+		assertThat(numeros(corpo, "alertas")).containsExactly("0 vencidos", "0 críticos", "0 atenção");
+		assertThat(JsonPath.<List<?>>read(corpo, "$.cartoes[0].itens")).isEmpty();
+		assertThat(JsonPath.<List<Boolean>>read(corpo, bloco("viagens") + ".emBreve")).containsExactly(true);
+		assertThat(corpo).doesNotContain("1011", "Rogério", "Irmãos Lessa");
+	}
+
+	@Test
+	void ca7_oTempoPassa_em16DeOutubroO1003TambemFicaParado() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		relogio.agora = Instant.parse("2026-10-16T03:00:00Z");
+
+		String corpo = inicio(diretor);
+
+		assertThat(numeros(corpo, "frota")).containsExactly("16 de 18 aptos", "2 parados por documento");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[0].itens[*].texto")).contains(
+				"Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.",
+				"Ônibus 1003 está parado: seguro APP/RC venceu em 15/10/2026.");
+	}
+
+	// --- apoio ---
+
+	private ClienteDaApi entrar(String email) throws Exception {
+		ClienteDaApi api = new ClienteDaApi(mvc);
+		assertThat(api.entrar(email, BancoComOSeed.SENHA_DO_SEED, false).getStatus()).isEqualTo(200);
+		return api;
+	}
+
+	private static String inicio(ClienteDaApi api) throws Exception {
+		MockHttpServletResponse r = api.inicio();
+		assertThat(r.getStatus()).isEqualTo(200);
+		return r.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+	}
+
+	private static String bloco(String chave) {
+		return "$.cartoes[*].blocos[?(@.chave == '" + chave + "')]";
+	}
+
+	/** "17 de 18 aptos", "1 parado por documento": o principal e os detalhes, como a tela mostra. */
+	private static List<String> numeros(String corpo, String chave) {
+		List<Map<String, Object>> blocos = JsonPath.read(corpo, bloco(chave));
+		assertThat(blocos).as(chave).hasSize(1);
+		Map<String, Object> b = blocos.getFirst();
+		List<String> textos = new java.util.ArrayList<>();
+		if (b.get("principal") instanceof Map<?, ?> p) {
+			textos.add(p.get("valor") + " " + p.get("rotulo"));
+		}
+		for (Object d : (List<?>) b.get("detalhes")) {
+			Map<?, ?> m = (Map<?, ?>) d;
+			textos.add(m.get("valor") + " " + m.get("rotulo"));
+		}
+		return textos;
+	}
+
+	private static List<String> links(String corpo, String chave) {
+		Map<String, Object> b = JsonPath.<List<Map<String, Object>>>read(corpo, bloco(chave)).getFirst();
+		List<String> links = new java.util.ArrayList<>();
+		if (b.get("principal") instanceof Map<?, ?> p) {
+			links.add((String) p.get("link"));
+		}
+		for (Object d : (List<?>) b.get("detalhes")) {
+			links.add((String) ((Map<?, ?>) d).get("link"));
+		}
+		return links;
+	}
+
+}

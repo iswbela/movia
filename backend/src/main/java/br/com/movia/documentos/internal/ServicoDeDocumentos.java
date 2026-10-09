@@ -114,6 +114,40 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 		});
 	}
 
+	/** Documento atual de tipo ativo que pede atenção numa data (019a, RN-5). */
+	record Alerta(UUID donoId, String tipo, LocalDate validade, SituacaoDoDocumento situacao, long dias) {
+	}
+
+	/**
+	 * Documentos atuais dos donos, de tipos ativos (obrigatórios ou não), vencidos, críticos ou em
+	 * atenção na data, pelas faixas da empresa. "Sem data" e "em dia" não entram.
+	 */
+	List<Alerta> alertas(DonoTipo donoTipo, Collection<UUID> donos, LocalDate data) {
+		if (donos.isEmpty()) {
+			return List.of();
+		}
+		return transacao.execute(s -> {
+			FaixasDeSeveridade f = faixasDaEmpresa();
+			Map<UUID, TipoDeDocumento> ativos = tipos.findByDonoTipoAndAtivoTrueOrderByOrdemAscNomeAsc(donoTipo.codigo())
+				.stream()
+				.collect(Collectors.toMap(TipoDeDocumento::getId, Function.identity()));
+			List<Alerta> lista = new ArrayList<>();
+			for (Documento d : documentos.findByDonoTipoAndDonoIdInAndAtualTrue(donoTipo.codigo(), donos)) {
+				TipoDeDocumento t = ativos.get(d.getTipoId());
+				if (t == null) {
+					continue;
+				}
+				SituacaoDoDocumento situacao = CalculoDaSituacao.situacao(d.getValidade(), data, f);
+				if (situacao == SituacaoDoDocumento.VENCIDO || situacao == SituacaoDoDocumento.CRITICO
+						|| situacao == SituacaoDoDocumento.ATENCAO) {
+					lista.add(new Alerta(d.getDonoId(), t.getNome(), d.getValidade(), situacao,
+							CalculoDaSituacao.dias(d.getValidade(), data)));
+				}
+			}
+			return lista;
+		});
+	}
+
 	@Override
 	public Registrado registrar(Registro r) {
 		ConferenciaDoArquivo.ArquivoConferido arquivo = r.arquivo() == null ? null
