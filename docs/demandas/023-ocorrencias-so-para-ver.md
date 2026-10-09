@@ -1,7 +1,7 @@
 ---
 id: 023
 titulo: Ocorrências só para ver
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [018a, 019a, 005, 013a]
 telas: ["PROMPT-DESIGN B3 Ocorrências (lista) e §11 Ocorrências", "Painel v2.dc.html: cartão Alertas e ocorrências e item de quebra em Precisa de você agora (A1)", "padrão de lista e painel lateral da casca (Viagens, 018a)"]
@@ -88,5 +88,13 @@ Contribuição para `GET /api/inicio` (ADR-027):
 - A 019a e a 018a deixam "ocorrências abertas" e a seção do painel da viagem como "Em breve". Os testes desses pontos mudam de lado nesta demanda.
 - A V23 vem antes da V24 (024). Por isso a OS fica em texto. Se a 024 entrar antes, o dev pode trocar o texto pela referência à OS e registrar a mudança nas notas.
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Plano técnico
+- **Migração V23** (`V23__ocorrencias.sql`): `ocorrencia` (número único por empresa, data e hora em `timestamptz`, tipo, gravidade, status, descrição, viagem, ônibus e motorista opcionais, OS em texto, "registrada por" e responsável em texto) e `ocorrencia_evento` (ocorrência, quando, quem, o quê). `empresa_id`, RLS forçado e índices começando por `empresa_id`.
+- **Módulo `ocorrencias`** (backend): API pública `OcorrenciasDaEmpresa` (as de uma viagem e as de um ônibus, RN-5); `ServicoDeOcorrencias` com `JdbcClient` na transação da empresa (RLS), com viagem, linha, turno, ônibus e motorista por junção no banco, como na 018a; `GET /api/ocorrencias` (com `?viagem=`) e `GET /api/ocorrencias/{id}` para os 5 perfis da gestão. Para a manutenção, só quebra e avaria, sem motorista e sem o id da viagem (RN-4).
+- **Início:** `OcorrenciasNoInicio` acende o bloco `ocorrencias` ("N ocorrências abertas", link para a lista filtrada) e um item "Quebra · em tratamento" por quebra ou acidente não resolvido.
+- **Seed:** `scripts/gerar_seed_ocorrencias.py` gera `R__viagens_ficticias_ocorrencias.sql` (o nome faz o Flyway rodá-lo depois do seed das viagens), com datas relativas a D, `${flyway:timestamp}` e upsert por id. As viagens entram pelos ids `uuid5` da 018a, sem mexer no seed de viagens.
+- **Frontend:** `ocorrencias/` com a lista (chips Tipo, Gravidade, Status, Ônibus e Linha no endereço, contador) e o painel lateral em `/ocorrencias/:id` com o histórico; item "Ocorrências" no grupo "Operação" do menu; a seção "Ocorrências" do painel da viagem chama `GET /api/ocorrencias?viagem=`.
+- **Riscos:** conflito com a 018c no painel da viagem e com Alertas (#22) no menu; testes do "em breve" da 019a e da 018a mudam de lado.
+
+<!-- DEV: Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
