@@ -20,6 +20,7 @@ import br.com.movia.inicio.ContribuicaoDoInicio.Bloco;
 import br.com.movia.inicio.ContribuicaoDoInicio.Item;
 import br.com.movia.inicio.ContribuicaoDoInicio.Linha;
 import br.com.movia.inicio.ContribuicaoDoInicio.Marca;
+import br.com.movia.inicio.ContribuicaoDoInicio.MiniMapa;
 import br.com.movia.inicio.ContribuicaoDoInicio.Numero;
 import br.com.movia.inicio.ContribuicaoDoInicio.PedidoDoInicio;
 import br.com.movia.inicio.ContribuicaoDoInicio.Severidade;
@@ -53,18 +54,19 @@ class MontagemDoInicio {
 	/**
 	 * Bloco "em breve": sem número, sem detalhe e sem lista (CA-2).
 	 * @param linhaDoTempo nula quando o bloco não tem faixa do dia (ADR-027, ampliado na 018a)
+	 * @param mapa nulo quando o bloco não tem mini mapa (ADR-027, ampliado na 025)
 	 */
 	record BlocoDoCartao(String chave, String titulo, boolean emBreve, Numero principal, List<Numero> detalhes,
-			List<Linha> lista, List<Marca> linhaDoTempo) {
+			List<Linha> lista, List<Marca> linhaDoTempo, MiniMapa mapa) {
 
 		static BlocoDoCartao emBreve(CatalogoDosLugares.BlocoEsperado b) {
-			return new BlocoDoCartao(b.chave(), b.titulo(), true, null, List.of(), List.of(), null);
+			return new BlocoDoCartao(b.chave(), b.titulo(), true, null, List.of(), List.of(), null, null);
 		}
 
 		static BlocoDoCartao de(Bloco b, CatalogoDosLugares.BlocoEsperado esperado) {
 			return new BlocoDoCartao(b.chave(), b.titulo() != null ? b.titulo() : esperado.titulo(), false,
 					b.principal(), List.copyOf(b.detalhes()), List.copyOf(b.lista()),
-					b.linhaDoTempo() == null ? null : List.copyOf(b.linhaDoTempo()));
+					b.linhaDoTempo() == null ? null : List.copyOf(b.linhaDoTempo()), b.mapa());
 		}
 
 	}

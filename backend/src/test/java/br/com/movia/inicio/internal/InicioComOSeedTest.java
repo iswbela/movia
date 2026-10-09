@@ -142,15 +142,15 @@ class InicioComOSeedTest {
 	void ca2_cartoesSemDonoVemEmBreveESemNenhumNumero() throws Exception {
 		String corpo = inicio(entrar("diretor.lessa@exemplo.com.br"));
 
-		// "viagens" deixou de ser "em breve" com a 018a e "ocorrencias" com a 023 (CA-7 de cada uma).
-		for (String chave : List.of("em-viagem", "avisos", "medicoes", "contas")) {
+		// "viagens" deixou de ser "em breve" com a 018a, "ocorrencias" com a 023 e "em-viagem" com a 025.
+		for (String chave : List.of("avisos", "medicoes", "contas")) {
 			Map<String, Object> b = JsonPath.<List<Map<String, Object>>>read(corpo, bloco(chave)).getFirst();
 			assertThat(b.get("emBreve")).as(chave).isEqualTo(true);
 			assertThat(b.get("principal")).as(chave).isNull();
 			assertThat((List<?>) b.get("detalhes")).as(chave).isEmpty();
 			assertThat((List<?>) b.get("lista")).as(chave).isEmpty();
 		}
-		for (String chave : List.of("viagens", "frota", "motoristas", "alertas", "ocorrencias")) {
+		for (String chave : List.of("viagens", "em-viagem", "frota", "motoristas", "alertas", "ocorrencias")) {
 			assertThat(JsonPath.<List<Boolean>>read(corpo, bloco(chave) + ".emBreve")).as(chave).containsExactly(false);
 		}
 	}

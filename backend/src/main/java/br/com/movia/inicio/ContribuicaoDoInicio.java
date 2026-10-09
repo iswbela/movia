@@ -50,16 +50,40 @@ public interface ContribuicaoDoInicio {
 	 * @param perfis perfis que veem o bloco
 	 * @param linhaDoTempo marcas de uma faixa do dia (ex.: as viagens de hoje pela saída prevista); nulo
 	 *        quando o bloco não tem faixa, lista vazia quando tem a faixa sem marcas (018a)
+	 * @param mapa mini mapa com marcadores (ex.: os veículos em viagem, 025); nulo quando o bloco não tem
 	 */
 	record Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes, List<Linha> lista,
-			Set<Perfil> perfis, List<Marca> linhaDoTempo) {
+			Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa) {
 
-		/** Bloco sem linha do tempo, o caso comum. */
+		/** Bloco sem linha do tempo nem mapa, o caso comum. */
 		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
 				List<Linha> lista, Set<Perfil> perfis) {
-			this(lugar, chave, titulo, principal, detalhes, lista, perfis, null);
+			this(lugar, chave, titulo, principal, detalhes, lista, perfis, null, null);
 		}
 
+		/** Bloco com linha do tempo, sem mapa (018a). */
+		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
+				List<Linha> lista, Set<Perfil> perfis, List<Marca> linhaDoTempo) {
+			this(lugar, chave, titulo, principal, detalhes, lista, perfis, linhaDoTempo, null);
+		}
+
+	}
+
+	/**
+	 * Um mini mapa de um bloco (025): a tela posiciona os marcadores pela caixa das coordenadas, sem
+	 * fundo de mapa.
+	 * @param legenda "posição estimada às 06:40"
+	 * @param marcadores um por veículo; lista vazia quando não há nenhum
+	 */
+	record MiniMapa(String legenda, List<Marcador> marcadores) {
+	}
+
+	/**
+	 * Um marcador do mini mapa.
+	 * @param rotulo o prefixo do veículo ("1001")
+	 * @param percentual do trajeto, de 0 a 100
+	 */
+	record Marcador(String rotulo, double latitude, double longitude, int percentual) {
 	}
 
 	/**
