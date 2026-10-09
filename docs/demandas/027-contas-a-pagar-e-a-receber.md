@@ -130,7 +130,7 @@ RN-2 e RN-3 também têm o teste de unidade `ContasApiTest.rn2_situacaoCalculada
 - **`BancoComOSeed.registrar`** ganhou uma sobrecarga com o "D", para o CA-3 aplicar o seed com 07/10/2026.
 
 **Débitos técnicos**
-- O cartão do Início faz a mesma consulta da tela (as duas listas) para tirar o resumo; com volume, uma consulta só de somas.
+- O cartão do Início lê as duas listas da janela para tirar o resumo (sem buscar o nome dos clientes); com volume, uma consulta só de somas.
 - O nome do cliente vem de `ContratosDaEmpresa.listar()`; cliente sem contrato sai "—". Se precisar, uma consulta pública de clientes.
 - Ponta a ponta não rodado nesta máquina (memória e portas); fica com o CI.
 

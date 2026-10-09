@@ -43,7 +43,7 @@ class ContasNoInicio implements ContribuicaoDoInicio {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		ServicoDeContas.Resumo r = servico.consultar(pedido.hoje()).resumo();
+		ServicoDeContas.Resumo r = servico.resumo(pedido.hoje());
 		Numero principal = dinheiro(r.aReceber(), "a receber", Severidade.NEUTRO, RECEBER);
 		List<Numero> detalhes = new ArrayList<>();
 		if (r.emAtraso().signum() > 0) {

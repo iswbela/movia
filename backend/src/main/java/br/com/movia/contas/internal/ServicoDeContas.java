@@ -91,23 +91,31 @@ class ServicoDeContas {
 		this.contratos = contratos;
 	}
 
-	/** As contas da janela de {@code hoje}, com o resumo. */
+	/** As contas da janela de {@code hoje}, com o resumo e o nome do cliente de cada conta a receber. */
 	Painel consultar(LocalDate hoje) {
+		return consultar(hoje, true);
+	}
+
+	/**
+	 * Só o resumo, para o cartão do Início: sem o nome dos clientes, que o cartão não mostra (evita consultar
+	 * os contratos a cada Início).
+	 */
+	Resumo resumo(LocalDate hoje) {
+		return consultar(hoje, false).resumo();
+	}
+
+	private Painel consultar(LocalDate hoje, boolean comClientes) {
 		return transacao.execute(s -> {
 			LocalDate fim = hoje.plusDays(JANELA_DIAS);
 			LocalDate inicio = hoje.minusDays(JANELA_DIAS);
-			Map<UUID, String> clientes = contratos.listar()
-				.stream()
-				.filter(c -> c.clienteId() != null)
-				.collect(Collectors.toMap(ContratosDaEmpresa.Resumo::clienteId, ContratosDaEmpresa.Resumo::cliente,
-						(a, b) -> a));
+			// O campo cliente leva o id do cliente até a troca pelo nome (comNomeDoCliente).
 			List<Conta> receber = jdbc.sql("""
 					select id, numero, vencimento, cliente_id, descricao, valor, recebido_em
 					  from movia.conta_receber
 					 where (recebido_em is null and vencimento <= ?) or recebido_em >= ?""")
 				.params(fim, inicio)
 				.query((rs, i) -> new Conta(rs.getObject("id", UUID.class), rs.getString("numero"),
-						rs.getObject("vencimento", LocalDate.class), clientes.get(rs.getObject("cliente_id", UUID.class)),
+						rs.getObject("vencimento", LocalDate.class), rs.getObject("cliente_id", UUID.class).toString(),
 						rs.getString("descricao"), null, rs.getBigDecimal("valor"),
 						rs.getObject("recebido_em", LocalDate.class),
 						situacao(rs, "recebido_em", hoje)))
@@ -115,6 +123,9 @@ class ServicoDeContas {
 				.stream()
 				.sorted(ORDEM)
 				.toList();
+			if (comClientes && !receber.isEmpty()) {
+				receber = comNomeDoCliente(receber);
+			}
 			List<Conta> pagar = jdbc.sql("""
 					select id, numero, vencimento, descricao, categoria, valor, pago_em
 					  from movia.conta_pagar
@@ -138,6 +149,18 @@ class ServicoDeContas {
 				.orElse(null);
 			return new Painel(hoje, resumo(receber, pagar, saldo), receber, pagar);
 		});
+	}
+
+	/** Troca o id do cliente pelo nome, da {@link ContratosDaEmpresa}; cliente sem contrato fica nulo. */
+	private List<Conta> comNomeDoCliente(List<Conta> receber) {
+		Map<String, String> nomes = contratos.listar()
+			.stream()
+			.filter(c -> c.clienteId() != null)
+			.collect(Collectors.toMap(c -> c.clienteId().toString(), ContratosDaEmpresa.Resumo::cliente, (a, b) -> a));
+		return receber.stream()
+			.map(c -> new Conta(c.id(), c.numero(), c.vencimento(), nomes.get(c.cliente()), c.descricao(), c.categoria(),
+					c.valor(), c.quitadaEm(), c.situacao()))
+			.toList();
 	}
 
 	/** RN-3: saldo previsto = saldo + a receber a vencer - a pagar a vencer; o em atraso não entra. */
