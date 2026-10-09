@@ -7,6 +7,7 @@ import { SITUACAO_VAZIA } from '../documentos/documento';
 import { Relogio } from '../compartilhado/relogio';
 import { DadosDaFicha } from './motorista';
 import { DadosDoPainel, PainelDoMotorista } from './painel-do-motorista';
+import { TIPOS_DE_MOTORISTA, dadosDoEnvio } from '../documentos/documentos-de-teste';
 
 /** Relógio dos testes da 013b: 08/10/2026, 10:20. */
 class RelogioDaDemanda extends Relogio {
@@ -94,6 +95,20 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     await atualizar();
   }
 
+  /** 011c: "Continuar" leva ao passo Documentos, que carrega as linhas. */
+  async function continuar(motorista?: DadosDaFicha) {
+    botao('Continuar').click();
+    await atualizar();
+    if (motorista) {
+      http
+        .expectOne(`/api/motoristas/${motorista.id}/documentos`)
+        .flush({ linhas: TIPOS_DE_MOTORISTA, situacao: SITUACAO_VAZIA });
+    } else {
+      http.expectOne('/api/motoristas/tipos-de-documento').flush(TIPOS_DE_MOTORISTA);
+    }
+    await atualizar();
+  }
+
   afterEach(() => http.verify());
 
   it('CA-4: "Novo motorista" com os seis campos na ordem, vazios, sem categoria e "Salvar motorista"', async () => {
@@ -107,12 +122,14 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     expect(campos().every((c) => c.value === '')).toBe(true);
     expect(tela.querySelectorAll('.opcao.marcada')).toHaveLength(0);
     expect(texto()).toContain('O número de registro da CNH, com 11 números.');
-    expect(botao('Salvar motorista')).toBeDefined();
+    // 011c: no passo Dados o botão é "Continuar"; "Salvar motorista" fica no passo Documentos.
+    expect(botao('Continuar')).toBeDefined();
   });
 
   it('CA-6: obrigatórios vazios mostram as mensagens e nada é enviado', async () => {
     await montar();
-    await salvar();
+    botao('Continuar').click();
+    await atualizar();
     expect(erros()).toEqual([
       'Informe o nome',
       'Informe o CPF',
@@ -122,6 +139,7 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     ]);
     expect(texto()).toContain('Corrija os campos marcados para continuar.');
     http.expectNone('/api/motoristas');
+    http.expectNone('/api/motoristas/tipos-de-documento');
   });
 
   it('CA-7: formatos inválidos ao sair do campo; CPF com pontuação e telefone fixo passam', async () => {
@@ -161,10 +179,12 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
   it('CA-5: cadastra Lívia Moreira com os dados normalizados e fecha o painel', async () => {
     await montar();
     await preencherLivia();
+    await continuar();
+    expect(botao('Salvar motorista')).toBeDefined();
     await salvar();
-    const pedido = http.expectOne('/api/motoristas');
+    const pedido = http.expectOne('/api/motoristas/cadastro');
     expect(pedido.request.method).toBe('POST');
-    expect(pedido.request.body).toEqual({
+    expect(await dadosDoEnvio(pedido.request.body)).toMatchObject({
       nome: 'Lívia Moreira',
       cpf: '12345678909',
       telefone: '31988776655',
@@ -181,8 +201,9 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
   it('CA-8: CPF ou CNH repetidos voltam da API e aparecem sob o campo, com o painel aberto', async () => {
     await montar();
     await preencherLivia();
+    await continuar();
     await salvar();
-    http.expectOne('/api/motoristas').flush(
+    http.expectOne('/api/motoristas/cadastro').flush(
       {
         title: 'Corrija os campos marcados para continuar.',
         erros: { cnhNumero: 'Esta CNH já é de Rogério Campos.' },
@@ -197,10 +218,11 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
   it('CA-11: "Salvando…" e um clique só; sem conexão, o painel continua com os dados', async () => {
     await montar();
     await preencherLivia();
+    await continuar();
     await salvar();
     expect(botao(/Salvando/).textContent!.trim()).toBe('Salvando…');
     await salvar();
-    http.expectOne('/api/motoristas').error(new ProgressEvent('error'), { status: 0 });
+    http.expectOne('/api/motoristas/cadastro').error(new ProgressEvent('error'), { status: 0 });
     await atualizar();
     expect(texto()).toContain('Não foi possível salvar agora. Verifique sua conexão e tente de novo.');
     expect(campo(0).value).toBe('Lívia Moreira');
@@ -226,10 +248,12 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     expect(campo(1).value).toBe('***.771.910-**');
 
     await digitar(0, 'Hélio Correia Filho');
+    await continuar(HELIO);
+    expect(botao('Salvar alterações')).toBeDefined();
     await salvar();
-    const pedido = http.expectOne(`/api/motoristas/${HELIO.id}`);
-    expect(pedido.request.method).toBe('PUT');
-    expect(pedido.request.body).toEqual({
+    const pedido = http.expectOne(`/api/motoristas/${HELIO.id}/cadastro`);
+    expect(pedido.request.method).toBe('POST');
+    expect(await dadosDoEnvio(pedido.request.body)).toMatchObject({
       versao: 3,
       nome: 'Hélio Correia Filho',
       cpf: null,
@@ -250,9 +274,10 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     botao('Trocar').click();
     await atualizar();
     await digitar(1, '987.654.321-00');
+    await continuar(HELIO);
     await salvar();
-    const pedido = http.expectOne(`/api/motoristas/${HELIO.id}`);
-    expect(pedido.request.body).toMatchObject({
+    const pedido = http.expectOne(`/api/motoristas/${HELIO.id}/cadastro`);
+    expect(await dadosDoEnvio(pedido.request.body)).toMatchObject({
       cpf: '98765432100',
       telefone: '31987651025',
       cnhCategoria: 'E',
@@ -263,8 +288,9 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
 
   it('CA-15: edição simultânea mostra a mensagem da API e não fecha', async () => {
     await montar({ motorista: HELIO });
+    await continuar(HELIO);
     await salvar();
-    http.expectOne(`/api/motoristas/${HELIO.id}`).flush(
+    http.expectOne(`/api/motoristas/${HELIO.id}/cadastro`).flush(
       {
         title:
           'Este cadastro foi alterado por outra pessoa enquanto você editava. Feche e abra de novo para ver a versão atual.',

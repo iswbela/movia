@@ -4,7 +4,28 @@
     <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
   </header>
 
-  <div class="corpo">
+  <nav class="passos" aria-label="Passos do cadastro">
+    <button
+      type="button"
+      class="passo"
+      [class.feito]="passo() >= 1"
+      [attr.aria-current]="passo() === 1 ? 'step' : null"
+      (click)="irPara(1)"
+    >
+      <span class="barra" aria-hidden="true"></span>1. Dados
+    </button>
+    <button
+      type="button"
+      class="passo"
+      [class.feito]="passo() >= 2"
+      [attr.aria-current]="passo() === 2 ? 'step' : null"
+      (click)="irPara(2)"
+    >
+      <span class="barra" aria-hidden="true"></span>2. Documentos
+    </button>
+  </nav>
+
+  <div class="corpo" [hidden]="passo() !== 1">
     <div class="grade">
       <label class="campo">
         Prefixo
@@ -143,21 +164,105 @@
     </div>
   </div>
 
+  <div class="corpo" [hidden]="passo() !== 2">
+    <p class="texto-do-passo">
+      Informe a validade e anexe o arquivo de cada documento. Pode completar depois: o ônibus entra com
+      o aviso “sem data”.
+    </p>
+    <fieldset class="crlv">
+      <legend>Do CRLV</legend>
+      <div class="grade">
+        <div class="campo">
+          <label for="mv-campo-renavam">RENAVAM</label>
+          @if (renavamAtual && !trocando().renavam) {
+            <input id="mv-campo-renavam" class="so-leitura" readonly [value]="renavamAtual" />
+            <button type="button" class="link" (click)="trocar('renavam', true)">Trocar</button>
+          } @else {
+            <input
+              id="mv-campo-renavam"
+              formControlName="renavam"
+              inputmode="numeric"
+              placeholder="11 dígitos"
+              [attr.aria-invalid]="!!erroDe('renavam')"
+              (blur)="tocou('renavam')"
+              (input)="digitou('renavam')"
+            />
+            @if (renavamAtual) {
+              <button type="button" class="link" (click)="trocar('renavam', false)">Manter o atual</button>
+            }
+          }
+          @if (erroDe('renavam'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </div>
+        <div class="campo">
+          <label for="mv-campo-chassi">Chassi</label>
+          @if (chassiAtual && !trocando().chassi) {
+            <input id="mv-campo-chassi" class="so-leitura" readonly [value]="chassiAtual" />
+            <button type="button" class="link" (click)="trocar('chassi', true)">Trocar</button>
+          } @else {
+            <input
+              id="mv-campo-chassi"
+              formControlName="chassi"
+              placeholder="17 letras e números"
+              class="placa"
+              [attr.aria-invalid]="!!erroDe('chassi')"
+              (blur)="tocou('chassi')"
+              (input)="digitou('chassi')"
+            />
+            @if (chassiAtual) {
+              <button type="button" class="link" (click)="trocar('chassi', false)">Manter o atual</button>
+            }
+          }
+          @if (erroDe('chassi'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </div>
+      </div>
+    </fieldset>
+    @switch (estadoDosDocumentos()) {
+      @case ('carregando') {
+        <p class="estado-dos-documentos" aria-busy="true">Carregando os documentos…</p>
+      }
+      @case ('erro') {
+        <p class="estado-dos-documentos" role="alert">
+          Não foi possível carregar os documentos. Verifique sua conexão e tente de novo.
+          <button type="button" class="link" (click)="carregarDocumentos()">Tentar de novo</button>
+        </p>
+      }
+      @default {
+        <mv-passo-documentos
+          [linhas]="linhasDosDocumentos() ?? []"
+          [hoje]="hoje"
+          [avisoDeDataPassada]="avisoDeDataPassada"
+          [errosDoServidor]="errosDosDocumentos()"
+        />
+      }
+    }
+  </div>
+
   <footer class="rodape">
     <span class="aviso" role="status">
       @if (falha(); as mensagem) {
         {{ mensagem }}
       } @else if (tentouSalvar() && temErro()) {
         Corrija os campos marcados para continuar.
+      } @else if (passo() === 2 && dicaDosDocumentos(); as dica) {
+        {{ dica }}
       }
     </span>
-    <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
-    <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
-      @if (salvando()) {
-        Salvando…
-      } @else {
-        {{ edicao ? 'Salvar alterações' : 'Salvar ônibus' }}
-      }
-    </button>
+    @if (passo() === 1) {
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="submit" class="principal">Continuar</button>
+    } @else {
+      <button type="button" class="secundario" [disabled]="salvando()" (click)="irPara(1)">Voltar</button>
+      <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+        @if (salvando()) {
+          Salvando…
+        } @else {
+          {{ edicao ? 'Salvar alterações' : 'Salvar ônibus' }}
+        }
+      </button>
+    }
   </footer>
 </form>

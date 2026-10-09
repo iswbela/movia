@@ -1,10 +1,14 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 
+import { Observable, map } from 'rxjs';
+
 import { Relogio } from '../compartilhado/relogio';
+import { DocumentosService, LinhaDeDocumento, donoMotorista } from '../documentos/documento';
+import { PassoDocumentos } from '../documentos/passo-documentos';
 import {
   CategoriaDaCnh,
   DadosDaFicha,
@@ -32,12 +36,14 @@ const so = (texto: string) => texto.replace(/\D/g, '');
 
 /**
  * Painel lateral "Novo motorista" / "Editar o cadastro de N" (013b, RN-12), no padrão do painel do
- * ônibus. Valida na tela com as mesmas mensagens do servidor, que valida tudo de novo. CPF e CNH
- * repetidos só aparecem depois de salvar, porque a tela não conhece os números dos outros.
+ * ônibus, com os passos "1. Dados" e "2. Documentos" (011c, RN-12): os documentos são gravados junto
+ * com o cadastro, tudo ou nada. Valida na tela com as mesmas mensagens do servidor, que valida tudo
+ * de novo. CPF e CNH repetidos só aparecem depois de salvar, porque a tela não conhece os números
+ * dos outros.
  */
 @Component({
   selector: 'mv-painel-do-motorista',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PassoDocumentos],
   templateUrl: './painel-do-motorista.html',
   styleUrls: ['../frota/painel-do-onibus.scss', './painel-do-motorista.scss'],
 })
@@ -45,7 +51,15 @@ export class PainelDoMotorista {
   private readonly dados = inject<DadosDoPainel>(DIALOG_DATA);
   private readonly dialogo = inject<DialogRef<ResultadoDoPainel>>(DialogRef);
   private readonly servico = inject(MotoristasService);
-  private readonly hoje = hojeEmSaoPaulo(inject(Relogio).agora());
+  private readonly documentos = inject(DocumentosService);
+  protected readonly hoje = hojeEmSaoPaulo(inject(Relogio).agora());
+
+  /** Passo atual: "1. Dados" ou "2. Documentos" (011c, RN-12). */
+  protected readonly passo = signal<1 | 2>(1);
+  protected readonly linhasDosDocumentos = signal<LinhaDeDocumento[] | null>(null);
+  protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly errosDosDocumentos = signal<Record<string, string>>({});
+  private readonly passoDocumentos = viewChild(PassoDocumentos);
 
   protected readonly edicao = this.dados.motorista;
   protected readonly titulo = this.edicao
@@ -122,6 +136,21 @@ export class PainelDoMotorista {
 
   protected readonly temErro = computed(() => Object.keys(this.erros()).length > 0);
 
+  /** O aviso de data já passada usa o nome digitado (011c, RN-12). */
+  protected readonly avisoDeDataPassada = computed(() => {
+    const nome = (this.valores().nome ?? '').trim().replace(/\s+/g, ' ');
+    return donoMotorista('', nome).avisoDeDataPassada;
+  });
+
+  /** "1 documento sem data — pode completar depois.", contando só os obrigatórios. */
+  protected readonly dicaDosDocumentos = computed(() => {
+    const n = this.passoDocumentos()?.semData() ?? 0;
+    if (n === 0) {
+      return null;
+    }
+    return `${n} ${n === 1 ? 'documento' : 'documentos'} sem data — pode completar depois.`;
+  });
+
   protected erroDe(campo: Campo): string | null {
     const servidor = this.errosDoServidor()[campo];
     if (servidor) {
@@ -173,12 +202,53 @@ export class PainelDoMotorista {
     this.dialogo.close();
   }
 
-  protected salvar(): void {
-    if (this.salvando()) {
+  /** O passo Documentos só abre com os dados válidos (011c, RN-7). */
+  protected irPara(passo: 1 | 2): void {
+    if (passo === 1) {
+      this.passo.set(1);
       return;
     }
     this.tentouSalvar.set(true);
     if (this.temErro()) {
+      return;
+    }
+    this.tentouSalvar.set(false);
+    this.passo.set(2);
+    if (!this.linhasDosDocumentos()) {
+      this.carregarDocumentos();
+    }
+  }
+
+  protected carregarDocumentos(): void {
+    this.estadoDosDocumentos.set('carregando');
+    const edicao = this.edicao;
+    const pedido: Observable<LinhaDeDocumento[]> = edicao
+      ? this.documentos.listar(donoMotorista(edicao.id, edicao.nome)).pipe(map((a) => a.linhas))
+      : this.servico.tiposDeDocumento();
+    pedido.subscribe({
+      next: (linhas) => {
+        this.linhasDosDocumentos.set(linhas);
+        this.estadoDosDocumentos.set('pronto');
+      },
+      error: () => this.estadoDosDocumentos.set('erro'),
+    });
+  }
+
+  protected salvar(): void {
+    if (this.salvando()) {
+      return;
+    }
+    if (this.passo() === 1) {
+      this.irPara(2);
+      return;
+    }
+    this.tentouSalvar.set(true);
+    const passo = this.passoDocumentos();
+    const documentosValidos = passo ? passo.conferirTudo() : true;
+    if (this.temErro() || !documentosValidos) {
+      if (this.temErro()) {
+        this.passo.set(1);
+      }
       return;
     }
     const v = this.form.getRawValue();
@@ -190,17 +260,18 @@ export class PainelDoMotorista {
       cnhCategoria: v.cnhCategoria,
       admissao: v.admissao.trim() ? dataDigitada(v.admissao) : null,
     };
+    const { linhas, arquivos } = passo ? passo.paraEnviar() : { linhas: [], arquivos: [] };
     this.salvando.set(true);
     this.falha.set(null);
     const edicao = this.edicao;
     if (edicao) {
-      this.servico.editar(edicao.id, edicao.versao, dados).subscribe({
+      this.servico.editarComDocumentos(edicao.id, edicao.versao, dados, linhas, arquivos).subscribe({
         next: (r) =>
           this.dialogo.close({ tipo: 'editado', mudancas: r.mudancas, motorista: r.motorista }),
         error: (e: HttpErrorResponse) => this.recusado(e),
       });
     } else {
-      this.servico.cadastrar(dados).subscribe({
+      this.servico.cadastrarComDocumentos(dados, linhas, arquivos).subscribe({
         next: (motorista) => this.dialogo.close({ tipo: 'cadastrado', motorista }),
         error: (e: HttpErrorResponse) => this.recusado(e),
       });
@@ -211,7 +282,17 @@ export class PainelDoMotorista {
     this.salvando.set(false);
     const corpo = erro.error as { title?: string; erros?: Partial<Record<Campo, string>> } | null;
     if (erro.status === 422 && corpo?.erros) {
-      this.errosDoServidor.set(corpo.erros);
+      const doCadastro: Record<string, string> = {};
+      const dosDocumentos: Record<string, string> = {};
+      for (const [campo, mensagem] of Object.entries(corpo.erros)) {
+        if (mensagem) {
+          (campo.startsWith('documentos.') ? dosDocumentos : doCadastro)[campo] = mensagem;
+        }
+      }
+      this.errosDoServidor.set(doCadastro as Partial<Record<Campo, string>>);
+      this.errosDosDocumentos.set(dosDocumentos);
+      // O painel mostra o passo em que está o erro (011c, RN-11).
+      this.passo.set(Object.keys(doCadastro).length > 0 ? 1 : 2);
       return;
     }
     if (erro.status === 409 || erro.status === 403 || erro.status === 422) {

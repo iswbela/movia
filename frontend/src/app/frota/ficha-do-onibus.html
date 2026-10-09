@@ -124,6 +124,30 @@
                   <dd>{{ d.valor }}</dd>
                 </div>
               }
+              @for (s of sensiveis(); track s.campo) {
+                <div class="sensivel">
+                  <dt>{{ s.rotulo }}</dt>
+                  <dd>
+                    @if (s.mascarado) {
+                      <span class="valor" [class.revelado]="s.valor">{{ s.valor ?? s.mascarado }}</span>
+                      <button
+                        type="button"
+                        class="mostrar"
+                        [disabled]="s.carregando"
+                        [attr.aria-label]="(s.valor ? 'Ocultar ' : 'Mostrar ') + s.rotulo.replace('Chassi', 'chassi')"
+                        (click)="alternar(s.campo)"
+                      >
+                        {{ s.valor ? 'Ocultar' : 'Mostrar' }}
+                      </button>
+                    } @else {
+                      —
+                    }
+                  </dd>
+                  @if (s.erro) {
+                    <span class="erro-mostrar" role="alert">Não foi possível mostrar agora. Tente de novo.</span>
+                  }
+                </div>
+              }
             </dl>
 
             <section class="historico" aria-labelledby="mv-titulo-historico">

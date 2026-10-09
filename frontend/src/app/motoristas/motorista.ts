@@ -3,7 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
-import { dataEHora } from '../frota/onibus';
+import { LinhaDeDocumento } from '../documentos/documento';
+import { LinhaDoPainel } from '../documentos/passo-documentos';
+import { dataEHora, envio } from '../frota/onibus';
 
 export type CategoriaDaCnh = 'D' | 'E';
 export type MotivoDeDesativacao =
@@ -138,6 +140,33 @@ export class MotoristasService {
     });
   }
 
+  /** Linhas do passo Documentos do painel "Novo motorista" (011c): os tipos ativos, sem documento. */
+  tiposDeDocumento(): Observable<LinhaDeDocumento[]> {
+    return this.http.get<LinhaDeDocumento[]>('/api/motoristas/tipos-de-documento');
+  }
+
+  /** Painel com o passo Documentos (011c, RN-12): tudo vai junto, num envio só, e é gravado ou nada. */
+  cadastrarComDocumentos(
+    dados: DadosDoMotorista,
+    documentos: LinhaDoPainel[],
+    arquivos: [string, File][],
+  ): Observable<DadosDaFicha> {
+    return this.http.post<DadosDaFicha>('/api/motoristas/cadastro', envio({ ...dados, documentos }, arquivos));
+  }
+
+  editarComDocumentos(
+    id: string,
+    versao: number,
+    dados: DadosDoMotorista,
+    documentos: LinhaDoPainel[],
+    arquivos: [string, File][],
+  ): Observable<{ mudancas: number; motorista: DadosDaFicha }> {
+    return this.http.post<{ mudancas: number; motorista: DadosDaFicha }>(
+      `/api/motoristas/${id}/cadastro`,
+      envio({ ...dados, versao, documentos }, arquivos),
+    );
+  }
+
   /** Devolve o rótulo do motivo, ex.: "Saiu da empresa". */
   desativar(id: string, motivo: MotivoDeDesativacao): Observable<{ motivo: string }> {
     return this.http.post<{ motivo: string }>(`/api/motoristas/${id}/desativar`, { motivo });
@@ -260,7 +289,7 @@ export function quemEQuando(entrada: EntradaDoHistorico): string {
 export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
   const documento = entrada.detalhe?.['documento'];
   if (documento) {
-    return linhasDoDocumento(documento, entrada.alteracoes);
+    return linhasDoDocumento(documento, entrada.alteracoes, entrada.detalhe);
   }
   switch (entrada.operacao) {
     case 'criacao':

@@ -21,6 +21,14 @@ import {
   textoDoKm,
 } from './onibus';
 
+interface Revelado {
+  valor: string | null;
+  carregando: boolean;
+  erro: boolean;
+}
+
+const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
+
 /**
  * Ficha do ônibus (demanda 006): dados, situação, ações conforme o perfil e o "Histórico de
  * alterações". A demanda 011a traz as abas Resumo e Documentos (cada uma com endereço próprio,
@@ -51,6 +59,21 @@ export class FichaDoOnibus implements OnInit {
   protected readonly estadoDoHistorico = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly temMaisHistorico = signal(false);
   private paginaDoHistorico = 0;
+  /** RENAVAM e chassi revelados pelo "Mostrar" (cada um é uma leitura registrada, 011c RN-4). */
+  protected readonly revelados = signal<Record<'renavam' | 'chassi', Revelado>>({ renavam: OCULTO, chassi: OCULTO });
+
+  protected readonly sensiveis = computed(() => {
+    const o = this.onibus();
+    if (!o) {
+      return [];
+    }
+    const r = this.revelados();
+    return [
+      { campo: 'renavam' as const, rotulo: 'RENAVAM', mascarado: o.renavamMascarado ?? null, ...r.renavam },
+      { campo: 'chassi' as const, rotulo: 'Chassi', mascarado: o.chassiMascarado ?? null, ...r.chassi },
+    ];
+  });
+
   protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
   protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
 
@@ -122,11 +145,31 @@ export class FichaDoOnibus implements OnInit {
     this.servico.buscar(this.id()).subscribe({
       next: (o) => {
         this.onibus.set(o);
+        // Depois de editar, o valor mostrado pode não ser mais o atual: volta à máscara.
+        this.revelados.set({ renavam: OCULTO, chassi: OCULTO });
         this.estado.set('pronto');
         this.recarregarHistorico();
         this.carregarDocumentos();
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
+    });
+  }
+
+  /** "Mostrar" pede o valor ao servidor (nova leitura registrada); "Ocultar" só esconde. */
+  protected alternar(campo: 'renavam' | 'chassi'): void {
+    const atual = this.revelados()[campo];
+    if (atual.carregando) {
+      return;
+    }
+    if (atual.valor) {
+      this.revelados.set({ ...this.revelados(), [campo]: OCULTO });
+      return;
+    }
+    this.revelados.set({ ...this.revelados(), [campo]: { valor: null, carregando: true, erro: false } });
+    this.servico.mostrar(this.id(), campo).subscribe({
+      next: (valor) =>
+        this.revelados.set({ ...this.revelados(), [campo]: { valor, carregando: false, erro: false } }),
+      error: () => this.revelados.set({ ...this.revelados(), [campo]: { valor: null, carregando: false, erro: true } }),
     });
   }
 

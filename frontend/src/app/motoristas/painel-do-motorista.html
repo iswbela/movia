@@ -4,7 +4,28 @@
     <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
   </header>
 
-  <div class="corpo">
+  <nav class="passos" aria-label="Passos do cadastro">
+    <button
+      type="button"
+      class="passo"
+      [class.feito]="passo() >= 1"
+      [attr.aria-current]="passo() === 1 ? 'step' : null"
+      (click)="irPara(1)"
+    >
+      <span class="barra" aria-hidden="true"></span>1. Dados
+    </button>
+    <button
+      type="button"
+      class="passo"
+      [class.feito]="passo() >= 2"
+      [attr.aria-current]="passo() === 2 ? 'step' : null"
+      (click)="irPara(2)"
+    >
+      <span class="barra" aria-hidden="true"></span>2. Documentos
+    </button>
+  </nav>
+
+  <div class="corpo" [hidden]="passo() !== 1">
     <label class="campo">
       Nome completo
       <input
@@ -123,21 +144,53 @@
     </label>
   </div>
 
+  <div class="corpo" [hidden]="passo() !== 2">
+    <p class="texto-do-passo">
+      Informe a validade e anexe o arquivo de cada documento. Pode completar depois.
+    </p>
+    @switch (estadoDosDocumentos()) {
+      @case ('carregando') {
+        <p class="estado-dos-documentos" aria-busy="true">Carregando os documentos…</p>
+      }
+      @case ('erro') {
+        <p class="estado-dos-documentos" role="alert">
+          Não foi possível carregar os documentos. Verifique sua conexão e tente de novo.
+          <button type="button" class="link" (click)="carregarDocumentos()">Tentar de novo</button>
+        </p>
+      }
+      @default {
+        <mv-passo-documentos
+          [linhas]="linhasDosDocumentos() ?? []"
+          [hoje]="hoje"
+          [avisoDeDataPassada]="avisoDeDataPassada()"
+          [errosDoServidor]="errosDosDocumentos()"
+        />
+      }
+    }
+  </div>
+
   <footer class="rodape">
     <span class="aviso" role="status">
       @if (falha(); as mensagem) {
         {{ mensagem }}
       } @else if (tentouSalvar() && temErro()) {
         Corrija os campos marcados para continuar.
+      } @else if (passo() === 2 && dicaDosDocumentos(); as dica) {
+        {{ dica }}
       }
     </span>
-    <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
-    <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
-      @if (salvando()) {
-        Salvando…
-      } @else {
-        {{ edicao ? 'Salvar alterações' : 'Salvar motorista' }}
-      }
-    </button>
+    @if (passo() === 1) {
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="submit" class="principal">Continuar</button>
+    } @else {
+      <button type="button" class="secundario" [disabled]="salvando()" (click)="irPara(1)">Voltar</button>
+      <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+        @if (salvando()) {
+          Salvando…
+        } @else {
+          {{ edicao ? 'Salvar alterações' : 'Salvar motorista' }}
+        }
+      </button>
+    }
   </footer>
 </form>

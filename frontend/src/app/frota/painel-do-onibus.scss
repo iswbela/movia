@@ -43,6 +43,82 @@
   }
 }
 
+/* Barra de passos do design: "1. Dados" e "2. Documentos" (011c, RN-7). */
+.passos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px 26px 0;
+}
+
+.passo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+  font: 700 14px/1.2 var(--mv-fonte);
+  text-align: left;
+  cursor: pointer;
+
+  .barra {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--mv-lista-divisor);
+  }
+
+  &.feito {
+    color: var(--mv-lista-texto);
+
+    .barra {
+      background: var(--mv-lista-grafite);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.texto-do-passo {
+  margin: 0;
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.crlv {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 10px;
+    font: 700 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+}
+
+.link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.5 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.estado-dos-documentos {
+  margin: 0;
+  font: 600 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
 .corpo {
   flex: 1;
   overflow-y: auto;
