@@ -158,3 +158,26 @@ a {
   font: 600 15px var(--mv-fonte);
   cursor: pointer;
 }
+
+// Ocorrências da viagem (023).
+.ocorrencias-da-viagem {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+  }
+}
+
+.tentar {
+  border: 0;
+  background: none;
+  color: var(--mv-cor-marca);
+  font: 600 14px var(--mv-fonte);
+  text-decoration: underline;
+  cursor: pointer;
+}

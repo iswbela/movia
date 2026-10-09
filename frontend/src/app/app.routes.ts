@@ -39,6 +39,21 @@ export const routes: Routes = [
         ],
       },
       {
+        // Ocorrências só para ver (023): a lista, com o detalhe no painel lateral em /ocorrencias/:id.
+        path: 'ocorrencias',
+        title: 'Ocorrências · Movia',
+        loadComponent: () =>
+          import('./ocorrencias/lista-de-ocorrencias').then((m) => m.ListaDeOcorrencias),
+        children: [
+          {
+            path: ':id',
+            title: 'Ocorrência · Movia',
+            loadComponent: () =>
+              import('./ocorrencias/painel-da-ocorrencia').then((m) => m.PainelDaOcorrencia),
+          },
+        ],
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>

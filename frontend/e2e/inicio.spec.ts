@@ -45,7 +45,8 @@ test('019a CA-1, CA-2 e CA-3: o diretor vê o Início e os números levam às li
     await expect(cartao(page, chave).locator('.principal')).toHaveCount(0);
   }
   await expect(cartao(page, 'alertas-e-ocorrencias')).toContainText('Avisos · Em breve');
-  await expect(cartao(page, 'alertas-e-ocorrencias')).toContainText('Ocorrências abertas · Em breve');
+  // Ocorrências abertas acendeu com a 023.
+  await expect(cartao(page, 'alertas-e-ocorrencias')).toContainText('3 ocorrências abertas');
 
   // "Precisa de você agora": o 1011 está parado desde 30/09/2026.
   await expect(page.locator('.precisa .item').first()).toContainText(

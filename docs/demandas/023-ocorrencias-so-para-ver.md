@@ -1,7 +1,7 @@
 ---
 id: 023
 titulo: Ocorrências só para ver
-status: pronta
+status: em_revisao
 trilha: rapida
 depende_de: [018a, 019a, 005, 013a]
 telas: ["PROMPT-DESIGN B3 Ocorrências (lista) e §11 Ocorrências", "Painel v2.dc.html: cartão Alertas e ocorrências e item de quebra em Precisa de você agora (A1)", "padrão de lista e painel lateral da casca (Viagens, 018a)"]
@@ -88,5 +88,50 @@ Contribuição para `GET /api/inicio` (ADR-027):
 - A 019a e a 018a deixam "ocorrências abertas" e a seção do painel da viagem como "Em breve". Os testes desses pontos mudam de lado nesta demanda.
 - A V23 vem antes da V24 (024). Por isso a OS fica em texto. Se a 024 entrar antes, o dev pode trocar o texto pela referência à OS e registrar a mudança nas notas.
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Plano técnico
+- **Migração V23** (`V23__ocorrencias.sql`): `ocorrencia` (número único por empresa, data e hora em `timestamptz`, tipo, gravidade, status, descrição, viagem, ônibus e motorista opcionais, OS em texto, "registrada por" e responsável em texto) e `ocorrencia_evento` (ocorrência, quando, quem, o quê). `empresa_id`, RLS forçado e índices começando por `empresa_id`.
+- **Módulo `ocorrencias`** (backend): API pública `OcorrenciasDaEmpresa` (as de uma viagem e as de um ônibus, RN-5); `ServicoDeOcorrencias` com `JdbcClient` na transação da empresa (RLS), com viagem, linha, turno, ônibus e motorista por junção no banco, como na 018a; `GET /api/ocorrencias` (com `?viagem=`) e `GET /api/ocorrencias/{id}` para os 5 perfis da gestão. Para a manutenção, só quebra e avaria, sem motorista e sem o id da viagem (RN-4).
+- **Início:** `OcorrenciasNoInicio` acende o bloco `ocorrencias` ("N ocorrências abertas", link para a lista filtrada) e um item "Quebra · em tratamento" por quebra ou acidente não resolvido.
+- **Seed:** `scripts/gerar_seed_ocorrencias.py` gera `R__viagens_ficticias_ocorrencias.sql` (o nome faz o Flyway rodá-lo depois do seed das viagens), com datas relativas a D, `${flyway:timestamp}` e upsert por id. As viagens entram pelos ids `uuid5` da 018a, sem mexer no seed de viagens.
+- **Frontend:** `ocorrencias/` com a lista (chips Tipo, Gravidade, Status, Ônibus e Linha no endereço, contador) e o painel lateral em `/ocorrencias/:id` com o histórico; item "Ocorrências" no grupo "Operação" do menu; a seção "Ocorrências" do painel da viagem chama `GET /api/ocorrencias?viagem=`.
+- **Riscos:** conflito com a 018c no painel da viagem e com Alertas (#22) no menu; testes do "em breve" da 019a e da 018a mudam de lado.
+
+## Notas do dev
+
+**Como testar manualmente**
+1. Suba o ambiente local (perfil `local`, com o seed) e entre como `diretor.lessa@exemplo.com.br`.
+2. Início: em "Alertas e ocorrências", "3 ocorrências abertas" (abre `/ocorrencias?status=aberta,em_tratamento` com OC-0406, OC-0405 e OC-0404). Em "Precisa de você agora", depois dos bloqueantes, "Quebra · em tratamento" com "Ônibus 1009 quebrou na linha 302 às 05:28." e "Ver ocorrência".
+3. Menu "Operação" › "Ocorrências": 6 linhas, "6 ocorrências · 3 abertas". Filtre Tipo "Atraso" (OC-0406 e OC-0401), Ônibus "1009" (OC-0405, chip "Ônibus: 1009 ×"), Linha "302" com Status "Resolvida" ("Nenhuma ocorrência com esses filtros"). Recarregue: os filtros continuam.
+4. Clique na OC-0405: descrição, 1009, "007 · linha 302 · 1º ida" (link), Vinícius Lima, OS-0241 e os 4 eventos de 05:29 a 06:05. Copie o endereço numa aba nova: o painel abre direto.
+5. Viagens › Hoje › 007: a seção "Ocorrências" mostra a OC-0405 com o link; a 001 mostra "Nenhuma ocorrência nesta viagem.".
+6. `edson.pires@exemplo.com.br` (manutenção): só OC-0405 e OC-0402, viagem sem link e motorista "—"; no Início, "1 ocorrência aberta" e o mesmo item.
+
+**Testes por CA**
+| CA | Backend | Frontend |
+|---|---|---|
+| CA-1 | `OcorrenciasComOSeedTest.ca1_seisOcorrenciasDaMaisRecenteParaAMaisAntiga_tresAbertas_eAOC0405ComOsDadosDaMassa` | `ocorrencias.spec.ts` "CA-1"; e2e `ocorrencias.spec.ts` "023 CA-7, CA-1 e CA-3" |
+| CA-2 | `OcorrenciasComOSeedTest.ca2_dadosDosFiltros_…` | `ocorrencias.spec.ts` "CA-2" (tipo, ônibus com chip, linha + status sem resultado, endereço, "Limpar filtros") e "CA-2/CA-7" |
+| CA-3 | `OcorrenciasComOSeedTest.ca3_detalheDaOC0405ComDescricaoViagemMotoristaOsEHistoricoEmOrdem` | `ocorrencias.spec.ts` "CA-3"; e2e idem (inclui abrir o endereço direto) |
+| CA-4 | `OcorrenciasComOSeedTest.ca4_asOcorrenciasDaViagem007ESoAOC0405_a001SemNenhuma` | `viagens.spec.ts` "023 CA-4" (lista com link, erro com "Tentar de novo", "Nenhuma ocorrência nesta viagem.") |
+| CA-5 | `OcorrenciasComOSeedTest.ca5_…` (tráfego, administrativo, manutenção e cliente); `OcorrenciasApiTest.ca5_motoristaEClienteRecebem403NaListaENoDetalhe_…` | `ocorrencias.spec.ts` "CA-5" (manutenção e cliente); `casca.spec.ts` "023" |
+| CA-6 | `OcorrenciasApiTest.ca6_empresaBNaoVeAOcorrenciaDeA_naListaNoDetalheNoCartaoNemEmPrecisaDeVoce`; `CatalogoRlsTest` com `ocorrencia` e `ocorrencia_evento` | — |
+| CA-7 | `OcorrenciasComOSeedTest.ca7_cartaoComTresAbertasEOLink_…`; `InicioComOSeedTest` (ca1, ca2, ca5 e ca6 mudaram de lado) | e2e `ocorrencias.spec.ts` e `inicio.spec.ts` ("3 ocorrências abertas") |
+| CA-8 | `OcorrenciasComOSeedTest.ca8_seedTem6OcorrenciasE9EventosNaIml_3EmD`; o script gera o mesmo arquivo (conferido rodando duas vezes: mesmo hash) | `ocorrencias.spec.ts` "CA-8" (esqueleto, erro com "Tentar de novo", empresa sem ocorrências) |
+
+**Decisões**
+- **Módulo `ocorrencias`** próprio, com a API pública `OcorrenciasDaEmpresa` (`daViagem`, `doOnibus`, RN-5). Viagem, linha, turno, ônibus e motorista vêm por junção no banco, como na 018a; o módulo não depende do `viagens` em Java, e o `viagens` também não depende dele.
+- **Painel da viagem:** a seção chama `GET /api/ocorrencias?viagem=<id>` (que usa a mesma consulta da API pública), em vez de ampliar o detalhe da viagem. Assim o backend de Viagens não muda e a 018c não conflita.
+- **Manutenção (RN-4):** filtro no banco por tipo `quebra` e `avaria`; a API devolve `viagemId`, `motoristaId` e `motorista` nulos (o texto da viagem continua). Detalhe de outra ocorrência: 404.
+- **Seed:** `R__viagens_ficticias_ocorrencias.sql`, para o Flyway rodá-lo depois do `R__viagens_ficticias.sql` (ordem pela descrição). As ligações usam os ids `uuid5` da 018a (viagens, veículos e motoristas); o seed de viagens não mudou.
+- **Bloco no Início:** o cartão "Alertas e ocorrências" é composto, e a tela mostra só os detalhes dos blocos. Por isso "3 ocorrências abertas" vai como detalhe (neutro, com o link), sem número principal.
+- **Item de "Precisa de você":** um por quebra ou acidente não resolvido, severidade `CRITICO`, `desde` = dia da ocorrência (o `Item` do ADR-027 só tem a data). De outro dia, a frase ganha "em dd/mm"; sem linha, sai sem "na linha". O rótulo do acidente é "Acidente · aberta/em tratamento" [HIPÓTESE].
+- **Menu:** "Operação" virou grupo só com "Ocorrências" (para os 5 perfis da gestão); a 015a acrescenta "Escala do dia" antes dele.
+- **Cores:** status e gravidade com cor, ícone e texto, reaproveitando os tokens de Viagens (sem mexer em `styles.scss`, para não conflitar com Alertas).
+- **Migração V23** conferida na origin/main: livre.
+
+**Débitos técnicos**
+- "Registrada por", responsável, o "quem" do histórico e a OS ficam em texto (RN-3); ligar ao usuário e à OS na 023b/024.
+- A lista não pagina no servidor; com muitas ocorrências, paginar como a 018c.
+- Os detalhes de acabamento estão em `docs/polimento.md`.
+
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->

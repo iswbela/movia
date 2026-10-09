@@ -89,8 +89,8 @@ describe('Casca do sistema', () => {
 
   it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
     await montar(DIRETOR);
-    // Alertas foi liberado pela 016a e Viagens pela 018a.
-    for (const rotulo of ['Operação', 'Mapa', 'Financeiro', 'Relatórios', 'Configurações']) {
+    // Alertas foi liberado pela 016a, Viagens pela 018a; Operação virou grupo com a 023.
+    for (const rotulo of ['Mapa', 'Financeiro', 'Relatórios', 'Configurações']) {
       const el = item(rotulo);
       expect(el.getAttribute('aria-disabled')).toBe('true');
       expect(el.getAttribute('href')).toBeNull();
@@ -103,7 +103,7 @@ describe('Casca do sistema', () => {
 
   it('CA-4: o grupo Cadastros abre e fecha, com aria-expanded, e os subitens ficam indisponíveis', async () => {
     await montar(DIRETOR);
-    const grupo = tela.querySelector<HTMLButtonElement>('button.grupo')!;
+    const grupo = item('Cadastros') as HTMLButtonElement;
     expect(grupo.getAttribute('aria-expanded')).toBe('false');
     expect(tela.querySelector('.filhos')).toBeNull();
 
@@ -162,6 +162,19 @@ describe('Casca do sistema', () => {
     expect(menuDoPerfil('manutencao').map((i) => i.rotulo)).not.toContain('Viagens');
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
       expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Viagens');
+    }
+  });
+
+  it('023: o grupo Operação tem Ocorrências, que leva a /ocorrencias, para os 5 perfis da gestão', async () => {
+    await montar(DIRETOR);
+    const grupo = item('Operação') as HTMLButtonElement;
+    expect(grupo.classList).toContain('grupo');
+    grupo.click();
+    await atualizar();
+    expect(item('Ocorrências').getAttribute('href')).toBe('/ocorrencias');
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego', 'manutencao']) {
+      const operacao = menuDoPerfil(perfil).find((i) => i.rotulo === 'Operação')!;
+      expect(operacao.filhos!.map((f) => f.rotulo)).toContain('Ocorrências');
     }
   });
 
