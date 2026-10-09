@@ -119,12 +119,15 @@ class InicioComOSeedTest {
 
 		// Precisa de você agora
 		List<Map<String, Object>> itens = JsonPath.read(corpo, "$.cartoes[0].itens");
-		// Os bloqueantes primeiro; depois a quebra em tratamento (023, CA-7), que é crítica.
+		// Os bloqueantes primeiro, do mais antigo para o mais novo (os da escala, 015a, são de hoje); depois
+		// a quebra em tratamento (023, CA-7), que é crítica.
 		assertThat(itens).extracting(i -> i.get("texto")).containsExactly(
 				"Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.",
 				"Rogério Campos não pode dirigir: exame toxicológico venceu em 05/10/2026.",
+				"Rogério Campos não pode dirigir e está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).",
+				"Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).",
 				"Ônibus 1009 quebrou na linha 302 às 05:28.");
-		assertThat(itens.get(2)).containsEntry("rotulo", "Quebra · em tratamento")
+		assertThat(itens.get(4)).containsEntry("rotulo", "Quebra · em tratamento")
 			.containsEntry("acao", "Ver ocorrência");
 		List<Map<String, Object>> documentos = itens.subList(0, 2);
 		assertThat(documentos).extracting(i -> i.get("rotulo")).containsOnly("Bloqueante · documento");

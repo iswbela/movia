@@ -1,12 +1,12 @@
 ---
 id: 015a
 titulo: Escala do dia só para ver, com os conflitos calculados
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [018a, 014b, 011a, 011b, 019a]
 telas: ["PROMPT-DESIGN A2 Escala do dia e §11 Conflitos da escala de hoje", "docs/design/prototipo/Escala.dc.html (quadro, Alertas de hoje, Livres agora)", "Painel v2.dc.html, faixa Precisa de você agora (A1)"]
 perfis: [administrador, diretor, administrativo, trafego]
-migracao: V22
+migracao: V29 (era V22; a V23 entrou antes e V24 a V28 estão reservadas)
 criada_em: 2026-10-09
 ---
 
@@ -75,6 +75,16 @@ Itens de "Precisa de você agora" (lugar `PRECISA_DE_VOCE`, ADR-027), um por con
 - **Diferença com a massa** [HIPÓTESE]: o design tem 4 conflitos (3 bloqueantes e 1 aviso), e o cálculo desta demanda dá 2 bloqueantes. O CF-1 depende da 024, e o CF-4 e a jornada ficam para depois. Com a 024, o cálculo chega a 3 bloqueantes, como no design. O 1011 parado não gera conflito porque não está em viagem de hoje.
 - **Item repetido na Home** [HIPÓTESE]: Rogério Campos aparece duas vezes, uma no item de documento da 019a ("Ver documentos") e outra no conflito ("Ver na escala"). O design junta os dois num cartão só. Juntar exige combinar os dois módulos, por isso fica em `docs/polimento.md`.
 - O design pinta o conflito de laranja ("alerta"), e o A2 pede vermelho para bloqueante. Esta demanda segue o A2, e a divergência vai para o polimento.
+
+## Plano técnico
+- **Módulo novo `escala`** (só leitura, sem entidade JPA): `ServicoDaEscala` monta a escala do dia com `ViagensDaEmpresa.doDia`, `LinhasDaEmpresa` (fileiras e veículo padrão), `ContratosDaEmpresa` (turnos do grupo) e `DocumentosDosDonos.situacoes` (Parado e Pode dirigir na data). Veículos e motoristas ativos para "Livres" vêm por SQL de leitura nas tabelas `veiculo` e `motorista`, como as junções de Viagens e Ocorrências.
+- **Cálculo puro** `CalculoDosConflitos` (sem banco, com teste unitário): RN-1 a RN-4, um conflito por veículo, por motorista e por par sobreposto; textos da RN-3.
+- **Ponto de extensão do CF-1:** interface pública `escala.VeiculosIndisponiveis` (motivo por veículo numa data). A escala recebe todas as implementações; a do documento é interna. A 024 liga o "Na oficina" implementando a interface (ou com um adaptador interno que chama a consulta pública dela).
+- **`ViagensDaEmpresa.Resumo`** ganha `chegadaPrevista` (RN-4).
+- **`GET /api/escala`** (administrador, diretor, administrativo, tráfego; os outros 403) e **`EscalaNoInicio`** (itens de "Precisa de você", ADR-027).
+- **Migração V29** `ausencia_motorista` (folga e férias, início, fim, observação), com `empresa_id`, RLS forçado e índice por `empresa_id`. Seed `scripts/gerar_seed_escala.py` → `R__motoristas_ficticios_ausencias.sql`, datas relativas a D.
+- **Frontend:** `frontend/src/app/escala/` (quadro, viagem selecionada, alertas de hoje, livres, estados), rota `/escala`, item "Escala do dia" no grupo Operação.
+- **Riscos:** muitas consultas por abertura (uma por linha para o veículo padrão); o número da migração muda se outra demanda tomar a V29.
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
