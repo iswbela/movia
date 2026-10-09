@@ -1,7 +1,7 @@
 ---
 id: 018a
 titulo: Viagens só para ver
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [014a, 014b, 019a]
 telas: ["PROMPT-DESIGN A3 Viagens (lista) e A4 Viagem (detalhe)", "prompts-design.md, bloco B (Viagens.dc.html no Mapa.html): abas, filtros, tabela e painel Ver", "Painel v2.dc.html, cartão Viagens de hoje (A1)", "PROMPT-DESIGN §11, Painel do dia e Viagens de hoje que já começaram ou têm problema"]
@@ -74,6 +74,14 @@ Dados: seed local da IML, com D = hoje. Os exemplos usam D = 06/10/2026.
 - Pela massa, a aba Já aconteceram só tem viagens com problema (as das glosas de setembro), e Marcadas fica vazia. Se a Isabela quiser as abas cheias, o caminho é uma demanda que gere a massa de viagens regulares (por exemplo, copiar a escala padrão para os dias passados e futuros), e não inventar números aqui.
 - A 019a, CA-2, passa a não valer para o cartão 1: o teste dela é ajustado nesta demanda.
 - Sinal para a 026: as viagens de setembro entram com datas relativas a D, e as medições terão de seguir a mesma regra para continuarem casando com elas.
+
+## Plano técnico
+- **Migração V21** (`V21__viagens.sql`): `viagem` (data, número único por empresa e dia, contrato, linha, turno, sentido, tipo, status, saídas e chegadas previstas e reais em `timestamptz`, veículo, motorista, passageiros, km, atraso, observação e motivo) e `viagem_trecho` (viagem, ordem, veículo, início, fim, km e observação). `empresa_id`, RLS forçado e índices começando por `empresa_id`.
+- **Módulo `viagens`** (backend): API pública `ViagensDaEmpresa` (viagens de um dia e uma viagem) para 015a, 023, 025 e 026; `ServicoDeViagens` com `JdbcClient` na transação da empresa (RLS); tolerância pela `ContratosDaEmpresa` e pontos pela `LinhasDaEmpresa`; `GET /api/viagens?aba=` e `GET /api/viagens/{id}` para administrador, diretor, administrativo e tráfego.
+- **Início:** `ViagensNoInicio` acende o bloco `viagens`. O `Bloco` do ADR-027 ganha o campo opcional `linhaDoTempo` (marcas com hora e severidade) e a `Severidade` ganha `INFORMATIVO` (azul); registro no ADR-027. Componente `inicio/cartoes/linha-do-tempo.ts`.
+- **Seed:** `scripts/gerar_seed_viagens.py` gera `R__viagens_ficticias.sql`, com D = hoje em São Paulo (ou `movia.dia_da_massa`, que os testes fixam em 06/10/2026) e `${flyway:timestamp}` para reaplicar a cada subida e manter as datas relativas a hoje (upsert por id).
+- **Frontend:** `viagens/` com a lista (abas, busca, chips, "Só com problema", período, indicadores de Hoje, filtros no endereço) e o painel lateral em `/viagens/:id`; item "Viagens" no menu sem a manutenção.
+- **Riscos:** o seed reaplicado sobrescreve alterações locais nas viagens da massa (aceitável no perfil local; revisar na 018b); a mudança no `Bloco` tem construtor compatível para não mexer nas contribuições existentes.
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
