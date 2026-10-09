@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import br.com.movia.auditoria.Auditavel;
+import br.com.movia.auditoria.Sensivel;
 
 /**
  * Ônibus, micro ou van da frota de uma empresa (migrações V5 e V6). Auditável: criação, alteração,
@@ -66,6 +67,13 @@ class Veiculo {
 	@Column(name = "motivo_desativacao")
 	private String motivoDesativacao;
 
+	/** Do CRLV; sensível: mascarado na leitura e "valor alterado" no histórico (011c, RN-3 e RN-6). */
+	@Sensivel
+	private String renavam;
+
+	@Sensivel
+	private String chassi;
+
 	@Version
 	private int versao;
 
@@ -116,6 +124,30 @@ class Veiculo {
 		return mudancas;
 	}
 
+	/** RENAVAM e chassi novos (nulo mantém o atual); devolve quantos mudaram (011c, RN-8). */
+	int trocarCrlv(String renavam, String chassi) {
+		int mudancas = 0;
+		if (renavam != null && !renavam.equals(this.renavam)) {
+			this.renavam = renavam;
+			mudancas++;
+		}
+		if (chassi != null && !chassi.equals(this.chassi)) {
+			this.chassi = chassi;
+			mudancas++;
+		}
+		return mudancas;
+	}
+
+	/** Só os 4 últimos dígitos à vista: {@code *******0090} (011c, RN-3). */
+	static String mascararRenavam(String renavam) {
+		return renavam == null ? null : "*".repeat(7) + renavam.substring(7);
+	}
+
+	/** Os 3 primeiros e os 6 últimos caracteres à vista: {@code 9MV********001009}. */
+	static String mascararChassi(String chassi) {
+		return chassi == null ? null : chassi.substring(0, 3) + "*".repeat(8) + chassi.substring(11);
+	}
+
 	void desativar(String motivo, Instant em) {
 		this.ativo = false;
 		this.motivoDesativacao = motivo;
@@ -130,6 +162,14 @@ class Veiculo {
 
 	private static int mudou(Object antes, Object depois) {
 		return Objects.equals(antes, depois) ? 0 : 1;
+	}
+
+	String getRenavam() {
+		return renavam;
+	}
+
+	String getChassi() {
+		return chassi;
 	}
 
 	UUID getId() {

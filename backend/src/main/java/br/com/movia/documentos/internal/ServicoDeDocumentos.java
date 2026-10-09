@@ -49,18 +49,21 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 	private final TiposDeDocumento tipos;
 	private final Faixas faixas;
 	private final Documentos documentos;
+	private final ArquivosAnteriores anteriores;
 	private final Armazenamento armazenamento;
 	private final RegistroDeHistorico historico;
 	private final LeiturasSensiveis leituras;
 	private final TransactionTemplate transacao;
 	private final Clock relogio;
 
-	ServicoDeDocumentos(TiposDeDocumento tipos, Faixas faixas, Documentos documentos, Armazenamento armazenamento,
+	ServicoDeDocumentos(TiposDeDocumento tipos, Faixas faixas, Documentos documentos, ArquivosAnteriores anteriores,
+			Armazenamento armazenamento,
 			RegistroDeHistorico historico, LeiturasSensiveis leituras, TransactionTemplate transacao,
 			Optional<Clock> relogio) {
 		this.tipos = tipos;
 		this.faixas = faixas;
 		this.documentos = documentos;
+		this.anteriores = anteriores;
 		this.armazenamento = armazenamento;
 		this.historico = historico;
 		this.leituras = leituras;
@@ -185,6 +188,150 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 		};
 	}
 
+	@Override
+	public List<Linha> modelo(DonoTipo donoTipo) {
+		return transacao.execute(s -> tipos.findByDonoTipoAndAtivoTrueOrderByOrdemAscNomeAsc(donoTipo.codigo())
+			.stream()
+			.map(t -> linha(t, null, null, null))
+			.toList());
+	}
+
+	@Override
+	public int aplicarNoCadastro(DonoTipo donoTipo, UUID donoId, String entidadeDoHistorico,
+			List<LinhaDoCadastro> linhas) {
+		LocalDate hoje = hoje();
+		return transacao.execute(s -> {
+			Map<UUID, TipoDeDocumento> ativos = tipos.findByDonoTipoAndAtivoTrueOrderByOrdemAscNomeAsc(donoTipo.codigo())
+				.stream()
+				.collect(Collectors.toMap(TipoDeDocumento::getId, Function.identity()));
+			Map<UUID, Documento> atuais = documentos
+				.findByDonoTipoAndDonoIdInAndAtualTrue(donoTipo.codigo(), List.of(donoId))
+				.stream()
+				.collect(Collectors.toMap(Documento::getTipoId, Function.identity()));
+
+			// 1. Confere tudo antes de mudar qualquer coisa: a tela estava atualizada? os campos valem?
+			Map<String, String> erros = new LinkedHashMap<>();
+			List<Mudanca> mudancas = new ArrayList<>();
+			for (LinhaDoCadastro l : linhas) {
+				TipoDeDocumento tipo = ativos.get(l.tipoId());
+				if (tipo == null) {
+					throw ProblemaDosDocumentos.naoEncontrado("Tipo de documento não encontrado.");
+				}
+				Documento atual = atuais.get(tipo.getId());
+				if (!Objects.equals(atual == null ? null : atual.getId(), l.documentoAtual())
+						|| (atual != null && !Objects.equals(atual.getVersao(), l.versao()))) {
+					throw new DocumentoAlteradoPorOutraPessoa();
+				}
+				Mudanca m = conferirLinha(l, tipo, atual, hoje, erros);
+				if (m != null) {
+					mudancas.add(m);
+				}
+			}
+			if (!erros.isEmpty()) {
+				throw ProblemaDosDocumentos.campos(erros);
+			}
+
+			// 2. Grava: arquivos no storage, documentos no banco e uma entrada por documento no histórico.
+			UUID empresa = EmpresaContexto.atual().orElseThrow();
+			int linhasNoHistorico = 0;
+			for (Mudanca m : mudancas) {
+				List<Alteracao> alteracoes = new ArrayList<>();
+				Map<String, String> detalhe = new LinkedHashMap<>();
+				detalhe.put("documento", m.tipo().getNome());
+				Documento doc = m.atual();
+				if (doc == null) {
+					doc = new Documento(empresa, donoTipo.codigo(), donoId, m.tipo().getId(), m.validade());
+					alteracoes.add(new Alteracao("validade", null, m.validade().toString(), false));
+				}
+				else if (!doc.getValidade().equals(m.validade())) {
+					alteracoes.add(new Alteracao("validade", doc.getValidade().toString(), m.validade().toString(), false));
+					detalhe.put("acao", "correcao");
+					doc.corrigir(m.validade());
+				}
+				if (m.arquivo() != null) {
+					boolean substituido = doc.temArquivo();
+					String nomeAnterior = doc.getArquivoNome();
+					if (substituido) {
+						anteriores.save(new ArquivoAnterior(doc, Instant.now(relogio)));
+					}
+					String chave = empresa + "/" + UUID.randomUUID();
+					armazenamento.guardar(chave, m.arquivo().tipo(), m.arquivo().conteudo());
+					doc.anexar(chave, m.arquivo().nome(), m.arquivo().tipo(), m.arquivo().conteudo().length);
+					alteracoes.add(m.tipo().isAberturaRegistrada() ? new Alteracao("arquivo", null, null, true)
+							: new Alteracao("arquivo", substituido ? nomeAnterior : null, m.arquivo().nome(), false));
+					detalhe.put("arquivo", substituido ? "substituido" : "anexado");
+				}
+				documentos.saveAndFlush(doc);
+				detalhe.put("documentoId", doc.getId().toString());
+				historico.registrar(entidadeDoHistorico, donoId, Operacao.ALTERACAO, alteracoes, detalhe);
+				linhasNoHistorico += alteracoes.size();
+			}
+			return linhasNoHistorico;
+		});
+	}
+
+	/** O que muda numa linha do painel, já conferido. */
+	private record Mudanca(TipoDeDocumento tipo, Documento atual, LocalDate validade,
+			ConferenciaDoArquivo.ArquivoConferido arquivo) {
+	}
+
+	/** Confere uma linha do painel (011c, RN-9): devolve o que muda, ou nulo se nada muda. */
+	private static Mudanca conferirLinha(LinhaDoCadastro l, TipoDeDocumento tipo, Documento atual, LocalDate hoje,
+			Map<String, String> erros) {
+		String campo = "documentos." + tipo.getId() + ".";
+		boolean semValidade = l.validade() == null || l.validade().isBlank();
+		ConferenciaDoArquivo.ArquivoConferido arquivo = null;
+		if (l.arquivo() != null) {
+			try {
+				arquivo = ConferenciaDoArquivo.conferir(l.arquivo());
+			}
+			catch (ProblemaDosDocumentos recusado) {
+				erros.put(campo + "arquivo", recusado.erros().get("arquivo"));
+			}
+		}
+		if (semValidade) {
+			if (atual != null) {
+				erros.put(campo + "validade", "Informe a validade. Um documento informado não volta a ficar sem data.");
+			}
+			else if (l.arquivo() != null) {
+				erros.put(campo + "validade", "Informe a validade para anexar o arquivo.");
+			}
+			return null;
+		}
+		LocalDate validade;
+		try {
+			validade = validarNoCadastro(l.validade(), hoje);
+		}
+		catch (ProblemaDosDocumentos recusado) {
+			erros.put(campo + "validade", recusado.erros().get("validade"));
+			return null;
+		}
+		boolean mudaValidade = atual == null || !atual.getValidade().equals(validade);
+		if (!mudaValidade && arquivo == null) {
+			return null;
+		}
+		return new Mudanca(tipo, atual, validade, arquivo);
+	}
+
+	/** Validade informada ou corrigida no painel: data já passada vale (fica vencido), na faixa da 011a. */
+	private static LocalDate validarNoCadastro(String texto, LocalDate hoje) {
+		LocalDate validade;
+		try {
+			validade = LocalDate.parse(texto.strip());
+		}
+		catch (DateTimeParseException invalida) {
+			throw ProblemaDosDocumentos.campo("validade", "Informe uma data válida (dd/mm/aaaa)");
+		}
+		if (validade.isBefore(PRIMEIRA_VALIDADE)) {
+			throw ProblemaDosDocumentos.campo("validade", "A validade precisa ser a partir de 01/01/2000.");
+		}
+		LocalDate maxima = hoje.plusYears(10);
+		if (validade.isAfter(maxima)) {
+			throw ProblemaDosDocumentos.campo("validade", "A validade pode ser no máximo " + DATA.format(maxima) + ".");
+		}
+		return validade;
+	}
+
 	private FaixasDeSeveridade faixasDaEmpresa() {
 		return EmpresaContexto.atual().flatMap(faixas::findById).orElse(FaixasDeSeveridade.PADRAO);
 	}
@@ -192,12 +339,12 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 	private static Linha linha(TipoDeDocumento t, Documento d, LocalDate hoje, FaixasDeSeveridade f) {
 		if (d == null) {
 			return new Linha(t.getId(), t.getNome(), t.isObrigatorio(), t.isAberturaRegistrada(), null, null,
-					SituacaoDoDocumento.SEM_DATA, null, false, null);
+					SituacaoDoDocumento.SEM_DATA, null, false, null, null);
 		}
 		return new Linha(t.getId(), t.getNome(), t.isObrigatorio(), t.isAberturaRegistrada(), d.getId(),
 				d.getValidade(), CalculoDaSituacao.situacao(d.getValidade(), hoje, f),
 				CalculoDaSituacao.dias(d.getValidade(), hoje), d.temArquivo(),
-				t.isAberturaRegistrada() ? null : d.getArquivoNome());
+				t.isAberturaRegistrada() ? null : d.getArquivoNome(), d.getVersao());
 	}
 
 	private static SituacaoDocumental situacao(List<TipoDeDocumento> obrigatorios, Map<UUID, Documento> atuais,

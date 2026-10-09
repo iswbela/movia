@@ -36,6 +36,21 @@ public interface DocumentosDosDonos {
 	/** Conteúdo do arquivo do documento; nos tipos protegidos, grava a leitura antes (ADR-020). */
 	ArquivoAberto abrir(DonoTipo donoTipo, UUID donoId, UUID documentoId);
 
+	/** Passo Documentos do painel de um dono novo (011c): os tipos ativos, todos sem documento. */
+	List<Linha> modelo(DonoTipo donoTipo);
+
+	/**
+	 * Aplica o passo Documentos do painel Novo / Editar (011c) na transação de quem chama, para o
+	 * cadastro do dono e os documentos serem gravados juntos (tudo ou nada). Linha sem documento e
+	 * com validade: informa. Linha com documento e validade diferente: corrige (o mesmo documento,
+	 * sem renovação). Arquivo novo: anexa ou substitui, guardando o anterior. Os arquivos vão para o
+	 * storage antes de o banco mudar; se algo falhar, a transação inteira é desfeita.
+	 *
+	 * @return quantas linhas entram no histórico do dono
+	 * @throws DocumentoAlteradoPorOutraPessoa se algum documento mudou depois que o painel abriu
+	 */
+	int aplicarNoCadastro(DonoTipo donoTipo, UUID donoId, String entidadeDoHistorico, List<LinhaDoCadastro> linhas);
+
 	/**
 	 * @param entidadeDoHistorico nome da entidade do dono no histórico (ex.: {@code "onibus"})
 	 * @param documentoAtual id do documento atual que a tela mostrava, ou nulo se não havia
@@ -43,6 +58,23 @@ public interface DocumentosDosDonos {
 	 */
 	record Registro(DonoTipo donoTipo, UUID donoId, String entidadeDoHistorico, String nomeDoDono, UUID tipoId,
 			UUID documentoAtual, String validade, ArquivoEnviado arquivo) {
+	}
+
+	/**
+	 * Uma linha do passo Documentos, como a tela mostrava ({@code documentoAtual} e {@code versao},
+	 * nulos se não havia documento) e o que foi digitado.
+	 * @param validade aaaa-mm-dd; vazia só em linha sem documento
+	 */
+	record LinhaDoCadastro(UUID tipoId, UUID documentoAtual, Integer versao, String validade, ArquivoEnviado arquivo) {
+	}
+
+	/** Um documento do dono mudou (outra pessoa informou, renovou ou corrigiu) depois que o painel abriu. */
+	final class DocumentoAlteradoPorOutraPessoa extends RuntimeException {
+
+		public DocumentoAlteradoPorOutraPessoa() {
+			super("Documento alterado por outra pessoa.");
+		}
+
 	}
 
 	/** Arquivo enviado pela tela; o tipo real é conferido pelo conteúdo. */
@@ -58,10 +90,11 @@ public interface DocumentosDosDonos {
 	/**
 	 * @param arquivoNome nome original, só para tipos sem abertura registrada (o protegido não mostra)
 	 * @param diasParaVencer validade − data; nulo sem documento
+	 * @param versao do documento atual, para o painel saber se outra pessoa o mudou (011c); nulo sem documento
 	 */
 	record Linha(UUID tipoId, String tipo, boolean obrigatorio, boolean aberturaRegistrada, UUID documentoId,
 			LocalDate validade, SituacaoDoDocumento situacao, Long diasParaVencer, boolean temArquivo,
-			String arquivoNome) {
+			String arquivoNome, Integer versao) {
 	}
 
 	/**

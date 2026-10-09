@@ -118,6 +118,55 @@ class SeedLocalTest {
 
 		conferirMotoristas(url);
 		conferirDocumentos(url);
+		conferirCrlv(url);
+	}
+
+	/**
+	 * CA-20 da 011c: os 18 veículos da IML com RENAVAM (11 dígitos, verificador válido) e chassi
+	 * (17 caracteres, sem I, O e Q) fictícios, sem repetição; o 1009 com os valores da demanda.
+	 */
+	private static void conferirCrlv(String url) throws SQLException {
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet r = st.executeQuery("select prefixo, renavam, chassi from movia.veiculo order by prefixo");
+				java.util.Set<String> renavams = new java.util.HashSet<>();
+				java.util.Set<String> chassis = new java.util.HashSet<>();
+				int total = 0;
+				while (r.next()) {
+					total++;
+					String renavam = r.getString(2);
+					String chassi = r.getString(3);
+					assertThat(renavamValido(renavam)).as(renavam).isTrue();
+					assertThat(chassi).matches("[A-HJ-NPR-Z0-9]{17}");
+					renavams.add(renavam);
+					chassis.add(chassi);
+					if ("1009".equals(r.getString(1))) {
+						assertThat(renavam).isEqualTo("00000010090");
+						assertThat(chassi).isEqualTo("9MVSEED0000001009");
+					}
+				}
+				assertThat(total).isEqualTo(18);
+				assertThat(renavams).hasSize(18);
+				assertThat(chassis).hasSize(18);
+			}
+			app.rollback();
+		}
+	}
+
+	/** Verificador do RENAVAM (cálculo padrão), como em RegrasDoCrlv. */
+	private static boolean renavamValido(String onze) {
+		if (onze == null || !onze.matches("[0-9]{11}")) {
+			return false;
+		}
+		int[] pesos = { 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 };
+		int soma = 0;
+		for (int i = 0; i < 10; i++) {
+			soma += (onze.charAt(i) - '0') * pesos[i];
+		}
+		int resto = (soma * 10) % 11;
+		return onze.charAt(10) - '0' == (resto == 10 ? 0 : resto);
 	}
 
 	/**

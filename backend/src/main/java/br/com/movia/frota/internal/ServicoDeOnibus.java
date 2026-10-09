@@ -13,19 +13,26 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.auditoria.Auditoria;
 import br.com.movia.auditoria.HistoricoDeRegistros;
+import br.com.movia.auditoria.LeiturasSensiveis;
 import br.com.movia.auditoria.Operacao;
+import br.com.movia.documentos.DocumentosDosDonos;
+import br.com.movia.documentos.DocumentosDosDonos.LinhaDoCadastro;
+import br.com.movia.documentos.DonoTipo;
 import br.com.movia.empresas.EmpresaContexto;
 
 /**
  * Regras do cadastro de ônibus (demanda 006): validação com as mesmas mensagens da tela,
  * unicidade de prefixo e placa na empresa (contando os desativados), edição simultânea,
- * desativação com motivo e histórico. O isolamento entre empresas vem do banco (RLS).
+ * desativação com motivo e histórico. A 011c traz RENAVAM e chassi (sensíveis, com "Mostrar") e o
+ * passo Documentos do painel, gravado junto com o cadastro (tudo ou nada). O isolamento entre
+ * empresas vem do banco (RLS).
  */
 @Service
 class ServicoDeOnibus {
@@ -37,24 +44,38 @@ class ServicoDeOnibus {
 	private static final List<String> TIPOS = List.of("onibus", "micro", "van");
 	private static final Map<String, String> MOTIVOS = Map.of("vendido", "Vendido", "sucata", "Sucata", "devolvido",
 			"Devolvido");
+	private static final String ALTERADO_POR_OUTRA_PESSOA = "Este ônibus foi alterado por outra pessoa enquanto você "
+			+ "editava. Feche e abra de novo para ver a versão atual.";
 
 	/** Dados digitados no painel "Novo ônibus" / "Editar". */
 	record Dados(String prefixo, String placa, String tipo, String modelo, String carroceria, Integer ano,
 			Integer lugares, Integer kmAtual, Boolean arCondicionado, Boolean acessibilidade) {
 	}
 
+	/** RENAVAM e chassi digitados no passo Documentos (011c); nulo ou vazio mantém o atual. */
+	record Crlv(String renavam, String chassi) {
+
+		static final Crlv NENHUM = new Crlv(null, null);
+
+	}
+
 	private final Veiculos veiculos;
 	private final TransactionTemplate transacao;
 	private final Auditoria auditoria;
 	private final HistoricoDeRegistros historico;
+	private final LeiturasSensiveis leituras;
+	private final DocumentosDosDonos documentos;
 	private final Clock relogio;
 
 	ServicoDeOnibus(Veiculos veiculos, TransactionTemplate transacao, Auditoria auditoria,
-			HistoricoDeRegistros historico, Optional<Clock> relogio) {
+			HistoricoDeRegistros historico, LeiturasSensiveis leituras, DocumentosDosDonos documentos,
+			Optional<Clock> relogio) {
 		this.veiculos = veiculos;
 		this.transacao = transacao;
 		this.auditoria = auditoria;
 		this.historico = historico;
+		this.leituras = leituras;
+		this.documentos = documentos;
 		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
@@ -76,30 +97,59 @@ class ServicoDeOnibus {
 	}
 
 	Veiculo cadastrar(Dados dados) {
+		return cadastrar(dados, Crlv.NENHUM, List.of());
+	}
+
+	/** Cadastro com o passo Documentos (011c): ônibus, RENAVAM, chassi e documentos juntos. */
+	Veiculo cadastrar(Dados dados, Crlv crlv, List<LinhaDoCadastro> linhas) {
 		String prefixo = normalizarPrefixo(dados.prefixo());
 		String placa = normalizarPlaca(dados.placa());
+		Map<String, String> errosDoCrlv = new LinkedHashMap<>();
+		String renavam = renavam(crlv, errosDoCrlv);
+		String chassi = chassi(crlv, errosDoCrlv);
 		try {
 			return transacao.execute(s -> {
 				Map<String, String> erros = validar(dados, prefixo, placa, true);
+				erros.putAll(errosDoCrlv);
 				erros.putAll(duplicidades(prefixo, placa, null));
+				erros.putAll(duplicidadesDoCrlv(renavam, chassi, null));
 				if (!erros.isEmpty()) {
 					throw ProblemaDaFrota.camposInvalidos(erros);
 				}
 				UUID empresa = EmpresaContexto.atual().orElseThrow();
-				return veiculos.saveAndFlush(new Veiculo(empresa, prefixo, placa, dados.tipo(), dados.modelo().strip(),
+				Veiculo novo = new Veiculo(empresa, prefixo, placa, dados.tipo(), dados.modelo().strip(),
 						vazioComoNulo(dados.carroceria()), dados.ano(), dados.lugares(), dados.kmAtual(),
-						dados.arCondicionado(), dados.acessibilidade()));
+						dados.arCondicionado(), dados.acessibilidade());
+				novo.trocarCrlv(renavam, chassi);
+				veiculos.saveAndFlush(novo);
+				documentos.aplicarNoCadastro(DonoTipo.VEICULO, novo.getId(), ENTIDADE, linhas);
+				return novo;
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
 			// Dois cadastros ao mesmo tempo: o banco garante a unicidade e o segundo recebe a mensagem.
-			throw ProblemaDaFrota.camposInvalidos(transacao.execute(s -> duplicidades(prefixo, placa, null)));
+			throw ProblemaDaFrota.camposInvalidos(transacao.execute(s -> {
+				Map<String, String> erros = duplicidades(prefixo, placa, null);
+				erros.putAll(duplicidadesDoCrlv(renavam, chassi, null));
+				return erros;
+			}));
 		}
 	}
 
 	/** Devolve quantos campos mudaram (0 quando nada mudou, sem entrada no histórico). */
 	int editar(UUID id, int versao, Dados dados) {
+		return editar(id, versao, dados, Crlv.NENHUM, List.of());
+	}
+
+	/**
+	 * Edição com o passo Documentos (011c), tudo ou nada. Devolve quantas linhas entram no histórico
+	 * (campos do ônibus, RENAVAM, chassi e cada mudança de documento).
+	 */
+	int editar(UUID id, int versao, Dados dados, Crlv crlv, List<LinhaDoCadastro> linhas) {
 		String placa = normalizarPlaca(dados.placa());
+		Map<String, String> errosDoCrlv = new LinkedHashMap<>();
+		String renavam = renavam(crlv, errosDoCrlv);
+		String chassi = chassi(crlv, errosDoCrlv);
 		try {
 			return transacao.execute(s -> {
 				Veiculo onibus = carregar(id);
@@ -110,24 +160,52 @@ class ServicoDeOnibus {
 					throw ProblemaDaFrota.camposInvalidos(Map.of("prefixo", "O prefixo não muda depois de cadastrado."));
 				}
 				if (onibus.getVersao() != versao) {
-					throw ProblemaDaFrota.conflito("Este ônibus foi alterado por outra pessoa enquanto você editava. "
-							+ "Feche e abra de novo para ver a versão atual.");
+					throw ProblemaDaFrota.conflito(ALTERADO_POR_OUTRA_PESSOA);
 				}
 				Map<String, String> erros = validar(dados, onibus.getPrefixo(), placa, false);
+				erros.putAll(errosDoCrlv);
 				erros.putAll(duplicidades(null, placa, onibus.getId()));
+				erros.putAll(duplicidadesDoCrlv(renavam, chassi, onibus.getId()));
 				if (!erros.isEmpty()) {
 					throw ProblemaDaFrota.camposInvalidos(erros);
 				}
 				int mudancas = onibus.atualizar(placa, dados.tipo(), dados.modelo().strip(),
 						vazioComoNulo(dados.carroceria()), dados.ano(), dados.lugares(), dados.kmAtual(),
 						dados.arCondicionado(), dados.acessibilidade());
+				mudancas += onibus.trocarCrlv(renavam, chassi);
 				veiculos.flush();
-				return mudancas;
+				return mudancas + documentos.aplicarNoCadastro(DonoTipo.VEICULO, onibus.getId(), ENTIDADE, linhas);
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
-			throw ProblemaDaFrota.camposInvalidos(transacao.execute(s -> duplicidades(null, placa, id)));
+			throw ProblemaDaFrota.camposInvalidos(transacao.execute(s -> {
+				Map<String, String> erros = duplicidades(null, placa, id);
+				erros.putAll(duplicidadesDoCrlv(renavam, chassi, id));
+				return erros;
+			}));
 		}
+		catch (DocumentosDosDonos.DocumentoAlteradoPorOutraPessoa | OptimisticLockingFailureException corrida) {
+			// Outra pessoa mudou o ônibus ou um documento dele depois que o painel abriu (006, RN-23).
+			throw ProblemaDaFrota.conflito(ALTERADO_POR_OUTRA_PESSOA);
+		}
+	}
+
+	/**
+	 * Valor completo de RENAVAM ou chassi, depois de gravar a leitura na mesma transação (falha
+	 * fechada, ADR-020). Sem valor informado, devolve nulo e não registra nada.
+	 */
+	String mostrar(UUID id, String campo) {
+		if (!"renavam".equals(campo) && !"chassi".equals(campo)) {
+			throw ProblemaDaFrota.naoEncontrado();
+		}
+		return transacao.execute(s -> {
+			Veiculo onibus = carregar(id);
+			String valor = "renavam".equals(campo) ? onibus.getRenavam() : onibus.getChassi();
+			if (valor != null) {
+				leituras.registrar(ENTIDADE, onibus.getId(), campo);
+			}
+			return valor;
+		});
 	}
 
 	/** Devolve o motivo como ele aparece na tela (ex.: "Vendido"). */
@@ -160,7 +238,8 @@ class ServicoDeOnibus {
 	HistoricoDeRegistros.Pagina historico(UUID id, int pagina, int tamanho) {
 		return transacao.execute(s -> {
 			carregar(id);
-			return historico.consultar(ENTIDADE, id, pagina, tamanho);
+			// As leituras de RENAVAM e chassi ficam gravadas, mas não aparecem na ficha (011c, RN-4).
+			return historico.consultarAlteracoes(ENTIDADE, id, pagina, tamanho);
 		});
 	}
 
@@ -234,6 +313,45 @@ class ServicoDeOnibus {
 			veiculos.findByPlaca(placa)
 				.filter(v -> !v.getId().equals(ignorar))
 				.ifPresent(v -> erros.put("placa", "Essa placa já é do ônibus " + v.getPrefixo() + desativado(v) + "."));
+		}
+		return erros;
+	}
+
+	/** RENAVAM normalizado, nulo para manter o atual; o erro vai para {@code erros} (011c, RN-2). */
+	private static String renavam(Crlv crlv, Map<String, String> erros) {
+		if (crlv.renavam() == null || crlv.renavam().isBlank()) {
+			return null;
+		}
+		String renavam = RegrasDoCrlv.renavam(crlv.renavam());
+		if (renavam == null) {
+			erros.put("renavam", RegrasDoCrlv.RENAVAM_INVALIDO);
+		}
+		return renavam;
+	}
+
+	private static String chassi(Crlv crlv, Map<String, String> erros) {
+		if (crlv.chassi() == null || crlv.chassi().isBlank()) {
+			return null;
+		}
+		String chassi = RegrasDoCrlv.chassi(crlv.chassi());
+		if (chassi == null) {
+			erros.put("chassi", RegrasDoCrlv.CHASSI_INVALIDO);
+		}
+		return chassi;
+	}
+
+	/** RENAVAM e chassi repetidos na empresa, contando os desativados (RLS: só cita a própria empresa). */
+	private Map<String, String> duplicidadesDoCrlv(String renavam, String chassi, UUID ignorar) {
+		Map<String, String> erros = new LinkedHashMap<>();
+		if (renavam != null) {
+			veiculos.findByRenavam(renavam)
+				.filter(v -> !v.getId().equals(ignorar))
+				.ifPresent(v -> erros.put("renavam", "Este RENAVAM já é do ônibus " + v.getPrefixo() + desativado(v) + "."));
+		}
+		if (chassi != null) {
+			veiculos.findByChassi(chassi)
+				.filter(v -> !v.getId().equals(ignorar))
+				.ifPresent(v -> erros.put("chassi", "Este chassi já é do ônibus " + v.getPrefixo() + desativado(v) + "."));
 		}
 		return erros;
 	}

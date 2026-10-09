@@ -13,4 +13,8 @@ interface Veiculos extends JpaRepository<Veiculo, UUID> {
 	/** Na empresa do contexto (RLS), contando os desativados. */
 	Optional<Veiculo> findByPlaca(String placa);
 
+	Optional<Veiculo> findByRenavam(String renavam);
+
+	Optional<Veiculo> findByChassi(String chassi);
+
 }
