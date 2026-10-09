@@ -228,6 +228,12 @@
 
         <section>
           <h3>Mais sobre a viagem</h3>
+          <!-- 025: substitui o "Mapa · Em breve" da 018a. -->
+          <p>
+            <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: r.linha }"
+              >Ver no mapa</a
+            >
+          </p>
           <ul class="em-breve">
             @for (item of emBreve; track item) {
               <li>{{ item }} <span class="chip-em-breve">Em breve</span></li>

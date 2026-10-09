@@ -80,3 +80,15 @@
     grid-column: 2;
   }
 }
+
+/* 025: "Ver no mapa" ao lado do título dos pontos. */
+.secao-com-acao {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ver-no-mapa {
+  font-weight: 600;
+}

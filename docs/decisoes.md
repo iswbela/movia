@@ -79,6 +79,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 ## ADR-013 — Mapa da frota com dados de exemplo
 - **Decisão (07/10/2026):** a tela Mapa segue o design, mas com **posições fictícias** e o selo "dados de exemplo". Não há rastreador nem GPS no MVP.
 - **Pendente:** fonte real das posições (rastreador, fornecedor e API), decidida depois.
+- **Atualização (09/10/2026, demanda 025):** as posições deixam de ser "fictícias" e passam a ser **estimadas** pelo horário e pelos pontos da linha: início = saída real (ou a prevista), duração = chegada prevista − saída prevista, e o veículo anda em linha reta entre os pontos, proporcional ao tempo (025, RN-3). O campo `posicao` da massa, que simula um rastreador, não é usado. A tela e o Início mostram "Posição estimada às HH:MM — sem rastreador" no lugar do selo "dados de exemplo".
 
 ## ADR-014 — Maven como ferramenta de build do backend
 - **Decisão (07/10/2026):** Maven, com o wrapper (`./mvnw`) versionado.
@@ -315,6 +316,21 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - `Numero` ganhou o campo opcional `valorFormatado` (ex.: "R$ 410.535,00", "99,1%", "Só 1 de 5"). Quando vem, a tela mostra "{valorFormatado} {rotulo}" no lugar de "{valor} {rotulo}"; nulo mantém o comportamento de antes. O `valor` continua inteiro (o valor arredondado), para quem precisar comparar.
   - Um construtor com os 4 campos de antes mantém as contribuições existentes sem mudança.
   - A formatação em pt-BR fica no módulo que contribui (`medicoes/internal/MedicoesNoInicio`: `reais` e `percentual`). A 027 (Contas) usa o mesmo campo (`contas/internal/ContasNoInicio`), com "+ R$ 24.200,00" no em atraso.
+- **Ampliação (09/10/2026, demanda 025): mini mapa no próprio `Bloco`.** O cartão "Em viagem agora" tem um mini mapa com os prefixos. Escolha: ampliar o contrato, como a 018a, e não fazer o cartão pedir `/api/mapa`, por dois motivos: a Home continua com uma chamada só, e a manutenção vê o cartão com os prefixos (025, RN-5) sem abrir o Mapa, que é 403 para ela.
+  - `Bloco` ganhou o campo opcional `mapa` (`MiniMapa(legenda, marcadores)`, cada `Marcador(rotulo, latitude, longitude, percentual)`). Nulo = o bloco não tem mapa; marcadores vazios = mapa sem veículos. Os construtores de 7 campos (sem faixa nem mapa) e de 8 campos (com a faixa, 018a) continuam valendo. Esta ampliação não mexe no `Numero`.
+  - A tela desenha o mini mapa em `frontend/src/app/inicio/cartoes/mapa.ts`, sem fundo de mapa (os prefixos ficam na caixa das coordenadas), para o Início não carregar o Leaflet.
 - **Consequências:**
   - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
   - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.
+
+## ADR-028 — Mapa com Leaflet e o fundo do OpenStreetMap
+- **Contexto:** a tela Mapa (025) desenha as linhas, os pontos e os veículos em viagem. Nem o plano nem o PROMPT-DEV escolhem a biblioteca, e não há PostGIS no caminho desta demanda (traços retos entre os pontos).
+- **Decisão (09/10/2026, demanda 025):**
+  - **Leaflet 1.9.4** (licença BSD-2-Clause), com versão exata no `package.json` e o `@types/leaflet` 1.9.22 só no desenvolvimento. O CSS do Leaflet entra nos estilos globais, porque o Leaflet cria os elementos fora dos componentes; o código fica só no pedaço da rota `/mapa` (o Início não carrega o Leaflet).
+  - **Fundo do OpenStreetMap** (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`), com a atribuição "© OpenStreetMap" e o link para a página de direitos autorais, exigidos pela licença ODbL e pela política de uso dos tiles. Se o fundo não carregar (sem internet ou servidor fora), as linhas e os pontos continuam sobre um fundo liso, com "Mapa de fundo indisponível".
+  - A tela fala com o mapa por uma interface pequena (`DesenhoDoMapa`, em `frontend/src/app/mapa/desenho-do-mapa.ts`): os testes de componente trocam o Leaflet por um desenho falso, e o desenho com Leaflet tem o seu próprio teste.
+  - Os textos dos pontos e dos prefixos entram no mapa como texto, nunca como HTML.
+- **Consequências:**
+  - os tiles do OpenStreetMap servem para a demonstração. A política de uso deles não aceita tráfego pesado: para produção, escolher um provedor de tiles (com contrato) ou servir os próprios, e trocar só a URL e a atribuição;
+  - se a casca ganhar uma política de segurança de conteúdo (CSP), ela precisa liberar `https://tile.openstreetmap.org` em `img-src`. Hoje não há CSP;
+  - o Leaflet é CommonJS: o build lista `leaflet` em `allowedCommonJsDependencies`.
