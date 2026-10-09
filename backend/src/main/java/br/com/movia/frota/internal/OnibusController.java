@@ -1,11 +1,16 @@
 package br.com.movia.frota.internal;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,8 +19,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
 
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.documentos.DocumentosDosDonos;
@@ -36,19 +44,58 @@ class OnibusController {
 	/**
 	 * @param situacaoDocumental calculada na leitura, nunca editada: "Parado (documento)" quando algum
 	 *        obrigatório está vencido (demanda 011a, RN-10)
+	 * @param renavamMascarado só na ficha, nunca na lista; nulo sem valor (011c, RN-3)
 	 */
 	record Onibus(UUID id, String prefixo, String placa, String tipo, String modelo, String carroceria, int ano,
 			int lugares, Integer kmAtual, boolean arCondicionado, boolean acessibilidade, boolean ativo,
 			Instant desativadoEm, String motivoDesativacao, int versao,
-			DocumentosDosDonos.SituacaoDocumental situacaoDocumental) {
+			DocumentosDosDonos.SituacaoDocumental situacaoDocumental, String renavamMascarado,
+			String chassiMascarado) {
 
 		static Onibus de(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao) {
 			return new Onibus(v.getId(), v.getPrefixo(), v.getPlaca(), v.getTipo(), v.getModelo(), v.getCarroceria(),
 					v.getAno(), v.getLugares(), v.getKmAtual(), v.isArCondicionado(), v.isAcessibilidade(), v.isAtivo(),
 					v.getDesativadoEm(), v.getMotivoDesativacao(), v.getVersao(),
-					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao);
+					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao, null, null);
 		}
 
+		/** A ficha e o painel de edição: RENAVAM e chassi só mascarados. */
+		static Onibus daFicha(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao) {
+			Onibus o = de(v, situacao);
+			return new Onibus(o.id(), o.prefixo(), o.placa(), o.tipo(), o.modelo(), o.carroceria(), o.ano(),
+					o.lugares(), o.kmAtual(), o.arCondicionado(), o.acessibilidade(), o.ativo(), o.desativadoEm(),
+					o.motivoDesativacao(), o.versao(), o.situacaoDocumental(), Veiculo.mascararRenavam(v.getRenavam()),
+					Veiculo.mascararChassi(v.getChassi()));
+		}
+
+	}
+
+	/**
+	 * O painel inteiro, com o passo Documentos (011c), na parte {@code dados} do envio multipart. Os
+	 * arquivos vão nas partes {@code arquivo.<tipoId>}.
+	 * @param versao do ônibus que o painel abriu (só no editar)
+	 * @param renavam valor novo; nulo ou vazio mantém o atual
+	 */
+	record Painel(Integer versao, String prefixo, String placa, String tipo, String modelo, String carroceria,
+			Integer ano, Integer lugares, Integer kmAtual, Boolean arCondicionado, Boolean acessibilidade,
+			String renavam, String chassi, List<LinhaDoPainel> documentos) {
+
+		ServicoDeOnibus.Dados dados() {
+			return new ServicoDeOnibus.Dados(prefixo, placa, tipo, modelo, carroceria, ano, lugares, kmAtual,
+					arCondicionado, acessibilidade);
+		}
+
+		ServicoDeOnibus.Crlv crlv() {
+			return new ServicoDeOnibus.Crlv(renavam, chassi);
+		}
+
+	}
+
+	/** Uma linha do passo Documentos, como a tela mostrava e o que foi digitado (validade aaaa-mm-dd). */
+	record LinhaDoPainel(UUID tipoId, UUID documentoAtual, Integer versao, String validade) {
+	}
+
+	record Valor(String valor) {
 	}
 
 	record Edicao(int versao, String prefixo, String placa, String tipo, String modelo, String carroceria, Integer ano,
@@ -99,6 +146,37 @@ class OnibusController {
 		return comSituacao(servico.buscar(id));
 	}
 
+	/** Linhas do passo Documentos do painel "Novo ônibus" (011c): os tipos ativos, sem documento. */
+	@GetMapping("/tipos-de-documento")
+	@PreAuthorize(SO_ADMINISTRADOR)
+	List<DocumentosDosDonos.Linha> tiposDeDocumento() {
+		return documentos.modelo(DonoTipo.VEICULO);
+	}
+
+	/** {@code campo}: {@code renavam} ou {@code chassi}. Cada chamada é uma leitura nova (011c, RN-4). */
+	@PostMapping("/{id}/mostrar/{campo}")
+	ResponseEntity<Valor> mostrar(@PathVariable UUID id, @PathVariable String campo) {
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Valor(servico.mostrar(id, campo)));
+	}
+
+	/** Painel "Novo ônibus" com o passo Documentos (011c): tudo é gravado junto, ou nada. */
+	@PostMapping(path = "/cadastro", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@ResponseStatus(HttpStatus.CREATED)
+	@PreAuthorize(SO_ADMINISTRADOR)
+	Onibus cadastrarComDocumentos(@RequestPart("dados") Painel painel, MultipartHttpServletRequest envio) {
+		return comSituacao(servico.cadastrar(painel.dados(), painel.crlv(), linhas(painel, envio)));
+	}
+
+	/** Painel "Editar" com o passo Documentos (011c): tudo é gravado junto, ou nada. */
+	@PostMapping(path = "/{id}/cadastro", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@PreAuthorize(SO_ADMINISTRADOR)
+	ResultadoDaEdicao editarComDocumentos(@PathVariable UUID id, @RequestPart("dados") Painel painel,
+			MultipartHttpServletRequest envio) {
+		int mudancas = servico.editar(id, painel.versao() == null ? -1 : painel.versao(), painel.dados(),
+				painel.crlv(), linhas(painel, envio));
+		return new ResultadoDaEdicao(mudancas, comSituacao(servico.buscar(id)));
+	}
+
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize(SO_ADMINISTRADOR)
@@ -139,7 +217,31 @@ class OnibusController {
 	}
 
 	private Onibus comSituacao(Veiculo v) {
-		return Onibus.de(v, documentos.situacao(DonoTipo.VEICULO, v.getId(), documentos.hoje()));
+		return Onibus.daFicha(v, documentos.situacao(DonoTipo.VEICULO, v.getId(), documentos.hoje()));
+	}
+
+	/** Junta cada linha ao arquivo enviado na parte {@code arquivo.<tipoId>}, se houver. */
+	static List<DocumentosDosDonos.LinhaDoCadastro> linhas(Painel painel, MultipartHttpServletRequest envio) {
+		if (painel.documentos() == null) {
+			return List.of();
+		}
+		return painel.documentos().stream().map(l -> {
+			MultipartFile arquivo = envio.getFile("arquivo." + l.tipoId());
+			return new DocumentosDosDonos.LinhaDoCadastro(l.tipoId(), l.documentoAtual(), l.versao(), l.validade(),
+					enviado(arquivo));
+		}).toList();
+	}
+
+	private static DocumentosDosDonos.ArquivoEnviado enviado(MultipartFile arquivo) {
+		if (arquivo == null || arquivo.isEmpty()) {
+			return null;
+		}
+		try {
+			return new DocumentosDosDonos.ArquivoEnviado(arquivo.getOriginalFilename(), arquivo.getBytes());
+		}
+		catch (IOException erro) {
+			throw new UncheckedIOException(erro);
+		}
 	}
 
 }

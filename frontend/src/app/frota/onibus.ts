@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
+import { LinhaDeDocumento, SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
+import { LinhaDoPainel } from '../documentos/passo-documentos';
 
 export type TipoDeVeiculo = 'onibus' | 'micro' | 'van';
 export type MotivoDeDesativacao = 'vendido' | 'sucata' | 'devolvido';
@@ -26,6 +27,15 @@ export interface Onibus {
   versao?: number;
   /** Calculada na leitura pelos documentos obrigatórios (demanda 011a, RN-9 e RN-10). */
   situacaoDocumental: SituacaoDocumental;
+  /** Só na ficha, mascarados; nulos sem valor (011c, RN-3). */
+  renavamMascarado?: string | null;
+  chassiMascarado?: string | null;
+}
+
+/** RENAVAM e chassi do painel (011c); nulo mantém o atual. */
+export interface CrlvDoPainel {
+  renavam: string | null;
+  chassi: string | null;
 }
 
 /** Dados do painel "Novo ônibus" / "Editar". */
@@ -108,11 +118,57 @@ export class OnibusService {
     return this.http.post<void>(`/api/onibus/${id}/reativar`, {});
   }
 
+  /** Linhas do passo Documentos do painel "Novo ônibus" (011c): os tipos ativos, sem documento. */
+  tiposDeDocumento(): Observable<LinhaDeDocumento[]> {
+    return this.http.get<LinhaDeDocumento[]>('/api/onibus/tipos-de-documento');
+  }
+
+  /** Painel com o passo Documentos (011c): tudo vai junto, num envio só, e é gravado ou nada. */
+  cadastrarComDocumentos(
+    dados: DadosDoOnibus,
+    crlv: CrlvDoPainel,
+    documentos: LinhaDoPainel[],
+    arquivos: [string, File][],
+  ): Observable<Onibus> {
+    return this.http.post<Onibus>('/api/onibus/cadastro', envio({ ...dados, ...crlv, documentos }, arquivos));
+  }
+
+  editarComDocumentos(
+    id: string,
+    versao: number,
+    dados: DadosDoOnibus,
+    crlv: CrlvDoPainel,
+    documentos: LinhaDoPainel[],
+    arquivos: [string, File][],
+  ): Observable<{ mudancas: number; onibus: Onibus }> {
+    return this.http.post<{ mudancas: number; onibus: Onibus }>(
+      `/api/onibus/${id}/cadastro`,
+      envio({ ...dados, ...crlv, versao, documentos }, arquivos),
+    );
+  }
+
+  /** Cada chamada é uma leitura nova, registrada (011c, RN-4). */
+  mostrar(id: string, campo: 'renavam' | 'chassi'): Observable<string | null> {
+    return this.http
+      .post<{ valor: string | null }>(`/api/onibus/${id}/mostrar/${campo}`, {})
+      .pipe(map((r) => r.valor));
+  }
+
   historico(id: string, pagina: number): Observable<PaginaDoHistorico> {
     return this.http.get<PaginaDoHistorico>(`/api/onibus/${id}/historico`, {
       params: new HttpParams().set('pagina', pagina).set('tamanho', 10),
     });
   }
+}
+
+/** Envio multipart do painel: a parte "dados" em JSON e cada arquivo em "arquivo.<tipoId>". */
+export function envio(dados: object, arquivos: [string, File][]): FormData {
+  const corpo = new FormData();
+  corpo.set('dados', new Blob([JSON.stringify(dados)], { type: 'application/json' }));
+  for (const [tipoId, arquivo] of arquivos) {
+    corpo.set(`arquivo.${tipoId}`, arquivo, arquivo.name);
+  }
+  return corpo;
 }
 
 /** Idade em anos a partir do ano corrente, nunca menor que zero (RN-4 da demanda 005). */
@@ -181,13 +237,15 @@ const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> =
     rotulo: 'Acessibilidade',
     valor: (v) => (v === 'true' ? 'com elevador' : 'sem elevador'),
   },
+  renavam: { rotulo: 'RENAVAM', valor: (v) => v },
+  chassi: { rotulo: 'Chassi', valor: (v) => v },
 };
 
 /** O que aparece em cada entrada do "Histórico de alterações". */
 export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
   const documento = entrada.detalhe?.['documento'];
   if (documento) {
-    return linhasDoDocumento(documento, entrada.alteracoes);
+    return linhasDoDocumento(documento, entrada.alteracoes, entrada.detalhe);
   }
   switch (entrada.operacao) {
     case 'criacao':
@@ -201,6 +259,10 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
         .filter((a) => CAMPOS[a.campo])
         .map((a) => {
           const campo = CAMPOS[a.campo];
+          if (a.sensivel) {
+            // RENAVAM e chassi: sem valores no histórico (011c, RN-6).
+            return `${campo.rotulo}: valor alterado`;
+          }
           const valor = (v: string | null) => (v == null || v === '' ? '—' : campo.valor(v));
           return `${campo.rotulo}: ${valor(a.antes)} → ${valor(a.depois)}`;
         });

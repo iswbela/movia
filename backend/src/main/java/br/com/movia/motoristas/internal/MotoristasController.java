@@ -1,5 +1,7 @@
 package br.com.movia.motoristas.internal;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -8,6 +10,7 @@ import java.util.UUID;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,8 +20,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
 
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.documentos.DocumentosDosDonos;
@@ -84,6 +90,24 @@ class MotoristasController {
 	record Desativacao(String motivo) {
 	}
 
+	/**
+	 * O painel inteiro, com o passo Documentos (011c, RN-12), na parte {@code dados} do envio
+	 * multipart. Os arquivos vão nas partes {@code arquivo.<tipoId>}. CPF e CNH nulos mantêm os atuais.
+	 * @param versao do cadastro que o painel abriu (só no editar)
+	 */
+	record Painel(Integer versao, String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
+			String admissao, List<LinhaDoPainel> documentos) {
+
+		ServicoDeMotoristas.Dados dados() {
+			return new ServicoDeMotoristas.Dados(nome, cpf, telefone, cnhNumero, cnhCategoria, admissao);
+		}
+
+	}
+
+	/** Uma linha do passo Documentos, como a tela mostrava e o que foi digitado (validade aaaa-mm-dd). */
+	record LinhaDoPainel(UUID tipoId, UUID documentoAtual, Integer versao, String validade) {
+	}
+
 	record ResultadoDaEdicao(int mudancas, Ficha motorista) {
 	}
 
@@ -121,6 +145,31 @@ class MotoristasController {
 	@PostMapping("/{id}/mostrar/{campo}")
 	ResponseEntity<Valor> mostrar(@PathVariable UUID id, @PathVariable String campo) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Valor(servico.mostrar(id, campo)));
+	}
+
+	/** Linhas do passo Documentos do painel "Novo motorista" (011c): os tipos ativos, sem documento. */
+	@GetMapping("/tipos-de-documento")
+	@PreAuthorize(SO_ADMINISTRADOR)
+	List<DocumentosDosDonos.Linha> tiposDeDocumento() {
+		return documentos.modelo(DonoTipo.MOTORISTA);
+	}
+
+	/** Painel "Novo motorista" com o passo Documentos (011c): tudo é gravado junto, ou nada. */
+	@PostMapping(path = "/cadastro", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@ResponseStatus(HttpStatus.CREATED)
+	@PreAuthorize(SO_ADMINISTRADOR)
+	Ficha cadastrarComDocumentos(@RequestPart("dados") Painel painel, MultipartHttpServletRequest envio) {
+		return comSituacao(servico.cadastrar(painel.dados(), linhas(painel, envio)));
+	}
+
+	/** Painel "Editar" com o passo Documentos (011c): tudo é gravado junto, ou nada. */
+	@PostMapping(path = "/{id}/cadastro", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@PreAuthorize(SO_ADMINISTRADOR)
+	ResultadoDaEdicao editarComDocumentos(@PathVariable UUID id, @RequestPart("dados") Painel painel,
+			MultipartHttpServletRequest envio) {
+		int mudancas = servico.editar(id, painel.versao() == null ? -1 : painel.versao(), painel.dados(),
+				linhas(painel, envio));
+		return new ResultadoDaEdicao(mudancas, comSituacao(servico.buscar(id)));
 	}
 
 	@PostMapping
@@ -165,6 +214,30 @@ class MotoristasController {
 
 	private Ficha comSituacao(Motorista m) {
 		return Ficha.de(m, documentos.situacao(DonoTipo.MOTORISTA, m.getId(), documentos.hoje()));
+	}
+
+	/** Junta cada linha ao arquivo enviado na parte {@code arquivo.<tipoId>}, se houver. */
+	private static List<DocumentosDosDonos.LinhaDoCadastro> linhas(Painel painel, MultipartHttpServletRequest envio) {
+		if (painel.documentos() == null) {
+			return List.of();
+		}
+		return painel.documentos().stream().map(l -> {
+			MultipartFile arquivo = envio.getFile("arquivo." + l.tipoId());
+			return new DocumentosDosDonos.LinhaDoCadastro(l.tipoId(), l.documentoAtual(), l.versao(), l.validade(),
+					enviado(arquivo));
+		}).toList();
+	}
+
+	private static DocumentosDosDonos.ArquivoEnviado enviado(MultipartFile arquivo) {
+		if (arquivo == null || arquivo.isEmpty()) {
+			return null;
+		}
+		try {
+			return new DocumentosDosDonos.ArquivoEnviado(arquivo.getOriginalFilename(), arquivo.getBytes());
+		}
+		catch (IOException erro) {
+			throw new UncheckedIOException(erro);
+		}
 	}
 
 }

@@ -18,6 +18,8 @@ export interface LinhaDeDocumento {
   diasParaVencer: number | null;
   temArquivo: boolean;
   arquivoNome: string | null;
+  /** Versão do documento atual, para o painel saber se outra pessoa o mudou (011c). */
+  versao?: number | null;
 }
 
 /** Calculada na leitura, nunca editada (RN-9 e RN-10 da 011a). */
@@ -243,24 +245,28 @@ export function quadroDoMotorista(s: SituacaoDocumental): {
 }
 
 /**
- * Linhas de uma entrada de documento no histórico do dono (011a e 011b, RN-29): validade informada
- * ou renovada e arquivo anexado. O nome do arquivo nunca aparece.
+ * Linhas de uma entrada de documento no histórico do dono (011a, 011b e 011c, RN-14): validade
+ * informada, renovada ou corrigida no painel, e arquivo anexado ou substituído. O nome do arquivo
+ * nunca aparece.
  */
 export function linhasDoDocumento(
   tipo: string,
   alteracoes: { campo: string; antes: string | null; depois: string | null }[],
+  detalhe?: Record<string, string> | null,
 ): string[] {
   const linhas: string[] = [];
   const validade = alteracoes.find((a) => a.campo === 'validade');
   if (validade?.depois) {
-    linhas.push(
-      validade.antes
-        ? `${tipo} — renovação: validade ${dataBr(validade.antes)} → ${dataBr(validade.depois)}`
-        : `${tipo} — validade informada: ${dataBr(validade.depois)}`,
-    );
+    if (!validade.antes) {
+      linhas.push(`${tipo} — validade informada: ${dataBr(validade.depois)}`);
+    } else if (detalhe?.['acao'] === 'correcao') {
+      linhas.push(`${tipo} — validade: ${dataBr(validade.antes)} → ${dataBr(validade.depois)}`);
+    } else {
+      linhas.push(`${tipo} — renovação: validade ${dataBr(validade.antes)} → ${dataBr(validade.depois)}`);
+    }
   }
   if (alteracoes.some((a) => a.campo === 'arquivo')) {
-    linhas.push(`${tipo} — arquivo anexado`);
+    linhas.push(`${tipo} — arquivo ${detalhe?.['arquivo'] === 'substituido' ? 'substituído' : 'anexado'}`);
   }
   return linhas;
 }

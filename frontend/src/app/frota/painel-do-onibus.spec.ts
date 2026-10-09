@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Relogio } from '../compartilhado/relogio';
+import { TIPOS_DE_VEICULO, dadosDoEnvio } from '../documentos/documentos-de-teste';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { ModalDesativar } from './modal-desativar';
 import { Onibus } from './onibus';
@@ -70,6 +71,19 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
     await atualizar();
   }
 
+  /** 011c: "Continuar" leva ao passo Documentos, que carrega as linhas. */
+  async function continuar(onibus?: Onibus) {
+    await salvar();
+    if (onibus) {
+      http
+        .expectOne(`/api/onibus/${onibus.id}/documentos`)
+        .flush({ linhas: TIPOS_DE_VEICULO, situacao: { indisponivel: false, vencidos: [], semData: [] } });
+    } else {
+      http.expectOne('/api/onibus/tipos-de-documento').flush(TIPOS_DE_VEICULO);
+    }
+    await atualizar();
+  }
+
   afterEach(() => http.verify());
 
   it('CA-8: novo com o prefixo sugerido, Ônibus, ar Com, elevador Sem e "Salvar ônibus"', async () => {
@@ -80,7 +94,8 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
     const marcadas = Array.from(tela.querySelectorAll('.opcao.marcada')).map((b) => b.textContent!.trim());
     expect(marcadas).toEqual(['Ônibus', 'Com', 'Sem']);
     expect(input('Placa').value).toBe('');
-    expect(tela.textContent).toContain('Salvar ônibus');
+    // 011c: no passo Dados o botão é "Continuar"; "Salvar ônibus" fica no passo Documentos.
+    expect(botao('Continuar')).toBeDefined();
     expect(sugerirPrefixo([...FROTA, { ...FROTA[0], prefixo: 'A-1' }])).toBe('');
   });
 
@@ -91,10 +106,12 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
     await digitar('Modelo (chassi)', 'Volare W9 Fly');
     await digitar('Ano', '2025');
     await digitar('Lugares', '30');
+    await continuar();
+    expect(botao('Salvar ônibus')).toBeDefined();
     await salvar();
 
-    const req = http.expectOne('/api/onibus');
-    expect(req.request.body).toEqual({
+    const req = http.expectOne('/api/onibus/cadastro');
+    expect(await dadosDoEnvio(req.request.body)).toMatchObject({
       prefixo: '1019',
       placa: 'RTA4C21',
       tipo: 'micro',
@@ -105,6 +122,8 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
       kmAtual: null,
       arCondicionado: true,
       acessibilidade: false,
+      renavam: null,
+      chassi: null,
     });
     const criado = { ...FROTA[11], prefixo: '1019', id: 'novo' };
     req.flush(criado);
@@ -122,6 +141,7 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
     expect(erro('Lugares')).toBe('Informe os lugares');
     expect(tela.textContent).toContain('Corrija os campos marcados para continuar.');
     http.expectNone('/api/onibus');
+    http.expectNone('/api/onibus/tipos-de-documento');
   });
 
   it('CA-11: formatos ao sair do campo; placa antiga é aceita', async () => {
@@ -160,10 +180,11 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
     await digitar('Modelo (chassi)', 'Volare W9 Fly');
     await digitar('Ano', '2025');
     await digitar('Lugares', '30');
+    await continuar();
     await salvar();
     expect(tela.textContent).toContain('Salvando…');
     await salvar();
-    const req = http.expectOne('/api/onibus');
+    const req = http.expectOne('/api/onibus/cadastro');
     req.error(new ProgressEvent('error'), { status: 0 });
     await atualizar();
     expect(tela.textContent).toContain('Não foi possível salvar agora. Verifique sua conexão e tente de novo.');
@@ -177,14 +198,17 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
     await digitar('Modelo (chassi)', 'Volare W9 Fly');
     await digitar('Ano', '2025');
     await digitar('Lugares', '30');
+    await continuar();
     await salvar();
     http
-      .expectOne('/api/onibus')
+      .expectOne('/api/onibus/cadastro')
       .flush(
         { title: 'Corrija os campos marcados para continuar.', erros: { prefixo: 'Já existe o ônibus 1019. Use outro prefixo.' } },
         { status: 422, statusText: 'Unprocessable' },
       );
     await atualizar();
+    // 011c: o erro do passo Dados volta o painel para ele.
+    expect(tela.querySelector('.corpo:not([hidden]) .grade')).not.toBeNull();
     expect(erro('Prefixo')).toBe('Já existe o ônibus 1019. Use outro prefixo.');
   });
 
@@ -194,13 +218,14 @@ describe('Painel "Novo ônibus" / "Editar" (demanda 006)', () => {
     expect(tela.querySelector('h2')!.textContent).toBe('Editar o ônibus 1009');
     expect(input('Prefixo').readOnly).toBe(true);
     expect(tela.textContent).toContain('O prefixo não muda depois de cadastrado.');
-    expect(tela.textContent).toContain('Salvar alterações');
 
     await digitar('Km atual', '781.200');
+    await continuar(o1009);
+    expect(botao('Salvar alterações')).toBeDefined();
     await salvar();
-    const req = http.expectOne(`/api/onibus/${o1009.id}`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toMatchObject({ versao: 3, kmAtual: 781200, prefixo: '1009' });
+    const req = http.expectOne(`/api/onibus/${o1009.id}/cadastro`);
+    expect(req.request.method).toBe('POST');
+    expect(await dadosDoEnvio(req.request.body)).toMatchObject({ versao: 3, kmAtual: 781200, prefixo: '1009' });
     const mensagem =
       'Este ônibus foi alterado por outra pessoa enquanto você editava. Feche e abra de novo para ver a versão atual.';
     req.flush({ title: mensagem }, { status: 409, statusText: 'Conflict' });

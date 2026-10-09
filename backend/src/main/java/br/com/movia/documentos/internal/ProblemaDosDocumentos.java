@@ -24,6 +24,12 @@ class ProblemaDosDocumentos extends RuntimeException {
 				Map.of(campo, mensagem));
 	}
 
+	/** 422 com a mensagem de vários campos (passo Documentos do painel, 011c). */
+	static ProblemaDosDocumentos campos(Map<String, String> erros) {
+		return new ProblemaDosDocumentos(HttpStatus.UNPROCESSABLE_CONTENT, "Corrija os campos marcados para continuar.",
+				Map.copyOf(erros));
+	}
+
 	static ProblemaDosDocumentos naoEncontrado(String mensagem) {
 		return new ProblemaDosDocumentos(HttpStatus.NOT_FOUND, mensagem, Map.of());
 	}

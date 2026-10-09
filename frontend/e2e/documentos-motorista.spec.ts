@@ -76,6 +76,8 @@ test('011b CA-5, CA-11 e CA-12: motorista novo sem documentos; informar com data
   await painel.getByLabel('Telefone').fill('31 98877-6655');
   await painel.getByLabel('Número da CNH').fill(cnhFicticia());
   await painel.getByRole('button', { name: 'D', exact: true }).click();
+  // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
+  await painel.getByRole('button', { name: 'Continuar' }).click();
   await painel.getByRole('button', { name: 'Salvar motorista' }).click();
   await page.getByRole('button', { name: 'Ver ficha' }).click();
   await expect(page.getByRole('heading', { name: 'Lívia Moreira' })).toBeVisible();

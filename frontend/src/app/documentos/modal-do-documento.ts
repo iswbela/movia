@@ -35,9 +35,20 @@ export function dataDigitada(texto: string): string | null {
   return `${ano}-${mes}-${dia}`;
 }
 
-function maisDezAnos(iso: string): string {
+export function maisDezAnos(iso: string): string {
   const [ano, mes, dia] = iso.split('-');
   return `${Number(ano) + 10}-${mes}-${dia}`;
+}
+
+/** PDF, JPG ou PNG até 10 MB (011a, RN-21); o servidor confere de novo pelo conteúdo. */
+export function erroDoArquivo(arquivo: File): string | null {
+  if (!TIPOS.includes(arquivo.type) && !EXTENSOES.test(arquivo.name)) {
+    return 'Envie um PDF ou uma foto (JPG ou PNG).';
+  }
+  if (arquivo.size > LIMITE) {
+    return 'O arquivo passa de 10 MB. Envie um arquivo menor.';
+  }
+  return null;
 }
 
 /**
@@ -143,14 +154,10 @@ export class ModalDoDocumento {
     if (!arquivo) {
       return;
     }
-    if (!TIPOS.includes(arquivo.type) && !EXTENSOES.test(arquivo.name)) {
+    const erro = erroDoArquivo(arquivo);
+    if (erro) {
       this.arquivo.set(null);
-      this.erroDoArquivo.set('Envie um PDF ou uma foto (JPG ou PNG).');
-      return;
-    }
-    if (arquivo.size > LIMITE) {
-      this.arquivo.set(null);
-      this.erroDoArquivo.set('O arquivo passa de 10 MB. Envie um arquivo menor.');
+      this.erroDoArquivo.set(erro);
       return;
     }
     this.erroDoArquivo.set(null);

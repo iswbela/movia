@@ -1,10 +1,15 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { Observable, map } from 'rxjs';
 
 import { Relogio } from '../compartilhado/relogio';
+import { hojeEmSaoPaulo } from '../documentos/aba-documentos';
+import { DocumentosService, LinhaDeDocumento, donoOnibus } from '../documentos/documento';
+import { PassoDocumentos } from '../documentos/passo-documentos';
+import { CHASSI_INVALIDO, RENAVAM_INVALIDO, chassiNormalizado, renavamNormalizado } from './crlv';
 import { DadosDoOnibus, Onibus, OnibusService, TipoDeVeiculo } from './onibus';
 
 export interface DadosDoPainel {
@@ -18,7 +23,10 @@ export type ResultadoDoPainel =
   | { tipo: 'cadastrado'; onibus: Onibus }
   | { tipo: 'editado'; mudancas: number; onibus: Onibus };
 
-type Campo = 'prefixo' | 'placa' | 'modelo' | 'carroceria' | 'ano' | 'lugares' | 'km';
+type Campo = 'prefixo' | 'placa' | 'modelo' | 'carroceria' | 'ano' | 'lugares' | 'km' | 'renavam' | 'chassi';
+
+/** Campos do passo Dados: um erro neles volta o painel para o passo 1. */
+const DO_PASSO_DADOS = ['prefixo', 'placa', 'tipo', 'modelo', 'carroceria', 'ano', 'lugares', 'km', 'kmAtual'];
 
 const PREFIXO = /^[A-Z0-9-]{1,10}$/;
 const PLACA = /^[A-Z]{3}[0-9]([0-9]{3}|[A-Z][0-9]{2})$/;
@@ -42,12 +50,13 @@ export function sugerirPrefixo(frota: Onibus[]): string {
 }
 
 /**
- * Painel lateral "Novo ônibus" / "Editar o ônibus N" (design Cadastros-Onibus, passo Dados).
- * Valida na tela com as mesmas mensagens do servidor, que valida tudo de novo.
+ * Painel lateral "Novo ônibus" / "Editar o ônibus N" (design Cadastros-Onibus), com os passos
+ * "1. Dados" (006) e "2. Documentos" (011c): RENAVAM, chassi e os documentos, gravados junto com o
+ * cadastro, tudo ou nada. Valida na tela com as mesmas mensagens do servidor, que valida tudo de novo.
  */
 @Component({
   selector: 'mv-painel-do-onibus',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PassoDocumentos],
   templateUrl: './painel-do-onibus.html',
   styleUrl: './painel-do-onibus.scss',
 })
@@ -55,7 +64,10 @@ export class PainelDoOnibus {
   private readonly dados = inject<DadosDoPainel>(DIALOG_DATA);
   private readonly dialogo = inject<DialogRef<ResultadoDoPainel>>(DialogRef);
   private readonly servico = inject(OnibusService);
-  private readonly anoMaximo = inject(Relogio).anoAtual() + 1;
+  private readonly documentos = inject(DocumentosService);
+  private readonly relogio = inject(Relogio);
+  private readonly anoMaximo = this.relogio.anoAtual() + 1;
+  protected readonly hoje = hojeEmSaoPaulo(this.relogio.agora());
 
   protected readonly edicao = this.dados.onibus;
   protected readonly titulo = this.edicao ? `Editar o ônibus ${this.edicao.prefixo}` : 'Novo ônibus';
@@ -76,7 +88,22 @@ export class PainelDoOnibus {
     km: this.edicao?.kmAtual != null ? String(this.edicao.kmAtual) : '',
     arCondicionado: this.edicao?.arCondicionado ?? true,
     acessibilidade: this.edicao?.acessibilidade ?? false,
+    renavam: '',
+    chassi: '',
   });
+
+  /** Passo atual: "1. Dados" ou "2. Documentos" (011c, RN-7). */
+  protected readonly passo = signal<1 | 2>(1);
+  protected readonly linhasDosDocumentos = signal<LinhaDeDocumento[] | null>(null);
+  protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly errosDosDocumentos = signal<Record<string, string>>({});
+  protected readonly avisoDeDataPassada = donoOnibus('', this.edicao?.prefixo ?? '').avisoDeDataPassada;
+  private readonly passoDocumentos = viewChild(PassoDocumentos);
+
+  /** RENAVAM e chassi já informados aparecem mascarados, só para leitura, até "Trocar" (011c, RN-8). */
+  protected readonly renavamAtual = this.edicao?.renavamMascarado ?? null;
+  protected readonly chassiAtual = this.edicao?.chassiMascarado ?? null;
+  protected readonly trocando = signal<{ renavam: boolean; chassi: boolean }>({ renavam: false, chassi: false });
 
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
   private readonly tocados = signal<ReadonlySet<Campo>>(new Set());
@@ -134,10 +161,28 @@ export class PainelDoOnibus {
     if (km !== '' && (kmNumero === null || kmNumero < 0 || kmNumero > 9_999_999)) {
       erros.km = 'Km entre 0 e 9.999.999';
     }
+    if ((v.renavam ?? '').trim() && !renavamNormalizado(v.renavam ?? '')) {
+      erros.renavam = RENAVAM_INVALIDO;
+    }
+    if ((v.chassi ?? '').trim() && !chassiNormalizado(v.chassi ?? '')) {
+      erros.chassi = CHASSI_INVALIDO;
+    }
     return erros;
   });
 
   protected readonly temErro = computed(() => Object.keys(this.erros()).length > 0);
+  private readonly temErroNosDados = computed(() =>
+    Object.keys(this.erros()).some((c) => DO_PASSO_DADOS.includes(c)),
+  );
+
+  /** "3 documentos sem data — pode completar depois.", contando só os obrigatórios (011c, RN-8). */
+  protected readonly dicaDosDocumentos = computed(() => {
+    const n = this.passoDocumentos()?.semData() ?? 0;
+    if (n === 0) {
+      return null;
+    }
+    return `${n} ${n === 1 ? 'documento' : 'documentos'} sem data — pode completar depois.`;
+  });
 
   protected erroDe(campo: Campo): string | null {
     const servidor = this.errosDoServidor()[campo];
@@ -172,12 +217,62 @@ export class PainelDoOnibus {
     this.dialogo.close();
   }
 
+  /** "Trocar" esvazia o campo para o valor novo; "Manter o atual" volta à máscara. */
+  protected trocar(campo: 'renavam' | 'chassi', trocar: boolean): void {
+    this.trocando.set({ ...this.trocando(), [campo]: trocar });
+    if (!trocar) {
+      this.form.controls[campo].setValue('');
+      this.digitou(campo);
+    }
+  }
+
+  /** O passo Documentos só abre com os dados válidos (011c, RN-7). */
+  protected irPara(passo: 1 | 2): void {
+    if (passo === 1) {
+      this.passo.set(1);
+      return;
+    }
+    this.tentouSalvar.set(true);
+    if (this.temErroNosDados()) {
+      return;
+    }
+    this.tentouSalvar.set(false);
+    this.passo.set(2);
+    if (!this.linhasDosDocumentos()) {
+      this.carregarDocumentos();
+    }
+  }
+
+  protected carregarDocumentos(): void {
+    this.estadoDosDocumentos.set('carregando');
+    const edicao = this.edicao;
+    const pedido: Observable<LinhaDeDocumento[]> = edicao
+      ? this.documentos.listar(donoOnibus(edicao.id, edicao.prefixo)).pipe(map((a) => a.linhas))
+      : this.servico.tiposDeDocumento();
+    pedido.subscribe({
+      next: (linhas) => {
+        this.linhasDosDocumentos.set(linhas);
+        this.estadoDosDocumentos.set('pronto');
+      },
+      error: () => this.estadoDosDocumentos.set('erro'),
+    });
+  }
+
   protected salvar(): void {
     if (this.salvando()) {
       return;
     }
+    if (this.passo() === 1) {
+      this.irPara(2);
+      return;
+    }
     this.tentouSalvar.set(true);
-    if (this.temErro()) {
+    const passo = this.passoDocumentos();
+    const documentosValidos = passo ? passo.conferirTudo() : true;
+    if (this.temErro() || !documentosValidos) {
+      if (this.temErroNosDados()) {
+        this.passo.set(1);
+      }
       return;
     }
     const v = this.form.getRawValue();
@@ -193,16 +288,23 @@ export class PainelDoOnibus {
       arCondicionado: v.arCondicionado,
       acessibilidade: v.acessibilidade,
     };
+    const crlv = {
+      renavam: v.renavam.trim() ? renavamNormalizado(v.renavam) : null,
+      chassi: v.chassi.trim() ? chassiNormalizado(v.chassi) : null,
+    };
+    const { linhas, arquivos } = passo ? passo.paraEnviar() : { linhas: [], arquivos: [] };
     this.salvando.set(true);
     this.falha.set(null);
     const edicao = this.edicao;
     if (edicao) {
-      this.servico.editar(edicao.id, edicao.versao ?? 0, dados).subscribe({
-        next: (r) => this.dialogo.close({ tipo: 'editado', mudancas: r.mudancas, onibus: r.onibus }),
-        error: (e: HttpErrorResponse) => this.recusado(e),
-      });
+      this.servico
+        .editarComDocumentos(edicao.id, edicao.versao ?? 0, dados, crlv, linhas, arquivos)
+        .subscribe({
+          next: (r) => this.dialogo.close({ tipo: 'editado', mudancas: r.mudancas, onibus: r.onibus }),
+          error: (e: HttpErrorResponse) => this.recusado(e),
+        });
     } else {
-      this.servico.cadastrar(dados).subscribe({
+      this.servico.cadastrarComDocumentos(dados, crlv, linhas, arquivos).subscribe({
         next: (onibus) => this.dialogo.close({ tipo: 'cadastrado', onibus }),
         error: (e: HttpErrorResponse) => this.recusado(e),
       });
@@ -214,7 +316,16 @@ export class PainelDoOnibus {
     const corpo = erro.error as { title?: string; erros?: Record<string, string> } | null;
     if (erro.status === 422 && corpo?.erros) {
       const { kmAtual, ...resto } = corpo.erros;
-      this.errosDoServidor.set({ ...resto, ...(kmAtual ? { km: kmAtual } : {}) } as Partial<Record<Campo, string>>);
+      const doCadastro: Record<string, string> = {};
+      const dosDocumentos: Record<string, string> = {};
+      for (const [campo, mensagem] of Object.entries(resto)) {
+        (campo.startsWith('documentos.') ? dosDocumentos : doCadastro)[campo] = mensagem;
+      }
+      this.errosDoServidor.set({ ...doCadastro, ...(kmAtual ? { km: kmAtual } : {}) } as Partial<Record<Campo, string>>);
+      this.errosDosDocumentos.set(dosDocumentos);
+      // O painel mostra o passo em que está o erro (011c, RN-11).
+      const noPassoDados = kmAtual || Object.keys(doCadastro).some((c) => DO_PASSO_DADOS.includes(c));
+      this.passo.set(noPassoDados ? 1 : 2);
       return;
     }
     if (erro.status === 409 || erro.status === 403 || erro.status === 422) {

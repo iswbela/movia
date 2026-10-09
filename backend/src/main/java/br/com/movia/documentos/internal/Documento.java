@@ -77,7 +77,12 @@ class Documento {
 		this.arquivoTamanho = tamanho;
 	}
 
-	void substituir(Instant em) {
+	/** Validade digitada errada, corrigida no painel: o mesmo documento, sem renovação (011c, RN-9). */
+	void corrigir(LocalDate validade) {
+		this.validade = validade;
+	}
+
+		void substituir(Instant em) {
 		this.atual = false;
 		this.substituidoEm = em;
 	}
@@ -120,6 +125,18 @@ class Documento {
 
 	String getArquivoTipo() {
 		return arquivoTipo;
+	}
+
+	Integer getArquivoTamanho() {
+		return arquivoTamanho;
+	}
+
+	UUID getEmpresaId() {
+		return empresaId;
+	}
+
+	int getVersao() {
+		return versao;
 	}
 
 }

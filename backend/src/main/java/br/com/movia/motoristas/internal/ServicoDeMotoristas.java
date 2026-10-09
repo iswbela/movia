@@ -24,6 +24,9 @@ import br.com.movia.auditoria.Auditoria;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.auditoria.LeiturasSensiveis;
 import br.com.movia.auditoria.Operacao;
+import br.com.movia.documentos.DocumentosDosDonos;
+import br.com.movia.documentos.DocumentosDosDonos.LinhaDoCadastro;
+import br.com.movia.documentos.DonoTipo;
 import br.com.movia.empresas.EmpresaContexto;
 
 /**
@@ -75,15 +78,18 @@ class ServicoDeMotoristas {
 	private final LeiturasSensiveis leituras;
 	private final Auditoria auditoria;
 	private final HistoricoDeRegistros historico;
+	private final DocumentosDosDonos documentos;
 	private final Clock relogio;
 
 	ServicoDeMotoristas(Motoristas motoristas, TransactionTemplate transacao, LeiturasSensiveis leituras,
-			Auditoria auditoria, HistoricoDeRegistros historico, Optional<Clock> relogio) {
+			Auditoria auditoria, HistoricoDeRegistros historico, DocumentosDosDonos documentos,
+			Optional<Clock> relogio) {
 		this.motoristas = motoristas;
 		this.transacao = transacao;
 		this.leituras = leituras;
 		this.auditoria = auditoria;
 		this.historico = historico;
+		this.documentos = documentos;
 		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
@@ -121,6 +127,11 @@ class ServicoDeMotoristas {
 	}
 
 	Motorista cadastrar(Dados dados) {
+		return cadastrar(dados, List.of());
+	}
+
+	/** Cadastro com o passo Documentos (011c, RN-12): motorista e documentos juntos, ou nada. */
+	Motorista cadastrar(Dados dados, List<LinhaDoCadastro> linhas) {
 		Map<String, String> erros = new LinkedHashMap<>();
 		Normalizados n = validar(dados, erros, true);
 		try {
@@ -130,8 +141,10 @@ class ServicoDeMotoristas {
 					throw ProblemaDosMotoristas.camposInvalidos(erros);
 				}
 				UUID empresa = EmpresaContexto.atual().orElseThrow();
-				return motoristas.saveAndFlush(new Motorista(empresa, n.nome(), n.cpf(), n.telefone(), n.cnhNumero(),
-						n.cnhCategoria(), n.admissao()));
+				Motorista novo = motoristas.saveAndFlush(new Motorista(empresa, n.nome(), n.cpf(), n.telefone(),
+						n.cnhNumero(), n.cnhCategoria(), n.admissao()));
+				documentos.aplicarNoCadastro(DonoTipo.MOTORISTA, novo.getId(), ENTIDADE, linhas);
+				return novo;
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
@@ -142,6 +155,14 @@ class ServicoDeMotoristas {
 
 	/** Devolve quantos campos mudaram (0 quando nada mudou, sem entrada no histórico). */
 	int editar(UUID id, int versao, Dados dados) {
+		return editar(id, versao, dados, List.of());
+	}
+
+	/**
+	 * Edição com o passo Documentos (011c, RN-12), tudo ou nada. Devolve quantas linhas entram no
+	 * histórico (campos do cadastro e cada mudança de documento).
+	 */
+	int editar(UUID id, int versao, Dados dados, List<LinhaDoCadastro> linhas) {
 		Map<String, String> erros = new LinkedHashMap<>();
 		Normalizados n = validar(dados, erros, false);
 		try {
@@ -161,13 +182,13 @@ class ServicoDeMotoristas {
 						n.telefone(), n.cnhNumero() != null ? n.cnhNumero() : motorista.getCnhNumero(),
 						n.cnhCategoria(), n.admissao());
 				motoristas.flush();
-				return mudancas;
+				return mudancas + documentos.aplicarNoCadastro(DonoTipo.MOTORISTA, motorista.getId(), ENTIDADE, linhas);
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
 			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(n.cpf(), n.cnhNumero(), id)));
 		}
-		catch (OptimisticLockingFailureException corrida) {
+		catch (OptimisticLockingFailureException | DocumentosDosDonos.DocumentoAlteradoPorOutraPessoa corrida) {
 			// Outra edição confirmou entre a conferência da versão e a gravação (RN-18).
 			throw ProblemaDosMotoristas.conflito(ALTERADO_POR_OUTRA_PESSOA);
 		}

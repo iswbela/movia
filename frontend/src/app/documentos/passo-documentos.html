@@ -1,0 +1,58 @@
+<ul class="linhas">
+  @for (linha of linhas(); track linha.tipoId) {
+    <li class="linha">
+      <div class="nome">
+        <b>{{ linha.tipo }}</b>
+        @if (!linha.obrigatorio) {
+          <span class="opcional"> (opcional)</span>
+        }
+      </div>
+      <label class="campo">
+        Validade
+        <input
+          inputmode="numeric"
+          placeholder="dd/mm/aaaa"
+          [attr.aria-label]="'Validade de ' + linha.tipo"
+          [value]="estado(linha).texto"
+          [attr.aria-invalid]="!!erroDaValidade(linha)"
+          (input)="digitar(linha, $event)"
+          (blur)="sair(linha)"
+        />
+        @if (erroDaValidade(linha); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        } @else if (avisoDaLinha(linha); as aviso) {
+          <span class="aviso" role="status">{{ aviso }}</span>
+        }
+      </label>
+      <div class="arquivo">
+        @if (estado(linha).arquivo; as a) {
+          <span class="escolhido">✓ {{ a.name }}</span>
+          <button type="button" class="link" (click)="trocarArquivo(linha); seletor.click()">
+            Trocar arquivo
+          </button>
+        } @else if (linha.temArquivo) {
+          @if (linha.aberturaRegistrada) {
+            <span class="atual"><span aria-hidden="true">🔒</span> Arquivo protegido</span>
+          } @else {
+            <span class="atual">Arquivo atual: {{ linha.arquivoNome }}</span>
+          }
+          <button type="button" class="link" (click)="seletor.click()">Substituir arquivo</button>
+        } @else {
+          <button type="button" class="anexar" (click)="seletor.click()">Anexar arquivo</button>
+        }
+        <input
+          #seletor
+          type="file"
+          class="mv-somente-leitor"
+          tabindex="-1"
+          [attr.aria-label]="'Arquivo de ' + linha.tipo"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          (change)="escolher(linha, $event)"
+        />
+        @if (erroDoArquivo(linha); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </div>
+    </li>
+  }
+</ul>

@@ -1,7 +1,7 @@
 ---
 id: 011c
 titulo: Informar RENAVAM, chassi e documentos ao cadastrar ou editar ônibus e motoristas
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [011a, 011b]
 telas: ["Cadastros-Onibus.dc.html (painel Novo ônibus / Editar: barra de passos e passo Documentos)", "Cadastros-Onibus.dc.html (ficha, Resumo: RENAVAM e Chassi na grade de dados)", "Cadastros-Onibus.dc.html (padrão do painel, aplicado ao motorista como na 013b)"]
@@ -279,10 +279,99 @@ Relógio dos testes: **06/10/2026, 06:40** (fuso `America/Sao_Paulo`), salvo qua
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (V17):**
+  - `veiculo` ganha `renavam` e `chassi`, com o formato conferido e únicos na empresa (índices parciais);
+  - nova tabela `documento_arquivo_anterior`, com RLS forçado, para os arquivos substituídos.
+- **Módulo `documentos`:**
+  - `aplicarNoCadastro` informa, corrige, anexa e substitui, na transação de quem chama;
+  - `modelo` devolve as linhas do novo;
+  - cada linha ganha `versao`.
+- **Frota e motoristas:**
+  - rotas multipart `/cadastro`;
+  - rotas `tipos-de-documento` e "Mostrar" de RENAVAM e chassi;
+  - o serviço do dono valida tudo, grava e chama o módulo.
+- **Frontend:**
+  - componente compartilhado `PassoDocumentos`;
+  - barra de passos e bloco "Do CRLV" nos painéis;
+  - RENAVAM e chassi na ficha, com "Mostrar";
+  - textos novos no histórico.
+- **ADR-026.**
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/011c-renavam-chassi-e-passo-documentos-no-cadastro`.
+Branch: `demanda/011c-renavam-chassi-e-passo-documentos-no-cadastro`, a partir da 011b.
+
+**Como testar manualmente**
+1. Suba o banco e o MinIO (`docker compose up -d`) e o backend no perfil local.
+2. Como `marcela.bastos@exemplo.com.br`, cadastre um ônibus novo:
+   - abra "Novo ônibus", preencha os dados e clique em "Continuar";
+   - informe o RENAVAM `123456789`, o chassi `9mvteste202500019` e o CRLV com uma data e um PDF;
+   - salve. A ficha mostra `*******6789` e `9MV********500019`, e o "Mostrar" traz o valor completo.
+3. No 1006, abra "Editar", vá a "Documentos" e mude a aferição para 28/10/2027. O histórico mostra "Aferição do cronotacógrafo — validade: 28/10/2026 → 28/10/2027".
+
+**Critérios de aceite e testes**
+
+Os testes `ca*` sem classe indicada são de `CadastroComDocumentosTest` (ônibus) ou de `CadastroDoMotoristaComDocumentosTest` (motorista).
+
+| CA | Teste |
+|---|---|
+| CA-1 | `CadastroComDocumentosTest.ca1_ca6_...` (ficha mascarada, lista sem RENAVAM e chassi); `ficha-do-onibus-011c.spec.ts` "CA-1"; e2e `cadastro-com-documentos.spec.ts` |
+| CA-2 | `ca2_mostrarRenavamEChassi_registraCadaLeitura_semAparecerNaFicha`; `ficha-do-onibus-011c.spec.ts` "CA-2"; e2e |
+| CA-3 | `ca3_seALeituraNaoGrava_oValorNaoSai`; `ficha-do-onibus-011c.spec.ts` "CA-3"; log e histórico sem valores em `ca1_ca6_...` e `ca7_...` |
+| CA-4 | `ca4_semValorNaoHaOQueMostrar_eClienteEMotoristaRecebem403`; `ficha-do-onibus-011c.spec.ts` "CA-4" |
+| CA-5 | `painel-do-onibus-011c.spec.ts` "CA-5" (2); e2e |
+| CA-6 | `ca1_ca6_cadastroComRenavamChassiECrlv_...`; `painel-do-onibus-011c.spec.ts` "CA-6"; e2e |
+| CA-7 | `ca7_renavamEChassiInvalidos_...`; `painel-do-onibus-011c.spec.ts` "CA-7"; `crlv.spec.ts` |
+| CA-8 | `ca8_renavamEChassiRepetidosNaEmpresa_...`; `painel-do-onibus-011c.spec.ts` "CA-8 e RN-11". O cadastro simultâneo cai no índice único, como prefixo e placa |
+| CA-9 | `ca9_trocarRenavamNoEditar_...`; `painel-do-onibus-011c.spec.ts` "CA-9" |
+| CA-10 | `ca10_corrigirValidade_mesmoDocumento_semRenovacao_eNaoApagar`; `passo-documentos.spec.ts` "RN-9" (2); e2e |
+| CA-11 | `ca11_substituirArquivo_guardaOAnterior_eArquivoSemValidadeNaoVale`; `passo-documentos.spec.ts` "RN-8" e "RN-10" |
+| CA-12 | `ca12_tudoOuNada_umDocumentoRecusadoNaoDeixaOOnibusMudar`; `painel-do-onibus-011c.spec.ts` "CA-12" |
+| CA-13 | `ca13_documentoRenovadoPorOutraPessoa_recusaTudo_eSemMudancaNaoGravaNada` |
+| CA-14 | `CadastroDoMotoristaComDocumentosTest.ca14_...`; `painel-do-motorista-011c.spec.ts` "CA-14" |
+| CA-15 | `ca15_substituirOLaudo_...`; `painel-do-motorista-011c.spec.ts` "CA-15" |
+| CA-16 | `ca16_corrigirACnh_umaMudanca_comAntesEDepois` |
+| CA-17 | `ca17_soOAdministradorAltera` (ônibus) e `ca17_soOAdministradorAlteraDocumentosDoMotorista` |
+| CA-18 | `ca18_outraEmpresaRecebe404_semMudarNemRegistrar` |
+| CA-19 | manual, com checklist (QA) |
+| CA-20 | `SeedLocalTest` (`conferirCrlv`) |
+
+**Decisões**
+- **Passo Documentos:**
+  - o painel carrega as linhas só ao entrar no passo Documentos;
+  - "Continuar" com erro nos dados não sai do passo 1, e clicar em "2. Documentos" segue a mesma regra.
+- **Erros da API:**
+  - um 422 volta o painel para o passo do primeiro campo com erro;
+  - os erros de documento chegam como `documentos.<tipoId>.validade` ou `.arquivo` e aparecem na linha.
+- **RENAVAM e chassi:**
+  - vazios no editar mantêm o valor atual; não há como apagar, como nas validades (RN-9);
+  - na ficha, aparecem sem pontuação: os 11 dígitos do RENAVAM e os 17 caracteres do chassi.
+- **Seed:** o script novo `scripts/gerar_seed_crlv.py` gera `R__veiculos_ficticios_crlv.sql`, que atualiza os 18 veículos da IML.
+
+**Arquivos compartilhados alterados**
+- **`documentos/` (011a e 011b):**
+  - a linha ganha `versao`;
+  - a conferência do arquivo do modal virou `erroDoArquivo`, usada também pelo passo;
+  - `linhasDoDocumento` ganha os textos de correção e de substituição.
+- **Ônibus (006):**
+  - o painel ganha os passos;
+  - a ficha ganha RENAVAM e chassi;
+  - o histórico passa a usar `consultarAlteracoes`.
+- **Motoristas (013b):** o painel ganha os passos.
+- **Testes da 006 e da 013b:**
+  - os painéis passam por "Continuar" e enviam multipart, como a demanda previa;
+  - os ponta a ponta clicam em "Continuar" antes de salvar.
+- **`e2e-qa/`:** os testes do QA da 013 ainda salvam num passo só e ficam para o QA atualizar.
+- **`CatalogoRlsTest`** inclui a tabela nova, e **`SeedLocalTest`** inclui o CA-20.
+
+**Débitos**
+- Os arquivos substituídos ficam guardados, mas ainda não há tela para vê-los (011a, P-5).
+- Edição simultânea pelas rotas JSON antigas do ônibus: agora responde 409 (antes, uma corrida dava 500).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/011c-renavam-chassi-e-passo-documentos-no-cadastro.md`.
+**Sem QA**, por decisão da Isabela (09/10/2026), para priorizar o desenvolvimento. A demanda foi aceita com os testes do dev:
+- backend `clean verify`: 229 testes;
+- frontend: 253 testes, lint e build;
+- ponta a ponta local: 24 de 24;
+- CI do PR.
