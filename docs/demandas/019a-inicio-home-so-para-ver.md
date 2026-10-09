@@ -1,7 +1,7 @@
 ---
 id: 019a
 titulo: Início (Home) só para ver, com o contrato de cartões
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [011a, 011b, 013a]
 telas: ["Mapa.html, tela de Início/Painel [HIPÓTESE: conferida pela exportação local docs/design/prototipo/Painel v2.dc.html]", "PROMPT-DESIGN A1 Painel do dia e §11 Painel do dia"]
@@ -67,6 +67,44 @@ Contribuições desta demanda para `GET /api/inicio`:
 - **Frontend:** Home genérica em `inicio/` (esqueleto, erro com "Tentar de novo", cartões e "Em breve"); as listas de ônibus e motoristas leem `?situacao=`.
 - **ADR-027** com o contrato e a receita de uma contribuição.
 - **Riscos:** o `GET /api/inicio` também confere a sessão a cada clique no menu, e passa a ler a frota e os documentos (algumas consultas a mais); textos com o nome do tipo de documento, que é configurável (sem concordância de gênero, como na 011a).
+
+## Notas do dev
+Branch: `demanda/019a-inicio-home-so-para-ver`, a partir de `docs/plano-acelerado`, com a `main` (014a) mesclada.
+
+**Como testar manualmente**
+1. Suba o banco e o backend no perfil local (o `MOVIA_LOGIN_SEGREDO` é obrigatório) e o frontend.
+2. Entre como `diretor.lessa@exemplo.com.br`: o Início mostra a saudação, "atualizado às HH:MM", "Precisa de você agora" com o 1011 e Rogério Campos, Frota, Motoristas e Alertas com números, e os outros cartões "Em breve". Os números mudam com o dia, porque as datas dos documentos são fixas.
+3. Clique em "1 parado por documento" e em "1 não pode dirigir": as listas abrem filtradas, com o chip.
+4. Entre como `edson.pires@exemplo.com.br` (sem Motoristas e sem os cartões de dinheiro) e como `patricia.moura@exemplo.com.br` (Setembro e Próximos 30 dias "Em breve").
+
+**Critérios de aceite e testes**
+
+Backend: `InicioComOSeedTest` sobe a aplicação num banco com o seed do perfil local e o relógio em 06/10/2026, 06:40. Frontend: `inicio.spec.ts`, `lista-de-onibus-019a.spec.ts` e `lista-de-motoristas-019a.spec.ts`. Ponta a ponta: `e2e/inicio.spec.ts`.
+
+| CA | Teste |
+|---|---|
+| CA-1 | `InicioComOSeedTest.ca1_diretorVeOsSeteCartoesNaOrdemComOsNumerosDaMassa`; `inicio.spec.ts` "CA-1"; e2e "019a CA-1, CA-2 e CA-3" |
+| CA-2 | `ca2_cartoesSemDonoVemEmBreveESemNenhumNumero`; `inicio.spec.ts` "CA-2"; e2e |
+| CA-3 | `lista-de-onibus-019a.spec.ts` e `lista-de-motoristas-019a.spec.ts` "CA-3"; `inicio.spec.ts` "CA-3 e RN-7"; links em `ca1_…`; e2e |
+| CA-4 | `ca4_trafegoEManutencaoNaoRecebemOsCartoesDeDinheiro_administrativoRecebeEmBreve`, `ca4_clienteNaoEntraNaGestao`; `inicio.spec.ts` "CA-4 e CA-5"; e2e da manutenção |
+| CA-5 | `ca5_manutencaoVeAFrotaSemMotoristas`; e2e "019a CA-4 e CA-5" |
+| CA-6 | `InicioIsolamentoTest.ca6_usuarioDeBNaoVeNadaDeA` (A e B criadas no teste); `ca6_empresaSemOnibusNemMotoristas_zeradaESemPrecisaDeVoce` (EVS); `inicio.spec.ts` "CA-6 e RN-8" |
+| CA-7 | `ca7_oTempoPassa_em16DeOutubroO1003TambemFicaParado` |
+| CA-8 | `inicio.spec.ts` "CA-8" (esqueleto, rede caída e "Tentar de novo"; resposta 500) |
+
+**Decisões**
+- `GET /api/inicio` saiu do `empresas` para o módulo `inicio`; o campo `empresa` continua igual, lido pelo `empresas.EmpresaAtual` (público), e a sessão continua sendo conferida por essa chamada.
+- Alertas: o `documentos` define `DonosComDocumentos`, que frota e motoristas implementam; `DocumentosDosDonos` não mudou (ADR-027).
+- **Desvio de texto:** "licença de fretamento **venceu em** 30/09/2026" no lugar de "vencida em", e "exame toxicológico venceu em 05/10/2026": o nome do tipo é configurável e não dá para concordar o gênero (mesma decisão da 011a, RN-11).
+- O item de veículo começa com "Ônibus" mesmo para micro e van [HIPÓTESE].
+- "31 motoristas" não é link (RN-7 só lista os quatro números com lista); "17 de 18 aptos" leva a `/cadastros/onibus`.
+- O `?situacao=` continua na URL depois de aplicado; mudar os filtros na tela não a atualiza [HIPÓTESE].
+- 403 no `GET /api/inicio` mostra "Acesso não autorizado".
+
+**Débitos técnicos**
+- `GET /api/inicio` ficou mais pesado e é chamado também ao clicar no menu e no carregamento (duas vezes ao entrar).
+- O teste com o seed cria um banco a mais no contêiner dos testes (`BancoComOSeed`).
+- O resto do acabamento está em `docs/polimento.md`.
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
