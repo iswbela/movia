@@ -121,6 +121,31 @@ class SeedLocalTest {
 		conferirCrlv(url);
 		conferirContratos(url);
 		conferirLinhas(url);
+		conferirPassageiros(url);
+	}
+
+	/** CA-6 da 022: 821 passageiros na IML, todos com turno e ponto da própria linha; 113 na 102. */
+	private static void conferirPassageiros(String url) throws SQLException {
+		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
+			app.setAutoCommit(false);
+			try (Statement st = app.createStatement()) {
+				st.execute("select set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true)");
+				ResultSet r = st.executeQuery("""
+						select (select count(*) from movia.passageiro),
+						       (select count(*) from movia.passageiro p
+						          join movia.ponto_embarque pe on pe.id = p.ponto_id
+						          join movia.linha l on l.id = p.linha_id
+						          join movia.contrato_turno t on t.id = p.turno_id
+						         where pe.linha_id <> p.linha_id or t.contrato_id <> l.contrato_id),
+						       (select count(*) from movia.passageiro p join movia.linha l on l.id = p.linha_id
+						         where l.codigo = '102')""");
+				r.next();
+				assertThat(r.getInt(1)).isEqualTo(821);
+				assertThat(r.getInt(2)).isZero();
+				assertThat(r.getInt(3)).isEqualTo(113);
+			}
+			app.rollback();
+		}
 	}
 
 	/** CA-6 da 014b: 12 linhas, 50 pontos e 26 escalas padrão completas na IML. */
