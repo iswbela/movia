@@ -28,7 +28,12 @@ export interface ItemDoMenu {
  */
 export const MENU: readonly ItemDoMenu[] = [
   { rotulo: 'Início', icone: 'inicio', rota: '/inicio' },
-  { rotulo: 'Operação', icone: 'operacao' },
+  // Grupo da Operação (PROMPT-DESIGN §2): Escala do dia (015a) e Ocorrências (023).
+  {
+    rotulo: 'Operação',
+    icone: 'operacao',
+    filhos: [{ rotulo: 'Ocorrências', rota: '/ocorrencias' }],
+  },
   // Manutenção não vê viagens (PROMPT-DESIGN §3; demanda 018a, RN-6).
   {
     rotulo: 'Viagens',

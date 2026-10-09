@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { SessaoService } from '../nucleo/sessao';
+import { ResumoDaOcorrencia } from '../ocorrencias/ocorrencia';
 import { ListaDeViagens } from './lista-de-viagens';
 import { PainelDaViagem } from './painel-da-viagem';
 import { ResumoDaViagem, Viagem, statusNaTela, textoDaSaida, textoDosPassageiros } from './viagem';
@@ -58,6 +59,22 @@ const V007: ResumoDaViagem = {
   passageirosPrevistos: 36,
   atrasoMin: 41,
   acimaDaTolerancia: true,
+};
+
+const OC_0405: ResumoDaOcorrencia = {
+  id: 'oc5',
+  numero: 'OC-0405',
+  data: '2026-10-06',
+  hora: '05:28',
+  tipo: 'quebra',
+  gravidade: 'alta',
+  status: 'em_tratamento',
+  veiculoId: 'o1009',
+  veiculo: '1009',
+  linha: '302',
+  viagemId: 'v7',
+  viagem: '007',
+  responsavel: 'Júlio Ramos (tráfego)',
 };
 
 const HOJE: ResumoDaViagem[] = Array.from({ length: 53 }, (_, i) =>
@@ -345,6 +362,7 @@ describe('Viagens (demanda 018a)', () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
     http.expectOne('/api/viagens/v7').flush(DETALHE_007);
+    http.expectOne('/api/ocorrencias?viagem=v7').flush([OC_0405]);
     await atualizar();
 
     const painel = tela.querySelector('.painel')!;
@@ -364,7 +382,6 @@ describe('Viagens (demanda 018a)', () => {
     expect(Array.from(painel.querySelectorAll('.em-breve li')).map(texto)).toEqual([
       'Lista de passageiros Em breve',
       'Checklist Em breve',
-      'Ocorrências Em breve',
       'Mapa Em breve',
       'Histórico de alterações Em breve',
     ]);
@@ -376,9 +393,37 @@ describe('Viagens (demanda 018a)', () => {
     expect(url()).toBe('/viagens?aba=hoje');
   });
 
+  it('023 CA-4: a seção Ocorrências lista a OC-0405 com o link; sem ocorrência, a frase; erro com "Tentar de novo"', async () => {
+    await abrir('/viagens/v7?aba=hoje');
+    http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/viagens/v7').flush(DETALHE_007);
+    http.expectOne('/api/ocorrencias?viagem=v7').flush([OC_0405]);
+    await atualizar();
+    const painel = () => tela.querySelector('.painel')!;
+    const itens = Array.from(painel().querySelectorAll('.ocorrencias-da-viagem li')).map(texto);
+    expect(itens).toHaveLength(1);
+    for (const parte of ['OC-0405', 'Quebra', 'Em tratamento']) {
+      expect(itens[0]).toContain(parte);
+    }
+    expect(painel().querySelector('a[href="/ocorrencias/oc5"]')).not.toBeNull();
+
+    await harness.navigateByUrl('/viagens/v1?aba=hoje');
+    http.expectOne('/api/viagens/v1').flush({ ...DETALHE_007, resumo: deHoje(1), trechos: [] });
+    http.expectOne('/api/ocorrencias?viagem=v1').flush({}, { status: 500, statusText: 'erro' });
+    await atualizar();
+    expect(texto(painel().querySelector('[role="alert"]'))).toContain(
+      'Não foi possível carregar as ocorrências.',
+    );
+    (painel().querySelector('.tentar') as HTMLElement).click();
+    http.expectOne('/api/ocorrencias?viagem=v1').flush([]);
+    await atualizar();
+    expect(texto(painel())).toContain('Nenhuma ocorrência nesta viagem.');
+  });
+
   it('CA-4: a 053 com o selo "Extra"', async () => {
     await abrir('/viagens/v53?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/ocorrencias?viagem=v53').flush([]);
     http.expectOne('/api/viagens/v53').flush({
       ...DETALHE_007,
       resumo: { ...deHoje(53) },

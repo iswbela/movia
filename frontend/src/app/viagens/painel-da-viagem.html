@@ -195,6 +195,38 @@
         </section>
 
         <section>
+          <h3>Ocorrências</h3>
+          @if (erroNasOcorrencias()) {
+            <p class="nota" role="alert">
+              Não foi possível carregar as ocorrências.
+              <button type="button" class="tentar" (click)="carregarOcorrencias()">
+                Tentar de novo
+              </button>
+            </p>
+          } @else if (ocorrencias(); as lista) {
+            @if (lista.length > 0) {
+              <ul class="ocorrencias-da-viagem">
+                @for (oc of lista; track oc.id) {
+                  @let so = seloDoStatus(oc.status);
+                  <li>
+                    <a [routerLink]="['/ocorrencias', oc.id]">{{ oc.numero }}</a>
+                    <span>{{ rotuloDoTipo(oc.tipo) }}</span>
+                    <span [class]="'selo-ocorrencia status-' + so.classe"
+                      ><span aria-hidden="true">{{ so.icone }}</span
+                      >{{ so.texto }}</span
+                    >
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="nota">Nenhuma ocorrência nesta viagem.</p>
+            }
+          } @else {
+            <span class="esqueleto" aria-busy="true" aria-label="Carregando as ocorrências"></span>
+          }
+        </section>
+
+        <section>
           <h3>Mais sobre a viagem</h3>
           <ul class="em-breve">
             @for (item of emBreve; track item) {
