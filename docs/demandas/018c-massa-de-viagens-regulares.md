@@ -1,7 +1,7 @@
 ---
 id: 018c
 titulo: Massa de viagens regulares (passadas e marcadas)
-status: pronta
+status: em_revisao
 trilha: rapida
 depende_de: [014b, 018a]
 telas: ["PROMPT-DESIGN A3 Viagens (lista), abas Já aconteceram e Marcadas", "PROMPT-DESIGN A4 Viagem (detalhe)"]
@@ -105,5 +105,35 @@ Dados: seed local da IML, D = 06/10/2026.
 - **Paginação incluída (CA-8).** Com 1.362 linhas, a lista sem paginação ficaria pesada; ela entra nesta demanda.
 - **Opção para a 026 (decisão da Isabela, não bloqueia).** Gerar até D−35 (01/09) fecha setembro inteiro e faz as passadas baterem com as medições (720, 208, 252, 84 e 120 viagens previstas). Custa mais 242 viagens.
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Plano técnico
+- **Script** `scripts/gerar_seed_viagens.py`: depois das 53 de hoje e das 18 de setembro (geradas como antes, mesmas linhas), acrescenta as regulares de D−30 a D−1 e de D+1 a D+7 a partir das 52 regulares de hoje. Calendário fixo (dia da semana da data da massa), `dias_operacao` do contrato, feriados 07/09 e 12/10 só para os contratos de segunda a sexta, sem colisão com setembro (mesmo dia, linha, turno e sentido) e troca de nº quando setembro já usa o nº no dia. Veículo e motorista da escala padrão (mesma regra do `gerar_seed_linhas.py`). Variações com `random.Random` semeado pelo id da regular; hodômetro encadeado para trás por veículo.
+- **Tamanho:** as linhas novas saem sem os `::tipo` (o tipo da coluna vem das linhas já tipadas do mesmo `VALUES`), para o seed ficar bem abaixo de 1 MB; as 71 linhas da 018a ficam idênticas.
+- **CA-8 (paginação):** a lista já paginava no cliente com `paginar` e `mv-paginacao` (20 por página) sobre a lista filtrada; fica no cliente (a API devolve a aba inteira). O total e o rodapé passam a usar separador de milhar (`1.362`).
+- **Testes:** `ViagensComOSeedTest` (CA-1 a CA-7 no backend; o CA-5 reaplica o seed com outro D numa transação desfeita), `viagens.spec.ts` (CA-8: paginação, filtro e busca sobre todas, milhar) e `e2e/viagens.spec.ts` (CA-7).
+- **Migração:** nenhuma. **Riscos:** tempo da subida local com 1.723 upserts; numeração repetida ao reaplicar com outro D (coberta pela restrição adiada).
+
+## Notas do dev
+
+**Como testar manualmente**
+1. Suba o ambiente local (perfil `local`, com o seed) e entre como `diretor.lessa@exemplo.com.br`.
+2. Viagens: Já aconteceram mostra "1.362 viagens", 20 por página ("Mostrando 1–20 de 1.362", "Página 1 de 69"); ligue "Só com problema": ficam as 18 de setembro, com "—" em ônibus, motorista e passageiros.
+3. Marcadas: "308 viagens", a primeira é a 001 de amanhã, 202 "1º · ida", às 04:15, "Programada", sem saída real.
+4. Abra a 007 de ontem: 302 "1º · ida", 05:10 → 05:10, Concluída, No horário, ônibus 1009 e Vinícius Lima, 34/36, km previsto 22 e km rodado 23 (778.206 → 778.229).
+5. Entre como `equipe.movia@exemplo.com.br` na Expresso Vale Sereno: as três abas vazias.
+6. Para regerar o seed: `python scripts/gerar_seed_viagens.py` (roda duas vezes e o arquivo não muda).
+
+**Números do seed (D = 06/10/2026)**: 1.723 viagens (53 de hoje, 18 de setembro, 1.344 regulares passadas e 308 marcadas) e 2 trechos; o arquivo tem 696 KB (antes 43 KB). Nos testes, o seed inteiro aplicou em cerca de 0,7 s.
+
+**Decisões**
+- **Paginação no cliente (CA-8).** A lista da 018a já paginava no cliente (`paginar` e `mv-paginacao`, 20 por página) sobre a lista filtrada; a API continua devolvendo a aba inteira, e os filtros, a busca e os contadores dos chips valem sobre todas as viagens. Com 1.362 linhas o JSON fica pequeno; paginar no servidor exigiria levar filtros, busca e contagens para a API.
+- **Separador de milhar.** `plural` (viagens) e o rodapé compartilhado (`paginacao.ts`) passam a formatar em pt-BR: "1.362 viagens", "18 viagens de 1.362", "Mostrando 1–20 de 1.362". Ônibus e Motoristas não mudam (menos de mil itens).
+- **Linhas sem `::tipo`.** As 1.652 linhas novas saem sem os casts: o PostgreSQL tira o tipo de cada coluna das 71 linhas tipadas do mesmo `VALUES`. Assim o arquivo fica com 0,7 MB em vez de cerca de 1 MB, e as 71 linhas e os 2 trechos da 018a ficam idênticos (o diff só troca o fim da última linha, que ganha a vírgula).
+- **Feriados (RN-2).** Regra no script: em 07/09 e 12/10 não rodam os contratos "segunda a sexta" (Ferrovale e Atlas).
+- **Variações (RN-5).** `random.Random` semeado pelo id da regular (`V-20261006-007:-1`): embarcados = previstos − 0 a 3; km rodado = previsto + 0 a 2; entre duas viagens do mesmo veículo, 0 a 3 km "vazios" [HIPÓTESE]. O hodômetro desce a partir do menor km inicial de hoje do veículo (viagem ou trecho) ou do cadastro.
+- **CA-3 "nenhum par repete dia, linha, turno e sentido"**: vale para as regulares. A 053 (extra) repete a linha, turno e sentido da 037 no mesmo dia, como na massa da 018a.
+
+**Débitos técnicos**
+- O seed é reaplicado a cada subida (upsert de 1.723 linhas); com a 018b (edição), rever, como já registrado na 018a.
+- Não há teste automatizado do script Python no CI; o CA-5 (mesmo arquivo em duas execuções) foi conferido à mão, e o arquivo gerado é coberto pelos testes do backend.
+
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
