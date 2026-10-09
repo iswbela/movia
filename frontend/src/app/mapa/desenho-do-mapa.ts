@@ -123,6 +123,8 @@ export const desenhoComLeaflet: FabricaDoDesenho = (elemento, opcoes) => {
     },
     ajustar(coordenadas) {
       if (coordenadas.length > 0) {
+        // O contêiner pode ter acabado de aparecer na tela: o Leaflet relê o tamanho antes de ajustar.
+        mapa.invalidateSize();
         mapa.fitBounds(L.latLngBounds(coordenadas), { padding: [32, 32], maxZoom: 14 });
       }
     },
