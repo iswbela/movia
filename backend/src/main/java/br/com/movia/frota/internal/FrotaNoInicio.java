@@ -1,0 +1,84 @@
+package br.com.movia.frota.internal;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import br.com.movia.documentos.DocumentosDosDonos;
+import br.com.movia.documentos.DonoTipo;
+import br.com.movia.documentos.DonosComDocumentos;
+import br.com.movia.documentos.TextosDosDocumentos;
+import br.com.movia.empresas.Perfil;
+import br.com.movia.inicio.ContribuicaoDoInicio;
+import br.com.movia.inicio.LugaresDoInicio;
+
+/**
+ * A frota no Início (019a), e exemplo de contribuição (ADR-027):
+ * <ul>
+ * <li>bloco "Frota": "17 de 18 aptos" e "1 parado por documento", com link para a lista filtrada.
+ * Apto = ônibus ativo sem documento obrigatório vencido; desativados ficam fora do total (RN-4).
+ * Em viagem, livres e em manutenção entram com a 018a e a 024;</li>
+ * <li>um item "Bloqueante · documento" por ônibus parado, com "Ver documentos";</li>
+ * <li>os ônibus ativos para os alertas de documento ({@link DonosComDocumentos}).</li>
+ * </ul>
+ */
+@Component
+class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
+
+	private final ServicoDeOnibus servico;
+	private final DocumentosDosDonos documentos;
+
+	FrotaNoInicio(ServicoDeOnibus servico, DocumentosDosDonos documentos) {
+		this.servico = servico;
+		this.documentos = documentos;
+	}
+
+	@Override
+	public Contribuicao contribuir(PedidoDoInicio pedido) {
+		List<Veiculo> ativos = servico.listar().stream().filter(Veiculo::isAtivo).toList();
+		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = documentos.situacoes(DonoTipo.VEICULO,
+				ativos.stream().map(Veiculo::getId).toList(), pedido.hoje());
+		List<Item> itens = new ArrayList<>();
+		for (Veiculo v : ativos) {
+			DocumentosDosDonos.SituacaoDocumental s = situacoes.get(v.getId());
+			if (s != null && s.indisponivel()) {
+				itens.add(new Item("Bloqueante · documento",
+						"Ônibus " + v.getPrefixo() + " está parado: " + TextosDosDocumentos.vencidos(s.vencidos()) + ".",
+						Severidade.BLOQUEANTE, "Ver documentos", "/cadastros/onibus/" + v.getId() + "?aba=documentos",
+						s.vencidos().getFirst().validade(), LugaresDoInicio.GESTAO));
+			}
+		}
+		int parados = itens.size();
+		int aptos = ativos.size() - parados;
+		Bloco frota = new Bloco(LugaresDoInicio.FROTA_E_MOTORISTAS, LugaresDoInicio.BLOCO_FROTA, null,
+				new Numero(aptos, "de " + ativos.size() + (ativos.size() == 1 ? " apto" : " aptos"), Severidade.NEUTRO,
+						"/cadastros/onibus"),
+				List.of(new Numero(parados, parados == 1 ? "parado por documento" : "parados por documento",
+						parados > 0 ? Severidade.BLOQUEANTE : Severidade.NEUTRO, "/cadastros/onibus?situacao=parado")),
+				List.of(), LugaresDoInicio.GESTAO);
+		return new Contribuicao(List.of(frota), itens);
+	}
+
+	@Override
+	public DonoTipo donoTipo() {
+		return DonoTipo.VEICULO;
+	}
+
+	@Override
+	public Map<UUID, String> ativos() {
+		Map<UUID, String> ativos = new LinkedHashMap<>();
+		servico.listar().stream().filter(Veiculo::isAtivo).forEach(v -> ativos.put(v.getId(), "ônibus " + v.getPrefixo()));
+		return ativos;
+	}
+
+	@Override
+	public Set<Perfil> perfis() {
+		return LugaresDoInicio.GESTAO;
+	}
+
+}
