@@ -2,12 +2,12 @@
   <mv-sem-permissao (sair)="sair()" />
 } @else {
   <div class="pagina">
-    <header class="topo">
+    <div class="saudacao">
       <h1>{{ titulo() }}</h1>
       @if (data()) {
         <p class="data">{{ data() }}</p>
       }
-    </header>
+    </div>
 
     @switch (estado()) {
       @case ('carregando') {

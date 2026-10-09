@@ -25,7 +25,7 @@ test('019a CA-1, CA-2 e CA-3: o diretor vê o Início e os números levam às li
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     /^(Bom dia|Boa tarde|Boa noite), Sr\. Lessa$/,
   );
-  await expect(page.locator('.topo .data')).toHaveText(
+  await expect(page.locator('.saudacao .data')).toHaveText(
     /^[A-ZÀ-Ú][a-zà-ú]+(-feira)?, \d{2}\/\d{2}\/\d{4} · atualizado às \d{2}:\d{2}$/,
   );
   await expect(page.locator('.grade h2')).toHaveText([
