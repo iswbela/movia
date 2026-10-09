@@ -6,7 +6,15 @@ import { Observable } from 'rxjs';
  * Resposta de `GET /api/inicio` (demanda 019a, ADR-027). A tela desenha tudo de forma genérica:
  * cada módulo acende o seu bloco no backend, e o bloco sem dono vem "em breve", sem número.
  */
-export type Severidade = 'BLOQUEANTE' | 'CRITICO' | 'ATENCAO' | 'NEUTRO' | 'POSITIVO';
+export type Severidade =
+  'BLOQUEANTE' | 'CRITICO' | 'ATENCAO' | 'NEUTRO' | 'POSITIVO' | 'INFORMATIVO';
+
+/** Uma marca na linha do tempo de um bloco (018a): "HH:mm" em Brasília, cor e descrição. */
+export interface Marca {
+  hora: string;
+  severidade: Severidade;
+  texto: string;
+}
 
 /** "{valor} {rotulo}": "17 de 18 aptos", "1 parado por documento". */
 export interface Numero {
@@ -30,6 +38,8 @@ export interface Bloco {
   principal: Numero | null;
   detalhes: Numero[];
   lista: LinhaDoBloco[];
+  /** Faixa do dia (Viagens de hoje, 018a); null quando o bloco não tem. */
+  linhaDoTempo?: Marca[] | null;
 }
 
 export interface ItemPrecisaDeVoce {

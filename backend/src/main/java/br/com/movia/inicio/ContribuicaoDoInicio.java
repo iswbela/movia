@@ -48,9 +48,27 @@ public interface ContribuicaoDoInicio {
 	 * @param detalhes números menores ("1 parado por documento"), na ordem da tela
 	 * @param lista linhas de texto (ex.: os 3 alertas mais urgentes)
 	 * @param perfis perfis que veem o bloco
+	 * @param linhaDoTempo marcas de uma faixa do dia (ex.: as viagens de hoje pela saída prevista); nulo
+	 *        quando o bloco não tem faixa, lista vazia quando tem a faixa sem marcas (018a)
 	 */
 	record Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes, List<Linha> lista,
-			Set<Perfil> perfis) {
+			Set<Perfil> perfis, List<Marca> linhaDoTempo) {
+
+		/** Bloco sem linha do tempo, o caso comum. */
+		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
+				List<Linha> lista, Set<Perfil> perfis) {
+			this(lugar, chave, titulo, principal, detalhes, lista, perfis, null);
+		}
+
+	}
+
+	/**
+	 * Uma marca na linha do tempo de um bloco (018a).
+	 * @param hora "HH:mm" no horário de Brasília; a tela posiciona a marca na faixa do dia
+	 * @param severidade cor da marca
+	 * @param texto descrição para leitores de tela ("007 · 05:10 · concluída com atraso")
+	 */
+	record Marca(String hora, Severidade severidade, String texto) {
 	}
 
 	/**
@@ -92,7 +110,9 @@ public interface ContribuicaoDoInicio {
 		/** Sem cor. */
 		NEUTRO,
 		/** Verde. */
-		POSITIVO
+		POSITIVO,
+		/** Azul: em andamento (018a). Fica no fim para não mudar a ordem dos itens. */
+		INFORMATIVO
 
 	}
 

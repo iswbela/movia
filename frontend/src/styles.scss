@@ -107,6 +107,22 @@
   --mv-documento-selo-vencido: #e23a2b;
   --mv-documento-selo-pendente: #e0702a;
 
+  /* Viagens: status com cor + ícone + texto (prompts-design B5) e barras da linha do tempo (018a) */
+  --mv-viagem-no-horario-fundo: #eaf6ef;
+  --mv-viagem-no-horario-texto: #1b6b33;
+  --mv-viagem-atrasada-fundo: #fff0e3;
+  --mv-viagem-atrasada-texto: #a3470a;
+  --mv-viagem-nao-realizada-fundo: #fdecea;
+  --mv-viagem-nao-realizada-texto: #b3261a;
+  --mv-viagem-em-andamento-fundo: #e6f0fb;
+  --mv-viagem-em-andamento-texto: #1d5aa6;
+  --mv-viagem-programada-fundo: #f0f1f3;
+  --mv-viagem-programada-texto: #4b4a48;
+  --mv-viagem-barra-verde: #2e9e55;
+  --mv-viagem-barra-azul: #2f74c9;
+  --mv-viagem-barra-cinza: #b9bcc2;
+  --mv-viagem-barra-vermelha: #e23a2b;
+
   /* Tipografia */
   --mv-fonte: 'Poppins', system-ui, sans-serif;
 }

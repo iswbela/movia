@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import { SessaoService } from '../nucleo/sessao';
 import { Inicio } from './inicio';
-import { Bloco, Cartao, PainelDoInicio, linhaDaData, saudacao } from './inicio-api';
+import { Bloco, Cartao, PainelDoInicio, Severidade, linhaDaData, saudacao } from './inicio-api';
 
 const emBreve = (chave: string, titulo: string | null = null): Bloco => ({
   chave,
@@ -186,6 +186,53 @@ describe('Início (demanda 019a)', () => {
     Array.from(cartaoDe(chave)?.querySelectorAll('.chip') ?? []).map((c) => limpo(c));
 
   afterEach(() => http.verify());
+
+  it('018a CA-7: "Viagens de hoje" com os números, os links e a linha do tempo', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    const n = (valor: number, rotulo: string, severidade: Severidade, link: string) => ({
+      valor,
+      rotulo,
+      severidade,
+      link,
+    });
+    painel.cartoes[1] = cartao('viagens-de-hoje', 1, 'Viagens de hoje', [
+      {
+        chave: 'viagens',
+        titulo: null,
+        emBreve: false,
+        principal: n(53, 'viagens', 'NEUTRO', '/viagens?aba=hoje'),
+        detalhes: [
+          n(10, 'concluídas', 'POSITIVO', '/viagens?aba=hoje&status=concluida'),
+          n(4, 'em andamento', 'INFORMATIVO', '/viagens?aba=hoje&status=em_andamento'),
+          n(39, 'programadas', 'NEUTRO', '/viagens?aba=hoje&status=programada'),
+          n(2, 'atrasadas acima da tolerância', 'BLOQUEANTE', '/viagens?aba=hoje&problema=atraso'),
+        ],
+        lista: [],
+        linhaDoTempo: [
+          { hora: '04:45', severidade: 'BLOQUEANTE', texto: '004' },
+          { hora: '06:05', severidade: 'INFORMATIVO', texto: '010' },
+        ],
+      },
+    ]);
+    await responder(painel);
+
+    const viagens = cartaoDe('viagens-de-hoje')!;
+    expect(limpo(viagens.querySelector('.principal'))).toBe('53 viagens');
+    expect(chips('viagens-de-hoje')).toEqual([
+      '10 concluídas',
+      '4 em andamento',
+      '39 programadas',
+      '2 atrasadas acima da tolerância',
+    ]);
+    const atrasadas = Array.from(viagens.querySelectorAll('a.chip')).find((a) =>
+      limpo(a).startsWith('2 atrasadas'),
+    )!;
+    expect(atrasadas.getAttribute('href')).toBe('/viagens?aba=hoje&problema=atraso');
+    expect(atrasadas.classList).toContain('sev-BLOQUEANTE');
+    expect(viagens.querySelectorAll('mv-linha-do-tempo .barra')).toHaveLength(2);
+    expect(limpo(viagens.querySelector('.rotulo-agora'))).toBe('agora · 06:40');
+  });
 
   it('CA-1: saudação, data, "atualizado às 06:40" e os cartões na ordem, com os números e textos', async () => {
     await montar();

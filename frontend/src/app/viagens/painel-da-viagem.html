@@ -1,0 +1,208 @@
+<div class="fundo" (click)="fechar()" aria-hidden="true"></div>
+<aside
+  class="painel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-da-viagem"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+>
+  <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div aria-busy="true" aria-label="Carregando a viagem">
+        <h2 id="titulo-da-viagem" class="mv-somente-leitor">Carregando a viagem</h2>
+        @for (i of [1, 2, 3, 4]; track i) {
+          <span class="esqueleto"></span>
+        }
+      </div>
+    }
+    @case ('erro') {
+      <div class="estado" role="alert">
+        <h2 id="titulo-da-viagem">Não foi possível carregar a viagem.</h2>
+        <p>Verifique sua conexão e tente de novo.</p>
+        <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+      </div>
+    }
+    @case ('nao-encontrada') {
+      <div class="estado" role="status">
+        <h2 id="titulo-da-viagem">Viagem não encontrada.</h2>
+      </div>
+    }
+    @default {
+      @if (viagem(); as v) {
+        @let r = v.resumo;
+        @let s = statusNaTela({ status: r.status, acimaDaTolerancia: false });
+        <header class="cabecalho-do-painel">
+          <span class="codigo">{{ r.codigo }} · {{ textoDaData(r.data) }}</span>
+          <h2 id="titulo-da-viagem">Viagem {{ r.numero }}</h2>
+          <div class="selos">
+            <span class="status-viagem" [class]="'status-viagem ' + s.classe"
+              ><span aria-hidden="true">{{ s.icone }}</span
+              >{{ r.status === 'concluida' ? 'Concluída' : s.texto }}</span
+            >
+            @if (r.atrasoMin > 0) {
+              <span
+                class="status-viagem"
+                [class]="'status-viagem ' + (r.acimaDaTolerancia ? 'atrasada' : 'no-horario')"
+                >{{ r.acimaDaTolerancia ? 'Atrasada' : 'Atraso' }} · {{ r.atrasoMin }} min</span
+              >
+            }
+            @if (r.tipo === 'extra') {
+              <span class="selo-extra">Extra</span>
+            }
+          </div>
+        </header>
+
+        <section>
+          <h3>Contrato e linha</h3>
+          <dl>
+            <div>
+              <dt>Cliente</dt>
+              <dd>{{ r.cliente }}</dd>
+            </div>
+            <div>
+              <dt>Contrato</dt>
+              <dd>{{ r.contrato }}</dd>
+            </div>
+            <div>
+              <dt>Linha</dt>
+              <dd>
+                <a [routerLink]="['/cadastros/linhas', r.linhaId]"
+                  >{{ r.linha }} · {{ v.linhaNome }}</a
+                >
+              </dd>
+            </div>
+            <div>
+              <dt>Turno e sentido</dt>
+              <dd>{{ r.turno }} · {{ r.sentido }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>Horários</h3>
+          <dl>
+            <div>
+              <dt>Saída prevista</dt>
+              <dd>{{ r.saidaPrevista ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Saída real</dt>
+              <dd>{{ r.saidaReal ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Chegada prevista</dt>
+              <dd>{{ v.chegadaPrevista ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Chegada real</dt>
+              <dd>{{ v.chegadaReal ?? '—' }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>Ônibus e motorista</h3>
+          <dl>
+            <div>
+              <dt>Ônibus</dt>
+              <dd>
+                @if (r.veiculoId) {
+                  <a [routerLink]="['/cadastros/onibus', r.veiculoId]">{{ r.veiculo }}</a>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Motorista</dt>
+              <dd>
+                @if (r.motoristaId) {
+                  <a [routerLink]="['/cadastros/motoristas', r.motoristaId]">{{ r.motorista }}</a>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+          </dl>
+          @if (v.trechos.length > 0) {
+            <ol class="trechos" aria-label="Trechos">
+              @for (t of v.trechos; track t.ordem) {
+                <li>
+                  <strong>Ônibus {{ t.veiculo ?? '—' }}</strong>
+                  <span>{{ t.inicio ?? '—' }} → {{ t.fim ?? '—' }}</span>
+                  <span>km {{ textoDoKm(t.kmInicial) }} → {{ textoDoKm(t.kmFinal) }}</span>
+                  @if (t.observacao) {
+                    <span class="nota">{{ t.observacao }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        </section>
+
+        <section>
+          <h3>Passageiros e km</h3>
+          <dl>
+            <div>
+              <dt>Passageiros (embarcados/previstos)</dt>
+              <dd>{{ textoDosPassageiros(r) }}</dd>
+            </div>
+            <div>
+              <dt>Km previsto</dt>
+              <dd>{{ textoDoKm(v.kmPrevisto) }}</dd>
+            </div>
+            <div>
+              <dt>Km inicial</dt>
+              <dd>{{ textoDoKm(v.kmInicial) }}</dd>
+            </div>
+            <div>
+              <dt>Km final</dt>
+              <dd>{{ textoDoKm(v.kmFinal) }}</dd>
+            </div>
+            <div>
+              <dt>Km rodado</dt>
+              <dd>{{ textoDoKm(v.kmRodado) }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        @if (v.observacao || r.motivo) {
+          <section>
+            <h3>Observação</h3>
+            @if (v.observacao) {
+              <p class="observacao">{{ v.observacao }}</p>
+            }
+            @if (r.motivo) {
+              <p class="observacao"><strong>Motivo:</strong> {{ r.motivo }}</p>
+            }
+          </section>
+        }
+
+        <section>
+          <h3>Pontos de embarque</h3>
+          @if (v.pontos.length > 0) {
+            <ol class="pontos">
+              @for (p of v.pontos; track p.ordem) {
+                <li>{{ p.nome }}</li>
+              }
+            </ol>
+          } @else {
+            <p class="nota">—</p>
+          }
+        </section>
+
+        <section>
+          <h3>Mais sobre a viagem</h3>
+          <ul class="em-breve">
+            @for (item of emBreve; track item) {
+              <li>{{ item }} <span class="chip-em-breve">Em breve</span></li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</aside>
