@@ -70,6 +70,14 @@ movia:
     lembrar: ${MOVIA_SESSAO_LEMBRAR:30d}
     cookie-seguro: ${MOVIA_SESSAO_COOKIE_SEGURO:false}
     origens: ${MOVIA_FRONT_ORIGEM:http://localhost:4200}
+  # Bloqueio por tentativas erradas de login (demandas 021 e 021-b, ADR-022 e ADR-023).
+  login:
+    limite-de-falhas: ${MOVIA_LOGIN_LIMITE_DE_FALHAS:5}
+    bloqueio: ${MOVIA_LOGIN_BLOQUEIO:15m}
+    janela: ${MOVIA_LOGIN_JANELA:24h}
+    # Segredo do resumo dos e-mails (HMAC), com pelo menos 32 caracteres. Sem valor padrão: sem a
+    # variável, o backend não sobe.
+    segredo: ${MOVIA_LOGIN_SEGREDO}
 
 server:
   port: ${MOVIA_BACKEND_PORT:8090}

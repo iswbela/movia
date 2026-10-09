@@ -55,6 +55,7 @@ docs/contexto.md      negócio, hipóteses, perguntas em aberto
 docs/decisoes.md      registro de decisões (ADR curto)
 docs/demandas/        uma demanda por arquivo (NNN-slug.md) + _modelo.md
 docs/qa/              relatórios de teste por demanda
+docs/suporte.md       procedimentos do suporte da plataforma (bloqueio de login)
 docs/design/          prompt de design, dados fictícios e protótipo
 scripts/              geração de dados e montagem do prompt
 ```

@@ -2,8 +2,10 @@ package br.com.movia.empresas.internal;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,11 +17,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class ErrosDaApi {
 
 	@ExceptionHandler(ErroDeAcesso.class)
-	ProblemDetail acesso(ErroDeAcesso erro) {
+	ResponseEntity<ProblemDetail> acesso(ErroDeAcesso erro) {
 		ProblemDetail problema = ProblemDetail.forStatus(erro.status());
 		problema.setTitle(erro.titulo());
 		problema.setDetail(erro.detalhe());
-		return problema;
+		ResponseEntity.BodyBuilder resposta = ResponseEntity.status(erro.status());
+		if (erro.tentarDepoisDe() != null) {
+			resposta.header(HttpHeaders.RETRY_AFTER, erro.tentarDepoisDe().toString());
+		}
+		return resposta.body(problema);
 	}
 
 	@ExceptionHandler({ MethodArgumentNotValidException.class, HttpMessageNotReadableException.class })
