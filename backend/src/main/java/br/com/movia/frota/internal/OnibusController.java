@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
+import br.com.movia.manutencao.OnibusNaOficina;
 
 /**
  * Cadastro de ônibus (demandas 005 e 006). Todos os perfis da gestão leem; só os administradores
@@ -45,27 +46,29 @@ class OnibusController {
 	 * @param situacaoDocumental calculada na leitura, nunca editada: "Parado (documento)" quando algum
 	 *        obrigatório está vencido (demanda 011a, RN-10)
 	 * @param renavamMascarado só na ficha, nunca na lista; nulo sem valor (011c, RN-3)
+	 * @param oficina só na ficha: a OS que deixa o ônibus na oficina agora; nula fora dela (024, RN-3)
 	 */
 	record Onibus(UUID id, String prefixo, String placa, String tipo, String modelo, String carroceria, int ano,
 			int lugares, Integer kmAtual, boolean arCondicionado, boolean acessibilidade, boolean ativo,
 			Instant desativadoEm, String motivoDesativacao, int versao,
 			DocumentosDosDonos.SituacaoDocumental situacaoDocumental, String renavamMascarado,
-			String chassiMascarado) {
+			String chassiMascarado, OnibusNaOficina.Passagem oficina) {
 
 		static Onibus de(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao) {
 			return new Onibus(v.getId(), v.getPrefixo(), v.getPlaca(), v.getTipo(), v.getModelo(), v.getCarroceria(),
 					v.getAno(), v.getLugares(), v.getKmAtual(), v.isArCondicionado(), v.isAcessibilidade(), v.isAtivo(),
 					v.getDesativadoEm(), v.getMotivoDesativacao(), v.getVersao(),
-					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao, null, null);
+					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao, null, null, null);
 		}
 
 		/** A ficha e o painel de edição: RENAVAM e chassi só mascarados. */
-		static Onibus daFicha(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao) {
+		static Onibus daFicha(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao,
+				OnibusNaOficina.Passagem oficina) {
 			Onibus o = de(v, situacao);
 			return new Onibus(o.id(), o.prefixo(), o.placa(), o.tipo(), o.modelo(), o.carroceria(), o.ano(),
 					o.lugares(), o.kmAtual(), o.arCondicionado(), o.acessibilidade(), o.ativo(), o.desativadoEm(),
 					o.motivoDesativacao(), o.versao(), o.situacaoDocumental(), Veiculo.mascararRenavam(v.getRenavam()),
-					Veiculo.mascararChassi(v.getChassi()));
+					Veiculo.mascararChassi(v.getChassi()), oficina);
 		}
 
 	}
@@ -127,10 +130,12 @@ class OnibusController {
 
 	private final ServicoDeOnibus servico;
 	private final DocumentosDosDonos documentos;
+	private final OnibusNaOficina oficina;
 
-	OnibusController(ServicoDeOnibus servico, DocumentosDosDonos documentos) {
+	OnibusController(ServicoDeOnibus servico, DocumentosDosDonos documentos, OnibusNaOficina oficina) {
 		this.servico = servico;
 		this.documentos = documentos;
+		this.oficina = oficina;
 	}
 
 	@GetMapping
@@ -217,7 +222,8 @@ class OnibusController {
 	}
 
 	private Onibus comSituacao(Veiculo v) {
-		return Onibus.daFicha(v, documentos.situacao(DonoTipo.VEICULO, v.getId(), documentos.hoje()));
+		return Onibus.daFicha(v, documentos.situacao(DonoTipo.VEICULO, v.getId(), documentos.hoje()),
+				oficina.doOnibus(v.getId()).orElse(null));
 	}
 
 	/** Junta cada linha ao arquivo enviado na parte {@code arquivo.<tipoId>}, se houver. */

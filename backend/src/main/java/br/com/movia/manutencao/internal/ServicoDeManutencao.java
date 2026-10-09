@@ -1,0 +1,226 @@
+package br.com.movia.manutencao.internal;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import br.com.movia.manutencao.OnibusNaOficina;
+
+/**
+ * Consultas da manutenção (demanda 024), só leitura, na transação com a empresa do contexto: o RLS
+ * isola as empresas. Prefixo, km atual e ativo do ônibus vêm por junção no banco. "Na oficina",
+ * "parado há" e o plano são calculados com o relógio do sistema (RN-2, RN-3 e RN-4).
+ */
+@Service
+class ServicoDeManutencao implements OnibusNaOficina {
+
+	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	/** A coluna Concluída mostra as concluídas nos últimos 30 dias (RN-4). */
+	static final Duration JANELA_DAS_CONCLUIDAS = Duration.ofDays(30);
+
+	/** RN-3: a OS deixa o ônibus (ativo) na oficina. */
+	private static final String NA_OFICINA = """
+			(ve.ativo and (os.status = 'em_execucao'
+			  or (os.impede_rodar and os.status in ('aberta', 'em_diagnostico', 'aguardando_peca', 'em_execucao'))))""";
+
+	private static final String CONSULTA_OS = """
+			select os.id, os.numero, os.veiculo_id, ve.prefixo, os.tipo, os.status, os.origem, os.descricao,
+			       os.oficina_tipo, os.oficina_nome, os.responsavel, os.abertura, os.previsao, os.conclusao,
+			       os.impede_rodar, os.retrabalho, os.observacao, os.motivo_cancelamento,
+			""" + NA_OFICINA + """
+			        as na_oficina
+			  from movia.ordem_servico os
+			  join movia.veiculo ve on ve.id = os.veiculo_id
+			""";
+
+	/**
+	 * Uma OS.
+	 * @param numero "OS-0241"
+	 * @param oficina "Própria" ou "Terceirizada — Oficina Diesel Forte (fictícia)" (RN-5)
+	 * @param deixaNaOficina a OS deixa o ônibus na oficina agora (RN-3)
+	 * @param paradoHoras horas inteiras da abertura até agora, só quando {@code deixaNaOficina} (RN-4)
+	 */
+	record OrdemDeServico(UUID id, String numero, UUID veiculoId, String veiculo, String tipo, String status,
+			String origem, String descricao, String oficina, String responsavel, Instant abertura, Instant previsao,
+			Instant conclusao, boolean impedeRodar, boolean retrabalho, String observacao, String motivoCancelamento,
+			boolean deixaNaOficina, Long paradoHoras) {
+	}
+
+	/**
+	 * Um item do plano com o calculado na leitura (RN-2).
+	 * @param situacao {@code vencida}, {@code proxima} ou {@code em_dia}; nula sem como calcular
+	 * @param medida {@code km} ou {@code dias}: a que decide a situação e a barra
+	 */
+	record ItemDoPlano(UUID id, UUID veiculoId, String veiculo, String item, Integer intervaloKm, Integer intervaloDias,
+			Integer ultimoKm, LocalDate ultimaData, Integer proximoKm, LocalDate proximaData, Integer faltamKm,
+			Integer faltamDias, String situacao, String medida, int progresso) {
+	}
+
+	/** A aba Manutenção da ficha do ônibus: as OS, da mais recente para a mais antiga, e o plano. */
+	record DoOnibus(List<OrdemDeServico> os, List<ItemDoPlano> plano) {
+	}
+
+	private final JdbcClient jdbc;
+	private final TransactionTemplate transacao;
+	private final Clock relogio;
+
+	ServicoDeManutencao(JdbcClient jdbc, TransactionTemplate transacao, Optional<Clock> relogio) {
+		this.jdbc = jdbc;
+		this.transacao = transacao;
+		this.relogio = relogio.orElse(Clock.system(FUSO));
+	}
+
+	/** O kanban: todas, menos as concluídas há mais de 30 dias; abertura mais recente primeiro (RN-4). */
+	List<OrdemDeServico> doKanban() {
+		Instant agora = relogio.instant();
+		return transacao.execute(s -> jdbc.sql(CONSULTA_OS + """
+				where os.status <> 'concluida' or os.conclusao >= ?
+				order by os.abertura desc, os.numero desc""")
+			.param(OffsetDateTime.ofInstant(agora.minus(JANELA_DAS_CONCLUIDAS), FUSO))
+			.query((rs, i) -> ordem(rs, agora))
+			.list());
+	}
+
+	Optional<OrdemDeServico> buscar(UUID id) {
+		Instant agora = relogio.instant();
+		return transacao.execute(s -> jdbc.sql(CONSULTA_OS + "where os.id = ?").param(id)
+			.query((rs, i) -> ordem(rs, agora))
+			.optional());
+	}
+
+	/** Pela situação (vencida → próxima → em dia), depois pelo prefixo e pelo item (RN-2, CA-3). */
+	List<ItemDoPlano> plano() {
+		return transacao.execute(s -> plano(null));
+	}
+
+	/** Vazio se o ônibus não existe na empresa do contexto (o RLS esconde os das outras). */
+	Optional<DoOnibus> abaDoOnibus(UUID veiculo) {
+		Instant agora = relogio.instant();
+		return transacao.execute(s -> {
+			boolean existe = jdbc.sql("select count(*) from movia.veiculo where id = ?").param(veiculo)
+				.query(Long.class)
+				.single() > 0;
+			if (!existe) {
+				return Optional.<DoOnibus>empty();
+			}
+			List<OrdemDeServico> ordens = jdbc.sql(CONSULTA_OS + """
+					where os.veiculo_id = ?
+					order by os.abertura desc, os.numero desc""")
+				.param(veiculo)
+				.query((rs, i) -> ordem(rs, agora))
+				.list();
+			return Optional.of(new DoOnibus(ordens, plano(veiculo)));
+		});
+	}
+
+	@Override
+	public Map<UUID, Passagem> agora() {
+		return transacao.execute(s -> {
+			Map<UUID, Passagem> naOficina = new LinkedHashMap<>();
+			jdbc.sql("""
+					select os.veiculo_id, os.id, os.numero, os.status, os.previsao
+					  from movia.ordem_servico os
+					  join movia.veiculo ve on ve.id = os.veiculo_id
+					 where """ + NA_OFICINA + """
+
+					 order by os.abertura desc, os.numero desc""")
+				.query((rs, i) -> Map.entry(rs.getObject("veiculo_id", UUID.class),
+						new Passagem(rs.getObject("id", UUID.class), numero(rs.getInt("numero")), rs.getString("status"),
+								instante(rs, "previsao"))))
+				.list()
+				.forEach(e -> naOficina.putIfAbsent(e.getKey(), e.getValue()));
+			return naOficina;
+		});
+	}
+
+	@Override
+	public Optional<Passagem> doOnibus(UUID onibus) {
+		return Optional.ofNullable(agora().get(onibus));
+	}
+
+	private List<ItemDoPlano> plano(UUID veiculo) {
+		LocalDate hoje = LocalDate.ofInstant(relogio.instant(), FUSO);
+		String sql = """
+				select p.id, p.veiculo_id, ve.prefixo, ve.km_atual, p.item, p.intervalo_km, p.intervalo_dias, p.ultimo_km,
+				       p.ultima_data
+				  from movia.plano_preventivo p
+				  join movia.veiculo ve on ve.id = p.veiculo_id
+				""" + (veiculo == null ? "" : "where p.veiculo_id = ?\n");
+		JdbcClient.StatementSpec consulta = jdbc.sql(sql);
+		if (veiculo != null) {
+			consulta = consulta.param(veiculo);
+		}
+		return consulta.query((rs, i) -> {
+			Integer intervaloKm = inteiro(rs, "intervalo_km");
+			Integer intervaloDias = inteiro(rs, "intervalo_dias");
+			Integer ultimoKm = inteiro(rs, "ultimo_km");
+			LocalDate ultimaData = rs.getObject("ultima_data", LocalDate.class);
+			RegrasDoPlano.Calculo c = RegrasDoPlano.calcular(intervaloKm, intervaloDias, ultimoKm, ultimaData,
+					inteiro(rs, "km_atual"), hoje);
+			return new ItemDoPlano(rs.getObject("id", UUID.class), rs.getObject("veiculo_id", UUID.class),
+					rs.getString("prefixo"), rs.getString("item"), intervaloKm, intervaloDias, ultimoKm, ultimaData,
+					c.proximoKm(), c.proximaData(), c.faltamKm(), c.faltamDias(),
+					c.situacao() == null ? null : c.situacao().codigo, c.medida(), c.progresso());
+		})
+			.list()
+			.stream()
+			.sorted(Comparator.comparingInt(ServicoDeManutencao::ordemDaSituacao)
+				.thenComparing(ItemDoPlano::veiculo)
+				.thenComparing(ItemDoPlano::item))
+			.toList();
+	}
+
+	private static int ordemDaSituacao(ItemDoPlano p) {
+		for (RegrasDoPlano.Situacao s : RegrasDoPlano.Situacao.values()) {
+			if (s.codigo.equals(p.situacao())) {
+				return s.ordinal();
+			}
+		}
+		return RegrasDoPlano.Situacao.values().length;
+	}
+
+	private static OrdemDeServico ordem(ResultSet rs, Instant agora) throws SQLException {
+		boolean naOficina = rs.getBoolean("na_oficina");
+		Instant abertura = instante(rs, "abertura");
+		String oficina = "propria".equals(rs.getString("oficina_tipo")) ? "Própria"
+				: "Terceirizada — " + rs.getString("oficina_nome");
+		return new OrdemDeServico(rs.getObject("id", UUID.class), numero(rs.getInt("numero")),
+				rs.getObject("veiculo_id", UUID.class), rs.getString("prefixo"), rs.getString("tipo"),
+				rs.getString("status"), rs.getString("origem"), rs.getString("descricao"), oficina,
+				rs.getString("responsavel"), abertura, instante(rs, "previsao"), instante(rs, "conclusao"),
+				rs.getBoolean("impede_rodar"), rs.getBoolean("retrabalho"), rs.getString("observacao"),
+				rs.getString("motivo_cancelamento"), naOficina,
+				naOficina ? Math.max(0, Duration.between(abertura, agora).toHours()) : null);
+	}
+
+	/** 241 vira "OS-0241". */
+	static String numero(int numero) {
+		return String.format("OS-%04d", numero);
+	}
+
+	private static Instant instante(ResultSet rs, String coluna) throws SQLException {
+		OffsetDateTime valor = rs.getObject(coluna, OffsetDateTime.class);
+		return valor == null ? null : valor.toInstant();
+	}
+
+	private static Integer inteiro(ResultSet rs, String coluna) throws SQLException {
+		int valor = rs.getInt(coluna);
+		return rs.wasNull() ? null : valor;
+	}
+
+}
