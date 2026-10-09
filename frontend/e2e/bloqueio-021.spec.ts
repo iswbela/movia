@@ -19,7 +19,7 @@ async function tentar(page: Page, senha: string): Promise<Response> {
 }
 
 // Usa um e-mail sem conta, diferente a cada execução: não bloqueia nenhum usuário do seed.
-test('021 CA-17: a 5ª senha errada seguida bloqueia o e-mail e a tela diz a hora para tentar de novo', async ({
+test('021 CA-17 e 021b CA-15: a 5ª senha errada seguida bloqueia o e-mail e a tela diz a hora para tentar de novo', async ({
   page,
 }) => {
   const email = `ninguem+${Date.now()}@exemplo.com.br`;
@@ -43,8 +43,12 @@ test('021 CA-17: a 5ª senha errada seguida bloqueia o e-mail e a tela diz a hor
 
   const alerta = page.getByRole('alert');
   await expect(alerta).toContainText('Muitas tentativas de entrada.');
-  await expect(alerta).toContainText('Por segurança, o acesso com este e-mail foi bloqueado por alguns minutos.');
-  const hora = (await alerta.textContent())?.match(/Tente novamente às (\d{2}:\d{2})\./)?.[1];
+  await expect(alerta).toContainText(
+    'Se esqueceu a senha, peça uma nova ao responsável da sua empresa.',
+  );
+  const hora = (await alerta.textContent())?.match(
+    /Tente novamente às (\d{2}:\d{2}) \(horário de Brasília\)\./,
+  )?.[1];
   expect([horaDoDesbloqueio(antes), horaDoDesbloqueio(depois)]).toContain(hora);
   await expect(page.locator('#mv-senha')).not.toHaveClass(/com-erro/);
   await expect(page.getByLabel('E-mail')).toHaveValue(email);

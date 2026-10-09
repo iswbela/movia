@@ -165,6 +165,8 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - um dia, com mais gente no suporte, a marca pode ganhar tela própria, com histórico (P-3 da 007).
 
 ## ADR-022 — Tentativas de login em tabela global fechada
+> **Revista pela ADR-023 (021-b):** o resumo passou a ser HMAC-SHA256 com segredo, as funções mudaram de assinatura, entrou a janela de 24 horas e a liberação antes do prazo passou a ser pelo procedimento de `docs/suporte.md`. O que segue é o registro da 021.
+
 - **Contexto:** o login não podia aceitar tentativas sem limite antes do uso real (002, P-3). A demanda 021 bloqueia por alguns minutos a entrada com um e-mail depois de várias senhas erradas seguidas, inclusive para e-mail sem conta, para não revelar quem tem conta.
 - **Decisão (08/10/2026, demanda 021):**
   - **Onde fica:** tabela `movia.tentativa_de_login` (migração V12), com o resumo SHA-256 do e-mail normalizado, as falhas seguidas e o fim do bloqueio. Não guarda o e-mail legível nem a senha.
@@ -177,4 +179,30 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - guardar só o resumo evita que e-mails inventados por quem testa senhas fiquem legíveis no banco.
 - **Consequências:**
   - quem conhece o e-mail de alguém consegue mantê-lo bloqueado; por isso as sessões abertas não caem, e o limite por IP no proxy reverso continua necessário antes da exposição na internet (021, notas);
-  - não há desbloqueio manual (021, P-3); para liberar antes do prazo, a equipe Movia apaga a linha no banco com o papel dono: `DELETE FROM movia.tentativa_de_login WHERE email_resumo = movia.resumo_do_email('pessoa@exemplo.com.br');`.
+  - não há desbloqueio manual (021, P-3); para liberar antes do prazo, vale o procedimento de `docs/suporte.md` (ADR-023).
+
+## ADR-023 — Janela, resumo com segredo e encerramento do bloqueio de login
+- **Contexto:** o conselho de revisão da 021 (respostas às P-1 a P-4) pediu que falhas antigas deixem de contar, que o resumo do e-mail não possa ser revertido com uma lista de e-mails (o SHA-256 puro da V12 podia), que a mensagem do bloqueio diga o fuso e o que fazer, e que a senha provisória (009) encerre o bloqueio. A demanda 021-b faz isso na migração V15, sem mudar a V12.
+- **Decisão (08/10/2026, demanda 021-b):**
+  - **Janela:** uma falha mais de 24 horas depois da última falha que contou recomeça a contagem em 1; exatamente 24 horas ainda conta como seguida. Recusas durante um bloqueio não contam nem renovam a janela, e a janela não encerra um bloqueio vigente. A tabela ganha a coluna `ultima_falha`.
+  - **Resumo:** `email_resumo` passa a ser o HMAC-SHA256 (`pgcrypto`) do e-mail normalizado, nesta ordem: forma Unicode NFKC, sem espaços nas pontas, minúsculas pela tabela do Unicode (`COLLATE pg_c_utf8`, que não depende do idioma do servidor). Acentos ficam ("joão" ≠ "joao"). A normalização vale só para a chave da contagem; a busca da conta no login não muda. O cálculo fica num só lugar, a função `resumo_do_email_com_segredo(email, segredo)`, que a aplicação não pode executar. `resumo_do_email(text)` deixou de existir.
+  - **Onde fica o segredo:** só na variável de ambiente `MOVIA_LOGIN_SEGREDO` do servidor (propriedade `movia.login.segredo`), sem valor padrão; sem ela, ou com menos de 32 caracteres, o backend não sobe e a mensagem cita a variável. O backend passa o segredo às funções em cada chamada, como **parâmetro** (nunca no texto do SQL). O banco não o guarda em tabela, função nem configuração, então uma cópia do banco (ou um backup) não basta para reverter o resumo. Ele não vai para o log da aplicação (a configuração esconde o valor no `toString`), nem para resposta da API. Valores fictícios: `.env.example` (local), `TesteIntegrado` (testes) e o job de ponta a ponta do CI.
+  - **Funções que a aplicação pode executar sobre as tentativas** (todas `SECURITY DEFINER`, recebem um e-mail ou um instante, devolvem no máximo uma linha, sem e-mail e sem resumo; o teste `JanelaEDesbloqueioTest.ca19_…` confere esta lista no catálogo):
+    - `fim_do_bloqueio_de_login(email, segredo, agora)`: fim do bloqueio vigente, ou nulo;
+    - `registrar_falha_de_login(email, segredo, agora, limite, prazo, janela)`: conta a falha (atômica, linha travada) e diz se bloqueou;
+    - `confirmar_senha_certa(email, segredo, agora)`: zera as falhas, salvo se um bloqueio em paralelo já vale;
+    - `encerrar_bloqueio_de_login(email, segredo)`: encerra o bloqueio e zera as falhas daquele e-mail; devolve se havia algo. É chamada pelo método `TentativasDeLogin.encerrarBloqueio(email)` (para a 009, ao definir a senha provisória), que grava no log "Tentativas de login zeradas para di***@…", e pelo suporte com o papel dono;
+    - `limpar_tentativas_de_login(agora, janela)`: de hora em hora, apaga bloqueios vencidos e linhas sem bloqueio com a última falha fora da janela. Nunca apaga bloqueio vigente nem falha dentro da janela.
+  - **Nenhuma rota da API** encerra, zera, consulta ou lista tentativas.
+  - **Propriedades e variáveis:** `movia.login.limite-de-falhas` (`MOVIA_LOGIN_LIMITE_DE_FALHAS`, 5), `movia.login.bloqueio` (`MOVIA_LOGIN_BLOQUEIO`, 15m), `movia.login.janela` (`MOVIA_LOGIN_JANELA`, 24h; o padrão fica no `application.yml`, e valor vazio, zero, negativo ou que não seja duração impede a subida) e `movia.login.segredo` (`MOVIA_LOGIN_SEGREDO`, obrigatória, 32 caracteres ou mais).
+  - **Migração das linhas:** a V15 apaga todas as linhas gravadas com o resumo antigo. Trocar o segredo tem o mesmo efeito: contagens e bloqueios em andamento são esquecidos, e as linhas antigas saem na limpeza.
+  - **Mensagem do 429:** "Tente novamente às HH:MM (horário de Brasília). Se esqueceu a senha, peça uma nova ao responsável da sua empresa.". Título e `Retry-After` não mudam.
+  - **Suporte:** consultar e encerrar o bloqueio, e trocar o segredo, seguem `docs/suporte.md` (papel dono, `psql` 16+, segredo lido do teclado e passado com `\bind`).
+- **Por que calcular o resumo no banco, e não no backend:** um só cálculo da normalização e do HMAC, usado igual pela aplicação e pelo suporte (as mesmas funções), sem uma segunda implementação para manter em sincronia. O preço é o segredo trafegar até o banco em cada login, como parâmetro.
+- **Consequências:**
+  - com o log padrão do Postgres, os parâmetros não são gravados (o teste `ca19` confere o log do contêiner). Quem ligar `log_statement` ou `log_min_duration_statement` em produção precisa usar `log_parameter_max_length = 0` (e manter `log_parameter_max_length_on_error = 0`), senão o segredo vai para o log do banco;
+  - a V15 exige a extensão `pgcrypto` no schema `public` (o script `infra/postgres/init/20-movia-papeis.sh` já a instala) e Postgres 17 ou mais novo (`pg_c_utf8`);
+  - quem digitar o próprio e-mail numa forma Unicode equivalente, mas diferente, conta falha no mesmo contador e não acha a conta (401). Só deixa a proteção mais rígida;
+  - **condição para abrir o Movia na internet** (021, resposta à P-1): limite de tentativas por IP no proxy reverso **e** a 021-b entregue. Sem as duas, o login não deve ser exposto na internet com dados reais.
+  - **as funções confiam no instante e na configuração que a aplicação manda** (QA da 021-b, O-1): com o papel da aplicação, quem controlar o backend consegue apagar a tabela inteira (chamando a limpeza com um instante no futuro) ou bloquear um e-mail por anos (com um prazo enorme). Já valia na V12 e não muda o isolamento: as funções continuam sem ler nem devolver e-mails. Quem controla o backend já tem as credenciais do banco, então o risco é aceito;
+  - **checklist de produção** (QA da 021-b, O-4): conferir `log_parameter_max_length = 0` e `log_parameter_max_length_on_error = 0` no Postgres de produção antes de ligar qualquer log de comandos.

@@ -14,8 +14,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Contagem de falhas de login por e-mail informado e bloqueio temporário (demanda 021), pelas
- * funções privilegiadas da migração V12. A tabela é global e fechada para a aplicação (ADR-022).
+ * Contagem de falhas de login por e-mail informado e bloqueio temporário (demandas 021 e 021-b),
+ * pelas funções privilegiadas da migração V15. A tabela é global e fechada para a aplicação
+ * (ADR-022 e ADR-023). O segredo do resumo dos e-mails vai em cada chamada, como parâmetro, e nunca
+ * para o log.
  */
 @Component
 @EnableConfigurationProperties(ConfiguracaoDoLogin.class)
@@ -49,18 +51,22 @@ class TentativasDeLogin {
 	/** Fim do bloqueio do e-mail, se ele estiver bloqueado em {@code agora} (RN-6). */
 	Optional<Instant> fimDoBloqueio(String email, Instant agora) {
 		return jdbc.sql("""
-				select fim from (select movia.fim_do_bloqueio_de_login(?, ?) as fim) b where fim is not null""")
-			.params(email, utc(agora))
+				select fim from (select movia.fim_do_bloqueio_de_login(?, ?, ?) as fim) b where fim is not null""")
+			.params(email, config.segredo(), utc(agora))
 			.query((rs, i) -> rs.getObject(1, OffsetDateTime.class).toInstant())
 			.optional();
 	}
 
-	/** Conta uma falha; a que completa o limite já bloqueia (RN-3 e RN-5). */
+	/**
+	 * Conta uma falha; a que completa o limite já bloqueia (RN-3 e RN-5 da 021). Uma falha mais de uma
+	 * janela depois da anterior recomeça a contagem (RN-1 da 021-b).
+	 */
 	Falha registrarFalha(String email, Instant agora) {
 		return jdbc.sql("""
 				select fim_do_bloqueio, bloqueou
-				  from movia.registrar_falha_de_login(?, ?, ?, make_interval(secs => ?))""")
-			.params(email, utc(agora), config.limiteDeFalhas(), config.bloqueio().toSeconds())
+				  from movia.registrar_falha_de_login(?, ?, ?, ?, make_interval(secs => ?), make_interval(secs => ?))""")
+			.params(email, config.segredo(), utc(agora), config.limiteDeFalhas(), config.bloqueio().toSeconds(),
+					config.janela().toSeconds())
 			.query((rs, i) -> {
 				OffsetDateTime fim = rs.getObject(1, OffsetDateTime.class);
 				return new Falha(fim != null ? fim.toInstant() : null, rs.getBoolean(2));
@@ -75,21 +81,40 @@ class TentativasDeLogin {
 	 */
 	Optional<Instant> confirmarSenhaCerta(String email, Instant agora) {
 		return jdbc.sql("""
-				select fim from (select movia.confirmar_senha_certa(?, ?) as fim) b where fim is not null""")
-			.params(email, utc(agora))
+				select fim from (select movia.confirmar_senha_certa(?, ?, ?) as fim) b where fim is not null""")
+			.params(email, config.segredo(), utc(agora))
 			.query((rs, i) -> rs.getObject(1, OffsetDateTime.class).toInstant())
 			.optional();
 	}
 
-	/** Tira as linhas de bloqueios vencidos, que já não guardam falhas pendentes. */
+	/**
+	 * Encerra o bloqueio e zera as falhas de um e-mail, com ou sem conta (RN-10 a RN-13 da 021-b). A
+	 * demanda 009 chama este método quando o administrador define uma senha provisória. Não mexe na
+	 * senha, na conta, nos vínculos nem nas sessões abertas, e nenhuma rota da API o expõe.
+	 *
+	 * @return se havia falhas ou bloqueio para o e-mail
+	 */
+	boolean encerrarBloqueio(String email) {
+		boolean havia = jdbc.sql("select movia.encerrar_bloqueio_de_login(?, ?)")
+			.params(email, config.segredo())
+			.query(Boolean.class)
+			.single();
+		log.info("Tentativas de login zeradas para {}", SessaoController.mascarar(email));
+		return havia;
+	}
+
+	/**
+	 * Tira os bloqueios vencidos, que já não guardam falhas pendentes, e as falhas sem bloqueio mais
+	 * antigas que a janela (RN-4 da 021-b), que já não contariam.
+	 */
 	@Scheduled(cron = "${movia.login.limpeza:0 17 * * * *}")
-	void limparBloqueiosVencidos() {
-		int apagadas = jdbc.sql("select movia.limpar_bloqueios_vencidos(?)")
-			.param(utc(agora()))
+	void limparTentativasAntigas() {
+		int apagadas = jdbc.sql("select movia.limpar_tentativas_de_login(?, make_interval(secs => ?))")
+			.params(utc(agora()), config.janela().toSeconds())
 			.query(Integer.class)
 			.single();
 		if (apagadas > 0) {
-			log.debug("{} bloqueio(s) de login vencido(s) removido(s)", apagadas);
+			log.debug("{} registro(s) antigo(s) de tentativas de login removido(s)", apagadas);
 		}
 	}
 

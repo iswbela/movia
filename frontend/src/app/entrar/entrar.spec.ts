@@ -175,9 +175,10 @@ describe('Entrar (login 1a)', () => {
     expect(tela.querySelector<HTMLInputElement>('#mv-senha')!.value).toBe('segredo');
   });
 
-  it('021 CA-16: bloqueio por tentativas mostra o alerta da API, sem marcar a senha, e ele fica ao digitar', async () => {
+  it('021 CA-16 e 021b CA-14: bloqueio por tentativas mostra o alerta da API, sem marcar a senha, e ele fica ao digitar', async () => {
     const bloqueio =
-      'Por segurança, o acesso com este e-mail foi bloqueado por alguns minutos. Tente novamente às 10:15.';
+      'Tente novamente às 10:15 (horário de Brasília). ' +
+      'Se esqueceu a senha, peça uma nova ao responsável da sua empresa.';
     await montar();
     digitar('mv-email', 'diretor.lessa@exemplo.com.br');
     digitar('mv-senha', 'errada');
