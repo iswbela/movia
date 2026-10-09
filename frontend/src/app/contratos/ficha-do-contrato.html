@@ -1,0 +1,182 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando o contrato">
+          <span class="barra curta"></span>
+          <span class="barra grande"></span>
+          <span class="barra"></span>
+        </section>
+      }
+
+      @case ('nao-encontrado') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">Contrato não encontrado.</p>
+          <button type="button" class="botao" (click)="voltar()">Voltar para clientes</button>
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar o contrato. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (contrato(); as c) {
+          <div class="topo">
+            <button type="button" class="voltar" (click)="voltar()">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Voltar
+            </button>
+            <nav class="caminho" aria-label="Caminho">
+              <span>Cadastros</span><span aria-hidden="true">›</span>
+              <button type="button" class="link" (click)="voltar()">Clientes e linhas</button
+              ><span aria-hidden="true">›</span>
+              <b aria-current="page">{{ c.numero }}</b>
+            </nav>
+            <span [class]="'situacao ' + c.situacao.toLowerCase()">{{
+              rotuloDaSituacao[c.situacao]
+            }}</span>
+          </div>
+
+          <div class="acoes">
+            <nav class="abas" aria-label="Seções do contrato">
+              @for (a of abas; track a.chave) {
+                <button
+                  type="button"
+                  class="aba"
+                  [class.atual]="abaAtual() === a.chave"
+                  [attr.aria-current]="abaAtual() === a.chave ? 'page' : null"
+                  (click)="irPara(a.chave)"
+                >
+                  {{ a.rotulo }}
+                </button>
+              }
+            </nav>
+          </div>
+
+          <section class="cartao principal">
+            <div class="identidade">
+              <span class="tipo">{{ c.cliente.nome }} · {{ c.cliente.cidade }}</span>
+              <div class="nome">
+                <h1>{{ c.numero }}</h1>
+              </div>
+              @if (c.objeto) {
+                <span class="linha">{{ c.objeto }}</span>
+              }
+            </div>
+
+            @if (emBreve()) {
+              <p class="em-breve" role="status">Em breve.</p>
+            } @else if (abaAtual() === 'turnos') {
+              <dl class="dados">
+                @for (t of c.turnos; track t.codigo) {
+                  <div>
+                    <dt>Turno {{ t.codigo }}</dt>
+                    <dd>{{ t.inicio }}–{{ t.fim }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>Dias de operação</dt>
+                  <dd>{{ c.diasDeOperacao }}</dd>
+                </div>
+              </dl>
+            } @else if (resumo(); as r) {
+              <h2 class="secao">Cliente</h2>
+              <dl class="dados">
+                <div>
+                  <dt>Cliente</dt>
+                  <dd>{{ c.cliente.nome }}</dd>
+                </div>
+                <div>
+                  <dt>CNPJ</dt>
+                  <dd>{{ c.cliente.cnpj ?? '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Cidade</dt>
+                  <dd>{{ c.cliente.cidade ?? '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Contato</dt>
+                  <dd>
+                    {{ c.cliente.contatoNome ?? '—' }}
+                    @if (c.cliente.contatoCargo) {
+                      <span class="apoio">{{ c.cliente.contatoCargo }}</span>
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>Telefone</dt>
+                  <dd>{{ c.cliente.contatoTelefone ?? '—' }}</dd>
+                </div>
+                <div>
+                  <dt>E-mail</dt>
+                  <dd>{{ c.cliente.contatoEmail ?? '—' }}</dd>
+                </div>
+              </dl>
+
+              <h2 class="secao">Contrato</h2>
+              <dl class="dados">
+                <div>
+                  <dt>Vigência</dt>
+                  <dd>{{ dataBr(c.vigenciaInicio) }} a {{ dataBr(c.vigenciaFim) }}</dd>
+                </div>
+                <div>
+                  <dt>Tolerância de atraso</dt>
+                  <dd>{{ c.toleranciaAtrasoMin }} min</dd>
+                </div>
+                @if (r.cobranca; as cob) {
+                  <div>
+                    <dt>Cobrança</dt>
+                    <dd>{{ cob.modelo }}</dd>
+                  </div>
+                  @for (l of cob.linhas; track l.rotulo) {
+                    <div>
+                      <dt>{{ l.rotulo }}</dt>
+                      <dd>{{ l.valor }}</dd>
+                    </div>
+                  }
+                }
+                @if (r.reajuste) {
+                  <div>
+                    <dt>Próximo reajuste</dt>
+                    <dd>{{ r.reajuste }}</dd>
+                  </div>
+                }
+              </dl>
+
+              <h2 class="secao">Exigências</h2>
+              @if (r.exigencias.length === 0) {
+                <p class="vazio">Nenhuma exigência registrada.</p>
+              } @else {
+                <ul class="exigencias">
+                  @for (e of r.exigencias; track e) {
+                    <li>{{ e }}</li>
+                  }
+                </ul>
+              }
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}
