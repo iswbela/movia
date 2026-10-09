@@ -1,0 +1,67 @@
+import { Page, expect, test } from '@playwright/test';
+
+const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
+
+/**
+ * Demanda 026, ponta a ponta com o seed: as medições entram na competência do mês anterior ao de hoje,
+ * com os totais gravados da massa (RN-2), então os números são os mesmos em qualquer dia. As datas e
+ * os códigos das viagens com falha mudam com o dia (notas do analista), por isso o teste não os fixa.
+ */
+async function entrar(page: Page, email: string) {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/inicio$/);
+}
+
+test('026 CA-6, CA-1, CA-3 e CA-2: do cartão do Início à lista, ao filtro e ao detalhe do CT-2024-007', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  const cartao = page.locator('.cartao[data-chave="mes-anterior"]');
+  await expect(cartao.locator('.principal')).toHaveText(/R\$ 410\.535,00\s+valor medido/);
+  await expect(cartao).toContainText('99,1% pontualidade');
+  await expect(cartao).toContainText('Só 1 de 5 medições foi faturada');
+
+  await cartao.locator('.principal').click();
+  await expect(page).toHaveURL(/\/financeiro\/medicoes$/);
+  await expect(page.locator('tbody tr')).toHaveCount(5);
+  await expect(page.locator('tfoot')).toContainText('1.384');
+  await expect(page.locator('tfoot')).toContainText('99,1%');
+  await expect(page.locator('tfoot')).toContainText('R$ 410.535,00');
+
+  await page.goto('/financeiro/medicoes?status=faturada');
+  await expect(page.locator('tbody .contrato')).toHaveText(['CT-2025-009']);
+  await expect(page.locator('tbody')).toContainText('Faturada · NF 1.284');
+  await page.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(page.locator('tbody tr')).toHaveCount(5);
+
+  await page.getByRole('row', { name: 'Abrir a medição do CT-2024-007' }).click();
+  await expect(page).toHaveURL(/\/financeiro\/medicoes\/[0-9a-f-]{36}$/);
+  await expect(page.locator('h1')).toHaveText(/^Mineração Pedra Alta — /);
+  await expect(page.locator('.cabecalho-medicao')).toContainText('Em conferência');
+  await expect(page.locator('.versao')).toHaveText('versão 1');
+  await expect(page.locator('.total-a-faturar')).toContainText('R$ 233.020,00');
+  await expect(page.locator('.tabela-falhas tbody tr')).toHaveCount(11);
+  await expect(page.locator('.abonavel')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Abonar' })).toHaveCount(0);
+
+  const quebra = page.locator('.tabela-falhas tbody tr', {
+    hasText: 'Quebra do veículo sem reserva disponível a tempo',
+  });
+  await quebra.getByRole('link').click();
+  await expect(page).toHaveURL(/\/viagens\/[0-9a-f-]{36}$/);
+  const painel = page.locator('.painel');
+  await expect(painel).toContainText('Não realizada');
+  await expect(painel).toContainText('Quebra do veículo sem reserva disponível a tempo');
+});
+
+test('026 CA-4: o tráfego não vê Financeiro no menu e recebe "Acesso não autorizado"', async ({
+  page,
+}) => {
+  await entrar(page, 'julio.ramos@exemplo.com.br');
+  await expect(page.locator('nav')).not.toContainText('Financeiro');
+  await page.goto('/financeiro/medicoes');
+  await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
+});

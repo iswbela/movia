@@ -41,3 +41,5 @@ Detalhes visuais, textos finos e casos de borda deixados para depois pela trilha
 | Escala | Versão de celular (lista de conflitos no topo) | 015a |
 | Início | Rogério Campos aparece duas vezes em "Precisa de você" (documento, 019a, e escala, 015a); o design junta os dois num cartão só | 015a |
 | Início | O `desde` dos itens da escala é o dia (o contrato do item só tem data), não a hora da saída da primeira viagem | 015a |
+| Medições | Conferir a lista e o detalhe contra o `Mapa.html` do editor de design (a 026 seguiu o `Fluxo4.dc.html`); faltam o resumo "Total medido · 1 de 5 faturada" acima da tabela, o "Abrir →" por linha, a legenda do ciclo de status, o número "Atrasos > 10 min" com a tolerância do contrato e a ordem das linhas do design (hoje por número do contrato) | 026 |
+| Início | Cartão "Setembro": valor medido e pontualidade como dois números grandes lado a lado, a faixa de 5 segmentos (1 verde por medição faturada) e o link "medições" no título, como no design; hoje a pontualidade e as faturadas vão como chips | 026 |

@@ -72,10 +72,16 @@ export const MENU: readonly ItemDoMenu[] = [
       },
     ],
   },
+  // Financeiro na ordem do PROMPT-DESIGN §6: Medições (026) · Contas (027) · Rentabilidade (028).
   {
     rotulo: 'Financeiro',
     icone: 'financeiro',
     perfis: ['administrador', 'diretor', 'administrativo'],
+    filhos: [
+      { rotulo: 'Medições', rota: '/financeiro/medicoes' },
+      { rotulo: 'Contas' },
+      { rotulo: 'Rentabilidade' },
+    ],
   },
   { rotulo: 'Relatórios', icone: 'relatorios', separadorAntes: true },
   { rotulo: 'Configurações', icone: 'configuracoes' },

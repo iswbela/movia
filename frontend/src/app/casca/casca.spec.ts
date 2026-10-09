@@ -89,8 +89,9 @@ describe('Casca do sistema', () => {
 
   it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
     await montar(DIRETOR);
-    // Alertas foi liberado pela 016a, Viagens pela 018a; Operação virou grupo com a 023.
-    for (const rotulo of ['Mapa', 'Financeiro', 'Relatórios', 'Configurações']) {
+    // Alertas foi liberado pela 016a, Viagens pela 018a; Operação virou grupo com a 023 e
+    // Financeiro com a 026.
+    for (const rotulo of ['Mapa', 'Relatórios', 'Configurações']) {
       const el = item(rotulo);
       expect(el.getAttribute('aria-disabled')).toBe('true');
       expect(el.getAttribute('href')).toBeNull();
@@ -180,6 +181,27 @@ describe('Casca do sistema', () => {
     }
   });
 
+  it('026 CA-4: o grupo Financeiro tem Medições (/financeiro/medicoes), Contas e Rentabilidade em breve; o tráfego não o vê', async () => {
+    await montar(DIRETOR);
+    const grupo = item('Financeiro') as HTMLButtonElement;
+    expect(grupo.classList).toContain('grupo');
+    grupo.click();
+    await atualizar();
+    expect(item('Medições').getAttribute('href')).toBe('/financeiro/medicoes');
+    for (const rotulo of ['Contas', 'Rentabilidade']) {
+      expect(item(rotulo).getAttribute('href')).toBeNull();
+      expect(item(rotulo).textContent).toContain('Em breve');
+    }
+    const financeiroDe = (perfil: string) =>
+      menuDoPerfil(perfil)
+        .find((i) => i.rotulo === 'Financeiro')
+        ?.filhos!.map((f) => f.rotulo);
+    for (const perfil of ['administrador', 'diretor', 'administrativo']) {
+      expect(financeiroDe(perfil)).toEqual(['Medições', 'Contas', 'Rentabilidade']);
+    }
+    expect(financeiroDe('trafego')).toBeUndefined();
+  });
+
   it('013a CA-2/RN-11: Motoristas some para manutenção e aparece para os demais perfis da gestão', () => {
     const cadastrosDe = (perfil: string) =>
       menuDoPerfil(perfil)
@@ -189,7 +211,12 @@ describe('Casca do sistema', () => {
     // 024 CA-6: Manutenção aparece para os 5 perfis da gestão.
     expect(cadastrosDe('manutencao')).toEqual(['Ônibus', 'Manutenção']);
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
-      expect(cadastrosDe(perfil)).toEqual(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas']);
+      expect(cadastrosDe(perfil)).toEqual([
+        'Ônibus',
+        'Manutenção',
+        'Motoristas',
+        'Clientes e linhas',
+      ]);
     }
   });
 

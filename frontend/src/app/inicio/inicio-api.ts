@@ -23,6 +23,16 @@ export interface Numero {
   severidade: Severidade;
   /** Lista já filtrada (ex.: "/cadastros/onibus?situacao=parado"); null se a lista não existe. */
   link: string | null;
+  /**
+   * O valor já escrito pelo módulo ("R$ 410.535,00", "99,1%", "Só 1 de 5"); quando vem, a tela o mostra
+   * no lugar do `valor` (026, ADR-027).
+   */
+  valorFormatado?: string | null;
+}
+
+/** "17", "1.384" ou o texto pronto do módulo ("R$ 410.535,00"). */
+export function valorDoNumero(n: Numero): string {
+  return n.valorFormatado ?? n.valor.toLocaleString('pt-BR');
 }
 
 export interface LinhaDoBloco {
