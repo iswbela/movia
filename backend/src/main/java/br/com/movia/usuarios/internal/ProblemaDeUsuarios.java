@@ -46,6 +46,21 @@ class ProblemaDeUsuarios extends RuntimeException {
 				"Você não pode gerar uma nova senha provisória para a sua própria conta.", Map.of());
 	}
 
+	/** 422 com uma mensagem só, sem campos (ex.: o e-mail não muda, 010 RN-10). */
+	static ProblemaDeUsuarios invalido(String mensagem) {
+		return new ProblemaDeUsuarios(HttpStatus.UNPROCESSABLE_CONTENT, mensagem, Map.of());
+	}
+
+	/** 409: o estado mudou (edição simultânea, acesso já desativado ou já ativo; 010, RN-11 a RN-15). */
+	static ProblemaDeUsuarios conflito(String mensagem) {
+		return new ProblemaDeUsuarios(HttpStatus.CONFLICT, mensagem, Map.of());
+	}
+
+	/** 403 com a mensagem dada (ex.: o nome de quem acessa outra empresa, 010 RN-8). */
+	static ProblemaDeUsuarios proibido(String mensagem) {
+		return new ProblemaDeUsuarios(HttpStatus.FORBIDDEN, mensagem, Map.of());
+	}
+
 	HttpStatus status() {
 		return status;
 	}
