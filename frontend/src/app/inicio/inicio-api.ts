@@ -6,7 +6,30 @@ import { Observable } from 'rxjs';
  * Resposta de `GET /api/inicio` (demanda 019a, ADR-027). A tela desenha tudo de forma genérica:
  * cada módulo acende o seu bloco no backend, e o bloco sem dono vem "em breve", sem número.
  */
-export type Severidade = 'BLOQUEANTE' | 'CRITICO' | 'ATENCAO' | 'NEUTRO' | 'POSITIVO';
+export type Severidade =
+  'BLOQUEANTE' | 'CRITICO' | 'ATENCAO' | 'NEUTRO' | 'POSITIVO' | 'INFORMATIVO';
+
+/** Uma marca na linha do tempo de um bloco (018a): "HH:mm" em Brasília, cor e descrição. */
+export interface Marca {
+  hora: string;
+  severidade: Severidade;
+  texto: string;
+}
+
+/** Um marcador do mini mapa (025): o prefixo do veículo na posição estimada. */
+export interface Marcador {
+  rotulo: string;
+  latitude: number;
+  longitude: number;
+  percentual: number;
+}
+
+/** Mini mapa de um bloco (Em viagem agora, 025). */
+export interface MiniMapa {
+  /** "posição estimada às 06:40". */
+  legenda: string;
+  marcadores: Marcador[];
+}
 
 /** "{valor} {rotulo}": "17 de 18 aptos", "1 parado por documento". */
 export interface Numero {
@@ -15,6 +38,16 @@ export interface Numero {
   severidade: Severidade;
   /** Lista já filtrada (ex.: "/cadastros/onibus?situacao=parado"); null se a lista não existe. */
   link: string | null;
+  /**
+   * O valor já escrito pelo módulo ("R$ 410.535,00", "99,1%", "Só 1 de 5"); quando vem, a tela o mostra
+   * no lugar do `valor` (026, ADR-027).
+   */
+  valorFormatado?: string | null;
+}
+
+/** "17", "1.384" ou o texto pronto do módulo ("R$ 410.535,00"). */
+export function valorDoNumero(n: Numero): string {
+  return n.valorFormatado ?? n.valor.toLocaleString('pt-BR');
 }
 
 export interface LinhaDoBloco {
@@ -30,6 +63,10 @@ export interface Bloco {
   principal: Numero | null;
   detalhes: Numero[];
   lista: LinhaDoBloco[];
+  /** Faixa do dia (Viagens de hoje, 018a); null quando o bloco não tem. */
+  linhaDoTempo?: Marca[] | null;
+  /** Mini mapa (Em viagem agora, 025); null quando o bloco não tem. */
+  mapa?: MiniMapa | null;
 }
 
 export interface ItemPrecisaDeVoce {

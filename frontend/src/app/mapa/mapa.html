@@ -1,0 +1,168 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Mapa</span>
+        <h1>Linhas, pontos e veículos em viagem</h1>
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="grade-do-mapa" aria-busy="true" aria-label="Carregando o mapa">
+          <section class="cartao esqueleto-do-mapa" aria-hidden="true"></section>
+          <section class="cartao">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="linha-esqueleto"><span></span><span></span></div>
+            }
+          </section>
+        </div>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar o mapa. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        <section class="cartao barra">
+          <div class="chips">
+            @for (chip of chips(); track chip.chave) {
+              <mv-chip-de-filtro
+                [rotulo]="chip.rotulo"
+                [opcoes]="chip.opcoes"
+                [selecionados]="chip.selecionados"
+                (mudou)="marcar(chip.chave, $event)"
+              />
+            }
+          </div>
+          @if (filtrosAtivos().length > 0) {
+            <div class="ativos">
+              @for (ativo of filtrosAtivos(); track ativo.chave) {
+                <button
+                  type="button"
+                  class="filtro-ativo"
+                  [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                  (click)="remover(ativo.chave)"
+                >
+                  {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                </button>
+              }
+              <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+            </div>
+          }
+        </section>
+
+        <div class="grade-do-mapa">
+          <section class="cartao area-do-mapa" [class.sem-fundo]="fundoIndisponivel()">
+            <div #mapa class="mapa" role="region" aria-label="Mapa das linhas e dos veículos"></div>
+            <p class="aviso-estimado" role="note">
+              Posição estimada às {{ dados()?.agora }} — sem rastreador
+            </p>
+            @if (fundoIndisponivel()) {
+              <p class="aviso-sem-fundo" role="status">Mapa de fundo indisponível</p>
+            }
+            @if (legenda().length > 0) {
+              <ul class="legenda" aria-label="Cores por contrato">
+                @for (item of legenda(); track item.texto) {
+                  <li>
+                    <span class="amostra" [style.background]="item.cor" aria-hidden="true"></span
+                    >{{ item.texto }}
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <aside class="cartao lateral">
+            @if (veiculo(); as v) {
+              <section class="painel-do-veiculo" aria-labelledby="titulo-do-veiculo">
+                <div class="topo-do-painel">
+                  <h2 id="titulo-do-veiculo">Ônibus {{ rotuloDoVeiculo(v) }}</h2>
+                  <button
+                    type="button"
+                    class="fechar"
+                    aria-label="Fechar o painel"
+                    (click)="fecharPainel()"
+                  >
+                    ×
+                  </button>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Viagem</dt>
+                    <dd>
+                      <a [routerLink]="['/viagens', v.viagemId]" [queryParams]="{ aba: 'hoje' }"
+                        >Viagem {{ v.viagem }}</a
+                      >
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Linha</dt>
+                    <dd>{{ v.linha }} · {{ v.cliente }}</dd>
+                  </div>
+                  <div>
+                    <dt>Motorista</dt>
+                    <dd>{{ v.motorista ?? '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Sentido</dt>
+                    <dd>{{ v.sentido }}</dd>
+                  </div>
+                  <div>
+                    <dt>Saída real → chegada estimada</dt>
+                    <dd>{{ v.saida }} → {{ v.chegadaEstimada }}</dd>
+                  </div>
+                  <div>
+                    <dt>Próximo ponto</dt>
+                    <dd>
+                      @if (v.proximoPonto) {
+                        {{ v.proximoPonto }} · {{ v.horaDoProximo }}
+                      } @else {
+                        Fim do trajeto
+                      }
+                    </dd>
+                  </div>
+                </dl>
+                <p class="aviso-do-painel">Posição estimada pelo horário, sem rastreador</p>
+              </section>
+            }
+
+            <h2 class="titulo-da-lista">Em viagem agora ({{ veiculos().length }})</h2>
+            @if (veiculos().length === 0) {
+              <p class="vazio" role="status">Nenhum veículo em viagem agora.</p>
+            } @else {
+              <ul class="em-viagem">
+                @for (v of veiculos(); track v.viagemId) {
+                  <li>
+                    <button
+                      type="button"
+                      class="veiculo"
+                      [class.selecionado]="v.viagemId === selecionado()"
+                      [attr.aria-pressed]="v.viagemId === selecionado()"
+                      (click)="selecionar(v.viagemId)"
+                    >
+                      <span class="prefixo-do-veiculo">{{ rotuloDoVeiculo(v) }}</span>
+                      <span class="linha-do-veiculo">Linha {{ v.linha }}</span>
+                      <span class="chegada">chega às {{ v.chegadaEstimada }}</span>
+                      <span class="trilho" aria-hidden="true"
+                        ><span class="progresso" [style.width.%]="v.percentual"></span
+                      ></span>
+                      <span class="percentual">{{ v.percentual }}%</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </aside>
+        </div>
+      }
+    }
+  </div>
+}

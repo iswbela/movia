@@ -106,7 +106,7 @@ describe('Textos dos documentos (demanda 011a)', () => {
     expect(quadroDoOnibus(SITUACAO_VAZIA)).toEqual({
       tom: 'neutro',
       texto:
-        'Na frota, com os documentos obrigatórios em dia. Viagem e oficina vão aparecer aqui quando a escala e a manutenção estiverem no sistema.',
+        'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
     });
   });
 

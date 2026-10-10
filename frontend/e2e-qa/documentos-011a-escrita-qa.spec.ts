@@ -468,7 +468,7 @@ test('011a CA-13: admin renova a licença do 1011 com PDF; sai de parado; histó
   await expect(page.locator('.topo .situacao')).toHaveText('●Na frota');
   await page.getByRole('button', { name: 'Resumo' }).click();
   await expect(page.locator('.quadro')).toContainText(
-    'Na frota, com os documentos obrigatórios em dia.',
+    'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
   );
   const topo = page.locator('.historico .entrada').first();
   await expect(topo.locator('.quem')).toHaveText(
@@ -1044,6 +1044,6 @@ test('011a CA-2 (tela): faixas 7/20, aferição inativa e "Vistoria do cliente" 
   await page.getByRole('button', { name: 'Resumo' }).click();
   await expect(page.locator('.quadro')).not.toHaveClass(/parado/);
   await expect(page.locator('.quadro')).toContainText(
-    'Na frota, com os documentos obrigatórios em dia.',
+    'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
   );
 });

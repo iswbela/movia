@@ -2,14 +2,20 @@ import { Component, input, output } from '@angular/core';
 
 import { Pagina } from './lista';
 
-/** Rodapé de paginação do padrão de listas: "Mostrando A–B de N", Anterior, Página X de Y, Próxima. */
+const MILHAR = new Intl.NumberFormat('pt-BR');
+
+/**
+ * Rodapé de paginação do padrão de listas: "Mostrando A–B de N", Anterior, Página X de Y, Próxima,
+ * com separador de milhar.
+ */
 @Component({
   selector: 'mv-paginacao',
   template: `
     <nav class="rodape" aria-label="Paginação">
       <span class="mostrando">
         @if (pagina().total) {
-          Mostrando {{ pagina().primeiro }}–{{ pagina().ultimo }} de {{ pagina().total }}
+          Mostrando {{ numero(pagina().primeiro) }}–{{ numero(pagina().ultimo) }} de
+          {{ numero(pagina().total) }}
         } @else {
           Nada para mostrar
         }
@@ -21,7 +27,10 @@ import { Pagina } from './lista';
       >
         ‹ Anterior
       </button>
-      <span>Página {{ pagina().indice + 1 }} de {{ pagina().quantidadeDePaginas }}</span>
+      <span
+        >Página {{ numero(pagina().indice + 1) }} de
+        {{ numero(pagina().quantidadeDePaginas) }}</span
+      >
       <button
         type="button"
         [disabled]="pagina().indice >= pagina().quantidadeDePaginas - 1"
@@ -67,4 +76,9 @@ import { Pagina } from './lista';
 export class Paginacao<T> {
   readonly pagina = input.required<Pagina<T>>();
   readonly ir = output<number>();
+
+  /** Com o separador de milhar: "de 1.362". */
+  protected numero(n: number): string {
+    return MILHAR.format(n);
+  }
 }

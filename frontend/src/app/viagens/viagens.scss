@@ -1,0 +1,128 @@
+// Viagens (018a): o que a lista acrescenta ao padrão de listas (frota/lista-de-onibus.scss).
+
+.abas {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  border: 1px solid var(--mv-lista-divisor);
+}
+
+.aba {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mv-lista-secundario);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &.ativa {
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.indicadores .contador {
+  cursor: default;
+}
+
+.interruptor,
+.periodo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 14px/1.2 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.interruptor input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mv-lista-grafite);
+}
+
+.periodo input {
+  padding: 6px 10px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 999px;
+  font: 400 14px/1.2 var(--mv-fonte);
+}
+
+.numero,
+.saida,
+.atraso {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.numero {
+  font-weight: 700;
+}
+
+.cliente {
+  display: block;
+  font-weight: 600;
+}
+
+.status-viagem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font: 600 14px/1.4 var(--mv-fonte);
+  white-space: nowrap;
+
+  &.no-horario {
+    background: var(--mv-viagem-no-horario-fundo);
+    color: var(--mv-viagem-no-horario-texto);
+  }
+
+  &.atrasada {
+    background: var(--mv-viagem-atrasada-fundo);
+    color: var(--mv-viagem-atrasada-texto);
+  }
+
+  &.nao-realizada {
+    background: var(--mv-viagem-nao-realizada-fundo);
+    color: var(--mv-viagem-nao-realizada-texto);
+  }
+
+  &.em-andamento {
+    background: var(--mv-viagem-em-andamento-fundo);
+    color: var(--mv-viagem-em-andamento-texto);
+  }
+
+  &.programada,
+  &.cancelada {
+    background: var(--mv-viagem-programada-fundo);
+    color: var(--mv-viagem-programada-texto);
+  }
+
+  &.cancelada {
+    text-decoration: line-through;
+  }
+}
+
+.selo-extra {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mv-cor-marca-suave);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+.icone-problema {
+  color: var(--mv-viagem-nao-realizada-texto);
+  font-size: 18px;
+}

@@ -229,6 +229,16 @@ describe('Ficha da linha (demanda 014b)', () => {
     http.verify();
   });
 
+  it('025, CA-3: "Ver no mapa" abre o Mapa filtrado pela linha', async () => {
+    const { tela, http, fixture } = await montar('diretor');
+    http.expectOne('/api/linhas/l101').flush(LINHA_101);
+    await atualizar(fixture);
+
+    const link = tela.querySelector<HTMLAnchorElement>('a.ver-no-mapa')!;
+    expect(texto(link)).toBe('Ver no mapa');
+    expect(link.getAttribute('href')).toBe('/mapa?linha=101');
+  });
+
   it('linha de outra empresa ou inexistente: "Linha não encontrada."', async () => {
     const { tela, http, fixture } = await montar('trafego', 'x');
     http.expectOne('/api/linhas/x').flush({}, { status: 404, statusText: 'Not Found' });

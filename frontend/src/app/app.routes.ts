@@ -21,6 +21,96 @@ export const routes: Routes = [
         loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio),
       },
       {
+        path: 'alertas',
+        title: 'Alertas · Movia',
+        loadComponent: () => import('./alertas/alertas').then((m) => m.Alertas),
+      },
+      {
+        // Viagens só para ver (018a): a lista, com o detalhe no painel lateral em /viagens/:id.
+        path: 'viagens',
+        title: 'Viagens · Movia',
+        loadComponent: () => import('./viagens/lista-de-viagens').then((m) => m.ListaDeViagens),
+        children: [
+          {
+            path: ':id',
+            title: 'Viagem · Movia',
+            loadComponent: () => import('./viagens/painel-da-viagem').then((m) => m.PainelDaViagem),
+          },
+        ],
+      },
+      {
+        // Mapa (025): linhas, pontos e veículos em viagem, na posição estimada; filtro no endereço.
+        path: 'mapa',
+        title: 'Mapa · Movia',
+        loadComponent: () => import('./mapa/mapa').then((m) => m.Mapa),
+      },
+      {
+        // Escala do dia só para ver (015a): quadro, conflitos calculados e livres.
+        path: 'escala',
+        title: 'Escala do dia · Movia',
+        loadComponent: () => import('./escala/escala').then((m) => m.Escala),
+      },
+      {
+        // Ocorrências só para ver (023): a lista, com o detalhe no painel lateral em /ocorrencias/:id.
+        path: 'ocorrencias',
+        title: 'Ocorrências · Movia',
+        loadComponent: () =>
+          import('./ocorrencias/lista-de-ocorrencias').then((m) => m.ListaDeOcorrencias),
+        children: [
+          {
+            path: ':id',
+            title: 'Ocorrência · Movia',
+            loadComponent: () =>
+              import('./ocorrencias/painel-da-ocorrencia').then((m) => m.PainelDaOcorrencia),
+          },
+        ],
+      },
+      {
+        // Manutenção só para ver (024): kanban e plano, com o detalhe da OS em /manutencao/os/:id.
+        path: 'manutencao',
+        title: 'Manutenção · Movia',
+        loadComponent: () =>
+          import('./manutencao/tela-de-manutencao').then((m) => m.TelaDeManutencao),
+        children: [
+          {
+            path: 'os/:id',
+            title: 'Ordem de serviço · Movia',
+            loadComponent: () => import('./manutencao/painel-da-os').then((m) => m.PainelDaOs),
+          },
+        ],
+      },
+      {
+        // Medições só para ver (026): a lista do mês e o detalhe em página.
+        path: 'financeiro/medicoes',
+        title: 'Medições · Movia',
+        loadComponent: () => import('./medicoes/lista-de-medicoes').then((m) => m.ListaDeMedicoes),
+      },
+      {
+        path: 'financeiro/medicoes/:id',
+        title: 'Medição · Movia',
+        loadComponent: () =>
+          import('./medicoes/detalhe-da-medicao').then((m) => m.DetalheDaMedicao),
+      },
+      {
+        // Contas a pagar e a receber só para ver (027): aba e filtros no endereço.
+        path: 'financeiro/contas',
+        title: 'Contas · Movia',
+        loadComponent: () => import('./contas/tela-de-contas').then((m) => m.TelaDeContas),
+      },
+      {
+        // Rentabilidade por contrato só para ver (028).
+        path: 'financeiro/rentabilidade',
+        title: 'Rentabilidade · Movia',
+        loadComponent: () =>
+          import('./rentabilidade/tela-de-rentabilidade').then((m) => m.TelaDeRentabilidade),
+      },
+      {
+        // Relatório do mês por cliente (029): mês e cliente no endereço (?mes=2026-09&cliente=<id>).
+        path: 'relatorios',
+        title: 'Relatórios · Movia',
+        loadComponent: () => import('./relatorios/relatorios').then((m) => m.Relatorios),
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>

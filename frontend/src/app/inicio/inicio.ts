@@ -6,6 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { SemPermissao } from '../casca/sem-permissao';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
+import { LinhaDoTempo } from './cartoes/linha-do-tempo';
+import { MiniMapa } from './cartoes/mapa';
 import {
   Bloco,
   Cartao,
@@ -15,6 +17,7 @@ import {
   linhaDaData,
   rotaDoLink,
   saudacao,
+  valorDoNumero,
 } from './inicio-api';
 
 /** Um cartão na tela: o lugar inteiro ou, em lugar "separado", um bloco dele (Frota, Motoristas). */
@@ -33,7 +36,7 @@ interface CartaoNaTela {
  */
 @Component({
   selector: 'mv-inicio',
-  imports: [RouterLink, NgTemplateOutlet, SemPermissao],
+  imports: [RouterLink, NgTemplateOutlet, SemPermissao, LinhaDoTempo, MiniMapa],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
 })
@@ -82,7 +85,11 @@ export class Inicio implements OnInit {
   }
 
   protected texto(n: Numero): string {
-    return `${n.valor.toLocaleString('pt-BR')} ${n.rotulo}`;
+    return `${valorDoNumero(n)} ${n.rotulo}`;
+  }
+
+  protected valor(n: Numero): string {
+    return valorDoNumero(n);
   }
 
   protected rota(link: string): { caminho: string; parametros: Record<string, string> } {

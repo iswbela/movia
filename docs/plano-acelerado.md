@@ -59,17 +59,18 @@ Cada linha é uma demanda curta, com um agente `analista` (escreve) e um agente 
 | **0** | **019a** | **Início (Home) com o contrato de cartões** | 011, 013 | (sem tabela) · ADR-027 | agentes desta coordenação, **primeiro** |
 | 1 | 014a | Clientes e contratos (lista e ficha) | — | V18 | sessão "Cadastro de motoristas" |
 | 1 | 014b | Linhas e pontos, com a escala padrão | 014a | V19 | sessão "Cadastro de motoristas" |
-| 1 | 022 | Passageiros da linha | 014b | V28 (saiu da V20 porque a V21 entrou antes) | sessão "Cadastro de motoristas" |
+| 1 | 022 | Passageiros da linha | 014b | V33 (era V20 e depois V28; as outras entraram antes) | sessão "Cadastro de motoristas" |
 | 2 | 018a | Viagens (abas Já aconteceram / Hoje / Marcadas, mais o detalhe) | 014b | V21 | trilha Operação |
-| 2 | 015a | Escala do dia, só para ver, com os conflitos calculados | 018a | V22 | trilha Operação |
+| 2 | 018c | Massa de viagens regulares: 30 dias passados e 7 marcados (só seed) | 018a | (sem tabela) | trilha Operação |
+| 2 | 015a | Escala do dia, só para ver, com os conflitos calculados | 018a | V29 (era V22; a V23 entrou antes e V24 a V28 estão reservadas) | trilha Operação |
 | 2 | 023 | Ocorrências (lista e detalhe) | 018a | V23 | trilha Operação |
 | 3 | 016a | Alertas e vencimentos (lista por severidade e contador no sino) | 011 | (sem tabela) | trilha Atenção |
 | 3 | 024 | Manutenção: OS em kanban só para ver, planos preventivos e aba na ficha do ônibus | 005 | V24 | trilha Atenção |
 | 3 | 025 | Mapa: linhas, pontos e veículos em viagem | 014b, 018a | (sem tabela) | trilha Atenção |
-| 4 | 026 | Medições (lista do mês e detalhe com glosas) | 014a, 018a | V25 | trilha Financeiro |
-| 4 | 027 | Contas a pagar e a receber | 014a | V26 | trilha Financeiro |
-| 4 | 028 | Rentabilidade por contrato | 026, 027 | V27 | trilha Financeiro |
-| 4 | 029 | Relatórios (pontualidade e ocorrências por cliente) | 018a, 023 | (sem tabela) | trilha Financeiro |
+| 4 | 026 | Medições (lista do mês e detalhe com glosas) | 014a, 018a | V30 (era V25) | trilha Financeiro |
+| 4 | 027 | Contas a pagar e a receber | 014a | V31 (era V26) | trilha Financeiro |
+| 4 | 028 | Rentabilidade por contrato | 026 (a 027 não é necessária: 028, RN-4) | V32 (era V27) | trilha Financeiro |
+| 4 | 029 | Relatórios (pontualidade e ocorrências por cliente), com o seed das viagens até 01/09 | 018a, 018c, 023 | (sem tabela) | trilha Financeiro |
 | 5 | 015b, 016, 017, 018b, 024b, 026b, 012, 020 | Ações: troca na escala e envio, pendências e "Avisar um problema", agendador, criar e editar viagens, transições de OS, abonar glosa, importar planilha, resumo diário | ondas 1 a 4 | próximas livres | rigor normal (`_modelo.md`) |
 
 A sessão de Usuários continua a 008, a 009 e a 010 no fluxo normal.

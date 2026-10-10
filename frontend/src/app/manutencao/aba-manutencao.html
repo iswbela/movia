@@ -1,0 +1,128 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <div aria-busy="true" aria-label="Carregando a manutenção">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+      }
+    </div>
+  }
+  @case ('erro') {
+    <div class="estado" role="alert">
+      <p class="estado-titulo">
+        Não foi possível carregar a manutenção. Verifique sua conexão e tente de novo.
+      </p>
+      <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+    </div>
+  }
+  @default {
+    @if (dados(); as d) {
+      <section class="secao-manutencao" aria-labelledby="mv-titulo-os-do-onibus">
+        <h2 id="mv-titulo-os-do-onibus">Ordens de serviço</h2>
+        @if (d.os.length === 0) {
+          <p class="vazio-coluna" role="status">Nenhuma OS para este ônibus.</p>
+        } @else {
+          <div class="rolagem">
+            <table class="tabela-os">
+              <thead>
+                <tr>
+                  <th scope="col">Nº</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Abertura</th>
+                  <th scope="col">Previsão ou conclusão</th>
+                  <th scope="col"><span class="mv-somente-leitor">Selos</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (os of d.os; track os.id) {
+                  <tr
+                    class="clicavel"
+                    tabindex="0"
+                    [attr.aria-label]="'Abrir a ' + os.numero"
+                    (click)="abrir(os)"
+                    (keydown.enter)="abrir(os)"
+                  >
+                    <td class="numero-os">{{ os.numero }}</td>
+                    <td>{{ rotuloDoTipo[os.tipo] }}</td>
+                    <td>{{ rotuloDoStatus[os.status] }}</td>
+                    <td>{{ quando(os.abertura) }}</td>
+                    <td>{{ rotuloDaData(os) }}</td>
+                    <td>
+                      <span class="selos-os">
+                        @if (os.impedeRodar) {
+                          <span class="selo-os impede">Impede rodar</span>
+                        }
+                        @if (os.retrabalho) {
+                          <span class="selo-os retrabalho">RETRABALHO</span>
+                        }
+                        @if (textoDoParado(os); as parado) {
+                          <span class="selo-os parado">{{ parado }}</span>
+                        }
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="secao-manutencao" aria-labelledby="mv-titulo-plano-do-onibus">
+        <h2 id="mv-titulo-plano-do-onibus">Plano preventivo</h2>
+        @if (d.plano.length === 0) {
+          <p class="vazio-coluna" role="status">Nenhum item no plano preventivo deste ônibus.</p>
+        } @else {
+          <div class="rolagem">
+            <table class="tabela-plano">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Intervalo</th>
+                  <th scope="col">Último</th>
+                  <th scope="col">Próximo</th>
+                  <th scope="col">Faltam</th>
+                  <th scope="col">Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of d.plano; track p.id) {
+                  <tr>
+                    <td>{{ p.item }}</td>
+                    <td>{{ textoDoIntervalo(p) }}</td>
+                    <td>{{ textoDoUltimo(p) }}</td>
+                    <td>{{ textoDoProximo(p) }}</td>
+                    <td class="faltam">
+                      <span>{{ textoDoFaltam(p) }}</span>
+                      <span
+                        class="progresso"
+                        role="progressbar"
+                        aria-label="Intervalo já percorrido"
+                        [attr.aria-valuenow]="p.progresso"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        ><span
+                          [class]="'preenchido ' + (p.situacao ?? 'sem')"
+                          [style.width.%]="p.progresso"
+                        ></span
+                      ></span>
+                    </td>
+                    <td>
+                      @if (p.situacao) {
+                        <span [class]="'situacao-plano ' + p.situacao">{{
+                          rotuloDaSituacao[p.situacao]
+                        }}</span>
+                      } @else {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+}

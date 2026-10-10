@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
 import { podeVerContratos } from '../contratos/contrato';
@@ -22,7 +22,7 @@ const ABAS: { chave: Aba; rotulo: string }[] = [
  */
 @Component({
   selector: 'mv-ficha-da-linha',
-  imports: [SemPermissao, PassageirosDaLinha],
+  imports: [SemPermissao, PassageirosDaLinha, RouterLink],
   templateUrl: './ficha-da-linha.html',
   styleUrls: ['../frota/ficha-do-onibus.scss', '../contratos/contratos.scss', './linhas.scss'],
 })

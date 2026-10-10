@@ -1,0 +1,433 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { menuDoPerfil } from '../casca/menu';
+import { SessaoService } from '../nucleo/sessao';
+import { Escala } from './escala';
+import {
+  BlocoDaEscala,
+  EscalaDoDia,
+  FileiraDaEscala,
+  geometria,
+  podeVerEscala,
+  textoDoDia,
+} from './escala-api';
+
+function bloco(
+  numero: string,
+  saida: string,
+  chegada: string,
+  status: BlocoDaEscala['status'],
+  veiculo: string,
+  motorista: string,
+  extra: Partial<BlocoDaEscala> = {},
+): BlocoDaEscala {
+  return {
+    id: `v${numero}`,
+    numero,
+    saida,
+    chegada,
+    turno: 'A',
+    sentido: 'ida',
+    tipo: 'regular',
+    status,
+    atrasoMin: 0,
+    veiculo,
+    motorista,
+    conflitos: [],
+    ...extra,
+  };
+}
+
+const CF2 = 'motorista-rogerio';
+const CF3 = 'sobreposicao-053-037';
+
+/**
+ * A massa de D como a API devolve, resumida: 5 clientes, 12 linhas e 53 viagens (10 concluídas, 4 em
+ * andamento e 39 programadas), com a 007, a 012, a 042, a 053 e a 037 como na massa.
+ */
+function massa(): EscalaDoDia {
+  const especiais: Record<string, BlocoDaEscala[]> = {
+    '103': [
+      bloco('012', '06:05', '06:50', 'em_andamento', '1003', 'Rogério Campos', {
+        turno: 'C',
+        sentido: 'volta',
+        conflitos: [CF2],
+      }),
+      bloco('042', '21:05', '21:50', 'programada', '1003', 'Rogério Campos', {
+        turno: 'C',
+        conflitos: [CF2],
+      }),
+    ],
+    '302': [
+      bloco('007', '05:10', '05:50', 'concluida', '1007', 'Vinícius Lima', {
+        turno: '1º',
+        atrasoMin: 41,
+      }),
+      bloco('031', '14:10', '14:50', 'programada', '1009', 'Bruno Carvalho', { turno: '2º' }),
+    ],
+    '402': [
+      bloco('053', '17:40', '18:20', 'programada', '1016', 'Paulo Barbosa', {
+        turno: 'ADM',
+        sentido: 'volta',
+        tipo: 'extra',
+        conflitos: [CF3],
+      }),
+      bloco('037', '18:05', '18:30', 'programada', '1016', 'Paulo Barbosa', {
+        turno: 'ADM',
+        sentido: 'volta',
+        conflitos: [CF3],
+      }),
+    ],
+  };
+  const clientes: [string, string[]][] = [
+    ['Mineração Pedra Alta', ['101', '102', '103', '104']],
+    ['Laticínios Vertente', ['201', '202']],
+    ['Metalúrgica Ferrovale', ['301', '302', '303']],
+    ['Atlas Log — Centro de Distribuição', ['401', '402']],
+    ['Hospital Vida Plena', ['501']],
+  ];
+  // Completa até 53: 9 concluídas, 3 em andamento e 35 programadas além das 6 acima.
+  const status: BlocoDaEscala['status'][] = [
+    ...Array<BlocoDaEscala['status']>(9).fill('concluida'),
+    ...Array<BlocoDaEscala['status']>(3).fill('em_andamento'),
+    ...Array<BlocoDaEscala['status']>(35).fill('programada'),
+  ];
+  let n = 100;
+  const grupos = clientes.map(([cliente, codigos]) => ({
+    cliente,
+    turnos: 'A 06:00–14:00 · B 14:00–22:00',
+    linhas: codigos.map((codigo): FileiraDaEscala => ({
+      id: `l${codigo}`,
+      codigo,
+      nome: `Linha ${codigo}`,
+      veiculo: codigo === '302' ? '1009' : '1001',
+      viagens: [...(especiais[codigo] ?? [])],
+    })),
+  }));
+  const linhas = grupos.flatMap((g) => g.linhas);
+  status.forEach((s, i) =>
+    linhas[i % linhas.length].viagens.push(
+      bloco(String(n++), '08:00', '08:30', s, '1001', 'Motorista'),
+    ),
+  );
+  return {
+    dia: '2026-10-06',
+    agora: '06:40',
+    resumo: { viagens: 53, concluidas: 10, emAndamento: 4, programadas: 39, bloqueantes: 2 },
+    grupos,
+    conflitos: [
+      {
+        id: CF2,
+        tipo: 'MOTORISTA_NAO_PODE_DIRIGIR',
+        rotulo: 'Bloqueante · motorista não pode dirigir',
+        texto:
+          'Rogério Campos não pode dirigir e está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).',
+        viagens: [
+          { id: 'v012', numero: '012' },
+          { id: 'v042', numero: '042' },
+        ],
+      },
+      {
+        id: CF3,
+        tipo: 'SOBREPOSICAO',
+        rotulo: 'Bloqueante · sobreposição de horário',
+        texto:
+          'Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).',
+        viagens: [
+          { id: 'v053', numero: '053' },
+          { id: 'v037', numero: '037' },
+        ],
+      },
+    ],
+    livres: {
+      veiculos: [
+        ['1007', 'onibus', 46, 2023],
+        ['1008', 'onibus', 46, 2016],
+        ['1010', 'onibus', 46, 2024],
+        ['1015', 'micro', 30, 2021],
+        ['1018', 'van', 16, 2024],
+      ]
+        .map(([prefixo, tipo, lugares, ano]) => ({
+          id: `o${prefixo}`,
+          prefixo: prefixo as string,
+          tipo: tipo as 'onibus',
+          lugares: lugares as number,
+          ano: ano as number,
+          situacao: 'apto',
+          rotulo: 'Apto',
+          disponivel: true,
+        }))
+        .concat({
+          id: 'o1011',
+          prefixo: '1011',
+          tipo: 'onibus',
+          lugares: 46,
+          ano: 2018,
+          situacao: 'parado_documento',
+          rotulo: 'Parado (documento)',
+          disponivel: false,
+        }),
+      motoristas: [
+        { id: 'm29', nome: 'Adriano Gomes', podeDirigir: true },
+        { id: 'm30', nome: 'Anderson Rodrigues', podeDirigir: true },
+      ],
+      foraHoje: [
+        { id: 'm27', nome: 'Luiz Batista', tipo: 'folga', fim: '2026-10-06', texto: 'Folga' },
+        { id: 'm28', nome: 'Sérgio Quintino', tipo: 'folga', fim: '2026-10-06', texto: 'Folga' },
+        {
+          id: 'm31',
+          nome: 'Rafael Freitas',
+          tipo: 'ferias',
+          fim: '2026-10-20',
+          texto: 'Férias até 20/10/2026',
+        },
+      ],
+    },
+  };
+}
+
+const texto = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+function sessao(codigo: string) {
+  return {
+    usuario: { nome: 'Teste' },
+    empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
+    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' },
+    empresas: [],
+    contato: null,
+  };
+}
+
+describe('Textos e posições da escala (015a)', () => {
+  it('"Hoje · ter 06/10" e só os 4 perfis veem', () => {
+    expect(textoDoDia('2026-10-06')).toBe('Hoje · ter 06/10');
+    expect(['administrador', 'diretor', 'administrativo', 'trafego'].every(podeVerEscala)).toBe(
+      true,
+    );
+    expect(['manutencao', 'motorista', 'cliente', undefined].some(podeVerEscala)).toBe(false);
+  });
+
+  it('o bloco vai da saída à chegada, e a chegada depois da meia-noite continua à direita', () => {
+    const tarde = geometria({ saida: '14:10', chegada: '14:50' });
+    expect(tarde.largura).toBe(Math.max(72, (40 / 60) * 80 - 2));
+    const noite = geometria({ saida: '23:53', chegada: '00:33' });
+    expect(noite.esquerda).toBeGreaterThan(tarde.esquerda);
+    expect(noite.largura).toBeGreaterThanOrEqual(72);
+  });
+});
+
+describe('Escala do dia (demanda 015a)', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let tela: HTMLElement;
+
+  async function abrir(perfil = 'diretor') {
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: 'escala', component: Escala },
+          { path: 'viagens/:id', children: [] },
+        ]),
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessaoService).carregar().subscribe();
+    http.expectOne('/api/sessao').flush(sessao(perfil));
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/escala');
+    tela = harness.routeNativeElement as HTMLElement;
+  }
+
+  async function atualizar() {
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
+  async function comAMassa(perfil = 'diretor') {
+    await abrir(perfil);
+    http.expectOne('/api/escala').flush(massa());
+    await atualizar();
+  }
+
+  const blocoDa = (numero: string) =>
+    tela.querySelector<HTMLButtonElement>(`.bloco[data-numero="${numero}"]`)!;
+
+  afterEach(() => http.verify());
+
+  it('CA-1: 5 grupos, 12 fileiras, 53 blocos e os chips; a 007 verde com 1007 e +41 min; a 053 com E', async () => {
+    await comAMassa();
+
+    expect(texto(tela.querySelector('.subtitulo'))).toBe('Operação · Escala do dia');
+    expect(texto(tela.querySelector('h1'))).toBe('Quem dirige o quê hoje');
+    expect(texto(tela.querySelector('.dia'))).toBe('Hoje · ter 06/10');
+    expect(Array.from(tela.querySelectorAll('.contadores .contador')).map(texto)).toEqual([
+      '53 viagens',
+      '10 concluídas',
+      '4 em andamento',
+      '39 programadas',
+      '2 bloqueantes',
+    ]);
+    expect(tela.querySelectorAll('.grupo').length).toBe(5);
+    expect(tela.querySelectorAll('.fileira').length).toBe(12);
+    expect(tela.querySelectorAll('.bloco').length).toBe(53);
+    expect(texto(tela.querySelector('.agora-rotulo'))).toBe('agora · 06:40');
+
+    const v007 = blocoDa('007');
+    expect(v007.classList).toContain('concluida');
+    expect(texto(v007)).toContain('1007');
+    expect(texto(v007)).toContain('+41 min');
+    expect(texto(blocoDa('053').querySelector('.extra'))).toBe('E');
+
+    // Sem ações de alteração (015b).
+    const botoes = Array.from(tela.querySelectorAll('button')).map(texto).join(' | ');
+    for (const acao of [
+      'Trocar',
+      'Aplicar sugestão',
+      'Enviar alterações',
+      'Publicar',
+      'Copiar',
+      'Amanhã',
+    ]) {
+      expect(botoes).not.toContain(acao);
+    }
+  });
+
+  it('CA-1: clicar na 012 mostra Rogério Campos, 1003, o conflito e "Ver viagem"', async () => {
+    await comAMassa();
+
+    blocoDa('012').click();
+    await atualizar();
+
+    const painel = tela.querySelector('.selecionada')!;
+    expect(texto(painel)).toContain('Viagem 012 · volta · turno C');
+    expect(texto(painel)).toContain('Motorista Rogério Campos · Veículo 1003');
+    expect(texto(painel.querySelector('.conflito-da-viagem'))).toContain(
+      'Rogério Campos não pode dirigir e está escalado em 2 viagens',
+    );
+    expect(painel.querySelector('a.ver-viagem')!.getAttribute('href')).toBe('/viagens/v012');
+    expect(texto(painel)).not.toContain('Trocar');
+  });
+
+  it('CA-2: Alertas de hoje com o CF-2 e o CF-3; 012, 042, 053 e 037 vermelhos e a 031 não', async () => {
+    await comAMassa();
+
+    const alertas = Array.from(tela.querySelectorAll('.alerta-da-escala'));
+    expect(alertas.length).toBe(2);
+    expect(texto(alertas[0].querySelector('.rotulo-do-alerta'))).toBe(
+      'Bloqueante · motorista não pode dirigir',
+    );
+    expect(texto(alertas[1].querySelector('.texto-do-alerta'))).toBe(
+      'Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).',
+    );
+    expect(texto(alertas[1].querySelector('.viagens-do-alerta'))).toBe('Viagens 053 · 037');
+    for (const numero of ['012', '042', '053', '037']) {
+      expect(blocoDa(numero).classList).toContain('conflito');
+      expect(texto(blocoDa(numero))).toContain('!');
+    }
+    expect(blocoDa('031').classList).not.toContain('conflito');
+    expect(texto(tela)).not.toContain('Sugestão');
+  });
+
+  it('CA-4: Livres com os 5 veículos aptos e o 1011 parado por último, 2 motoristas e Fora hoje', async () => {
+    await comAMassa();
+
+    const veiculos = Array.from(tela.querySelectorAll('[aria-label="Veículos livres"] .livre'));
+    expect(veiculos.map((v) => texto(v.querySelector('b')))).toEqual(
+      ['1007', '1008', '1010', '1015', '1018'].concat('1011'),
+    );
+    expect(texto(veiculos[0])).toContain('ônibus · 46 lug. · 2023');
+    expect(veiculos[5].classList).toContain('indisponivel');
+    expect(texto(veiculos[5].querySelector('.selo'))).toBe('!Parado (documento)');
+    const motoristas = Array.from(tela.querySelectorAll('[aria-label="Motoristas livres"] .livre'));
+    expect(motoristas.map((m) => texto(m.querySelector('b')))).toEqual([
+      'Adriano Gomes',
+      'Anderson Rodrigues',
+    ]);
+    expect(texto(motoristas[0])).toContain('Pode dirigir');
+    const fora = Array.from(tela.querySelectorAll('[aria-label="Fora hoje"] .livre'));
+    expect(
+      fora.map((f) => `${texto(f.querySelector('b'))}: ${texto(f.querySelector('.selo'))}`),
+    ).toEqual([
+      'Luiz Batista: –Folga',
+      'Sérgio Quintino: –Folga',
+      'Rafael Freitas: –Férias até 20/10/2026',
+    ]);
+    expect(texto(tela.querySelector('#titulo-livres + .quantos'))).toBe(
+      '6 veículos · 2 motoristas',
+    );
+  });
+
+  it('CA-5: tráfego e administrativo veem a tela sem botão de ação', async () => {
+    for (const perfil of ['trafego', 'administrativo']) {
+      TestBed.resetTestingModule();
+      await comAMassa(perfil);
+      expect(tela.querySelectorAll('.bloco').length).toBe(53);
+      const botoes = Array.from(tela.querySelectorAll('button:not(.bloco)')).map(texto);
+      expect(botoes).toEqual([]);
+      http.verify();
+    }
+  });
+
+  it('CA-5: manutenção, motorista e cliente veem "Acesso não autorizado" e o item some do menu', async () => {
+    await abrir('manutencao');
+    await atualizar();
+    expect(texto(tela.querySelector('h1'))).toBe('Acesso não autorizado');
+    http.expectNone('/api/escala');
+    for (const perfil of ['manutencao', 'motorista', 'cliente']) {
+      const operacao = menuDoPerfil(perfil).find((i) => i.rotulo === 'Operação');
+      expect((operacao?.filhos ?? []).map((f) => f.rotulo)).not.toContain('Escala do dia');
+    }
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+      const operacao = menuDoPerfil(perfil).find((i) => i.rotulo === 'Operação')!;
+      expect(operacao.filhos!.map((f) => [f.rotulo, f.rota])).toEqual([
+        ['Escala do dia', '/escala'],
+        ['Ocorrências', '/ocorrencias'],
+      ]);
+    }
+  });
+
+  it('CA-8: carregando mostra o esqueleto; erro mostra "Tentar de novo", que carrega de novo', async () => {
+    await abrir();
+    await atualizar();
+    expect(tela.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(tela.querySelectorAll('.fileira-esqueleto').length).toBeGreaterThan(0);
+
+    http.expectOne('/api/escala').flush(null, { status: 0, statusText: 'Sem conexão' });
+    await atualizar();
+    expect(texto(tela.querySelector('[role="alert"]'))).toContain(
+      'Não foi possível carregar a escala do dia',
+    );
+    const tentar = Array.from(tela.querySelectorAll('button')).find(
+      (b) => texto(b) === 'Tentar de novo',
+    )!;
+    tentar.click();
+    await atualizar();
+    http.expectOne('/api/escala').flush(massa());
+    await atualizar();
+    expect(tela.querySelectorAll('.bloco').length).toBe(53);
+  });
+
+  it('CA-8: dia sem viagens mostra "Nenhuma viagem hoje." e sem conflitos a frase própria', async () => {
+    await abrir();
+    const vazia = massa();
+    vazia.resumo = { viagens: 0, concluidas: 0, emAndamento: 0, programadas: 0, bloqueantes: 0 };
+    vazia.grupos = vazia.grupos.map((g) => ({
+      ...g,
+      linhas: g.linhas.map((l) => ({ ...l, viagens: [] })),
+    }));
+    vazia.conflitos = [];
+    http.expectOne('/api/escala').flush(vazia);
+    await atualizar();
+
+    expect(texto(tela.querySelector('.quadro .sem-resultado'))).toBe('Nenhuma viagem hoje.');
+    expect(texto(tela.querySelector('.sem-alerta'))).toBe('Nenhum conflito na escala de hoje.');
+    expect(tela.querySelectorAll('.bloco').length).toBe(0);
+  });
+});

@@ -18,12 +18,19 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public final class BancoComOSeed {
 
 	public static final String SENHA_DO_SEED = "senha-do-seed";
+	/** O "D" das datas relativas do seed (plano acelerado, seção 4): 06/10/2026, o dia da massa. */
+	public static final java.time.LocalDate DIA_DA_MASSA = java.time.LocalDate.of(2026, 10, 6);
 
 	private BancoComOSeed() {
 	}
 
 	/** Cria o banco vazio (recriado a cada contexto) e registra a aplicação e o Flyway nele. */
 	public static void registrar(DynamicPropertyRegistry registro, String nome) {
+		registrar(registro, nome, DIA_DA_MASSA);
+	}
+
+	/** Como {@link #registrar(DynamicPropertyRegistry, String)}, com outro "D" para as datas relativas (027, CA-3). */
+	public static void registrar(DynamicPropertyRegistry registro, String nome, java.time.LocalDate dia) {
 		String url = criar(nome);
 		registro.add("spring.datasource.url", () -> url);
 		registro.add("spring.datasource.username", () -> PostgresDeTeste.PAPEL_APP);
@@ -33,6 +40,8 @@ public final class BancoComOSeed {
 		registro.add("spring.flyway.password", () -> PostgresDeTeste.SENHA_DONO);
 		registro.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/teste,classpath:db/seed-local");
 		registro.add("spring.flyway.placeholders.senhaSeed", () -> SENHA_DO_SEED);
+		// O seed das viagens (018a) usa o dia de hoje como "D"; nos testes, D é o dia da massa.
+		registro.add("spring.flyway.init-sqls", () -> "set movia.dia_da_massa = '" + dia + "'");
 		registro.add("movia.login.segredo", () -> TesteIntegrado.SEGREDO_DO_LOGIN);
 		registro.add("movia.arquivos.usuario", () -> "teste-sem-storage");
 		registro.add("movia.arquivos.senha", () -> "teste-sem-storage-senha");

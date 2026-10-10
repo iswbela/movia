@@ -38,13 +38,19 @@ test('019a CA-1, CA-2 e CA-3: o diretor vê o Início e os números levam às li
     'Próximos 30 dias',
   ].map((t) => (t === 'Setembro' ? /^[A-ZÇ][a-zç]+$/ : t)));
 
-  // CA-2: sem dono, "Em breve" e nenhum número.
-  for (const chave of ['viagens-de-hoje', 'em-viagem-agora', 'mes-anterior', 'proximos-30-dias']) {
-    await expect(cartao(page, chave).locator('.chip')).toHaveText('Em breve');
-    await expect(cartao(page, chave).locator('.principal')).toHaveCount(0);
-  }
+  // CA-2: sem dono, "Em breve" e nenhum número. Viagens de hoje acendeu com a 018a, o mês
+  // anterior com a 026, Em viagem agora com a 025 e os próximos 30 dias com a 027.
+  await expect(cartao(page, 'viagens-de-hoje').locator('.principal')).toHaveText('53 viagens');
+  await expect(cartao(page, 'mes-anterior').locator('.principal')).toHaveText(
+    /R\$ 410\.535,00\s+valor medido/,
+  );
+  await expect(cartao(page, 'em-viagem-agora').locator('.principal')).toHaveText('4 em viagem');
+  await expect(cartao(page, 'proximos-30-dias').locator('.principal')).toHaveText(
+    /R\$ 410\.618,00\s+a receber/,
+  );
   await expect(cartao(page, 'alertas-e-ocorrencias')).toContainText('Avisos · Em breve');
-  await expect(cartao(page, 'alertas-e-ocorrencias')).toContainText('Ocorrências abertas · Em breve');
+  // Ocorrências abertas acendeu com a 023.
+  await expect(cartao(page, 'alertas-e-ocorrencias')).toContainText('3 ocorrências abertas');
 
   // "Precisa de você agora": o 1011 está parado desde 30/09/2026.
   await expect(page.locator('.precisa .item').first()).toContainText(

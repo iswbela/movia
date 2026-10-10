@@ -24,6 +24,7 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "allowedCommonJsDependencies": ["leaflet"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -37,6 +38,7 @@
               "@fontsource/poppins/500.css",
               "@fontsource/poppins/600.css",
               "@angular/cdk/overlay-prebuilt.css",
+              "leaflet/dist/leaflet.css",
               "src/styles.scss"
             ]
           },

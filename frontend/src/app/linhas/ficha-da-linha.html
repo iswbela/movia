@@ -101,7 +101,13 @@
                 </div>
               </dl>
 
-              <h2 class="secao">Pontos de embarque</h2>
+              <div class="secao-com-acao">
+                <h2 class="secao">Pontos de embarque</h2>
+                <!-- 025: a linha no Mapa, já filtrada. -->
+                <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: l.codigo }"
+                  >Ver no mapa</a
+                >
+              </div>
               @if (l.pontos.length === 0) {
                 <p class="vazio">Nenhum ponto cadastrado.</p>
               } @else {

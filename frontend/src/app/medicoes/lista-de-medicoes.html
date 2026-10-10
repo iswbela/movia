@@ -1,0 +1,156 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Financeiro · Medições</span>
+        <h1>Medições</h1>
+      </div>
+      @if (competencias().length > 0) {
+        <label class="competencia">
+          <span>Competência</span>
+          <select [value]="competencia()" (change)="escolherCompetencia($any($event.target).value)">
+            @for (c of competencias(); track c) {
+              <option [value]="c" [selected]="c === competencia()">
+                {{ rotuloDaCompetencia(c) }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando as medições">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar as medições. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        <section class="cartao barra">
+          <div class="chips">
+            @for (chip of chips(); track chip.chave) {
+              <mv-chip-de-filtro
+                [rotulo]="chip.rotulo"
+                [opcoes]="chip.opcoes"
+                [selecionados]="chip.selecionados"
+                (mudou)="marcar(chip.chave, $event)"
+              />
+            }
+          </div>
+
+          @if (filtrosAtivos().length > 0) {
+            <div class="ativos">
+              @for (ativo of filtrosAtivos(); track ativo.chave) {
+                <button
+                  type="button"
+                  class="filtro-ativo"
+                  [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                  (click)="remover(ativo.chave)"
+                >
+                  {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                </button>
+              }
+              <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+            </div>
+          }
+        </section>
+
+        <section class="cartao tabela-cartao">
+          <div class="titulo-da-tabela">
+            <h2>{{ competencia() ? rotuloDaCompetencia(competencia()!) : 'Medições' }}</h2>
+            <span class="total">{{ contador() }}</span>
+          </div>
+
+          @if (filtradas().length === 0) {
+            @if (filtrosAtivos().length > 0) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhuma medição com esses filtros</p>
+                <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+              </div>
+            } @else {
+              <div class="sem-resultado" role="status">
+                <p>Nenhuma medição neste mês.</p>
+              </div>
+            }
+          } @else {
+            <div class="rolagem">
+              <table class="tabela-medicoes">
+                <thead>
+                  <tr>
+                    <th scope="col">Contrato</th>
+                    <th scope="col">Cliente</th>
+                    <th scope="col" class="num">Previstas</th>
+                    <th scope="col" class="num">Realizadas</th>
+                    <th scope="col" class="num">Não realizadas</th>
+                    <th scope="col" class="num">Extras</th>
+                    <th scope="col" class="num">Atrasos</th>
+                    <th scope="col" class="num">Pontualidade</th>
+                    <th scope="col" class="num">Valor</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of filtradas(); track m.id) {
+                    @let s = seloDoStatus(m);
+                    <tr
+                      class="clicavel"
+                      tabindex="0"
+                      [attr.aria-label]="'Abrir a medição do ' + m.contrato"
+                      (click)="abrir(m)"
+                      (keydown.enter)="abrir(m)"
+                    >
+                      <td class="contrato">{{ m.contrato }}</td>
+                      <td>{{ m.cliente }}</td>
+                      <td class="num">{{ inteiro(m.previstas) }}</td>
+                      <td class="num">{{ inteiro(m.realizadas) }}</td>
+                      <td class="num">{{ inteiro(m.naoRealizadas) }}</td>
+                      <td class="num">{{ inteiro(m.extras) }}</td>
+                      <td class="num">{{ inteiro(m.atrasos) }}</td>
+                      <td class="num">{{ percentual(m.pontualidade) }}</td>
+                      <td class="num">{{ reais(m.valor) }}</td>
+                      <td>
+                        <span [class]="'selo-medicao status-' + s.classe"
+                          ><span aria-hidden="true">{{ s.icone }}</span
+                          >{{ s.texto }}</span
+                        >
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  @let t = total();
+                  <tr class="linha-total">
+                    <th scope="row">Total</th>
+                    <td></td>
+                    <td class="num">{{ inteiro(t.previstas) }}</td>
+                    <td class="num">{{ inteiro(t.realizadas) }}</td>
+                    <td class="num">{{ inteiro(t.naoRealizadas) }}</td>
+                    <td class="num">{{ inteiro(t.extras) }}</td>
+                    <td class="num">{{ inteiro(t.atrasos) }}</td>
+                    <td class="num">{{ percentual(t.pontualidade) }}</td>
+                    <td class="num">{{ reais(t.valor) }}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    }
+  </div>
+}

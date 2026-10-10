@@ -1,0 +1,134 @@
+<div class="fundo" (click)="fechar()" aria-hidden="true"></div>
+<aside
+  class="painel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-da-ocorrencia"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+>
+  <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div aria-busy="true" aria-label="Carregando a ocorrência">
+        <h2 id="titulo-da-ocorrencia" class="mv-somente-leitor">Carregando a ocorrência</h2>
+        @for (i of [1, 2, 3, 4]; track i) {
+          <span class="esqueleto"></span>
+        }
+      </div>
+    }
+    @case ('erro') {
+      <div class="estado" role="alert">
+        <h2 id="titulo-da-ocorrencia">Não foi possível carregar a ocorrência.</h2>
+        <p>Verifique sua conexão e tente de novo.</p>
+        <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+      </div>
+    }
+    @case ('nao-encontrada') {
+      <div class="estado" role="status">
+        <h2 id="titulo-da-ocorrencia">Ocorrência não encontrada.</h2>
+      </div>
+    }
+    @default {
+      @if (ocorrencia(); as o) {
+        @let r = o.resumo;
+        @let s = seloDoStatus(r.status);
+        @let g = seloDaGravidade(r.gravidade);
+        <header class="cabecalho-do-painel">
+          <span class="codigo">{{ r.numero }} · {{ textoDoQuando(r) }}</span>
+          <h2 id="titulo-da-ocorrencia">{{ rotuloDoTipo(r.tipo) }}</h2>
+          <div class="selos">
+            <span [class]="'selo-ocorrencia gravidade-' + g.classe"
+              ><span aria-hidden="true">{{ g.icone }}</span
+              >Gravidade {{ g.texto }}</span
+            >
+            <span [class]="'selo-ocorrencia status-' + s.classe"
+              ><span aria-hidden="true">{{ s.icone }}</span
+              >{{ s.texto }}</span
+            >
+          </div>
+        </header>
+
+        <section>
+          <h3>Descrição</h3>
+          <p class="descricao">{{ o.descricao }}</p>
+        </section>
+
+        <section>
+          <h3>Ônibus e viagem</h3>
+          <dl>
+            <div>
+              <dt>Ônibus</dt>
+              <dd>
+                @if (r.veiculoId) {
+                  <a [routerLink]="['/cadastros/onibus', r.veiculoId]">{{ r.veiculo }}</a>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Viagem</dt>
+              <dd class="viagem">
+                @if (r.viagemId) {
+                  <a [routerLink]="['/viagens', r.viagemId]">{{ o.viagemDescricao }}</a>
+                } @else {
+                  {{ o.viagemDescricao ?? '—' }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Linha</dt>
+              <dd>{{ r.linha ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Motorista</dt>
+              <dd class="motorista">
+                @if (o.motoristaId) {
+                  <a [routerLink]="['/cadastros/motoristas', o.motoristaId]">{{ o.motorista }}</a>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>OS</dt>
+              <dd>{{ o.os ?? '—' }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>Registro</h3>
+          <dl>
+            <div>
+              <dt>Registrada por</dt>
+              <dd>{{ o.registradaPor }}</dd>
+            </div>
+            <div>
+              <dt>Responsável</dt>
+              <dd>{{ r.responsavel ?? '—' }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>Histórico</h3>
+          @if (o.historico.length > 0) {
+            <ol class="historico">
+              @for (e of o.historico; track $index) {
+                <li>
+                  <span class="nota">{{ textoDoQuando(e) }} · {{ e.quem }}</span>
+                  <span class="o-que">{{ e.oQue }}</span>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="nota">—</p>
+          }
+        </section>
+      }
+    }
+  }
+</aside>

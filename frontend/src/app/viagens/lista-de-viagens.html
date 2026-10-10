@@ -1,0 +1,234 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Viagens</span>
+        <h1>Todas as viagens, feitas e marcadas</h1>
+      </div>
+    </header>
+
+    <div class="abas" role="tablist" aria-label="Viagens">
+      @for (a of abas; track a.chave) {
+        <button
+          type="button"
+          role="tab"
+          class="aba"
+          [class.ativa]="aba() === a.chave"
+          [attr.aria-selected]="aba() === a.chave"
+          (click)="abrirAba(a.chave)"
+        >
+          {{ a.rotulo }}
+        </button>
+      }
+    </div>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando as viagens">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar as viagens. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (aba() === 'hoje') {
+          <div class="contadores indicadores" aria-label="Indicadores de hoje">
+            @for (texto of indicadores(); track $index) {
+              <span class="contador" [class.todos]="$first">{{ texto }}</span>
+            }
+          </div>
+        }
+
+        <section class="cartao barra">
+          <div class="linha-da-busca">
+            <label class="busca">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                placeholder="Buscar por nº da viagem, linha, motorista ou ônibus"
+                aria-label="Buscar por nº da viagem, linha, motorista ou ônibus"
+                [value]="filtros().busca"
+                (input)="buscar($event)"
+              />
+            </label>
+            <button
+              type="button"
+              class="botao-filtros"
+              [class.aberto]="filtrosAbertos()"
+              [attr.aria-expanded]="filtrosAbertos()"
+              (click)="filtrosAbertos.set(!filtrosAbertos())"
+            >
+              Filtros
+              <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
+            </button>
+          </div>
+
+          @if (filtrosAbertos()) {
+            <div class="chips">
+              @for (chip of chips(); track chip.chave) {
+                <mv-chip-de-filtro
+                  [rotulo]="chip.rotulo"
+                  [opcoes]="chip.opcoes"
+                  [selecionados]="chip.selecionados"
+                  (mudou)="marcar(chip.chave, $event)"
+                />
+              }
+              <label class="interruptor">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  [checked]="filtros().problema !== ''"
+                  (change)="alternarProblema()"
+                />
+                Só com problema
+              </label>
+              @if (aba() !== 'hoje') {
+                <label class="periodo">
+                  De
+                  <input type="date" [value]="filtros().de" (change)="mudarPeriodo('de', $event)" />
+                </label>
+                <label class="periodo">
+                  Até
+                  <input
+                    type="date"
+                    [value]="filtros().ate"
+                    (change)="mudarPeriodo('ate', $event)"
+                  />
+                </label>
+              }
+            </div>
+          }
+
+          @if (filtrosAtivos().length > 0) {
+            <div class="ativos">
+              @for (ativo of filtrosAtivos(); track ativo.chave) {
+                <button
+                  type="button"
+                  class="filtro-ativo"
+                  [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                  (click)="remover(ativo.chave)"
+                >
+                  {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                </button>
+              }
+              <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+            </div>
+          }
+        </section>
+
+        <section class="cartao tabela-cartao">
+          <div class="titulo-da-tabela">
+            <h2>Viagens</h2>
+            <span class="total">{{ rotuloDoTotal() }}</span>
+          </div>
+
+          @if (filtradas().length === 0) {
+            @if (temBuscaOuFiltro()) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhuma viagem com esses filtros</p>
+                <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+              </div>
+            } @else {
+              <div class="sem-resultado" role="status">
+                <p>{{ vazioDaAba() }}</p>
+              </div>
+            }
+          } @else {
+            <div class="rolagem">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Nº</th>
+                    <th scope="col">Data</th>
+                    <th scope="col">Saída prevista → real</th>
+                    <th scope="col">Cliente / Linha</th>
+                    <th scope="col">Turno e sentido</th>
+                    <th scope="col">Ônibus</th>
+                    <th scope="col">Motorista</th>
+                    <th scope="col">Passageiros</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Atraso</th>
+                    <th scope="col"><span class="mv-somente-leitor">Problema</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (v of pagina().itens; track v.id) {
+                    @let s = statusNaTela(v);
+                    <tr
+                      class="clicavel"
+                      tabindex="0"
+                      [attr.aria-label]="'Abrir a viagem ' + v.numero"
+                      (click)="abrir(v)"
+                      (keydown.enter)="abrir(v)"
+                    >
+                      <td class="numero">{{ v.numero }}</td>
+                      <td>{{ textoDaData(v.data) }}</td>
+                      <td class="saida">{{ textoDaSaida(v) }}</td>
+                      <td>
+                        <span class="cliente">{{ v.cliente }}</span>
+                        <span class="nota">{{ v.linha }}</span>
+                      </td>
+                      <td>{{ v.turno }} · {{ v.sentido }}</td>
+                      <td>{{ v.veiculo ?? '—' }}</td>
+                      <td>{{ v.motorista ?? '—' }}</td>
+                      <td>{{ textoDosPassageiros(v) }}</td>
+                      <td>
+                        <span class="status-viagem" [class]="'status-viagem ' + s.classe"
+                          ><span aria-hidden="true">{{ s.icone }}</span
+                          >{{ s.texto }}</span
+                        >
+                        @if (v.tipo === 'extra') {
+                          <span class="selo-extra">Extra</span>
+                        }
+                        @if (v.status === 'nao_realizada' && v.motivo) {
+                          <span class="nota">{{ v.motivo }}</span>
+                        }
+                      </td>
+                      <td class="atraso">{{ v.atrasoMin > 0 ? v.atrasoMin + ' min' : '—' }}</td>
+                      <td class="problema">
+                        @if (temProblema(v)) {
+                          <span
+                            class="icone-problema"
+                            title="Com problema"
+                            aria-label="Com problema"
+                            >⚠</span
+                          >
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
+          }
+        </section>
+      }
+    }
+  </div>
+  <router-outlet />
+}

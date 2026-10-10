@@ -55,7 +55,9 @@ describe('Casca do sistema', () => {
   }
 
   const rotulos = () =>
-    Array.from(tela.querySelectorAll('nav .item')).map((e) => e.querySelector('.rotulo')!.childNodes[0].textContent!.trim());
+    Array.from(tela.querySelectorAll('nav .item')).map((e) =>
+      e.querySelector('.rotulo')!.childNodes[0].textContent!.trim(),
+    );
   const item = (rotulo: string) =>
     Array.from(tela.querySelectorAll<HTMLElement>('nav .item, nav .subitem')).find((e) =>
       e.textContent!.trim().startsWith(rotulo),
@@ -87,7 +89,9 @@ describe('Casca do sistema', () => {
 
   it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
     await montar(DIRETOR);
-    for (const rotulo of ['Operação', 'Viagens', 'Mapa', 'Alertas', 'Financeiro', 'Relatórios', 'Configurações']) {
+    // Alertas foi liberado pela 016a, Viagens pela 018a, Mapa pela 025 e Relatórios pela 029;
+    // Operação virou grupo com a 023 e Financeiro com a 026.
+    for (const rotulo of ['Configurações']) {
       const el = item(rotulo);
       expect(el.getAttribute('aria-disabled')).toBe('true');
       expect(el.getAttribute('href')).toBeNull();
@@ -100,7 +104,7 @@ describe('Casca do sistema', () => {
 
   it('CA-4: o grupo Cadastros abre e fecha, com aria-expanded, e os subitens ficam indisponíveis', async () => {
     await montar(DIRETOR);
-    const grupo = tela.querySelector<HTMLButtonElement>('button.grupo')!;
+    const grupo = item('Cadastros') as HTMLButtonElement;
     expect(grupo.getAttribute('aria-expanded')).toBe('false');
     expect(tela.querySelector('.filhos')).toBeNull();
 
@@ -108,15 +112,15 @@ describe('Casca do sistema', () => {
     await atualizar();
     expect(grupo.getAttribute('aria-expanded')).toBe('true');
     const subitens = Array.from(tela.querySelectorAll<HTMLElement>('.filhos .subitem'));
-    expect(subitens.map((s) => s.textContent!.replace('(em breve)', '').replace('Em breve', '').trim())).toEqual([
-      'Ônibus',
-      'Motoristas',
-      'Clientes e linhas',
-    ]);
-    // Ônibus foi liberado pela demanda 005, Motoristas pela 013a e Clientes e linhas pela 014a.
+    expect(
+      subitens.map((s) => s.textContent!.replace('(em breve)', '').replace('Em breve', '').trim()),
+    ).toEqual(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas']);
+    // Ônibus foi liberado pela demanda 005, Manutenção pela 024, Motoristas pela 013a e Clientes e
+    // linhas pela 014a.
     expect(subitens[0].getAttribute('href')).toBe('/cadastros/onibus');
-    expect(subitens[1].getAttribute('href')).toBe('/cadastros/motoristas');
-    expect(subitens[2].getAttribute('href')).toBe('/cadastros/clientes');
+    expect(subitens[1].getAttribute('href')).toBe('/manutencao');
+    expect(subitens[2].getAttribute('href')).toBe('/cadastros/motoristas');
+    expect(subitens[3].getAttribute('href')).toBe('/cadastros/clientes');
 
     grupo.click();
     await atualizar();
@@ -155,15 +159,85 @@ describe('Casca do sistema', () => {
     expect(rotulosDe('administrador')).toContain('Financeiro');
   });
 
+  it('018a CA-5/RN-6: Viagens leva a /viagens e some para a manutenção', async () => {
+    await montar(DIRETOR);
+    expect(item('Viagens').getAttribute('href')).toBe('/viagens');
+    expect(menuDoPerfil('manutencao').map((i) => i.rotulo)).not.toContain('Viagens');
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+      expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Viagens');
+    }
+  });
+
+  it('029 CA-5/RN-4: Relatórios leva a /relatorios e some para a manutenção, sem perder o separador', async () => {
+    await montar(DIRETOR);
+    expect(item('Relatórios').getAttribute('href')).toBe('/relatorios');
+    expect(item('Relatórios').getAttribute('aria-disabled')).toBeNull();
+    const daManutencao = menuDoPerfil('manutencao');
+    expect(daManutencao.map((i) => i.rotulo)).not.toContain('Relatórios');
+    expect(daManutencao.find((i) => i.rotulo === 'Configurações')?.separadorAntes).toBe(true);
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+      expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Relatórios');
+    }
+  });
+
+  it('025 CA-4/RN-5: Mapa leva a /mapa e some para a manutenção', async () => {
+    await montar(DIRETOR);
+    expect(item('Mapa').getAttribute('href')).toBe('/mapa');
+    expect(item('Mapa').getAttribute('aria-disabled')).toBeNull();
+    expect(menuDoPerfil('manutencao').map((i) => i.rotulo)).not.toContain('Mapa');
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+      expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Mapa');
+    }
+  });
+
+  it('023: o grupo Operação tem Ocorrências, que leva a /ocorrencias, para os 5 perfis da gestão', async () => {
+    await montar(DIRETOR);
+    const grupo = item('Operação') as HTMLButtonElement;
+    expect(grupo.classList).toContain('grupo');
+    grupo.click();
+    await atualizar();
+    expect(item('Ocorrências').getAttribute('href')).toBe('/ocorrencias');
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego', 'manutencao']) {
+      const operacao = menuDoPerfil(perfil).find((i) => i.rotulo === 'Operação')!;
+      expect(operacao.filhos!.map((f) => f.rotulo)).toContain('Ocorrências');
+    }
+  });
+
+  it('026 CA-4, 027 e 028: o grupo Financeiro tem Medições, Contas (/financeiro/contas) e Rentabilidade (/financeiro/rentabilidade); o tráfego não o vê', async () => {
+    await montar(DIRETOR);
+    const grupo = item('Financeiro') as HTMLButtonElement;
+    expect(grupo.classList).toContain('grupo');
+    grupo.click();
+    await atualizar();
+    expect(item('Medições').getAttribute('href')).toBe('/financeiro/medicoes');
+    expect(item('Contas').getAttribute('href')).toBe('/financeiro/contas');
+    expect(item('Rentabilidade').getAttribute('href')).toBe('/financeiro/rentabilidade');
+    expect(item('Rentabilidade').textContent).not.toContain('Em breve');
+    const financeiroDe = (perfil: string) =>
+      menuDoPerfil(perfil)
+        .find((i) => i.rotulo === 'Financeiro')
+        ?.filhos!.map((f) => f.rotulo);
+    for (const perfil of ['administrador', 'diretor', 'administrativo']) {
+      expect(financeiroDe(perfil)).toEqual(['Medições', 'Contas', 'Rentabilidade']);
+    }
+    expect(financeiroDe('trafego')).toBeUndefined();
+  });
+
   it('013a CA-2/RN-11: Motoristas some para manutenção e aparece para os demais perfis da gestão', () => {
     const cadastrosDe = (perfil: string) =>
       menuDoPerfil(perfil)
         .find((i) => i.rotulo === 'Cadastros')!
         .filhos!.map((f) => f.rotulo);
     // 014a: a manutenção também não vê Clientes e linhas (sem contratos, PROMPT-DESIGN §3).
-    expect(cadastrosDe('manutencao')).toEqual(['Ônibus']);
+    // 024 CA-6: Manutenção aparece para os 5 perfis da gestão.
+    expect(cadastrosDe('manutencao')).toEqual(['Ônibus', 'Manutenção']);
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
-      expect(cadastrosDe(perfil)).toEqual(['Ônibus', 'Motoristas', 'Clientes e linhas']);
+      expect(cadastrosDe(perfil)).toEqual([
+        'Ônibus',
+        'Manutenção',
+        'Motoristas',
+        'Clientes e linhas',
+      ]);
     }
   });
 
@@ -177,9 +251,54 @@ describe('Casca do sistema', () => {
     expect(tela.textContent).not.toContain('Sr. Lessa');
   });
 
-  it('CA-14: nada de demonstração, busca, "Avisar um problema" nem sino', async () => {
+  it('016a CA-1: "Alertas" no menu leva a /alertas', async () => {
     await montar(DIRETOR);
-    for (const texto of ['Reiniciar demo', 'Relógio da demo', 'Precisa de ajuda?', 'Buscar no sistema', 'Avisar um problema']) {
+    expect(item('Alertas').getAttribute('href')).toBe('/alertas');
+  });
+
+  it('016a CA-5: o sino mostra o total do perfil e leva a /alertas', async () => {
+    await montar(DIRETOR);
+    http.expectOne('/api/alertas/total').flush({ total: 7 });
+    await atualizar();
+    const sino = tela.querySelector<HTMLAnchorElement>('.sino')!;
+    expect(sino.getAttribute('href')).toBe('/alertas');
+    expect(sino.getAttribute('aria-label')).toBe('Alertas: 7');
+    expect(sino.querySelector('.selo-do-sino')!.textContent).toBe('7');
+  });
+
+  it('016a CA-5: sem alertas, o sino aparece sem selo', async () => {
+    await montar(DIRETOR);
+    http.expectOne('/api/alertas/total').flush({ total: 0 });
+    await atualizar();
+    expect(tela.querySelector('.sino')).not.toBeNull();
+    expect(tela.querySelector('.selo-do-sino')).toBeNull();
+    expect(tela.querySelector('.sino')!.getAttribute('aria-label')).toBe('Alertas: 0');
+  });
+
+  it('016a CA-8: se a consulta do sino falha, ele fica sem selo e a casca continua de pé', async () => {
+    await montar(DIRETOR);
+    http.expectOne('/api/alertas/total').flush(null, { status: 500, statusText: 'Erro' });
+    await atualizar();
+    expect(tela.querySelector('.selo-do-sino')).toBeNull();
+    expect(tela.querySelector('.sino')!.getAttribute('aria-label')).toBe('Alertas');
+    expect(tela.querySelector('nav')).not.toBeNull();
+  });
+
+  it('016a RN-5: perfil sem gestão não vê o sino nem consulta o total', async () => {
+    await montar(sessao('Renata Duarte', 'cliente', 'Cliente', false));
+    expect(tela.querySelector('.sino')).toBeNull();
+    http.expectNone('/api/alertas/total');
+  });
+
+  it('CA-14: nada de demonstração, busca nem "Avisar um problema"', async () => {
+    await montar(DIRETOR);
+    for (const texto of [
+      'Reiniciar demo',
+      'Relógio da demo',
+      'Precisa de ajuda?',
+      'Buscar no sistema',
+      'Avisar um problema',
+    ]) {
       expect(tela.textContent).not.toContain(texto);
     }
   });

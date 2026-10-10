@@ -6,7 +6,7 @@ trilha: rapida
 depende_de: [014b]
 telas: ["PROMPT-DESIGN A5 (aba Passageiros)", "ficha da linha (014b)"]
 perfis: [administrador, diretor, administrativo, trafego]
-migracao: V28
+migracao: V33
 criada_em: 2026-10-09
 ---
 
@@ -57,7 +57,7 @@ Nenhum.
 
 ## Plano técnico
 - **Backend:**
-  - A V28 cria `passageiro`, com RLS e índice por `empresa_id`, linha e turno.
+  - A V33 cria `passageiro`, com RLS e índice por `empresa_id`, linha e turno.
   - O módulo `passageiros` só lê, com `JdbcClient`.
   - A consulta pública é `PassageirosDaEmpresa`, com `daLinha(linha)` e `contagemDoContrato(contrato)`.
   - As rotas são `/api/passageiros?linha=` e `/api/passageiros/contagem?contrato=`.
@@ -70,7 +70,7 @@ Nenhum.
 ## Notas do dev
 Branch: `demanda/022-passageiros-da-linha`.
 
-**Migração:** a 022 tinha a V20. Passou para a **V28**, a pedido da coordenação: a V21 (Viagens) entrou antes, e a V22 até a V27 estão reservadas para a onda 2.
+**Migração:** a 022 tinha a V20. Passou para a V28 e, no merge, para a **V33**, a pedido da coordenação: as migrações V21 a V32 das outras telas entraram antes.
 
 **Critérios de aceite e testes**
 | CA | Teste |
