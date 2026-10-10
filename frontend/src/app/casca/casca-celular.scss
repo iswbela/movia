@@ -52,6 +52,23 @@
     height: 40px;
   }
 
+  // No celular, só o ícone, com o nome para leitores de tela.
+  .avisar {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+
+    .avisar-texto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+
   .usuario {
     padding: 2px;
 

@@ -18,6 +18,8 @@ import { filter, finalize } from 'rxjs';
 import { AlertasService } from '../alertas/alertas-api';
 import { Avisos } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
+import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
+import { podeAvisar } from '../pendencias/pendencia';
 import { IconeDoMenu } from './icone-do-menu';
 import { ItemDoMenu, barraDoPerfil, iniciais, maisDoPerfil, menuDoPerfil } from './menu';
 import { SemPermissao } from './sem-permissao';
@@ -51,6 +53,7 @@ export class Casca implements OnInit {
   private readonly destruir = inject(DestroyRef);
   private readonly alertas = inject(AlertasService);
   private readonly injetor = inject(Injector);
+  private readonly avisarUmProblema = inject(AvisarUmProblema);
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly semPermissao = computed(() => this.sessao()?.perfil?.acessaGestao === false);
@@ -60,6 +63,8 @@ export class Casca implements OnInit {
   protected readonly barra = computed(() => barraDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
   protected readonly mais = computed(() => maisDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
   protected readonly maisAberto = signal(false);
+  /** "Avisar um problema" no topo, à esquerda do sino (016b, RN-18). */
+  protected readonly podeAvisar = computed(() => podeAvisar(this.sessao()?.perfil?.codigo));
   /** "Mais" fica marcado quando a página aberta não está na barra. */
   protected readonly maisAtual = signal(false);
   private readonly gavetaMais = viewChild<ElementRef<HTMLElement>>('gavetaMais');
@@ -133,6 +138,10 @@ export class Casca implements OnInit {
     }
     this.maisAberto.set(false);
     afterNextRender(() => this.botaoMais()?.nativeElement.focus(), { injector: this.injetor });
+  }
+
+  protected avisar(): void {
+    void this.avisarUmProblema.abrir();
   }
 
   protected sair(): void {

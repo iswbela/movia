@@ -398,9 +398,12 @@ function urgenciaDaPreventiva(o: Onibus): number | null {
   return p ? ORDEM_DA_PREVENTIVA[p.situacao] * 1000 + (100 - p.progresso) : null;
 }
 
-/** Ativo com OS que o deixa na oficina, sem estar parado por documento (RN-3 da 024). */
+/**
+ * Ativo com OS que o deixa na oficina ou com problema avisado que impede rodar (016b, RN-13), sem estar
+ * parado por documento (RN-3 da 024).
+ */
 function naOficina(o: Onibus): boolean {
-  return o.ativo && !!o.oficina && !parado(o);
+  return o.ativo && (!!o.oficina || !!o.problema) && !parado(o);
 }
 
 /** Ativo com documento obrigatório vencido (RN-10 da 011a). */

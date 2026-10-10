@@ -156,6 +156,29 @@
   }
 }
 
+// "Avisar um problema" (016b, RN-18), entre "Editar" e "⋯".
+.avisar {
+  padding: 10px 18px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-linha-hover);
+  }
+}
+
+.ver-o-aviso {
+  margin-left: 6px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .mais {
   width: 44px;
   height: 44px;

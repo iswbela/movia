@@ -1,0 +1,164 @@
+<div class="fundo" (click)="fechar()" aria-hidden="true"></div>
+<aside
+  class="painel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-da-pendencia"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+>
+  <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div aria-busy="true" aria-label="Carregando o aviso">
+        <h2 id="titulo-da-pendencia" class="mv-somente-leitor">Carregando o aviso</h2>
+        @for (i of [1, 2, 3, 4]; track i) {
+          <span class="esqueleto"></span>
+        }
+      </div>
+    }
+    @case ('erro') {
+      <div class="estado" role="alert">
+        <h2 id="titulo-da-pendencia">Não foi possível carregar o aviso.</h2>
+        <p>Verifique sua conexão e tente de novo.</p>
+        <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+      </div>
+    }
+    @case ('nao-encontrada') {
+      <div class="estado" role="status">
+        <h2 id="titulo-da-pendencia">Aviso não encontrado.</h2>
+      </div>
+    }
+    @case ('sem-permissao') {
+      <div class="estado" role="alert">
+        <h2 id="titulo-da-pendencia">Acesso não autorizado</h2>
+        <p>Seu perfil não tem permissão para acessar esta área.</p>
+      </div>
+    }
+    @default {
+      @if (pendencia(); as p) {
+        <header class="cabecalho-do-painel">
+          <span class="codigo">Problema avisado</span>
+          <h2 id="titulo-da-pendencia">{{ titulo() }}</h2>
+          <div class="selos">
+            <span class="selo-da-pendencia" [class]="'selo-da-pendencia ' + p.status">
+              <span aria-hidden="true">{{ p.status === 'em_andamento' ? '▶' : '●' }}</span>
+              {{ rotuloDoStatus[p.status] }}
+            </span>
+            <span
+              class="selo-da-pendencia"
+              [class.nao-roda]="p.impedeRodar"
+              [class.roda]="!p.impedeRodar"
+            >
+              <span aria-hidden="true">{{ p.impedeRodar ? '■' : '●' }}</span>
+              {{ roda() }}
+            </span>
+          </div>
+          <div class="acoes-da-pendencia">
+            <button
+              type="button"
+              class="botao-da-pendencia"
+              [disabled]="mudando()"
+              (click)="trocar()"
+            >
+              Trocar responsável
+            </button>
+            @if (p.podeAssumir) {
+              <button
+                type="button"
+                class="botao-da-pendencia principal"
+                [disabled]="mudando()"
+                (click)="assumir()"
+              >
+                Assumir
+              </button>
+            }
+          </div>
+          @if (mensagem(); as aviso) {
+            <p class="recusa" role="alert">{{ aviso }}</p>
+          }
+        </header>
+
+        <section>
+          <h3>O aviso</h3>
+          <dl>
+            <div>
+              <dt>{{ p.alvo.tipo === 'veiculo' ? 'Ônibus' : 'Motorista' }}</dt>
+              <dd>
+                <a [routerLink]="ficha()">{{ p.alvo.rotulo }}</a>
+              </dd>
+            </div>
+            <div>
+              <dt>O que aconteceu</dt>
+              <dd>{{ p.nomeDaCategoria }}</dd>
+            </div>
+            <div class="largo">
+              <dt>Avisado</dt>
+              <dd class="avisado">Avisado por {{ p.avisadaPor }} · {{ dataEHora(p.avisadaEm) }}</dd>
+            </div>
+            <div class="largo">
+              <dt>Observação</dt>
+              <dd>{{ p.observacao || '—' }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>Quem cuida</h3>
+          <dl>
+            <div>
+              <dt>Responsável</dt>
+              <dd class="responsavel">{{ p.responsavel.rotulo }}</dd>
+            </div>
+            <div>
+              <dt>Prazo</dt>
+              @if (prazo(); as pz) {
+                <dd class="prazo" [class.vencido]="pz.vencido">
+                  @if (pz.vencido) {
+                    <span aria-hidden="true">! </span>
+                  }
+                  {{ pz.texto }}
+                </dd>
+              }
+            </div>
+          </dl>
+        </section>
+
+        <section class="historico-da-pendencia" aria-labelledby="mv-historico-da-pendencia">
+          <h3 id="mv-historico-da-pendencia">Histórico</h3>
+          @switch (estadoDoHistorico()) {
+            @case ('carregando') {
+              <div aria-busy="true" aria-label="Carregando o histórico">
+                <span class="esqueleto"></span>
+                <span class="esqueleto"></span>
+              </div>
+            }
+            @case ('erro') {
+              <div role="alert">
+                <p>Não foi possível carregar o histórico.</p>
+                <button type="button" class="tentar" (click)="carregarHistorico()">
+                  Tentar de novo
+                </button>
+              </div>
+            }
+            @default {
+              @for (entrada of historico(); track $index) {
+                <div class="entrada">
+                  <span class="quem"
+                    >{{ entrada.autorNome }} · {{ dataEHora(entrada.ocorridoEm) }}</span
+                  >
+                  @for (linha of linhas(entrada); track $index) {
+                    <span class="o-que">{{ linha }}</span>
+                  }
+                </div>
+              } @empty {
+                <p class="nota">Nenhuma mudança registrada no sistema.</p>
+              }
+            }
+          }
+        </section>
+      }
+    }
+  }
+</aside>

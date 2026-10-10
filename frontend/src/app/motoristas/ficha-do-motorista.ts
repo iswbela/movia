@@ -14,6 +14,8 @@ import {
 } from '../documentos/documento';
 import { data } from '../frota/onibus';
 import { SessaoService } from '../nucleo/sessao';
+import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
+import { podeAvisar } from '../pendencias/pendencia';
 import { AcoesDoMotorista } from './acoes-do-motorista';
 import {
   CampoSensivel,
@@ -63,6 +65,12 @@ export class FichaDoMotorista implements OnInit {
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
   protected readonly podeAdministrar = this.sessaoService.podeAdministrar;
+  private readonly avisarUmProblema = inject(AvisarUmProblema);
+  /** "Avisar um problema" (016b, RN-18), fora da manutenção. */
+  protected readonly podeAvisar = computed(() => {
+    const perfil = this.sessaoService.sessao()?.perfil?.codigo;
+    return podeAvisar(perfil) && perfil !== 'manutencao';
+  });
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>(
     'carregando',
@@ -245,6 +253,14 @@ export class FichaDoMotorista implements OnInit {
     const m = this.motorista();
     if (m && (await this.acoes.editar(m))) {
       this.carregar();
+    }
+  }
+
+  /** "Avisar um problema" com o motorista já escolhido (016b, RN-6 e RN-18). */
+  protected async avisar(): Promise<void> {
+    const m = this.motorista();
+    if (m) {
+      await this.avisarUmProblema.abrir({ tipo: 'motorista', id: m.id, rotulo: m.nome });
     }
   }
 
