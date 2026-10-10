@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,13 +21,17 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import br.com.movia.auditoria.HistoricoDeRegistros;
+import br.com.movia.viagens.DisponibilidadeParaViagens;
+import br.com.movia.viagens.EdicaoDeViagens;
 import br.com.movia.viagens.GravacaoDeViagens;
+import br.com.movia.viagens.RecusaNaViagem;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
 /**
- * Viagens (demandas 018a e 018b): a lista de cada aba, o detalhe, o histórico e as ações. Ver é só para
+ * Viagens (demandas 018a, 018b e 018d): a lista de cada aba, o detalhe, o histórico, as ações, criar,
+ * editar a marcada e corrigir a concluída. Ver é só para
  * administrador, diretor, administrativo e tráfego (018a, RN-6); as ações, só para administrador, diretor
- * e tráfego (018b, RN-16), e excluir a que já aconteceu, só para administrador e diretor (conferido na
+ * e tráfego (018b, RN-16; 018d, RN-15), e excluir a que já aconteceu, só para administrador e diretor (conferido na
  * gravação). Os outros perfis recebem 403.
  */
 @RestController
@@ -54,11 +59,14 @@ class ViagensController {
 
 	private final ServicoDeViagens servico;
 	private final GravacaoDeViagens gravacao;
+	private final ServicoDeEdicao edicao;
 	private final Clock relogio;
 
-	ViagensController(ServicoDeViagens servico, GravacaoDeViagens gravacao, Optional<Clock> relogio) {
+	ViagensController(ServicoDeViagens servico, GravacaoDeViagens gravacao, ServicoDeEdicao edicao,
+			Optional<Clock> relogio) {
 		this.servico = servico;
 		this.gravacao = gravacao;
+		this.edicao = edicao;
 		this.relogio = relogio.orElse(Clock.system(ServicoDeViagens.FUSO));
 	}
 
@@ -113,6 +121,54 @@ class ViagensController {
 	@PreAuthorize(QUEM_ALTERA)
 	void naoRealizada(@PathVariable UUID id, @RequestBody(required = false) PedidoDaAcao pedido) {
 		gravacao.marcarComoNaoRealizada(id, pedido == null ? null : pedido.motivo(), pedido != null && pedido.ciente());
+	}
+
+	// --- criar, editar e corrigir (018d) ---
+
+	/** Contratos, turnos e linhas (com a duração) para o painel "Nova viagem" (RN-1). */
+	@GetMapping("/opcoes-da-nova")
+	@PreAuthorize(QUEM_ALTERA)
+	List<ServicoDeEdicao.ContratoDaNova> opcoesDaNova() {
+		return edicao.opcoes();
+	}
+
+	/**
+	 * Ônibus ou motoristas para o horário (RN-3): sugeridos, outros (menos lugares) e indisponíveis com o
+	 * motivo. {@code campo}: {@code veiculo} ou {@code motorista}; {@code viagem}: a que está em edição.
+	 */
+	@GetMapping("/sugestoes")
+	@PreAuthorize(QUEM_ALTERA)
+	List<DisponibilidadeParaViagens.Opcao> sugestoes(@RequestParam String campo,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+			@RequestParam String saida, @RequestParam String chegada,
+			@RequestParam(required = false) Integer passageiros, @RequestParam(required = false) UUID linha,
+			@RequestParam(required = false) UUID turno, @RequestParam(required = false) UUID viagem) {
+		boolean veiculo = switch (campo) {
+			case "veiculo" -> true;
+			case "motorista" -> false;
+			default -> throw new RecusaNaViagem(422, "Escolha veículo ou motorista.");
+		};
+		return edicao.sugestoes(veiculo,
+				new DisponibilidadeParaViagens.Horario(viagem, data, saida, chegada, passageiros, linha, turno));
+	}
+
+	@PostMapping
+	@PreAuthorize(QUEM_ALTERA)
+	EdicaoDeViagens.Criada criar(@RequestBody(required = false) EdicaoDeViagens.NovaViagem nova) {
+		return edicao.criar(nova);
+	}
+
+	@PostMapping("/{id}/editar")
+	@PreAuthorize(QUEM_ALTERA)
+	EdicaoDeViagens.Editada editar(@PathVariable UUID id, @RequestBody(required = false) EdicaoDeViagens.Edicao pedido) {
+		return edicao.editar(id, pedido);
+	}
+
+	@PostMapping("/{id}/corrigir")
+	@PreAuthorize(QUEM_ALTERA)
+	EdicaoDeViagens.Corrigida corrigir(@PathVariable UUID id,
+			@RequestBody(required = false) EdicaoDeViagens.Correcao pedido) {
+		return edicao.corrigir(id, pedido);
 	}
 
 	@PostMapping("/{id}/excluir")
