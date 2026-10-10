@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
@@ -13,6 +14,7 @@ import {
   filtrar,
 } from '../compartilhado/lista/lista';
 import { SessaoService } from '../nucleo/sessao';
+import { AcoesDaOs } from './acoes-da-os';
 import {
   ABERTOS,
   COLUNAS,
@@ -22,9 +24,13 @@ import {
   ROTULO_DA_SITUACAO,
   ROTULO_DO_TIPO_DA_OS,
   SituacaoDoPlano,
+  StatusDaOs,
+  pedeDados,
   plural,
+  podeMexerNaOs,
   podeVerManutencao,
   quando,
+  recusaDaTransicao,
   textoDoFaltam,
   textoDoIntervalo,
   textoDoParado,
@@ -65,15 +71,19 @@ function lerFiltros(p: ParamMap): Filtros {
   };
 }
 
+/** A recusa no alto do kanban some sozinha depois de 10 segundos (024b RN-3). */
+const DURACAO_DA_RECUSA_MS = 10_000;
+
 /**
- * Manutenção só para ver (demanda 024): a aba Ordens de serviço, em kanban por status, e a aba Plano
+ * Manutenção (demandas 024 e 024b): a aba Ordens de serviço, em kanban por status, e a aba Plano
  * preventivo, com filtros por situação e por ônibus, cada uma com endereço próprio (`?aba=os` e
- * `?aba=plano`). O detalhe da OS abre no painel lateral, na rota filha `/manutencao/os/:id`. Sem
- * arrastar e sem ações (024b).
+ * `?aba=plano`). O detalhe da OS abre no painel lateral, na rota filha `/manutencao/os/:id`. Quem
+ * mexe na OS (RN-15) arrasta o cartão para outra coluna: a transição é conferida na tela antes de ir
+ * à API (RN-2), e a recusa aparece no alto do kanban (RN-3).
  */
 @Component({
   selector: 'mv-tela-de-manutencao',
-  imports: [ChipDeFiltro, SemPermissao, RouterOutlet],
+  imports: [ChipDeFiltro, SemPermissao, RouterOutlet, CdkDropListGroup, CdkDropList, CdkDrag],
   templateUrl: './tela-de-manutencao.html',
   styleUrls: ['../frota/lista-de-onibus.scss', '../viagens/viagens.scss', './manutencao.scss'],
 })
@@ -82,11 +92,21 @@ export class TelaDeManutencao implements OnInit {
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly sessaoService = inject(SessaoService);
+  private readonly acoes = inject(AcoesDaOs);
 
   protected readonly permitido = computed(() =>
     podeVerManutencao(this.sessaoService.sessao()?.perfil?.codigo),
   );
+  /** Arrasta o cartão quem pode mover a OS (024b RN-15). */
+  protected readonly podeMexer = computed(() =>
+    podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),
+  );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  /** OS sendo gravadas: o cartão fica esmaecido e não arrasta (RN-2). */
+  protected readonly salvando = signal<ReadonlySet<string>>(new Set());
+  /** Mensagem de transição recusada ou de falha, no alto do kanban (RN-3, CA-18). */
+  protected readonly recusa = signal<string | null>(null);
+  private temporizadorDaRecusa: ReturnType<typeof setTimeout> | undefined;
   private readonly ordens = signal<OrdemDeServico[]>([]);
   private readonly plano = signal<ItemDoPlano[]>([]);
 
@@ -175,10 +195,99 @@ export class TelaDeManutencao implements OnInit {
     return this.temFiltro() ? `${texto} de ${this.plano().length}` : texto;
   });
 
+  constructor() {
+    // A OS que mudou pelo painel (ou pelo arrastar) troca o cartão, sem pedir a lista de novo.
+    effect(() => {
+      const mudou = this.acoes.mudou();
+      if (mudou) {
+        untracked(() => this.ordens.update((l) => l.map((o) => (o.id === mudou.id ? mudou : o))));
+      }
+    });
+    // Outra pessoa mudou o status (RN-5): o quadro recarrega.
+    let recargas = this.acoes.desatualizou();
+    effect(() => {
+      const agora = this.acoes.desatualizou();
+      if (agora !== recargas) {
+        recargas = agora;
+        untracked(() => this.recarregarOrdens());
+      }
+    });
+  }
+
   ngOnInit(): void {
     if (this.permitido()) {
       this.carregar();
     }
+  }
+
+  /** Soltar o cartão noutra coluna (RN-2). */
+  protected soltar(evento: CdkDragDrop<StatusDaOs, StatusDaOs, OrdemDeServico>): void {
+    if (evento.previousContainer === evento.container) {
+      return;
+    }
+    void this.levar(evento.item.data, evento.container.data);
+  }
+
+  /**
+   * Leva a OS para outro status. Sem dados a pedir, o cartão muda de coluna na hora e volta se a
+   * gravação falhar; com modal (concluir, cancelar, reabrir), só muda depois de confirmado.
+   */
+  async levar(os: OrdemDeServico, para: StatusDaOs): Promise<void> {
+    if (this.salvando().has(os.id)) {
+      return;
+    }
+    this.fecharRecusa();
+    const naHora = !pedeDados(os.status, para) && recusaDaTransicao(os.status, para) === null;
+    this.marcarGravando(os.id, true);
+    if (naHora) {
+      this.ordens.update((l) => l.map((o) => (o.id === os.id ? { ...o, status: para } : o)));
+    }
+    try {
+      const desfecho = await this.acoes.levar(os, para);
+      if (desfecho.tipo !== 'mudou' && naHora) {
+        this.ordens.update((l) => l.map((o) => (o.id === os.id ? os : o)));
+      }
+      if (
+        desfecho.tipo === 'recusada' ||
+        desfecho.tipo === 'falha' ||
+        desfecho.tipo === 'desatualizada'
+      ) {
+        this.mostrarRecusa(desfecho.mensagem);
+      }
+    } finally {
+      this.marcarGravando(os.id, false);
+    }
+  }
+
+  protected fecharRecusa(): void {
+    clearTimeout(this.temporizadorDaRecusa);
+    this.recusa.set(null);
+  }
+
+  private mostrarRecusa(mensagem: string): void {
+    clearTimeout(this.temporizadorDaRecusa);
+    this.recusa.set(mensagem);
+    this.temporizadorDaRecusa = setTimeout(() => this.recusa.set(null), DURACAO_DA_RECUSA_MS);
+  }
+
+  private marcarGravando(id: string, gravando: boolean): void {
+    this.salvando.update((atual) => {
+      const novo = new Set(atual);
+      if (gravando) {
+        novo.add(id);
+      } else {
+        novo.delete(id);
+      }
+      return novo;
+    });
+  }
+
+  /** Só a lista das OS, sem o esqueleto: o quadro continua na tela enquanto recarrega (RN-5). */
+  private recarregarOrdens(): void {
+    this.servico.kanban().subscribe({
+      next: (l) => this.ordens.set(l),
+      error: () => this.mostrarRecusa('Não foi possível atualizar o quadro. Recarregue a página.'),
+    });
   }
 
   /** As duas listas de uma vez: a tela tem só 9 OS e 88 itens na massa. */

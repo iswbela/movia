@@ -1,7 +1,7 @@
 ---
 id: 024b
 titulo: Mover a OS entre os status, concluir com custos e km, cancelar e reabrir como retrabalho
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 024]
 telas: ["PROMPT-DESIGN A8 Manutenção (kanban, transições permitidas, mensagens de bloqueio, detalhe da OS, plano preventivo)", "PROMPT-DESIGN §10, fluxo 5 (Manutenção)", "Mapa.html: Manutenção (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -271,8 +271,65 @@ Usuários do seed: `edson.pires@exemplo.com.br` (manutenção), `diretor.lessa@e
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V36** (`V36__acoes_da_os.sql`): na `ordem_servico`, `custo_pecas` e `custo_mao_obra` (`numeric(14,2)`, 0 a 999.999,99), `km_conclusao`, `reaberta_em`, `parado_desde` (início do "parado há", RN-13 e CA-3) e `versao` (para a edição da 024c). Tabela `ordem_servico_plano` (ligação OS ↔ item do plano) com `empresa_id`, RLS forçado, índice começando por `empresa_id` e chaves estrangeiras compostas `(empresa_id, veiculo_id, id)` para a OS e para o item: o banco recusa ligar OS e item de empresas ou ônibus diferentes. Reversível (DROP no comentário).
+- **Módulo `manutencao`** (backend): `RegrasDaOs` (transições da RN-1 e mensagens da RN-3, sem Spring, testada nas 30 combinações); `AcoesNaOs` (mover, concluir, cancelar, reabrir e histórico) com `JdbcClient` na transação da empresa, a OS travada com `select … for update`, conferência do status conhecido (RN-5), validações (RN-8) e o histórico gravado explicitamente pelo `RegistroDeHistorico` (ADR-019: SQL direto não passa pelo ouvinte). Rotas `POST /api/manutencao/os/{id}/mover|concluir|cancelar|reabrir` (administrador, diretor e manutenção) e `GET /os/{id}/historico` (os 5 perfis). Erros em `ProblemDetail` pt-BR (409, 422 com o erro de cada campo, 404).
+- **Km do ônibus sem dependência de volta:** a manutenção publica o evento público `manutencao.KmInformadoNaConclusao`; a frota (que já depende da manutenção) o ouve com `@EventListener` síncrono, na mesma transação, e grava o km pela entidade `Veiculo`, com o motivo "Conclusão da OS-0238" no histórico do ônibus. O `ModulosTest` continua valendo.
+- **Auditoria:** `RegistroDeHistorico` ganha a variante com motivo (a de hoje continua, sem motivo).
+- **Home, ficha e Escala:** nada muda no código; "Na oficina" já é calculado na leitura (`OnibusNaOficina`, usado por `FrotaNoInicio`).
+- **Seed:** `scripts/gerar_seed_manutencao.py` passa a gravar custos e as ligações da RN-18.
+- **Frontend** (`manutencao/`): arrastar com o CDK (`cdk/drag-drop`), validado na tela antes de enviar; `AcoesDaOs` (serviço reaproveitável pela 024c e pela 016c) com os modais "Concluir", "Cancelar" e "Reabrir"; o painel ganha custos, itens do plano, "Reaberta em", "Mudar status" e "Histórico"; recusa no alto do kanban (some em 10 s). A ficha do ônibus passa a mostrar o motivo nas entradas de alteração.
+- **Riscos:** Docker fora do ar nesta máquina (os testes com banco rodam só no CI); a contagem do "parado há" do CA-3 (0 h ao entrar em execução) diverge da RN-4 da 024 (desde a abertura) e passa a contar de quando a OS começou a prender o ônibus.
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/024b-manutencao-mover-concluir-cancelar-e-reabrir-os`.
+Branch: `demanda/024b-manutencao-mover-concluir-cancelar-e-reabrir-os`. Migração **V36** (`V36__acoes_da_os.sql`).
+
+**Como testar manualmente** (perfil `local`, com o seed; o seed da manutenção é reaplicado a cada subida e desfaz as ações):
+1. Entre como `edson.pires@exemplo.com.br` e abra Manutenção. Arraste a OS-0240 de Aberta para Concluída: o cartão volta e aparece "Antes de concluir, a OS precisa passar por Em execução." no alto do quadro (some em 10 s ou no "×").
+2. Arraste a OS-0240 para Em execução: muda na hora, "OS-0240 movida para Em execução.", "parado há 0 h". A ficha do 1005 fica "Na oficina" e o Início do diretor mostra "14 de 18 aptos" e "3 na oficina".
+3. Arraste a OS-0238 para Concluída: abre "Concluir a OS-0238" com Peças 1.840,00, a dica "Km atual no sistema: 333.629 km." e os dois itens do plano. "Concluir OS" vazio mostra a mensagem geral. Informe 600,00 e 333.629: "OS-0238 concluída. O 1015 voltou para a frota. 2 itens do plano preventivo atualizados."; o plano mostra freios com próximo 363.629 km; o Início, "16 de 18 aptos". Com km 333.700, a ficha do 1015 ganha "Km atual: 333.629 → 333.700" e "Motivo: Conclusão da OS-0238" no histórico.
+4. Abra a OS-0239 e use "Cancelar OS" (motivo obrigatório); arraste a OS-0235 para Em diagnóstico (modal de reabrir; selo RETRABALHO). O detalhe mostra custos, "Reaberta em", "Mudar status" e o histórico.
+5. Entre como `patricia.moura@exemplo.com.br`: os cartões não arrastam e o detalhe não tem "Mudar status", mas tem o histórico.
+
+**CAs e testes** (backend em `backend/src/test/java/br/com/movia/manutencao/internal/`; frontend em `frontend/src/app/manutencao/`)
+- CA-1: `AcoesNaOsComOSeedTest.ca1_…` (409 e nada muda), `acoes-da-os.spec.ts` "CA-1" (cartão volta, nenhum POST), `e2e/manutencao.spec.ts` "024b CA-1…".
+- CA-2: `RegrasDaOsTest.ca2_…` (30 combinações), `AcoesNaOsComOSeedTest.ca2_umTesteDeApiPorMensagemDaRn3` (uma por mensagem) e `ca2_cadaTransicaoPermitidaMudaOStatus_comOSeedLimpo` (as 11 permitidas, seed limpo em cada uma), `acoes-da-os.spec.ts` "CA-2" (regras e arrastar).
+- CA-3: `AcoesNaOsComOSeedTest.ca3_…` (0 h, ficha do 1005, Início 14 e 3), `acoes-da-os.spec.ts` "CA-3".
+- CA-4: `AcoesNaOsComOSeedTest.ca4_…`, `acoes-da-os.spec.ts` "CA-4" (botões, mudança e kanban ao fechar; cancelada sem a seção), e2e.
+- CA-5: `AcoesNaOsComOSeedTest.ca5_…`, `RegrasDaOsTest.ca5_…`, `acoes-da-os.spec.ts` "CA-5", `modal-da-os.spec.ts` "CA-5".
+- CA-6: `AcoesNaOsComOSeedTest.ca6_…` (detalhe e 422), `modal-da-os.spec.ts` "CA-6", `acoes-da-os.spec.ts` "CA-6" (fechar o modal devolve o cartão).
+- CA-7: `AcoesNaOsComOSeedTest.ca7_ca15_ca16_…` (OS, contagens, ficha, Início 16 e 1), `modal-da-os.spec.ts` "CA-7", `acoes-da-os.spec.ts` "CA-7".
+- CA-8: `AcoesNaOsComOSeedTest.ca8_…` (1 vencida, 1 próxima, 86 em dia).
+- CA-9: `AcoesNaOsComOSeedTest.ca9_ca16_…`, `frota/onibus.spec.ts` "024b CA-9 e CA-16" (motivo na ficha).
+- CA-10: `AcoesNaOsComOSeedTest.ca10_…`, `modal-da-os.spec.ts` "CA-10" (tela e 422 por campo).
+- CA-11: `AcoesNaOsApiTest.ca11_…` (gatilho que falha ao gravar o item do plano: OS, km, plano e histórico intactos).
+- CA-12: `AcoesNaOsComOSeedTest.ca12_…`, `modal-da-os.spec.ts` "CA-12", `acoes-da-os.spec.ts` "CA-7 e CA-12" (aviso).
+- CA-13: `AcoesNaOsComOSeedTest.ca13_…`, `modal-da-os.spec.ts` "CA-13", `acoes-da-os.spec.ts` "CA-13".
+- CA-14: `AcoesNaOsComOSeedTest.ca14_ca15_…`, `modal-da-os.spec.ts` "CA-14", `acoes-da-os.spec.ts` "CA-14" e "CA-14 e RN-14".
+- CA-15: `AcoesNaOsComOSeedTest.ca7_ca15_ca16_…`, `ca13_…` e `ca14_ca15_…` (motivo no campo da 003), `ManutencaoComOSeedTest.ca22_…` (OS-0240 sem histórico), `acoes-da-os.spec.ts` "CA-15".
+- CA-16: `AcoesNaOsComOSeedTest.ca7_ca15_ca16_…` (entradas dos itens do plano na tabela da 003) e `ca9_ca16_…` (ficha).
+- CA-17: `acoes-da-os.spec.ts` "CA-17".
+- CA-18: `modal-da-os.spec.ts` "CA-18" (modal aberto, valores mantidos, uma requisição, "Concluindo…"), `acoes-da-os.spec.ts` "CA-18" (cartão volta).
+- CA-19: `AcoesNaOsComOSeedTest.ca19_…` (administrativo e tráfego 403 nas ações e 200 no histórico; cliente e motorista criado no teste 403 em tudo), `acoes-da-os.spec.ts` "CA-19", e2e "024b CA-19".
+- CA-20: `AcoesNaOsComOSeedTest.ca20_…` (diretor e administrador criado no teste, autor no histórico).
+- CA-21: `AcoesNaOsApiTest.ca21_…` (404 nas 5 rotas, A intacta, B só muda B, ligação entre empresas recusada pelo banco) e `CatalogoRlsTest` (tabela `ordem_servico_plano`).
+- CA-22: `ManutencaoComOSeedTest.ca22_…` (custos e ligações). O script rodado duas vezes gerou o mesmo arquivo (mesmo md5) e o JSON não mudou; não há teste automático do script (o CI não roda Python).
+
+**Decisões**
+- **Km do ônibus sem dependência de volta:** a manutenção publica `manutencao.KmInformadoNaConclusao`; a frota o ouve com `@EventListener` síncrono (`frota/internal/KmPelaManutencao`), na transação da conclusão, e grava pela entidade `Veiculo` com `Auditoria.comMotivo`. Se algo falhar depois, tudo volta (CA-11). O `ModulosTest` continua passando.
+- **Histórico explícito:** as OS e o plano são gravados com SQL; as entradas saem pelo `RegistroDeHistorico`, que ganhou a variante com motivo (a anterior continua igual). Entidades `ordem_servico` e `plano_preventivo`; valores sem formatação ("1840.00", "333629"), formatados na tela.
+- **"Parado há":** a RN-4 da 024 contava da abertura, mas o CA-3 pede "0 h" ao levar a OS-0240 para Em execução. Passou a contar de quando a OS começou a prender o ônibus (coluna `parado_desde`): a abertura, a reabertura (RN-13) ou a entrada em execução de OS sem "impede rodar".
+- **Status conhecido (RN-5):** o campo `de` das requisições é opcional na API; a tela sempre manda. A tela recebe `statusAtual` no 409 para recarregar o quadro.
+- **Rota de mover:** levar para Concluída, Cancelada ou reabrir pela rota de mover responde 422 pedindo os dados (os modais usam as rotas próprias).
+- **Mensagens novas [HIPÓTESE]:** "Só uma OS concluída pode ser reaberta como retrabalho." (reabrir OS que não está concluída) e "Escreva o motivo com 3 a 300 caracteres.". Concluída para Aberta mostra "Uma OS não volta para Aberta.".
+- **Observação vazia** na conclusão mantém a que a OS já tinha. Custos com mais de 2 casas são arredondados.
+- **Itens do plano** vêm só no detalhe da OS (nulos nas listas); o modal de conclusão aberto pelo arrastar busca o detalhe antes de abrir.
+- **Para a 024c e a 016c:** coluna `versao` na OS (incrementada a cada ação), `AcoesDaOs` (frontend) com os modais e o sinal `mudou`, `RegrasDaOs`/`TRANSICOES` e `podeMexerNaOs` (mesmos perfis da RN-15).
+- **Seed:** reaplicado a cada subida, agora também zera km na conclusão, reabertura e "parado desde"; as ligações entram com `ON CONFLICT DO NOTHING`.
+- A ficha do ônibus passou a mostrar "Motivo: …" nas entradas de alteração (o km atualizado pela OS).
+
+**Débitos**
+- Valores em reais e km ganham o ponto de milhar ao sair do campo, não a cada tecla.
+- Os testes de ponta a ponta não concluem nem cancelam OS (o seed é compartilhado pelos outros testes); essas ações estão cobertas pela API com o seed limpo em cada teste e pelos testes da tela.
+- Os testes do backend com banco não rodaram nesta máquina (Docker fora do ar); rodaram no CI.
 
 <!-- ===== Seções do QA ===== -->
 

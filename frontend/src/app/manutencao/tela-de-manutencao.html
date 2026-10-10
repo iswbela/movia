@@ -73,9 +73,31 @@
             </label>
           </div>
 
-          <div class="kanban" aria-label="Ordens de serviço por status">
+          @if (recusa(); as mensagem) {
+            <div class="recusa" role="alert">
+              <span>{{ mensagem }}</span>
+              <button
+                type="button"
+                class="fechar-recusa"
+                aria-label="Fechar aviso"
+                (click)="fecharRecusa()"
+              >
+                ×
+              </button>
+            </div>
+          }
+
+          <div class="kanban" aria-label="Ordens de serviço por status" cdkDropListGroup>
             @for (coluna of colunas(); track coluna.status) {
-              <section class="coluna" [attr.aria-label]="coluna.rotulo">
+              <section
+                class="coluna"
+                [attr.aria-label]="coluna.rotulo"
+                cdkDropList
+                [cdkDropListData]="coluna.status"
+                [cdkDropListSortingDisabled]="true"
+                [cdkDropListDisabled]="!podeMexer()"
+                (cdkDropListDropped)="soltar($event)"
+              >
                 <header class="titulo-da-coluna">
                   <h2>{{ coluna.rotulo }}</h2>
                   <span class="contagem">{{ coluna.ordens.length }}</span>
@@ -84,6 +106,12 @@
                   <button
                     type="button"
                     class="cartao-os"
+                    cdkDrag
+                    [cdkDragData]="os"
+                    [cdkDragDisabled]="!podeMexer() || salvando().has(os.id)"
+                    [class.arrastavel]="podeMexer()"
+                    [class.salvando]="salvando().has(os.id)"
+                    [attr.aria-busy]="salvando().has(os.id) || null"
                     [attr.aria-label]="'Abrir a ' + os.numero"
                     (click)="abrir(os)"
                   >

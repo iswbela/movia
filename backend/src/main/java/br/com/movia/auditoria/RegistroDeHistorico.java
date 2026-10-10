@@ -16,7 +16,17 @@ public interface RegistroDeHistorico {
 	/**
 	 * @param detalhe dados do evento, sem nenhum valor sensível (nunca senha)
 	 */
+	default void registrar(String entidade, UUID registroId, Operacao operacao, List<Alteracao> alteracoes,
+			Map<String, String> detalhe) {
+		registrar(entidade, registroId, operacao, alteracoes, detalhe, null);
+	}
+
+	/**
+	 * Como {@link #registrar(String, UUID, Operacao, List, Map)}, com o motivo no campo próprio da
+	 * entrada (RN-3 da demanda 003), ex.: cancelar ou reabrir uma OS (demanda 024b).
+	 * @param motivo nulo quando a ação não tem motivo
+	 */
 	void registrar(String entidade, UUID registroId, Operacao operacao, List<Alteracao> alteracoes,
-			Map<String, String> detalhe);
+			Map<String, String> detalhe, String motivo);
 
 }
