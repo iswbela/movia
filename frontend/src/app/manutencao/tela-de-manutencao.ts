@@ -1,7 +1,7 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, ParamMap, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
@@ -27,6 +27,7 @@ import {
   StatusDaOs,
   pedeDados,
   plural,
+  podeGerarOs,
   podeMexerNaOs,
   podeVerManutencao,
   quando,
@@ -75,15 +76,24 @@ function lerFiltros(p: ParamMap): Filtros {
 const DURACAO_DA_RECUSA_MS = 10_000;
 
 /**
- * Manutenção (demandas 024 e 024b): a aba Ordens de serviço, em kanban por status, e a aba Plano
- * preventivo, com filtros por situação e por ônibus, cada uma com endereço próprio (`?aba=os` e
+ * Manutenção (demandas 024, 024b e 024c): a aba Ordens de serviço, em kanban por status, e a aba
+ * Plano preventivo, com filtros por situação e por ônibus, cada uma com endereço próprio (`?aba=os` e
  * `?aba=plano`). O detalhe da OS abre no painel lateral, na rota filha `/manutencao/os/:id`. Quem
- * mexe na OS (RN-15) arrasta o cartão para outra coluna: a transição é conferida na tela antes de ir
- * à API (RN-2), e a recusa aparece no alto do kanban (RN-3).
+ * mexe na OS (024b RN-15) arrasta o cartão para outra coluna: a transição é conferida na tela antes
+ * de ir à API (RN-2), e a recusa aparece no alto do kanban (RN-3). Quem mexe também abre OS: "Nova
+ * OS" no cabeçalho e "Gerar OS" nas linhas vencidas ou próximas do plano (024c RN-1).
  */
 @Component({
   selector: 'mv-tela-de-manutencao',
-  imports: [ChipDeFiltro, SemPermissao, RouterOutlet, CdkDropListGroup, CdkDropList, CdkDrag],
+  imports: [
+    ChipDeFiltro,
+    SemPermissao,
+    RouterOutlet,
+    RouterLink,
+    CdkDropListGroup,
+    CdkDropList,
+    CdkDrag,
+  ],
   templateUrl: './tela-de-manutencao.html',
   styleUrls: ['../frota/lista-de-onibus.scss', '../viagens/viagens.scss', './manutencao.scss'],
 })
@@ -109,6 +119,8 @@ export class TelaDeManutencao implements OnInit {
   private temporizadorDaRecusa: ReturnType<typeof setTimeout> | undefined;
   private readonly ordens = signal<OrdemDeServico[]>([]);
   private readonly plano = signal<ItemDoPlano[]>([]);
+  /** Uma OS mudou ou foi aberta: o plano (OS aberta de cada item, próximo km) precisa vir de novo. */
+  private readonly planoDesatualizado = signal(false);
 
   protected readonly filtros = toSignal(this.rota.queryParamMap.pipe(map(lerFiltros)), {
     initialValue: lerFiltros(this.rota.snapshot.queryParamMap),
@@ -123,6 +135,7 @@ export class TelaDeManutencao implements OnInit {
   protected readonly textoDoIntervalo = textoDoIntervalo;
   protected readonly textoDoUltimo = textoDoUltimo;
   protected readonly textoDoProximo = textoDoProximo;
+  protected readonly podeGerarOs = podeGerarOs;
 
   /** "5 OS abertas", calculado da lista. */
   protected readonly abertas = computed(() => {
@@ -197,10 +210,27 @@ export class TelaDeManutencao implements OnInit {
 
   constructor() {
     // A OS que mudou pelo painel (ou pelo arrastar) troca o cartão, sem pedir a lista de novo.
+    // A OS aberta entra no quadro, em primeiro (abertura mais recente, 024 RN-4). A última OS de
+    // uma visita anterior à tela não conta.
+    let anterior = this.acoes.mudou();
     effect(() => {
       const mudou = this.acoes.mudou();
-      if (mudou) {
-        untracked(() => this.ordens.update((l) => l.map((o) => (o.id === mudou.id ? mudou : o))));
+      if (mudou && mudou !== anterior) {
+        anterior = mudou;
+        untracked(() => {
+          this.ordens.update((l) =>
+            l.some((o) => o.id === mudou.id)
+              ? l.map((o) => (o.id === mudou.id ? mudou : o))
+              : [mudou, ...l],
+          );
+          this.planoDesatualizado.set(true);
+        });
+      }
+    });
+    // O plano vem de novo quando a aba dele está na tela (024c CA-2: "OS-0242 aberta" na linha).
+    effect(() => {
+      if (this.planoDesatualizado() && this.aba() === 'plano' && this.estado() === 'pronto') {
+        untracked(() => this.recarregarPlano());
       }
     });
     // Outra pessoa mudou o status (RN-5): o quadro recarrega.
@@ -279,6 +309,24 @@ export class TelaDeManutencao implements OnInit {
         novo.delete(id);
       }
       return novo;
+    });
+  }
+
+  /** "Nova OS" no cabeçalho (024c RN-1). */
+  protected novaOs(): void {
+    void this.acoes.abrirNova();
+  }
+
+  /** "Gerar OS" na linha do plano (024c RN-4). */
+  protected gerarOs(item: ItemDoPlano): void {
+    void this.acoes.abrirNova({ item });
+  }
+
+  private recarregarPlano(): void {
+    this.planoDesatualizado.set(false);
+    this.servico.plano().subscribe({
+      next: (l) => this.plano.set(l),
+      error: () => this.planoDesatualizado.set(true),
     });
   }
 

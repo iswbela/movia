@@ -45,6 +45,69 @@ export interface OrdemDeServico {
   versao: number;
   /** Itens do plano ligados à OS (024b RN-10): só no detalhe, nulo nas listas. */
   itensDoPlano: ItemDoPlano[] | null;
+  /** Para preencher a edição (024c RN-6). */
+  oficinaTipo: TipoDeOficina;
+  oficinaNome: string | null;
+}
+
+export type TipoDeOficina = 'propria' | 'terceirizada';
+
+/** Origens da OS no painel "Nova OS" (024c RN-2). */
+export type CodigoDaOrigem = 'plano' | 'checklist' | 'trafego' | 'ocorrencia' | 'outra';
+
+export const ORIGENS: readonly { valor: CodigoDaOrigem; rotulo: string }[] = [
+  { valor: 'plano', rotulo: 'Plano preventivo' },
+  { valor: 'checklist', rotulo: 'Checklist do motorista' },
+  { valor: 'trafego', rotulo: 'Tráfego' },
+  { valor: 'ocorrencia', rotulo: 'Ocorrência' },
+  { valor: 'outra', rotulo: 'Outra' },
+];
+
+/** O que o painel "Nova OS" envia (`POST /api/manutencao/os`, 024c RN-2). */
+export interface PedidoDeNovaOs {
+  onibus: string | null;
+  tipo: OrdemDeServico['tipo'] | null;
+  itensDoPlano: string[];
+  descricao: string;
+  origem: CodigoDaOrigem | null;
+  ocorrencia: string | null;
+  origemOutra: string | null;
+  impedeRodar: boolean | null;
+  oficina: TipoDeOficina;
+  oficinaNome: string | null;
+  responsavel: string | null;
+  previsao: string | null;
+}
+
+/**
+ * O que o painel "Editar a OS-0241" envia (`PUT /api/manutencao/os/{id}`, 024c RN-6): sem ônibus e
+ * tipo; `origem` nula mantém a gravada; `itensDoPlano` nulo (corretiva) não mexe nos itens.
+ */
+export interface PedidoDeEdicao {
+  versao: number;
+  descricao: string;
+  origem: CodigoDaOrigem | null;
+  ocorrencia: string | null;
+  origemOutra: string | null;
+  impedeRodar: boolean | null;
+  oficina: TipoDeOficina;
+  oficinaNome: string | null;
+  responsavel: string | null;
+  previsao: string | null;
+  itensDoPlano: string[] | null;
+}
+
+/** Resposta da edição e da correção de custos: a OS como ficou e quantas linhas foram ao histórico. */
+export interface ResultadoDaEdicao {
+  os: OrdemDeServico;
+  mudancas: number;
+}
+
+export interface PedidoDeCustos {
+  versao: number;
+  custoPecas: number;
+  custoMaoObra: number;
+  motivo: string;
 }
 
 /** Resposta de `POST /api/manutencao/os/{id}/concluir` (024b RN-9). */
@@ -98,6 +161,8 @@ export interface ItemDoPlano {
   situacao: SituacaoDoPlano | null;
   medida: 'km' | 'dias' | null;
   progresso: number;
+  /** A OS não concluída nem cancelada ligada ao item, no lugar do "Gerar OS" (024c RN-4). */
+  osAberta: { id: string; numero: string } | null;
 }
 
 /** A aba Manutenção da ficha do ônibus. */
@@ -149,6 +214,21 @@ export class ManutencaoService {
 
   reabrir(id: string, de: StatusDaOs, motivo: string): Observable<OrdemDeServico> {
     return this.http.post<OrdemDeServico>(`/api/manutencao/os/${id}/reabrir`, { de, motivo });
+  }
+
+  /** 024c RN-3. */
+  abrir(pedido: PedidoDeNovaOs): Observable<OrdemDeServico> {
+    return this.http.post<OrdemDeServico>('/api/manutencao/os', pedido);
+  }
+
+  /** 024c RN-6 e RN-7. */
+  editar(id: string, pedido: PedidoDeEdicao): Observable<ResultadoDaEdicao> {
+    return this.http.put<ResultadoDaEdicao>(`/api/manutencao/os/${id}`, pedido);
+  }
+
+  /** 024c RN-8. */
+  corrigirCustos(id: string, pedido: PedidoDeCustos): Observable<ResultadoDaEdicao> {
+    return this.http.post<ResultadoDaEdicao>(`/api/manutencao/os/${id}/custos`, pedido);
   }
 
   historico(id: string): Observable<PaginaDoHistoricoDaOs> {
@@ -206,6 +286,20 @@ export const TRANSICOES: Record<StatusDaOs, readonly StatusDaOs[]> = {
   concluida: ['em_diagnostico'],
   cancelada: [],
 };
+
+/** OS que ainda se editam (024c RN-6): as abertas. Concluída e cancelada, não. */
+export function podeEditarAOs(os: Pick<OrdemDeServico, 'status'>): boolean {
+  return os.status !== 'concluida' && os.status !== 'cancelada';
+}
+
+/** "Gerar OS" nas linhas vencidas ou próximas do plano, sem OS aberta (024c RN-1 e RN-4). */
+export function podeGerarOs(p: ItemDoPlano): boolean {
+  return (p.situacao === 'vencida' || p.situacao === 'proxima') && !p.osAberta;
+}
+
+/** Falha de rede ou do servidor ao abrir, editar ou corrigir (024c RN-9). */
+export const FALHA_AO_SALVAR =
+  'Não foi possível salvar agora. Verifique sua conexão e tente de novo.';
 
 /** Massa `regras_os.mensagem_campos_faltando` (024b RN-8). */
 export const CAMPOS_FALTANDO =
@@ -346,8 +440,91 @@ export function kmNoCampo(valor: number | null): string {
   return valor == null || Number.isNaN(valor) ? '' : MILHAR.format(valor);
 }
 
+/** "07/10/2026 12:00", como no histórico da OS (024c RN-7). */
+export function previsaoNoCampo(instante: string | null): string {
+  return instante ? dataEHora(instante).replace(', ', ' ') : '';
+}
+
+const PREVISAO = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+
+/**
+ * "08/10/2026 18:00", no fuso de São Paulo, vira o instante ISO; vazio vira nulo; data ou hora
+ * inexistente, ou fora do formato, vira `'invalida'`.
+ */
+export function lerPrevisao(texto: string): string | null | 'invalida' {
+  const limpo = texto.trim().replace(/\s+/g, ' ');
+  if (!limpo) {
+    return null;
+  }
+  const partes = PREVISAO.exec(limpo);
+  if (!partes) {
+    return 'invalida';
+  }
+  const [dia, mes, ano, hora, minuto] = partes.slice(1).map(Number);
+  if (mes < 1 || mes > 12 || dia < 1 || hora > 23 || minuto > 59) {
+    return 'invalida';
+  }
+  const palpite = Date.UTC(ano, mes - 1, dia, hora, minuto);
+  const noCalendario = new Date(palpite);
+  if (noCalendario.getUTCDate() !== dia || noCalendario.getUTCMonth() !== mes - 1) {
+    return 'invalida';
+  }
+  // Diferença entre o relógio de São Paulo e o UTC naquele momento.
+  const sp = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(noCalendario);
+  const valor = (tipo: string) => Number(sp.find((p) => p.type === tipo)?.value);
+  const emSaoPaulo = Date.UTC(
+    valor('year'),
+    valor('month') - 1,
+    valor('day'),
+    valor('hour'),
+    valor('minute'),
+  );
+  return new Date(palpite + (palpite - emSaoPaulo)).toISOString().replace('.000Z', 'Z');
+}
+
+/** A origem gravada como texto (024 RN-5), de volta às opções do painel de edição (024c RN-6). */
+export function origemDaOs(texto: string): {
+  origem: CodigoDaOrigem;
+  ocorrencia: string;
+  outra: string;
+} {
+  if (texto === 'plano' || texto.startsWith('plano (')) {
+    return { origem: 'plano', ocorrencia: '', outra: '' };
+  }
+  if (texto === 'checklist do motorista') {
+    return { origem: 'checklist', ocorrencia: '', outra: '' };
+  }
+  if (texto === 'tráfego') {
+    return { origem: 'trafego', ocorrencia: '', outra: '' };
+  }
+  const ocorrencia = /^ocorrência (\S+)/.exec(texto);
+  if (ocorrencia) {
+    return { origem: 'ocorrencia', ocorrencia: ocorrencia[1], outra: '' };
+  }
+  return { origem: 'outra', ocorrencia: '', outra: texto };
+}
+
 const CAMPOS_DA_OS: Record<string, { rotulo: string; valor: (v: string) => string }> = {
   status: { rotulo: 'Status', valor: (v) => ROTULO_DO_STATUS[v as StatusDaOs] ?? v },
+  onibus: { rotulo: 'Ônibus', valor: (v) => v },
+  tipo: {
+    rotulo: 'Tipo',
+    valor: (v) => ROTULO_DO_TIPO_DA_OS[v as OrdemDeServico['tipo']] ?? v,
+  },
+  descricao: { rotulo: 'Descrição', valor: (v) => v },
+  origem: { rotulo: 'Origem', valor: (v) => v },
+  impedeRodar: { rotulo: 'Impede rodar', valor: (v) => (v === 'true' ? 'sim' : 'não') },
+  oficina: { rotulo: 'Oficina', valor: (v) => v },
+  responsavel: { rotulo: 'Responsável', valor: (v) => v },
+  previsao: { rotulo: 'Previsão', valor: (v) => previsaoNoCampo(v) },
   custoPecas: { rotulo: 'Peças', valor: (v) => reais(Number(v)) },
   custoMaoObra: { rotulo: 'Mão de obra', valor: (v) => reais(Number(v)) },
   kmConclusao: { rotulo: 'Km na conclusão', valor: (v) => km(Number(v)) },
@@ -360,13 +537,24 @@ const CAMPOS_DA_OS: Record<string, { rotulo: string; valor: (v: string) => strin
  * diagnóstico", "Mão de obra: — → R$ 600,00", "Motivo: …".
  */
 export function linhasDoHistoricoDaOs(entrada: EntradaDoHistoricoDaOs): string[] {
+  const abriu = entrada.operacao === 'criacao';
   const linhas = entrada.alteracoes
-    .filter((a) => CAMPOS_DA_OS[a.campo])
+    .filter((a) => CAMPOS_DA_OS[a.campo] || a.campo === 'itemDoPlano')
     .map((a) => {
+      if (a.campo === 'itemDoPlano') {
+        // "Itens do plano: + Alinhamento e balanceamento" / "− Lubrificação geral" (024c RN-10).
+        return a.depois != null ? `Itens do plano: + ${a.depois}` : `Itens do plano: − ${a.antes}`;
+      }
       const campo = CAMPOS_DA_OS[a.campo];
       const valor = (v: string | null) => (v == null || v === '' ? '—' : campo.valor(v));
-      return `${campo.rotulo}: ${valor(a.antes)} → ${valor(a.depois)}`;
+      // "Abriu a OS" mostra só os valores iniciais (024c RN-10).
+      return abriu
+        ? `${campo.rotulo}: ${valor(a.depois)}`
+        : `${campo.rotulo}: ${valor(a.antes)} → ${valor(a.depois)}`;
     });
+  if (abriu) {
+    linhas.unshift('Abriu a OS');
+  }
   if (entrada.motivo) {
     linhas.push(`Motivo: ${entrada.motivo}`);
   }

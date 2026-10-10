@@ -115,7 +115,7 @@
             </section>
           } @else if (abaAtual() === 'manutencao') {
             <section class="cartao principal" aria-label="Manutenção">
-              <mv-aba-manutencao [onibus]="o.id" />
+              <mv-aba-manutencao [onibus]="o.id" [prefixo]="o.prefixo" (mudou)="carregar()" />
             </section>
           } @else {
           <section class="cartao principal">

@@ -155,3 +155,55 @@ test('024b CA-19: administrativo vê o detalhe e o histórico, sem arrastar e se
   await expect(painel.locator('.historico-da-os')).toBeVisible();
   await expect(painel.locator('.mudar-status')).toHaveCount(0);
 });
+
+// 024c: só as validações e o que aparece na tela, sem gravar (o seed é compartilhado pelos outros
+// testes); abrir, editar e corrigir custos estão cobertos pela API com o seed limpo em cada teste.
+test('024c CA-5, CA-3 e CA-12: "Nova OS" vazio não envia nada; "Gerar OS" e a OS aberta no plano', async ({
+  page,
+}) => {
+  await entrar(page, 'edson.pires@exemplo.com.br');
+  await page.goto('/manutencao?aba=os');
+  await page.getByRole('button', { name: 'Nova OS' }).click();
+  const painel = page.getByRole('dialog');
+  await expect(painel.getByRole('heading', { name: 'Nova OS' })).toBeVisible();
+  await expect(painel.getByLabel('Responsável')).toHaveValue('Edson Pires');
+
+  let enviou = false;
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/api/manutencao/os')) {
+      enviou = true;
+    }
+  });
+  await painel.getByRole('button', { name: 'Abrir OS' }).click();
+  for (const erro of [
+    'Escolha o ônibus',
+    'Escolha o tipo',
+    'Descreva o serviço',
+    'Escolha a origem',
+    'Diga se o ônibus pode rodar',
+  ]) {
+    await expect(painel).toContainText(erro);
+  }
+  await expect(painel).toContainText('Corrija os campos marcados para continuar.');
+  expect(enviou).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.goto('/manutencao?aba=plano');
+  const linha = (prefixo: string, item: string) =>
+    page.locator('.tabela-plano tbody tr', { hasText: item }).filter({
+      has: page.locator('td.prefixo', { hasText: prefixo }),
+    });
+  await expect(linha('1005', 'Troca de óleo do motor e filtros')).toContainText('OS-0240 aberta');
+  await expect(
+    linha('1003', 'Alinhamento e balanceamento').getByRole('button', { name: 'Gerar OS' }),
+  ).toBeVisible();
+});
+
+test('024c CA-12: tráfego não vê "Nova OS" nem "Gerar OS"', async ({ page }) => {
+  await entrar(page, 'julio.ramos@exemplo.com.br');
+  await page.goto('/manutencao?aba=plano');
+  await expect(page.locator('.tabela-plano')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nova OS' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Gerar OS' })).toHaveCount(0);
+});

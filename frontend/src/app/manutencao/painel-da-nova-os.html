@@ -1,0 +1,326 @@
+<form class="painel" (submit)="$event.preventDefault(); salvar()" novalidate>
+  <header class="cabecalho">
+    <h2 id="mv-titulo-nova-os">{{ titulo }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="dialogo.close()">×</button>
+  </header>
+
+  <div class="corpo">
+    @if (!edicao) {
+      <div class="campo" role="group" aria-labelledby="mv-rotulo-onibus">
+        <span id="mv-rotulo-onibus">Ônibus</span>
+        @if (onibus(); as o) {
+          <div class="escolhido">
+            <span class="prefixo-escolhido">{{ o.prefixo }}</span>
+            @if (o.placa) {
+              <span class="dica">{{ o.placa }}</span>
+            }
+            <button type="button" class="link" (click)="trocarOnibus()">Trocar</button>
+          </div>
+        } @else {
+          <input
+            id="mv-busca-onibus"
+            autocomplete="off"
+            placeholder="Busque pelo prefixo ou pela placa"
+            aria-label="Buscar o ônibus pelo prefixo ou pela placa"
+            [value]="busca()"
+            [attr.aria-invalid]="!!erroDe('onibus')"
+            (input)="buscar(valorDe($event))"
+            (blur)="tocou('onibus')"
+          />
+          @if (busca().trim()) {
+            @switch (estadoDaFrota()) {
+              @case ('carregando') {
+                <span class="dica" aria-busy="true">Carregando os ônibus…</span>
+              }
+              @case ('erro') {
+                <span class="erro" role="alert"
+                  >Não foi possível carregar os ônibus.
+                  <button type="button" class="link" (click)="carregarFrota()">
+                    Tentar de novo
+                  </button>
+                </span>
+              }
+              @default {
+                @if (sugestoes().length) {
+                  <ul class="sugestoes" aria-label="Ônibus encontrados">
+                    @for (o of sugestoes(); track o.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="sugestao"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="escolherOnibus(o)"
+                        >
+                          <strong>{{ o.prefixo }}</strong> · {{ o.placa }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <span class="dica nenhum" role="status"
+                    >Nenhum ônibus ativo com “{{ busca().trim() }}”.</span
+                  >
+                }
+              }
+            }
+          }
+        }
+        @if (erroDe('onibus'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </div>
+
+      <fieldset class="escolha" [attr.aria-invalid]="!!erroDe('tipo')">
+        <legend>Tipo</legend>
+        <div class="opcoes">
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="tipo() === 'preventiva'"
+            [attr.aria-pressed]="tipo() === 'preventiva'"
+            (click)="escolherTipo('preventiva')"
+          >
+            Preventiva
+          </button>
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="tipo() === 'corretiva'"
+            [attr.aria-pressed]="tipo() === 'corretiva'"
+            (click)="escolherTipo('corretiva')"
+          >
+            Corretiva
+          </button>
+        </div>
+        @if (erroDe('tipo'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </fieldset>
+    }
+
+    @if (mostraItens()) {
+      <fieldset class="escolha itens-do-plano">
+        <legend>Itens do plano</legend>
+        @switch (estadoDoPlano()) {
+          @case ('carregando') {
+            <span class="dica" aria-busy="true">Carregando o plano preventivo…</span>
+          }
+          @case ('erro') {
+            <span class="erro" role="alert"
+              >Não foi possível carregar o plano preventivo.
+              <button type="button" class="link" (click)="carregarPlano()">Tentar de novo</button>
+            </span>
+          }
+          @default {
+            @if (plano()?.length) {
+              <ul class="lista-de-itens">
+                @for (p of plano(); track p.id) {
+                  <li>
+                    <label class="item-do-plano" [class.desabilitado]="!!emOutraOs(p)">
+                      <input
+                        type="checkbox"
+                        [checked]="itens().has(p.id)"
+                        [disabled]="!!emOutraOs(p)"
+                        (change)="marcarItem(p, marcado($event))"
+                      />
+                      <span>{{ p.item }} · {{ textoDoFaltam(p) }}</span>
+                      @if (emOutraOs(p); as numero) {
+                        <span class="dica">já está na {{ numero }}</span>
+                      }
+                    </label>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <span class="dica" role="status">Este ônibus não tem itens no plano preventivo.</span>
+            }
+          }
+        }
+        @if (erroDe('itensDoPlano'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </fieldset>
+    }
+
+    <label class="campo">
+      Descrição
+      <textarea
+        rows="3"
+        placeholder="Ex.: Porta traseira não fecha."
+        [value]="descricao()"
+        [attr.maxlength]="limiteDaDescricao + 1"
+        [attr.aria-invalid]="!!erroDe('descricao')"
+        (input)="digitou('descricao', valorDe($event))"
+        (blur)="tocou('descricao')"
+      ></textarea>
+      @if (erroDe('descricao'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+
+    <fieldset class="escolha">
+      <legend>Origem</legend>
+      <div class="opcoes">
+        @for (o of origens; track o.valor) {
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="origem() === o.valor"
+            [attr.aria-pressed]="origem() === o.valor"
+            (click)="escolherOrigem(o.valor)"
+          >
+            {{ o.rotulo }}
+          </button>
+        }
+      </div>
+      @if (erroDe('origem'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+      @if (origem() === 'ocorrencia') {
+        <label class="campo">
+          Número da ocorrência
+          <input
+            placeholder="Ex.: OC-0405"
+            [value]="ocorrencia()"
+            [attr.aria-invalid]="!!erroDe('ocorrencia')"
+            (input)="digitou('ocorrencia', valorDe($event))"
+            (blur)="tocou('ocorrencia')"
+          />
+          @if (erroDe('ocorrencia'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      }
+      @if (origem() === 'outra') {
+        <label class="campo">
+          Qual origem
+          <input
+            [value]="origemOutra()"
+            [attr.aria-invalid]="!!erroDe('origemOutra')"
+            (input)="digitou('origemOutra', valorDe($event))"
+            (blur)="tocou('origemOutra')"
+          />
+          @if (erroDe('origemOutra'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      }
+    </fieldset>
+
+    <fieldset class="escolha">
+      <legend>Impede rodar</legend>
+      <div class="opcoes">
+        <button
+          type="button"
+          class="opcao"
+          [class.marcada]="impedeRodar() === true"
+          [attr.aria-pressed]="impedeRodar() === true"
+          (click)="escolherImpede(true)"
+        >
+          Sim
+        </button>
+        <button
+          type="button"
+          class="opcao"
+          [class.marcada]="impedeRodar() === false"
+          [attr.aria-pressed]="impedeRodar() === false"
+          (click)="escolherImpede(false)"
+        >
+          Não
+        </button>
+      </div>
+      <span class="dica"
+        >Com “Sim”, o ônibus fica “Na oficina” e as viagens dele viram conflito na Escala.</span
+      >
+      @if (erroDe('impedeRodar'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </fieldset>
+
+    <fieldset class="escolha">
+      <legend>Oficina</legend>
+      <div class="opcoes">
+        <button
+          type="button"
+          class="opcao"
+          [class.marcada]="oficina() === 'propria'"
+          [attr.aria-pressed]="oficina() === 'propria'"
+          (click)="escolherOficina('propria')"
+        >
+          Própria
+        </button>
+        <button
+          type="button"
+          class="opcao"
+          [class.marcada]="oficina() === 'terceirizada'"
+          [attr.aria-pressed]="oficina() === 'terceirizada'"
+          (click)="escolherOficina('terceirizada')"
+        >
+          Terceirizada
+        </button>
+      </div>
+      @if (oficina() === 'terceirizada') {
+        <label class="campo">
+          Nome da oficina
+          <input
+            placeholder="Ex.: Oficina Diesel Forte"
+            [value]="oficinaNome()"
+            [attr.aria-invalid]="!!erroDe('oficinaNome')"
+            (input)="digitou('oficinaNome', valorDe($event))"
+            (blur)="tocou('oficinaNome')"
+          />
+          @if (erroDe('oficinaNome'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      }
+    </fieldset>
+
+    <div class="grade">
+      <label class="campo">
+        Responsável
+        <input
+          [value]="responsavel()"
+          [attr.aria-invalid]="!!erroDe('responsavel')"
+          (input)="digitou('responsavel', valorDe($event))"
+          (blur)="tocou('responsavel')"
+        />
+        @if (erroDe('responsavel'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Previsão de saída
+        <input
+          inputmode="numeric"
+          placeholder="dd/mm/aaaa HH:MM"
+          [value]="previsao()"
+          [attr.aria-invalid]="!!erroDe('previsao')"
+          (input)="digitou('previsao', valorDe($event))"
+          (blur)="tocou('previsao')"
+        />
+        @if (erroDe('previsao'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+  </div>
+
+  <footer class="rodape">
+    <span class="aviso" role="status">
+      @if (falha(); as mensagem) {
+        {{ mensagem }}
+      } @else if (comErroNaTela()) {
+        Corrija os campos marcados para continuar.
+      }
+    </span>
+    <button type="button" class="secundario" (click)="dialogo.close()">Cancelar</button>
+    <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+      @if (salvando()) {
+        {{ edicao ? 'Salvando…' : 'Abrindo…' }}
+      } @else {
+        {{ edicao ? 'Salvar alterações' : 'Abrir OS' }}
+      }
+    </button>
+  </footer>
+</form>
