@@ -1,7 +1,7 @@
 ---
 id: 026c
 titulo: Registrar a resposta do cliente, a nota fiscal e levar a medição a "Faturada", com a conta a receber
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [026b, 027]
 telas: ["PROMPT-DESIGN A10 Medições (ações Marcar como aprovada e Registrar nota fiscal)", "PROMPT-DESIGN §10, fluxo 4 (da aprovação à NF 1.285)", "Fluxo4.dc.html (coluna Próximo passo: stepEnviada, stepAprovada, stepFaturada; modal NF)", "PROMPT-DESIGN §11, Medição de setembro/2026 e Contas", "PROMPT-DESIGN B2 Contas a receber"]
@@ -195,7 +195,49 @@ Do `docs/design/dados-ficticios.json` (`medicoes` e `contas_receber`, já no see
 - **Riscos:** o resumo de Contas do seed não muda (a CR-1285 só aparece com vencimento na janela). O seed das medições passa a mexer em `conta_receber` (só nas contas ligadas às medições do seed).
 
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/026c-medicoes-aprovacao-do-cliente-nota-fiscal-e-faturada`.
+Branch: `demanda/026c-medicoes-aprovacao-do-cliente-nota-fiscal-e-faturada`.
+
+**Como testar manualmente** (perfil local, seed da IML):
+1. Entre como `patricia.moura@exemplo.com.br` e abra Financeiro › Medições › CT-2025-002 (Enviada). O Próximo passo mostra "Registrar aprovação do cliente" e "Registrar contestação do cliente".
+2. Registre a contestação e depois "Retomar conferência": volta para Em conferência, versão 1, com "Gerar PDF para o cliente".
+3. No CT-2024-007, faça o fluxo da 026b (abono, prévia e envio), registre a aprovação e clique em "Registrar nota fiscal". O número vem "1.285". Informe o vencimento 10/11/2026 e confirme. O Próximo passo mostra a NF, o vencimento e "(CR-1285)", que leva a Contas › A receber.
+4. No Início, o cartão "Setembro" mostra "Só 2 de 5 medições foram faturadas". Em Contas, a CR-1285 só aparece com o vencimento na janela de 30 dias (RN-7).
+5. Para repetir, reaplique o seed das medições: as medições voltam ao estado da massa e a CR-1285 sai.
+
+**Decisões:**
+- Rotas: `POST /api/medicoes/{id}/aprovacao`, `/contestacao`, `/retomar-conferencia` e `/nota-fiscal`. Todas levam a versão e o status vistos, como na 026b.
+- O número da NF fica em `nf_numero` (inteiro, único na empresa), e `nota_fiscal` continua com o texto "NF 1.285" que a lista já mostrava. A API aceita "1285" ou "1.285" e o vencimento em "aaaa-mm-dd" ou "dd/mm/aaaa". A tela manda "aaaa-mm-dd".
+- A sugestão da NF (`proximaNotaFiscal`) vem no detalhe, só na aprovada.
+- Ordem das recusas da NF: primeiro o status (409), depois o número e o vencimento (422), depois a NF em outra medição e a conta já existente (409, com `codigo: "nota_fiscal"`, que a tela mostra junto ao campo do número).
+- A aprovada da massa (CT-2023-011) não tem o registro de quem aprovou. O Próximo passo mostra "✓ Aprovada pelo cliente." [HIPÓTESE]. Pelo mesmo motivo, a contestada sem registro mostra só "Contestada pelo cliente.".
+- O exemplo do campo da contestação é "Ex.: a viagem de 07/09 foi feita por outro veículo" [HIPÓTESE]. No da aprovação, o nome vem do contato do cliente e a data é a de hoje.
+- O vencimento da NF 1.284 do seed é o da CR-1284 (D + 25). O seed das medições liga a CR-1284 à medição e, ao ser reaplicado, apaga só as contas a receber lançadas pelas medições do seed.
+- Auditoria (ADR-019):
+  - `medicao`: status com o texto do cliente como motivo, na aprovação e na contestação; status, notaFiscal e vencimento na NF;
+  - `conta_receber`: criação com número, descrição, valor e vencimento, gravada pelo módulo `contas`.
+- A 027b reaproveita `ContasAReceber` para lançar contas (ver as Notas do analista).
+- e2e: `e2e/zz-fluxo-4-faturamento.spec.ts` faz o CA-3 inteiro. Ele muda o seed (valor medido, faturadas, Rentabilidade), por isso o nome o faz rodar por último. Para rodar de novo localmente, reaplique o seed.
+
+**Débitos técnicos:**
+- A hora da auditoria continua vindo de `Instant.now()` no `RegistroExplicito`, como na 026b. Por isso o CA-9 confere o autor e as alterações na auditoria, e a hora (06:45) no histórico da medição, que usa o relógio da aplicação.
+- O e2e do fluxo 4 não é repetível no mesmo banco sem reaplicar o seed. Num retry do CI depois de uma falha no meio do fluxo, ele falha de novo.
+
+**Verificação local:** `./mvnw verify` (563 testes, com Docker), `npm run lint`, `npm test` (647 testes), `npm run build` e os e2e de Medições, Contas e do fluxo 4, contra um backend e um banco próprios nas portas 8097 e 5446.
+
+**CAs e testes:**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `RespostaDoClienteENotaFiscalComOSeedTest.ca1_…`; `resposta-e-nota-fiscal.spec.ts` "CA-1" |
+| CA-2 | `RespostaDoClienteENotaFiscalComOSeedTest.ca2_…`; `resposta-e-nota-fiscal.spec.ts` "CA-2" |
+| CA-3 | `e2e/zz-fluxo-4-faturamento.spec.ts`; `RespostaDoClienteENotaFiscalComOSeedTest.ca3_ca4_…`; `resposta-e-nota-fiscal.spec.ts` "CA-3" |
+| CA-4 | `RespostaDoClienteENotaFiscalComOSeedTest.ca3_ca4_…`, `ca4_comVencimento31_10…` e `ca4_oCT2025009…`; `resposta-e-nota-fiscal.spec.ts` "CA-4" |
+| CA-5 | `RespostaDoClienteENotaFiscalComOSeedTest.ca5_…`; `resposta-e-nota-fiscal.spec.ts` "CA-5" |
+| CA-6 | `RespostaDoClienteENotaFiscalComOSeedTest.ca6_…`; `TextosDaMedicaoTest.rn4_026c_…` |
+| CA-7 | `RespostaDoClienteENotaFiscalApiTest.ca7_…` (2 testes) |
+| CA-8 | `RespostaDoClienteENotaFiscalApiTest.ca8_…`; `CatalogoRlsTest` (sem tabela nova) |
+| CA-9 | `RespostaDoClienteENotaFiscalComOSeedTest.ca9_…` (2 testes, um com a falha forçada no lançamento da conta) |
+| CA-10 | `resposta-e-nota-fiscal.spec.ts` "CA-10" (3 testes) |
 
 <!-- ===== Seções do QA ===== -->
 
