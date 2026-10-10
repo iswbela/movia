@@ -20,11 +20,14 @@ test('026 CA-6, CA-1, CA-3 e CA-2: do cartão do Início à lista, ao filtro e a
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   const cartao = page.locator('.cartao[data-chave="mes-anterior"]');
-  await expect(cartao.locator('.principal')).toHaveText(/R\$ 410\.535,00\s+valor medido/);
-  await expect(cartao).toContainText('99,1% pontualidade');
+  await expect(cartao.locator('.grande')).toHaveText([
+    /R\$ 410\.535,00\s+valor medido/,
+    /99,1%\s+pontualidade/,
+  ]);
+  await expect(cartao.locator('.faixa .segmento.cheio')).toHaveCount(1);
   await expect(cartao).toContainText('Só 1 de 5 medições foi faturada');
 
-  await cartao.locator('.principal').click();
+  await cartao.locator('.grande').first().click();
   await expect(page).toHaveURL(/\/financeiro\/medicoes$/);
   await expect(page.locator('tbody tr')).toHaveCount(5);
   await expect(page.locator('tfoot')).toContainText('1.384');

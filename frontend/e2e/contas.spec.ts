@@ -20,11 +20,13 @@ test('027 CA-6, CA-1 e CA-2: do cartão do Início ao em atraso, ao resumo e à 
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   const cartao = page.locator('.cartao[data-chave="proximos-30-dias"]');
-  await expect(cartao.locator('.principal')).toHaveText(/R\$ 410\.618,00\s+a receber/);
-  await expect(cartao).toContainText('+ R$ 24.200,00 em atraso');
-  await expect(cartao).toContainText('R$ 303.230,00 a pagar');
-  await expect(cartao).toContainText('R$ 248.400,00 saldo hoje');
-  await expect(cartao).toContainText('R$ 355.788,00 saldo previsto');
+  // Os 4 valores grandes, sem os centavos, como no A1 (polimento do Início).
+  await expect(cartao.locator('.quadro')).toHaveText([
+    /A receber\s+R\$ 410\.618\s+\+ R\$ 24\.200 em atraso/,
+    /A pagar\s+R\$ 303\.230/,
+    /Saldo hoje\s+R\$ 248\.400/,
+    /Saldo previsto\s+R\$ 355\.788\s+se tudo for pago e recebido/,
+  ]);
 
   await cartao.getByRole('link', { name: /em atraso/ }).click();
   await expect(page).toHaveURL(/\/financeiro\/contas\?aba=receber&situacao=em_atraso$/);

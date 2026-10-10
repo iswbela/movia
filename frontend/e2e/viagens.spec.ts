@@ -63,7 +63,7 @@ test('018a CA-7: no Início, "2 atrasadas acima da tolerância" abre Hoje com a 
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   const cartao = page.locator('.cartao[data-chave="viagens-de-hoje"]');
-  await expect(cartao.locator('.principal')).toHaveText('53 viagens');
+  await expect(cartao.locator('.numero-do-titulo')).toHaveText('53');
   await expect(cartao.locator('mv-linha-do-tempo .barra')).toHaveCount(53);
   await cartao.getByRole('link', { name: '2 atrasadas acima da tolerância' }).click();
   await expect(page).toHaveURL(/\/viagens\?aba=hoje&problema=atraso$/);
