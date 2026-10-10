@@ -75,7 +75,9 @@ test('026 CA-4: o tráfego não vê Financeiro no menu e recebe "Acesso não aut
   page,
 }) => {
   await entrar(page, 'julio.ramos@exemplo.com.br');
-  await expect(page.locator('nav')).not.toContainText('Financeiro');
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).not.toContainText(
+    'Financeiro',
+  );
   await page.goto('/financeiro/medicoes');
   await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
 });
