@@ -88,10 +88,13 @@
                 }
               </button>
             </nav>
+            @if (podeAdministrar() && m.ativo) {
+              <button type="button" class="editar" (click)="editar()">Editar</button>
+            }
+            @if (podeAvisar() && m.ativo) {
+              <button type="button" class="avisar" (click)="avisar()">Avisar um problema</button>
+            }
             @if (podeAdministrar()) {
-              @if (m.ativo) {
-                <button type="button" class="editar" (click)="editar()">Editar</button>
-              }
               <button
                 type="button"
                 class="mais"

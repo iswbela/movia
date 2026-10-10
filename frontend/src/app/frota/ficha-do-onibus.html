@@ -84,10 +84,13 @@
                 Manutenção
               </button>
             </nav>
+            @if (podeAdministrar() && o.ativo) {
+              <button type="button" class="editar" (click)="editar()">Editar</button>
+            }
+            @if (podeAvisar() && o.ativo) {
+              <button type="button" class="avisar" (click)="avisar()">Avisar um problema</button>
+            }
             @if (podeAdministrar()) {
-              @if (o.ativo) {
-                <button type="button" class="editar" (click)="editar()">Editar</button>
-              }
               <button type="button" class="mais" aria-label="Mais ações" [cdkMenuTriggerFor]="menuDaFicha">⋯</button>
             }
           </div>
@@ -129,6 +132,9 @@
               <div [class]="'quadro ' + r.quadro.tom">
                 <span class="icone" aria-hidden="true">{{ iconeDoQuadro[r.quadro.tom] }}</span>
                 <span>{{ r.quadro.texto }}</span>
+                @if (problema(); as p) {
+                  <a class="ver-o-aviso" [routerLink]="['/pendencias', p.pendencia]">Ver o aviso</a>
+                }
               </div>
             </div>
 

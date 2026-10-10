@@ -174,4 +174,38 @@ class CalculoDosConflitosTest {
 		assertThat(sobreposicao.continuacao()).isNull();
 	}
 
+	@Test
+	void ca10_016b_problemaAvisadoNoVeiculo_umConflitoComOTextoDoAviso() {
+		UUID v1014 = UUID.randomUUID();
+		Motivo naoRoda = new Motivo("na_oficina", "Não roda (pneu furado)", "não roda (pneu furado, avisado às 06:40)",
+				"não roda (pneu furado, avisado às 06:40)");
+		List<Viagem> viagens = List.of(
+				viagem("045", "21:45", "22:30", "programada", "regular", v1014, "1014", "micro", PAULO, "Paulo"),
+				viagem("019", "12:35", "13:10", "programada", "regular", v1014, "1014", "micro", PAULO, "Paulo"),
+				viagem("025", "13:25", "14:00", "programada", "regular", v1014, "1014", "micro", HELIO, "Hélio"));
+
+		List<Conflito> conflitos = CalculoDosConflitos.calcular(viagens, Map.of(v1014, naoRoda), Set.of());
+
+		assertThat(conflitos).singleElement()
+			.extracting(Conflito::texto)
+			.isEqualTo("Micro 1014 não roda (pneu furado, avisado às 06:40) e continua escalado em 3 viagens: "
+					+ "019 (12:35), 025 (13:25) e 045 (21:45).");
+	}
+
+	@Test
+	void ca11_016b_motoristaQueFaltou_oTrechoDoAvisoNoLugarDeNaoPodeDirigir_eSemTrechoContinuaODocumento() {
+		UUID thiago = UUID.randomUUID();
+		List<Viagem> viagens = List.of(onibus("036", "18:05", "18:45", "programada", V1017, "1012", thiago, "Thiago Santos"),
+				onibus("015", "07:05", "07:40", "programada", V1017, "1012", thiago, "Thiago Santos"),
+				onibus("042", "21:05", "21:50", "programada", V1003, "1003", ROGERIO, "Rogério Campos"));
+
+		List<Conflito> conflitos = CalculoDosConflitos.calcular(viagens, Map.of(), Set.of(thiago, ROGERIO), Map.of(),
+				Map.of(thiago, "não vai dirigir (faltou, avisado às 06:40)"));
+
+		assertThat(conflitos).extracting(Conflito::texto)
+			.containsExactly(
+					"Thiago Santos não vai dirigir (faltou, avisado às 06:40) e está escalado em 2 viagens: 015 (07:05) e 036 (18:05).",
+					"Rogério Campos não pode dirigir e está escalado em 1 viagem: 042 (21:05).");
+	}
+
 }

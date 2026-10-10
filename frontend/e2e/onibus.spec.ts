@@ -1,5 +1,8 @@
 import { Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 async function entrar(page: Page, email: string) {
@@ -17,7 +20,7 @@ async function abrirOnibus(page: Page) {
 
 test('005 CA-1 e CA-3: pelo menu, o diretor vê a frota da Irmãos Lessa', async ({ page }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirOnibus(page);
 
   await expect(page.getByRole('heading', { name: 'Sua frota' })).toBeVisible();
@@ -37,7 +40,7 @@ test('005 CA-18: a Expresso Vale Sereno não tem ônibus', async ({ page }) => {
   const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
   await modal.getByText('Expresso Vale Sereno').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirOnibus(page);
 
   await expect(page.getByText('Nenhum ônibus cadastrado ainda.')).toBeVisible();

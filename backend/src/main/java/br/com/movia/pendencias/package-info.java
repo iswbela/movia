@@ -1,0 +1,12 @@
+/**
+ * Pendências (demanda 016b, ADR-006): o problema avisado pela gestão ("Avisar um problema"), com o
+ * alvo (um ônibus ou um motorista), quem cuida, o prazo, o status e o histórico. Nas próximas
+ * demandas, a solução sugerida, resolver e cancelar, a ligação com ocorrência e OS (016c) e as
+ * pendências de prazo com o agendador (017).
+ *
+ * <p>O módulo não conhece a frota, os motoristas nem a escala em Java: prefixo, tipo e nome do alvo e
+ * as viagens de hoje vêm por junção no banco. Quem lê as pendências como uma fonte a mais (a Escala,
+ * a ficha e o cartão Frota) usa a API pública {@link br.com.movia.pendencias.ProblemasQueImpedemRodar};
+ * os itens de "Precisa de você agora" saem daqui pelo contrato do Início (ADR-027).
+ */
+package br.com.movia.pendencias;

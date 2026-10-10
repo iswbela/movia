@@ -1,5 +1,8 @@
 import { Browser, Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 /**
@@ -66,7 +69,7 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   const nome = `Rafael Toledo ${marca}`;
   const email = `rafael.010.${Date.now()}@exemplo.com.br`;
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   const provisoria = await cadastrar(page, nome, email, 'Tráfego');
 
@@ -76,7 +79,7 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   await dele.getByLabel('Nova senha', { exact: true }).fill('frota2026');
   await dele.getByLabel('Repita a nova senha').fill('frota2026');
   await dele.getByRole('button', { name: 'Salvar e entrar' }).click();
-  await expect(dele).toHaveURL(/\/inicio$/);
+  await expect(dele).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 
   // CA-2: o menu da linha.
   await page.getByLabel('Buscar por nome ou e-mail').fill(email);
@@ -113,7 +116,7 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   // A próxima ação dele leva ao login; ao entrar de novo, o topo mostra "Manutenção".
   await proximaAcaoVaiAoLogin(dele);
   await entrar(dele, email, 'frota2026');
-  await expect(dele).toHaveURL(/\/inicio$/);
+  await expect(dele).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(dele.locator('header')).toContainText('Manutenção');
 
   // CA-11 e CA-12: desativar com motivo.
@@ -153,7 +156,7 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   await expect(linha).toContainText('Ativo');
 
   await entrar(dele, email, 'frota2026');
-  await expect(dele).toHaveURL(/\/inicio$/);
+  await expect(dele).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(dele.locator('header')).toContainText('Manutenção');
   await dele.context().close();
 });

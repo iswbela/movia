@@ -1,0 +1,199 @@
+import { A11yModule } from '@angular/cdk/a11y';
+import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { Relogio } from '../compartilhado/relogio';
+import { FimDaTroca, ModalTrocarResponsavel } from './modal-trocar-responsavel';
+import {
+  EntradaDoHistorico,
+  FALHA_AO_SALVAR,
+  Pendencia,
+  PendenciasService,
+  ROTULO_DO_STATUS,
+  dataEHora,
+  linhasDoHistorico,
+  noComeco,
+  problemaDaApi,
+  textoDoPrazo,
+  textoDoRoda,
+} from './pendencia';
+
+/**
+ * O painel da pendência (016b, RN-9), em `/pendencias/:id`, no padrão do painel lateral (Viagens,
+ * 018a): o que aconteceu, com o ônibus ou o motorista e o link para a ficha, quem avisou, quem cuida e
+ * o prazo, "Trocar responsável", "Assumir" e o histórico, carregado à parte: se ele falhar, o resto do
+ * painel continua. O endereço abre direto numa aba nova. Fecha com "Fechar", Esc ou clique fora.
+ */
+@Component({
+  selector: 'mv-painel-da-pendencia',
+  imports: [RouterLink, A11yModule],
+  templateUrl: './painel-da-pendencia.html',
+  styleUrls: ['../viagens/painel-da-viagem.scss', './painel-da-pendencia.scss'],
+  host: { '(document:keydown.escape)': 'fechar()' },
+})
+export class PainelDaPendencia implements OnInit {
+  private readonly servico = inject(PendenciasService);
+  private readonly dialogo = inject(Dialog);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly relogio = inject(Relogio);
+  private readonly destroy = inject(DestroyRef);
+
+  protected readonly estado = signal<
+    'carregando' | 'pronto' | 'erro' | 'nao-encontrada' | 'sem-permissao'
+  >('carregando');
+  protected readonly pendencia = signal<Pendencia | null>(null);
+  protected readonly historico = signal<EntradaDoHistorico[]>([]);
+  protected readonly estadoDoHistorico = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly mudando = signal(false);
+  protected readonly mensagem = signal<string | null>(null);
+
+  protected readonly rotuloDoStatus = ROTULO_DO_STATUS;
+  protected readonly dataEHora = dataEHora;
+
+  protected readonly titulo = computed(() => {
+    const p = this.pendencia();
+    return p ? `${noComeco(p.alvo.rotulo)} · ${p.nomeDaCategoria}` : '';
+  });
+  protected readonly roda = computed(() => {
+    const p = this.pendencia();
+    return p ? textoDoRoda(p.alvo.tipo, p.impedeRodar) : '';
+  });
+  protected readonly prazo = computed(() => {
+    const p = this.pendencia();
+    return p ? textoDoPrazo(p, this.relogio.agora()) : null;
+  });
+  protected readonly ficha = computed(() => {
+    const p = this.pendencia();
+    if (!p) {
+      return null;
+    }
+    return p.alvo.tipo === 'veiculo'
+      ? ['/cadastros/onibus', p.alvo.id]
+      : ['/cadastros/motoristas', p.alvo.id];
+  });
+
+  private id = '';
+
+  ngOnInit(): void {
+    this.rota.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((p) => {
+      this.id = p.get('id') ?? '';
+      this.mensagem.set(null);
+      this.carregar();
+    });
+  }
+
+  protected linhas(e: EntradaDoHistorico): string[] {
+    const p = this.pendencia();
+    return p ? linhasDoHistorico(e, p.alvo.tipo, this.relogio.agora()) : [];
+  }
+
+  protected carregar(): void {
+    this.estado.set('carregando');
+    this.servico.buscar(this.id).subscribe({
+      next: (p) => {
+        this.pendencia.set(p);
+        this.estado.set('pronto');
+        this.carregarHistorico();
+      },
+      error: (e: HttpErrorResponse) =>
+        this.estado.set(
+          e.status === 404 || e.status === 400
+            ? 'nao-encontrada'
+            : e.status === 403
+              ? 'sem-permissao'
+              : 'erro',
+        ),
+    });
+  }
+
+  protected carregarHistorico(): void {
+    this.estadoDoHistorico.set('carregando');
+    this.servico.historico(this.id).subscribe({
+      next: (p) => {
+        this.historico.set(p.itens);
+        this.estadoDoHistorico.set('pronto');
+      },
+      error: () => this.estadoDoHistorico.set('erro'),
+    });
+  }
+
+  /** "Assumir" (RN-9): a pessoa da sessão passa a cuidar, Em andamento. */
+  protected assumir(): void {
+    const p = this.pendencia();
+    if (!p || this.mudando()) {
+      return;
+    }
+    this.mudando.set(true);
+    this.mensagem.set(null);
+    this.servico.assumir(p).subscribe({
+      next: (nova) => {
+        this.mudando.set(false);
+        this.pendencia.set(nova);
+        this.carregarHistorico();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.mudando.set(false);
+        if (e.status === 409) {
+          this.desatualizada(problemaDaApi(e).title ?? FALHA_AO_SALVAR);
+        } else {
+          this.mensagem.set(problemaDaApi(e).title ?? FALHA_AO_SALVAR);
+        }
+      },
+    });
+  }
+
+  /** "Trocar responsável" (RN-9 e RN-10). */
+  protected async trocar(): Promise<void> {
+    const p = this.pendencia();
+    if (!p || this.mudando()) {
+      return;
+    }
+    this.mudando.set(true);
+    this.mensagem.set(null);
+    try {
+      const ref = this.dialogo.open<FimDaTroca, Pendencia>(ModalTrocarResponsavel, {
+        data: p,
+        ariaLabelledBy: 'mv-titulo-trocar',
+        backdropClass: 'mv-veu-modal-claro',
+      });
+      const fim = await firstValueFrom(ref.closed);
+      if (fim?.tipo === 'trocado') {
+        this.pendencia.set(fim.pendencia);
+        this.carregarHistorico();
+      } else if (fim?.tipo === 'desatualizada') {
+        this.desatualizada(fim.mensagem);
+      }
+    } finally {
+      // O Esc que fechou o modal chega aqui depois: o painel só fecha no próximo.
+      setTimeout(() => this.mudando.set(false));
+    }
+  }
+
+  protected fechar(): void {
+    if (this.mudando()) {
+      return;
+    }
+    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
+      history.back();
+      return;
+    }
+    void this.router.navigate(['/inicio']);
+  }
+
+  /** RN-9: "Este aviso foi alterado por outra pessoa." e o painel recarrega com o que está gravado. */
+  private desatualizada(mensagem: string): void {
+    this.mensagem.set(mensagem);
+    this.servico.buscar(this.id).subscribe({
+      next: (p) => {
+        this.pendencia.set(p);
+        this.carregarHistorico();
+      },
+      error: () => this.estado.set('erro'),
+    });
+  }
+}

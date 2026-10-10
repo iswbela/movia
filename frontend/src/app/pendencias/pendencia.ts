@@ -1,0 +1,366 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+
+/** "O que aconteceu?" (016b, RN-3). */
+export type CodigoDaCategoria =
+  | 'pneu_furado'
+  | 'quebrou'
+  | 'ar_condicionado'
+  | 'motorista_faltou'
+  | 'acidente'
+  | 'abastecer'
+  | 'outro';
+
+export type TipoDoAlvo = 'veiculo' | 'motorista';
+
+/** Os papéis de quem cuida (RN-6); o administrador só pelo "Eu". */
+export type CodigoDoPapel =
+  'manutencao' | 'trafego' | 'administrativo' | 'diretor' | 'administrador';
+
+export interface Categoria {
+  codigo: CodigoDaCategoria;
+  nome: string;
+  /** Ícone do botão grande (texto, sem imagem). */
+  icone: string;
+  aceita: 'veiculo' | 'motorista' | 'ambos';
+}
+
+/** Na ordem do passo 1 (RN-3). */
+export const CATEGORIAS: readonly Categoria[] = [
+  { codigo: 'pneu_furado', nome: 'Pneu furado', icone: '◎', aceita: 'veiculo' },
+  { codigo: 'quebrou', nome: 'Quebrou / não liga', icone: '⚠', aceita: 'veiculo' },
+  { codigo: 'ar_condicionado', nome: 'Ar-condicionado', icone: '❄', aceita: 'veiculo' },
+  { codigo: 'motorista_faltou', nome: 'Motorista faltou', icone: '✖', aceita: 'motorista' },
+  { codigo: 'acidente', nome: 'Acidente', icone: '✚', aceita: 'ambos' },
+  { codigo: 'abastecer', nome: 'Precisa abastecer', icone: '⛽', aceita: 'veiculo' },
+  { codigo: 'outro', nome: 'Outro', icone: '…', aceita: 'ambos' },
+];
+
+export function categoria(codigo: string): Categoria | undefined {
+  return CATEGORIAS.find((c) => c.codigo === codigo);
+}
+
+export function aceita(c: Categoria, tipo: TipoDoAlvo): boolean {
+  return c.aceita === 'ambos' || c.aceita === tipo;
+}
+
+export const ROTULO_DO_PAPEL: Record<CodigoDoPapel, string> = {
+  manutencao: 'Oficina',
+  trafego: 'Tráfego',
+  administrativo: 'Escritório',
+  diretor: 'Diretor',
+  administrador: 'Admin da empresa',
+};
+
+/** Os papéis de "Outra pessoa" (RN-6). */
+export const PAPEIS_DA_ESCOLHA: readonly CodigoDoPapel[] = [
+  'manutencao',
+  'trafego',
+  'administrativo',
+  'diretor',
+];
+
+/** Quem cuida por padrão (RN-6, [HIPÓTESE]): `eu` é a pessoa da sessão. */
+export function responsavelPadrao(c: CodigoDaCategoria, tipo: TipoDoAlvo): 'eu' | CodigoDoPapel {
+  switch (c) {
+    case 'pneu_furado':
+    case 'quebrou':
+    case 'ar_condicionado':
+      return 'manutencao';
+    case 'motorista_faltou':
+    case 'abastecer':
+      return 'trafego';
+    case 'acidente':
+      return tipo === 'motorista' ? 'trafego' : 'manutencao';
+    default:
+      return 'eu';
+  }
+}
+
+/** Os perfis que avisam e veem as pendências (RN-15); a manutenção, só as de ônibus. */
+const AVISAM: readonly string[] = [
+  'administrador',
+  'diretor',
+  'administrativo',
+  'trafego',
+  'manutencao',
+];
+
+export function podeAvisar(perfil: string | undefined): boolean {
+  return !!perfil && AVISAM.includes(perfil);
+}
+
+/** O ônibus ou o motorista escolhido (passo 2) ou que já vem da ficha. */
+export interface Alvo {
+  tipo: TipoDoAlvo;
+  id: string;
+  /** "micro 1014" ou "Thiago Santos". */
+  rotulo: string;
+}
+
+/** Uma opção do passo 2 (RN-4). */
+export interface OpcaoDeAlvo extends Alvo {
+  tipoDoVeiculo: string | null;
+  temViagemHoje: boolean;
+}
+
+export interface PessoaDaEquipe {
+  id: string;
+  nome: string;
+  perfil: CodigoDoPapel;
+}
+
+export interface Responsavel {
+  papel: CodigoDoPapel;
+  pessoaId: string | null;
+  pessoa: string | null;
+  /** "Oficina", "Tráfego · Júlio Ramos". */
+  rotulo: string;
+}
+
+export type StatusDaPendencia = 'aberta' | 'em_andamento' | 'resolvida' | 'cancelada';
+
+export interface Pendencia {
+  id: string;
+  tipo: 'problema' | 'prazo';
+  origem: string;
+  categoria: CodigoDaCategoria;
+  nomeDaCategoria: string;
+  alvo: Alvo & { tipoDoVeiculo: string | null; prefixo: string | null; ativo: boolean };
+  impedeRodar: boolean;
+  observacao: string | null;
+  responsavel: Responsavel;
+  /** Instante ISO; nulo sem prazo. */
+  prazo: string | null;
+  status: StatusDaPendencia;
+  avisadaPor: string;
+  avisadaEm: string;
+  versao: number;
+  podeAssumir: boolean;
+}
+
+/** Quem cuida, como a tela escolheu: "Eu", um papel ou uma pessoa com o papel. */
+export interface Escolha {
+  eu: boolean;
+  papel: CodigoDoPapel | null;
+  pessoaId: string | null;
+  /** "aaaa-mm-ddTHH:mm" em São Paulo; nulo sem prazo. */
+  prazo: string | null;
+}
+
+export interface PedidoDeAviso extends Escolha {
+  categoria: CodigoDaCategoria;
+  veiculoId: string | null;
+  motoristaId: string | null;
+  impedeRodar: boolean | null;
+  observacao: string | null;
+}
+
+export interface AlteracaoDoHistorico {
+  campo: string;
+  antes: string | null;
+  depois: string | null;
+}
+
+export interface EntradaDoHistorico {
+  ocorridoEm: string;
+  autorNome: string;
+  operacao: string;
+  alteracoes: AlteracaoDoHistorico[];
+}
+
+export interface PaginaDoHistorico {
+  itens: EntradaDoHistorico[];
+  pagina: number;
+  total: number;
+  temMais: boolean;
+}
+
+export interface Repetido {
+  id: string;
+  texto: string;
+}
+
+/** Corpo do 422 e do 409 (ProblemDetail). */
+export interface ProblemaDaApi {
+  title?: string;
+  erros?: Record<string, string>;
+}
+
+export const FALHA_AO_AVISAR =
+  'Não foi possível avisar agora. Verifique sua conexão e tente de novo.';
+export const FALHA_AO_SALVAR =
+  'Não foi possível salvar agora. Verifique sua conexão e tente de novo.';
+
+export function problemaDaApi(e: HttpErrorResponse): ProblemaDaApi {
+  return e.error && typeof e.error === 'object' ? (e.error as ProblemaDaApi) : {};
+}
+
+@Injectable({ providedIn: 'root' })
+export class PendenciasService {
+  private readonly http = inject(HttpClient);
+
+  avisar(pedido: PedidoDeAviso): Observable<Pendencia> {
+    return this.http.post<Pendencia>('/api/pendencias', pedido);
+  }
+
+  buscar(id: string): Observable<Pendencia> {
+    return this.http.get<Pendencia>(`/api/pendencias/${id}`);
+  }
+
+  assumir(p: Pendencia): Observable<Pendencia> {
+    return this.http.post<Pendencia>(`/api/pendencias/${p.id}/assumir`, { versao: p.versao });
+  }
+
+  trocar(p: Pendencia, escolha: Escolha): Observable<Pendencia> {
+    return this.http.post<Pendencia>(`/api/pendencias/${p.id}/responsavel`, {
+      versao: p.versao,
+      ...escolha,
+    });
+  }
+
+  historico(id: string): Observable<PaginaDoHistorico> {
+    return this.http.get<PaginaDoHistorico>(`/api/pendencias/${id}/historico`);
+  }
+
+  alvos(): Observable<OpcaoDeAlvo[]> {
+    return this.http.get<OpcaoDeAlvo[]>('/api/pendencias/alvos');
+  }
+
+  equipe(): Observable<PessoaDaEquipe[]> {
+    return this.http.get<PessoaDaEquipe[]>('/api/pendencias/equipe');
+  }
+
+  /** O aviso aberto igual (RN-8), ou nulo. */
+  repetido(c: CodigoDaCategoria, alvo: Alvo): Observable<Repetido | null> {
+    const params = new HttpParams()
+      .set('categoria', c)
+      .set(alvo.tipo === 'veiculo' ? 'veiculoId' : 'motoristaId', alvo.id);
+    return this.http
+      .get<Repetido | null>('/api/pendencias/repetido', { params, observe: 'response' })
+      .pipe(map((r) => (r.status === 200 ? r.body : null)));
+  }
+}
+
+// --- Textos ---
+
+/** "Micro 1014", "Thiago Santos": a primeira letra em maiúscula. */
+export function noComeco(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** "Não roda" / "Roda"; para o motorista, "Não vai dirigir" / "Pode dirigir". */
+export function textoDoRoda(tipo: TipoDoAlvo, impedeRodar: boolean): string {
+  if (tipo === 'motorista') {
+    return impedeRodar ? 'Não vai dirigir' : 'Pode dirigir';
+  }
+  return impedeRodar ? 'Não roda' : 'Roda';
+}
+
+/** "Micro 1014 · Pneu furado · Não roda" (RN-6). */
+export function resumoDoAviso(alvo: Alvo, c: Categoria, impedeRodar: boolean): string {
+  return `${noComeco(alvo.rotulo)} · ${c.nome} · ${textoDoRoda(alvo.tipo, impedeRodar)}`;
+}
+
+export const ROTULO_DO_STATUS: Record<StatusDaPendencia, string> = {
+  aberta: 'Aberta',
+  em_andamento: 'Em andamento',
+  resolvida: 'Resolvida',
+  cancelada: 'Cancelada',
+};
+
+const FUSO = 'America/Sao_Paulo';
+const PARTES = new Intl.DateTimeFormat('en-CA', {
+  timeZone: FUSO,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** O instante como "aaaa-mm-ddTHH:mm" em São Paulo. */
+export function local(instante: Date): string {
+  const p = Object.fromEntries(PARTES.formatToParts(instante).map((x) => [x.type, x.value]));
+  return `${p['year']}-${p['month']}-${p['day']}T${p['hour']}:${p['minute']}`;
+}
+
+/** "2026-10-06T12:15" vira "hoje, 12:15" ou "07/10/2026, 09:00"; nulo, "sem prazo". */
+export function diaEHora(valor: string | null, agora: Date): string {
+  if (!valor) {
+    return 'sem prazo';
+  }
+  const [dia, hora] = valor.split('T');
+  if (dia === local(agora).slice(0, 10)) {
+    return `hoje, ${hora.slice(0, 5)}`;
+  }
+  const [a, m, d] = dia.split('-');
+  return `${d}/${m}/${a}, ${hora.slice(0, 5)}`;
+}
+
+/** "06/10/2026, 06:42". */
+export function dataEHora(instante: string): string {
+  const [dia, hora] = local(new Date(instante)).split('T');
+  const [a, m, d] = dia.split('-');
+  return `${d}/${m}/${a}, ${hora}`;
+}
+
+/**
+ * O prazo no painel (RN-9): "até hoje, 12:15", "até 07/10/2026, 09:00" ou "sem prazo"; vencido com a
+ * pendência aberta, "venceu às 12:15" (hoje) ou "venceu em 05/10/2026, 12:15".
+ */
+export function textoDoPrazo(
+  p: Pick<Pendencia, 'prazo' | 'status'>,
+  agora: Date,
+): { texto: string; vencido: boolean } {
+  if (!p.prazo) {
+    return { texto: 'sem prazo', vencido: false };
+  }
+  const valor = local(new Date(p.prazo));
+  const aberta = p.status === 'aberta' || p.status === 'em_andamento';
+  if (aberta && new Date(p.prazo).getTime() <= agora.getTime()) {
+    const texto = diaEHora(valor, agora);
+    return {
+      texto: texto.startsWith('hoje, ') ? `venceu às ${texto.slice(6)}` : `venceu em ${texto}`,
+      vencido: true,
+    };
+  }
+  return { texto: `até ${diaEHora(valor, agora)}`, vencido: false };
+}
+
+/**
+ * As linhas de uma entrada do histórico (RN-16):
+ * - aviso: "Problema avisado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15";
+ * - troca: "Responsável: Oficina → Tráfego · Júlio Ramos", "Prazo: …", "Status: Aberta → Em andamento".
+ */
+export function linhasDoHistorico(e: EntradaDoHistorico, tipo: TipoDoAlvo, agora: Date): string[] {
+  const valor = (campo: string) => e.alteracoes.find((a) => a.campo === campo);
+  if (e.operacao === 'criacao') {
+    const c = categoria(valor('categoria')?.depois ?? '');
+    const partes = [
+      `Problema avisado: ${(c?.nome ?? '').toLowerCase()}`,
+      textoDoRoda(tipo, valor('impedeRodar')?.depois === 'true').toLowerCase(),
+      `quem cuida: ${valor('responsavel')?.depois ?? '—'}`,
+    ];
+    const prazo = valor('prazo')?.depois;
+    if (prazo) {
+      partes.push(`prazo: ${diaEHora(prazo, agora)}`);
+    }
+    return [partes.join(' · ')];
+  }
+  const status = (s: string | null) => (s ? (ROTULO_DO_STATUS[s as StatusDaPendencia] ?? s) : '—');
+  return e.alteracoes.flatMap((a) => {
+    switch (a.campo) {
+      case 'responsavel':
+        return [`Responsável: ${a.antes ?? '—'} → ${a.depois ?? '—'}`];
+      case 'prazo':
+        return [`Prazo: ${diaEHora(a.antes, agora)} → ${diaEHora(a.depois, agora)}`];
+      case 'status':
+        return [`Status: ${status(a.antes)} → ${status(a.depois)}`];
+      default:
+        return [];
+    }
+  });
+}
