@@ -277,6 +277,19 @@ h2 {
   text-align: center;
 }
 
+/* "Crie sua senha" (009): a regra abaixo dos campos e o link "Sair". */
+.regra {
+  margin: 14px 0 32px;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-texto-apoio);
+}
+
+.sair {
+  align-self: center;
+  margin-top: 24px;
+  font: 500 14px/1 var(--mv-fonte);
+}
+
 .linha {
   display: flex;
   align-items: center;

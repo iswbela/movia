@@ -14,6 +14,11 @@ export interface Sessao {
   perfil: { codigo: string; rotulo: string; acessaGestao: boolean } | null;
   empresas: OpcaoDeEmpresa[];
   contato: string | null;
+  /**
+   * Entrou com a senha provisória (demanda 009): a sessão só cria a senha e sai, sem empresa. Ausente
+   * nas sessões comuns.
+   */
+  criarSenha?: boolean;
 }
 
 export interface DadosDoInicio {
@@ -25,6 +30,20 @@ export interface Problema {
   title?: string;
   detail?: string;
   status?: number;
+  /** 403 da sessão aberta com a senha provisória: "Crie sua senha para continuar." (009, RN-4). */
+  criarSenha?: boolean;
+}
+
+/** Sessão aberta com a senha provisória, reconhecida por um 403 da API (009, RN-4). */
+function sessaoDeCriarSenha(): Sessao {
+  return {
+    usuario: { nome: '' },
+    empresa: null,
+    perfil: null,
+    empresas: [],
+    contato: null,
+    criarSenha: true,
+  };
 }
 
 /** Marca que houve sessão neste navegador, para avisar "Sua sessão terminou" depois. */
@@ -49,7 +68,10 @@ export class SessaoService {
    */
   readonly podeAdministrar = computed(() => this.estado()?.perfil?.codigo === 'administrador');
 
-  /** Lê a sessão atual. Devolve null se não houver sessão (401). */
+  /**
+   * Lê a sessão atual. Devolve null se não houver sessão (401). A sessão aberta com a senha provisória
+   * recebe 403 (009, RN-4) e volta como `criarSenha`.
+   */
   carregar(): Observable<Sessao | null> {
     return this.http.get<Sessao>('/api/sessao').pipe(
       tap((s) => this.definir(s)),
@@ -58,9 +80,21 @@ export class SessaoService {
           this.estado.set(null);
           return of(null);
         }
+        if (erro.status === 403 && (erro.error as Problema | null)?.criarSenha) {
+          const restrita = sessaoDeCriarSenha();
+          this.definir(restrita);
+          return of(restrita);
+        }
         throw erro;
       }),
     );
+  }
+
+  /** Troca a senha provisória pela própria no primeiro acesso e segue para a empresa (009, RN-5). */
+  criarSenha(novaSenha: string, repeticao: string): Observable<Sessao> {
+    return this.http
+      .post<Sessao>('/api/sessao/senha', { novaSenha, repeticao })
+      .pipe(tap((s) => this.definir(s)));
   }
 
   entrar(email: string, senha: string, lembrar: boolean): Observable<Sessao> {

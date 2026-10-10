@@ -5,8 +5,11 @@ import { catchError, throwError } from 'rxjs';
 
 import { SessaoService } from './sessao';
 
-/** Rotas cujo 401 é tratado pela própria tela (login e leitura inicial da sessão). */
-const SEM_REDIRECIONAR = ['/api/sessao/entrar', '/api/sessao'];
+/**
+ * Rotas cujo 401 é tratado pela própria tela (login, leitura inicial da sessão e "Crie sua senha", que
+ * já estão na tela de login).
+ */
+const SEM_REDIRECIONAR = ['/api/sessao/entrar', '/api/sessao', '/api/sessao/senha'];
 
 /**
  * 401 numa ação depois de entrar: a sessão terminou. Leva ao login com o aviso

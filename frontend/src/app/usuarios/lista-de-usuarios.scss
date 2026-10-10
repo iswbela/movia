@@ -13,6 +13,38 @@
   font: 600 13px/1.4 var(--mv-fonte);
 }
 
+/* Selo da 009 (RN-6): cor, ícone e texto. */
+.aguardando {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mv-alerta-atencao-fundo);
+  color: var(--mv-alerta-atencao-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+  white-space: nowrap;
+}
+
+/* Item desabilitado do menu "⋯", com a dica visível (009, RN-8). */
+.menu {
+  width: 260px;
+}
+
+.menu .indisponivel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--mv-lista-secundario);
+  cursor: not-allowed;
+}
+
+.dica {
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
 .email {
   text-transform: lowercase;
   color: var(--mv-lista-secundario);

@@ -164,6 +164,7 @@
                           </button>
                         </th>
                       }
+                      <th scope="col"><span class="mv-somente-leitor">Ações</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -174,15 +175,68 @@
                           @if (pessoa.voce) {
                             <span class="voce">você</span>
                           }
+                          @if (pessoa.aguardandoPrimeiroAcesso) {
+                            <span class="aguardando">
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                aria-hidden="true"
+                              >
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M12 7v5l3 2" />
+                              </svg>
+                              Aguardando primeiro acesso
+                            </span>
+                          }
                         </td>
                         <td class="email">{{ pessoa.email }}</td>
                         <td>{{ rotuloDoPerfil[pessoa.perfil] }}</td>
+                        <td class="acoes">
+                          @if (pessoa.gerarSenha !== 'nao') {
+                            <button
+                              type="button"
+                              class="mais"
+                              [attr.aria-label]="'Mais ações de ' + pessoa.nome"
+                              [cdkMenuTriggerFor]="menuDaLinha"
+                              [cdkMenuTriggerData]="{ $implicit: pessoa }"
+                            >
+                              ⋯
+                            </button>
+                          }
+                        </td>
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
               <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
+
+              <ng-template #menuDaLinha let-pessoa>
+                <div class="menu" cdkMenu>
+                  @if (pessoa.gerarSenha === 'liberado') {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="gerarSenha(pessoa)">
+                      Gerar nova senha provisória
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      cdkMenuItem
+                      class="indisponivel"
+                      [cdkMenuItemDisabled]="true"
+                      [attr.title]="dicaSoPeloSuporte"
+                      aria-describedby="mv-dica-nova-senha"
+                    >
+                      Gerar nova senha provisória
+                      <span id="mv-dica-nova-senha" class="dica">{{ dicaSoPeloSuporte }}</span>
+                    </button>
+                  }
+                </div>
+              </ng-template>
             }
           </section>
         }

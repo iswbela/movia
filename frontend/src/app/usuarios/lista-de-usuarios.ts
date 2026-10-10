@@ -1,3 +1,4 @@
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -17,7 +18,13 @@ import {
 import { Paginacao } from '../compartilhado/lista/paginacao';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDeUsuarios } from './acoes-de-usuarios';
-import { CodigoDoPerfil, PessoaDaEmpresa, ROTULO_DO_PERFIL, UsuariosService } from './usuarios';
+import {
+  CodigoDoPerfil,
+  DICA_SO_PELO_SUPORTE,
+  PessoaDaEmpresa,
+  ROTULO_DO_PERFIL,
+  UsuariosService,
+} from './usuarios';
 
 const POR_PAGINA = 12;
 
@@ -29,7 +36,7 @@ type Coluna = 'nome' | 'email' | 'perfil';
  */
 @Component({
   selector: 'mv-lista-de-usuarios',
-  imports: [ChipDeFiltro, Paginacao, SemPermissao],
+  imports: [ChipDeFiltro, Paginacao, SemPermissao, CdkMenuTrigger, CdkMenu, CdkMenuItem],
   templateUrl: './lista-de-usuarios.html',
   // Mesmos estilos da lista de ônibus (padrão de listas, ADR-008), mais os desta tela.
   styleUrls: ['../frota/lista-de-onibus.scss', './lista-de-usuarios.scss'],
@@ -53,6 +60,7 @@ export class ListaDeUsuarios implements OnInit {
   private readonly indiceDaPagina = signal(0);
 
   protected readonly rotuloDoPerfil = ROTULO_DO_PERFIL;
+  protected readonly dicaSoPeloSuporte = DICA_SO_PELO_SUPORTE;
   protected readonly colunas: { chave: Coluna; rotulo: string }[] = [
     { chave: 'nome', rotulo: 'Nome' },
     { chave: 'email', rotulo: 'E-mail' },
@@ -184,6 +192,16 @@ export class ListaDeUsuarios implements OnInit {
 
   protected async novo(): Promise<void> {
     if (await this.acoes.novo()) {
+      this.recarregar();
+    }
+  }
+
+  /** "Gerar nova senha provisória" (009): ao gerar, a linha ganha o selo (RN-10). */
+  protected async gerarSenha(pessoa: PessoaDaEmpresa): Promise<void> {
+    if (pessoa.gerarSenha !== 'liberado') {
+      return;
+    }
+    if (await this.acoes.gerarSenha(pessoa)) {
       this.recarregar();
     }
   }
