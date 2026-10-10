@@ -66,6 +66,25 @@ export interface Viagem {
   observacao: string | null;
   trechos: TrechoDaViagem[];
   pontos: { ordem: number; nome: string; minutosAntesDaChegada: number }[];
+  /** A marca da viagem excluída (018b, RN-10); nula na que não foi excluída. */
+  exclusao?: ExclusaoDaViagem | null;
+}
+
+export interface ExclusaoDaViagem {
+  /** Instante ISO. */
+  em: string;
+  por: string;
+  motivo: string;
+}
+
+/** Uma entrada do "Histórico de alterações" da viagem (018b, RN-11 e RN-12). */
+export interface EntradaDoHistoricoDaViagem {
+  ocorridoEm: string;
+  autorNome: string;
+  operacao: string;
+  alteracoes: { campo: string; antes: string | null; depois: string | null }[];
+  motivo: string | null;
+  detalhe: Record<string, string> | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -81,6 +100,30 @@ export class ViagensService {
   buscar(id: string): Observable<Viagem> {
     return this.http.get<Viagem>(`/api/viagens/${id}`);
   }
+
+  historico(id: string): Observable<EntradaDoHistoricoDaViagem[]> {
+    return this.http.get<EntradaDoHistoricoDaViagem[]>(`/api/viagens/${id}/historico`);
+  }
+
+  avisoDeMedicao(id: string): Observable<{ texto: string | null }> {
+    return this.http.get<{ texto: string | null }>(`/api/viagens/${id}/aviso-de-medicao`);
+  }
+
+  cancelar(id: string, motivo: string): Observable<void> {
+    return this.http.post<void>(`/api/viagens/${id}/cancelar`, { motivo });
+  }
+
+  desfazerCancelamento(id: string): Observable<void> {
+    return this.http.post<void>(`/api/viagens/${id}/desfazer-cancelamento`, {});
+  }
+
+  marcarComoNaoRealizada(id: string, motivo: string, cienteDaMedicao: boolean): Observable<void> {
+    return this.http.post<void>(`/api/viagens/${id}/nao-realizada`, { motivo, cienteDaMedicao });
+  }
+
+  excluir(id: string, motivo: string | null, cienteDaMedicao: boolean): Observable<void> {
+    return this.http.post<void>(`/api/viagens/${id}/excluir`, { motivo, cienteDaMedicao });
+  }
 }
 
 /** Quem vê Viagens (018a, RN-6): a manutenção, o motorista e o cliente não veem. */
@@ -93,6 +136,135 @@ export const VEEM_VIAGENS: readonly string[] = [
 
 export function podeVerViagens(perfil: string | undefined): boolean {
   return !!perfil && VEEM_VIAGENS.includes(perfil);
+}
+
+/** Quem cancela, desfaz, marca como não realizada e exclui a marcada (018b, RN-16). */
+const ALTERAM_VIAGENS: readonly string[] = ['administrador', 'diretor', 'trafego'];
+/** Quem exclui a viagem que já aconteceu (018b, RN-16). */
+const EXCLUEM_A_QUE_ACONTECEU: readonly string[] = ['administrador', 'diretor'];
+
+/** O que o "⋯" e o painel mostram para a viagem e o perfil (018b, RN-1, RN-2, RN-13 e RN-16). */
+export interface AcoesDaViagem {
+  cancelar: boolean;
+  naoRealizada: boolean;
+  /** Nulo sem "Excluir"; "marcada" (criada por engano, RN-8) ou "aconteceu" (confirmação dupla, RN-9). */
+  excluir: 'marcada' | 'aconteceu' | null;
+}
+
+export const SEM_ACOES: AcoesDaViagem = { cancelar: false, naoRealizada: false, excluir: null };
+
+/**
+ * A mesma tabela do servidor (RN-2): marcada é a programada a partir de hoje; já aconteceu é em
+ * andamento, concluída, não realizada ou data antes de hoje. O servidor confere de novo (RN-14).
+ */
+export function acoesDaViagem(
+  v: Pick<ResumoDaViagem, 'status' | 'data'>,
+  hoje: string,
+  perfil: string | undefined,
+): AcoesDaViagem {
+  if (!perfil || !ALTERAM_VIAGENS.includes(perfil)) {
+    return SEM_ACOES;
+  }
+  const marcada = v.status === 'programada' && v.data >= hoje;
+  const naoRealizada = v.status === 'concluida' || (v.status === 'programada' && v.data <= hoje);
+  const podeExcluir =
+    v.status === 'programada' || v.status === 'concluida' || v.status === 'nao_realizada';
+  let excluir: AcoesDaViagem['excluir'] = null;
+  if (podeExcluir) {
+    excluir = marcada ? 'marcada' : EXCLUEM_A_QUE_ACONTECEU.includes(perfil) ? 'aconteceu' : null;
+  }
+  return { cancelar: marcada, naoRealizada, excluir };
+}
+
+export function temAcao(a: AcoesDaViagem): boolean {
+  return a.cancelar || a.naoRealizada || a.excluir !== null;
+}
+
+const NOME_DO_STATUS: Record<string, string> = {
+  programada: 'Programada',
+  em_andamento: 'Em andamento',
+  concluida: 'Concluída',
+  cancelada: 'Cancelada',
+  nao_realizada: 'Não realizada',
+};
+
+/** Os campos da viagem no histórico, pelo nome da tela (RN-12). */
+const CAMPOS_DO_HISTORICO: Record<string, string> = {
+  status: 'Status',
+  motivo: 'Motivo',
+  saidaReal: 'Saída real',
+  chegadaReal: 'Chegada real',
+  passageirosEmbarcados: 'Passageiros embarcados',
+  kmInicial: 'Km inicial',
+  kmFinal: 'Km final',
+  atrasoMin: 'Atraso',
+};
+
+const DATA_E_HORA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** "06/10/2026, 06:45", em Brasília. */
+export function dataEHoraDaViagem(instante: string): string {
+  return DATA_E_HORA.format(new Date(instante));
+}
+
+/** "Sr. Lessa · 06/10/2026, 06:45". */
+export function quemEQuandoNaViagem(e: EntradaDoHistoricoDaViagem): string {
+  return `${e.autorNome} · ${dataEHoraDaViagem(e.ocorridoEm)}`;
+}
+
+/** "Cancelou a viagem (Cliente cancelou)", "Desfez o cancelamento"... (RN-12). */
+export function fraseDaEntrada(e: EntradaDoHistoricoDaViagem): string {
+  const acao = e.detalhe?.['acao'];
+  let frase: string;
+  if (e.operacao === 'cancelamento') {
+    frase = `Cancelou a viagem (${e.motivo ?? ''})`;
+  } else if (e.operacao === 'exclusao') {
+    frase = `Excluiu a viagem (${e.motivo ?? ''})`;
+  } else if (acao === 'desfez_cancelamento') {
+    frase = 'Desfez o cancelamento';
+  } else if (acao === 'nao_realizada') {
+    frase = `Marcou como não realizada (${e.motivo ?? ''})`;
+  } else {
+    frase = 'Alterou a viagem';
+  }
+  const medicao = e.detalhe?.['medicao'];
+  return medicao ? `${frase} · ${medicao}` : frase;
+}
+
+/** "Status: Programada → Cancelada"; o vazio vira "—" e o atraso, "N min" (RN-12). */
+export function linhasDaEntradaDaViagem(e: EntradaDoHistoricoDaViagem): string[] {
+  return e.alteracoes
+    .filter((a) => CAMPOS_DO_HISTORICO[a.campo])
+    .map((a) => {
+      const valor = (v: string | null): string => {
+        if (v == null || v === '') {
+          return '—';
+        }
+        if (a.campo === 'status') {
+          return NOME_DO_STATUS[v] ?? v;
+        }
+        if (a.campo === 'atrasoMin') {
+          return v === '0' ? '0' : `${v} min`;
+        }
+        if (a.campo === 'kmInicial' || a.campo === 'kmFinal') {
+          return textoDoKm(Number(v));
+        }
+        return v;
+      };
+      return `${CAMPOS_DO_HISTORICO[a.campo]}: ${valor(a.antes)} → ${valor(a.depois)}`;
+    });
+}
+
+/** "Excluída por Sr. Lessa em 06/10/2026, 06:45 — Lançada em duplicidade." (RN-10). */
+export function faixaDeExcluida(e: ExclusaoDaViagem): string {
+  return `Excluída por ${e.por} em ${dataEHoraDaViagem(e.em)} — ${e.motivo}.`;
 }
 
 /** Classe e texto do status na tela: a concluída vira "No horário" ou "Atrasada" (RN-2). */

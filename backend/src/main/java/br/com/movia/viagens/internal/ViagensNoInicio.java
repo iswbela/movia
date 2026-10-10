@@ -12,7 +12,8 @@ import br.com.movia.viagens.ViagensDaEmpresa.Resumo;
 
 /**
  * "Viagens de hoje" no Início (018a): o total, os números por status com o link para a aba Hoje já
- * filtrada e a linha do tempo, uma marca por viagem na saída prevista. Os status são os gravados
+ * filtrada e a linha do tempo, uma marca por viagem na saída prevista (sem as canceladas; com os
+ * números de canceladas e não realizadas quando há, 018b). Os status são os gravados
  * (RN-8). A manutenção vê os números sem link, porque não abre a lista (RN-6). Nenhum item em
  * "Precisa de você agora".
  */
@@ -34,21 +35,32 @@ class ViagensNoInicio implements ContribuicaoDoInicio {
 		long concluidas = contar(hoje, "concluida");
 		long emAndamento = contar(hoje, "em_andamento");
 		long programadas = contar(hoje, "programada");
+		long canceladas = contar(hoje, "cancelada");
+		long naoRealizadas = contar(hoje, "nao_realizada");
 		long atrasadas = hoje.stream().filter(Resumo::acimaDaTolerancia).count();
 
-		List<Numero> detalhes = List.of(
+		List<Numero> detalhes = new ArrayList<>(List.of(
 				new Numero(concluidas, concluidas == 1 ? "concluída" : "concluídas", Severidade.POSITIVO,
 						link(comLink, "&status=concluida")),
 				new Numero(emAndamento, "em andamento", Severidade.INFORMATIVO, link(comLink, "&status=em_andamento")),
 				new Numero(programadas, programadas == 1 ? "programada" : "programadas", Severidade.NEUTRO,
-						link(comLink, "&status=programada")),
-				new Numero(atrasadas,
-						(atrasadas == 1 ? "atrasada" : "atrasadas") + " acima da tolerância",
-						atrasadas > 0 ? Severidade.BLOQUEANTE : Severidade.NEUTRO, link(comLink, "&problema=atraso")));
+						link(comLink, "&status=programada"))));
+		// 018b, RN-17: cancelada e não realizada só aparecem quando há, para a soma bater com o total.
+		if (canceladas > 0) {
+			detalhes.add(new Numero(canceladas, canceladas == 1 ? "cancelada" : "canceladas", Severidade.NEUTRO,
+					link(comLink, "&status=cancelada")));
+		}
+		if (naoRealizadas > 0) {
+			detalhes.add(new Numero(naoRealizadas, naoRealizadas == 1 ? "não realizada" : "não realizadas",
+					Severidade.BLOQUEANTE, link(comLink, "&status=nao_realizada")));
+		}
+		detalhes.add(new Numero(atrasadas, (atrasadas == 1 ? "atrasada" : "atrasadas") + " acima da tolerância",
+				atrasadas > 0 ? Severidade.BLOQUEANTE : Severidade.NEUTRO, link(comLink, "&problema=atraso")));
 
 		List<Marca> linhaDoTempo = new ArrayList<>();
 		for (Resumo v : hoje) {
-			if (v.saidaPrevista() != null) {
+			// 018b, RN-17: a cancelada não tem barra na linha do tempo.
+			if (v.saidaPrevista() != null && !"cancelada".equals(v.status())) {
 				Severidade cor = cor(v);
 				linhaDoTempo.add(new Marca(v.saidaPrevista(), cor, v.numero() + " · " + v.saidaPrevista() + " · "
 						+ textoDoStatus(v)));

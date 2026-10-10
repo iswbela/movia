@@ -1,15 +1,14 @@
 -- Gerado por scripts/gerar_seed_contas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
 -- Contas a receber, contas a pagar e o saldo fictícios da Irmãos Lessa, só no perfil "local" (027), com
 -- as datas relativas ao dia de hoje. A situação é calculada na leitura (RN-2).
--- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}
+-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 
 INSERT INTO movia.conta_receber (id, empresa_id, numero, cliente_id, descricao, valor, vencimento, recebido_em)
 SELECT c.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', c.numero, c.cliente_id, c.descricao, c.valor, dia.d + c.vencimento,
        dia.d + c.recebido_em
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('ef2eaa21-2f8a-5d46-ac46-e8088277968f'::uuid, 'CR-1279'::text, '123a5248-0e4c-557e-a2a7-c8b7a38ae52c'::uuid, 'NF 1.279 — medição ago/2026'::text, '233730.00'::numeric, '4'::integer, NULL::integer),
     ('77565c02-8729-57b6-8da6-e0e3f95a6fbf'::uuid, 'CR-1280'::text, '2ef26c47-1801-5d50-8d55-f47074504f4a'::uuid, 'NF 1.280 — medição ago/2026'::text, '84048.00'::numeric, '9'::integer, NULL::integer),
@@ -26,8 +25,7 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO movia.conta_pagar (id, empresa_id, numero, descricao, categoria, valor, vencimento, pago_em)
 SELECT c.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', c.numero, c.descricao, c.categoria, c.valor, dia.d + c.vencimento,
        dia.d + c.pago_em
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('1794cab3-aa7f-5209-9e9a-9dc00c13e77a'::uuid, 'CP-0901'::text, 'Folha de pagamento — setembro (31 motoristas + 7 escritório/oficina)'::text, 'Pessoal'::text, '143900.00'::numeric, '1'::integer, NULL::integer),
     ('5c38482b-0e64-5158-901a-53c3e17d2c97'::uuid, 'CP-0902'::text, 'FGTS — setembro'::text, 'Encargos'::text, '13700.00'::numeric, '1'::integer, NULL::integer),
@@ -47,8 +45,7 @@ ON CONFLICT (id) DO UPDATE SET
 
 INSERT INTO movia.saldo_bancario (id, empresa_id, data, valor, observacao)
 SELECT s.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', dia.d + s.data, s.valor, s.observacao
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('6cc98833-51a7-52b6-a4b6-363348589653'::uuid, '0'::integer, '248400.00'::numeric, 'Saldo consolidado das contas (fictício)'::text)
   ) AS s (id, data, valor, observacao)

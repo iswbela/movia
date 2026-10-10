@@ -1,10 +1,13 @@
 -- Gerado por scripts/gerar_seed_viagens.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
 -- Viagens fictícias da Irmãos Lessa, só no perfil "local" (018a), com as datas relativas ao dia de hoje.
--- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}
+-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
+-- Ao reaplicar, a demonstração recomeça (018b, RN-20): as viagens da massa voltam ao original, a exclusão
+-- é desfeita e o histórico delas é apagado (só a entidade viagem, só os ids da massa, só na IML, pelo RLS).
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 SET CONSTRAINTS movia.viagem_numero_uk DEFERRED;
 
+WITH massa AS (
 INSERT INTO movia.viagem (id, empresa_id, data, numero, contrato_id, linha_id, turno_id, sentido, tipo, status,
                           saida_prevista, chegada_prevista, saida_real, chegada_real, veiculo_id, motorista_id,
                           passageiros_previstos, passageiros_embarcados, km_previsto, km_inicial, km_final,
@@ -13,8 +16,7 @@ SELECT v.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', dia.d + v.desloc, v.numero,
        v.tipo, v.status, (dia.d + v.saida_prevista) AT TIME ZONE 'America/Sao_Paulo', (dia.d + v.chegada_prevista) AT TIME ZONE 'America/Sao_Paulo', (dia.d + v.saida_real) AT TIME ZONE 'America/Sao_Paulo', (dia.d + v.chegada_real) AT TIME ZONE 'America/Sao_Paulo',
        v.veiculo_id, v.motorista_id, v.passageiros_previstos, v.passageiros_embarcados, v.km_previsto, v.km_inicial,
        v.km_final, v.atraso_min, v.observacao, v.motivo
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('cc9ae3e1-9798-5fa9-a211-05d335350d55'::uuid, 1::smallint, 0::integer, '2d3e1745-fcf5-50dc-89da-9005d108abae'::uuid, 'e15bb373-cef2-5f4d-aea5-b3995e9681a7'::uuid, '91eda890-83d3-5686-8cc9-b3e9edd72e82'::uuid, 'ida'::text, 'regular'::text, 'concluida'::text, '0 days 04:15'::interval, '0 days 04:50'::interval, '0 days 04:18'::interval, '0 days 04:50'::interval, '71b4ae84-783c-5324-8a5c-d953d247f808'::uuid, 'd91142e5-9de9-5ce8-91ab-aad0589c7a03'::uuid, 28::smallint, 25::smallint, 22::numeric, 428368::integer, 428390::integer, 0::smallint, NULL::text, NULL::text),
     ('1f5b3039-9742-5fe5-9ede-cd77f041c248'::uuid, 2::smallint, 0::integer, '2d3e1745-fcf5-50dc-89da-9005d108abae'::uuid, '0ff49273-c326-52fe-9146-d5704c44bb28'::uuid, '91eda890-83d3-5686-8cc9-b3e9edd72e82'::uuid, 'ida'::text, 'regular'::text, 'concluida'::text, '0 days 04:20'::interval, '0 days 04:50'::interval, '0 days 04:21'::interval, '0 days 04:50'::interval, '57bf98da-862d-509f-bf1f-24ce52e3c161'::uuid, 'd7802153-ba07-561c-a7fe-2204f40a99e9'::uuid, 27::smallint, 26::smallint, 12::numeric, 466750::integer, 466762::integer, 0::smallint, NULL::text, NULL::text),
@@ -1991,14 +1993,17 @@ ON CONFLICT (id) DO UPDATE SET
     passageiros_previstos = EXCLUDED.passageiros_previstos,
     passageiros_embarcados = EXCLUDED.passageiros_embarcados, km_previsto = EXCLUDED.km_previsto,
     km_inicial = EXCLUDED.km_inicial, km_final = EXCLUDED.km_final, atraso_min = EXCLUDED.atraso_min,
-    observacao = EXCLUDED.observacao, motivo = EXCLUDED.motivo;
+    observacao = EXCLUDED.observacao, motivo = EXCLUDED.motivo,
+    excluida_em = NULL, excluida_por = NULL, motivo_exclusao = NULL
+RETURNING id
+)
+DELETE FROM movia.historico h USING massa WHERE h.entidade = 'viagem' AND h.registro_id = massa.id;
 
 INSERT INTO movia.viagem_trecho (id, empresa_id, viagem_id, ordem, veiculo_id, inicio, fim, km_inicial, km_final,
                                  observacao)
 SELECT v.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', v.viagem_id, v.ordem, v.veiculo_id, (dia.d + v.inicio) AT TIME ZONE 'America/Sao_Paulo',
        (dia.d + v.fim) AT TIME ZONE 'America/Sao_Paulo', v.km_inicial, v.km_final, v.observacao
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('0a583aac-1897-5ba9-bb3a-25969ac39998'::uuid, '7b6522d4-d66f-5061-8bd8-7517db1005d0'::uuid, 1::smallint, '52da3979-9233-5b82-adf3-6381b9eb68a2'::uuid, '0 days 05:10'::interval, '0 days 05:28'::interval, 778303::integer, 778310::integer, 'Quebrou no ponto 2'::text),
     ('77c876cf-9bcc-569c-9cec-952c1d7b74a8'::uuid, '7b6522d4-d66f-5061-8bd8-7517db1005d0'::uuid, 2::smallint, '935e3930-a604-5c86-a0ea-5db8ccf3c991'::uuid, '0 days 06:05'::interval, '0 days 06:31'::interval, 270361::integer, 270377::integer, 'Saiu da garagem às 05:35 (16 km vazio até o ponto 2), seguiu até a portaria'::text)

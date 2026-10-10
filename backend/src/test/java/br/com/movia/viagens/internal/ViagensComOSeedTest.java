@@ -332,13 +332,12 @@ class ViagensComOSeedTest {
 	void c018_ca5_seedReaplicadoComOutroDiaContinuaCom1965SemDuplicar() throws Exception {
 		String seed;
 		try (var arquivo = getClass().getResourceAsStream("/db/seed-local/R__viagens_ficticias.sql")) {
-			seed = new String(arquivo.readAllBytes(), StandardCharsets.UTF_8).replace("${flyway:timestamp}", "teste");
+			seed = new String(arquivo.readAllBytes(), StandardCharsets.UTF_8).replace("${diaDaMassa}", "2026-10-07");
 		}
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
 			try {
-				st.execute("set local movia.dia_da_massa = '2026-10-07'");
 				st.execute(seed);
 				st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
 				try (ResultSet rs = st.executeQuery("""

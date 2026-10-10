@@ -8,9 +8,10 @@ Saída: backend/src/main/resources/db/seed-local/R__viagens_ficticias.sql. O nom
 depois dos seeds de contratos, veículos, motoristas e linhas, que as viagens referenciam.
 
 Datas relativas a hoje (plano acelerado, seção 4): o dia da massa, 06/10/2026, vira "D", o dia de hoje
-em America/Sao_Paulo, e cada data entra como D + (data - 06/10/2026). Os testes fixam D com a
-configuração movia.dia_da_massa. O placeholder ${flyway:timestamp} faz o Flyway reaplicar o seed a
-cada subida, para as datas acompanharem o dia (upsert pelo id).
+em America/Sao_Paulo, e cada data entra como D + (data - 06/10/2026). D é o placeholder ${diaDaMassa}
+(018b, RN-18), que os testes fixam no dia da massa. Como o Flyway calcula o checksum depois de trocar o
+placeholder, o seed só é reaplicado quando o conteúdo muda ou na primeira subida de um dia novo (upsert
+pelo id).
 
 Entram:
 - as viagens de hoje da massa, com os trechos da 007;
@@ -212,8 +213,7 @@ def main():
     regulares = gerar_regulares(dados, setembro)
 
     dia_d = (
-        "coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,\n"
-        "                       (now() AT TIME ZONE 'America/Sao_Paulo')::date)"
+        "'${diaDaMassa}'::date"
     )
     nomes = ", ".join(c for c, _ in COLUNAS)
     nomes_trecho = ", ".join(c for c, _ in COLUNAS_TRECHO)
@@ -224,9 +224,12 @@ def main():
     sql = (
         "-- Gerado por scripts/gerar_seed_viagens.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
         "-- Viagens fictícias da Irmãos Lessa, só no perfil \"local\" (018a), com as datas relativas ao dia de hoje.\n"
-        "-- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}\n\n"
+        "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n"
+        "-- Ao reaplicar, a demonstração recomeça (018b, RN-20): as viagens da massa voltam ao original, a exclusão\n"
+        "-- é desfeita e o histórico delas é apagado (só a entidade viagem, só os ids da massa, só na IML, pelo RLS).\n\n"
         f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n"
         "SET CONSTRAINTS movia.viagem_numero_uk DEFERRED;\n\n"
+        "WITH massa AS (\n"
         "INSERT INTO movia.viagem (id, empresa_id, data, numero, contrato_id, linha_id, turno_id, sentido, tipo, status,\n"
         "                          saida_prevista, chegada_prevista, saida_real, chegada_real, veiculo_id, motorista_id,\n"
         "                          passageiros_previstos, passageiros_embarcados, km_previsto, km_inicial, km_final,\n"
@@ -248,7 +251,11 @@ def main():
         "    passageiros_previstos = EXCLUDED.passageiros_previstos,\n"
         "    passageiros_embarcados = EXCLUDED.passageiros_embarcados, km_previsto = EXCLUDED.km_previsto,\n"
         "    km_inicial = EXCLUDED.km_inicial, km_final = EXCLUDED.km_final, atraso_min = EXCLUDED.atraso_min,\n"
-        "    observacao = EXCLUDED.observacao, motivo = EXCLUDED.motivo;\n\n"
+        "    observacao = EXCLUDED.observacao, motivo = EXCLUDED.motivo,\n"
+        "    excluida_em = NULL, excluida_por = NULL, motivo_exclusao = NULL\n"
+        "RETURNING id\n"
+        ")\n"
+        "DELETE FROM movia.historico h USING massa WHERE h.entidade = 'viagem' AND h.registro_id = massa.id;\n\n"
         "INSERT INTO movia.viagem_trecho (id, empresa_id, viagem_id, ordem, veiculo_id, inicio, fim, km_inicial, km_final,\n"
         "                                 observacao)\n"
         f"SELECT v.id, '{EMPRESA_IML}', v.viagem_id, v.ordem, v.veiculo_id, {instante('inicio')},\n"
