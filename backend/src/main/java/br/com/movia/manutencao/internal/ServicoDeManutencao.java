@@ -62,18 +62,21 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 	 * @param kmAtual km atual do ônibus, para a dica do modal de conclusão (024b RN-7)
 	 * @param versao muda a cada ação na OS (024b; a edição da 024c a usa)
 	 * @param itensDoPlano itens do plano ligados à OS (024b RN-10); só no detalhe, nulo nas listas
+	 * @param oficinaTipo {@code propria} ou {@code terceirizada}, para preencher a edição (024c RN-6)
+	 * @param oficinaNome nome da oficina terceirizada; nulo na própria
 	 */
 	record OrdemDeServico(UUID id, String numero, UUID veiculoId, String veiculo, String tipo, String status,
 			String origem, String descricao, String oficina, String responsavel, Instant abertura, Instant previsao,
 			Instant conclusao, boolean impedeRodar, boolean retrabalho, String observacao, String motivoCancelamento,
 			boolean deixaNaOficina, Long paradoHoras, BigDecimal custoPecas, BigDecimal custoMaoObra,
-			Integer kmConclusao, Instant reabertaEm, Integer kmAtual, int versao, List<ItemDoPlano> itensDoPlano) {
+			Integer kmConclusao, Instant reabertaEm, Integer kmAtual, int versao, List<ItemDoPlano> itensDoPlano,
+			String oficinaTipo, String oficinaNome) {
 
 		OrdemDeServico comItens(List<ItemDoPlano> itens) {
 			return new OrdemDeServico(id, numero, veiculoId, veiculo, tipo, status, origem, descricao, oficina,
 					responsavel, abertura, previsao, conclusao, impedeRodar, retrabalho, observacao, motivoCancelamento,
 					deixaNaOficina, paradoHoras, custoPecas, custoMaoObra, kmConclusao, reabertaEm, kmAtual, versao,
-					itens);
+					itens, oficinaTipo, oficinaNome);
 		}
 
 	}
@@ -82,10 +85,16 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 	 * Um item do plano com o calculado na leitura (RN-2).
 	 * @param situacao {@code vencida}, {@code proxima} ou {@code em_dia}; nula sem como calcular
 	 * @param medida {@code km} ou {@code dias}: a que decide a situação e a barra
+	 * @param osAberta a OS não concluída nem cancelada ligada ao item, que tira o "Gerar OS" (024c RN-4);
+	 *        nula sem nenhuma
 	 */
 	record ItemDoPlano(UUID id, UUID veiculoId, String veiculo, String item, Integer intervaloKm, Integer intervaloDias,
 			Integer ultimoKm, LocalDate ultimaData, Integer proximoKm, LocalDate proximaData, Integer faltamKm,
-			Integer faltamDias, String situacao, String medida, int progresso) {
+			Integer faltamDias, String situacao, String medida, int progresso, OsDoItem osAberta) {
+	}
+
+	/** @param numero "OS-0240" */
+	record OsDoItem(UUID id, String numero) {
 	}
 
 	/** A aba Manutenção da ficha do ônibus: as OS, da mais recente para a mais antiga, e o plano. */
@@ -203,9 +212,16 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 		LocalDate hoje = LocalDate.ofInstant(relogio.instant(), FUSO);
 		String sql = """
 				select p.id, p.veiculo_id, ve.prefixo, ve.km_atual, p.item, p.intervalo_km, p.intervalo_dias, p.ultimo_km,
-				       p.ultima_data
+				       p.ultima_data, aberta.id as os_id, aberta.numero as os_numero
 				  from movia.plano_preventivo p
 				  join movia.veiculo ve on ve.id = p.veiculo_id
+				  left join lateral (
+				       select os.id, os.numero
+				         from movia.ordem_servico_plano l
+				         join movia.ordem_servico os on os.id = l.ordem_servico_id
+				        where l.plano_preventivo_id = p.id and os.status not in ('concluida', 'cancelada')
+				        order by os.abertura desc, os.numero desc
+				        limit 1) aberta on true
 				""" + (veiculo == null ? "" : "where p.veiculo_id = ?\n");
 		JdbcClient.StatementSpec consulta = jdbc.sql(sql);
 		if (veiculo != null) {
@@ -221,7 +237,9 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 			return new ItemDoPlano(rs.getObject("id", UUID.class), rs.getObject("veiculo_id", UUID.class),
 					rs.getString("prefixo"), rs.getString("item"), intervaloKm, intervaloDias, ultimoKm, ultimaData,
 					c.proximoKm(), c.proximaData(), c.faltamKm(), c.faltamDias(),
-					c.situacao() == null ? null : c.situacao().codigo, c.medida(), c.progresso());
+					c.situacao() == null ? null : c.situacao().codigo, c.medida(), c.progresso(),
+					rs.getObject("os_id") == null ? null
+							: new OsDoItem(rs.getObject("os_id", UUID.class), numero(rs.getInt("os_numero"))));
 		})
 			.list()
 			.stream()
@@ -255,7 +273,8 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 				naOficina ? Math.max(0, Duration.between(paradoDesde != null ? paradoDesde : abertura, agora).toHours())
 						: null,
 				rs.getBigDecimal("custo_pecas"), rs.getBigDecimal("custo_mao_obra"), inteiro(rs, "km_conclusao"),
-				instante(rs, "reaberta_em"), inteiro(rs, "km_atual"), rs.getInt("versao"), null);
+				instante(rs, "reaberta_em"), inteiro(rs, "km_atual"), rs.getInt("versao"), null,
+				rs.getString("oficina_tipo"), rs.getString("oficina_nome"));
 	}
 
 	/** 241 vira "OS-0241". */

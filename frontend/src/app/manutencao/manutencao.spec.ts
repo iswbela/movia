@@ -140,9 +140,11 @@ describe('Manutenção (demanda 024)', () => {
     );
     expect(indicadores).toHaveLength(5);
     expect(indicadores.every((i) => i.endsWith('Em breve') && !/\d/.test(i))).toBe(true);
-    // Sem arrastar e sem botão de ação.
+    // Sem botão de ação no quadro ("Nova OS", da 024c, fica no cabeçalho para quem mexe na OS).
     expect(tela.querySelector('[draggable="true"]')).toBeNull();
-    expect(tela.textContent).not.toMatch(/Nova OS|Concluir|Cancelar OS|Reabrir/);
+    expect(tela.querySelector('.kanban')?.textContent).not.toMatch(
+      /Nova OS|Concluir|Cancelar OS|Reabrir/,
+    );
 
     const interruptor = tela.querySelector<HTMLInputElement>('input[role="switch"]')!;
     interruptor.click();

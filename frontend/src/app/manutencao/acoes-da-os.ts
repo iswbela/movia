@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -8,13 +9,16 @@ import {
   FALHA_AO_MUDAR,
   ManutencaoService,
   OrdemDeServico,
+  ResultadoDaEdicao,
   ROTULO_DO_STATUS,
   StatusDaOs,
   avisoDaConclusao,
   recusaDaTransicao,
 } from './manutencao';
 import { FimDoModal, ModalConcluirOs, problemaDaApi } from './modal-concluir-os';
+import { ModalCustosOs } from './modal-custos-os';
 import { DadosDoModalDeMotivo, ModalMotivoOs } from './modal-motivo-os';
+import { DadosDaNovaOs, FimDaNovaOs, PainelDaNovaOs } from './painel-da-nova-os';
 
 /**
  * O que aconteceu ao tentar levar a OS para outro status:
@@ -32,12 +36,14 @@ export type Desfecho =
 /**
  * As ações sobre a OS (demanda 024b), as mesmas pelo arrastar do kanban e pelos botões do detalhe:
  * confere a transição na tela (nada é enviado quando ela não é permitida), abre o modal quando a
- * transição pede dados (concluir, cancelar, reabrir), chama a API e mostra o aviso. A 024c e a 016c
- * podem usar {@link mudou} para saber que uma OS mudou.
+ * transição pede dados (concluir, cancelar, reabrir), chama a API e mostra o aviso. A 024c acrescenta
+ * abrir (nova ou pelo plano), editar e corrigir custos. A 016c pode usar {@link mudou} para saber que
+ * uma OS mudou ou foi aberta.
  */
 @Injectable({ providedIn: 'root' })
 export class AcoesDaOs {
   private readonly dialogo = inject(Dialog);
+  private readonly overlay = inject(Overlay);
   private readonly servico = inject(ManutencaoService);
   private readonly avisos = inject(AvisosService);
 
@@ -67,6 +73,75 @@ export class AcoesDaOs {
     } catch (e) {
       return this.erro(e as HttpErrorResponse);
     }
+  }
+
+  /**
+   * "Nova OS" (cabeçalho ou ficha, com o ônibus) ou "Gerar OS" (pelo item do plano), 024c RN-1 a
+   * RN-4. Devolve a OS aberta, ou nulo se o painel foi fechado.
+   */
+  async abrirNova(dados: Omit<DadosDaNovaOs, 'os'> = {}): Promise<OrdemDeServico | null> {
+    const fim = await this.abrirPainel(dados);
+    if (fim?.tipo !== 'aberta') {
+      return null;
+    }
+    this.avisos.mostrar({
+      texto: `${fim.os.numero} aberta para o ${fim.os.veiculo}.`,
+      acao: { rotulo: 'Ver OS', rota: ['/manutencao/os', fim.os.id] },
+    });
+    this.ultima.set(fim.os);
+    return fim.os;
+  }
+
+  /** "Editar a OS-0241" (024c RN-6 e RN-7). Devolve a OS como ficou, ou nulo sem gravação. */
+  async editar(os: OrdemDeServico): Promise<OrdemDeServico | null> {
+    const fim = await this.abrirPainel({ os });
+    if (fim?.tipo !== 'editada') {
+      return null;
+    }
+    const n = fim.mudancas;
+    this.avisos.mostrar({
+      texto:
+        n === 0
+          ? `Nada mudou na ${os.numero}.`
+          : `Alterações da ${os.numero} salvas (${n} ${n === 1 ? 'mudança' : 'mudanças'}).`,
+    });
+    if (n > 0) {
+      this.ultima.set(fim.os);
+    }
+    return fim.os;
+  }
+
+  /** "Corrigir custos" de uma OS concluída (024c RN-8). */
+  async corrigirCustos(os: OrdemDeServico): Promise<OrdemDeServico | null> {
+    const ref = this.dialogo.open<ResultadoDaEdicao, OrdemDeServico>(ModalCustosOs, {
+      data: os,
+      ariaLabelledBy: 'mv-titulo-custos',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    const fim = await firstValueFrom(ref.closed);
+    if (!fim) {
+      return null;
+    }
+    this.avisos.mostrar({
+      texto:
+        fim.mudancas === 0 ? `Nada mudou na ${os.numero}.` : `Custos da ${os.numero} corrigidos.`,
+    });
+    if (fim.mudancas > 0) {
+      this.ultima.set(fim.os);
+    }
+    return fim.os;
+  }
+
+  private abrirPainel(dados: DadosDaNovaOs): Promise<FimDaNovaOs | undefined> {
+    const ref = this.dialogo.open<FimDaNovaOs, DadosDaNovaOs>(PainelDaNovaOs, {
+      data: dados,
+      ariaLabelledBy: 'mv-titulo-nova-os',
+      positionStrategy: this.overlay.position().global().top('0').right('0'),
+      width: 'min(620px, 100vw)',
+      height: '100vh',
+      backdropClass: 'mv-veu-painel',
+    });
+    return firstValueFrom(ref.closed);
   }
 
   private async concluir(os: OrdemDeServico): Promise<Desfecho> {

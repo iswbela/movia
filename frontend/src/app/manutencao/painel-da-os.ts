@@ -16,6 +16,7 @@ import {
   TRANSICOES,
   km,
   linhasDoHistoricoDaOs,
+  podeEditarAOs,
   podeMexerNaOs,
   quando,
   reais,
@@ -36,6 +37,9 @@ const EM_BREVE = ['Fotos', 'Lista de peças'];
  * A 024b acrescenta os custos, os itens do plano, a reabertura, a seção "Mudar status" (para quem
  * mexe na OS, com um botão por transição permitida: o caminho pelo teclado e no celular) e o
  * histórico, carregado à parte: se ele falhar, o resto do painel continua (CA-17).
+ *
+ * A 024c acrescenta "Editar" (OS em andamento) e "Corrigir custos" (OS concluída), para quem mexe na
+ * OS; OS cancelada não tem nenhum dos dois.
  */
 @Component({
   selector: 'mv-painel-da-os',
@@ -78,6 +82,19 @@ export class PainelDaOs implements OnInit {
     }
     return TRANSICOES[os.status].map((para) => ({ para, rotulo: rotuloDaAcao(os.status, para) }));
   });
+
+  private readonly podeMexer = computed(() =>
+    podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),
+  );
+  /** "Editar" só em OS aberta, em diagnóstico, aguardando peça ou em execução (024c RN-6). */
+  protected readonly podeEditar = computed(() => {
+    const os = this.os();
+    return !!os && this.podeMexer() && podeEditarAOs(os);
+  });
+  /** "Corrigir custos" só em OS concluída (024c RN-8). */
+  protected readonly podeCorrigir = computed(
+    () => this.podeMexer() && this.os()?.status === 'concluida',
+  );
 
   /** "Peças R$ 1.840,00 · Mão de obra — · Total R$ 1.840,00" (RN-14). */
   protected readonly custos = computed(() => {
@@ -144,6 +161,38 @@ export class PainelDaOs implements OnInit {
       }
     } finally {
       this.mudando.set(false);
+    }
+  }
+
+  /** "Editar a OS-0241" (024c RN-6). */
+  protected async editar(): Promise<void> {
+    await this.comPainelAberto((os) => this.acoes.editar(os));
+  }
+
+  /** "Corrigir custos" (024c RN-8). */
+  protected async corrigirCustos(): Promise<void> {
+    await this.comPainelAberto((os) => this.acoes.corrigirCustos(os));
+  }
+
+  /** Enquanto o painel ou o modal está aberto, o Esc fecha só ele, não o detalhe. */
+  private async comPainelAberto(
+    acao: (os: OrdemDeServico) => Promise<OrdemDeServico | null>,
+  ): Promise<void> {
+    const os = this.os();
+    if (!os || this.mudando()) {
+      return;
+    }
+    this.mudando.set(true);
+    this.mensagem.set(null);
+    try {
+      const nova = await acao(os);
+      if (nova) {
+        this.os.set(nova);
+        this.carregarHistorico();
+      }
+    } finally {
+      // O Esc que fechou o painel chega aqui depois: o detalhe só fecha no próximo.
+      setTimeout(() => this.mudando.set(false));
     }
   }
 
