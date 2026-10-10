@@ -1,4 +1,5 @@
-# Ambiente local do Movia: `docker compose up -d` (lê o .env da raiz).
+# Ambiente local do Movia: `docker compose up` sobe banco, MinIO, backend e frontend (lê o .env da raiz).
+# Só a infraestrutura: `docker compose up -d postgres minio` e rode backend e frontend na máquina.
 name: movia
 
 services:
@@ -36,6 +37,43 @@ services:
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio-dados:/data
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      MOVIA_BACKEND_PORT: 8090
+      MOVIA_DB_URL: jdbc:postgresql://postgres:5432/movia
+      MOVIA_DB_OWNER_PASSWORD: ${MOVIA_DB_OWNER_PASSWORD:?defina MOVIA_DB_OWNER_PASSWORD no .env}
+      MOVIA_DB_APP_PASSWORD: ${MOVIA_DB_APP_PASSWORD:?defina MOVIA_DB_APP_PASSWORD no .env}
+      MOVIA_SEED_SENHA: ${MOVIA_SEED_SENHA:?defina MOVIA_SEED_SENHA no .env}
+      MOVIA_LOGIN_SEGREDO: ${MOVIA_LOGIN_SEGREDO:?defina MOVIA_LOGIN_SEGREDO no .env}
+      MOVIA_ARQUIVOS_ENDERECO: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
+      MOVIA_FRONT_ORIGEM: http://localhost:${MOVIA_FRONT_PORT:-4200}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${MOVIA_BACKEND_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8090 && printf \"GET /actuator/health HTTP/1.0\r\n\r\n\" >&3 && grep -q UP <&3'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${MOVIA_FRONT_PORT:-4200}:4200"
 
 volumes:
   postgres-dados:
