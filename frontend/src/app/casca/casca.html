@@ -73,6 +73,12 @@
 
       <div class="area">
         <header class="topo">
+          @if (s.empresa; as empresa) {
+            <span class="topo-empresa" aria-hidden="true">
+              <span class="topo-selo">{{ empresa.codigo }}</span>
+              <img class="topo-marca" src="imagens/movia-logo.png" alt="" />
+            </span>
+          }
           <a
             class="sino"
             routerLink="/alertas"
@@ -105,6 +111,72 @@
         </main>
         <mv-avisos />
       </div>
+
+      <!-- Celular (até 768 px): barra inferior no lugar do menu lateral (PROMPT-DESIGN §6). -->
+      <nav class="barra-inferior" aria-label="Menu do celular">
+        @for (item of barra(); track item.rota) {
+          <a class="aba-inferior" [routerLink]="item.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="conferirSessao()">
+            @if (item.icone) {
+              <mv-icone-do-menu [nome]="item.icone" />
+            }
+            <span>{{ item.rotulo }}</span>
+          </a>
+        }
+        <button
+          #botaoMais
+          type="button"
+          class="aba-inferior"
+          [class.atual]="maisAtual() || maisAberto()"
+          [attr.aria-expanded]="maisAberto()"
+          aria-controls="gaveta-mais"
+          (click)="maisAberto() ? fecharMais() : abrirMais()"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.4" />
+            <circle cx="12" cy="12" r="1.4" />
+            <circle cx="19" cy="12" r="1.4" />
+          </svg>
+          <span>Mais</span>
+        </button>
+      </nav>
+
+      @if (maisAberto()) {
+        <div class="veu-mais" aria-hidden="true" (click)="fecharMais()"></div>
+        <div #gavetaMais id="gaveta-mais" class="gaveta-mais" role="dialog" aria-modal="true" aria-labelledby="titulo-mais" tabindex="-1">
+          <div class="cabeca-mais">
+            <h2 id="titulo-mais">Mais</h2>
+            <button type="button" class="fechar-mais" aria-label="Fechar" (click)="fecharMais()">×</button>
+          </div>
+          <nav aria-label="Mais opções do menu">
+            @for (item of mais(); track item.rotulo) {
+              @if (item.filhos) {
+                <p class="grupo-mais">{{ item.rotulo }}</p>
+                @for (filho of item.filhos; track filho.rotulo) {
+                  @if (filho.rota) {
+                    <a class="item-mais filho-mais" [routerLink]="filho.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="maisAberto.set(false)">{{ filho.rotulo }}</a>
+                  } @else {
+                    <span class="item-mais filho-mais indisponivel-mais">{{ filho.rotulo }} <small>Em breve</small></span>
+                  }
+                }
+              } @else if (item.rota) {
+                <a class="item-mais" [routerLink]="item.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="maisAberto.set(false)">
+                  @if (item.icone) {
+                    <mv-icone-do-menu [nome]="item.icone" />
+                  }
+                  {{ item.rotulo }}
+                </a>
+              } @else {
+                <span class="item-mais indisponivel-mais">
+                  @if (item.icone) {
+                    <mv-icone-do-menu [nome]="item.icone" />
+                  }
+                  {{ item.rotulo }} <small>Em breve</small>
+                </span>
+              }
+            }
+          </nav>
+        </div>
+      }
     </div>
 
     <ng-template #menuDoUsuario>

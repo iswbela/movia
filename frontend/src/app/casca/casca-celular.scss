@@ -1,0 +1,235 @@
+/* Celular (até 768 px, PROMPT-DESIGN §6): sem menu lateral, topo compacto e barra inferior. */
+.topo-empresa,
+.barra-inferior {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .casca {
+    display: block;
+  }
+
+  .lateral {
+    display: none;
+  }
+
+  .topo {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+
+  .topo-empresa {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+    min-width: 0;
+  }
+
+  .topo-selo {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 8px;
+    background: var(--mv-fundo-selo);
+    color: var(--mv-texto);
+    font: 600 11px/32px var(--mv-fonte);
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  .topo-marca {
+    height: 18px;
+    width: auto;
+    opacity: 0.8;
+  }
+
+  .sino {
+    width: 40px;
+    height: 40px;
+  }
+
+  .usuario {
+    padding: 2px;
+
+    .usuario-texto,
+    > svg {
+      display: none;
+    }
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 13px;
+  }
+
+  .conteudo {
+    padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .barra-inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: var(--mv-cor-branco);
+    border-top: 1px solid var(--mv-casca-borda);
+    box-shadow: 0 -4px 16px rgba(20, 24, 40, 0.06);
+  }
+
+  /* As telas abertas por cima (painéis laterais) cobrem a barra; os avisos ficam acima dela. */
+  :host ::ng-deep mv-avisos .aviso {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+
+.aba-inferior {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mv-menu-texto);
+  font: 500 12px/1.2 var(--mv-fonte);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--mv-menu-texto);
+    text-decoration: none;
+  }
+
+  &.atual {
+    color: var(--mv-menu-ativo-texto);
+    font-weight: 600;
+  }
+
+  &.atual mv-icone-do-menu,
+  &.atual svg {
+    color: var(--mv-menu-ativo-texto);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: -2px;
+  }
+}
+
+.veu-mais {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  background: rgba(36, 34, 31, 0.35);
+}
+
+/* "Mais": gaveta que sobe de baixo, com o resto do menu. */
+.gaveta-mais {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 32;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--mv-cor-branco);
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--mv-sombra-modal);
+  outline: none;
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.cabeca-mais {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+
+  h2 {
+    margin: 0;
+    font: 700 18px/1.2 var(--mv-fonte);
+    color: var(--mv-texto);
+  }
+}
+
+.fechar-mais {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-texto);
+  font: 600 22px/1 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.grupo-mais {
+  margin: 12px 0 2px;
+  padding: 0 12px;
+  font: 600 13px/1.3 var(--mv-fonte);
+  color: var(--mv-texto-apoio);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.item-mais {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: var(--mv-raio-menu);
+  color: var(--mv-menu-texto);
+  font: 400 15px/1.3 var(--mv-fonte);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--mv-menu-hover);
+    color: var(--mv-menu-texto);
+    text-decoration: none;
+  }
+
+  &.atual {
+    background: var(--mv-menu-ativo-fundo);
+    color: var(--mv-menu-ativo-texto);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: -2px;
+  }
+
+  small {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--mv-texto-apoio);
+  }
+}
+
+.filho-mais {
+  padding-left: 20px;
+}
+
+.indisponivel-mais {
+  color: var(--mv-lista-desabilitado);
+}

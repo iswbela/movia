@@ -1,6 +1,17 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, finalize } from 'rxjs';
 
@@ -8,18 +19,30 @@ import { AlertasService } from '../alertas/alertas-api';
 import { Avisos } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
 import { IconeDoMenu } from './icone-do-menu';
-import { ItemDoMenu, iniciais, menuDoPerfil } from './menu';
+import { ItemDoMenu, barraDoPerfil, iniciais, maisDoPerfil, menuDoPerfil } from './menu';
 import { SemPermissao } from './sem-permissao';
 
 /**
  * Casca do sistema (demanda 004): menu lateral e topo do design, em volta das telas da gestão.
  * Perfis sem acesso à gestão veem só o estado "sem permissão", sem menu.
+ * No celular (até 768 px), o menu lateral dá lugar à barra inferior, com "Mais" para o resto do menu.
  */
 @Component({
   selector: 'mv-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CdkMenuTrigger, CdkMenu, CdkMenuItem, IconeDoMenu, SemPermissao, Avisos],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    CdkMenuTrigger,
+    CdkMenu,
+    CdkMenuItem,
+    IconeDoMenu,
+    SemPermissao,
+    Avisos,
+  ],
   templateUrl: './casca.html',
-  styleUrl: './casca.scss',
+  styleUrls: ['./casca.scss', './casca-celular.scss'],
+  host: { '(document:keydown.escape)': 'fecharMais()' },
 })
 export class Casca implements OnInit {
   private readonly sessaoService = inject(SessaoService);
@@ -27,11 +50,20 @@ export class Casca implements OnInit {
   private readonly documento = inject(DOCUMENT);
   private readonly destruir = inject(DestroyRef);
   private readonly alertas = inject(AlertasService);
+  private readonly injetor = inject(Injector);
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly semPermissao = computed(() => this.sessao()?.perfil?.acessaGestao === false);
   protected readonly menu = computed(() => menuDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
   protected readonly iniciais = computed(() => iniciais(this.sessao()?.usuario.nome ?? ''));
+  /** Barra inferior do celular e o que vai em "Mais", pelos perfis. */
+  protected readonly barra = computed(() => barraDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
+  protected readonly mais = computed(() => maisDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
+  protected readonly maisAberto = signal(false);
+  /** "Mais" fica marcado quando a página aberta não está na barra. */
+  protected readonly maisAtual = signal(false);
+  private readonly gavetaMais = viewChild<ElementRef<HTMLElement>>('gavetaMais');
+  private readonly botaoMais = viewChild<ElementRef<HTMLButtonElement>>('botaoMais');
   /** Grupos abertos, pelo rótulo. */
   protected readonly abertos = signal<ReadonlySet<string>>(new Set());
   /** Total de alertas do sino (016a); nulo enquanto não chega ou se a consulta falhar (sem selo). */
@@ -41,6 +73,7 @@ export class Casca implements OnInit {
 
   ngOnInit(): void {
     this.abrirGrupoDaPaginaAtual();
+    this.marcarMais();
     if (this.router.navigated) {
       this.contarAlertas();
     }
@@ -50,6 +83,8 @@ export class Casca implements OnInit {
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => {
         this.abrirGrupoDaPaginaAtual();
+        this.marcarMais();
+        this.maisAberto.set(false);
         this.contarAlertas();
       });
     this.destruir.onDestroy(() => navegacao.unsubscribe());
@@ -87,6 +122,19 @@ export class Casca implements OnInit {
     this.contarAlertas();
   }
 
+  protected abrirMais(): void {
+    this.maisAberto.set(true);
+    afterNextRender(() => this.gavetaMais()?.nativeElement.focus(), { injector: this.injetor });
+  }
+
+  protected fecharMais(): void {
+    if (!this.maisAberto()) {
+      return;
+    }
+    this.maisAberto.set(false);
+    afterNextRender(() => this.botaoMais()?.nativeElement.focus(), { injector: this.injetor });
+  }
+
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
   }
@@ -105,9 +153,16 @@ export class Casca implements OnInit {
       });
   }
 
+  private marcarMais(): void {
+    const url = this.router.url;
+    this.maisAtual.set(!this.barra().some((item) => item.rota && url.startsWith(item.rota)));
+  }
+
   private abrirGrupoDaPaginaAtual(): void {
     const url = this.router.url;
-    const grupo = this.menu().find((item) => item.filhos?.some((f) => f.rota && url.startsWith(f.rota)));
+    const grupo = this.menu().find((item) =>
+      item.filhos?.some((f) => f.rota && url.startsWith(f.rota)),
+    );
     if (grupo && !this.abertos().has(grupo.rotulo)) {
       this.abertos.set(new Set([...this.abertos(), grupo.rotulo]));
     }
