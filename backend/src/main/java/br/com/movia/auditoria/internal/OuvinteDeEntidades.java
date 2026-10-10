@@ -111,8 +111,9 @@ class OuvinteDeEntidades implements PostInsertEventListener, PostUpdateEventList
 		var contexto = Auditoria.contextoAtual();
 		Operacao operacao = contexto.map(Auditoria.Contexto::operacao).filter(Objects::nonNull).orElse(padrao);
 		String motivo = contexto.map(Auditoria.Contexto::motivo).orElse(null);
+		Map<String, String> detalhe = contexto.map(Auditoria.Contexto::detalhe).filter(d -> !d.isEmpty()).orElse(null);
 		gravador.gravar(new GravadorDeHistorico.Registro(empresa, Instant.now(), GravadorDeHistorico.autorAtual(),
-				auditavel.value(), (UUID) id, operacao, alteracoes, null, motivo));
+				auditavel.value(), (UUID) id, operacao, alteracoes, detalhe, motivo));
 	}
 
 	private Alteracao alteracao(EntityPersister persister, String campo, Object antes, Object depois) {

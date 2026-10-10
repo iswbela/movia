@@ -16,6 +16,12 @@ describe('textos do histórico do ônibus (RN-12 e RN-13 da demanda 006)', () =>
     expect(linhasDaEntrada(entrada({ operacao: 'reativacao' }))).toEqual(['Reativou o ônibus']);
   });
 
+  it('012 CA-15: a criação pela planilha diz de qual arquivo veio', () => {
+    expect(
+      linhasDaEntrada(entrada({ operacao: 'criacao', detalhe: { planilha: 'frota-lessa-exemplo.xlsx' } })),
+    ).toEqual(['Cadastrou o ônibus pela importação da planilha frota-lessa-exemplo.xlsx']);
+  });
+
   it('024b CA-9 e CA-16: o km atualizado pela conclusão da OS traz o motivo', () => {
     expect(
       linhasDaEntrada(

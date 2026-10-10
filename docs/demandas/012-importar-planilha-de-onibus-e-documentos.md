@@ -1,7 +1,7 @@
 ---
 id: 012
 titulo: Importar a planilha da frota, com os ônibus e as validades dos documentos, sem digitar um por um
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [006, 011a, 011c]
 telas: ["Cadastros-Onibus.dc.html (cabeçalho: botão Importar planilha; modal Importar planilha, prompts-design.md §C.3 e §C.8)", "PROMPT-DESIGN B4 (referência de interação: arrastar o arquivo → prévia → mapear colunas → mostrar o que entra)"]
@@ -345,8 +345,58 @@ Relógio dos testes: **06/10/2026, 06:40** (fuso `America/Sao_Paulo`), salvo qua
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Módulo novo `importacao`** (genérico, para a 012b reaproveitar): leitura do arquivo (.xlsx com FastExcel, CSV `;`/`,` em UTF-8 ou Windows-1252), limites (5 MB, 500 linhas, proteção contra .xlsx que descompactado fica gigante), sugestão de colunas, ligação, conferência com assinatura (409 se mudou), gravação em bloco e o registro da importação. Interface pública `ImportadorDePlanilha`, implementada por quem conhece o cadastro (a frota agora; os motoristas na 012b), como o `ContribuicaoDoInicio` da ADR-027: `importacao` não depende da frota.
+- **Rotas** `/api/importacoes/{oQue}`: `POST .../leitura`, `POST .../conferencia`, `POST /api/importacoes/{oQue}` (importar), `GET /api/importacoes/{oQue}` (últimas 5) e `GET .../{id}` (detalhe). O arquivo vai de novo em cada chamada e nunca é guardado (RN-7).
+- **Frota:** `ImportacaoDeOnibus` (em `frota.internal`) confere cada linha com as regras do cadastro (validações da 006 e da 011c extraídas para reaproveitar), compara os já cadastrados e grava os novos com os documentos (`DocumentosDosDonos.aplicarNoCadastro`), tudo numa transação, com trava por empresa. A entrada de criação no histórico ganha o nome da planilha (`Auditoria` passa a levar um detalhe até o ouvinte).
+- **Migração V46** `importacao` (tabela de negócio com RLS forçado; a aplicação só insere e lê). **ADR-031** com a biblioteca, formatos, limites e o que o registro guarda.
+- **Tela:** botão "Importar planilha" na lista (e no estado vazio), modal de 3 passos em `importacao/` (componentes genéricos que recebem o "o quê" e os textos), com "Últimas importações".
+- **Riscos:** memória e CPU com arquivo malicioso (limite de bytes descompactados antes de abrir); concorrência entre duas importações e com o painel (trava + unicidade do banco → 409).
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/012-importar-planilha-de-onibus-e-documentos`.
+Branch: `demanda/012-importar-planilha-de-onibus-e-documentos`. Migração **V46** (`importacao`). ADR-031.
+
+**Como testar manualmente**
+1. Entre como `marcela.bastos@exemplo.com.br` (seed local) e abra Cadastros › Ônibus: "Importar planilha" fica à esquerda de "Novo ônibus". Com `diretor.lessa@exemplo.com.br`, o botão não aparece.
+2. Monte no Excel a planilha da seção "Dados de teste" (cabeçalho Prefixo · Placa · Tipo · Modelo · Ano · Lugares · Km · Vencimento CRLV · Seguro · Observação; linhas 2 a 16 com os ônibus 1001 a 1015 do seed; 17 a 24 como na tabela). O teste `ImportacaoComOSeedTest.exemplo()` gera a mesma planilha.
+3. Arraste o arquivo: "Lendo a planilha…" e o passo 2 com as sugestões. Ligue "Seguro" a "Validade: Seguro APP/RC" e clique em "Continuar": 3 novos, 15 já cadastrados, 4 linhas com erro. Clique em "Importar 3 ônibus".
+4. O aviso "3 ônibus cadastrados pela planilha …. 4 linhas com erro ficaram de fora." traz "Ver importação", que reabre o modal com a importação aberta. Abra a ficha do 1020: o histórico diz "Cadastrou o ônibus pela importação da planilha …", com as validades logo acima.
+5. Envie a mesma planilha de novo: "0 ônibus novos", botão desabilitado.
+
+**Decisões**
+- **Módulo novo `importacao`, genérico** (para a 012b): leitura, limites, sugestão, ligação, conferência com assinatura, gravação em bloco, registro e as rotas `/api/importacoes/{oQue}` (`POST …/leitura`, `POST …/conferencia`, `POST` para importar, `GET` para as 5 últimas e `GET …/{id}` para o detalhe). A frota implementa `ImportadorDePlanilha` em `frota.internal.ImportacaoDeOnibus`; a tela usa `importacao/ModalDeImportacao` com os textos de `frota/importacao-de-onibus.ts`. A 012b só precisa implementar o importador dos motoristas e passar os textos dela.
+- **Biblioteca:** FastExcel `fastexcel-reader` 0.20.2 (Apache 2.0), com `commons-compress` 1.28.0 declarado para conferir o pacote antes de abrir (ADR-031).
+- **409 "a frota mudou":** a conferência devolve uma assinatura (SHA-256 das linhas conferidas). O importar confere de novo, com `pg_advisory_xact_lock` por empresa e tipo, e só grava se a assinatura for a mesma; senão devolve 409 com a conferência de agora em `conferencia` (o modal mostra o passo 3 atualizado). Duas importações ao mesmo tempo: a segunda espera a trava, confere de novo e recebe 409. Corrida com o painel (prefixo repetido no banco) também vira 409.
+- **Histórico:** `Auditoria.comDetalhe` leva `detalhe.planilha` até a entrada de criação do ônibus (o ouvinte JPA). As entradas dos documentos são as mesmas do painel da 011c (`aplicarNoCadastro`).
+- **Repetidos na planilha (RN-15):** o prefixo vale para todas as linhas; placa, RENAVAM e chassi repetidos são conferidos só entre as linhas que seriam novas. Assim, a linha 24 (placa do 1009) mostra só "Essa placa já é do ônibus 1009." e a linha 10 (o próprio 1009) continua "já cadastrado", como pedem o CA-10 e o CA-12.
+- **Identificação na lista e no registro:** Prefixo e Placa aparecem normalizados (maiúsculas, sem hífen nem espaço), como o sistema grava: a linha 19 mostra "RTC7H88" (escrita `rtc-7h88`). Placa inválida aparece como está (ex.: "AB12").
+- **Já cadastrado:** só as células com valor nas colunas ligadas são comparadas; célula vazia não conta como diferença. Valor que não se lê (ex.: ano "abc") aparece como está na diferença.
+- **Novo sem aviso:** o "O que acontece" diz "Vai ser cadastrado." [HIPÓTESE: a demanda não dá texto para esse caso].
+- **Leitura:** a primeira linha não vazia é o cabeçalho; linhas vazias não contam; no CSV, o nº da linha é o nº do registro. Célula booleana do Excel vira "Sim"/"Não"; número sem formato de data em coluna de validade é recusado como data inválida. Cada linha lê até 100 colunas (as demais são ignoradas).
+- **CA-15 (hora no histórico):** o histórico grava com `Instant.now()` (como em todo o sistema, ADR-019), não com o relógio da aplicação; o teste confere o autor e a ordem, e a hora do relógio da demo só no registro da importação (CA-20).
+- **CA-21 (storage):** a importação não envia nenhum arquivo ao storage (os documentos entram sem arquivo); o teste confere que os documentos dos importados não têm `arquivo_chave`.
+
+**Testes por critério**
+- CA-1: `ImportacaoComOSeedTest.ca1_*` (5 rotas × diretor, administrativo, tráfego, manutenção, cliente e um motorista criado no teste → 403 em ProblemDetail pt-BR) e `lista-de-onibus-012.spec.ts` (botão).
+- CA-2: `lista-de-onibus-012.spec.ts` (estado vazio, admin e diretor) e `lista-de-onibus-006.spec.ts` ajustado.
+- CA-3: `modal-de-importacao.spec.ts` (passo 1, arrastar e escolher) e `ImportacaoComOSeedTest.ca3_ca6_*`.
+- CA-4: `LeitorDePlanilhaTest.ca4_*` (inclusive o .xlsx de ~1 MB que passa de 1 GB), `ImportacaoApiTest.ca4_*` (422 nas três rotas, nada gravado; a bomba com a lista de ônibus respondendo ao mesmo tempo) e `modal-de-importacao.spec.ts` (recusa antes de enviar).
+- CA-5: `LeitorDePlanilhaTest.ca5_*`, `ImportacaoComOSeedTest.ca5_*` (o passo 3 do CSV Windows-1252 e do UTF-8 com vírgula igual ao do .xlsx) e o seletor de aba no `modal-de-importacao.spec.ts`.
+- CA-6 e CA-7: `ImportacaoComOSeedTest.ca3_ca6_*`, `SugestoesEValoresTest.ca6_*` e `modal-de-importacao.spec.ts`.
+- CA-8: `ImportacaoApiTest.ca8_*`.
+- CA-9 a CA-12: `ImportacaoComOSeedTest.ca9_ca10_ca11_ca12_*` e `ca12_*` (1008 desativado); tela em `modal-de-importacao.spec.ts`.
+- CA-13: `ImportacaoComOSeedTest.ca13_*` (aceitos e recusados, e nenhum `00123456780` nem `9MVTESTI202500019` em respostas, log, histórico ou registro) e `SugestoesEValoresTest.ca13_*`.
+- CA-14, CA-15, CA-20 e CA-21: `ImportacaoComOSeedTest.ca14_ca15_ca20_ca21_*`, `ca20_*` (6 importações) e, na tela, `modal-de-importacao.spec.ts`, `lista-de-onibus-012.spec.ts` e `onibus.spec.ts` (texto do histórico).
+- CA-16: `ImportacaoComOSeedTest.ca16_*` e `modal-de-importacao.spec.ts`.
+- CA-17: `ImportacaoComOSeedTest.ca17_*` (outro admin cadastra o 1020; falha simulada no 1021 por gatilho; dois importar ao mesmo tempo) e `modal-de-importacao.spec.ts` (409).
+- CA-18: `modal-de-importacao.spec.ts`.
+- CA-19: `ImportacaoComOSeedTest.ca19_*`.
+- CA-22: `ImportacaoApiTest.ca22_*` (pela API, pelo registro e por query nativa no contexto de B).
+- CA-23: `CatalogoRlsTest` (tabela `importacao` incluída).
+- CA-24: verificação manual (layout em 1440×900), ainda não feita.
+- CA-25: ADR-031.
+
+**Débitos técnicos**
+- Acima de 12 MB, o limite do servidor responde com a mensagem do anexo de documento ("O arquivo passa de 10 MB…"); a tela não deixa enviar acima de 5 MB.
+- O modal não tem versão de celular (fora do escopo).
 
 <!-- ===== Seções do QA ===== -->
 

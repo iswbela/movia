@@ -34,6 +34,32 @@
   }
 }
 
+/* "Importar planilha": secundário, à esquerda de "Novo ônibus" (design §C.3). */
+.botao-importar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-linha-hover);
+  }
+}
+
+.acoes-do-vazio {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
 .subtitulo {
   font: 600 14px/1.3 var(--mv-fonte);
   color: var(--mv-lista-apoio);
@@ -394,6 +420,12 @@ tbody tr:hover {
   color: var(--mv-cor-branco);
   font: 600 14px/1 var(--mv-fonte);
   cursor: pointer;
+
+  &.secundario {
+    background: var(--mv-cor-branco);
+    box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+    color: var(--mv-lista-texto);
+  }
 }
 
 .linha-esqueleto {

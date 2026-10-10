@@ -347,6 +347,11 @@ export class ListaDeOnibus implements OnInit {
     }
   }
 
+  /** "Importar planilha" (demanda 012): a lista recarrega depois de cada importação. */
+  protected importar(): void {
+    void this.acoes.importar(() => this.carregar());
+  }
+
   protected async editar(onibus: Onibus): Promise<void> {
     if (await this.acoes.editar(onibus, this.frota().map((l) => l.onibus))) {
       this.carregar();
