@@ -33,6 +33,13 @@ class AcessoDasContasJdbc implements AcessoDasContas {
 	}
 
 	@Override
+	public int encerrarSessoesNaEmpresa(UUID usuarioId, UUID empresaId) {
+		return jdbc.sql("delete from movia.spring_session where principal_name = ?")
+			.param(usuarioId + ":" + empresaId)
+			.update();
+	}
+
+	@Override
 	public void encerrarBloqueioDeLogin(String email) {
 		tentativas.encerrarBloqueio(email);
 	}

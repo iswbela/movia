@@ -1,5 +1,7 @@
 package br.com.movia.usuarios.internal;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Contas pelas funções privilegiadas das migrações V34 e V37 (ADR-029). A tabela de usuários continua
+ * Contas pelas funções privilegiadas das migrações V34, V37 e V40 (ADR-029). A tabela de usuários continua
  * fechada para a aplicação (ADR-016): nada aqui lê a senha nem a marca de admin do sistema.
  */
 @Component
@@ -20,9 +22,20 @@ class ContasJdbc {
 	/**
 	 * @param senhaProvisoria ainda não fez o primeiro acesso (009, RN-6)
 	 * @param soPeloSuporte tem acesso a outra empresa ou é admin do sistema, sem dizer qual (009, RN-8)
+	 * @param vinculoAtivo o acesso à empresa do contexto está ativo (010, RN-1)
+	 * @param desativadoEm desde quando o acesso está desativado (010, RN-2)
+	 * @param contaAtiva a conta inteira está ativa (010, RN-15)
+	 * @param versaoDaConta para a edição simultânea do nome (010, RN-11)
 	 */
 	record Pessoa(UUID id, String nome, String email, String perfil, boolean senhaProvisoria,
-			boolean soPeloSuporte) {
+			boolean soPeloSuporte, boolean vinculoAtivo, Instant desativadoEm, boolean contaAtiva,
+			int versaoDaConta) {
+
+		/** Aparece na lista e pode ser editada: acesso ativo e conta ativa. */
+		boolean ativa() {
+			return vinculoAtivo && contaAtiva;
+		}
+
 	}
 
 	private final JdbcClient jdbc;
@@ -45,11 +58,41 @@ class ContasJdbc {
 			.list();
 	}
 
-	/** Pessoas com vínculo ativo na empresa do contexto. Precisa de transação com empresa. */
+	/**
+	 * Pessoas com vínculo, ativo ou não, na empresa do contexto. Precisa de transação com empresa.
+	 */
 	List<Pessoa> daEmpresa() {
 		return jdbc.sql("""
-				select id, nome, email, perfil, senha_provisoria, so_pelo_suporte
-				  from movia.pessoas_da_empresa()""").query(Pessoa.class).list();
+				select id, nome, email, perfil, senha_provisoria, so_pelo_suporte, vinculo_ativo, desativado_em,
+				       conta_ativa, versao_da_conta
+				  from movia.pessoas_da_empresa()""").query((rs, linha) -> new Pessoa(rs.getObject("id", UUID.class),
+				rs.getString("nome"), rs.getString("email"), rs.getString("perfil"), rs.getBoolean("senha_provisoria"),
+				rs.getBoolean("so_pelo_suporte"), rs.getBoolean("vinculo_ativo"), instante(rs.getObject("desativado_em",
+						OffsetDateTime.class)), rs.getBoolean("conta_ativa"), rs.getInt("versao_da_conta"))).list();
+	}
+
+	/** A pessoa com vínculo, ativo ou não, na empresa do contexto. */
+	Optional<Pessoa> daEmpresa(UUID id) {
+		return daEmpresa().stream().filter(p -> p.id().equals(id)).findFirst();
+	}
+
+	/**
+	 * Troca o nome (010, RN-8), só para quem tem vínculo ativo na empresa do contexto e só se a versão
+	 * ainda é a lida.
+	 *
+	 * @return se o nome foi trocado
+	 */
+	boolean renomear(UUID id, int versao, String nome) {
+		return jdbc.sql("select movia.renomear_conta(?, ?, ?)").params(id, versao, nome).query(Boolean.class).single();
+	}
+
+	/** Empresas em que a conta tem vínculo, ativo ou não (010, RN-17). */
+	List<UUID> empresasComVinculo(UUID id) {
+		return jdbc.sql("select movia.empresas_com_vinculo(?)").param(id).query(UUID.class).list();
+	}
+
+	private static Instant instante(OffsetDateTime quando) {
+		return quando == null ? null : quando.toInstant();
 	}
 
 	/**

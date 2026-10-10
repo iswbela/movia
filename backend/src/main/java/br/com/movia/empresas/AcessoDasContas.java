@@ -3,9 +3,10 @@ package br.com.movia.empresas;
 import java.util.UUID;
 
 /**
- * O que a nova senha provisória (demanda 009, RN-10) faz com o acesso de uma conta, fora de
- * qualquer empresa: as sessões e o bloqueio de login são da identidade global (ADR-016, ADR-017 e
- * ADR-023). Quem chama já conferiu que pode mexer nessa conta.
+ * O que a nova senha provisória (demanda 009, RN-10), a troca de perfil e a desativação do acesso
+ * (demanda 010, RN-14 e RN-16) fazem com o acesso de uma conta: as sessões e o bloqueio de login são
+ * da identidade global (ADR-016, ADR-017 e ADR-023). Quem chama já conferiu que pode mexer nessa
+ * conta.
  */
 public interface AcessoDasContas {
 
@@ -16,6 +17,14 @@ public interface AcessoDasContas {
 	 * @return quantas sessões foram encerradas
 	 */
 	int encerrarSessoes(UUID usuarioId);
+
+	/**
+	 * Encerra no servidor só as sessões da conta abertas na empresa dada (demanda 010, RN-14 e
+	 * RN-16). As sessões em outras empresas e a que ainda não escolheu empresa continuam.
+	 *
+	 * @return quantas sessões foram encerradas
+	 */
+	int encerrarSessoesNaEmpresa(UUID usuarioId, UUID empresaId);
 
 	/**
 	 * Encerra o bloqueio e zera as falhas de login do e-mail (021-b, RN-11 e RN-13). Grava no log só o

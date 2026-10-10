@@ -49,3 +49,8 @@
   text-transform: lowercase;
   color: var(--mv-lista-secundario);
 }
+
+/* Acesso desativado (010, RN-2): a linha inteira esmaecida, sem abrir "Editar". */
+tr.desativado {
+  opacity: 0.65;
+}
