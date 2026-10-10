@@ -86,14 +86,56 @@ a {
   font-weight: 600;
 }
 
-.trechos,
-.pontos {
+.trechos {
   margin: 12px 0 0;
   padding-left: 20px;
 
   li {
     margin-bottom: 8px;
   }
+}
+
+// Pontos como linha do tempo (prompts-design B6): o horário previsto à esquerda e uma bolinha por ponto.
+.pontos {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    padding: 0 0 12px 18px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mv-lista-grafite);
+    }
+
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 16px;
+      bottom: 0;
+      left: 3px;
+      width: 2px;
+      background: var(--mv-lista-borda-chip);
+    }
+  }
+}
+
+.hora {
+  min-width: 44px;
+  color: var(--mv-lista-apoio);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .trechos li > * {
@@ -167,8 +209,9 @@ a {
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 8px 10px;
     padding: 6px 0;
   }
 }

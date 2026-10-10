@@ -8,11 +8,14 @@ import {
   OcorrenciasService,
   ResumoDaOcorrencia,
   rotuloDoTipo,
+  seloDaGravidade,
   seloDoStatus,
+  textoDoQuando,
 } from '../ocorrencias/ocorrencia';
 import {
   Viagem,
   ViagensService,
+  pontosComHorario,
   statusNaTela,
   textoDaData,
   textoDoKm,
@@ -25,8 +28,8 @@ const EM_BREVE = ['Lista de passageiros', 'Checklist', 'Histórico de alteraçõ
 /**
  * Detalhe da viagem no painel lateral (018a), na rota `/viagens/:id`, sobre a lista: cabeçalho com
  * nº, data, status, atraso e "Extra"; contrato, linha, turno e sentido; horários; ônibus e
- * motorista; trechos; passageiros; km; observação e motivo; pontos da linha em ordem; as ocorrências
- * da viagem (023); e o que vem depois como "Em breve". Fecha com "Fechar", Esc ou clique fora, mantendo os filtros da lista.
+ * motorista; trechos; passageiros; km; observação e motivo; pontos da linha com o horário previsto;
+ * as ocorrências da viagem (023), com hora e gravidade; e o que vem depois como "Em breve". Fecha com "Fechar", Esc ou clique fora, mantendo os filtros da lista.
  */
 @Component({
   selector: 'mv-painel-da-viagem',
@@ -51,6 +54,9 @@ export class PainelDaViagem implements OnInit {
   protected readonly erroNasOcorrencias = signal(false);
   protected readonly rotuloDoTipo = rotuloDoTipo;
   protected readonly seloDoStatus = seloDoStatus;
+  protected readonly seloDaGravidade = seloDaGravidade;
+  protected readonly textoDoQuando = textoDoQuando;
+  protected readonly pontosComHorario = pontosComHorario;
   protected readonly emBreve = EM_BREVE;
   protected readonly statusNaTela = statusNaTela;
   protected readonly textoDaData = textoDaData;

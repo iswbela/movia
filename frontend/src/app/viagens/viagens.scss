@@ -30,12 +30,57 @@
   }
 }
 
-.indicadores .contador {
-  cursor: default;
+// Aba Hoje: indicadores com a cor do status e a faixa do dia, como "Viagens de hoje" no Início.
+.dia {
+  margin-bottom: 16px;
+  padding: 18px 22px 16px;
 }
 
-.interruptor,
-.periodo {
+.indicadores .contador {
+  cursor: default;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.todos {
+    padding-left: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 16px;
+    font-weight: 700;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  &.no-horario {
+    background: var(--mv-viagem-no-horario-fundo);
+    color: var(--mv-viagem-no-horario-texto);
+  }
+
+  &.em-andamento {
+    background: var(--mv-viagem-em-andamento-fundo);
+    color: var(--mv-viagem-em-andamento-texto);
+  }
+
+  &.programada {
+    background: var(--mv-viagem-programada-fundo);
+    color: var(--mv-viagem-programada-texto);
+  }
+
+  &.atrasada {
+    background: var(--mv-viagem-nao-realizada-fundo);
+    color: var(--mv-viagem-nao-realizada-texto);
+  }
+}
+
+.interruptor {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -47,13 +92,6 @@
   width: 18px;
   height: 18px;
   accent-color: var(--mv-lista-grafite);
-}
-
-.periodo input {
-  padding: 6px 10px;
-  border: 1px solid var(--mv-lista-borda-chip);
-  border-radius: 999px;
-  font: 400 14px/1.2 var(--mv-fonte);
 }
 
 .numero,

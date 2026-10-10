@@ -44,11 +44,14 @@
 
       @default {
         @if (aba() === 'hoje') {
-          <div class="contadores indicadores" aria-label="Indicadores de hoje">
-            @for (texto of indicadores(); track $index) {
-              <span class="contador" [class.todos]="$first">{{ texto }}</span>
-            }
-          </div>
+          <section class="cartao dia" aria-label="Indicadores de hoje">
+            <div class="contadores indicadores">
+              @for (i of indicadores(); track $index) {
+                <span class="contador" [class]="'contador ' + i.classe">{{ i.texto }}</span>
+              }
+            </div>
+            <mv-linha-do-tempo [marcas]="marcas()" [atualizadoEm]="carregadaEm()" />
+          </section>
         }
 
         <section class="cartao barra">
@@ -107,18 +110,14 @@
                 Só com problema
               </label>
               @if (aba() !== 'hoje') {
-                <label class="periodo">
-                  De
-                  <input type="date" [value]="filtros().de" (change)="mudarPeriodo('de', $event)" />
-                </label>
-                <label class="periodo">
-                  Até
-                  <input
-                    type="date"
-                    [value]="filtros().ate"
-                    (change)="mudarPeriodo('ate', $event)"
-                  />
-                </label>
+                <mv-periodo
+                  [atalhos]="atalhos()"
+                  [selecionado]="periodoMarcado()"
+                  [de]="filtros().de"
+                  [ate]="filtros().ate"
+                  (escolher)="escolherPeriodo($event)"
+                  (datas)="mudarDatas($event)"
+                />
               }
             </div>
           }
@@ -162,16 +161,21 @@
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Nº</th>
-                    <th scope="col">Data</th>
-                    <th scope="col">Saída prevista → real</th>
-                    <th scope="col">Cliente / Linha</th>
-                    <th scope="col">Turno e sentido</th>
-                    <th scope="col">Ônibus</th>
-                    <th scope="col">Motorista</th>
-                    <th scope="col">Passageiros</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Atraso</th>
+                    @for (coluna of colunas; track coluna.chave) {
+                      <th scope="col" [attr.aria-sort]="ariaSortDa(coluna.chave)">
+                        <button
+                          type="button"
+                          class="ordenar"
+                          [class.ordenada]="ariaSortDa(coluna.chave) !== 'none'"
+                          (click)="ordenarPor(coluna.chave)"
+                        >
+                          {{ coluna.rotulo
+                          }}<span class="seta-ordem" aria-hidden="true">{{
+                            setaDa(coluna.chave)
+                          }}</span>
+                        </button>
+                      </th>
+                    }
                     <th scope="col"><span class="mv-somente-leitor">Problema</span></th>
                   </tr>
                 </thead>

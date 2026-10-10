@@ -21,6 +21,11 @@ test('018a CA-1, CA-2 e CA-4: o diretor entra em Viagens, vê Hoje e abre a 007'
   await page.locator('nav').getByRole('link', { name: 'Viagens', exact: true }).click();
   await expect(page).toHaveURL(/\/viagens$/);
   await expect(page.locator('.aba.ativa')).toHaveText('Já aconteceram');
+  // Polimento: começa no mês anterior; sem o período, todas.
+  const periodo = page.locator('.filtro-ativo', { hasText: 'Período:' });
+  await expect(periodo).toHaveCount(1);
+  await periodo.click();
+  await expect(page).toHaveURL(/periodo=tudo/);
   // Com a massa de regulares da 018c (CA-7 e CA-8 dela), estendida até 01/09 pela 029: paginada, com o total completo.
   await expect(page.locator('.total')).toHaveText('1.604 viagens');
   await expect(page.locator('mv-paginacao')).toContainText('Mostrando 1–20 de 1.604');
