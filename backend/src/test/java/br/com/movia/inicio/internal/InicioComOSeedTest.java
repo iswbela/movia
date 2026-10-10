@@ -108,8 +108,9 @@ class InicioComOSeedTest {
 		assertThat(links(corpo, "motoristas")).containsExactly(null, "/cadastros/motoristas?situacao=pode",
 				"/cadastros/motoristas?situacao=nao-pode");
 
-		// Alertas: 2 vencidos · 2 críticos · 3 atenção, cada um leva ao grupo da tela (016a), e os 3 mais urgentes
-		assertThat(numeros(corpo, "alertas")).containsExactly("2 vencidos", "2 críticos", "3 atenção");
+		// Alertas: 4 vencidos · 2 críticos · 4 atenção (com as 3 preventivas da 017a), cada um leva ao grupo da
+		// tela (016a), e os 3 documentos mais urgentes
+		assertThat(numeros(corpo, "alertas")).containsExactly("4 vencidos", "2 críticos", "4 atenção");
 		assertThat(links(corpo, "alertas")).containsExactly("/alertas?severidade=vencido",
 				"/alertas?severidade=critico", "/alertas?severidade=atencao");
 		assertThat(JsonPath.<List<String>>read(corpo, bloco("alertas") + ".lista[*].texto")).containsExactly(
@@ -196,7 +197,7 @@ class InicioComOSeedTest {
 
 		assertThat(numeros(corpo, "frota")).containsExactly("15 de 18 aptos", "2 na oficina", "1 parado por documento");
 		assertThat(JsonPath.<List<?>>read(corpo, bloco("motoristas"))).isEmpty();
-		assertThat(numeros(corpo, "alertas")).containsExactly("1 vencido", "1 crítico", "2 atenção");
+		assertThat(numeros(corpo, "alertas")).containsExactly("3 vencidos", "1 crítico", "3 atenção");
 		assertThat(corpo).doesNotContain("Rogério");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[0].itens[*].texto")).containsExactly(
 				"Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.",

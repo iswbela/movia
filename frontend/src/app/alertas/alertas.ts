@@ -3,6 +3,8 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
+import { AcoesDaOs } from '../manutencao/acoes-da-os';
+import { podeMexerNaOs } from '../manutencao/manutencao';
 import { SessaoService } from '../nucleo/sessao';
 import {
   Alerta,
@@ -21,11 +23,14 @@ const ROTULOS: Record<SeveridadeDoAlerta, string> = {
   planejamento: 'Planejamento',
 };
 
-/** Categorias do design. Só "documento" existe; as outras ficam "Em breve" (004, RN-2). */
+/**
+ * Categorias do design. "documento" (016a) e "preventiva" (017a) existem; as outras ficam "Em breve"
+ * (004, RN-2).
+ */
 const CATEGORIAS = [
   { valor: 'todas', rotulo: 'Todas', disponivel: true },
   { valor: 'documento', rotulo: 'documento', disponivel: true },
-  { valor: 'preventiva', rotulo: 'preventiva', disponivel: false },
+  { valor: 'preventiva', rotulo: 'preventiva', disponivel: true },
   { valor: 'jornada', rotulo: 'jornada', disponivel: false },
   { valor: 'contrato', rotulo: 'contrato', disponivel: false },
   { valor: 'frota', rotulo: 'frota', disponivel: false },
@@ -34,8 +39,10 @@ const CATEGORIAS = [
 ] as const;
 
 /**
- * Vencimentos e alertas, só para ver (demanda 016a, design Alertas): resumo por severidade, filtro
- * de categoria, grupos e o quadro "Como funciona". Tudo calculado na hora pelo backend.
+ * Vencimentos e alertas (demandas 016a e 017a, design Alertas): resumo por severidade, filtro de
+ * categoria, grupos e o quadro "Como funciona". Documentos e preventivas, tudo calculado na hora pelo
+ * backend. Na linha de preventiva, o atalho é "Ver OS-<nº>" (OS aberta ligada ao item), "Gerar OS"
+ * (quem abre OS, 024c RN-11) ou "Ver plano" (017a, RN-5).
  */
 @Component({
   selector: 'mv-alertas',
@@ -49,6 +56,7 @@ export class Alertas implements OnInit {
   private readonly router = inject(Router);
   private readonly sessaoService = inject(SessaoService);
   private readonly destruir = inject(DestroyRef);
+  private readonly acoes = inject(AcoesDaOs);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>('carregando');
   protected readonly painel = signal<PainelDeAlertas | null>(null);
@@ -57,6 +65,10 @@ export class Alertas implements OnInit {
   protected readonly categorias = CATEGORIAS;
   protected readonly dataBrasileira = dataBrasileira;
   protected readonly rotaDoDono = rotaDoDono;
+  /** Administrador, diretor e manutenção abrem OS: "Gerar OS" na preventiva sem OS (024c RN-11). */
+  protected readonly podeAbrirOs = computed(() =>
+    podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),
+  );
 
   private readonly alertas = computed(() => this.painel()?.alertas ?? []);
 
@@ -126,6 +138,33 @@ export class Alertas implements OnInit {
   protected limparFiltros(): void {
     this.categoria.set('todas');
     this.irPara(null);
+  }
+
+  /**
+   * "Gerar OS" na linha de preventiva: o painel da 024c já preenchido com o ônibus e o item. Com a OS
+   * aberta, as linhas dos itens dela passam a "Ver OS-<nº>" sem recarregar (017a, RN-5).
+   */
+  protected async gerarOs(a: Alerta): Promise<void> {
+    if (!a.detalhe) {
+      return;
+    }
+    const os = await this.acoes.abrirNova({ item: a.detalhe });
+    if (!os) {
+      return;
+    }
+    const itens = new Set(os.itensDoPlano?.map((p) => p.id) ?? [a.detalhe.id]);
+    this.painel.update((p) =>
+      p
+        ? {
+            ...p,
+            alertas: p.alertas.map((x) =>
+              x.detalhe && itens.has(x.detalhe.id)
+                ? { ...x, detalhe: { ...x.detalhe, osAberta: { id: os.id, numero: os.numero } } }
+                : x,
+            ),
+          }
+        : p,
+    );
   }
 
   protected textoDoLink(a: Alerta): string {

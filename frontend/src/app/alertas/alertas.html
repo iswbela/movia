@@ -97,11 +97,26 @@
                       </div>
                       <div class="prazo">
                         <div class="dias">{{ a.prazo }}</div>
-                        <div class="data">{{ dataBrasileira(a.validade) }}</div>
+                        <div class="data">{{ a.complemento ?? dataBrasileira(a.validade) }}</div>
                       </div>
-                      <a class="ver" [routerLink]="rotaDoDono(a)" [queryParams]="{ aba: 'documentos' }">{{
-                        textoDoLink(a)
-                      }}</a>
+                      @if (a.categoria === 'preventiva' && a.detalhe) {
+                        @if (a.detalhe.osAberta; as os) {
+                          <a class="ver" [routerLink]="['/manutencao/os', os.id]">Ver {{ os.numero }}</a>
+                        } @else if (podeAbrirOs()) {
+                          <button type="button" class="ver" (click)="gerarOs(a)">Gerar OS</button>
+                        } @else {
+                          <a
+                            class="ver"
+                            [routerLink]="['/cadastros/onibus', a.donoId]"
+                            [queryParams]="{ aba: 'manutencao' }"
+                            >Ver plano</a
+                          >
+                        }
+                      } @else {
+                        <a class="ver" [routerLink]="rotaDoDono(a)" [queryParams]="{ aba: 'documentos' }">{{
+                          textoDoLink(a)
+                        }}</a>
+                      }
                     </div>
                   }
                 </section>
@@ -125,7 +140,9 @@
               </li>
               <li class="atencao">
                 <span class="bolinha" aria-hidden="true"></span>
-                <span><b>Atenção</b> — até {{ painel()?.atencaoDias }} dias.</span>
+                <span
+                  ><b>Atenção</b> — até {{ painel()?.atencaoDias }} dias ou preventiva próxima.</span
+                >
               </li>
               <li class="planejamento">
                 <span class="bolinha" aria-hidden="true"></span>

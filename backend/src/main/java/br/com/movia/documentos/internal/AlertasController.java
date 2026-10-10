@@ -1,27 +1,34 @@
 package br.com.movia.documentos.internal;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.documentos.FonteDeAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.empresas.UsuarioLogado;
 
 /**
- * Tela de Alertas e sino do topo, só para ver (016a): os alertas de documento que o perfil da
- * sessão vê, calculados na hora. Cliente e motorista recebem 403 da configuração de segurança (só a
+ * Tela de Alertas e sino do topo, só para ver (016a e 017a): os alertas de documento e das outras
+ * fontes (as preventivas) que o perfil da sessão vê, calculados na hora, num pedido só. Cliente e motorista recebem 403 da configuração de segurança (só a
  * gestão chega a {@code /api/**}).
  */
 @RestController
 class AlertasController {
 
-	/** Um alerta como a tela mostra. {@code validade} e o prazo "sem data — completar" no Planejamento. */
+	/**
+	 * Um alerta como a tela mostra. {@code validade} e o prazo "sem data — completar" no Planejamento.
+	 * @param validade a data embaixo do prazo (no documento, a validade; na preventiva, o próximo)
+	 * @param complemento o texto embaixo do prazo quando não há data ("por km"); nulo no documento
+	 * @param detalhe o que é próprio da categoria (na preventiva, o item do plano com a OS aberta)
+	 */
 	record AlertaNaTela(String severidade, String categoria, String texto, String prazo, LocalDate validade,
-			String donoTipo, UUID donoId) {
+			String complemento, String donoTipo, UUID donoId, Object detalhe) {
 	}
 
 	/** As faixas da empresa vão para os subtítulos do resumo e o quadro "Como funciona". */
@@ -42,14 +49,21 @@ class AlertasController {
 	@GetMapping("/api/alertas")
 	Alertas alertas() {
 		PainelDeAlertas.Painel p = montar();
-		return new Alertas(p.criticoDias(), p.atencaoDias(),
-				p.alertas().stream().map(AlertasController::naTela).toList());
+		List<AlertaNaTela> naTela = new ArrayList<>();
+		// Em cada grupo, os documentos primeiro e depois as outras fontes (017a, RN-6).
+		for (SituacaoDoDocumento grupo : PainelDeAlertas.ORDEM) {
+			p.alertas().stream().filter(a -> a.situacao() == grupo).map(AlertasController::naTela)
+				.forEach(naTela::add);
+			p.outros().stream().filter(a -> a.alerta().grupo() == grupo).map(AlertasController::naTela)
+				.forEach(naTela::add);
+		}
+		return new Alertas(p.criticoDias(), p.atencaoDias(), List.copyOf(naTela));
 	}
 
 	/** O número do sino: todos os alertas que o perfil vê, de todos os grupos. */
 	@GetMapping("/api/alertas/total")
 	Total total() {
-		return new Total(montar().alertas().size());
+		return new Total(montar().total());
 	}
 
 	private PainelDeAlertas.Painel montar() {
@@ -60,8 +74,14 @@ class AlertasController {
 	private static AlertaNaTela naTela(PainelDeAlertas.AlertaDoDono a) {
 		ServicoDeDocumentos.Alerta alerta = a.alerta();
 		String prazo = alerta.dias() == null ? "sem data — completar" : AlertasNoInicio.textoDaSituacao(alerta.dias());
-		return new AlertaNaTela(severidade(a.situacao()), "documento", a.texto(), prazo, alerta.validade(),
-				a.donoTipo().codigo(), a.donoId());
+		return new AlertaNaTela(severidade(a.situacao()), "documento", a.texto(), prazo, alerta.validade(), null,
+				a.donoTipo().codigo(), a.donoId(), null);
+	}
+
+	private static AlertaNaTela naTela(PainelDeAlertas.AlertaDeFonte a) {
+		FonteDeAlertas.Alerta alerta = a.alerta();
+		return new AlertaNaTela(severidade(alerta.grupo()), a.categoria(), alerta.texto(), alerta.prazo(), alerta.data(),
+				alerta.complemento(), alerta.donoTipo().codigo(), alerta.donoId(), alerta.detalhe());
 	}
 
 	static String severidade(SituacaoDoDocumento s) {
