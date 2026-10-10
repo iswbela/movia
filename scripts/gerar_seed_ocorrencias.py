@@ -14,7 +14,9 @@ placeholder ${diaDaMassa} (018b, RN-18), que os testes fixam no dia da massa. Co
 checksum depois de trocar o placeholder, o seed só é reaplicado quando o conteúdo muda ou na primeira
 subida de um dia novo (upsert pelo id).
 
-"Registrada por", responsável, o "quem" do histórico e a OS entram como texto, como na massa (RN-3).
+"Registrada por", responsável e o "quem" do histórico entram como texto, como na massa (RN-3). A OS entra
+por referência (016c, RN-11): o id uuid5 do seed da manutenção, que o Flyway roda antes deste
+(R__veiculos_ficticios_manutencao.sql).
 """
 import json
 import uuid
@@ -31,6 +33,7 @@ DIA_DA_MASSA = date(2026, 10, 6)
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")  # gerar_seed_veiculos.py
 NAMESPACE_MOTORISTAS = uuid.UUID("6d2e4b10-8c3a-4e7f-b1d5-2a9c0f4e7b13")  # gerar_seed_motoristas.py
 NAMESPACE_VIAGENS = uuid.UUID("9a4c2e81-7b3d-4f05-8c6e-1d2f3a4b5c67")  # gerar_seed_viagens.py
+NAMESPACE_MANUTENCAO = uuid.UUID("5f0b7d3a-2c4e-4a1b-8d6f-9e3c1a7b2d48")  # gerar_seed_manutencao.py
 NAMESPACE_OCORRENCIAS = uuid.UUID("5e7a1c3b-2d4f-4a6e-8b9c-0f1e2d3c4b5a")
 
 COLUNAS = [
@@ -44,7 +47,7 @@ COLUNAS = [
     ("viagem_id", "uuid"),
     ("veiculo_id", "uuid"),
     ("motorista_id", "uuid"),
-    ("os", "text"),
+    ("os_id", "uuid"),
     ("registrada_por", "text"),
     ("responsavel", "text"),
 ]
@@ -90,7 +93,7 @@ def main():
             "viagem_id": uuid.uuid5(NAMESPACE_VIAGENS, o["viagem_id"]) if o["viagem_id"] else None,
             "veiculo_id": uuid.uuid5(NAMESPACE_VEICULOS, o["veiculo_prefixo"]) if o["veiculo_prefixo"] else None,
             "motorista_id": uuid.uuid5(NAMESPACE_MOTORISTAS, o["motorista_id"]) if o["motorista_id"] else None,
-            "os": o["os_id"],
+            "os_id": uuid.uuid5(NAMESPACE_MANUTENCAO, o["os_id"]) if o["os_id"] else None,
             "registrada_por": o["registrado_por"],
             "responsavel": o["responsavel"],
         })
@@ -115,9 +118,9 @@ def main():
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
         f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
         "INSERT INTO movia.ocorrencia (id, empresa_id, numero, data_hora, tipo, gravidade, status, descricao, viagem_id,\n"
-        "                              veiculo_id, motorista_id, os, registrada_por, responsavel)\n"
+        "                              veiculo_id, motorista_id, os_id, registrada_por, responsavel)\n"
         f"SELECT o.id, '{EMPRESA_IML}', o.numero, (dia.d + o.data_hora) AT TIME ZONE 'America/Sao_Paulo', o.tipo,\n"
-        "       o.gravidade, o.status, o.descricao, o.viagem_id, o.veiculo_id, o.motorista_id, o.os, o.registrada_por,\n"
+        "       o.gravidade, o.status, o.descricao, o.viagem_id, o.veiculo_id, o.motorista_id, o.os_id, o.registrada_por,\n"
         "       o.responsavel\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
@@ -127,7 +130,7 @@ def main():
         "    numero = EXCLUDED.numero, data_hora = EXCLUDED.data_hora, tipo = EXCLUDED.tipo,\n"
         "    gravidade = EXCLUDED.gravidade, status = EXCLUDED.status, descricao = EXCLUDED.descricao,\n"
         "    viagem_id = EXCLUDED.viagem_id, veiculo_id = EXCLUDED.veiculo_id, motorista_id = EXCLUDED.motorista_id,\n"
-        "    os = EXCLUDED.os, registrada_por = EXCLUDED.registrada_por, responsavel = EXCLUDED.responsavel;\n\n"
+        "    os_id = EXCLUDED.os_id, registrada_por = EXCLUDED.registrada_por, responsavel = EXCLUDED.responsavel;\n\n"
         "INSERT INTO movia.ocorrencia_evento (id, empresa_id, ocorrencia_id, quando, quem, o_que)\n"
         f"SELECT e.id, '{EMPRESA_IML}', e.ocorrencia_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,\n"
         "       e.o_que\n"

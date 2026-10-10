@@ -35,6 +35,11 @@ class ProblemaDasPendencias extends RuntimeException {
 		return new ProblemaDasPendencias(HttpStatus.NOT_FOUND, "Ônibus ou motorista não encontrado.", Map.of());
 	}
 
+	/** 409 do aviso resolvido ou cancelado (016c, RN-10). */
+	static ProblemaDasPendencias encerrada(String mensagem) {
+		return new ProblemaDasPendencias(HttpStatus.CONFLICT, mensagem, Map.of());
+	}
+
 	/** 409 da edição simultânea (RN-9). */
 	static ProblemaDasPendencias alteradaPorOutraPessoa() {
 		return new ProblemaDasPendencias(HttpStatus.CONFLICT, ALTERADA_POR_OUTRA_PESSOA, Map.of());

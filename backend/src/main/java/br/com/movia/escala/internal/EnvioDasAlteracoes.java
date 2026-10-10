@@ -151,42 +151,85 @@ class EnvioDasAlteracoes {
 			if (mudancas.quantidade() == 0) {
 				throw new RecusaNaViagem(422, NADA_A_ENVIAR);
 			}
-			CalculoDoEnvio.Mensagem mensagem = mensagem(mudancas, hoje);
-			List<String> nomes = mensagem.motoristas().stream().map(Afetado::nome).toList();
-			OffsetDateTime agora = OffsetDateTime.now(relogio);
-			UsuarioLogado quem = UsuarioLogado.atual().orElse(null);
-			UUID envio = UUID.randomUUID();
-			jdbc.sql("""
-					insert into movia.escala_envio (id, empresa_id, dia, autor_id, autor_nome, enviado_em, quantidade,
-					    motoristas, texto)
-					values (?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-				.param(envio)
-				.param(EmpresaContexto.atual().orElseThrow())
-				.param(hoje)
-				.param(quem == null ? null : quem.usuarioId())
-				.param(quem == null ? "Sistema" : quem.nome())
-				.param(agora)
-				.param(mudancas.quantidade())
-				.param(CalculoDoEnvio.emLista(nomes))
-				.param(mensagem.texto())
-				.update();
-			for (UUID id : corte) {
-				jdbc.sql("update movia.escala_alteracao set enviada_em = ?, envio_id = ? where id = ?")
-					.param(agora)
-					.param(envio)
-					.param(id)
-					.update();
-			}
-			// RN-8: no histórico da empresa, sem o texto da mensagem (ele fica no registro do envio).
-			Map<String, String> detalhe = new LinkedHashMap<>();
-			detalhe.put("acao", ACAO_DO_ENVIO);
-			detalhe.put("dia", hoje.toString());
-			detalhe.put("alteracoes", String.valueOf(mudancas.quantidade()));
-			detalhe.put("motoristas", CalculoDoEnvio.emLista(nomes));
-			registro.registrar(ENTIDADE_DO_ENVIO, envio, Operacao.CRIACAO, List.of(), detalhe);
-			return new Enviado(mudancas.quantidade(), nomes, agora.atZoneSameInstant(ServicoDaEscala.FUSO).format(HORA),
-					ServicoDaEscala.conflitos(lido).size());
+			return gravarEnvio(hoje, corte, lido, mudancas).enviado();
 		});
+	}
+
+	/**
+	 * O envio marcado e a mensagem dele.
+	 * @param mensagem o texto e, por motorista, a linha, o telefone e o link do WhatsApp
+	 */
+	record EnvioGravado(Enviado enviado, CalculoDoEnvio.Mensagem mensagem) {
+	}
+
+	/**
+	 * "Resolver agora" com "Avisar os motoristas" (016c, RN-5 e RN-6): marca como enviadas as alterações
+	 * pendentes das viagens trocadas pela solução, na transação de quem chama, pelo mesmo registro do envio
+	 * da 015c. A conta é por viagem e campo (RN-3), então só as alterações dessas viagens entram no corte;
+	 * as de outras viagens continuam pendentes. Vazio quando não há o que avisar.
+	 */
+	Optional<EnvioGravado> marcarDasViagens(Set<UUID> viagens) {
+		exigirPerfil();
+		return transacao.execute(s -> {
+			LocalDate hoje = hoje();
+			travarAsAlteracoes(hoje);
+			LeituraDoDia.Lido lido = dados.ler(hoje);
+			Set<UUID> corte = new LinkedHashSet<>();
+			lido.alteracoes()
+				.stream()
+				.filter(a -> a.pendente() && viagens.contains(a.viagemId())
+						&& !CalculoDoEnvio.AFASTAMENTO.equals(a.tipo()))
+				.forEach(a -> corte.add(a.id()));
+			if (corte.isEmpty()) {
+				return Optional.empty();
+			}
+			CalculoDoEnvio.Mudancas mudancas = ServicoDaEscala.mudancas(lido, corte);
+			if (mudancas.quantidade() == 0) {
+				return Optional.empty();
+			}
+			return Optional.of(gravarEnvio(hoje, corte, lido, mudancas));
+		});
+	}
+
+	/** Grava o envio (RN-6 e RN-8) e marca as alterações do corte. */
+	private EnvioGravado gravarEnvio(LocalDate hoje, Set<UUID> corte, LeituraDoDia.Lido lido,
+			CalculoDoEnvio.Mudancas mudancas) {
+		CalculoDoEnvio.Mensagem mensagem = mensagem(mudancas, hoje);
+		List<String> nomes = mensagem.motoristas().stream().map(Afetado::nome).toList();
+		OffsetDateTime agora = OffsetDateTime.now(relogio);
+		UsuarioLogado quem = UsuarioLogado.atual().orElse(null);
+		UUID envio = UUID.randomUUID();
+		jdbc.sql("""
+				insert into movia.escala_envio (id, empresa_id, dia, autor_id, autor_nome, enviado_em, quantidade,
+				    motoristas, texto)
+				values (?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+			.param(envio)
+			.param(EmpresaContexto.atual().orElseThrow())
+			.param(hoje)
+			.param(quem == null ? null : quem.usuarioId())
+			.param(quem == null ? "Sistema" : quem.nome())
+			.param(agora)
+			.param(mudancas.quantidade())
+			.param(CalculoDoEnvio.emLista(nomes))
+			.param(mensagem.texto())
+			.update();
+		for (UUID id : corte) {
+			jdbc.sql("update movia.escala_alteracao set enviada_em = ?, envio_id = ? where id = ?")
+				.param(agora)
+				.param(envio)
+				.param(id)
+				.update();
+		}
+		// RN-8: no histórico da empresa, sem o texto da mensagem (ele fica no registro do envio).
+		Map<String, String> detalhe = new LinkedHashMap<>();
+		detalhe.put("acao", ACAO_DO_ENVIO);
+		detalhe.put("dia", hoje.toString());
+		detalhe.put("alteracoes", String.valueOf(mudancas.quantidade()));
+		detalhe.put("motoristas", CalculoDoEnvio.emLista(nomes));
+		registro.registrar(ENTIDADE_DO_ENVIO, envio, Operacao.CRIACAO, List.of(), detalhe);
+		return new EnvioGravado(new Enviado(mudancas.quantidade(), nomes,
+				agora.atZoneSameInstant(ServicoDaEscala.FUSO).format(HORA), ServicoDaEscala.conflitos(lido).size()),
+				mensagem);
 	}
 
 	// --- desfazer (RN-7) ---
@@ -291,7 +334,7 @@ class EnvioDasAlteracoes {
 		jdbc.sql("select id from movia.escala_alteracao where dia = ? for update").param(dia).query(UUID.class).list();
 	}
 
-	private CalculoDoEnvio.Mensagem mensagem(CalculoDoEnvio.Mudancas mudancas, LocalDate hoje) {
+	CalculoDoEnvio.Mensagem mensagem(CalculoDoEnvio.Mudancas mudancas, LocalDate hoje) {
 		return CalculoDoEnvio.mensagem(mudancas, empresa.identificacao().nome(), hoje, dados.telefones());
 	}
 
