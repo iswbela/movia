@@ -74,10 +74,23 @@
     color: var(--mv-viagem-programada-texto);
   }
 
-  &.atrasada {
+  &.atrasada,
+  &.nao-realizada {
     background: var(--mv-viagem-nao-realizada-fundo);
     color: var(--mv-viagem-nao-realizada-texto);
   }
+
+  // 018b, RN-17: a cancelada em tom neutro.
+  &.cancelada {
+    background: var(--mv-viagem-programada-fundo);
+    color: var(--mv-viagem-programada-texto);
+  }
+}
+
+// 018b: o "⋯" de cada linha, no padrão da lista de ônibus.
+.acoes-da-linha {
+  width: 56px;
+  text-align: right;
 }
 
 .interruptor {
