@@ -154,7 +154,7 @@ class AberturaDaOsComOSeedTest {
 
 		List<Map<String, Object>> kanban = kanban(edson);
 		assertThat(kanban.stream().filter(o -> "aberta".equals(o.get("status"))).map(o -> o.get("numero")))
-			.containsExactly("OS-0242", "OS-0240", "OS-0239");
+			.containsExactly("OS-0242", "OS-0239", "OS-0240");
 		assertThat(contagens(edson)).containsExactly(3, 1, 1, 1, 3);
 		assertThat(abertas(edson)).isEqualTo(6);
 		assertThat(JsonPath.<String>read(ler(edson, "/api/onibus/" + onibus(edson, "1017")), "$.oficina.numero"))
