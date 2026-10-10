@@ -1,7 +1,7 @@
 ---
 id: 015c
 titulo: Enviar as alterações da escala do dia aos motoristas com a prévia da mensagem
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [015b]
 telas: ["PROMPT-DESIGN A2 Escala do dia ('Enviar alterações'; estados 'alterações não enviadas' e 'tudo enviado')", "PROMPT-DESIGN §10, fluxos 1 e 2", "docs/design/prototipo/Escala.dc.html (botão 'Enviar alterações (N)', modal 'Enviar alterações aos motoristas', cartão '✓ Resolvido … Desfazer', aviso no rodapé)", "docs/design/prototipo/Fluxo2.dc.html (modal com as mensagens de Adriano Gomes e Rogério Campos)"]
@@ -125,6 +125,13 @@ Massa `docs/design/dados-ficticios.json` (seed do perfil local, D = 06/10/2026 0
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V42** (`V42__envio_das_alteracoes_da_escala.sql`; a V40 é da 010 e a V41 da 026b): tabela `escala_envio` (dia, autor, hora, quantas alterações, nomes dos motoristas e o texto da mensagem), com `empresa_id`, RLS forçado, índice começando por `empresa_id` e sem `UPDATE`/`DELETE` para a aplicação; em `escala_alteracao`, a ordem de gravação (`ordem`, identidade), o envio (`envio_id`) e o desfazer (`desfeita_em`, `desfeita_por`); o índice único do afastamento passa a valer só para o não desfeito. Reversível pelo comentário no fim.
+- **Cálculo puro `CalculoDoEnvio`** (sem banco, com teste unitário): para cada viagem e campo, compara o valor do último envio (ou o da escala) com o atual (RN-3), junta as frases por motorista na ordem da saída e monta o texto (RN-4), o telefone "(31) 99999-9999" e o link `wa.me` de cada um (RN-5). A mesma conta dá o N do botão e o tracejado (RN-1 e RN-2) e os cartões "✓ Resolvido" (RN-7).
+- **Serviço `EnvioDasAlteracoes`** (módulo `escala`, interno): prévia; marcar como enviadas só as alterações da prévia (trava as alterações de D, 409 se alguma mudou, grava `escala_envio`, marca `enviada_em`/`envio_id` e registra no histórico da empresa sem o texto, RN-6 e RN-8); desfazer a ação inteira (tudo ou nada, pelo `GravacaoDeViagens.alterar` com o motivo "Desfeito na escala antes do envio", 409 "Não dá para desfazer: a viagem 031 mudou depois."; o afastamento é marcado como desfeito e vai ao histórico do motorista, RN-7). Perfis: administrador, diretor e tráfego (RN-9).
+- **API:** `GET /api/escala` ganha os cartões das ações não enviadas e o último envio; rotas novas `GET /api/escala/previa`, `POST /api/escala/envios` e `POST /api/escala/acoes/{acao}/desfazer`.
+- **Front** (`frontend/src/app/escala/`): botão "Enviar alterações (N)" no cabeçalho (desabilitado com a dica), situação à direita dos chips, cartões "✓ Resolvido — … Desfazer" no topo de "Alertas de hoje", modal "Enviar alterações aos motoristas" com esqueleto, texto, "Copiar mensagem", lista com "Abrir no WhatsApp", "Voltar" e "Marcar como enviadas", erro com "Tentar de novo", aviso com "Voltar ao início →". Histórico da viagem e do motorista com o desfazer.
+- **Riscos:** o envio e o desfazer travam as alterações de D (serializa os dois); o "atual" depende de toda troca de veículo e motorista passar pela escala (a 018d, se trocar fora dela, precisa registrar a alteração também); o e2e não marca como enviadas (o envio não se desfaz e mudaria os outros testes do dia).
+
 ## Notas do dev
 
 <!-- ===== Seções do QA ===== -->
