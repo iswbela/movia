@@ -65,7 +65,10 @@ export class AbaManutencao implements OnInit {
       : `Previsão ${quando(os.previsao)}`;
   }
 
+  /** Abre o painel da OS sobre a ficha; ao fechar, volta para a aba Manutenção da ficha. */
   protected abrir(os: OrdemDeServico): void {
-    void this.router.navigate(['/manutencao/os', os.id], { queryParams: { aba: 'os' } });
+    void this.router.navigate(['/cadastros/onibus', this.onibus(), 'os', os.id], {
+      queryParams: { aba: 'manutencao' },
+    });
   }
 }
