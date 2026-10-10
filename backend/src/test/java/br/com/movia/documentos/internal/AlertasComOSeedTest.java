@@ -29,8 +29,10 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 016a: {@code GET /api/alertas} e {@code GET /api/alertas/total} com a massa da IML (seed
- * do perfil local, isolamento ligado) e o relógio dos testes, 06/10/2026, 06:40 em São Paulo.
+ * Demandas 016a e 017a: {@code GET /api/alertas} e {@code GET /api/alertas/total} com a massa da IML
+ * (seed do perfil local, isolamento ligado) e o relógio dos testes, 06/10/2026, 06:40 em São Paulo.
+ * Desde a 017a, as 3 preventivas da massa (1003, 1015 e 1005) entram depois dos documentos de cada
+ * grupo: 7 documentos + 3 preventivas.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -89,7 +91,7 @@ class AlertasComOSeedTest {
 	}
 
 	@Test
-	void ca1_diretorVeOsSeteAlertasDaMassaNosGruposENaOrdem() throws Exception {
+	void ca1_016a_017a_diretorVeOsSeteDocumentosEAsTresPreventivasNosGruposENaOrdem() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		String corpo = alertas(diretor);
 
@@ -97,19 +99,52 @@ class AlertasComOSeedTest {
 		assertThat(JsonPath.<Integer>read(corpo, "$.atencaoDias")).isEqualTo(30);
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].texto")).containsExactly(
 				"Licença de fretamento — ônibus 1011", "Exame toxicológico — Rogério Campos",
+				"Alinhamento e balanceamento — ônibus 1003", "Revisão de freios — micro 1015",
 				"Seguro APP/RC — ônibus 1003", "CNH — Sabrina Silva", "Aferição do cronotacógrafo — ônibus 1006",
-				"CRLV — micro 1014", "Curso de transporte coletivo — Thiago Santos");
+				"CRLV — micro 1014", "Curso de transporte coletivo — Thiago Santos",
+				"Troca de óleo do motor e filtros — ônibus 1005");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].severidade")).containsExactly("vencido",
-				"vencido", "critico", "critico", "atencao", "atencao", "atencao");
+				"vencido", "vencido", "vencido", "critico", "critico", "atencao", "atencao", "atencao", "atencao");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].prazo")).containsExactly("vencido há 6 dias",
-				"vencido há 1 dia", "vence em 9 dias", "vence em 14 dias", "vence em 22 dias", "vence em 25 dias",
-				"vence em 28 dias");
+				"vencido há 1 dia", "vencida há 1.200 km", "vencida há 150 km", "vence em 9 dias", "vence em 14 dias",
+				"vence em 22 dias", "vence em 25 dias", "vence em 28 dias", "faltam 420 km");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].validade")).containsExactly("2026-09-30",
-				"2026-10-05", "2026-10-15", "2026-10-20", "2026-10-28", "2026-10-31", "2026-11-03");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].categoria")).containsOnly("documento");
+				"2026-10-05", null, null, "2026-10-15", "2026-10-20", "2026-10-28", "2026-10-31", "2026-11-03", "2027-02-01");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].categoria")).containsExactly("documento",
+				"documento", "preventiva", "preventiva", "documento", "documento", "documento", "documento",
+				"documento", "preventiva");
 		assertThat(JsonPath.<String>read(corpo, "$.alertas[1].donoTipo")).isEqualTo("motorista");
 		assertThat(JsonPath.<String>read(corpo, "$.alertas[0].donoTipo")).isEqualTo("veiculo");
-		assertThat(total(diretor)).isEqualTo(7);
+		assertThat(total(diretor)).isEqualTo(10);
+	}
+
+	@Test
+	void ca1_ca3_017a_linhasDePreventivaComPorKmEAOsAbertaDa0238EDa0240() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		String corpo = alertas(diretor);
+
+		List<Map<String, Object>> preventivas = JsonPath.read(corpo, "$.alertas[?(@.categoria == 'preventiva')]");
+		// RN-4: "por km" no item só por km; a data do próximo no item por km e dias (a troca de óleo do 1005).
+		assertThat(preventivas).extracting(p -> p.get("complemento")).containsExactly("por km", "por km", null);
+		assertThat(preventivas).extracting(p -> p.get("validade")).containsExactly(null, null, "2027-02-01");
+		assertThat(preventivas).extracting(p -> p.get("donoTipo")).containsOnly("veiculo");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[?(@.categoria == 'preventiva')].detalhe.item"))
+			.containsExactly("Alinhamento e balanceamento", "Revisão de freios", "Troca de óleo do motor e filtros");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[?(@.categoria == 'preventiva')].detalhe.veiculo"))
+			.containsExactly("1003", "1015", "1005");
+		// RN-5: o 1003 não tem OS (Gerar OS); o 1015 está na OS-0238 e o 1005 na OS-0240.
+		assertThat(((Map<?, ?>) preventivas.get(0).get("detalhe")).get("osAberta")).isNull();
+		assertThat(JsonPath.<List<String>>read(corpo,
+				"$.alertas[?(@.categoria == 'preventiva')].detalhe.osAberta.numero"))
+			.containsExactly("OS-0238", "OS-0240");
+		// O dono é o ônibus, para o "Ver plano" (ficha na aba Manutenção).
+		assertThat(preventivas).allSatisfy(
+				p -> assertThat(p.get("donoId")).isEqualTo(((Map<?, ?>) p.get("detalhe")).get("veiculoId")));
+		// Os documentos não têm complemento nem detalhe.
+		assertThat(JsonPath.<List<Object>>read(corpo, "$.alertas[?(@.categoria == 'documento')].complemento"))
+			.containsOnlyNulls();
+		assertThat(JsonPath.<List<Object>>read(corpo, "$.alertas[?(@.categoria == 'documento')].detalhe"))
+			.containsOnlyNulls();
 	}
 
 	@Test
@@ -126,46 +161,57 @@ class AlertasComOSeedTest {
 			.orElseThrow();
 		assertThat(seguro.get("severidade")).isEqualTo("vencido");
 		assertThat(seguro.get("prazo")).isEqualTo("vencido há 1 dia");
+		// As preventivas da massa são por km: o dia não as muda (017a).
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].severidade")).containsExactly("vencido",
-				"vencido", "vencido", "critico", "critico", "critico", "atencao");
+				"vencido", "vencido", "vencido", "vencido", "critico", "critico", "critico", "atencao", "atencao");
 	}
 
 	@Test
-	void ca4_manutencaoSoVeOsAlertasDosOnibus() throws Exception {
+	void ca4_016a_ca6_017a_manutencaoVeOsAlertasDosOnibusEAsTresPreventivas_3_1_3_0() throws Exception {
 		ClienteDaApi edson = entrar("edson.pires@exemplo.com.br");
 		String corpo = alertas(edson);
 
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].severidade")).containsExactly("vencido",
-				"critico", "atencao", "atencao");
+				"vencido", "vencido", "critico", "atencao", "atencao", "atencao");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[?(@.categoria == 'preventiva')].texto"))
+			.containsExactly("Alinhamento e balanceamento — ônibus 1003", "Revisão de freios — micro 1015",
+					"Troca de óleo do motor e filtros — ônibus 1005");
 		assertThat(corpo).doesNotContain("Rogério", "Sabrina", "Thiago", "motorista");
-		assertThat(total(edson)).isEqualTo(4);
+		assertThat(total(edson)).isEqualTo(7);
 	}
 
 	@Test
-	void ca4_trafegoEAdministrativoVeemOsSete() throws Exception {
+	void ca4_016a_ca3_017a_trafegoEAdministrativoVeemOsDez() throws Exception {
 		for (String email : List.of("julio.ramos@exemplo.com.br", "patricia.moura@exemplo.com.br")) {
 			ClienteDaApi api = entrar(email);
-			assertThat(JsonPath.<List<Object>>read(alertas(api), "$.alertas")).as(email).hasSize(7);
-			assertThat(total(api)).as(email).isEqualTo(7);
+			String corpo = alertas(api);
+			assertThat(JsonPath.<List<Object>>read(corpo, "$.alertas")).as(email).hasSize(10);
+			assertThat(JsonPath.<List<String>>read(corpo,
+					"$.alertas[?(@.categoria == 'preventiva')].detalhe.osAberta.numero"))
+				.as(email)
+				.containsExactly("OS-0238", "OS-0240");
+			assertThat(total(api)).as(email).isEqualTo(10);
 		}
 	}
 
 	@Test
-	void ca4_clienteRecebe403NaListaENoTotal() throws Exception {
+	void ca4_016a_ca6_017a_clienteRecebe403EmProblemDetailNaListaENoTotal() throws Exception {
 		ClienteDaApi cliente = entrar("renata.duarte@exemplo.com.br");
-		assertThat(mvc.perform(cliente.comSessao(get("/api/alertas"))).andReturn().getResponse().getStatus())
-			.isEqualTo(403);
-		assertThat(mvc.perform(cliente.comSessao(get("/api/alertas/total"))).andReturn().getResponse().getStatus())
-			.isEqualTo(403);
+		for (String rota : List.of("/api/alertas", "/api/alertas/total")) {
+			MockHttpServletResponse r = mvc.perform(cliente.comSessao(get(rota))).andReturn().getResponse();
+			assertThat(r.getStatus()).as(rota).isEqualTo(403);
+			assertThat(r.getContentType()).as(rota).startsWith("application/problem+json");
+			assertThat(r.getContentAsString(StandardCharsets.UTF_8)).as(rota).contains("não tem acesso");
+		}
 	}
 
 	@Test
-	void ca6_numerosDoCartaoDoInicioSaoOsDaTelaELevamAoGrupo() throws Exception {
+	void ca6_016a_ca7_017a_numerosDoCartaoDoInicioSaoOsDaTelaELevamAoGrupo() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
 		String bloco = "$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*]";
 
-		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".valor")).containsExactly(2, 2, 3);
+		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".valor")).containsExactly(4, 2, 4);
 		assertThat(JsonPath.<List<String>>read(inicio, bloco + ".link")).containsExactly(
 				"/alertas?severidade=vencido", "/alertas?severidade=critico", "/alertas?severidade=atencao");
 	}

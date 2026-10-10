@@ -11,14 +11,15 @@ import org.springframework.stereotype.Component;
 
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.DonosComDocumentos;
+import br.com.movia.documentos.FonteDeAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
 import br.com.movia.empresas.Perfil;
 
 /**
- * Os alertas de documento que um perfil vê numa data (016a, RN-1 a RN-5), calculados na leitura a
- * partir dos donos ativos ({@link DonosComDocumentos}) e das faixas da empresa do contexto. É o
- * único cálculo: a tela de Alertas, o sino do topo e o cartão do Início usam esta lista, para que os
- * números batam. Nada é gravado.
+ * Os alertas que um perfil vê numa data, calculados na leitura: os de documento (016a, RN-1 a RN-5),
+ * a partir dos donos ativos ({@link DonosComDocumentos}) e das faixas da empresa do contexto, e os das
+ * outras fontes ({@link FonteDeAlertas}; 017a, as preventivas). É o único cálculo: a tela de Alertas,
+ * o sino do topo e o cartão do Início usam este painel, para que os números batam. Nada é gravado.
  */
 @Component
 class PainelDeAlertas {
@@ -40,25 +41,42 @@ class PainelDeAlertas {
 
 	}
 
-	record Painel(List<AlertaDoDono> alertas, int criticoDias, int atencaoDias) {
+	/** Um alerta de outra fonte, com a categoria dela ("preventiva"). */
+	record AlertaDeFonte(String categoria, FonteDeAlertas.Alerta alerta) {
+	}
+
+	/**
+	 * @param alertas os de documento, por grupo e validade
+	 * @param outros os das outras fontes, na ordem de cada fonte
+	 */
+	record Painel(List<AlertaDoDono> alertas, List<AlertaDeFonte> outros, int criticoDias, int atencaoDias) {
 
 		long contar(SituacaoDoDocumento situacao) {
-			return alertas.stream().filter(a -> a.situacao() == situacao).count();
+			return alertas.stream().filter(a -> a.situacao() == situacao).count()
+					+ outros.stream().filter(a -> a.alerta().grupo() == situacao).count();
+		}
+
+		/** O número do sino: todos, de todos os grupos. */
+		int total() {
+			return alertas.size() + outros.size();
 		}
 
 	}
 
 	private final ServicoDeDocumentos documentos;
 	private final List<DonosComDocumentos> donos;
+	private final List<FonteDeAlertas> fontes;
 
-	PainelDeAlertas(ServicoDeDocumentos documentos, List<DonosComDocumentos> donos) {
+	PainelDeAlertas(ServicoDeDocumentos documentos, List<DonosComDocumentos> donos, List<FonteDeAlertas> fontes) {
 		this.documentos = documentos;
 		this.donos = donos;
+		this.fontes = fontes;
 	}
 
 	/**
 	 * Os alertas dos donos que o perfil vê, por grupo e, no grupo, da validade mais antiga para a
-	 * mais nova (os "sem data" por último, que estão no grupo próprio).
+	 * mais nova (os "sem data" por último, que estão no grupo próprio), e os das outras fontes, que a
+	 * gestão inteira vê (017a, RN-9).
 	 */
 	Painel montar(Perfil perfil, LocalDate hoje) {
 		List<AlertaDoDono> todos = new ArrayList<>();
@@ -79,7 +97,11 @@ class PainelDeAlertas {
 		todos.sort(Comparator.comparingInt((AlertaDoDono a) -> ORDEM.indexOf(a.situacao()))
 			.thenComparing(a -> a.alerta().validade(), Comparator.nullsLast(Comparator.naturalOrder()))
 			.thenComparing(AlertaDoDono::texto));
-		return new Painel(List.copyOf(todos), critico, atencao);
+		List<AlertaDeFonte> outros = new ArrayList<>();
+		for (FonteDeAlertas f : fontes) {
+			f.alertas(hoje).forEach(a -> outros.add(new AlertaDeFonte(f.categoria(), a)));
+		}
+		return new Painel(List.copyOf(todos), List.copyOf(outros), critico, atencao);
 	}
 
 }

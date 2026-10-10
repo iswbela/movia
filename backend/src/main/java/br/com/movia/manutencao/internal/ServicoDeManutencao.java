@@ -209,9 +209,32 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 	}
 
 	List<ItemDoPlano> plano(UUID veiculo) {
-		LocalDate hoje = LocalDate.ofInstant(relogio.instant(), FUSO);
+		return linhasDoPlano(veiculo, LocalDate.ofInstant(relogio.instant(), FUSO)).stream()
+			.map(ItemComOnibus::item)
+			.sorted(Comparator.comparingInt(ServicoDeManutencao::ordemDaSituacao)
+				.thenComparing(ItemDoPlano::veiculo)
+				.thenComparing(ItemDoPlano::item))
+			.toList();
+	}
+
+	/**
+	 * Um item do plano com o tipo ("onibus", "micro", "van") e o ativo do ônibus, para os alertas
+	 * (017a).
+	 */
+	record ItemComOnibus(ItemDoPlano item, String tipo, boolean ativo) {
+	}
+
+	/**
+	 * Os itens do plano dos ônibus ativos, calculados no dia dado (017a, RN-1), na transação com a
+	 * empresa do contexto (o RLS isola). Nada é gravado.
+	 */
+	List<ItemComOnibus> planoDosAtivos(LocalDate hoje) {
+		return transacao.execute(s -> linhasDoPlano(null, hoje).stream().filter(ItemComOnibus::ativo).toList());
+	}
+
+	private List<ItemComOnibus> linhasDoPlano(UUID veiculo, LocalDate hoje) {
 		String sql = """
-				select p.id, p.veiculo_id, ve.prefixo, ve.km_atual, p.item, p.intervalo_km, p.intervalo_dias, p.ultimo_km,
+				select p.id, p.veiculo_id, ve.prefixo, ve.tipo, ve.ativo, ve.km_atual, p.item, p.intervalo_km, p.intervalo_dias, p.ultimo_km,
 				       p.ultima_data, aberta.id as os_id, aberta.numero as os_numero
 				  from movia.plano_preventivo p
 				  join movia.veiculo ve on ve.id = p.veiculo_id
@@ -234,19 +257,14 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 			LocalDate ultimaData = rs.getObject("ultima_data", LocalDate.class);
 			RegrasDoPlano.Calculo c = RegrasDoPlano.calcular(intervaloKm, intervaloDias, ultimoKm, ultimaData,
 					inteiro(rs, "km_atual"), hoje);
-			return new ItemDoPlano(rs.getObject("id", UUID.class), rs.getObject("veiculo_id", UUID.class),
+			ItemDoPlano item = new ItemDoPlano(rs.getObject("id", UUID.class), rs.getObject("veiculo_id", UUID.class),
 					rs.getString("prefixo"), rs.getString("item"), intervaloKm, intervaloDias, ultimoKm, ultimaData,
 					c.proximoKm(), c.proximaData(), c.faltamKm(), c.faltamDias(),
 					c.situacao() == null ? null : c.situacao().codigo, c.medida(), c.progresso(),
 					rs.getObject("os_id") == null ? null
 							: new OsDoItem(rs.getObject("os_id", UUID.class), numero(rs.getInt("os_numero"))));
-		})
-			.list()
-			.stream()
-			.sorted(Comparator.comparingInt(ServicoDeManutencao::ordemDaSituacao)
-				.thenComparing(ItemDoPlano::veiculo)
-				.thenComparing(ItemDoPlano::item))
-			.toList();
+			return new ItemComOnibus(item, rs.getString("tipo"), rs.getBoolean("ativo"));
+		}).list();
 	}
 
 	private static int ordemDaSituacao(ItemDoPlano p) {
