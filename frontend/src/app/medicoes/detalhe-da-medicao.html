@@ -219,12 +219,53 @@
                   }
                   @case ('enviada_ao_cliente') {
                     <p class="quadro-enviada">{{ textoDoEnvio(m) }}</p>
-                  }
-                  @default {
-                    <span [class]="'selo-medicao status-' + s.classe"
-                      ><span aria-hidden="true">{{ s.icone }}</span
-                      >{{ s.texto }}</span
+                    <button
+                      type="button"
+                      class="botao principal"
+                      (click)="registrarResposta(m, 'aprovacao')"
                     >
+                      Registrar aprovação do cliente
+                    </button>
+                    <button
+                      type="button"
+                      class="botao"
+                      (click)="registrarResposta(m, 'contestacao')"
+                    >
+                      Registrar contestação do cliente
+                    </button>
+                  }
+                  @case ('aprovada') {
+                    <p class="quadro-aprovada">{{ textoDaAprovacao(m) }}</p>
+                    <button type="button" class="botao principal" (click)="registrarNotaFiscal(m)">
+                      Registrar nota fiscal
+                    </button>
+                  }
+                  @case ('contestada') {
+                    <p class="quadro-contestada">{{ textoDaContestacao(m) }}</p>
+                    <button
+                      type="button"
+                      class="botao principal"
+                      [disabled]="iniciando()"
+                      (click)="retomarConferencia(m)"
+                    >
+                      {{ iniciando() ? 'Retomando…' : 'Retomar conferência' }}
+                    </button>
+                  }
+                  @case ('faturada') {
+                    @let f = textoDoFaturamento(m);
+                    <p class="quadro-aprovada">
+                      {{ f.texto }}
+                      @if (f.conta) {
+                        Entrou em Contas a receber
+                        <a
+                          routerLink="/financeiro/contas"
+                          [queryParams]="{ aba: 'receber' }"
+                          [attr.aria-label]="'Abrir Contas a receber (' + f.conta + ')'"
+                          >({{ f.conta }})</a
+                        >.
+                      }
+                    </p>
+                    <button type="button" class="botao" (click)="voltar()">Voltar à lista →</button>
                   }
                 }
                 @if (falhaDaAcao(); as f) {

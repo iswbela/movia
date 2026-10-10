@@ -6,6 +6,8 @@ import { Observable } from 'rxjs';
 import {
   FALHA_NA_ACAO,
   FalhaDaMedicao,
+  INFORME_O_NUMERO_DA_NF,
+  INFORME_O_VENCIMENTO,
   MEDICAO_MUDOU,
   Medicao,
   MedicoesService,
@@ -14,6 +16,7 @@ import {
   linhaTurnoSentido,
   mensagemAoCliente,
   mesPorExtenso,
+  numeroDaNf,
   percentual,
   textoDaFalha,
   textoDaGlosa,
@@ -21,6 +24,7 @@ import {
   valorDoItem,
 } from './medicao';
 import { reais } from '../contratos/contrato';
+import { dataDigitada } from '../documentos/modal-do-documento';
 
 /** Como o modal terminou: com a medição como ficou, ou pedindo para abrir de novo (RN-13). */
 export type FimDaAcao = { tipo: 'feito'; medicao: Medicao } | { tipo: 'recarregar' };
@@ -62,6 +66,9 @@ abstract class ModalDeAcao {
       next: (medicao) => this.dialogo.close({ tipo: 'feito', medicao }),
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
+        if (this.recusaNoCampo(e)) {
+          return;
+        }
         const r = recusa(e);
         this.falha.set(r.mensagem);
         this.abrirDeNovo.set(r.abrirDeNovo);
@@ -69,8 +76,18 @@ abstract class ModalDeAcao {
     });
   }
 
+  /** O modal que mostra a recusa junto a um campo (a NF repetida, 026c) devolve true e trata aqui. */
+  protected recusaNoCampo(e: HttpErrorResponse): boolean {
+    void e;
+    return false;
+  }
+
   protected recarregar(): void {
     this.dialogo.close({ tipo: 'recarregar' });
+  }
+
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLInputElement | HTMLTextAreaElement).value;
   }
 }
 
@@ -133,10 +150,6 @@ export class ModalAbonar extends ModalDeAcao {
   protected readonly exemplo = `Ex.: bloqueio na via autorizado pela ${this.dados.medicao.resumo.cliente} (e-mail de ${dataBr(this.dados.falha.data).slice(0, 5)})`;
   protected readonly justificativa = signal('');
   protected readonly temJustificativa = computed(() => this.justificativa().trim().length > 0);
-
-  protected valorDe(evento: Event): string {
-    return (evento.target as HTMLTextAreaElement).value;
-  }
 
   protected confirmar(): void {
     const justificativa = this.justificativa().trim();
@@ -361,5 +374,212 @@ export class ModalEnviar extends ModalDeAcao {
 
   protected confirmar(): void {
     this.executar(() => this.servico.marcarComoEnviada(this.dados.medicao));
+  }
+}
+
+export interface DadosDaResposta {
+  medicao: Medicao;
+  tipo: 'aprovacao' | 'contestacao';
+}
+
+/** "06/10", hoje em São Paulo, para o exemplo do campo. */
+function hojeDiaEMes(): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date());
+}
+
+/**
+ * "Registrar a aprovação do cliente?" e "Registrar a contestação do cliente?" (026c, RN-2 e RN-3): o
+ * financeiro registra o que o cliente respondeu por e-mail ou WhatsApp (o portal é Fase 2), com o texto
+ * obrigatório.
+ */
+@Component({
+  selector: 'mv-modal-resposta',
+  template: `
+    <div class="modal" role="document">
+      <h2 id="mv-titulo-resposta">{{ titulo }}</h2>
+      @if (aprovacao) {
+        <p class="sub">Valor: {{ valor }}.</p>
+      }
+      <div class="campos">
+        <div class="campo largo">
+          <label for="mv-texto-da-resposta">{{ rotulo }}</label>
+          <textarea
+            id="mv-texto-da-resposta"
+            [placeholder]="exemplo"
+            [value]="texto()"
+            (input)="texto.set(valorDe($event))"
+          ></textarea>
+        </div>
+      </div>
+      @if (falha(); as mensagem) {
+        <div class="falha" role="alert">
+          <p>{{ mensagem }}</p>
+          @if (abrirDeNovo()) {
+            <button type="button" class="secundario" (click)="recarregar()">Abrir de novo</button>
+          }
+        </div>
+      }
+      <div class="acoes">
+        <button type="button" class="secundario" (click)="dialogo.close()">Cancelar</button>
+        <button
+          type="button"
+          class="principal"
+          [disabled]="!temTexto() || enviando()"
+          (click)="confirmar()"
+        >
+          {{ enviando() ? 'Registrando…' : confirmacao }}
+        </button>
+      </div>
+    </div>
+  `,
+  styleUrls: ['../manutencao/modal-da-os.scss', './modais-da-medicao.scss'],
+})
+export class ModalResposta extends ModalDeAcao {
+  protected readonly dados = inject<DadosDaResposta>(DIALOG_DATA);
+  protected readonly aprovacao = this.dados.tipo === 'aprovacao';
+  protected readonly titulo = this.aprovacao
+    ? 'Registrar a aprovação do cliente?'
+    : 'Registrar a contestação do cliente?';
+  protected readonly rotulo = this.aprovacao
+    ? 'Como o cliente aprovou'
+    : 'O que o cliente contestou';
+  protected readonly confirmacao = this.aprovacao ? 'Registrar aprovação' : 'Registrar contestação';
+  protected readonly valor = reais(this.dados.medicao.resumo.valor);
+  /** "Ex.: e-mail da Renata Duarte em 06/10"; na contestação, um exemplo de viagem [HIPÓTESE]. */
+  protected readonly exemplo = this.aprovacao
+    ? `Ex.: e-mail ${this.dados.medicao.contato?.nome ? `da ${this.dados.medicao.contato.nome}` : 'do cliente'} em ${hojeDiaEMes()}`
+    : 'Ex.: a viagem de 07/09 foi feita por outro veículo';
+  protected readonly texto = signal('');
+  protected readonly temTexto = computed(() => this.texto().trim().length > 0);
+
+  protected confirmar(): void {
+    const texto = this.texto().trim();
+    if (!texto) {
+      return;
+    }
+    const m = this.dados.medicao;
+    this.executar(() =>
+      this.aprovacao
+        ? this.servico.registrarAprovacao(m, texto)
+        : this.servico.registrarContestacao(m, texto),
+    );
+  }
+}
+
+export interface DadosDaNotaFiscal {
+  medicao: Medicao;
+}
+
+/**
+ * "Registrar nota fiscal" (026c, RN-4): o número vem sugerido (a maior NF + 1) e pode ser trocado, porque
+ * a nota é emitida fora do Movia; o vencimento é digitado; o valor é o total da medição, só leitura. A NF
+ * ou a conta a receber repetida (RN-5) aparece junto ao campo do número.
+ */
+@Component({
+  selector: 'mv-modal-nota-fiscal',
+  template: `
+    <div class="modal" role="document">
+      <h2 id="mv-titulo-nota-fiscal">Registrar nota fiscal</h2>
+      <p class="sub">Medição aprovada de {{ valor }}.</p>
+      <div class="campos">
+        <div class="campo" [class.invalido]="erroDoNumero()">
+          <label for="mv-numero-da-nf">Número da NF</label>
+          <input
+            id="mv-numero-da-nf"
+            inputmode="numeric"
+            [value]="numero()"
+            (input)="numero.set(valorDe($event)); erroDoNumero.set(null)"
+            [attr.aria-describedby]="erroDoNumero() ? 'mv-erro-numero-da-nf' : null"
+            [attr.aria-invalid]="erroDoNumero() ? true : null"
+          />
+          @if (erroDoNumero(); as erro) {
+            <p id="mv-erro-numero-da-nf" class="erro" role="alert">{{ erro }}</p>
+          }
+        </div>
+        <div class="campo" [class.invalido]="erroDoVencimento()">
+          <label for="mv-vencimento-da-nf">Vencimento</label>
+          <input
+            id="mv-vencimento-da-nf"
+            inputmode="numeric"
+            placeholder="dd/mm/aaaa"
+            [value]="vencimento()"
+            (input)="vencimento.set(valorDe($event)); erroDoVencimento.set(null)"
+            [attr.aria-describedby]="erroDoVencimento() ? 'mv-erro-vencimento-da-nf' : null"
+            [attr.aria-invalid]="erroDoVencimento() ? true : null"
+          />
+          @if (erroDoVencimento(); as erro) {
+            <p id="mv-erro-vencimento-da-nf" class="erro" role="alert">{{ erro }}</p>
+          }
+        </div>
+        <div class="campo largo">
+          <label for="mv-valor-da-nf">Valor</label>
+          <input id="mv-valor-da-nf" [value]="valor" readonly />
+        </div>
+      </div>
+      @if (falha(); as mensagem) {
+        <div class="falha" role="alert">
+          <p>{{ mensagem }}</p>
+          @if (abrirDeNovo()) {
+            <button type="button" class="secundario" (click)="recarregar()">Abrir de novo</button>
+          }
+        </div>
+      }
+      <div class="acoes">
+        <button type="button" class="secundario" (click)="dialogo.close()">Cancelar</button>
+        <button
+          type="button"
+          class="principal"
+          [disabled]="!preenchido() || enviando()"
+          (click)="confirmar()"
+        >
+          {{ enviando() ? 'Registrando…' : 'Registrar e marcar como faturada' }}
+        </button>
+      </div>
+    </div>
+  `,
+  styleUrls: ['../manutencao/modal-da-os.scss', './modais-da-medicao.scss'],
+})
+export class ModalNotaFiscal extends ModalDeAcao {
+  protected readonly dados = inject<DadosDaNotaFiscal>(DIALOG_DATA);
+  protected readonly valor = reais(this.dados.medicao.resumo.valor);
+  protected readonly numero = signal(numeroDaNf(this.dados.medicao.proximaNotaFiscal));
+  protected readonly vencimento = signal('');
+  protected readonly erroDoNumero = signal<string | null>(null);
+  protected readonly erroDoVencimento = signal<string | null>(null);
+  protected readonly preenchido = computed(
+    () => this.numero().trim().length > 0 && this.vencimento().trim().length > 0,
+  );
+
+  protected confirmar(): void {
+    const numero = this.numero().trim();
+    const vencimento = dataDigitada(this.vencimento());
+    this.erroDoNumero.set(/^[\d.]+$/.test(numero) ? null : INFORME_O_NUMERO_DA_NF);
+    this.erroDoVencimento.set(vencimento ? null : INFORME_O_VENCIMENTO);
+    if (this.erroDoNumero() || !vencimento) {
+      return;
+    }
+    this.executar(() => this.servico.registrarNotaFiscal(this.dados.medicao, numero, vencimento));
+  }
+
+  /** RN-5: a NF ou a conta repetida, junto ao campo do número; o 422 do número ou do vencimento também. */
+  protected override recusaNoCampo(e: HttpErrorResponse): boolean {
+    const corpo = (e.error ?? {}) as { title?: string; codigo?: string };
+    if (e.status === 409 && corpo.codigo === 'nota_fiscal' && corpo.title) {
+      this.erroDoNumero.set(corpo.title);
+      return true;
+    }
+    if (e.status === 422 && corpo.title === INFORME_O_NUMERO_DA_NF) {
+      this.erroDoNumero.set(corpo.title);
+      return true;
+    }
+    if (e.status === 422 && corpo.title === INFORME_O_VENCIMENTO) {
+      this.erroDoVencimento.set(corpo.title);
+      return true;
+    }
+    return false;
   }
 }

@@ -109,6 +109,10 @@ const PEDRA_ALTA: Medicao = {
     email: 'renata.duarte@pedraalta.exemplo',
     telefone: '(31) 90000-0101',
   },
+  aprovacao: null,
+  contestacao: null,
+  faturamento: null,
+  proximaNotaFiscal: null,
 };
 
 const ABONO = {
@@ -349,13 +353,13 @@ describe('Ações da medição (demanda 026b)', () => {
     expect(botao('Iniciar conferência', passo())).toBeUndefined();
   });
 
-  it('CA-5: na faturada, o Próximo passo mostra só o status, sem botão', async () => {
+  it('CA-5: na faturada, nenhuma ação da 026b (a 026c mostra a NF e "Voltar à lista →")', async () => {
     await abrir({
       ...PEDRA_ALTA,
       resumo: { ...PEDRA_ALTA.resumo, status: 'faturada', notaFiscal: 'NF 1.284' },
     });
-    expect(botoes(passo())).toHaveLength(0);
-    expect(texto(passo())).toBe('✓Faturada · NF 1.284');
+    expect(botoes(passo()).map(texto)).toEqual(['Voltar à lista →']);
+    expect(texto(passo())).toBe('✓ Faturada — NF 1.284 de R$ 233.020,00. Voltar à lista →');
     expect(tela.querySelector('.botao-abonar')).toBeNull();
   });
 
@@ -464,7 +468,8 @@ describe('Ações da medição (demanda 026b)', () => {
     expect(texto(tela.querySelector('.cabecalho-medicao .selo-medicao'))).toBe(
       '▶Enviada ao cliente',
     );
-    expect(texto(passo())).toBe(
+    // As ações da resposta do cliente (026c) vêm abaixo do quadro.
+    expect(texto(passo()!.querySelector('.quadro-enviada'))).toBe(
       '▶ Enviada em 06/10/2026 às 06:41 para Renata Duarte. Aguardando a resposta do cliente.',
     );
     expect(texto(tela.querySelector('.historico li'))).toBe(
