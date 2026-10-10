@@ -11,10 +11,11 @@ aponta para o cliente da 014a, com o mesmo id da massa (uuid5).
 A situação (quitada, em atraso, a vencer) não é gravada: a aplicação a calcula na leitura (RN-2). O status
 da massa só serve para conferir.
 
-Datas relativas a hoje (plano acelerado, seção 4): o dia da massa, 06/10/2026, vira "D", o dia de hoje em
-America/Sao_Paulo. Vencimento, data de quitação e data do saldo entram como D + (data - 06/10/2026). Os
-testes fixam D com a configuração movia.dia_da_massa. O placeholder ${flyway:timestamp} faz o Flyway
-reaplicar o seed a cada subida, para as datas acompanharem o dia (upsert pelo id).
+Datas relativas a hoje (plano acelerado, seção 4): o dia da massa, 06/10/2026, vira "D", o dia de hoje
+em America/Sao_Paulo. Vencimento, data de quitação e data do saldo entram como D + (data - 06/10/2026).
+D é o placeholder ${diaDaMassa} (018b, RN-18), que os testes fixam no dia da massa. Como o Flyway
+calcula o checksum depois de trocar o placeholder, o seed só é reaplicado quando o conteúdo muda ou na
+primeira subida de um dia novo (upsert pelo id).
 """
 import json
 import uuid
@@ -115,8 +116,7 @@ def main():
     ]
 
     dia_d = (
-        "coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,\n"
-        "                       (now() AT TIME ZONE 'America/Sao_Paulo')::date)"
+        "'${diaDaMassa}'::date"
     )
 
     def nomes(colunas):
@@ -129,7 +129,7 @@ def main():
         "-- Gerado por scripts/gerar_seed_contas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
         "-- Contas a receber, contas a pagar e o saldo fictícios da Irmãos Lessa, só no perfil \"local\" (027), com\n"
         "-- as datas relativas ao dia de hoje. A situação é calculada na leitura (RN-2).\n"
-        "-- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}\n\n"
+        "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
         f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
         "INSERT INTO movia.conta_receber (id, empresa_id, numero, cliente_id, descricao, valor, vencimento, recebido_em)\n"
         f"SELECT c.id, '{EMPRESA_IML}', c.numero, c.cliente_id, c.descricao, c.valor, dia.d + c.vencimento,\n"

@@ -1,7 +1,7 @@
 -- Gerado por scripts/gerar_seed_medicoes.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
 -- Medições fictícias da Irmãos Lessa, só no perfil "local" (026): totais gravados como na massa (RN-2),
 -- competência no mês anterior ao de hoje e o histórico relativo ao dia de hoje.
--- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}
+-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 
@@ -11,8 +11,7 @@ INSERT INTO movia.medicao (id, empresa_id, contrato_id, competencia, status, not
 SELECT m.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', m.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,
        m.status, m.nota_fiscal, m.dias_operacao, m.km_em_linha, m.viagens_previstas, m.viagens_realizadas,
        m.viagens_nao_realizadas, m.viagens_extras, m.atrasos_acima_tolerancia, m.valor_total
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7'::uuid, 'em_conferencia'::text, NULL::text, '30'::integer, '27861'::integer, '720'::integer, '716'::integer, '4'::integer, '3'::integer, '7'::integer, '233020.00'::numeric),
     ('17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '2d3e1745-fcf5-50dc-89da-9005d108abae'::uuid, 'enviada_ao_cliente'::text, NULL::text, '26'::integer, '3553'::integer, '208'::integer, '207'::integer, '1'::integer, '2'::integer, '2'::integer, '44935.00'::numeric),
@@ -78,8 +77,7 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO movia.medicao_evento (id, empresa_id, medicao_id, quando, quem, o_que)
 SELECT e.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', e.medicao_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,
        e.o_que
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('84eb56d1-5ac5-52f0-acf1-572a19328880'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '-5 days 08:00'::interval, 'sistema'::text, 'Medição gerada a partir das viagens do mês'::text),
     ('4214927a-7414-5ae1-9728-d2c86c3981b2'::uuid, '17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '-5 days 08:00'::interval, 'sistema'::text, 'Medição gerada a partir das viagens do mês'::text),

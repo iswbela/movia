@@ -53,7 +53,27 @@
               <span class="selo-extra">Extra</span>
             }
           </div>
+          @let a = acoesDaViagem();
+          @if (a.cancelar || a.naoRealizada || a.excluir) {
+            <div class="acoes-do-painel">
+              @if (a.cancelar) {
+                <button type="button" class="acao" (click)="cancelar(v)">Cancelar viagem</button>
+              }
+              @if (a.naoRealizada) {
+                <button type="button" class="acao" (click)="naoRealizada(v)">
+                  Marcar como não realizada
+                </button>
+              }
+              @if (a.excluir) {
+                <button type="button" class="acao" (click)="excluir(v)">Excluir</button>
+              }
+            </div>
+          }
         </header>
+
+        @if (v.exclusao; as e) {
+          <p class="faixa-excluida" role="status">{{ faixaDeExcluida(e) }}</p>
+        }
 
         <section>
           <h3>Contrato e linha</h3>
@@ -232,6 +252,35 @@
             }
           } @else {
             <span class="esqueleto" aria-busy="true" aria-label="Carregando as ocorrências"></span>
+          }
+        </section>
+
+        <section class="historico" aria-labelledby="mv-titulo-historico-viagem">
+          <h3 id="mv-titulo-historico-viagem">Histórico de alterações</h3>
+          @if (erroNoHistorico()) {
+            <p class="nota" role="alert">
+              Não foi possível carregar o histórico.
+              <button type="button" class="tentar" (click)="carregarHistorico()">
+                Tentar de novo
+              </button>
+            </p>
+          } @else if (historico(); as entradas) {
+            @for (e of entradas; track $index) {
+              <div class="entrada">
+                <span class="quem">{{ quemEQuando(e) }}</span>
+                <b class="o-que">{{ fraseDaEntrada(e) }}</b>
+                @for (linha of linhasDaEntrada(e); track $index) {
+                  <span class="campo">{{ linha }}</span>
+                }
+              </div>
+            } @empty {
+              <p class="nota">Nenhuma alteração registrada.</p>
+            }
+          } @else {
+            <div aria-busy="true" aria-label="Carregando o histórico">
+              <span class="esqueleto"></span>
+              <span class="esqueleto"></span>
+            </div>
           }
         </section>
 

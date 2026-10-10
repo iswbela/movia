@@ -40,14 +40,16 @@ public final class BancoComOSeed {
 		registro.add("spring.flyway.password", () -> PostgresDeTeste.SENHA_DONO);
 		registro.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/teste,classpath:db/seed-local");
 		registro.add("spring.flyway.placeholders.senhaSeed", () -> SENHA_DO_SEED);
-		// O seed das viagens (018a) usa o dia de hoje como "D"; nos testes, D é o dia da massa.
-		registro.add("spring.flyway.init-sqls", () -> "set movia.dia_da_massa = '" + dia + "'");
+		// Os seeds com datas relativas usam o dia de hoje como "D" (placeholder diaDaMassa, 018b); nos testes,
+		// D é o dia da massa.
+		registro.add("spring.flyway.placeholders.diaDaMassa", dia::toString);
 		registro.add("movia.login.segredo", () -> TesteIntegrado.SEGREDO_DO_LOGIN);
 		registro.add("movia.arquivos.usuario", () -> "teste-sem-storage");
 		registro.add("movia.arquivos.senha", () -> "teste-sem-storage-senha");
 	}
 
-	private static String criar(String nome) {
+	/** Cria o banco vazio, com o schema do dono, e devolve a URL (o Flyway roda à parte, como na 018b, CA-17). */
+	public static String criar(String nome) {
 		PostgreSQLContainer pg = PostgresDeTeste.container();
 		try (Connection admin = pg.createConnection(""); Statement st = admin.createStatement()) {
 			st.execute("drop database if exists " + nome + " with (force)");

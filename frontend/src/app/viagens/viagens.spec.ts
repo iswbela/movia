@@ -330,6 +330,7 @@ describe('Viagens (demanda 018a)', () => {
       '!Atrasada',
       '41 min',
       '⚠',
+      '⋯',
     ]);
   });
 
@@ -410,6 +411,7 @@ describe('Viagens (demanda 018a)', () => {
   it('CA-4: o painel da 007 com status, atraso, trechos, passageiros, pontos e "Em breve"', async () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/viagens/v7/historico').flush([]);
     http.expectOne('/api/viagens/v7').flush(DETALHE_007);
     http.expectOne('/api/ocorrencias?viagem=v7').flush([OC_0405]);
     await atualizar();
@@ -431,7 +433,6 @@ describe('Viagens (demanda 018a)', () => {
     expect(Array.from(painel.querySelectorAll('.em-breve li')).map(texto)).toEqual([
       'Lista de passageiros Em breve',
       'Checklist Em breve',
-      'Histórico de alterações Em breve',
     ]);
     // 025: "Ver no mapa" substitui o "Mapa · Em breve".
     expect(painel.querySelector('a[href="/mapa?linha=302"]')!.textContent!.trim()).toBe(
@@ -448,6 +449,7 @@ describe('Viagens (demanda 018a)', () => {
   it('023 CA-4: a seção Ocorrências lista a OC-0405 com o link; sem ocorrência, a frase; erro com "Tentar de novo"', async () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/viagens/v7/historico').flush([]);
     http.expectOne('/api/viagens/v7').flush(DETALHE_007);
     http.expectOne('/api/ocorrencias?viagem=v7').flush([OC_0405]);
     await atualizar();
@@ -460,6 +462,7 @@ describe('Viagens (demanda 018a)', () => {
     expect(painel().querySelector('a[href="/ocorrencias/oc5"]')).not.toBeNull();
 
     await harness.navigateByUrl('/viagens/v1?aba=hoje');
+    http.expectOne('/api/viagens/v1/historico').flush([]);
     http.expectOne('/api/viagens/v1').flush({ ...DETALHE_007, resumo: deHoje(1), trechos: [] });
     http.expectOne('/api/ocorrencias?viagem=v1').flush({}, { status: 500, statusText: 'erro' });
     await atualizar();
@@ -476,6 +479,7 @@ describe('Viagens (demanda 018a)', () => {
     await abrir('/viagens/v53?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
     http.expectOne('/api/ocorrencias?viagem=v53').flush([]);
+    http.expectOne('/api/viagens/v53/historico').flush([]);
     http.expectOne('/api/viagens/v53').flush({
       ...DETALHE_007,
       resumo: { ...deHoje(53) },
@@ -673,7 +677,7 @@ describe('Viagens (demanda 018a)', () => {
     expect(faixa().querySelectorAll('.barra')).toHaveLength(2);
   });
 
-  it('polimento: seta de ordenação nas colunas, do menor para o maior e de volta; sem menu "⋯"', async () => {
+  it('polimento: seta de ordenação nas colunas, do menor para o maior e de volta; com o "⋯" (018b)', async () => {
     await abrir('/viagens?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
     await atualizar();
@@ -682,7 +686,7 @@ describe('Viagens (demanda 018a)', () => {
       Array.from(tela.querySelectorAll('thead th')).find((th) => texto(th).startsWith(rotulo))!;
     expect(texto(cabecalho('Atraso'))).toBe('Atraso↕');
     expect(cabecalho('Atraso').getAttribute('aria-sort')).toBe('none');
-    expect(tela.querySelector('tbody [aria-haspopup]')).toBeNull();
+    expect(tela.querySelector('tbody [aria-haspopup]')).not.toBeNull();
 
     (cabecalho('Atraso').querySelector('button') as HTMLElement).click();
     await atualizar();
@@ -705,6 +709,7 @@ describe('Viagens (demanda 018a)', () => {
   it('polimento: com o painel aberto, mudar um filtro não fecha o painel', async () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/viagens/v7/historico').flush([]);
     http.expectOne('/api/viagens/v7').flush(DETALHE_007);
     http.expectOne('/api/ocorrencias?viagem=v7').flush([OC_0405]);
     await atualizar();
@@ -723,6 +728,7 @@ describe('Viagens (demanda 018a)', () => {
   it('polimento: painel com o horário previsto de cada ponto e as ocorrências com hora e gravidade', async () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/viagens/v7/historico').flush([]);
     http.expectOne('/api/viagens/v7').flush(DETALHE_007);
     http.expectOne('/api/ocorrencias?viagem=v7').flush([
       OC_0405,

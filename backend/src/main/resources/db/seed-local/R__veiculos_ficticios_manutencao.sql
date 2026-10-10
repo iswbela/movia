@@ -1,6 +1,6 @@
 -- Gerado por scripts/gerar_seed_manutencao.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
 -- OS e plano preventivo fictícios da Irmãos Lessa, só no perfil "local" (024), com as datas relativas ao dia de hoje.
--- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}
+-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 
@@ -11,8 +11,7 @@ SELECT v.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', v.numero, v.veiculo_id, v.t
        v.oficina_nome, v.responsavel, (dia.d + v.abertura) AT TIME ZONE 'America/Sao_Paulo',
        (dia.d + v.previsao) AT TIME ZONE 'America/Sao_Paulo', (dia.d + v.conclusao) AT TIME ZONE 'America/Sao_Paulo',
        v.impede_rodar, v.retrabalho, v.observacao, v.motivo_cancelamento, v.custo_pecas, v.custo_mao_obra
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('dc94299f-20dc-5a34-be5d-390a0271a276'::uuid, 241::integer, '52da3979-9233-5b82-adf3-6381b9eb68a2'::uuid, 'corretiva'::text, 'em_diagnostico'::text, 'ocorrência OC-0405 (quebra em viagem)'::text, 'Pane elétrica — veículo não liga após parada. Suspeita: alternador ou cabo de massa.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '0 days 05:40'::interval, '1 days 12:00'::interval, NULL::interval, true, false, NULL::text, NULL::text, NULL::numeric, NULL::numeric),
     ('a19865d4-de1a-5dcb-947c-e68ee0993bb9'::uuid, 240::integer, '551a00a7-6e55-5557-b99f-6325421bc069'::uuid, 'preventiva'::text, 'aberta'::text, 'plano (troca de óleo — faltam 420 km)'::text, 'Troca de óleo do motor e filtros (15.000 km). Agendada para quinta, sem viagens do 1005 no horário.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-1 days 16:10'::interval, '2 days 09:00'::interval, NULL::interval, false, false, NULL::text, NULL::text, NULL::numeric, NULL::numeric),
@@ -37,8 +36,7 @@ INSERT INTO movia.plano_preventivo (id, empresa_id, veiculo_id, item, intervalo_
                                     ultima_data)
 SELECT v.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', v.veiculo_id, v.item, v.intervalo_km, v.intervalo_dias, v.ultimo_km,
        dia.d + v.ultima_data
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('36654ff9-f315-5ea9-9a18-a5772c61b694'::uuid, '667df18a-9d95-5dc9-b8d8-42592ddfafcc'::uuid, 'Troca de óleo do motor e filtros'::text, 15000::integer, 180::integer, 660934::integer, -123::integer),
     ('417b9193-04be-54be-ba6a-300df2727f82'::uuid, '667df18a-9d95-5dc9-b8d8-42592ddfafcc'::uuid, 'Lubrificação geral'::text, 10000::integer, NULL::integer, 661623::integer, NULL::integer),

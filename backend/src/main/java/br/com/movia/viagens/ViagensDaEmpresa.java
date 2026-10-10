@@ -1,6 +1,7 @@
 package br.com.movia.viagens;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -13,13 +14,19 @@ import java.util.UUID;
  */
 public interface ViagensDaEmpresa {
 
-	/** As viagens do dia, pela saída prevista. */
+	/** As viagens do dia, pela saída prevista, sem as excluídas (018b, RN-10). */
 	List<Resumo> doDia(LocalDate dia);
 
-	/** As viagens de {@code inicio} a {@code fim}, inclusive, por dia e saída prevista (Relatórios, 029). */
+	/**
+	 * As viagens de {@code inicio} a {@code fim}, inclusive, por dia e saída prevista (Relatórios, 029), sem
+	 * as excluídas (018b, RN-10).
+	 */
 	List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim);
 
-	/** A viagem com horários, km, trechos e os pontos da linha em ordem. */
+	/**
+	 * A viagem com horários, km, trechos e os pontos da linha em ordem. A excluída também vem, com a marca
+	 * em {@link Viagem#exclusao()} (018b, RN-10: o link da falha da medição continua abrindo a viagem).
+	 */
 	Optional<Viagem> buscar(UUID id);
 
 	/**
@@ -50,10 +57,15 @@ public interface ViagensDaEmpresa {
 
 	/**
 	 * @param kmRodado final menos inicial; com trechos, a soma dos trechos; nulo sem os dois km
+	 * @param exclusao quem excluiu, quando e por quê; nulo na viagem que não foi excluída (018b)
 	 */
 	record Viagem(Resumo resumo, String linhaNome, int toleranciaAtrasoMin, String chegadaPrevista,
 			String chegadaReal, BigDecimal kmPrevisto, Integer kmInicial, Integer kmFinal, Integer kmRodado,
-			String observacao, List<Trecho> trechos, List<Ponto> pontos) {
+			String observacao, List<Trecho> trechos, List<Ponto> pontos, Exclusao exclusao) {
+	}
+
+	/** A marca da viagem excluída (018b, RN-10). @param por o nome de quem excluiu ("Equipe Movia") */
+	record Exclusao(Instant em, String por, String motivo) {
 	}
 
 }
