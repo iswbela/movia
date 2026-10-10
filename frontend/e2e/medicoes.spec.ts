@@ -59,7 +59,10 @@ test('026 CA-6, CA-1, CA-3 e CA-2: do cartão do Início à lista, ao filtro e a
   await expect(page.locator('.total-a-faturar')).toContainText('R$ 233.020,00');
   await expect(page.locator('.tabela-falhas tbody tr')).toHaveCount(11);
   await expect(page.locator('.abonavel')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Abonar' })).toHaveCount(0);
+  // 026b: só a falha que pode ser abonada tem o botão, e o Próximo passo começa pela prévia.
+  await expect(page.getByRole('button', { name: 'Abonar', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Gerar PDF para o cliente' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar ao cliente' })).toBeDisabled();
 
   const quebra = page.locator('.tabela-falhas tbody tr', {
     hasText: 'Quebra do veículo sem reserva disponível a tempo',
