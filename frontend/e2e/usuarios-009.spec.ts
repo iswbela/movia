@@ -167,6 +167,10 @@ test('009 CA-9, CA-10 e CA-12: a Marcela gera nova senha, e a sessão aberta da 
   await criarSenha(dele, 'oficina2026');
   await expect(dele).toHaveURL(/\/inicio$/);
 
+  // A lista é lida de novo: a pessoa já criou a senha, e o selo saiu.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Quem acessa o Movia' })).toBeVisible();
+
   // CA-12: a linha da Marcela não tem o menu.
   await page.getByLabel('Buscar por nome ou e-mail').fill('marcela');
   await expect(linha(page, 'Marcela Bastos').locator('button.mais')).toHaveCount(0);
@@ -229,8 +233,8 @@ test('009 CA-11: conta de mais de uma empresa, item desabilitado com a dica', as
   await abrirUsuarios(page);
   await page.getByRole('button', { name: 'Novo usuário' }).click();
   const painel = page.getByRole('dialog');
-  await painel.getByLabel('Nome').fill(nome);
-  await painel.getByLabel('E-mail').fill(email);
+  await painel.getByLabel('Nome', { exact: true }).fill(nome);
+  await painel.getByLabel('E-mail', { exact: true }).fill(email);
   for (const empresa of ['Irmãos Lessa', 'Expresso Vale Sereno']) {
     await painel.locator('li.empresa', { hasText: empresa }).getByRole('checkbox').check();
     await painel.getByLabel(`Perfil em ${empresa}`).selectOption({ label: 'Administrativo' });
