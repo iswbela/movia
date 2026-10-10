@@ -48,12 +48,16 @@ export interface RegrasDoContrato {
 }
 
 export interface ItemDoCalculo {
+  /** Com a contagem cobrada: "Glosa — 6 atrasos acima da tolerância × R$ 150,00". */
   descricao: string;
   /** A glosa vem negativa. */
   valor: number;
+  /** "1 abonado" ou "2 abonadas" quando há falha abonada do tipo do item (026b, RN-6); null sem abono. */
+  abono: string | null;
 }
 
 export interface FalhaDaMedicao {
+  id: string;
   viagemId: string;
   /** "V-20260908-010". */
   viagem: string | null;
@@ -66,8 +70,11 @@ export interface FalhaDaMedicao {
   atrasoMin: number | null;
   motivo: string;
   glosa: number;
-  /** "pode ser abonada" (o abono vem na 026b). */
+  /** "pode ser abonada". */
   abonavel: boolean;
+  /** Já abonada (026b, RN-6), com a justificativa. */
+  abonada: boolean;
+  justificativa: string | null;
 }
 
 export interface EventoDaMedicao {
@@ -75,6 +82,23 @@ export interface EventoDaMedicao {
   hora: string;
   quem: string;
   oQue: string;
+}
+
+/** O contato do cliente no cadastro (014a). */
+export interface ContatoDoCliente {
+  nome: string | null;
+  cargo: string | null;
+  email: string | null;
+  telefone: string | null;
+}
+
+/** Quando e para quem foi marcada como enviada (026b, RN-10). */
+export interface EnvioDaMedicao {
+  /** "2026-10-06". */
+  data: string;
+  /** "06:41". */
+  hora: string;
+  para: string | null;
 }
 
 /** Detalhe (GET /api/medicoes/{id}). */
@@ -86,7 +110,27 @@ export interface Medicao {
   regras: RegrasDoContrato | null;
   itens: ItemDoCalculo[];
   falhas: FalhaDaMedicao[];
+  /** A linha mais recente no topo (026b, RN-12). */
   historico: EventoDaMedicao[];
+  /** A prévia da versão atual foi conferida (026b, RN-9). */
+  previaConferida: boolean;
+  envio: EnvioDaMedicao | null;
+  contato: ContatoDoCliente | null;
+}
+
+/** O que cada ação leva: a versão e o status que o usuário viu (026b, RN-13). */
+interface PedidoDeAcao {
+  versao: number;
+  status: StatusDaMedicao;
+  justificativa?: string;
+}
+
+function pedido(m: Medicao, justificativa?: string): PedidoDeAcao {
+  return {
+    versao: m.versao,
+    status: m.resumo.status,
+    ...(justificativa != null ? { justificativa } : {}),
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -102,6 +146,80 @@ export class MedicoesService {
   buscar(id: string): Observable<Medicao> {
     return this.http.get<Medicao>(`/api/medicoes/${id}`);
   }
+
+  /** Rascunho → Em conferência (026b, RN-3). */
+  iniciarConferencia(m: Medicao): Observable<Medicao> {
+    return this.http.post<Medicao>(`/api/medicoes/${m.resumo.id}/iniciar-conferencia`, pedido(m));
+  }
+
+  /** Abona a glosa da falha, com a justificativa (026b, RN-5 e RN-6). */
+  abonar(m: Medicao, falha: FalhaDaMedicao, justificativa: string): Observable<Medicao> {
+    return this.http.post<Medicao>(
+      `/api/medicoes/${m.resumo.id}/glosas/${falha.id}/abonar`,
+      pedido(m, justificativa),
+    );
+  }
+
+  /** Registra que a prévia da versão atual foi conferida (026b, RN-9). */
+  confirmarPrevia(m: Medicao): Observable<Medicao> {
+    return this.http.post<Medicao>(`/api/medicoes/${m.resumo.id}/confirmar-previa`, pedido(m));
+  }
+
+  /** Em conferência → Enviada ao cliente (026b, RN-10): nada é enviado pelo Movia. */
+  marcarComoEnviada(m: Medicao): Observable<Medicao> {
+    return this.http.post<Medicao>(`/api/medicoes/${m.resumo.id}/enviar`, pedido(m));
+  }
+}
+
+/** Mensagens das ações (026b). */
+export const FALHA_NA_ACAO = 'Não foi possível concluir. Tente de novo.';
+export const MEDICAO_MUDOU =
+  'A medição mudou desde que você a abriu. Abra de novo para ver a versão atual.';
+export const CONFIRA_A_PREVIA = 'Confira a prévia da versão atual antes de enviar.';
+
+/** O botão "Abonar" (026b, RN-4): em conferência, na glosa marcada, maior que zero e ainda não abonada. */
+export function podeAbonar(m: Medicao, f: FalhaDaMedicao): boolean {
+  return m.resumo.status === 'em_conferencia' && f.abonavel && f.glosa > 0 && !f.abonada;
+}
+
+/** Atrasos cobrados (026b, RN-7): os abonados saem da conta; sem abono, null. */
+export function atrasosCobrados(m: Medicao): number | null {
+  const abonados = m.falhas.filter((f) => f.tipo === 'atraso' && f.abonada).length;
+  return abonados > 0 ? m.resumo.atrasos - abonados : null;
+}
+
+/** "30/09/2026 — V-20260930-043 — linha 104, turno C, ida — atraso de 26 min." (026b, RN-5). */
+export function textoDaViagemAbonada(f: FalhaDaMedicao): string {
+  const partes = [dataBr(f.data), f.viagem ?? 'viagem'];
+  if (f.linha) {
+    partes.push(`linha ${f.linha}, turno ${f.turno}, ${f.sentido}`);
+  }
+  partes.push(f.tipo === 'atraso' ? `atraso de ${f.atrasoMin} min.` : 'não realizada.');
+  return partes.join(' — ');
+}
+
+/**
+ * A mensagem pronta para o cliente (026b, RN-10), com o primeiro nome do contato, a competência, o
+ * contrato, o total, as viagens, as extras, a pontualidade e quem envia.
+ */
+export function mensagemAoCliente(m: Medicao, empresa: string, usuario: string): string {
+  const primeiroNome = m.contato?.nome?.trim().split(/\s+/)[0];
+  const r = m.resumo;
+  return (
+    `${primeiroNome ? `Olá, ${primeiroNome}.` : 'Olá.'} Segue a medição de *${mesPorExtenso(r.competencia)}* ` +
+    `do contrato ${r.contrato}: *${reais(r.valor)}* (${inteiro(r.realizadas)} de ${inteiro(r.previstas)} ` +
+    `viagens, ${inteiro(r.extras)} ${r.extras === 1 ? 'extra' : 'extras'}, pontualidade ${percentual(r.pontualidade)}).\n` +
+    `${empresa} — ${usuario}`
+  );
+}
+
+/** "▶ Enviada em 06/10/2026 às 06:41 para Renata Duarte. Aguardando a resposta do cliente." */
+export function textoDoEnvio(m: Medicao): string {
+  const e = m.envio;
+  if (!e) {
+    return '▶ Enviada ao cliente. Aguardando a resposta do cliente.';
+  }
+  return `▶ Enviada em ${dataBr(e.data)} às ${e.hora}${e.para ? ` para ${e.para}` : ''}. Aguardando a resposta do cliente.`;
 }
 
 /** Quem vê Medições (RN-6): só quem vê financeiro. */

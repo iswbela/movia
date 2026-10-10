@@ -30,139 +30,228 @@
       @default {
         @if (medicao(); as m) {
           @let s = seloDoStatus(m.resumo);
-          <nav class="caminho" aria-label="Caminho">
-            <button type="button" class="link" (click)="voltar()">Medições</button>
-            <span aria-hidden="true">›</span>
-            <span>{{ rotuloDaCompetencia(m.resumo.competencia) }}</span>
-            <span aria-hidden="true">›</span>
-            <b aria-current="page">{{ m.resumo.contrato }}</b>
-          </nav>
+          <div class="detalhe-medicao">
+            <div class="conteudo-medicao">
+              <nav class="caminho" aria-label="Caminho">
+                <button type="button" class="link" (click)="voltar()">Medições</button>
+                <span aria-hidden="true">›</span>
+                <span>{{ rotuloDaCompetencia(m.resumo.competencia) }}</span>
+                <span aria-hidden="true">›</span>
+                <b aria-current="page">{{ m.resumo.contrato }}</b>
+              </nav>
 
-          <header class="cabecalho-medicao">
-            <h1>{{ m.resumo.cliente }} — {{ mesPorExtenso(m.resumo.competencia) }}</h1>
-            <span [class]="'selo-medicao status-' + s.classe"
-              ><span aria-hidden="true">{{ s.icone }}</span
-              >{{ s.texto }}</span
-            >
-            <span class="versao">versão {{ m.versao }}</span>
-          </header>
-          <p class="resumo-do-contrato">{{ resumoDoContrato() }}</p>
+              <header class="cabecalho-medicao">
+                <h1>{{ m.resumo.cliente }} — {{ mesPorExtenso(m.resumo.competencia) }}</h1>
+                <span [class]="'selo-medicao status-' + s.classe"
+                  ><span aria-hidden="true">{{ s.icone }}</span
+                  >{{ s.texto }}</span
+                >
+                <span class="versao">versão {{ m.versao }}</span>
+              </header>
+              <p class="resumo-do-contrato">{{ resumoDoContrato() }}</p>
 
-          <section class="numeros" aria-label="Viagens do mês">
-            <div class="numero-medicao">
-              <span class="rotulo">Previstas</span>
-              <b>{{ inteiro(m.resumo.previstas) }}</b>
-            </div>
-            <div class="numero-medicao">
-              <span class="rotulo">Realizadas</span>
-              <b>{{ inteiro(m.resumo.realizadas) }}</b>
-            </div>
-            <div class="numero-medicao">
-              <span class="rotulo">Não realizadas</span>
-              <b>{{ inteiro(m.resumo.naoRealizadas) }}</b>
-            </div>
-            <div class="numero-medicao">
-              <span class="rotulo">Extras</span>
-              <b>{{ inteiro(m.resumo.extras) }}</b>
-            </div>
-            <div class="numero-medicao">
-              <span class="rotulo">Atrasos</span>
-              <b>{{ inteiro(m.resumo.atrasos) }}</b>
-            </div>
-          </section>
+              <section class="numeros" aria-label="Viagens do mês">
+                <div class="numero-medicao">
+                  <span class="rotulo">Previstas</span>
+                  <b>{{ inteiro(m.resumo.previstas) }}</b>
+                </div>
+                <div class="numero-medicao">
+                  <span class="rotulo">Realizadas</span>
+                  <b>{{ inteiro(m.resumo.realizadas) }}</b>
+                </div>
+                <div class="numero-medicao">
+                  <span class="rotulo">Não realizadas</span>
+                  <b>{{ inteiro(m.resumo.naoRealizadas) }}</b>
+                </div>
+                <div class="numero-medicao">
+                  <span class="rotulo">Extras</span>
+                  <b>{{ inteiro(m.resumo.extras) }}</b>
+                </div>
+                <div class="numero-medicao">
+                  <span class="rotulo">Atrasos</span>
+                  @if (atrasosCobrados(); as cobrados) {
+                    <b
+                      >{{ inteiro(cobrados) }}&ngsp;<span class="de"
+                        >de {{ inteiro(m.resumo.atrasos) }}</span
+                      ></b
+                    >
+                  } @else {
+                    <b>{{ inteiro(m.resumo.atrasos) }}</b>
+                  }
+                </div>
+              </section>
 
-          <section class="cartao secao-medicao" aria-labelledby="titulo-itens">
-            <h2 id="titulo-itens">Itens do cálculo</h2>
-            <ul class="itens">
-              @for (item of m.itens; track $index) {
-                <li [class.glosa]="item.valor < 0">
-                  <span class="descricao">{{ item.descricao }}</span>
-                  <span class="valor">{{ valorDoItem(item.valor) }}</span>
-                </li>
-              }
-              <li class="total-a-faturar">
-                <span class="descricao">Total a faturar</span>
-                <span class="valor">{{ valorDoItem(m.resumo.valor) }}</span>
-              </li>
-            </ul>
-          </section>
+              <section class="cartao secao-medicao" aria-labelledby="titulo-itens">
+                <h2 id="titulo-itens">Itens do cálculo</h2>
+                <ul class="itens">
+                  @for (item of m.itens; track $index) {
+                    <li [class.glosa]="item.valor < 0">
+                      <span class="descricao"
+                        >{{ item.descricao }}
+                        @if (item.abono) {
+                          <span class="abono">· {{ item.abono }}</span>
+                        }
+                      </span>
+                      <span class="valor">{{ valorDoItem(item.valor) }}</span>
+                    </li>
+                  }
+                  <li class="total-a-faturar">
+                    <span class="descricao">Total a faturar</span>
+                    <span class="valor">{{ valorDoItem(m.resumo.valor) }}</span>
+                  </li>
+                </ul>
+              </section>
 
-          <section class="cartao secao-medicao" aria-labelledby="titulo-falhas">
-            <div class="titulo-da-tabela">
-              <h2 id="titulo-falhas">Viagens com falha</h2>
-              @if (m.falhas.length > 0) {
-                <span class="total">{{ contagemDasFalhas() }}</span>
-              }
+              <section class="cartao secao-medicao" aria-labelledby="titulo-falhas">
+                <div class="titulo-da-tabela">
+                  <h2 id="titulo-falhas">Viagens com falha</h2>
+                  @if (m.falhas.length > 0) {
+                    <span class="total">{{ contagemDasFalhas() }}</span>
+                  }
+                </div>
+                @if (m.falhas.length === 0) {
+                  <div class="sem-resultado" role="status">
+                    <p>Nenhuma viagem com falha neste mês.</p>
+                  </div>
+                } @else {
+                  <div class="rolagem">
+                    <table class="tabela-falhas">
+                      <thead>
+                        <tr>
+                          <th scope="col">Data</th>
+                          <th scope="col">Viagem</th>
+                          <th scope="col">Linha / turno / sentido</th>
+                          <th scope="col">Falha</th>
+                          <th scope="col">Motivo</th>
+                          <th scope="col" class="num">Glosa</th>
+                          <th scope="col"><span class="oculto">Ação</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (f of m.falhas; track f.id) {
+                          <tr [class.abonada]="f.abonada">
+                            <td class="data">{{ dataBr(f.data) }}</td>
+                            <td class="viagem">
+                              <a [routerLink]="['/viagens', f.viagemId]">{{
+                                f.viagem ?? 'ver viagem'
+                              }}</a>
+                            </td>
+                            <td>{{ linhaTurnoSentido(f) }}</td>
+                            <td>
+                              <span
+                                [class]="
+                                  'selo-medicao falha-' +
+                                  (f.tipo === 'nao_realizada' ? 'nao-realizada' : 'atraso')
+                                "
+                                ><span aria-hidden="true">{{
+                                  f.tipo === 'nao_realizada' ? '✕' : '◷'
+                                }}</span
+                                >{{ textoDaFalha(f) }}</span
+                              >
+                            </td>
+                            <td class="motivo">
+                              {{ f.motivo }}
+                              @if (f.abonavel && !f.abonada) {
+                                <span class="abonavel">pode ser abonada</span>
+                              }
+                            </td>
+                            <td class="num" [class.sem-glosa]="f.glosa <= 0">
+                              @if (f.abonada) {
+                                <s>{{ textoDaGlosa(f.glosa) }}</s>
+                              } @else {
+                                {{ textoDaGlosa(f.glosa) }}
+                              }
+                            </td>
+                            <td class="acao-da-falha">
+                              @if (podeAbonar(m, f)) {
+                                <button type="button" class="botao-abonar" (click)="abonar(m, f)">
+                                  Abonar
+                                </button>
+                              } @else if (f.abonada) {
+                                <span class="ja-abonada" [attr.title]="f.justificativa"
+                                  >✓ abonada</span
+                                >
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </section>
             </div>
-            @if (m.falhas.length === 0) {
-              <div class="sem-resultado" role="status">
-                <p>Nenhuma viagem com falha neste mês.</p>
-              </div>
-            } @else {
-              <div class="rolagem">
-                <table class="tabela-falhas">
-                  <thead>
-                    <tr>
-                      <th scope="col">Data</th>
-                      <th scope="col">Viagem</th>
-                      <th scope="col">Linha / turno / sentido</th>
-                      <th scope="col">Falha</th>
-                      <th scope="col">Motivo</th>
-                      <th scope="col" class="num">Glosa</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (f of m.falhas; track f.viagemId) {
-                      <tr>
-                        <td class="data">{{ dataBr(f.data) }}</td>
-                        <td class="viagem">
-                          <a [routerLink]="['/viagens', f.viagemId]">{{
-                            f.viagem ?? 'ver viagem'
-                          }}</a>
-                        </td>
-                        <td>{{ linhaTurnoSentido(f) }}</td>
-                        <td>
-                          <span
-                            [class]="
-                              'selo-medicao falha-' +
-                              (f.tipo === 'nao_realizada' ? 'nao-realizada' : 'atraso')
-                            "
-                            ><span aria-hidden="true">{{
-                              f.tipo === 'nao_realizada' ? '✕' : '◷'
-                            }}</span
-                            >{{ textoDaFalha(f) }}</span
-                          >
-                        </td>
-                        <td class="motivo">
-                          {{ f.motivo }}
-                          @if (f.abonavel) {
-                            <span class="abonavel">pode ser abonada</span>
-                          }
-                        </td>
-                        <td class="num" [class.sem-glosa]="f.glosa <= 0">
-                          {{ textoDaGlosa(f.glosa) }}
-                        </td>
-                      </tr>
+
+            <aside class="lateral-medicao" aria-label="Próximo passo e histórico">
+              <h2 class="titulo-lateral">Próximo passo</h2>
+              <div class="proximo-passo">
+                @switch (m.resumo.status) {
+                  @case ('rascunho') {
+                    <button
+                      type="button"
+                      class="botao principal"
+                      [disabled]="iniciando()"
+                      (click)="iniciarConferencia(m)"
+                    >
+                      {{ iniciando() ? 'Iniciando…' : 'Iniciar conferência' }}
+                    </button>
+                  }
+                  @case ('em_conferencia') {
+                    @if (m.previaConferida) {
+                      <button type="button" class="botao" (click)="verPrevia(m)">Ver prévia</button>
+                      <button type="button" class="botao principal" (click)="enviar(m)">
+                        Enviar ao cliente
+                      </button>
+                    } @else {
+                      <button type="button" class="botao principal" (click)="verPrevia(m)">
+                        Gerar PDF para o cliente
+                      </button>
+                      <button
+                        type="button"
+                        class="botao"
+                        disabled
+                        aria-describedby="dica-da-previa"
+                      >
+                        Enviar ao cliente
+                      </button>
+                      <p id="dica-da-previa" class="dica-do-passo">{{ confiraAPrevia }}</p>
                     }
-                  </tbody>
-                </table>
+                  }
+                  @case ('enviada_ao_cliente') {
+                    <p class="quadro-enviada">{{ textoDoEnvio(m) }}</p>
+                  }
+                  @default {
+                    <span [class]="'selo-medicao status-' + s.classe"
+                      ><span aria-hidden="true">{{ s.icone }}</span
+                      >{{ s.texto }}</span
+                    >
+                  }
+                }
+                @if (falhaDaAcao(); as f) {
+                  <div class="falha-do-passo" role="alert">
+                    <p>{{ f.mensagem }}</p>
+                    @if (f.abrirDeNovo) {
+                      <button type="button" class="botao" (click)="carregar()">
+                        Abrir de novo
+                      </button>
+                    }
+                  </div>
+                }
               </div>
-            }
-          </section>
 
-          <section class="cartao secao-medicao" aria-labelledby="titulo-historico">
-            <h2 id="titulo-historico">Histórico</h2>
-            <ul class="historico">
-              @for (e of m.historico; track $index) {
-                <li>
-                  <span class="quando">{{ dataBr(e.data) }} {{ e.hora }}</span
-                  >&ngsp;<span
-                    ><b>{{ e.quem }}</b> — {{ e.oQue }}</span
-                  >
-                </li>
-              }
-            </ul>
-          </section>
+              <h2 class="titulo-lateral" id="titulo-historico">Histórico</h2>
+              <ul class="historico" aria-labelledby="titulo-historico">
+                @for (e of m.historico; track $index) {
+                  <li>
+                    <span class="quando">{{ dataBr(e.data) }} {{ e.hora }}</span
+                    >&ngsp;<span
+                      ><b>{{ e.quem }}</b> — {{ e.oQue }}</span
+                    >
+                  </li>
+                }
+              </ul>
+            </aside>
+          </div>
         }
       }
     }

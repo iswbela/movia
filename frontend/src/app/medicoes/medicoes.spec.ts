@@ -102,6 +102,7 @@ function falha(
   abonavel = false,
 ): FalhaDaMedicao {
   return {
+    id: `f${n}`,
     viagemId: `v${n}`,
     viagem,
     data,
@@ -113,6 +114,8 @@ function falha(
     motivo,
     glosa,
     abonavel,
+    abonada: false,
+    justificativa: null,
   };
 }
 
@@ -128,10 +131,10 @@ const DETALHE_007: Medicao = {
     glosaAtraso: 150,
   },
   itens: [
-    { descricao: 'Valor mensal — 4 veículos × R$ 58.500,00', valor: 234000 },
-    { descricao: 'Viagens extras — 3 × R$ 890,00', valor: 2670 },
-    { descricao: 'Glosa — 4 viagens não realizadas × R$ 650,00', valor: -2600 },
-    { descricao: 'Glosa — 7 atrasos acima da tolerância × R$ 150,00', valor: -1050 },
+    { descricao: 'Valor mensal — 4 veículos × R$ 58.500,00', valor: 234000, abono: null },
+    { descricao: 'Viagens extras — 3 × R$ 890,00', valor: 2670, abono: null },
+    { descricao: 'Glosa — 4 viagens não realizadas × R$ 650,00', valor: -2600, abono: null },
+    { descricao: 'Glosa — 7 atrasos acima da tolerância × R$ 150,00', valor: -1050, abono: null },
   ],
   falhas: [
     falha(
@@ -225,6 +228,14 @@ const DETALHE_007: Medicao = {
       oQue: 'Medição gerada a partir das viagens do mês',
     },
   ],
+  previaConferida: false,
+  envio: null,
+  contato: {
+    nome: 'Renata Duarte',
+    cargo: 'Analista de Facilities',
+    email: 'renata.duarte@pedraalta.exemplo',
+    telefone: '(31) 90000-0101',
+  },
 };
 
 const DETALHE_009: Medicao = {
@@ -233,9 +244,9 @@ const DETALHE_009: Medicao = {
   diasDeOperacao: 21,
   kmEmLinha: 1488,
   itens: [
-    { descricao: 'Valor mensal — veículo 1012 (micro), linha 401', valor: 13800 },
-    { descricao: 'Valor mensal — veículo 1016 (van), linha 402', valor: 10400 },
-    { descricao: 'Viagens extras — 1 × R$ 380,00', valor: 380 },
+    { descricao: 'Valor mensal — veículo 1012 (micro), linha 401', valor: 13800, abono: null },
+    { descricao: 'Valor mensal — veículo 1016 (van), linha 402', valor: 10400, abono: null },
+    { descricao: 'Viagens extras — 1 × R$ 380,00', valor: 380, abono: null },
   ],
   falhas: [],
 };
@@ -492,6 +503,7 @@ describe('Medições (demanda 026)', () => {
       'Falha',
       'Motivo',
       'Glosa',
+      'Ação',
     ]);
     expect(Array.from(falhas[3].querySelectorAll('td')).map(texto)).toEqual([
       '09/09/2026',
@@ -500,14 +512,17 @@ describe('Medições (demanda 026)', () => {
       '◷Atraso de 39 min',
       'Chuva forte',
       'R$ 150,00',
+      '',
     ]);
     expect(texto(falhas[0].querySelector('td'))).toBe('02/09/2026');
     expect(texto(falhas[10].querySelector('td'))).toBe('30/09/2026');
     expect(tela.querySelectorAll('.abonavel')).toHaveLength(1);
     expect(texto(falhas[10].querySelector('.abonavel'))).toBe('pode ser abonada');
-    // Só para ver: nenhum botão de ação (o abono vem na 026b).
-    expect(botao('Abonar')).toBeUndefined();
-    expect(Array.from(tela.querySelectorAll('.secao-medicao button'))).toHaveLength(0);
+    // 026b: em conferência, só a linha que pode ser abonada tem o botão.
+    expect(falhas.map((f) => !!f.querySelector('.botao-abonar'))).toEqual([
+      ...Array(10).fill(false),
+      true,
+    ]);
 
     expect(texto(tela.querySelector('.historico li'))).toBe(
       '01/10/2026 08:00 sistema — Medição gerada a partir das viagens do mês',
@@ -538,7 +553,7 @@ describe('Medições (demanda 026)', () => {
     await atualizar();
     const falhas = linhas();
     expect(falhas).toHaveLength(3);
-    expect(falhas.map((f) => texto(f.querySelector('td:last-child')))).toEqual([
+    expect(falhas.map((f) => texto(f.querySelector('td.num')))).toEqual([
       'sem glosa no contrato',
       'sem glosa no contrato',
       'sem glosa no contrato',
