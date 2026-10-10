@@ -387,6 +387,73 @@ describe('Início (demanda 019a)', () => {
     expect(faturadas.classList).toContain('sev-CRITICO');
   });
 
+  it('027 CA-6: cartão "Próximos 30 dias" com os 4 valores do resumo e o em atraso em vermelho, com os links', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    const n = (
+      valor: number,
+      rotulo: string,
+      severidade: Severidade,
+      link: string,
+      valorFormatado: string,
+    ) => ({ valor, rotulo, severidade, link, valorFormatado });
+    painel.cartoes[painel.cartoes.findIndex((c) => c.chave === 'proximos-30-dias')] = cartao(
+      'proximos-30-dias',
+      6,
+      'Próximos 30 dias',
+      [
+        {
+          chave: 'contas',
+          titulo: null,
+          emBreve: false,
+          principal: n(
+            410618,
+            'a receber',
+            'NEUTRO',
+            '/financeiro/contas?aba=receber',
+            'R$ 410.618,00',
+          ),
+          detalhes: [
+            n(
+              24200,
+              'em atraso',
+              'BLOQUEANTE',
+              '/financeiro/contas?aba=receber&situacao=em_atraso',
+              '+ R$ 24.200,00',
+            ),
+            n(303230, 'a pagar', 'NEUTRO', '/financeiro/contas?aba=pagar', 'R$ 303.230,00'),
+            n(248400, 'saldo hoje', 'NEUTRO', '/financeiro/contas', 'R$ 248.400,00'),
+            n(355788, 'saldo previsto', 'POSITIVO', '/financeiro/contas', 'R$ 355.788,00'),
+          ],
+          lista: [],
+        },
+      ],
+    );
+    await responder(painel);
+
+    const contas = cartaoDe('proximos-30-dias')!;
+    expect(contas.textContent).not.toContain('Em breve');
+    expect(limpo(contas.querySelector('.principal'))).toBe('R$ 410.618,00 a receber');
+    expect(contas.querySelector('a.principal')!.getAttribute('href')).toBe(
+      '/financeiro/contas?aba=receber',
+    );
+    expect(chips('proximos-30-dias')).toEqual([
+      '+ R$ 24.200,00 em atraso',
+      'R$ 303.230,00 a pagar',
+      'R$ 248.400,00 saldo hoje',
+      'R$ 355.788,00 saldo previsto',
+    ]);
+    const atraso = Array.from(contas.querySelectorAll('a.chip')).find((a) =>
+      limpo(a).endsWith('em atraso'),
+    )!;
+    expect(atraso.getAttribute('href')).toBe('/financeiro/contas?aba=receber&situacao=em_atraso');
+    expect(atraso.classList).toContain('sev-BLOQUEANTE');
+    const previsto = Array.from(contas.querySelectorAll('a.chip')).find((a) =>
+      limpo(a).endsWith('saldo previsto'),
+    )!;
+    expect(previsto.classList).toContain('sev-POSITIVO');
+  });
+
   it('CA-1: saudação, data, "atualizado às 06:40" e os cartões na ordem, com os números e textos', async () => {
     await montar();
     await responder(painelDoDiretor());
