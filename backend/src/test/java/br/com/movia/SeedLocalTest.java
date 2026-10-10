@@ -60,7 +60,8 @@ class SeedLocalTest {
 			.defaultSchema("movia")
 			.createSchemas(false)
 			.locations(pastas)
-			.placeholders(java.util.Map.of("papelApp", PostgresDeTeste.PAPEL_APP, "senhaSeed", "senha-do-seed"))
+			.placeholders(java.util.Map.of("papelApp", PostgresDeTeste.PAPEL_APP, "senhaSeed", "senha-do-seed",
+					DiaDaMassa.PLACEHOLDER, br.com.movia.teste.BancoComOSeed.DIA_DA_MASSA.toString()))
 			.load()
 			.migrate();
 	}
