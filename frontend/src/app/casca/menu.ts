@@ -85,8 +85,8 @@ export const MENU: readonly ItemDoMenu[] = [
     perfis: ['administrador', 'diretor', 'administrativo'],
     filhos: [
       { rotulo: 'Medições', rota: '/financeiro/medicoes' },
-      { rotulo: 'Contas' },
-      { rotulo: 'Rentabilidade' },
+      { rotulo: 'Contas', rota: '/financeiro/contas' },
+      { rotulo: 'Rentabilidade', rota: '/financeiro/rentabilidade' },
     ],
   },
   // Relatório do mês por cliente (029): operação, sem valores; a manutenção não vê (RN-4).
