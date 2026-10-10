@@ -48,10 +48,13 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 
 	private static final String CONSULTA = """
 			select v.id, v.data, v.numero, v.contrato_id, cl.nome as cliente, v.status, v.motivo, v.saida_real,
-			       v.chegada_real, v.passageiros_embarcados, v.km_inicial, v.km_final, v.atraso_min, v.excluida_em
+			       v.chegada_real, v.passageiros_embarcados, v.km_inicial, v.km_final, v.atraso_min, v.excluida_em,
+			       v.veiculo_id, ve.prefixo as veiculo, v.motorista_id, m.nome as motorista
 			  from movia.viagem v
 			  join movia.contrato c on c.id = v.contrato_id
 			  join movia.cliente cl on cl.id = c.cliente_id
+			  left join movia.veiculo ve on ve.id = v.veiculo_id
+			  left join movia.motorista m on m.id = v.motorista_id
 			 where v.id = ?""";
 
 	/** A viagem lida do banco e se ela já foi excluída. */
@@ -177,12 +180,13 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 		List<String> colunas = new ArrayList<>();
 		List<Object> valores = new ArrayList<>();
 		for (Map.Entry<Campo, Object> e : mudanca.campos().entrySet()) {
-			String de = valorAtual(antes, e.getKey());
-			String para = e.getValue() == null ? null : e.getValue().toString();
-			if (Objects.equals(de, para)) {
+			Object atual = valorAtual(antes, e.getKey());
+			if (Objects.equals(chave(atual), chave(e.getValue()))) {
 				continue;
 			}
-			alteracoes.add(new HistoricoDeRegistros.Alteracao(e.getKey().noHistorico(), de, para, false));
+			// Veículo e motorista (015b): compara pelo id; o histórico leva o prefixo ou o nome.
+			alteracoes.add(new HistoricoDeRegistros.Alteracao(e.getKey().noHistorico(), texto(atual),
+					texto(e.getValue()), false));
 			colunas.add(coluna(e.getKey()) + " = ?");
 			valores.add(paraOBanco(antes.data(), e.getKey(), e.getValue()));
 		}
@@ -269,8 +273,21 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 		return campos;
 	}
 
-	private static String valorAtual(Gravada g, Campo campo) {
-		Object valor = switch (campo) {
+	/** O que identifica o valor: o id da {@link Referencia}; dos outros, o texto. */
+	private static String chave(Object valor) {
+		if (valor instanceof Referencia r) {
+			return r.id() == null ? null : r.id().toString();
+		}
+		return valor == null ? null : valor.toString();
+	}
+
+	/** Como o valor vai para o histórico: o rótulo da {@link Referencia}; dos outros, o texto. */
+	private static String texto(Object valor) {
+		return valor == null ? null : valor.toString();
+	}
+
+	private static Object valorAtual(Gravada g, Campo campo) {
+		return switch (campo) {
 			case STATUS -> g.status();
 			case MOTIVO -> g.motivo();
 			case SAIDA_REAL -> g.saidaReal();
@@ -279,8 +296,9 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 			case KM_INICIAL -> g.kmInicial();
 			case KM_FINAL -> g.kmFinal();
 			case ATRASO_MIN -> g.atrasoMin();
+			case VEICULO -> g.veiculo();
+			case MOTORISTA -> g.motorista();
 		};
-		return valor == null ? null : valor.toString();
 	}
 
 	/** Nomes fixos das colunas, nunca vindos da requisição. */
@@ -294,6 +312,8 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 			case KM_INICIAL -> "km_inicial";
 			case KM_FINAL -> "km_final";
 			case ATRASO_MIN -> "atraso_min";
+			case VEICULO -> "veiculo_id";
+			case MOTORISTA -> "motorista_id";
 		};
 	}
 
@@ -306,6 +326,7 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 			case SAIDA_REAL, CHEGADA_REAL -> dia.atTime(LocalTime.parse(valor.toString()))
 				.atZone(ServicoDeViagens.FUSO)
 				.toOffsetDateTime();
+			case VEICULO, MOTORISTA -> ((Referencia) valor).id();
 			default -> valor;
 		};
 	}
@@ -317,8 +338,14 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 				ServicoDeViagens.hora(rs.getObject("saida_real", OffsetDateTime.class)),
 				ServicoDeViagens.hora(rs.getObject("chegada_real", OffsetDateTime.class)),
 				inteiro(rs, "passageiros_embarcados"), inteiro(rs, "km_inicial"), inteiro(rs, "km_final"),
-				rs.getInt("atraso_min"));
+				rs.getInt("atraso_min"), referencia(rs, "veiculo_id", "veiculo"),
+				referencia(rs, "motorista_id", "motorista"));
 		return new Lida(g, rs.getObject("excluida_em", OffsetDateTime.class) != null);
+	}
+
+	private static Referencia referencia(ResultSet rs, String id, String rotulo) throws SQLException {
+		UUID valor = rs.getObject(id, UUID.class);
+		return valor == null ? null : new Referencia(valor, rs.getString(rotulo));
 	}
 
 	private static Integer inteiro(ResultSet rs, String coluna) throws SQLException {

@@ -389,3 +389,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - no ambiente local, o que se faz na tela fica até a virada do dia; na primeira subida do dia seguinte, a demonstração recomeça (como o "Reiniciar demo" do protótipo);
   - as outras entidades da massa (OS, ocorrências, medições) continuam sem limpeza de histórico na virada do dia: as demandas "b" de cada módulo avaliam;
   - quem ler `movia.viagem` com SQL direto (como a lista de ocorrências) precisa decidir se mostra a excluída.
+- **Ampliação (10/10/2026, demanda 015b): veículo e motorista no caminho de gravação.**
+  - `GravacaoDeViagens.Campo` ganhou `VEICULO` e `MOTORISTA`; a `Gravada` ganhou o veículo e o motorista atuais como `Referencia(id, rotulo)`. Para esses campos, o caminho compara pelo id, grava o id e põe no histórico o rótulo (prefixo ou nome), nunca o id. A 018d acrescenta os horários do mesmo jeito.
+  - A troca na escala usa `alterar` com `detalhe.acao = troca_na_escala` e o motivo (o rótulo do conflito na sugestão; opcional na troca manual). Várias viagens numa confirmação rodam numa transação só: se uma recusa, nenhuma muda.
+  - O módulo `escala` registra cada troca e cada afastamento em `escala_alteracao` (V39), com `enviada_em` nulo, para a 015c enviar e desfazer; a lista de quem pode substituir e a troca ficam abertas na API pública `escala.TrocasNaEscala` (016c).

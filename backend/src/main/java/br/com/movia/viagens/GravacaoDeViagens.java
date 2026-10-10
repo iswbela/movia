@@ -20,8 +20,8 @@ import br.com.movia.auditoria.Operacao;
  *
  * <p>As operações prontas (cancelar, desfazer, não realizada e excluir) conferem a situação (RN-1 e
  * RN-2), o perfil (RN-16), o motivo e o aviso de medição (RN-15). Demandas seguintes (015b, trocar na
- * escala; 018d, editar e corrigir) usam {@link #alterar} com a sua própria regra, sem repetir a trava,
- * a gravação e o histórico.
+ * escala, que usa os campos {@code VEICULO} e {@code MOTORISTA}; 018d, editar e corrigir) usam
+ * {@link #alterar} com a sua própria regra, sem repetir a trava, a gravação e o histórico.
  *
  * <p>Recusas saem como {@link RecusaNaViagem}, com o status HTTP e a mensagem em pt-BR. Roda na empresa
  * do contexto; o RLS isola as empresas (viagem de outra empresa = não encontrada).
@@ -62,18 +62,38 @@ public interface GravacaoDeViagens {
 	 */
 	void alterar(UUID viagem, Operacao operacao, Function<Gravada, Mudanca> decidir);
 
-	/** A viagem como está gravada, para quem decide a mudança. Horários reais em "HH:mm". */
+	/**
+	 * A viagem como está gravada, para quem decide a mudança. Horários reais em "HH:mm".
+	 * @param veiculo o veículo escalado (prefixo no rótulo), ou nulo (015b)
+	 * @param motorista o motorista escalado (nome no rótulo), ou nulo (015b)
+	 */
 	record Gravada(UUID id, LocalDate data, String numero, UUID contratoId, String cliente, String status,
 			String motivo, String saidaReal, String chegadaReal, Integer passageirosEmbarcados, Integer kmInicial,
-			Integer kmFinal, int atrasoMin) {
+			Integer kmFinal, int atrasoMin, Referencia veiculo, Referencia motorista) {
 	}
 
-	/** Os campos da viagem que o caminho de gravação sabe mudar, com o nome usado no histórico. */
+	/**
+	 * Um cadastro citado pela viagem (veículo ou motorista, 015b): o caminho compara e grava o {@code id}
+	 * e põe no histórico o {@code rotulo} (prefixo ou nome), nunca o id (RN-10 da 015b).
+	 */
+	record Referencia(UUID id, String rotulo) {
+
+		@Override
+		public String toString() {
+			return rotulo;
+		}
+
+	}
+
+	/**
+	 * Os campos da viagem que o caminho de gravação sabe mudar, com o nome usado no histórico. Veículo e
+	 * motorista (015b) recebem uma {@link Referencia}, ou nulo.
+	 */
 	enum Campo {
 
 		STATUS("status"), MOTIVO("motivo"), SAIDA_REAL("saidaReal"), CHEGADA_REAL("chegadaReal"),
 		PASSAGEIROS_EMBARCADOS("passageirosEmbarcados"), KM_INICIAL("kmInicial"), KM_FINAL("kmFinal"),
-		ATRASO_MIN("atrasoMin");
+		ATRASO_MIN("atrasoMin"), VEICULO("veiculo"), MOTORISTA("motorista");
 
 		private final String noHistorico;
 
