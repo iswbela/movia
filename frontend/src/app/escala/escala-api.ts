@@ -144,14 +144,60 @@ export function posicao(hora: string): number {
   return MARGEM_PX + ((minutos(hora) - INICIO_MIN) / 60) * HORA_PX;
 }
 
-/** Esquerda e largura do bloco, da saída à chegada prevista (mínimo de 72 px para caber o texto). */
-export function geometria(b: Pick<BlocoDaEscala, 'saida' | 'chegada'>): {
+/**
+ * Esquerda e largura do bloco, da saída à chegada prevista com o atraso somado, como no design
+ * (mínimo de 72 px para caber o texto).
+ */
+export function geometria(b: Pick<BlocoDaEscala, 'saida' | 'chegada'> & { atrasoMin?: number }): {
   esquerda: number;
   largura: number;
 } {
   const esquerda = posicao(b.saida);
-  const fim = b.chegada ? posicao(b.chegada) : esquerda;
+  const atraso = ((b.atrasoMin ?? 0) / 60) * HORA_PX;
+  const fim = (b.chegada ? posicao(b.chegada) : esquerda) + atraso;
   return { esquerda, largura: Math.max(72, fim - esquerda - 2) };
+}
+
+/** Largura média de um caractere do bloco (14 px, peso 500), para escolher o texto que cabe. */
+const PX_POR_CARACTERE = 8.5;
+/** Folga do bloco: 6 px de cada lado e a borda. */
+const FOLGA_DO_BLOCO = 16;
+
+/** "Diurno" vira "Diu."; turnos de até 3 letras ("A", "1º", "ADM") ficam como estão. */
+export function turnoCurto(turno: string): string {
+  return turno.length > 3 ? `${turno.slice(0, 3)}.` : turno;
+}
+
+/** A segunda linha do bloco em partes: o atraso, o "E" da extra e o sentido com o turno. */
+export interface RotuloDoBloco {
+  /** "+41 min". */
+  atraso: string | null;
+  extra: boolean;
+  /** "ida ADM", "ida" ou vazio. */
+  texto: string;
+}
+
+/**
+ * A segunda linha do bloco ("+41 min · ida 1º", "E · volta ADM"), encurtada até caber na largura em
+ * vez de cortar no meio ("ida AD…"): primeiro o turno abreviado, depois sem o turno e, no fim, sem
+ * o sentido. O atraso e o "E" ficam sempre. O texto completo continua no balão e na descrição para
+ * leitor de tela.
+ */
+export function rotuloDoBloco(
+  b: Pick<BlocoDaEscala, 'sentido' | 'turno' | 'tipo' | 'atrasoMin'>,
+  largura: number,
+): RotuloDoBloco {
+  const atraso = b.atrasoMin > 0 ? `+${b.atrasoMin} min` : null;
+  const extra = b.tipo === 'extra';
+  const cabe = Math.floor((largura - FOLGA_DO_BLOCO) / PX_POR_CARACTERE);
+  const opcoes = [`${b.sentido} ${b.turno}`, `${b.sentido} ${turnoCurto(b.turno)}`, b.sentido];
+  if (atraso || extra) {
+    opcoes.push('');
+  }
+  const tamanho = (texto: string) =>
+    [atraso, extra ? 'E' : null, texto || null].filter((p) => p !== null).join(' · ').length;
+  const texto = opcoes.find((o) => tamanho(o) <= cabe) ?? opcoes[opcoes.length - 1];
+  return { atraso, extra, texto };
 }
 
 const DIAS_DA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -163,7 +209,7 @@ export function textoDoDia(dia: string): string {
   return `Hoje · ${semana} ${String(d).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
 }
 
-/** Cor + ícone + texto do bloco: vermelho com "!" quando está num conflito bloqueante (A2). */
+/** Cor + ícone + texto do bloco: laranja com "!" quando está num conflito bloqueante (design Escala). */
 export function seloDoBloco(b: Pick<BlocoDaEscala, 'status' | 'conflitos'>): {
   classe: string;
   icone: string;
