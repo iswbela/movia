@@ -20,12 +20,12 @@
 
 .mapa {
   height: 560px;
-  background: #eef0ec;
+  background: var(--mv-mapa-fundo);
 }
 
 /* Fundo que não carrega: as linhas e os pontos continuam sobre um fundo liso. */
 .sem-fundo .mapa {
-  background: #e9ebe7;
+  background: var(--mv-mapa-fundo-sem-camada);
 }
 
 .sem-fundo ::ng-deep .leaflet-tile-pane {
@@ -92,10 +92,11 @@
   padding: 18px 20px;
 }
 
+/* Como o cartão "Em viagem agora" do Painel v2. */
 .titulo-da-lista {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .vazio {
@@ -134,7 +135,7 @@
   }
 
   &.selecionado {
-    border-color: #2f6fd6;
+    border-color: var(--mv-mapa-veiculo);
   }
 }
 
@@ -142,28 +143,29 @@
   grid-area: prefixo;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #2f6fd6;
-  color: #ffffff;
+  background: var(--mv-mapa-veiculo);
+  color: var(--mv-cor-branco);
   font-size: 12px;
   font-weight: 700;
 }
 
 .linha-do-veiculo {
   grid-area: linha;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .chegada {
   grid-area: chegada;
-  font-size: 13px;
-  color: var(--mv-texto-apoio);
+  font-size: 14px;
+  color: var(--mv-mapa-veiculo-chegada);
 }
 
 .trilho {
   grid-area: trilho;
   height: 8px;
   border-radius: 999px;
-  background: var(--mv-fundo-selo);
+  background: var(--mv-mapa-veiculo-trilho);
   overflow: hidden;
 }
 
@@ -171,7 +173,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #2f6fd6;
+  background: var(--mv-mapa-veiculo);
 }
 
 .percentual {

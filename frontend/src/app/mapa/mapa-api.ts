@@ -80,30 +80,33 @@ export function podeVerOMapa(perfil: string | undefined): boolean {
   return !!perfil && VEEM_O_MAPA.includes(perfil);
 }
 
+/** Quantas cores por contrato o design tem no máximo (`--mv-mapa-contrato-1` em diante). */
+const MAXIMO_DE_CORES = 24;
+
 /**
- * Uma cor por contrato, na ordem em que os contratos aparecem nas linhas. Sem o azul, que é dos
- * veículos em viagem. Cores fixas porque o Leaflet desenha os traços com atributos SVG, que não
- * leem variáveis CSS.
+ * As cores por contrato dos tokens do design (`--mv-mapa-contrato-1`, `-2`…), lidas com
+ * `getComputedStyle` porque o Leaflet desenha os traços com atributos SVG, que não leem variáveis
+ * CSS. Sem os tokens (estilos globais fora do ar), fica a cor do texto (`currentColor`).
  */
-export const CORES_DOS_CONTRATOS = [
-  '#e11d2e',
-  '#2f9e44',
-  '#e8590c',
-  '#7048e8',
-  '#0c8599',
-  '#c2255c',
-  '#5c940d',
-  '#495057',
-] as const;
+export function coresDoTema(raiz: Element): string[] {
+  const estilo = getComputedStyle(raiz);
+  const cores: string[] = [];
+  for (let i = 1; i <= MAXIMO_DE_CORES; i++) {
+    const cor = estilo.getPropertyValue(`--mv-mapa-contrato-${i}`).trim();
+    if (!cor) {
+      break;
+    }
+    cores.push(cor);
+  }
+  return cores.length > 0 ? cores : ['currentColor'];
+}
 
-/** Azul dos veículos em viagem (design A1, cartão "Em viagem agora"). */
-export const AZUL_DO_VEICULO = '#2f6fd6';
-
-export function coresDosContratos(linhas: LinhaNoMapa[]): Map<string, string> {
+/** Uma cor por contrato, na ordem em que os contratos aparecem nas linhas; repete se faltar cor. */
+export function coresDosContratos(linhas: LinhaNoMapa[], paleta: string[]): Map<string, string> {
   const cores = new Map<string, string>();
   for (const l of linhas) {
     if (!cores.has(l.contratoId)) {
-      cores.set(l.contratoId, CORES_DOS_CONTRATOS[cores.size % CORES_DOS_CONTRATOS.length]);
+      cores.set(l.contratoId, paleta[cores.size % paleta.length]);
     }
   }
   return cores;
