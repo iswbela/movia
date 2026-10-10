@@ -15,6 +15,9 @@ public interface OcorrenciasDaEmpresa {
 
 	List<Resumo> doOnibus(UUID veiculoId);
 
+	/** As de {@code inicio} a {@code fim}, inclusive, pelo dia no horário de Brasília (Relatórios, 029). */
+	List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim);
+
 	/**
 	 * Uma linha da lista.
 	 * @param numero "OC-0405": único por empresa

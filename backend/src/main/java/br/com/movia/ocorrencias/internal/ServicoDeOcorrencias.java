@@ -85,6 +85,16 @@ class ServicoDeOcorrencias implements OcorrenciasDaEmpresa {
 		return consultar("where o.veiculo_id = ?", veiculoId, false);
 	}
 
+	@Override
+	public List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim) {
+		return transacao.execute(s -> jdbc
+			.sql(CONSULTA + "where (o.data_hora at time zone 'America/Sao_Paulo')::date between ? and ?" + ORDEM)
+			.param(inicio)
+			.param(fim)
+			.query((rs, i) -> registro(rs, false).resumo())
+			.list());
+	}
+
 	/** A lista do perfil, da mais recente para a mais antiga; com {@code viagem}, só as dela. */
 	List<Resumo> listar(Perfil perfil, UUID viagem) {
 		boolean manutencao = perfil == Perfil.MANUTENCAO;
