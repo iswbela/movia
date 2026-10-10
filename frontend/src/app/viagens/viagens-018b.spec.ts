@@ -295,8 +295,10 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
     await atualizar();
 
+    // 018d, RN-17: "Editar" logo depois de "Ver viagem".
     expect(await menuDa('053')).toEqual([
       'Ver viagem',
+      'Editar',
       'Cancelar viagem',
       'Marcar como não realizada',
       'Excluir',
@@ -541,7 +543,12 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
     await atualizar();
-    expect(await menuDa('007')).toEqual(['Ver viagem', 'Marcar como não realizada', 'Excluir']);
+    expect(await menuDa('007')).toEqual([
+      'Ver viagem',
+      'Corrigir',
+      'Marcar como não realizada',
+      'Excluir',
+    ]);
   });
 
   it('CA-13 e CA-16: a API recusa ou falha, o modal continua aberto com a mensagem e o que foi preenchido', async () => {
@@ -580,7 +587,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     await abrir('/viagens?aba=aconteceram&periodo=tudo', 'trafego');
     http.expectOne('/api/viagens?aba=aconteceram').flush([V003_ONTEM]);
     await atualizar();
-    expect(await menuDa('003')).toEqual(['Ver viagem', 'Marcar como não realizada']);
+    expect(await menuDa('003')).toEqual(['Ver viagem', 'Corrigir', 'Marcar como não realizada']);
   });
 
   it('CA-14: o administrativo vê o painel e o histórico, sem botões de ação', async () => {
@@ -610,6 +617,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     await atualizar();
     const painel = () => tela.querySelector('.painel')!;
     expect(Array.from(painel().querySelectorAll('.acoes-do-painel button')).map(texto)).toEqual([
+      'Editar',
       'Cancelar viagem',
       'Marcar como não realizada',
       'Excluir',

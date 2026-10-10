@@ -98,6 +98,7 @@ test('018b CA-1 e CA-3: o diretor cancela a 053 pelo "⋯", desfaz no aviso, e o
   await v053.getByRole('button', { name: 'Ações da viagem 053' }).click();
   await expect(page.locator('.menu button')).toHaveText([
     'Ver viagem',
+    'Editar',
     'Cancelar viagem',
     'Marcar como não realizada',
     'Excluir',
@@ -125,4 +126,41 @@ test('018b CA-1 e CA-3: o diretor cancela a 053 pelo "⋯", desfaz no aviso, e o
     'Cancelou a viagem (Cliente cancelou)',
   ]);
   await expect(historico).toContainText('Status: Cancelada → Programada');
+});
+
+test('018d CA-2, CA-3 e CA-5: o tráfego cria uma extra para amanhã sem motorista e desfaz no aviso', async ({
+  page,
+}) => {
+  await entrar(page, 'julio.ramos@exemplo.com.br');
+  await page.goto('/viagens?aba=marcadas');
+  await page.getByRole('button', { name: 'Nova viagem' }).click();
+
+  const painel = page.locator('mv-painel-de-edicao');
+  await expect(painel.getByRole('heading', { level: 2 })).toHaveText('Nova viagem');
+  const amanha = new Date(Date.now() + 24 * 3600 * 1000).toLocaleDateString('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+  });
+  await painel.getByLabel('Data').fill(amanha);
+  const contrato = painel.getByLabel('Cliente e contrato');
+  const atlas = await contrato.locator('option', { hasText: 'Atlas Log' }).first().textContent();
+  await contrato.selectOption({ label: atlas!.trim() });
+  await painel.getByLabel('Linha').selectOption({ index: 1 });
+  await painel.getByLabel('Turno').selectOption({ index: 1 });
+  await painel.getByLabel('Saída prevista').fill('17:50');
+  await painel.getByLabel('Passageiros previstos').fill('12');
+  await painel.getByRole('button', { name: 'Volta' }).click();
+  await expect(painel.getByRole('combobox', { name: 'Motorista' })).toBeEnabled();
+  await painel.getByRole('button', { name: 'Salvar' }).click();
+
+  const aviso = page.locator('mv-avisos .aviso');
+  await expect(aviso).toContainText(/Viagem \d{3} de \d{2}\/\d{2}\/\d{4} criada\./);
+  const numero = (await aviso.textContent())!.match(/Viagem (\d{3})/)![1];
+  await page.getByRole('searchbox', { name: /Buscar por nº/ }).fill(numero);
+  const nova = page.getByRole('row', { name: `Abrir a viagem ${numero}` });
+  await expect(nova).toContainText('Nova');
+  await expect(nova).toContainText('Motorista a definir');
+
+  // CA-3: "Desfazer" exclui como criada por engano, e a demonstração continua igual.
+  await aviso.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(nova).toHaveCount(0);
 });

@@ -1,0 +1,569 @@
+<form class="painel" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <header class="cabecalho">
+    <h2 id="mv-titulo-painel">{{ titulo }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <div class="corpo">
+    @if (modo !== 'corrigir') {
+      @if (estadoDasOpcoes() === 'erro') {
+        <p class="estado-das-listas" role="alert">
+          Não foi possível carregar os contratos. Verifique sua conexão e tente de novo.
+          <button type="button" class="link" (click)="carregarOpcoes()">Tentar de novo</button>
+        </p>
+      }
+
+      @if (modo === 'nova') {
+        <fieldset class="escolha">
+          <legend>Tipo</legend>
+          <div class="opcoes">
+            <button
+              type="button"
+              class="opcao"
+              [class.marcada]="form.controls.tipo.value === 'extra'"
+              [attr.aria-pressed]="form.controls.tipo.value === 'extra'"
+              (click)="escolherTipo('extra')"
+            >
+              Extra
+            </button>
+            <button
+              type="button"
+              class="opcao"
+              [class.marcada]="form.controls.tipo.value === 'regular'"
+              [attr.aria-pressed]="form.controls.tipo.value === 'regular'"
+              (click)="escolherTipo('regular')"
+            >
+              Regular avulsa
+            </button>
+          </div>
+        </fieldset>
+
+        <label class="campo">
+          Cliente e contrato
+          <select
+            formControlName="contratoId"
+            [attr.aria-invalid]="!!erroDe('contrato')"
+            (change)="escolherContrato($any($event.target).value)"
+            (blur)="tocou('contrato')"
+          >
+            <option value="">
+              {{ estadoDasOpcoes() === 'carregando' ? 'Carregando…' : 'Escolha o contrato' }}
+            </option>
+            @for (c of contratosNaData(); track c.id) {
+              <option [value]="c.id">{{ c.cliente }} · {{ c.numero }}</option>
+            }
+          </select>
+          @if (erroDe('contrato'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      } @else {
+        <dl class="fixos">
+          <div>
+            <dt>Tipo</dt>
+            <dd>{{ form.controls.tipo.value === 'extra' ? 'Extra' : 'Regular' }}</dd>
+          </div>
+          <div>
+            <dt>Cliente e contrato</dt>
+            <dd>{{ viagem?.resumo?.cliente }} · {{ viagem?.resumo?.contrato }}</dd>
+          </div>
+        </dl>
+        <p class="dica">
+          Tipo, cliente e contrato não mudam. Para isso, cancele e crie outra viagem.
+        </p>
+      }
+
+      <div class="grade">
+        <label class="campo">
+          Linha
+          <select
+            formControlName="linhaId"
+            [attr.aria-invalid]="!!erroDe('linha')"
+            (change)="digitou('linha')"
+            (blur)="tocou('linha')"
+          >
+            <option value="">Escolha a linha</option>
+            @for (l of linhas(); track l.id) {
+              <option [value]="l.id">{{ l.codigo }} · {{ l.nome }}</option>
+            }
+          </select>
+          @if (erroDe('linha'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+        <label class="campo">
+          Data
+          <input
+            type="date"
+            formControlName="data"
+            [min]="hoje"
+            [attr.aria-invalid]="!!erroDe('data')"
+            (change)="digitou('data')"
+            (blur)="tocou('data')"
+          />
+          @if (erroDe('data'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      </div>
+
+      <div class="grade">
+        <label class="campo">
+          Saída prevista
+          <input
+            formControlName="saida"
+            inputmode="numeric"
+            placeholder="HH:mm"
+            [attr.aria-invalid]="!!erroDe('saidaPrevista')"
+            (input)="digitou('saidaPrevista')"
+            (blur)="tocou('saidaPrevista')"
+          />
+          @if (erroDe('saidaPrevista'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+        @if (comDuracao()) {
+          <div class="campo">
+            Chegada prevista
+            <output class="calculada" aria-live="polite">{{ chegada() ?? '—' }}</output>
+            <span class="dica">Saída + {{ linha()?.duracaoMin }} min da linha.</span>
+          </div>
+        } @else {
+          <label class="campo">
+            Chegada prevista
+            <input
+              formControlName="chegada"
+              inputmode="numeric"
+              placeholder="HH:mm"
+              [attr.aria-invalid]="!!erroDe('chegadaPrevista')"
+              (input)="digitou('chegadaPrevista')"
+              (blur)="tocou('chegadaPrevista')"
+            />
+            @if (erroDe('chegadaPrevista'); as erro) {
+              <span class="erro" role="alert">{{ erro }}</span>
+            }
+          </label>
+        }
+      </div>
+
+      <div class="grade">
+        <label class="campo">
+          Turno
+          <select
+            formControlName="turnoId"
+            [attr.aria-invalid]="!!erroDe('turno')"
+            (change)="digitou('turno')"
+            (blur)="tocou('turno')"
+          >
+            <option value="">Escolha o turno</option>
+            @for (t of turnos(); track t.id) {
+              <option [value]="t.id">{{ t.codigo }} · {{ t.inicio }}–{{ t.fim }}</option>
+            }
+          </select>
+          @if (erroDe('turno'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+        <fieldset class="escolha">
+          <legend>Sentido</legend>
+          <div class="opcoes">
+            <button
+              type="button"
+              class="opcao"
+              [class.marcada]="form.controls.sentido.value === 'ida'"
+              [attr.aria-pressed]="form.controls.sentido.value === 'ida'"
+              (click)="escolherSentido('ida')"
+            >
+              Ida
+            </button>
+            <button
+              type="button"
+              class="opcao"
+              [class.marcada]="form.controls.sentido.value === 'volta'"
+              [attr.aria-pressed]="form.controls.sentido.value === 'volta'"
+              (click)="escolherSentido('volta')"
+            >
+              Volta
+            </button>
+          </div>
+        </fieldset>
+      </div>
+
+      <label class="campo curto">
+        Passageiros previstos
+        <input
+          formControlName="passageiros"
+          inputmode="numeric"
+          placeholder="1 a 99"
+          [attr.aria-invalid]="!!erroDe('passageirosPrevistos')"
+          (input)="digitou('passageirosPrevistos')"
+          (blur)="tocou('passageirosPrevistos')"
+        />
+        @if (erroDe('passageirosPrevistos'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+
+      <div class="campo" role="group" aria-label="Ônibus">
+        Ônibus
+        @switch (estadoDosVeiculos()) {
+          @case ('carregando') {
+            <select disabled aria-busy="true">
+              <option>Carregando…</option>
+            </select>
+          }
+          @case ('erro') {
+            <span class="estado-das-listas" role="alert">
+              {{ falhaNasSugestoes }}
+              <button type="button" class="link" (click)="recarregarSugestoes()">
+                Tentar de novo
+              </button>
+            </span>
+          }
+          @case ('aguardando') {
+            <select disabled>
+              <option>Preencha a data e a saída</option>
+            </select>
+          }
+          @default {
+            <select
+              formControlName="veiculoId"
+              aria-label="Ônibus"
+              [attr.aria-invalid]="!!erroDe('veiculo')"
+              (change)="digitou('veiculo')"
+            >
+              <option value="">Ônibus a definir</option>
+              @if (sugeridosDeVeiculo().length) {
+                <optgroup label="Sugeridos">
+                  @for (o of sugeridosDeVeiculo(); track o.id) {
+                    <option [value]="o.id">{{ o.rotulo }} · {{ o.descricao }}</option>
+                  }
+                </optgroup>
+              }
+              @if (outrosVeiculos().length) {
+                <optgroup label="Com menos lugares">
+                  @for (o of outrosVeiculos(); track o.id) {
+                    <option [value]="o.id">{{ o.rotulo }} · {{ o.descricao }}</option>
+                  }
+                </optgroup>
+              }
+              @if (veiculosIndisponiveis().length) {
+                <optgroup label="Indisponíveis">
+                  @for (o of veiculosIndisponiveis(); track o.id) {
+                    <option class="indisponivel" [value]="o.id" disabled>
+                      {{ o.rotulo }} — {{ o.motivo }}
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+          }
+        }
+        @if (avisoDeLugares(); as aviso) {
+          <span class="aviso-de-lugares" role="status">{{ aviso }}</span>
+        }
+        @if (erroDe('veiculo'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+          @if (sugeridosDeVeiculo()[0]; as s) {
+            <button type="button" class="link" (click)="usar('veiculo', s)">
+              Usar o {{ s.rotulo }}
+            </button>
+          }
+        }
+      </div>
+
+      <div class="campo" role="group" aria-label="Motorista">
+        Motorista
+        @switch (estadoDosMotoristas()) {
+          @case ('carregando') {
+            <select disabled aria-busy="true">
+              <option>Carregando…</option>
+            </select>
+          }
+          @case ('erro') {
+            <span class="estado-das-listas" role="alert">
+              {{ falhaNasSugestoes }}
+              <button type="button" class="link" (click)="recarregarSugestoes()">
+                Tentar de novo
+              </button>
+            </span>
+          }
+          @case ('aguardando') {
+            <select disabled>
+              <option>Preencha a data e a saída</option>
+            </select>
+          }
+          @default {
+            <select
+              formControlName="motoristaId"
+              aria-label="Motorista"
+              [attr.aria-invalid]="!!erroDe('motorista')"
+              (change)="digitou('motorista')"
+            >
+              <option value="">Motorista a definir</option>
+              @if (sugeridosDeMotorista().length) {
+                <optgroup label="Sugeridos">
+                  @for (o of sugeridosDeMotorista(); track o.id) {
+                    <option [value]="o.id">{{ o.rotulo }}</option>
+                  }
+                </optgroup>
+              }
+              @if (motoristasIndisponiveis().length) {
+                <optgroup label="Indisponíveis">
+                  @for (o of motoristasIndisponiveis(); track o.id) {
+                    <option class="indisponivel" [value]="o.id" disabled>
+                      {{ o.rotulo }} — {{ o.motivo }}
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+          }
+        }
+        @if (erroDe('motorista'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+          @if (sugeridosDeMotorista()[0]; as s) {
+            <button type="button" class="link" (click)="usar('motorista', s)">
+              Usar {{ s.rotulo }}
+            </button>
+          }
+        }
+      </div>
+    } @else {
+      <p class="dica">
+        {{ viagem?.resumo?.cliente }} · linha {{ viagem?.resumo?.linha }} ·
+        {{ textoDaData(viagem?.resumo?.data ?? '') }}. Corrija o que aconteceu; o status não muda
+        aqui.
+      </p>
+
+      @if (estadoDoAviso() === 'erro') {
+        <p class="estado-das-listas" role="alert">
+          Não foi possível conferir a medição.
+          <button type="button" class="link" (click)="carregarAviso()">Tentar de novo</button>
+        </p>
+      }
+      @if (avisoDeMedicao(); as aviso) {
+        <div class="aviso-de-medicao" role="alert">
+          <p>{{ aviso }}</p>
+          <label class="ciente">
+            <input type="checkbox" formControlName="ciente" />
+            Estou ciente
+          </label>
+        </div>
+      }
+
+      <div class="grade">
+        <label class="campo">
+          Saída real
+          <input
+            formControlName="saidaReal"
+            inputmode="numeric"
+            placeholder="HH:mm"
+            [attr.aria-invalid]="!!erroDe('saidaReal')"
+            (input)="digitou('saidaReal')"
+            (blur)="tocou('saidaReal')"
+          />
+          @if (erroDe('saidaReal'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+        <label class="campo">
+          Chegada real
+          <input
+            formControlName="chegadaReal"
+            inputmode="numeric"
+            placeholder="HH:mm"
+            [attr.aria-invalid]="!!erroDe('chegadaReal')"
+            (input)="digitou('chegadaReal')"
+            (blur)="tocou('chegadaReal')"
+          />
+          @if (erroDe('chegadaReal'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      </div>
+
+      <label class="campo curto">
+        Passageiros embarcados
+        <input
+          formControlName="embarcados"
+          inputmode="numeric"
+          [attr.aria-invalid]="!!erroDe('passageirosEmbarcados')"
+          (input)="digitou('passageirosEmbarcados')"
+          (blur)="tocou('passageirosEmbarcados')"
+        />
+        @if (erroDe('passageirosEmbarcados'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+
+      @if (comTrechos) {
+        <p class="nota-dos-trechos" role="note">{{ notaDosTrechos }}</p>
+      }
+
+      <div class="grade">
+        <div class="campo" role="group" aria-label="Ônibus">
+          Ônibus
+          @if (comTrechos) {
+            <input
+              class="so-leitura"
+              aria-label="Ônibus"
+              readonly
+              [value]="viagem?.resumo?.veiculo ?? '—'"
+            />
+          } @else {
+            @switch (estadoDosVeiculos()) {
+              @case ('carregando') {
+                <select disabled aria-busy="true">
+                  <option>Carregando…</option>
+                </select>
+              }
+              @case ('erro') {
+                <span class="estado-das-listas" role="alert">
+                  {{ falhaNasSugestoes }}
+                  <button type="button" class="link" (click)="recarregarSugestoes()">
+                    Tentar de novo
+                  </button>
+                </span>
+              }
+              @default {
+                <select
+                  formControlName="veiculoId"
+                  aria-label="Ônibus"
+                  (change)="digitou('veiculo')"
+                >
+                  <option value="">—</option>
+                  @for (o of veiculos(); track o.id) {
+                    <option [value]="o.id">{{ o.rotulo }}</option>
+                  }
+                </select>
+              }
+            }
+          }
+          @if (erroDe('veiculo'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </div>
+        <div class="campo" role="group" aria-label="Motorista">
+          Motorista
+          @switch (estadoDosMotoristas()) {
+            @case ('carregando') {
+              <select disabled aria-busy="true">
+                <option>Carregando…</option>
+              </select>
+            }
+            @case ('erro') {
+              <span class="estado-das-listas" role="alert">
+                {{ falhaNasSugestoes }}
+                <button type="button" class="link" (click)="recarregarSugestoes()">
+                  Tentar de novo
+                </button>
+              </span>
+            }
+            @default {
+              <select
+                formControlName="motoristaId"
+                aria-label="Motorista"
+                (change)="digitou('motorista')"
+              >
+                <option value="">—</option>
+                @for (o of motoristas(); track o.id) {
+                  <option [value]="o.id">{{ o.rotulo }}</option>
+                }
+              </select>
+            }
+          }
+          @if (erroDe('motorista'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="grade">
+        <label class="campo">
+          Km inicial
+          <input
+            formControlName="kmInicial"
+            inputmode="numeric"
+            [readOnly]="comTrechos"
+            [class.so-leitura]="comTrechos"
+            [attr.aria-invalid]="!!erroDe('kmInicial')"
+            (input)="digitou('kmInicial')"
+            (blur)="tocou('kmInicial')"
+          />
+          @if (erroDe('kmInicial'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+        <label class="campo">
+          Km final
+          <input
+            formControlName="kmFinal"
+            inputmode="numeric"
+            [readOnly]="comTrechos"
+            [class.so-leitura]="comTrechos"
+            [attr.aria-invalid]="!!erroDe('kmFinal')"
+            (input)="digitou('kmFinal')"
+            (blur)="tocou('kmFinal')"
+          />
+          @if (erroDe('kmFinal'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      </div>
+    }
+
+    <label class="campo">
+      Observação
+      <textarea
+        formControlName="observacao"
+        rows="3"
+        maxlength="500"
+        [attr.aria-invalid]="!!erroDe('observacao')"
+        (input)="digitou('observacao')"
+      ></textarea>
+      @if (erroDe('observacao'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+
+    @if (modo === 'corrigir') {
+      <label class="campo">
+        Motivo da correção
+        <textarea
+          formControlName="motivo"
+          rows="2"
+          maxlength="300"
+          placeholder="Ex.: Horário anotado errado pelo motorista"
+          [attr.aria-invalid]="!!erroDe('motivo')"
+          (input)="digitou('motivo')"
+          (blur)="tocou('motivo')"
+        ></textarea>
+        @if (erroDe('motivo'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    }
+  </div>
+
+  <footer class="rodape">
+    <span class="aviso" role="status">
+      @if (falha(); as mensagem) {
+        {{ mensagem }}
+      } @else if (tentouSalvar() && temErro()) {
+        Corrija os campos marcados para continuar.
+      }
+    </span>
+    <button type="button" class="secundario" [disabled]="salvando()" (click)="cancelar()">
+      Cancelar
+    </button>
+    <button
+      type="submit"
+      class="principal"
+      [disabled]="salvarDesabilitado()"
+      [attr.aria-busy]="salvando()"
+    >
+      {{ salvando() ? 'Salvando…' : 'Salvar' }}
+    </button>
+  </footer>
+</form>

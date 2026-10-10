@@ -1,10 +1,19 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { AvisosService } from '../compartilhado/avisos';
+import { diaEmSaoPaulo } from '../compartilhado/lista/periodo';
+import { Relogio } from '../compartilhado/relogio';
 import { AcaoDoModal, DadosDoModal, ModalDaViagem, ResultadoDoModal } from './modal-da-viagem';
-import { AcoesDaViagem, ResumoDaViagem, ViagensService, textoDaData } from './viagem';
+import {
+  DadosDoPainelDeEdicao,
+  ModoDoPainel,
+  PainelDeEdicao,
+  ResultadoDoPainelDeEdicao,
+} from './painel-de-edicao';
+import { AcoesDaViagem, ResumoDaViagem, Viagem, ViagensService, textoDaData } from './viagem';
 
 /**
  * Ações nas viagens (018b), comuns ao "⋯" da lista e aos botões do painel: buscam o aviso de medição
@@ -16,9 +25,94 @@ export class AcoesDasViagens {
   private readonly dialogo = inject(Dialog);
   private readonly servico = inject(ViagensService);
   private readonly avisos = inject(AvisosService);
+  private readonly overlay = inject(Overlay);
+  private readonly relogio = inject(Relogio);
 
   /** Cresce a cada ação gravada (inclusive o "Desfazer"). */
   readonly mudou = signal(0);
+
+  // --- criar, editar e corrigir (018d) ---
+
+  /**
+   * "Nova viagem": ao salvar, "Viagem 054 de 07/10/2026 criada." com "Ver viagem" e "Desfazer", que
+   * exclui a viagem como "Criada por engano" (RN-5).
+   */
+  async nova(): Promise<boolean> {
+    const r = await this.abrirPainel({ modo: 'nova' });
+    if (r?.tipo !== 'criada') {
+      return false;
+    }
+    const aba = r.data === diaEmSaoPaulo(this.relogio.agora()) ? 'hoje' : 'marcadas';
+    this.avisos.mostrar({
+      texto: `Viagem ${r.numero} de ${textoDaData(r.data)} criada.`,
+      acao: { rotulo: 'Ver viagem', rota: ['/viagens', r.id], parametros: { aba } },
+      outraAcao: { rotulo: 'Desfazer', executar: () => this.desfazerCriacao(r.id, r.numero) },
+    });
+    this.mudou.update((n) => n + 1);
+    return true;
+  }
+
+  /** "Editar" na marcada (RN-6): "Viagem 037 alterada." ou "Nada mudou na viagem 037." (RN-12). */
+  editar(v: ResumoDaViagem): Promise<boolean> {
+    return this.abrirComADetalhe(v, 'editar');
+  }
+
+  /** "Corrigir" na concluída (RN-8). */
+  corrigir(v: ResumoDaViagem): Promise<boolean> {
+    return this.abrirComADetalhe(v, 'corrigir');
+  }
+
+  private async abrirComADetalhe(v: ResumoDaViagem, modo: ModoDoPainel): Promise<boolean> {
+    let viagem: Viagem;
+    try {
+      viagem = await firstValueFrom(this.servico.buscar(v.id));
+    } catch {
+      this.avisos.mostrar({
+        texto: 'Não foi possível carregar a viagem. Verifique sua conexão e tente de novo.',
+      });
+      return false;
+    }
+    const r = await this.abrirPainel({ modo, viagem });
+    if (r?.tipo !== 'editada' && r?.tipo !== 'corrigida') {
+      return false;
+    }
+    if (!r.mudou) {
+      this.avisos.mostrar({ texto: `Nada mudou na viagem ${r.numero}.` });
+      return false;
+    }
+    this.avisos.mostrar({
+      texto: `Viagem ${r.numero} ${r.tipo === 'editada' ? 'alterada' : 'corrigida'}.`,
+    });
+    this.mudou.update((n) => n + 1);
+    return true;
+  }
+
+  private abrirPainel(
+    dados: DadosDoPainelDeEdicao,
+  ): Promise<ResultadoDoPainelDeEdicao | undefined> {
+    const ref = this.dialogo.open<ResultadoDoPainelDeEdicao, DadosDoPainelDeEdicao>(
+      PainelDeEdicao,
+      {
+        data: dados,
+        ariaLabelledBy: 'mv-titulo-painel',
+        positionStrategy: this.overlay.position().global().top('0').right('0'),
+        width: 'min(620px, 100vw)',
+        height: '100vh',
+        backdropClass: 'mv-veu-painel',
+      },
+    );
+    return firstValueFrom(ref.closed);
+  }
+
+  private desfazerCriacao(id: string, numero: string): void {
+    this.servico.excluir(id, null, false).subscribe({
+      next: () => this.mudou.update((n) => n + 1),
+      error: () =>
+        this.avisos.mostrar({
+          texto: `Não foi possível desfazer a criação da viagem ${numero}. Tente de novo.`,
+        }),
+    });
+  }
 
   cancelar(v: ResumoDaViagem): Promise<boolean> {
     return this.abrir('cancelar', v, null).then((ok) => {

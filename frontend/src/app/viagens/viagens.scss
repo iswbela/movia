@@ -177,3 +177,24 @@
   color: var(--mv-viagem-nao-realizada-texto);
   font-size: 18px;
 }
+
+// 018d: "Nova" nas primeiras 24 horas da viagem criada pela tela (RN-5) e "a definir" em laranja.
+.selo-nova {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mv-viagem-em-andamento-fundo);
+  color: var(--mv-viagem-em-andamento-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+.selo-a-definir {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mv-viagem-atrasada-fundo);
+  color: var(--mv-viagem-atrasada-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+  white-space: nowrap;
+}

@@ -31,6 +31,7 @@ import {
   Viagem,
   ViagensService,
   acoesDaViagem,
+  edicaoDaViagem,
   faixaDeExcluida,
   fraseDaEntrada,
   linhasDaEntradaDaViagem,
@@ -103,6 +104,18 @@ export class PainelDaViagem implements OnInit {
       this.sessaoService.sessao()?.perfil?.codigo,
     );
   });
+  /** "Editar" na marcada ou "Corrigir" na concluída, primeira ação do painel (018d, RN-17). */
+  protected readonly edicao = computed(() => {
+    const v = this.viagem();
+    if (!v || v.exclusao) {
+      return null;
+    }
+    return edicaoDaViagem(
+      v.resumo,
+      diaEmSaoPaulo(this.relogio.agora()),
+      this.sessaoService.sessao()?.perfil?.codigo,
+    );
+  });
   protected readonly statusNaTela = statusNaTela;
   protected readonly textoDaData = textoDaData;
   protected readonly textoDoKm = textoDoKm;
@@ -130,6 +143,12 @@ export class PainelDaViagem implements OnInit {
       this.carregarOcorrencias();
       this.carregarHistorico();
     });
+  }
+
+  protected editar(v: Viagem): void {
+    void (this.edicao() === 'corrigir'
+      ? this.acoes.corrigir(v.resumo)
+      : this.acoes.editar(v.resumo));
   }
 
   protected cancelar(v: Viagem): void {

@@ -38,13 +38,14 @@ public interface ViagensDaEmpresa {
 	 * @param acimaDaTolerancia atraso gravado maior que a tolerância do contrato (RN-3)
 	 * @param motivo do atraso ou da não realização
 	 * @param chegadaPrevista "HH:mm"; pode ser depois da meia-noite (Escala, 015a)
+	 * @param nova criada pela tela há menos de 24 horas: selo "Nova" (018d, RN-5)
 	 */
 	record Resumo(UUID id, String numero, String codigo, LocalDate data, String saidaPrevista, String chegadaPrevista,
 			String saidaReal,
 			UUID contratoId, String contrato, UUID clienteId, String cliente, UUID linhaId, String linha, String turno,
 			String sentido, String tipo, UUID veiculoId, String veiculo, UUID motoristaId, String motorista,
 			Integer passageirosEmbarcados, Integer passageirosPrevistos, String status, int atrasoMin,
-			boolean acimaDaTolerancia, String motivo) {
+			boolean acimaDaTolerancia, String motivo, boolean nova) {
 	}
 
 	/** Um pedaço da viagem num veículo (ex.: até a quebra e depois no reserva). */
@@ -58,10 +59,13 @@ public interface ViagensDaEmpresa {
 	/**
 	 * @param kmRodado final menos inicial; com trechos, a soma dos trechos; nulo sem os dois km
 	 * @param exclusao quem excluiu, quando e por quê; nulo na viagem que não foi excluída (018b)
+	 * @param turnoId o turno do contrato, para o painel de edição (018d)
+	 * @param versao a versão gravada: a edição e a correção mandam a que o painel abriu (018d, RN-14)
 	 */
 	record Viagem(Resumo resumo, String linhaNome, int toleranciaAtrasoMin, String chegadaPrevista,
 			String chegadaReal, BigDecimal kmPrevisto, Integer kmInicial, Integer kmFinal, Integer kmRodado,
-			String observacao, List<Trecho> trechos, List<Ponto> pontos, Exclusao exclusao) {
+			String observacao, List<Trecho> trechos, List<Ponto> pontos, Exclusao exclusao, UUID turnoId,
+			int versao) {
 	}
 
 	/** A marca da viagem excluída (018b, RN-10). @param por o nome de quem excluiu ("Equipe Movia") */
