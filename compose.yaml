@@ -43,6 +43,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: local
       MOVIA_BACKEND_PORT: 8090
@@ -50,6 +52,10 @@ services:
       MOVIA_DB_OWNER_PASSWORD: ${MOVIA_DB_OWNER_PASSWORD:?defina MOVIA_DB_OWNER_PASSWORD no .env}
       MOVIA_DB_APP_PASSWORD: ${MOVIA_DB_APP_PASSWORD:?defina MOVIA_DB_APP_PASSWORD no .env}
       MOVIA_SEED_SENHA: ${MOVIA_SEED_SENHA:?defina MOVIA_SEED_SENHA no .env}
+      MOVIA_LOGIN_SEGREDO: ${MOVIA_LOGIN_SEGREDO:?defina MOVIA_LOGIN_SEGREDO no .env}
+      MOVIA_ARQUIVOS_ENDERECO: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
       MOVIA_FRONT_ORIGEM: http://localhost:${MOVIA_FRONT_PORT:-4200}
       TZ: America/Sao_Paulo
     ports:
