@@ -73,6 +73,59 @@
     outline: 2px solid var(--mv-cor-marca);
     outline-offset: 2px;
   }
+
+  // Só quem pode mover a OS tem o cursor de arrastar (024b RN-15).
+  &.arrastavel {
+    cursor: grab;
+  }
+
+  // Durante a gravação, o cartão fica esmaecido e não arrasta (024b RN-2).
+  &.salvando {
+    opacity: 0.5;
+    cursor: progress;
+  }
+}
+
+// Cartão sendo arrastado e o lugar onde ele cairia (CDK).
+.cdk-drag-preview {
+  box-shadow: 0 12px 32px rgba(20, 24, 40, 0.25);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.coluna.cdk-drop-list-dragging {
+  outline: 2px dashed var(--mv-lista-borda-chip);
+  outline-offset: -2px;
+}
+
+// Transição recusada ou falha ao mover, no alto do kanban (024b RN-3 e CA-18).
+.recusa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--mv-erro-borda);
+  border-radius: var(--mv-raio);
+  background: var(--mv-erro-fundo);
+  color: var(--mv-erro-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+.fechar-recusa {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 18px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
 }
 
 .numero-os {
@@ -173,6 +226,73 @@
   &.vencida {
     background: var(--mv-alerta-vencido-fundo);
     color: var(--mv-alerta-vencido-texto);
+  }
+}
+
+// Detalhe da OS (024b RN-14 e RN-16).
+.custos-da-os p,
+.itens-da-os p {
+  margin: 4px 0;
+}
+
+.itens-da-os ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.botoes-de-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.botao-status {
+  padding: 10px 16px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--mv-lista-linha-hover);
+  }
+
+  &.perigo {
+    border-color: var(--mv-erro-borda);
+    color: var(--mv-erro-texto);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.mudar-status .recusa {
+  display: block;
+}
+
+.historico-da-os .entrada {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mv-lista-divisor);
+
+  .quem {
+    color: var(--mv-lista-secundario);
+    font-size: 14px;
+  }
+
+  .o-que {
+    font-weight: 600;
   }
 }
 

@@ -16,6 +16,17 @@ describe('textos do histórico do ônibus (RN-12 e RN-13 da demanda 006)', () =>
     expect(linhasDaEntrada(entrada({ operacao: 'reativacao' }))).toEqual(['Reativou o ônibus']);
   });
 
+  it('024b CA-9 e CA-16: o km atualizado pela conclusão da OS traz o motivo', () => {
+    expect(
+      linhasDaEntrada(
+        entrada({
+          alteracoes: [{ campo: 'kmAtual', antes: '333629', depois: '333700', sensivel: false }],
+          motivo: 'Conclusão da OS-0238',
+        }),
+      ),
+    ).toEqual(['Km atual: 333.629 → 333.700', 'Motivo: Conclusão da OS-0238']);
+  });
+
   it('alteração: uma linha por campo, com rótulos e valores da tela', () => {
     const linhas = linhasDaEntrada(
       entrada({
