@@ -127,8 +127,9 @@ class MapaComOSeedTest {
 		assertThat(JsonPath.<String>read(bloco, "$.principal.link")).isEqualTo("/mapa");
 		assertThat(JsonPath.<List<String>>read(bloco, "$.lista[*].texto")).containsExactly("Linha 101 · 1001",
 				"Linha 102 · 1002", "Linha 103 · 1003", "Linha 501 · 1017");
-		assertThat(JsonPath.<List<String>>read(bloco, "$.lista[*].complemento")).containsExactly(
-				"43% · chega 07:23", "52% · chega 07:11", "78% · chega 06:50", "69% · chega 06:51");
+		assertThat(JsonPath.<List<String>>read(bloco, "$.lista[*].complemento")).containsExactly("chega 07:23",
+				"chega 07:11", "chega 06:50", "chega 06:51");
+		assertThat(JsonPath.<List<Integer>>read(bloco, "$.lista[*].percentual")).containsExactly(43, 52, 78, 69);
 		assertThat(JsonPath.<String>read(bloco, "$.mapa.legenda")).isEqualTo("posição estimada às 06:40");
 		assertThat(JsonPath.<List<String>>read(bloco, "$.mapa.marcadores[*].rotulo")).containsExactly("1001", "1002",
 				"1003", "1017");

@@ -245,8 +245,9 @@ class EscalaComOSeedTest {
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
 		List<Map<String, Object>> daEscala = JsonPath.read(corpo, "$.cartoes[0].itens[?(@.rota == '/escala')]");
 
+		// Polimento do Início: o conflito de Rogério Campos se junta ao item do documento dele, que leva à escala.
 		assertThat(daEscala).extracting(i -> i.get("rotulo"))
-			.containsExactly("Bloqueante · escala", "Bloqueante · escala", "Bloqueante · horário");
+			.containsExactly("Bloqueante · documento", "Bloqueante · escala", "Bloqueante · horário");
 		assertThat(daEscala).extracting(i -> (String) i.get("texto"))
 			.satisfiesExactly(t -> assertThat(t).startsWith("Rogério Campos"),
 					t -> assertThat(t).startsWith("Ônibus 1009 está na oficina"),
@@ -255,6 +256,9 @@ class EscalaComOSeedTest {
 		assertThat(daEscala).extracting(i -> i.get("severidade")).containsOnly("BLOQUEANTE");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[0].itens[*].rotulo"))
 			.contains("Bloqueante · documento");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[0].itens[*].texto"))
+			.filteredOn(t -> t.startsWith("Rogério Campos"))
+			.hasSize(1);
 
 		String manutencao = corpo(entrar("edson.pires@exemplo.com.br").inicio());
 		assertThat(JsonPath.<List<Object>>read(manutencao, "$.cartoes[0].itens[?(@.rota == '/escala')]")).isEmpty();

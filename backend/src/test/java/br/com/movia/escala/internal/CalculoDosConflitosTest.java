@@ -148,4 +148,30 @@ class CalculoDosConflitosTest {
 			.containsExactly(Tipo.MOTORISTA_NAO_PODE_DIRIGIR, Tipo.VEICULO_INDISPONIVEL, Tipo.SOBREPOSICAO);
 	}
 
+	@Test
+	void polimentoDoInicio_destaquesEContinuacaoParaJuntarAoDocumento() {
+		Viagem v012 = onibus("012", "06:05", "06:52", "em_andamento", V1003, "1003", ROGERIO, "Rogério Campos");
+		Viagem v042 = onibus("042", "21:05", "21:50", "programada", V1003, "1003", ROGERIO, "Rogério Campos");
+		Conflito motorista = CalculoDosConflitos.calcular(List.of(v012, v042), Map.of(), Set.of(ROGERIO)).getFirst();
+		assertThat(motorista.destaques()).containsExactly("Rogério Campos", "2 viagens");
+		assertThat(motorista.continuacao())
+			.isEqualTo("Está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).");
+		assertThat(motorista.id()).isEqualTo("motorista-" + ROGERIO);
+
+		Conflito van = CalculoDosConflitos.calcular(
+				List.of(viagem("037", "18:05", "18:30", "programada", "regular", V1016, "1016", "van", PAULO, "Paulo")),
+				Map.of(V1016, ParadoPorDocumento.PARADO), Set.of())
+			.getFirst();
+		assertThat(van.destaques()).containsExactly("1016", "1 viagem");
+		assertThat(van.continuacao()).isEqualTo("Continua escalada em 1 viagem: 037 (18:05).");
+
+		Viagem v053 = viagem("053", "17:40", "18:20", "programada", "extra", V1016, "1016", "van", PAULO,
+				"Paulo Barbosa");
+		Viagem v037 = viagem("037", "18:05", "18:30", "programada", "regular", V1016, "1016", "van", PAULO,
+				"Paulo Barbosa");
+		Conflito sobreposicao = CalculoDosConflitos.calcular(List.of(v037, v053), Map.of(), Set.of()).getFirst();
+		assertThat(sobreposicao.destaques()).containsExactly("Paulo Barbosa", "1016");
+		assertThat(sobreposicao.continuacao()).isNull();
+	}
+
 }

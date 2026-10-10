@@ -105,9 +105,9 @@ class ContasApiTest extends TesteIntegrado {
 		String inicio = corpo(diretorB.inicio());
 		String bloco = "$.cartoes[*].blocos[?(@.chave == 'contas')]";
 		assertThat(JsonPath.<List<String>>read(inicio, bloco + ".principal.valorFormatado"))
-			.containsExactly("R$ 1.234,50");
+			.containsExactly("R$ 1.235");
 		assertThat(JsonPath.<List<String>>read(inicio, bloco + ".detalhes[*].valorFormatado"))
-			.containsExactly("R$ 200,00", "R$ 1.000,00", "R$ 2.034,50");
+			.containsExactly("R$ 200", "R$ 1.000", "R$ 2.035");
 		assertThat(inicio).doesNotContain("777.777", "999.999");
 	}
 
@@ -117,7 +117,8 @@ class ContasApiTest extends TesteIntegrado {
 		assertThat(ServicoDeContas.situacao(hoje.minusDays(1), null, hoje)).isEqualTo("em_atraso");
 		assertThat(ServicoDeContas.situacao(hoje, null, hoje)).isEqualTo("a_vencer");
 		assertThat(ServicoDeContas.situacao(hoje.minusDays(9), hoje.minusDays(9), hoje)).isEqualTo("quitada");
-		assertThat(ContasNoInicio.reais(new BigDecimal("-1500"))).isEqualTo("-R$ 1.500,00");
+		assertThat(ContasNoInicio.reais(new BigDecimal("-1500"))).isEqualTo("-R$ 1.500");
+		assertThat(ContasNoInicio.reais(new BigDecimal("410617.60"))).isEqualTo("R$ 410.618");
 
 		List<ServicoDeContas.Conta> receber = List.of(conta("100", "em_atraso"), conta("1000", "a_vencer"),
 				conta("5000", "quitada"));

@@ -20,7 +20,8 @@ import br.com.movia.inicio.LugaresDoInicio;
 /**
  * Os motoristas no Início (019a): bloco "Motoristas" ("31 motoristas", "30 podem dirigir", "1 não
  * pode dirigir", com link para a lista filtrada), um item "Bloqueante · documento" por motorista que
- * não pode dirigir e os motoristas ativos para os alertas. Nada disso para a manutenção (013a,
+ * não pode dirigir (o nome em negrito; o Início junta o conflito da escala do mesmo motorista pelo assunto
+ * {@code motorista-<id>}) e os motoristas ativos para os alertas. Nada disso para a manutenção (013a,
  * RN-11). Escalados, reserva, folga e férias entram com a 015a.
  */
 @Component
@@ -50,7 +51,7 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 						m.getNome() + " não pode dirigir: " + TextosDosDocumentos.vencidos(s.vencidos()) + ".",
 						Severidade.BLOQUEANTE, "Ver documentos",
 						"/cadastros/motoristas/" + m.getId() + "?aba=documentos", s.vencidos().getFirst().validade(),
-						perfis()));
+						perfis(), List.of(m.getNome()), "motorista-" + m.getId()));
 			}
 		}
 		int naoPodem = itens.size();

@@ -11,7 +11,9 @@ import br.com.movia.inicio.LugaresDoInicio;
  * Os conflitos da escala no Início (015a, ADR-027): um item em "Precisa de você agora" por conflito
  * bloqueante, com "Ver na escala" [HIPÓTESE: o design diz "Resolver na escala", que é da 015b].
  * "Bloqueante · escala" para veículo ou motorista e "Bloqueante · horário" para a sobreposição. Só
- * para quem abre a Escala (RN-8); nenhum bloco novo.
+ * para quem abre a Escala (RN-8); nenhum bloco novo. O {@code desde} é a saída da primeira viagem do
+ * conflito (depois da meia-noite, no dia seguinte), e o conflito do veículo ou do motorista tem o assunto
+ * {@code veiculo-<id>} ou {@code motorista-<id>}, para o Início juntá-lo ao item do documento.
  */
 @Component
 class EscalaNoInicio implements ContribuicaoDoInicio {
@@ -33,8 +35,9 @@ class EscalaNoInicio implements ContribuicaoDoInicio {
 			.stream()
 			.map(c -> new Item(
 					c.tipo() == CalculoDosConflitos.Tipo.SOBREPOSICAO ? "Bloqueante · horário" : "Bloqueante · escala",
-					c.texto(), Severidade.BLOQUEANTE, "Ver na escala", ROTA, pedido.hoje(),
-					LugaresDoInicio.SEM_MANUTENCAO))
+					c.texto(), Severidade.BLOQUEANTE, "Ver na escala", ROTA,
+					pedido.hoje().atStartOfDay().plusMinutes(c.inicio()), LugaresDoInicio.SEM_MANUTENCAO, c.destaques(),
+					c.tipo() == CalculoDosConflitos.Tipo.SOBREPOSICAO ? null : c.id(), c.continuacao()))
 			.toList();
 		return new Contribuicao(List.of(), itens);
 	}

@@ -25,7 +25,8 @@ import br.com.movia.manutencao.OnibusNaOficina;
  * listas. Apto = ônibus ativo sem documento obrigatório vencido e fora da oficina; desativados ficam
  * fora do total (RN-4 da 019a). Na oficina vem da manutenção ({@link OnibusNaOficina}, 024); o ônibus
  * parado por documento e na oficina conta só como parado (RN-3 da 024);</li>
- * <li>um item "Bloqueante · documento" por ônibus parado, com "Ver documentos";</li>
+ * <li>um item "Bloqueante · documento" por ônibus parado, com "Ver documentos", o prefixo em negrito e o
+ * assunto {@code veiculo-<id>} (o Início junta o conflito da escala do mesmo ônibus);</li>
  * <li>os ônibus ativos para os alertas de documento ({@link DonosComDocumentos}).</li>
  * </ul>
  */
@@ -54,7 +55,8 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 				itens.add(new Item("Bloqueante · documento",
 						"Ônibus " + v.getPrefixo() + " está parado: " + TextosDosDocumentos.vencidos(s.vencidos()) + ".",
 						Severidade.BLOQUEANTE, "Ver documentos", "/cadastros/onibus/" + v.getId() + "?aba=documentos",
-						s.vencidos().getFirst().validade(), LugaresDoInicio.GESTAO));
+						s.vencidos().getFirst().validade(), LugaresDoInicio.GESTAO, List.of(v.getPrefixo()),
+						"veiculo-" + v.getId()));
 			}
 		}
 		int parados = itens.size();

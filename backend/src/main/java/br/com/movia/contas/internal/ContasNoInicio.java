@@ -15,13 +15,13 @@ import br.com.movia.inicio.LugaresDoInicio;
 
 /**
  * As contas no Início (027), no cartão "Próximos 30 dias", só para quem vê financeiro, com os números do
- * resumo da tela:
+ * resumo da tela, que ela mostra como 4 valores grandes, em reais sem os centavos, como no design A1:
  * <ul>
- * <li>principal "R$ 410.618,00 a receber", com o link para a aba A receber;</li>
- * <li>detalhes "+ R$ 24.200,00 em atraso" (vermelho, só quando há; abre A receber filtrada), "R$ 303.230,00
- * a pagar", "R$ 248.400,00 saldo hoje" e "R$ 355.788,00 saldo previsto" (verde; vermelho se negativo
- * [HIPÓTESE]);</li>
- * <li>sem saldo informado: "Saldo não informado", sem o saldo previsto [HIPÓTESE].</li>
+ * <li>principal "R$ 410.618 a receber", com o link para a aba A receber, e embaixo dele (apoio) "+ R$ 24.200
+ * em atraso" (vermelho, só quando há; abre A receber filtrada);</li>
+ * <li>detalhes "R$ 303.230 a pagar", "R$ 248.400 saldo hoje" e "R$ 355.788 saldo previsto" (verde; vermelho
+ * se negativo [HIPÓTESE]), com o apoio "se tudo for pago e recebido";</li>
+ * <li>sem saldo informado: "Não informado" no saldo hoje, sem o saldo previsto [HIPÓTESE].</li>
  * </ul>
  * Os valores em reais vão em {@code Numero.valorFormatado} (ADR-027, ampliação da 026). Nenhum item em
  * "Precisa de você agora" [HIPÓTESE da demanda].
@@ -44,36 +44,37 @@ class ContasNoInicio implements ContribuicaoDoInicio {
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
 		ServicoDeContas.Resumo r = servico.resumo(pedido.hoje());
-		Numero principal = dinheiro(r.aReceber(), "a receber", Severidade.NEUTRO, RECEBER);
+		Numero emAtraso = r.emAtraso().signum() > 0 ? new Numero(arredondado(r.emAtraso()), "em atraso",
+				Severidade.BLOQUEANTE, EM_ATRASO, "+ " + reais(r.emAtraso())) : null;
+		Numero principal = dinheiro(r.aReceber(), "a receber", Severidade.NEUTRO, RECEBER, emAtraso);
 		List<Numero> detalhes = new ArrayList<>();
-		if (r.emAtraso().signum() > 0) {
-			detalhes.add(new Numero(arredondado(r.emAtraso()), "em atraso", Severidade.BLOQUEANTE, EM_ATRASO,
-					"+ " + reais(r.emAtraso())));
-		}
-		detalhes.add(dinheiro(r.aPagar(), "a pagar", Severidade.NEUTRO, PAGAR));
+		detalhes.add(dinheiro(r.aPagar(), "a pagar", Severidade.NEUTRO, PAGAR, null));
 		if (r.saldo() == null) {
-			detalhes.add(new Numero(0, "não informado", Severidade.NEUTRO, CONTAS, "Saldo"));
+			detalhes.add(new Numero(0, "saldo hoje", Severidade.NEUTRO, CONTAS, "Não informado"));
 		} else {
-			detalhes.add(dinheiro(r.saldo().valor(), "saldo hoje", Severidade.NEUTRO, CONTAS));
-			detalhes.add(dinheiro(r.saldoPrevisto(), "saldo previsto",
-					r.saldoPrevisto().signum() < 0 ? Severidade.BLOQUEANTE : Severidade.POSITIVO, CONTAS));
+			detalhes.add(dinheiro(r.saldo().valor(), "saldo hoje", Severidade.NEUTRO, CONTAS, null));
+			Severidade previsto = r.saldoPrevisto().signum() < 0 ? Severidade.BLOQUEANTE : Severidade.POSITIVO;
+			detalhes.add(dinheiro(r.saldoPrevisto(), "saldo previsto", previsto, CONTAS,
+					new Numero(0, "se tudo for pago e recebido", previsto, null, "")));
 		}
 		Bloco bloco = new Bloco(LugaresDoInicio.PROXIMOS_30_DIAS, LugaresDoInicio.BLOCO_CONTAS, null, principal,
 				detalhes, List.of(), LugaresDoInicio.FINANCEIRO);
 		return new Contribuicao(List.of(bloco), List.of());
 	}
 
-	private static Numero dinheiro(BigDecimal valor, String rotulo, Severidade severidade, String link) {
-		return new Numero(arredondado(valor), rotulo, severidade, link, reais(valor));
+	private static Numero dinheiro(BigDecimal valor, String rotulo, Severidade severidade, String link,
+			Numero apoio) {
+		return new Numero(arredondado(valor), rotulo, severidade, link, reais(valor), apoio);
 	}
 
 	private static long arredondado(BigDecimal valor) {
 		return valor.setScale(0, RoundingMode.HALF_UP).longValue();
 	}
 
-	/** 410618 vira "R$ 410.618,00"; -1500 vira "-R$ 1.500,00". */
+	/** 410617,60 vira "R$ 410.618"; -1500 vira "-R$ 1.500": o cartão do Início, sem os centavos. */
 	static String reais(BigDecimal valor) {
-		DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(PT_BR));
+		DecimalFormat formato = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(PT_BR));
+		formato.setRoundingMode(RoundingMode.HALF_UP);
 		return (valor.signum() < 0 ? "-" : "") + "R$ " + formato.format(valor.abs());
 	}
 

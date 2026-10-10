@@ -319,9 +319,18 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Ampliação (09/10/2026, demanda 025): mini mapa no próprio `Bloco`.** O cartão "Em viagem agora" tem um mini mapa com os prefixos. Escolha: ampliar o contrato, como a 018a, e não fazer o cartão pedir `/api/mapa`, por dois motivos: a Home continua com uma chamada só, e a manutenção vê o cartão com os prefixos (025, RN-5) sem abrir o Mapa, que é 403 para ela.
   - `Bloco` ganhou o campo opcional `mapa` (`MiniMapa(legenda, marcadores)`, cada `Marcador(rotulo, latitude, longitude, percentual)`). Nulo = o bloco não tem mapa; marcadores vazios = mapa sem veículos. Os construtores de 7 campos (sem faixa nem mapa) e de 8 campos (com a faixa, 018a) continuam valendo. Esta ampliação não mexe no `Numero`.
   - A tela desenha o mini mapa em `frontend/src/app/inicio/cartoes/mapa.ts`, sem fundo de mapa (os prefixos ficam na caixa das coordenadas), para o Início não carregar o Leaflet.
+- **Ampliação (10/10/2026, polimento do Início): o que faltava para desenhar os cartões como no design.** Todos os campos novos são opcionais, e os construtores de antes continuam valendo:
+  - `Item` ganhou `destaques` (trechos do texto em negrito: nomes e prefixos), `assunto` (`veiculo-<id>` ou `motorista-<id>`) e `continuacao` (a frase que o item acrescenta quando se junta a outro), e o `desde` passou a ter hora (`LocalDateTime`; o construtor com `LocalDate` usa a meia-noite). Os conflitos da escala usam a saída da primeira viagem, e os itens do mesmo dia saem nessa ordem.
+  - **Itens do mesmo assunto viram um cartão só** (ex.: o documento vencido de Rogério Campos e o conflito dele na escala): ficam no lugar do primeiro na ordem, com o rótulo, a severidade e o texto dele, seguidos da continuação dos outros; os destaques de todos; e a ação do mais recente, que é o problema de hoje (a escala).
+  - `Numero` ganhou `apoio`, um número ou texto menor embaixo dele ("+ R$ 24.200 em atraso" sob o a receber).
+  - `Linha` ganhou `percentual` (0 a 100), desenhado como barra (o trajeto feito, em "Em viagem agora").
+  - `Bloco` ganhou `faixa` (`Faixa(total, cheios, legenda)`): segmentos iguais, os primeiros cheios, com o número escrito embaixo ("Só 1 de 5 medições foi faturada").
+  - O catálogo dos lugares ganhou o link do título de cada cartão (`Cartao.link`: "ver todos" → `/alertas`, "medições" → `/financeiro/medicoes`, "contas" → `/financeiro/contas`).
+  - A tela escolhe a disposição pela chave do lugar (Viagens de hoje com o total ao lado do título, Em viagem agora com o mapa à esquerda, o mês anterior com os números grandes e a faixa, os próximos 30 dias com 4 quadros); os outros lugares continuam genéricos.
 - **Consequências:**
   - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
   - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.
+  - a tela do Início aproveita a resposta da carga ou do clique no menu feita há menos de 10 segundos (`SessaoService.aproveitarInicio`), e se atualiza sozinha a cada minuto, sem o esqueleto e só com a aba visível (polimento).
 
 ## ADR-028 — Mapa com Leaflet e o fundo do OpenStreetMap
 - **Contexto:** a tela Mapa (025) desenha as linhas, os pontos e os veículos em viagem. Nem o plano nem o PROMPT-DEV escolhem a biblioteca, e não há PostGIS no caminho desta demanda (traços retos entre os pontos).

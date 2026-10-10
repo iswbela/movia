@@ -14,7 +14,7 @@ import br.com.movia.inicio.LugaresDoInicio;
 
 /**
  * "Em viagem agora" no Início (025): quantos estão em viagem, uma linha por veículo ("Linha 101 ·
- * 1001" e "43% · chega 07:23") e o mini mapa com os prefixos e "posição estimada às HH:MM". O cartão
+ * 1001", "chega 07:23" e a barra dos 43% do trajeto) e o mini mapa com os prefixos e "posição estimada às HH:MM". O cartão
  * leva ao Mapa; a manutenção vê os números e os prefixos sem link, porque não abre o Mapa (RN-5).
  * Nenhum item em "Precisa de você agora".
  */
@@ -38,8 +38,8 @@ class MapaNoInicio implements ContribuicaoDoInicio {
 		List<ServicoDoMapa.VeiculoNoMapa> veiculos = servico.veiculos(agora);
 		String link = pedido.perfil() == Perfil.MANUTENCAO ? null : ROTA;
 		List<Linha> lista = veiculos.stream()
-			.map(v -> new Linha("Linha " + v.linha() + " · " + prefixo(v),
-					v.percentual() + "% · chega " + v.chegadaEstimada(), Severidade.INFORMATIVO))
+			.map(v -> new Linha("Linha " + v.linha() + " · " + prefixo(v), "chega " + v.chegadaEstimada(),
+					Severidade.INFORMATIVO, v.percentual()))
 			.toList();
 		List<Marcador> marcadores = veiculos.stream()
 			.filter(v -> v.latitude() != null && v.longitude() != null)
