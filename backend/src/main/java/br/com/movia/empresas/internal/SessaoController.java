@@ -22,6 +22,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,11 +31,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.movia.empresas.AcessoNaEmpresa;
 import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.SenhaPropriaCriada;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.empresas.UsuarioLogado.EmpresaDaSessao;
 
 /**
- * Entrada, escolha da empresa, dados da sessão e saída (demanda 002).
+ * Entrada, escolha da empresa, dados da sessão e saída (demanda 002), e a troca da senha provisória
+ * no primeiro acesso (demanda 009).
  */
 @RestController
 @RequestMapping("/api/sessao")
@@ -51,6 +54,10 @@ class SessaoController {
 	record EscolhaDeEmpresa(@NotNull UUID empresaId) {
 	}
 
+	/** Campos da tela "Crie sua senha" (RN-2 da 009). */
+	record NovaSenha(String novaSenha, String repeticao) {
+	}
+
 	record Opcao(UUID id, String codigo, String nome) {
 	}
 
@@ -62,9 +69,11 @@ class SessaoController {
 
 	/**
 	 * Estado da sessão. Antes de escolher a empresa, {@code empresa} e {@code perfil} vêm nulos e
-	 * {@code empresas} traz as opções.
+	 * {@code empresas} traz as opções. Com {@code criarSenha}, a sessão só pode criar a senha e sair
+	 * (RN-4 da 009), sem empresa e sem opções.
 	 */
-	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas) {
+	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
+			boolean criarSenha) {
 	}
 
 	private final AcessoJdbc acesso;
@@ -74,10 +83,13 @@ class SessaoController {
 	private final String hashDeComparacao;
 	private final ApplicationEventPublisher eventos;
 	private final TentativasDeLogin tentativas;
+	private final TransactionTemplate transacao;
 
 	SessaoController(AcessoJdbc acesso, PasswordEncoder senhas, SecurityContextRepository contextos,
-			ConfiguracaoDeSessao config, ApplicationEventPublisher eventos, TentativasDeLogin tentativas) {
+			ConfiguracaoDeSessao config, ApplicationEventPublisher eventos, TentativasDeLogin tentativas,
+			TransactionTemplate transacao) {
 		this.eventos = eventos;
+		this.transacao = transacao;
 		this.tentativas = tentativas;
 		this.acesso = acesso;
 		this.senhas = senhas;
@@ -139,16 +151,81 @@ class SessaoController {
 		}
 
 		UsuarioLogado usuario = new UsuarioLogado(credencial.id(), credencial.nome(), null, null, credencial.adminSistema());
+		if (credencial.senhaProvisoria()) {
+			// RN-1 e RN-4 da 009: antes da empresa, só criar a senha e sair.
+			guardar(usuario, List.of(new SimpleGrantedAuthority(SegurancaConfig.PAPEL_SENHA_PROVISORIA)), request,
+					response);
+			return new Sessao(new UsuarioDaSessao(usuario.nome()), null, null, List.of(), true);
+		}
+		return entrarNaEmpresa(usuario, empresas, request, response);
+	}
+
+	/**
+	 * Troca a senha provisória pela senha da pessoa (RN-3 e RN-5 da 009) e segue o fluxo da 002: uma
+	 * empresa, entra direto; várias, a seleção. Só a sessão restrita chega aqui (SegurancaConfig).
+	 */
+	@PostMapping("/senha")
+	Sessao criarSenha(@RequestBody NovaSenha pedido, HttpServletRequest request, HttpServletResponse response) {
+		UsuarioLogado usuario = UsuarioLogado.atual().orElseThrow();
+		String nova = pedido.novaSenha();
+		RegrasDaSenha.recusa(nova, pedido.repeticao()).ifPresent(mensagem -> {
+			throw ErroDeAcesso.senhaRecusada(mensagem);
+		});
+		Boolean trocou = transacao.execute(status -> {
+			String provisoria = acesso.hashDaSenhaProvisoria(usuario.usuarioId()).orElse(null);
+			if (provisoria == null) {
+				return false;
+			}
+			if (senhas.matches(nova, provisoria)) {
+				throw ErroDeAcesso.senhaRecusada(RegrasDaSenha.IGUAL_A_PROVISORIA);
+			}
+			if (!acesso.criarSenhaPropria(usuario.usuarioId(), provisoria, senhas.encode(nova))) {
+				return false;
+			}
+			// O histórico de cada empresa é gravado nesta transação (RN-12 da 009).
+			eventos.publishEvent(new SenhaPropriaCriada(usuario.usuarioId()));
+			return true;
+		});
+		if (!Boolean.TRUE.equals(trocou)) {
+			// A senha provisória mudou ou já foi trocada: esta sessão não vale mais.
+			encerrar(request);
+			throw ErroDeAcesso.sessaoTerminou();
+		}
+
+		List<AcessoJdbc.EmpresaDoUsuario> empresas = acesso.empresasDoUsuario(usuario.usuarioId());
+		if (empresas.isEmpty()) {
+			encerrar(request);
+			throw ErroDeAcesso.semEmpresa();
+		}
+		request.changeSessionId();
+		HttpSession sessao = request.getSession(false);
+		if (sessao != null && sessao.getAttribute(SESSAO_LEMBRAR) != null) {
+			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
+		}
+		return entrarNaEmpresa(usuario, empresas, request, response);
+	}
+
+	private Sessao entrarNaEmpresa(UsuarioLogado usuario, List<AcessoJdbc.EmpresaDoUsuario> empresas,
+			HttpServletRequest request, HttpServletResponse response) {
+		UsuarioLogado naSessao = usuario;
 		if (empresas.size() == 1) {
 			AcessoJdbc.EmpresaDoUsuario unica = empresas.getFirst();
-			usuario = usuario.naEmpresa(new EmpresaDaSessao(unica.id(), unica.codigo(), unica.nome()),
+			naSessao = usuario.naEmpresa(new EmpresaDaSessao(unica.id(), unica.codigo(), unica.nome()),
 					Perfil.doCodigo(unica.perfil()));
 		}
-		guardar(usuario, request, response);
-		if (usuario.temEmpresa()) {
-			publicar(AcessoNaEmpresa.Tipo.ENTRADA, usuario);
+		guardar(naSessao, request, response);
+		if (naSessao.temEmpresa()) {
+			publicar(AcessoNaEmpresa.Tipo.ENTRADA, naSessao);
 		}
-		return descrever(usuario);
+		return descrever(naSessao);
+	}
+
+	private static void encerrar(HttpServletRequest request) {
+		HttpSession sessao = request.getSession(false);
+		if (sessao != null) {
+			sessao.invalidate();
+		}
+		SecurityContextHolder.clearContext();
 	}
 
 	@PostMapping("/empresa")
@@ -209,6 +286,11 @@ class SessaoController {
 				? List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO"),
 						new SimpleGrantedAuthority(usuario.perfil().papel()))
 				: List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO"));
+		guardar(usuario, papeis, request, response);
+	}
+
+	private void guardar(UsuarioLogado usuario, List<SimpleGrantedAuthority> papeis, HttpServletRequest request,
+			HttpServletResponse response) {
 		SecurityContext contexto = SecurityContextHolder.createEmptyContext();
 		contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(usuario, null, papeis));
 		SecurityContextHolder.setContext(contexto);
@@ -222,12 +304,13 @@ class SessaoController {
 				.stream()
 				.map(e -> new Opcao(e.id(), e.codigo(), e.nome()))
 				.toList();
-			return new Sessao(quem, null, null, opcoes);
+			return new Sessao(quem, null, null, opcoes, false);
 		}
 		EmpresaDaSessao empresa = usuario.empresa();
 		Perfil perfil = usuario.perfil();
 		return new Sessao(quem, new Opcao(empresa.id(), empresa.codigo(), empresa.nome()),
-				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of());
+				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of(),
+				false);
 	}
 
 }

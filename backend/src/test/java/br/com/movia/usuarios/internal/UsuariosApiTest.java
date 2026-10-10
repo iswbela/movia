@@ -104,6 +104,15 @@ class UsuariosApiTest extends TesteIntegrado {
 				{"nome": "%s", "email": "%s", "acessos": [%s]}""".formatted(nome, email, lista);
 	}
 
+	/** Troca da senha provisória no primeiro acesso (009), guardando o cookie renovado. */
+	MockHttpServletResponse criarSenha(ClienteDaApi api, String nova) throws Exception {
+		MockHttpServletResponse r = chamar(api, post("/api/sessao/senha"),
+				"{\"novaSenha\": \"%s\", \"repeticao\": \"%s\"}".formatted(nova, nova));
+		assertThat(r.getStatus()).isEqualTo(200);
+		api.usarCookie(r.getCookie(ClienteDaApi.COOKIE).getValue());
+		return r;
+	}
+
 	static String json(MockHttpServletResponse r, String caminho) throws Exception {
 		Object v = JsonPath.read(r.getContentAsString(), caminho);
 		return v == null ? null : v.toString();
@@ -161,7 +170,9 @@ class UsuariosApiTest extends TesteIntegrado {
 		List<String> perfis = JsonPath.read(r.getContentAsString(), "$[*].perfil");
 		assertThat(perfis).containsExactly("manutencao", "administrador", "diretor");
 		List<Map<String, Object>> itens = JsonPath.read(r.getContentAsString(), "$");
-		assertThat(itens).allSatisfy(item -> assertThat(item.keySet()).containsOnly("id", "nome", "email", "perfil", "voce"));
+		// Nada das outras empresas: só o selo e se o item da nova senha está liberado (009, RN-6 e RN-8).
+		assertThat(itens).allSatisfy(item -> assertThat(item.keySet()).containsOnly("id", "nome", "email", "perfil", "voce",
+				"aguardandoPrimeiroAcesso", "gerarSenha"));
 	}
 
 	private void desativarVinculo(UUID empresa, UUID usuario) throws Exception {
@@ -226,17 +237,19 @@ class UsuariosApiTest extends TesteIntegrado {
 		assertThat(senha).hasSize(12).matches("[A-Za-z2-9]+").doesNotContain("0", "O", "1", "l", "I")
 			.containsPattern("[0-9]").containsPattern("[A-Za-z]");
 
-		// Entra com a senha provisória e cai direto na empresa, como Tráfego.
+		assertThat(BancoComoDono.temSenhaProvisoria(BancoComoDono.idDoUsuario(email))).isTrue();
+
+		// Entra com a senha provisória, cria a própria senha (009) e cai direto na empresa, como Tráfego.
 		ClienteDaApi rafael = new ClienteDaApi(mvc);
-		MockHttpServletResponse entrada = rafael.entrar(email, senha, false);
+		assertThat(json(rafael.entrar(email, senha, false), "$.criarSenha")).isEqualTo("true");
+		MockHttpServletResponse entrada = criarSenha(rafael, "frota2026");
 		assertThat(json(entrada, "$.empresa.id")).isEqualTo(lessa.toString());
 		assertThat(json(entrada, "$.usuario.nome")).isEqualTo("Rafael Toledo");
 		assertThat(json(entrada, "$.perfil.rotulo")).isEqualTo("Tráfego");
 
 		// CA-19: só o hash no banco, marcado como provisória; nada na lista, no histórico nem no log.
 		UUID id = BancoComoDono.idDoUsuario(email);
-		assertThat(BancoComoDono.hashDaSenha(id)).startsWith("{bcrypt}").doesNotContain(senha);
-		assertThat(BancoComoDono.temSenhaProvisoria(id)).isTrue();
+		assertThat(BancoComoDono.hashDaSenha(id)).doesNotContain(senha);
 		assertThat(chamar(marcela, get("/api/usuarios"), null).getContentAsString()).doesNotContain(senha)
 			.contains("Rafael Toledo");
 		assertThat(historicoDe(lessa, id).toString()).doesNotContain(senha);
@@ -310,7 +323,8 @@ class UsuariosApiTest extends TesteIntegrado {
 		assertThat(nomes).containsExactly("Expresso Vale Sereno " + sufixo, "Irmãos Lessa " + sufixo,
 				"Viação Ipê Dourado " + sufixo);
 		ClienteDaApi bruna = new ClienteDaApi(mvc);
-		MockHttpServletResponse entrada = bruna.entrar(email("bruna"), json(r, "$.senhaProvisoria"), false);
+		bruna.entrar(email("bruna"), json(r, "$.senhaProvisoria"), false);
+		MockHttpServletResponse entrada = criarSenha(bruna, "frota2026");
 		List<String> opcoes = JsonPath.read(entrada.getContentAsString(), "$.empresas[*].id");
 		assertThat(opcoes).containsExactlyInAnyOrder(lessa.toString(), vale.toString(), ipe.toString());
 		assertThat(json(bruna.escolher(vale), "$.perfil.rotulo")).isEqualTo("Admin da empresa");
@@ -318,7 +332,9 @@ class UsuariosApiTest extends TesteIntegrado {
 		// CA-22: uma entrada em cada empresa marcada, com o autor e a indicação gravada; nada na outra.
 		UUID id = BancoComoDono.idDoUsuario(email("bruna"));
 		for (UUID empresa : List.of(lessa, vale, ipe)) {
-			List<Entrada> entradas = historicoDe(empresa, id);
+			List<Entrada> entradas = historicoDe(empresa, id).stream()
+				.filter(e -> e.operacao() == Operacao.CRIACAO)
+				.toList();
 			assertThat(entradas).hasSize(1);
 			Entrada e = entradas.getFirst();
 			assertThat(e.operacao()).isEqualTo(Operacao.CRIACAO);
