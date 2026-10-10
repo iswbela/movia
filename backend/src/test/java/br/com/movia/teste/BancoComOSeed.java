@@ -48,7 +48,8 @@ public final class BancoComOSeed {
 		registro.add("movia.arquivos.senha", () -> "teste-sem-storage-senha");
 	}
 
-	private static String criar(String nome) {
+	/** Cria o banco vazio, com o schema do dono, e devolve a URL (o Flyway roda à parte, como na 018b, CA-17). */
+	public static String criar(String nome) {
 		PostgreSQLContainer pg = PostgresDeTeste.container();
 		try (Connection admin = pg.createConnection(""); Statement st = admin.createStatement()) {
 			st.execute("drop database if exists " + nome + " with (force)");
