@@ -159,6 +159,11 @@ export function larguraDaBarra(pontualidade: number | null): number {
   return Math.round(Math.min(100, Math.max(0, largura)) * 10) / 10;
 }
 
+/** As marcas embaixo do cartão "Pontualidade por contrato": 97%, 98%, 99% e 100%, com a posição em %. */
+export const MARCAS_DO_EIXO: { valor: number; posicao: number }[] = [97, 98, 99, 100].map(
+  (valor) => ({ valor, posicao: larguraDaBarra(valor) }),
+);
+
 /** "2026-09-16" vira "16/09". */
 export function diaEMes(iso: string): string {
   const [, mes, dia] = iso.split('-');

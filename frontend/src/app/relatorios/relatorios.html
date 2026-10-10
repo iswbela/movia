@@ -69,10 +69,97 @@
               </div>
             </section>
 
+            <div class="quadros">
+              <section
+                class="cartao quadro pontualidade-por-contrato"
+                aria-labelledby="titulo-da-pontualidade"
+              >
+                <h2 id="titulo-da-pontualidade">Pontualidade por contrato</h2>
+                <p class="apoio">Eixo de 97% a 100%</p>
+                <ul class="lista-de-pontualidade">
+                  @for (c of r.clientes; track c.clienteId) {
+                    <li>
+                      <div class="motivo">
+                        <span
+                          ><b class="nome">{{ c.cliente }}</b
+                          >&ngsp;<span class="atrasos"
+                            >· {{ plural(c.totais.atrasos, 'atraso', 'atrasos') }}</span
+                          ></span
+                        ><b>{{ percentual(c.totais.pontualidade) }}</b>
+                      </div>
+                      <span class="barra-pontualidade" aria-hidden="true"
+                        ><span [style.width.%]="larguraDaBarra(c.totais.pontualidade)"></span
+                      ></span>
+                    </li>
+                  }
+                </ul>
+                <div class="eixo" aria-hidden="true">
+                  @for (m of marcasDoEixo; track m.valor) {
+                    <span [style.left.%]="m.posicao">{{ m.valor }}%</span>
+                  }
+                </div>
+              </section>
+
+              <section class="cartao quadro motivos" aria-labelledby="titulo-dos-motivos">
+                <h2 id="titulo-dos-motivos">Atrasos e viagens perdidas</h2>
+                <p class="apoio">
+                  {{ plural(totalDeFalhas(), 'falha', 'falhas') }} em {{ nomeDoMes() }}, por motivo
+                </p>
+                <div class="legenda">
+                  <span
+                    ><span class="marca atraso" aria-hidden="true"></span>Atraso acima da tolerância
+                    · {{ inteiro(r.resumo.atrasos) }}</span
+                  >
+                  <span
+                    ><span class="marca nao-realizada" aria-hidden="true"></span>Não realizada ·
+                    {{ inteiro(r.resumo.naoRealizadas) }}</span
+                  >
+                </div>
+                @if (r.motivos.length === 0) {
+                  <p class="vazio">Nenhum atraso nem viagem perdida neste mês.</p>
+                } @else {
+                  <ul class="lista-de-motivos">
+                    @for (m of r.motivos; track m.motivo) {
+                      <li>
+                        <div class="motivo">
+                          <span>{{ m.motivo }}</span
+                          ><b>{{ inteiro(m.total) }}</b>
+                        </div>
+                        <div
+                          class="barra-motivo"
+                          [attr.aria-label]="
+                            plural(m.atrasos, 'atraso', 'atrasos') +
+                            ' e ' +
+                            plural(m.naoRealizadas, 'não realizada', 'não realizadas')
+                          "
+                          role="img"
+                        >
+                          @if (m.atrasos > 0) {
+                            <span
+                              class="atraso"
+                              [style.width.%]="larguraDoMotivo(m.atrasos)"
+                            ></span>
+                          }
+                          @if (m.naoRealizadas > 0) {
+                            <span
+                              class="nao-realizada"
+                              [style.width.%]="larguraDoMotivo(m.naoRealizadas)"
+                            ></span>
+                          }
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                }
+              </section>
+            </div>
+
             <section class="cartao tabela-cartao">
               <div class="titulo-da-tabela">
-                <h2>Pontualidade por cliente</h2>
-                <span class="total">Eixo de 97% a 100%</span>
+                <h2>Por cliente</h2>
+                <span class="total"
+                  >Abra um cliente para ver as viagens com falha e as ocorrências</span
+                >
               </div>
               <div class="rolagem">
                 <table class="tabela-relatorio">
@@ -83,7 +170,7 @@
                       <th scope="col" class="num">Viagens</th>
                       <th scope="col" class="num">Não realizadas</th>
                       <th scope="col" class="num">Atrasos</th>
-                      <th scope="col">Pontualidade</th>
+                      <th scope="col" class="num">Pontualidade</th>
                       <th scope="col" class="num">Ocorrências</th>
                     </tr>
                   </thead>
@@ -103,12 +190,7 @@
                         </td>
                         <td class="num">{{ inteiro(c.totais.naoRealizadas) }}</td>
                         <td class="num">{{ inteiro(c.totais.atrasos) }}</td>
-                        <td class="pontualidade">
-                          <span class="barra-pontualidade" aria-hidden="true"
-                            ><span [style.width.%]="larguraDaBarra(c.totais.pontualidade)"></span
-                          ></span>
-                          <b>{{ percentual(c.totais.pontualidade) }}</b>
-                        </td>
+                        <td class="num">{{ percentual(c.totais.pontualidade) }}</td>
                         <td class="num">{{ inteiro(c.ocorrencias.length) }}</td>
                       </tr>
                     }
@@ -125,63 +207,13 @@
                         <td class="num">—</td>
                         <td class="num">—</td>
                         <td class="num">—</td>
-                        <td>—</td>
+                        <td class="num">—</td>
                         <td class="num">{{ inteiro(r.semCliente.length) }}</td>
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
-            </section>
-
-            <section class="cartao motivos" aria-labelledby="titulo-dos-motivos">
-              <h2 id="titulo-dos-motivos">Atrasos e viagens perdidas</h2>
-              <p class="apoio">
-                {{ plural(totalDeFalhas(), 'falha', 'falhas') }} em {{ nomeDoMes() }}, por motivo
-              </p>
-              <div class="legenda">
-                <span
-                  ><span class="marca atraso" aria-hidden="true"></span>Atraso ·
-                  {{ inteiro(r.resumo.atrasos) }}</span
-                >
-                <span
-                  ><span class="marca nao-realizada" aria-hidden="true"></span>Não realizada ·
-                  {{ inteiro(r.resumo.naoRealizadas) }}</span
-                >
-              </div>
-              @if (r.motivos.length === 0) {
-                <p class="vazio">Nenhum atraso nem viagem perdida neste mês.</p>
-              } @else {
-                <ul class="lista-de-motivos">
-                  @for (m of r.motivos; track m.motivo) {
-                    <li>
-                      <div class="motivo">
-                        <span>{{ m.motivo }}</span
-                        ><b>{{ inteiro(m.total) }}</b>
-                      </div>
-                      <div
-                        class="barra-motivo"
-                        [attr.aria-label]="
-                          plural(m.atrasos, 'atraso', 'atrasos') +
-                          ' e ' +
-                          plural(m.naoRealizadas, 'não realizada', 'não realizadas')
-                        "
-                        role="img"
-                      >
-                        @if (m.atrasos > 0) {
-                          <span class="atraso" [style.width.%]="larguraDoMotivo(m.atrasos)"></span>
-                        }
-                        @if (m.naoRealizadas > 0) {
-                          <span
-                            class="nao-realizada"
-                            [style.width.%]="larguraDoMotivo(m.naoRealizadas)"
-                          ></span>
-                        }
-                      </div>
-                    </li>
-                  }
-                </ul>
-              }
             </section>
           }
 
