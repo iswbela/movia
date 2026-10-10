@@ -1,7 +1,7 @@
 ---
 id: 034
 titulo: Registrar folgas, férias e afastamentos na ficha do motorista e vê-los na escala do dia
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [013b, 015a, 015b]
 telas: ["PROMPT-DESIGN A7 Motoristas (status 'escalado hoje, reserva, folga, férias')", "PROMPT-DESIGN A2 Escala do dia (painel de livres, 'quem pode substituir quem'; conflitos bloqueantes) e §11 'Motoristas fora da escala de hoje'", "docs/design/prototipo/Escala.dc.html (Livres agora, 'Fora hoje')", "ficha do motorista da 013a/011b (abas Resumo e Documentos, 'Histórico de alterações')"]
@@ -144,6 +144,14 @@ Massa `docs/design/dados-ficticios.json` (seeds do perfil local, D = 06/10/2026)
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Dono da tabela:** o módulo `motoristas` passa a ser o dono da `ausencia_motorista` (cadastro, regras e histórico) e abre a API pública `motoristas.AusenciasDosMotoristas` (as ausências não canceladas numa data, com o texto da escala). A `escala` troca o SQL direto da `LeituraDoDia` por essa API: toda leitura ignora as canceladas e conhece o afastamento (RN-9). `motoristas` passa a depender de `viagens` (`ViagensDaEmpresa.doPeriodo`, para o aviso da RN-12); não há ciclo (`viagens` não conhece `motoristas` nem `escala`).
+- **Migração V48** (`ausencia_motorista`): `tipo` com `afastamento` (varchar 12), limite de 200 caracteres na observação, autor do registro (id e nome; nulo = "Sistema"), `versao`, cancelamento (quando, quem e motivo, com `CHECK` de coerência) e `REVOKE DELETE` do papel da aplicação. Reversível (comentário no fim).
+- **Backend `motoristas`:** `ServicoDeAusencias` (JdbcClient, na transação com o RLS) e `AusenciasController` em `/api/motoristas/{id}/ausencias`: listar (com a situação calculada na leitura, RN-5), aviso das viagens no período (RN-12), registrar, editar e cancelar (RN-2 a RN-8), com trava por motorista (`pg_advisory_xact_lock`) contra sobreposição em corrida e `select … for update` + versão na edição e no cancelamento. Histórico pelo `RegistroDeHistorico` na entidade `motorista`, na mesma transação (RN-16). A ficha ganha `ausenciaHoje` para o chip (RN-14). Perfis pela RN-15 (`@PreAuthorize`).
+- **Backend `escala`:** novo conflito `MOTORISTA_AUSENTE` em `CalculoDosConflitos` (só viagens programadas; um por motorista; quando o motorista também não pode dirigir, vale o conflito de 015a/016b, que já cita as mesmas viagens), sugestão própria em `CalculoDosCandidatos` (mesma ordem e a regra de não repetir sugerido), motivo "Escala: motorista ausente" no `TrocasNaEscala` e no `EscalaController`, assunto `motorista-<id>` no Início, "em afastamento" na disponibilidade da 018d.
+- **Seed:** o gerador `scripts/gerar_seed_escala.py` passa a recomeçar a demonstração na virada do dia (ADR-030): apaga na IML as ausências registradas pela tela e as entradas delas no histórico dos motoristas, e volta as da massa ao original (sem cancelamento, versão 0).
+- **Frontend:** aba "Ausências" na ficha (`?aba=ausencias`), com os grupos, os estados e as ações por perfil; painel lateral "Registrar ausência" / "Editar ausência" com o aviso da RN-12; confirmação "Cancelar …" com motivo; chip no alto da ficha; histórico com as entradas das ausências; tipos da Escala com o conflito e o afastamento novos.
+- **Riscos:** os testes da 015a/015b com a massa não podem mudar (CA-5): os cenários novos rodam num banco próprio, com a massa reposta antes de cada teste. A sugestão do CA-3 depende da ordem dos conflitos (CF-2 às 06:05 leva Adriano Gomes).
+
 ## Notas do dev
 Branch: `demanda/034-motoristas-folgas-ferias-e-afastamentos`.
 
