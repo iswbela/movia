@@ -45,7 +45,9 @@ test('008 CA-1 e CA-3: a Marcela abre Cadastros › Usuários e vê quem acessa 
   );
   await expect(page.getByRole('heading', { name: 'Quem acessa o Movia' })).toBeVisible();
   await expect(page.getByText('Cadastros · Usuários')).toBeVisible();
-  await expect(page.locator('nav')).toContainText('Configurações');
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toContainText(
+    'Configurações',
+  );
 
   const tabela = page.locator('tbody');
   for (const [nome, perfil] of [
