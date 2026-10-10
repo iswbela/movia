@@ -121,7 +121,9 @@ export function nomeDoMes(mes: string, mesAtual: string): string {
 
 /** Rótulo do seletor: "setembro de 2026"; o mês atual, "outubro (até hoje)". */
 export function rotuloDoMes(mes: string, mesAtual: string): string {
-  return mes === mesAtual ? nomeDoMes(mes, mesAtual) : `${nomeDoMes(mes, mesAtual)} de ${mes.split('-')[0]}`;
+  return mes === mesAtual
+    ? nomeDoMes(mes, mesAtual)
+    : `${nomeDoMes(mes, mesAtual)} de ${mes.split('-')[0]}`;
 }
 
 /** O mês atual e os 11 anteriores, do mais recente para o mais antigo [HIPÓTESE]. */

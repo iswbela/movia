@@ -45,7 +45,14 @@ function cliente(
   t: ReturnType<typeof totais>,
   falhas: FalhaDoCliente[] = [],
 ): LinhaDoCliente {
-  return { clienteId: id, cliente: nome, contratos: [contrato], totais: t, falhas, ocorrencias: [] };
+  return {
+    clienteId: id,
+    cliente: nome,
+    contratos: [contrato],
+    totais: t,
+    falhas,
+    ocorrencias: [],
+  };
 }
 
 /** Setembro da massa (029, CA-1 e CA-2). */
@@ -87,14 +94,42 @@ const OUTUBRO: Relatorio = {
     {
       ...cliente('pedra', 'Mineração Pedra Alta', 'CT-2024-007', totais(125, 125, 1, 99.2)),
       ocorrencias: [
-        { id: 'oc6', numero: 'OC-0406', data: '2026-10-06', hora: '06:04', tipo: 'atraso', status: 'aberta' },
+        {
+          id: 'oc6',
+          numero: 'OC-0406',
+          data: '2026-10-06',
+          hora: '06:04',
+          tipo: 'atraso',
+          status: 'aberta',
+        },
       ],
     },
   ],
   semCliente: [
-    { id: 'oc3', numero: 'OC-0403', data: '2026-10-05', hora: '22:41', tipo: 'objeto_esquecido', status: 'resolvida' },
-    { id: 'oc2', numero: 'OC-0402', data: '2026-10-03', hora: '14:12', tipo: 'avaria', status: 'resolvida' },
-    { id: 'oc1', numero: 'OC-0401', data: '2026-10-01', hora: '06:18', tipo: 'atraso', status: 'resolvida' },
+    {
+      id: 'oc3',
+      numero: 'OC-0403',
+      data: '2026-10-05',
+      hora: '22:41',
+      tipo: 'objeto_esquecido',
+      status: 'resolvida',
+    },
+    {
+      id: 'oc2',
+      numero: 'OC-0402',
+      data: '2026-10-03',
+      hora: '14:12',
+      tipo: 'avaria',
+      status: 'resolvida',
+    },
+    {
+      id: 'oc1',
+      numero: 'OC-0401',
+      data: '2026-10-01',
+      hora: '06:18',
+      tipo: 'atraso',
+      status: 'resolvida',
+    },
   ],
   motivos: [{ motivo: 'Sem motivo registrado', atrasos: 2, naoRealizadas: 0, total: 2 }],
 };
@@ -236,7 +271,9 @@ describe('Relatórios (demanda 029)', () => {
     expect(texto(tela.querySelector('.subtitulo'))).toBe(
       'Como foi a operação em outubro (até hoje)',
     );
-    expect(texto(linhas()[1].querySelector('.cliente'))).toBe('Sem cliente (garagem ou sem viagem)');
+    expect(texto(linhas()[1].querySelector('.cliente'))).toBe(
+      'Sem cliente (garagem ou sem viagem)',
+    );
     expect(texto(linhas()[1].querySelector('td:last-child'))).toBe('3');
     const painel = tela.querySelector('.painel')!;
     expect(Array.from(painel.querySelectorAll('.ocorrencias a')).map(texto)).toEqual([
@@ -273,7 +310,9 @@ describe('Relatórios (demanda 029)', () => {
 
     pedido('2026-03').flush('falhou', { status: 500, statusText: 'Erro' });
     await atualizar();
-    expect(texto(tela.querySelector('[role="alert"]'))).toContain('Não foi possível carregar o relatório');
+    expect(texto(tela.querySelector('[role="alert"]'))).toContain(
+      'Não foi possível carregar o relatório',
+    );
     const tentar = Array.from(tela.querySelectorAll<HTMLButtonElement>('button')).find(
       (b) => texto(b) === 'Tentar de novo',
     )!;

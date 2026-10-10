@@ -1,7 +1,7 @@
 ---
 id: 029
 titulo: Relatório do mês por cliente (pontualidade e ocorrências) só para ver
-status: em_desenvolvimento
+status: em_revisao
 trilha: rapida
 depende_de: [014a, 018a, 018c, 023]
 telas: ["Relatorios.dc.html: Pontualidade por contrato e Atrasos e viagens perdidas", "PROMPT-DESIGN B5 (relatório do mês do cliente: viagens, pontualidade e ocorrências)", "PROMPT-DESIGN B3 (ocorrências)"]
@@ -105,5 +105,39 @@ Dados: seed local da IML com a extensão acima, D = 06/10/2026.
 - **Testes:** `RelatoriosComOSeedTest` (CA-1 a CA-4), `RelatoriosApiTest` (CA-5 e CA-6), `relatorios.spec.ts` (CA-7) e `e2e/relatorios.spec.ts`.
 - **Riscos:** leitura do mês inteiro a cada abertura (cerca de 1.400 viagens): aceitável nesta fase.
 
-<!-- DEV: Notas do dev -->
+## Notas do dev
+
+**Como testar manualmente**
+1. Regerar o seed (opcional, o arquivo já está no commit): `python scripts/gerar_seed_viagens.py` (duas vezes: o arquivo não muda).
+2. Suba o ambiente local (perfil `local`) e entre como `diretor.lessa@exemplo.com.br`. Menu "Relatórios": abre o mês anterior; com D = 06/10/2026, "1.379 / 1.384", 5, 13 e 99,1%, e as 5 linhas na ordem da tabela da demanda.
+3. Clique em "Metalúrgica Ferrovale": painel com os 3 atrasos (16/09, 18/09 e 28/09), link para a viagem e "Nenhuma ocorrência registrada neste mês."; Esc, "×" ou clique fora fecham.
+4. No seletor, "outubro (até hoje)": Pedra Alta 125 e 99,2% (OC-0406), Ferrovale 39 e 97,4% (OC-0405), Vertente 100,0% (OC-0404) e a linha "Sem cliente (garagem ou sem viagem)" com 3; clicar nela lista OC-0403, OC-0402 e OC-0401.
+5. `edson.pires@exemplo.com.br` (manutenção): sem "Relatórios" no menu; `/relatorios` mostra "Acesso não autorizado" e a API dá 403.
+
+**Números da massa (D = 06/10/2026)**: 1.965 viagens na IML (53 de hoje, 18 de setembro, 1.586 regulares passadas e 308 marcadas), 1.604 em "Já aconteceram" (de 01/09 a 05/10) e 1.384 regulares em setembro (720, 208, 252, 84 e 120 por contrato). O diff do seed só acrescenta 242 linhas; as que já existiam não mudam (conferido com `diff`). O arquivo passou de 696 KB para 774 KB.
+
+**Decisões**
+- **APIs públicas ampliadas (RN-1):** `ViagensDaEmpresa.doPeriodo(inicio, fim)` e `OcorrenciasDaEmpresa.doPeriodo(inicio, fim)` (pelo dia no horário de Brasília). O módulo novo `relatorios` não tem tabela nem migração e só usa essas APIs (`ModulosTest` verde).
+- **Previstas = regulares terminadas** (concluídas ou não realizadas): tira as canceladas (RN-2) e, no mês atual, as programadas e as em andamento. Em meses passados dá o mesmo que "regulares menos canceladas".
+- **Ordem** pelo valor sem arredondar; empate (os 100,0% de outubro) pelo nome do cliente; sem viagem realizada, no fim.
+- **Ocorrência → cliente** pela viagem; se a viagem é de outro mês, ela vem pelo `buscar`. A linha "Sem cliente" só aparece quando há ocorrência sem viagem no mês, e abre o painel com `?cliente=sem-cliente`.
+- **Painel** com os dados da própria resposta (sem outra chamada); link da viagem para `/viagens/:id` e da OC para `/ocorrencias/:id`.
+- **Menu:** "Relatórios" ligado para administrador, diretor, administrativo e tráfego. Para a manutenção o item some, e o separador que ficava antes dele passa para "Configurações" (`menuDoPerfil`).
+- **Motivo vazio** (as falhas de hoje não têm motivo na massa) vira "Sem motivo registrado" no quadro [HIPÓTESE].
+- **Seletor de mês:** o mês atual ("outubro (até hoje)") e os 11 anteriores ("setembro de 2026") [HIPÓTESE].
+
+**Desvio do CA-3**
+- O CA-3 pede o resumo de outubro como "228 / 230 · 99,1%". Pela regra do próprio resumo (realizadas / previstas, como "1.379 / 1.384" em setembro), outubro dá **230 / 230**: 220 viagens de 01/10 a 05/10 e as 10 concluídas de hoje, todas realizadas, com 2 atrasos (004 e 007). O "228" é o número de viagens no horário (230 − 2). A pontualidade, 99,1%, bate. A tela mostra "230 / 230", para o resumo ter o mesmo sentido nos dois meses. Se a Isabela quiser "no horário / realizadas", é só trocar o texto do indicador.
+
+**Testes**
+- `RelatoriosComOSeedTest` (seed, D = 06/10/2026): CA-1 (resumo, 5 linhas na ordem e comparação com `/api/medicoes`), CA-2 (18 falhas por motivo e as 3 da Ferrovale), CA-3 (outubro), CA-4 (1.604, 1.965 e 1.384) e CA-5 (tráfego e administrativo veem; manutenção e cliente, 403).
+- `RelatoriosApiTest`: CA-5 (os 4 perfis veem; manutenção, motorista e cliente criados no teste, 403; mês inválido, 400) e CA-6 (empresas A e B: B vê só o seu cliente, com 1 atraso e 1 ocorrência).
+- `ViagensComOSeedTest` e `e2e/viagens.spec.ts` com 1.604 e 1.965 (018c, CA-7).
+- `relatorios.spec.ts`: CA-1, CA-2, CA-3 (outubro, "Sem cliente" e troca de mês), CA-5 (sem permissão) e CA-7 (esqueleto, erro com "Tentar de novo" e "Nenhuma viagem neste mês."); `casca.spec.ts`: item ligado e escondido para a manutenção.
+- `e2e/relatorios.spec.ts`: menu → relatório → painel da Ferrovale → mês atual; a manutenção sem o item. Os números ficam fora, porque mudam com a data real (notas do analista).
+- Rodados aqui: os testes de backend focados (relatórios, viagens, medições, ocorrências, início, escala e módulos), os do frontend de relatórios e da casca, lint e build. O ponta a ponta não rodou nesta máquina (fica com o CI).
+
+**Débitos técnicos**
+- O relatório lê o mês inteiro a cada abertura (cerca de 1.400 viagens) e chama o `buscar` para cada ocorrência cuja viagem é de outro mês: suficiente nesta fase.
+- A conta da pontualidade está duplicada entre `medicoes` e `relatorios` (mesma regra, RN-3 da 026); unificar quando a 026b gerar a medição a partir das viagens.
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->

@@ -140,7 +140,10 @@
                 {{ plural(totalDeFalhas(), 'falha', 'falhas') }} em {{ nomeDoMes() }}, por motivo
               </p>
               <div class="legenda">
-                <span><span class="marca atraso" aria-hidden="true"></span>Atraso · {{ inteiro(r.resumo.atrasos) }}</span>
+                <span
+                  ><span class="marca atraso" aria-hidden="true"></span>Atraso ·
+                  {{ inteiro(r.resumo.atrasos) }}</span
+                >
                 <span
                   ><span class="marca nao-realizada" aria-hidden="true"></span>Não realizada ·
                   {{ inteiro(r.resumo.naoRealizadas) }}</span
@@ -153,7 +156,8 @@
                   @for (m of r.motivos; track m.motivo) {
                     <li>
                       <div class="motivo">
-                        <span>{{ m.motivo }}</span><b>{{ inteiro(m.total) }}</b>
+                        <span>{{ m.motivo }}</span
+                        ><b>{{ inteiro(m.total) }}</b>
                       </div>
                       <div
                         class="barra-motivo"
@@ -229,8 +233,12 @@
                             <td>{{ linhaTurnoSentido(f) }}</td>
                             <td>
                               <span
-                                [class]="'selo-falha ' + (f.tipo === 'atraso' ? 'atraso' : 'nao-realizada')"
-                                ><span aria-hidden="true">{{ f.tipo === 'atraso' ? '◷' : '✕' }}</span
+                                [class]="
+                                  'selo-falha ' + (f.tipo === 'atraso' ? 'atraso' : 'nao-realizada')
+                                "
+                                ><span aria-hidden="true">{{
+                                  f.tipo === 'atraso' ? '◷' : '✕'
+                                }}</span
                                 >{{ textoDaFalha(f) }}</span
                               >
                             </td>
@@ -255,7 +263,8 @@
                           <span>{{ textoDoQuando(o) }}</span>
                           <span>{{ rotuloDoTipo(o.tipo) }}</span>
                           <span [class]="'selo-ocorrencia status-' + s.classe"
-                            ><span aria-hidden="true">{{ s.icone }}</span>{{ s.texto }}</span
+                            ><span aria-hidden="true">{{ s.icone }}</span
+                            >{{ s.texto }}</span
                           >
                         </li>
                       }
@@ -277,7 +286,8 @@
                         <span>{{ textoDoQuando(o) }}</span>
                         <span>{{ rotuloDoTipo(o.tipo) }}</span>
                         <span [class]="'selo-ocorrencia status-' + s.classe"
-                          ><span aria-hidden="true">{{ s.icone }}</span>{{ s.texto }}</span
+                          ><span aria-hidden="true">{{ s.icone }}</span
+                          >{{ s.texto }}</span
                         >
                       </li>
                     }

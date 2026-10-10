@@ -81,7 +81,9 @@ export class Relatorios implements OnInit {
   /** "Como foi a operação em setembro". */
   protected readonly subtitulo = computed(() => {
     const r = this.relatorio();
-    return r ? `Como foi a operação em ${nomeDoMes(r.mes, r.mesAtual)}` : 'Como foi a operação no mês';
+    return r
+      ? `Como foi a operação em ${nomeDoMes(r.mes, r.mesAtual)}`
+      : 'Como foi a operação no mês';
   });
 
   protected readonly nomeDoMes = computed(() => {
