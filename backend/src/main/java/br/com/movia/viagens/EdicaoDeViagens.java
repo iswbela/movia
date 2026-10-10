@@ -58,7 +58,7 @@ public interface EdicaoDeViagens {
 	 */
 	record Correcao(Integer versao, String saidaReal, String chegadaReal, Integer passageirosEmbarcados,
 			UUID veiculoId, UUID motoristaId, Integer kmInicial, Integer kmFinal, String observacao, String motivo,
-			boolean cienteDaMedicao) {
+			Boolean cienteDaMedicao) {
 	}
 
 	/** @param atrasoMin o atraso depois da correção (RN-9) */

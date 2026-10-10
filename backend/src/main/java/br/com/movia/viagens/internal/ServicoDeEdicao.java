@@ -346,7 +346,7 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 
 			Map<String, String> detalhe = new LinkedHashMap<>();
 			detalhe.put("acao", "correcao");
-			gravacao.ciencia(g, c.cienteDaMedicao()).ifPresent(m -> detalhe.put("medicao", m));
+			gravacao.ciencia(g, Boolean.TRUE.equals(c.cienteDaMedicao())).ifPresent(m -> detalhe.put("medicao", m));
 			Map<Campo, Object> campos = new LinkedHashMap<>();
 			campos.put(Campo.SAIDA_REAL, saidaReal);
 			campos.put(Campo.CHEGADA_REAL, chegadaReal);
