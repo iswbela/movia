@@ -22,6 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.movia.contas.ContasAReceber;
 import br.com.movia.contratos.ContratosDaEmpresa;
 import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.medicoes.MedicoesDaEmpresa;
@@ -43,7 +44,8 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	private static final String CONSULTA = """
 			select id, competencia, contrato_id, versao, status, nota_fiscal, dias_operacao, km_em_linha,
 			       viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras,
-			       atrasos_acima_tolerancia, valor_total, previa_versao, enviada_em, enviada_para
+			       atrasos_acima_tolerancia, valor_total, previa_versao, enviada_em, enviada_para,
+			       aprovada_em, aprovada_por, aprovacao, contestada_em, contestada_por, contestacao, nf_vencimento
 			  from movia.medicao
 			""";
 
@@ -51,7 +53,8 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	private record Registro(UUID id, YearMonth competencia, UUID contratoId, int versao, String status,
 			String notaFiscal, int diasDeOperacao, int kmEmLinha, int previstas, int realizadas, int naoRealizadas,
 			int extras, int atrasos, BigDecimal valor, Integer previaVersao, OffsetDateTime enviadaEm,
-			String enviadaPara) {
+			String enviadaPara, OffsetDateTime aprovadaEm, String aprovadaPor, String aprovacao,
+			OffsetDateTime contestadaEm, String contestadaPor, String contestacao, LocalDate nfVencimento) {
 	}
 
 	/** A lista de uma competência e as competências que têm medição, da mais recente para a mais antiga. */
@@ -99,6 +102,22 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	}
 
 	/**
+	 * A resposta do cliente registrada pelo financeiro (026c, RN-2 e RN-3): quando, quem registrou e o texto
+	 * ("e-mail da Renata Duarte em 06/10").
+	 */
+	record Resposta(LocalDate data, String hora, String quem, String texto) {
+	}
+
+	/**
+	 * A nota da medição faturada (026c, RN-4 e RN-6).
+	 * @param notaFiscal "NF 1.285"
+	 * @param vencimento nulo se não foi informado
+	 * @param contaReceber "CR-1285", a conta lançada pela medição; nula se não há
+	 */
+	record Faturamento(String notaFiscal, LocalDate vencimento, String contaReceber) {
+	}
+
+	/**
 	 * O detalhe.
 	 * @param regras nulas se o contrato não está visível (não acontece com o RLS e a chave estrangeira)
 	 * @param falhas da mais antiga para a mais recente
@@ -106,9 +125,15 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	 * @param previaConferida a prévia da versão atual foi conferida (026b, RN-9)
 	 * @param envio nulo antes de marcar como enviada (e na medição que já veio enviada na massa)
 	 * @param contato o contato do cliente; nulo se o contrato não está visível
+	 * @param aprovacao nula se a aprovação não foi registrada no Movia (e na aprovada que veio da massa)
+	 * @param contestacao só na contestada
+	 * @param faturamento só na faturada
+	 * @param proximaNotaFiscal só na aprovada: a maior NF das medições da empresa + 1 (1285); nula sem NF
+	 *        anterior (026c, RN-4)
 	 */
 	record Medicao(Resumo resumo, int versao, int diasDeOperacao, int kmEmLinha, Regras regras, List<Item> itens,
-			List<Falha> falhas, List<Evento> historico, boolean previaConferida, Envio envio, Contato contato) {
+			List<Falha> falhas, List<Evento> historico, boolean previaConferida, Envio envio, Contato contato,
+			Resposta aprovacao, Resposta contestacao, Faturamento faturamento, Integer proximaNotaFiscal) {
 	}
 
 	private final JdbcClient jdbc;
@@ -116,14 +141,16 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	private final ContratosDaEmpresa contratos;
 	private final ViagensDaEmpresa viagens;
 	private final LinhasDaEmpresa linhas;
+	private final ContasAReceber contas;
 
 	ServicoDeMedicoes(JdbcClient jdbc, TransactionTemplate transacao, ContratosDaEmpresa contratos,
-			ViagensDaEmpresa viagens, LinhasDaEmpresa linhas) {
+			ViagensDaEmpresa viagens, LinhasDaEmpresa linhas, ContasAReceber contas) {
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.contratos = contratos;
 		this.viagens = viagens;
 		this.linhas = linhas;
+		this.contas = contas;
 	}
 
 	@Override
@@ -214,8 +241,28 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 			.map(c -> new Contato(c.contatoNome(), c.contatoCargo(), c.contatoEmail(), c.contatoTelefone()))
 			.orElse(null);
 		boolean previaConferida = r.previaVersao() != null && r.previaVersao() == r.versao();
+		Resposta aprovacao = resposta(r.aprovadaEm(), r.aprovadaPor(), r.aprovacao());
+		Resposta contestacao = "contestada".equals(r.status())
+				? resposta(r.contestadaEm(), r.contestadaPor(), r.contestacao()) : null;
+		Faturamento faturamento = "faturada".equals(r.status())
+				? new Faturamento(r.notaFiscal(), r.nfVencimento(), contas.numeroDaMedicao(r.id()).orElse(null)) : null;
+		Integer proximaNotaFiscal = "aprovada".equals(r.status()) ? proximaNotaFiscal() : null;
 		return new Medicao(resumo, r.versao(), r.diasDeOperacao(), r.kmEmLinha(), regras, itens, falhas, historico,
-				previaConferida, envio, contato);
+				previaConferida, envio, contato, aprovacao, contestacao, faturamento, proximaNotaFiscal);
+	}
+
+	/** 026c, RN-4: a maior NF registrada nas medições da empresa + 1; nula sem NF anterior. */
+	Integer proximaNotaFiscal() {
+		int maior = jdbc.sql("select coalesce(max(nf_numero), 0) from movia.medicao").query(Integer.class).single();
+		return maior == 0 ? null : maior + 1;
+	}
+
+	private static Resposta resposta(OffsetDateTime quando, String quem, String texto) {
+		if (quando == null) {
+			return null;
+		}
+		ZonedDateTime local = quando.atZoneSameInstant(FUSO);
+		return new Resposta(local.toLocalDate(), local.format(HORA), quem, texto);
 	}
 
 	/** "1 abonado", "2 abonados", "1 abonada" (não realizada); nulo sem abono (026b, RN-6). */
@@ -275,7 +322,9 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 				rs.getInt("viagens_previstas"), rs.getInt("viagens_realizadas"), rs.getInt("viagens_nao_realizadas"),
 				rs.getInt("viagens_extras"), rs.getInt("atrasos_acima_tolerancia"), rs.getBigDecimal("valor_total"),
 				(Integer) rs.getObject("previa_versao"), rs.getObject("enviada_em", OffsetDateTime.class),
-				rs.getString("enviada_para"));
+				rs.getString("enviada_para"), rs.getObject("aprovada_em", OffsetDateTime.class),
+				rs.getString("aprovada_por"), rs.getString("aprovacao"), rs.getObject("contestada_em", OffsetDateTime.class),
+				rs.getString("contestada_por"), rs.getString("contestacao"), rs.getObject("nf_vencimento", LocalDate.class));
 	}
 
 }

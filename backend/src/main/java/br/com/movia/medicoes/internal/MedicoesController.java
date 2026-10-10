@@ -22,8 +22,9 @@ import org.springframework.web.server.ResponseStatusException;
  * Medições só para ver (demanda 026): a lista de uma competência (o mês anterior, sem o parâmetro) e o
  * detalhe com os itens, as falhas e o histórico. As ações até "Enviada ao cliente" (026b): iniciar a
  * conferência, abonar a glosa, conferir a prévia e marcar como enviada; cada uma leva a versão e o status
- * que a tela viu (RN-13) e devolve o detalhe atualizado. Só administrador, diretor e administrativo (RN-6 da
- * 026 e RN-14 da 026b); os outros perfis recebem 403.
+ * que a tela viu (RN-13) e devolve o detalhe atualizado. Até "Faturada" (026c): registrar a aprovação ou a
+ * contestação do cliente, retomar a conferência e registrar a nota fiscal. Só administrador, diretor e
+ * administrativo (RN-6 da 026, RN-14 da 026b e RN-9 da 026c); os outros perfis recebem 403.
  */
 @RestController
 @RequestMapping("/api/medicoes")
@@ -82,6 +83,29 @@ class MedicoesController {
 	@PostMapping("/{id}/enviar")
 	ServicoDeMedicoes.Medicao marcarComoEnviada(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
 		return acoes.marcarComoEnviada(id, pedido);
+	}
+
+	/** 026c, RN-2: {@code texto} é como o cliente aprovou. */
+	@PostMapping("/{id}/aprovacao")
+	ServicoDeMedicoes.Medicao registrarAprovacao(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.registrarAprovacao(id, pedido);
+	}
+
+	/** 026c, RN-3: {@code texto} é o que o cliente contestou. */
+	@PostMapping("/{id}/contestacao")
+	ServicoDeMedicoes.Medicao registrarContestacao(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.registrarContestacao(id, pedido);
+	}
+
+	@PostMapping("/{id}/retomar-conferencia")
+	ServicoDeMedicoes.Medicao retomarConferencia(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.retomarConferencia(id, pedido);
+	}
+
+	/** 026c, RN-4: {@code numero} e {@code vencimento}; lança a conta a receber (RN-6). */
+	@PostMapping("/{id}/nota-fiscal")
+	ServicoDeMedicoes.Medicao registrarNotaFiscal(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.registrarNotaFiscal(id, pedido);
 	}
 
 }

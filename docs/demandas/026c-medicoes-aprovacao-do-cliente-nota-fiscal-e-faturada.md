@@ -1,7 +1,7 @@
 ---
 id: 026c
 titulo: Registrar a resposta do cliente, a nota fiscal e levar a medição a "Faturada", com a conta a receber
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [026b, 027]
 telas: ["PROMPT-DESIGN A10 Medições (ações Marcar como aprovada e Registrar nota fiscal)", "PROMPT-DESIGN §10, fluxo 4 (da aprovação à NF 1.285)", "Fluxo4.dc.html (coluna Próximo passo: stepEnviada, stepAprovada, stepFaturada; modal NF)", "PROMPT-DESIGN §11, Medição de setembro/2026 e Contas", "PROMPT-DESIGN B2 Contas a receber"]
@@ -185,7 +185,14 @@ Do `docs/design/dados-ficticios.json` (`medicoes` e `contas_receber`, já no see
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
-- Migração: próxima livre na main no momento do PR (a maior hoje é a V33).
+- **Migração V44** (`V44__resposta_do_cliente_e_nota_fiscal.sql`), só colunas novas, sem tabela nova:
+  - `medicao`: a aprovação (`aprovada_em`, `aprovada_por`, `aprovacao`), a contestação (`contestada_em`, `contestada_por`, `contestacao`) e a nota (`nf_numero`, `nf_vencimento`), com índice único `(empresa_id, nf_numero)` (RN-5);
+  - `conta_receber`: `medicao_id`, único, ligando a conta à medição que a lançou (RN-6).
+- **Módulo `contas`**: API pública nova `ContasAReceber` (lançar a conta de uma medição, saber se um número existe e qual conta é de uma medição). O lançamento entra na transação de quem chama e grava a sua linha na auditoria (`conta_receber`, criação). Dependência `medicoes` → `contas`, sem ciclo.
+- **Módulo `medicoes`**: `AcoesNaMedicao` ganha aprovar, contestar, retomar a conferência e registrar a NF, com a mesma trava, versão e status da 026b; `ProblemaDaMedicao` ganha os textos da RN-5. O detalhe passa a trazer a aprovação, a contestação, o faturamento (NF, vencimento e a conta a receber) e a sugestão da próxima NF.
+- **Seed** (`scripts/gerar_seed_medicoes.py`): ao ser reaplicado, limpa a aprovação, a contestação e a NF das medições, devolve a NF 1.284 ao CT-2025-009 (com o vencimento da CR-1284), apaga as contas a receber lançadas pelas medições do seed e liga a CR-1284 à medição do CT-2025-009.
+- **Frontend**: o Próximo passo de Enviada, Aprovada, Contestada e Faturada; os modais de aprovação, contestação e nota fiscal sobre o `ModalDeAcao` da 026b; o 409 de NF repetida junto ao campo.
+- **Riscos:** o resumo de Contas do seed não muda (a CR-1285 só aparece com vencimento na janela). O seed das medições passa a mexer em `conta_receber` (só nas contas ligadas às medições do seed).
 
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/026c-medicoes-aprovacao-do-cliente-nota-fiscal-e-faturada`.
