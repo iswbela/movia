@@ -1,7 +1,7 @@
 ---
 id: 016b
 titulo: Avisar um problema em poucos toques e ter um responsável por ele (a Pendência)
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [003, 006, 013a, 015a, 019a, 024]
 telas: ["prompts-design.md A2 'Avisar um problema' (passos 1 a 3 e o seletor 'Abrir pendência para: Eu / Oficina / Tráfego, com prazo')", "prompts-design.md C (ficha do ônibus: botões Editar · Avisar um problema · ⋯)", "PROMPT-DESIGN A1 (faixa Precisa de você agora), A2 (conflitos da escala), A9 ('marcar como em andamento com responsável')", "Mapa.html (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -245,6 +245,18 @@ Usuários do seed: `diretor.lessa@exemplo.com.br` (diretor, nome "Sr. Lessa"), `
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Módulo novo `pendencias`** (PROMPT-DEV §5). Depende só de `empresas`, `auditoria` e `inicio` em Java; prefixo, tipo e nome do alvo e as viagens de hoje vêm por junção no banco, como na Manutenção. API pública `pendencias.ProblemasQueImpedemRodar` (pendências abertas que impedem rodar, por veículo e por motorista), no padrão do `manutencao.OnibusNaOficina`.
+- **Quem lê as pendências como uma fonte a mais** (sentido das dependências: os consumidores dependem de `pendencias`, nunca o contrário):
+  - `escala`: `ProblemaAvisado` (interno) implementa `VeiculosIndisponiveis` (RN-11) e dá os motoristas indisponíveis à `LeituraDoDia` (RN-12). A ordem das fontes vira explícita (`@Order`): documento, oficina, problema avisado. `CalculoDosConflitos` ganha o trecho do motorista ("não vai dirigir (faltou, avisado às 06:40)"), com o "não pode dirigir" do documento como padrão;
+  - `frota`: a ficha e a lista recebem o problema (`problema`) ao lado da OS; o cartão Frota conta o ônibus uma vez em "na oficina" (RN-13);
+  - `inicio`: `PendenciasNoInicio` (no módulo `pendencias`) implementa `ContribuicaoDoInicio` (RN-14). O `inicio` não muda;
+  - `documentos` e Alertas: sem mudança nesta demanda (a categoria "Problema" é da 016c).
+- **Migração V45** (`V45__pendencias.sql`): tabela `movia.pendencia` (RN-1) com `empresa_id`, RLS forçado, índices por `empresa_id`, `CHECK` de exatamente um alvo, chaves estrangeiras compostas para veículo e motorista da mesma empresa, `versao`; e a função `movia.equipe_da_empresa()` (pessoas com vínculo ativo, sem a equipe Movia) para "Outra pessoa". Reversível (comentário no fim).
+- **Gravação** com SQL e histórico explícito pelo `RegistroDeHistorico` (ADR-019), na mesma transação (CA-17). Edição simultânea pela `versao` (409).
+- **API** `/api/pendencias`: avisar, detalhe, assumir, trocar responsável, histórico, alvos do passo 2, equipe e aviso repetido. 403 para motorista e cliente (regra da gestão); manutenção só ônibus (404 nas de motorista).
+- **Tela:** botão "Avisar um problema" na casca (à esquerda do sino), na ficha do ônibus e na do motorista; modal em 3 passos com o fechamento "Quem cuida?"; painel `/pendencias/:id` com Assumir, Trocar responsável e histórico; quadro "Não roda" e chip "Na oficina" na ficha.
+- **Riscos:** textos que mudam com o "hoje" (prazo, "avisado às"); a ordem das fontes de indisponibilidade da escala; testes antigos que contam conflitos e aptos (sem seed de pendência, a massa não muda os números).
+
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/016b-pendencias-e-avisar-um-problema-com-responsavel`.
 

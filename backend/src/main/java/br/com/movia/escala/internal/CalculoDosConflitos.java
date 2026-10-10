@@ -100,6 +100,17 @@ final class CalculoDosConflitos {
 	 */
 	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir,
 			Map<UUID, Set<UUID>> afastados) {
+		return calcular(viagens, indisponiveis, naoPodemDirigir, afastados, Map.of());
+	}
+
+	/**
+	 * Como {@link #calcular(List, Map, Set, Map)}, com o porquê de cada motorista que não pode dirigir por
+	 * outro motivo que o documento (016b, RN-12): "Thiago Santos não vai dirigir (faltou, avisado às 06:42) e
+	 * está escalado em 2 viagens: …". Sem trecho, "não pode dirigir" (o documento, 015a).
+	 * @param trechos motorista → o trecho no lugar de "não pode dirigir"
+	 */
+	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir,
+			Map<UUID, Set<UUID>> afastados, Map<UUID, String> trechos) {
 		List<Viagem> ativas = viagens.stream()
 			.filter(Viagem::ativa)
 			.filter(v -> v.saida() != null)
@@ -130,7 +141,8 @@ final class CalculoDosConflitos {
 			if (naoPodemDirigir.contains(motorista) && !citadas.isEmpty()) {
 				Viagem primeira = citadas.getFirst();
 				String escalado = "escalado em " + quantas(citadas) + ": " + lista(citadas) + ".";
-				String texto = primeira.motorista() + " não pode dirigir e está " + escalado;
+				String texto = primeira.motorista() + " " + trechos.getOrDefault(motorista, "não pode dirigir")
+						+ " e está " + escalado;
 				conflitos.add(new Conflito("motorista-" + motorista, Tipo.MOTORISTA_NAO_PODE_DIRIGIR,
 						"Bloqueante · motorista não pode dirigir", texto, citadas(citadas),
 						doMotorista.getFirst().inicio(), destaques(primeira.motorista(), quantas(citadas)),

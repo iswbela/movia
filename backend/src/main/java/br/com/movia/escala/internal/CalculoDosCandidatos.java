@@ -100,10 +100,25 @@ final class CalculoDosCandidatos {
 	 * @param veiculosIndisponiveis veículo → rótulo ("Na oficina", "Parado (documento)")
 	 * @param ausencias motorista → texto ("Folga", "Férias até 20/10/2026")
 	 * @param exigencias contrato → exigências
+	 * @param rotulosDosMotoristas motorista que não pode dirigir por outro motivo que o documento → o rótulo
+	 *        ("Não vai dirigir (faltou)", 016b RN-12); sem rótulo, "Não pode dirigir"
 	 */
 	record Quadro(LocalDate dia, List<ViagemDoDia> viagens, List<VeiculoDaFrota> frota,
 			Map<UUID, String> veiculosIndisponiveis, List<MotoristaDaEmpresa> motoristas, Set<UUID> naoPodemDirigir,
-			Map<UUID, String> ausencias, Map<UUID, Exigencia> exigencias) {
+			Map<UUID, String> ausencias, Map<UUID, Exigencia> exigencias, Map<UUID, String> rotulosDosMotoristas) {
+
+		/** Quadro sem motoristas indisponíveis por problema avisado (015a e 015b). */
+		Quadro(LocalDate dia, List<ViagemDoDia> viagens, List<VeiculoDaFrota> frota,
+				Map<UUID, String> veiculosIndisponiveis, List<MotoristaDaEmpresa> motoristas, Set<UUID> naoPodemDirigir,
+				Map<UUID, String> ausencias, Map<UUID, Exigencia> exigencias) {
+			this(dia, viagens, frota, veiculosIndisponiveis, motoristas, naoPodemDirigir, ausencias, exigencias, Map.of());
+		}
+
+		/** Por que o motorista não pode dirigir; nulo quando pode. */
+		String naoPodeDirigir(UUID motorista) {
+			return naoPodemDirigir.contains(motorista)
+					? rotulosDosMotoristas.getOrDefault(motorista, "Não pode dirigir") : null;
+		}
 
 		Optional<ViagemDoDia> viagem(UUID id) {
 			return viagens.stream().filter(v -> v.id().equals(id)).findFirst();
@@ -187,7 +202,7 @@ final class CalculoDosCandidatos {
 			}
 			List<ViagemDoDia> doMotorista = q.ativasDe(m.id(), ViagemDoDia::motoristaId);
 			boolean reserva = doMotorista.isEmpty();
-			String naoPode = q.naoPodemDirigir().contains(m.id()) ? "Não pode dirigir" : q.ausencias().get(m.id());
+			String naoPode = q.naoPodeDirigir(m.id()) != null ? q.naoPodeDirigir(m.id()) : q.ausencias().get(m.id());
 			if (naoPode == null) {
 				naoPode = ocupado(doMotorista, alvo).orElse(null);
 			}
@@ -509,7 +524,7 @@ final class CalculoDosCandidatos {
 			if (doMotorista.stream().anyMatch(ViagemDoDia::emAndamento)) {
 				continue;
 			}
-			String naoPode = q.naoPodemDirigir().contains(m.id()) ? "Não pode dirigir" : null;
+			String naoPode = q.naoPodeDirigir(m.id());
 			livres.add(livre(m.id(), m.nome(), naoPode, doMotorista, agora, selos));
 		}
 		return ordenarLivres(livres, (a, b) -> NOMES.compare(a.rotulo(), b.rotulo()));
