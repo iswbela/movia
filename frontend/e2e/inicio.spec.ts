@@ -1,5 +1,8 @@
 import { Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 /**
@@ -12,7 +15,7 @@ async function entrar(page: Page, email: string) {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 }
 
 const cartao = (page: Page, chave: string) => page.locator(`.cartao[data-chave="${chave}"]`);
@@ -28,15 +31,17 @@ test('019a CA-1, CA-2 e CA-3: o diretor vê o Início e os números levam às li
   await expect(page.locator('.saudacao .data')).toHaveText(
     /^[A-ZÀ-Ú][a-zà-ú]+(-feira)?, \d{2}\/\d{2}\/\d{4} · atualizado às \d{2}:\d{2} · atualiza sozinho$/,
   );
-  await expect(page.locator('.grade h2')).toHaveText([
-    'Viagens de hoje',
-    'Em viagem agora',
-    'Frota',
-    'Motoristas',
-    'Alertas e ocorrências',
-    'Setembro',
-    'Próximos 30 dias',
-  ].map((t) => (t === 'Setembro' ? /^[A-ZÇ][a-zç]+$/ : t)));
+  await expect(page.locator('.grade h2')).toHaveText(
+    [
+      'Viagens de hoje',
+      'Em viagem agora',
+      'Frota',
+      'Motoristas',
+      'Alertas e ocorrências',
+      'Setembro',
+      'Próximos 30 dias',
+    ].map((t) => (t === 'Setembro' ? /^[A-ZÇ][a-zç]+$/ : t)),
+  );
 
   // CA-2: sem dono, "Em breve" e nenhum número. Viagens de hoje acendeu com a 018a, o mês
   // anterior com a 026, Em viagem agora com a 025 e os próximos 30 dias com a 027.
@@ -71,7 +76,7 @@ test('019a CA-1, CA-2 e CA-3: o diretor vê o Início e os números levam às li
   await expect(page.locator('.filtro-ativo')).toHaveText(/Situação: Parado \(documento\)\s*×/);
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   const naoPodem = cartao(page, 'motoristas').getByRole('link', { name: /não podem? dirigir/ });
   const quantosNaoPodem = Number((await naoPodem.textContent())!.trim().split(' ')[0]);
   await naoPodem.click();
@@ -81,7 +86,9 @@ test('019a CA-1, CA-2 e CA-3: o diretor vê o Início e os números levam às li
   await expect(page.locator('.filtro-ativo')).toHaveText(/Situação: Não pode dirigir\s*×/);
 });
 
-test('019a CA-4 e CA-5: a manutenção não vê Motoristas nem os cartões de dinheiro', async ({ page }) => {
+test('019a CA-4 e CA-5: a manutenção não vê Motoristas nem os cartões de dinheiro', async ({
+  page,
+}) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
 
   await expect(cartao(page, 'frota')).toBeVisible();

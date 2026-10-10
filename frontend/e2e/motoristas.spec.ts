@@ -1,5 +1,8 @@
 import { Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 async function entrar(page: Page, email: string) {
@@ -18,15 +21,20 @@ async function abrirMotoristas(page: Page) {
   await expect(page).toHaveURL(/\/cadastros\/motoristas$/);
 }
 
-test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Irmãos Lessa', async ({ page }) => {
+test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Irmãos Lessa', async ({
+  page,
+}) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirMotoristas(page);
 
   await expect(page.getByRole('heading', { name: 'Motoristas', exact: true })).toBeVisible();
   await expect(page.getByText('Cadastros · Motoristas')).toBeVisible();
   await expect(page.getByText('dados de exemplo')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(page.locator('.contadores')).toContainText('31 motoristas');
   await expect(page.locator('.contadores')).toContainText('23 com CNH D');
   await expect(page.locator('.contadores')).toContainText('8 com CNH E');
@@ -40,7 +48,9 @@ test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Irmã
   await expect(page.locator('tbody')).not.toContainText('339.907');
 });
 
-test('013a CA-10, CA-13 e CA-16: a ficha abre pela linha, mostra o CPF com registro e o "Voltar" mantém a lista', async ({ page }) => {
+test('013a CA-10, CA-13 e CA-16: a ficha abre pela linha, mostra o CPF com registro e o "Voltar" mantém a lista', async ({
+  page,
+}) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await abrirMotoristas(page);
   await page.getByRole('button', { name: '8 com CNH E' }).click();
@@ -89,23 +99,29 @@ test('013a CA-18: o tráfego vê a ficha e também mostra o CPF', async ({ page 
   await expect(page.getByText('009.339.907-31')).toBeVisible();
 });
 
-test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "sem permissão"', async ({ page }) => {
+test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "sem permissão"', async ({
+  page,
+}) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await page.getByRole('button', { name: 'Cadastros' }).click();
   await expect(page.getByRole('link', { name: 'Ônibus' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
 
   await page.goto('/cadastros/motoristas');
-  await expect(page.getByText('Seu perfil não tem permissão para acessar esta área.')).toBeVisible();
+  await expect(
+    page.getByText('Seu perfil não tem permissão para acessar esta área.'),
+  ).toBeVisible();
 });
 
-test('013a CA-11 e CA-14: a Expresso Vale Sereno não tem motoristas; id inexistente não é encontrado', async ({ page }) => {
+test('013a CA-11 e CA-14: a Expresso Vale Sereno não tem motoristas; id inexistente não é encontrado', async ({
+  page,
+}) => {
   await entrar(page, 'equipe.movia@exemplo.com.br');
   const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
   await modal.getByText('Expresso Vale Sereno').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirMotoristas(page);
 
   await expect(page.getByText('Nenhum motorista cadastrado ainda.')).toBeVisible();
@@ -132,7 +148,9 @@ function cpfFicticio(): string {
 
 const cnhFicticia = () => String(Math.floor(Math.random() * 1e10)).padStart(11, '9');
 
-test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reativa, e tudo vai para o histórico', async ({ page }) => {
+test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reativa, e tudo vai para o histórico', async ({
+  page,
+}) => {
   const cpf = cpfFicticio();
   await entrar(page, 'marcela.bastos@exemplo.com.br');
   await abrirMotoristas(page);
@@ -158,7 +176,9 @@ test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reati
 
   await page.getByRole('button', { name: 'Editar', exact: true }).click();
   const edicao = page.getByRole('dialog', { name: 'Editar o cadastro de Lívia Moreira' });
-  await expect(edicao.getByLabel('CPF')).toHaveValue(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`);
+  await expect(edicao.getByLabel('CPF')).toHaveValue(
+    `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`,
+  );
   await edicao.getByLabel('Telefone').fill('(31) 98765-1025');
   await edicao.getByRole('button', { name: 'E', exact: true }).click();
   // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
@@ -170,7 +190,9 @@ test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reati
   await expect(page.locator('.historico .entrada').first()).toContainText(
     'Telefone: (31) 98877-6655 → (31) 98765-1025',
   );
-  await expect(page.locator('.historico .entrada').first()).toContainText('Categoria da CNH: D → E');
+  await expect(page.locator('.historico .entrada').first()).toContainText(
+    'Categoria da CNH: D → E',
+  );
 
   await page.getByRole('button', { name: 'Mais ações' }).click();
   await page.getByRole('menuitem', { name: 'Desativar' }).click();
@@ -197,7 +219,9 @@ test('013b CA-5, CA-12, CA-17 e CA-20: a admin cadastra, edita, desativa e reati
   await expect(page.locator('.historico .entrada').first()).toContainText('Reativou o cadastro');
 });
 
-test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF não aparece no histórico da ficha', async ({ page }) => {
+test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF não aparece no histórico da ficha', async ({
+  page,
+}) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await abrirMotoristas(page);
   await expect(page.getByRole('button', { name: 'Novo motorista' })).toHaveCount(0);
@@ -211,5 +235,7 @@ test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF não aparec
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Histórico de alterações' })).toBeVisible();
   await expect(page.locator('.historico')).not.toContainText('Viu o CPF');
-  await expect(page.locator('.historico')).toContainText('Nenhuma alteração registrada desde o cadastro.');
+  await expect(page.locator('.historico')).toContainText(
+    'Nenhuma alteração registrada desde o cadastro.',
+  );
 });

@@ -156,7 +156,7 @@ class ServicoDaEscala {
 					v.veiculoId() == null ? null : tipos.get(v.veiculoId()), v.motoristaId(), v.motorista()))
 			.toList();
 		return CalculoDosConflitos.calcular(paraOCalculo, lido.motivos(), lido.quadro().naoPodemDirigir(),
-				lido.afastados());
+				lido.afastados(), lido.trechosDosMotoristas());
 	}
 
 	EscalaDoDia montar(LocalDate dia, String agora) {

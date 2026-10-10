@@ -32,7 +32,8 @@ import br.com.movia.viagens.ViagensDaEmpresa;
 /**
  * Lê tudo o que a escala de um dia precisa (015a e 015b), na transação de quem chama e na empresa do
  * contexto (o RLS isola as empresas): as viagens pela {@link ViagensDaEmpresa}, os veículos que não podem
- * rodar por cada {@link VeiculosIndisponiveis}, o "Pode dirigir" pela {@link DocumentosDosDonos}, as
+ * rodar por cada {@link VeiculosIndisponiveis}, o "Pode dirigir" pela {@link DocumentosDosDonos} e pelo
+ * problema avisado ({@link ProblemaAvisado}, 016b), as
  * exigências pela {@link ContratosDaEmpresa} e, por consulta de leitura, veículos, motoristas, ausências e
  * as alterações do dia.
  */
@@ -70,9 +71,12 @@ class LeituraDoDia {
 	/**
 	 * @param motivos veículo → por que não pode rodar no dia (o primeiro, na ordem das implementações)
 	 * @param ausencias motorista → ausência em D
+	 * @param trechosDosMotoristas motorista que não vai dirigir por um problema avisado → o trecho do texto do
+	 *        conflito ("não vai dirigir (faltou, avisado às 06:42)", 016b RN-12); o do documento vence
 	 */
 	record Lido(Quadro quadro, List<ViagensDaEmpresa.Resumo> resumos, Map<UUID, Motivo> motivos,
-			Map<UUID, Ausencia> ausencias, List<Alteracao> alteracoes, UltimoEnvio ultimoEnvio) {
+			Map<UUID, Ausencia> ausencias, List<Alteracao> alteracoes, UltimoEnvio ultimoEnvio,
+			Map<UUID, String> trechosDosMotoristas) {
 
 		/** Motorista → viagens em que ele foi afastado após a chegada (RN-8); o desfeito não conta (015c). */
 		Map<UUID, Set<UUID>> afastados() {
@@ -89,14 +93,16 @@ class LeituraDoDia {
 	private final ContratosDaEmpresa contratos;
 	private final DocumentosDosDonos documentos;
 	private final List<VeiculosIndisponiveis> indisponibilidades;
+	private final ProblemaAvisado problemas;
 
 	LeituraDoDia(JdbcClient jdbc, ViagensDaEmpresa viagens, ContratosDaEmpresa contratos,
-			DocumentosDosDonos documentos, List<VeiculosIndisponiveis> indisponibilidades) {
+			DocumentosDosDonos documentos, List<VeiculosIndisponiveis> indisponibilidades, ProblemaAvisado problemas) {
 		this.jdbc = jdbc;
 		this.viagens = viagens;
 		this.contratos = contratos;
 		this.documentos = documentos;
 		this.indisponibilidades = indisponibilidades;
+		this.problemas = problemas;
 	}
 
 	Lido ler(LocalDate dia) {
@@ -135,6 +141,15 @@ class LeituraDoDia {
 				}
 			});
 		}
+		// Problema avisado (016b, RN-12): só quem não está parado por documento; o texto do documento vence.
+		Map<UUID, String> rotulosDosMotoristas = new HashMap<>();
+		Map<UUID, String> trechosDosMotoristas = new HashMap<>();
+		problemas.motoristas(doMotorista, dia).forEach((m, motivo) -> {
+			if (naoPodem.add(m)) {
+				rotulosDosMotoristas.put(m, motivo.rotulo());
+				trechosDosMotoristas.put(m, motivo.trecho());
+			}
+		});
 
 		Map<UUID, Ausencia> ausencias = new LinkedHashMap<>();
 		jdbc.sql("""
@@ -183,8 +198,9 @@ class LeituraDoDia {
 		motivos.forEach((v, m) -> rotulos.put(v, m.rotulo()));
 		Map<UUID, String> textos = new HashMap<>();
 		ausencias.forEach((m, a) -> textos.put(m, a.texto()));
-		Quadro quadro = new Quadro(dia, doQuadro, frota, rotulos, motoristas, naoPodem, textos, exigencias);
-		return new Lido(quadro, doDia, motivos, ausencias, alteracoes, ultimoEnvio);
+		Quadro quadro = new Quadro(dia, doQuadro, frota, rotulos, motoristas, naoPodem, textos, exigencias,
+				rotulosDosMotoristas);
+		return new Lido(quadro, doDia, motivos, ausencias, alteracoes, ultimoEnvio, trechosDosMotoristas);
 	}
 
 	/** As alterações de D na ordem de gravação (015b e 015c). */

@@ -1,7 +1,7 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
 import { Relogio } from '../compartilhado/relogio';
 import { AbaDocumentos } from '../documentos/aba-documentos';
@@ -19,9 +19,13 @@ import {
   dataEHora,
   idade,
   linhasDaEntrada,
+  ROTULO_DO_TIPO_NA_FRASE,
   textoDaIdade,
   textoDoKm,
+  textoDoProblema,
 } from './onibus';
+import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
+import { podeAvisar } from '../pendencias/pendencia';
 
 interface Revelado {
   valor: string | null;
@@ -39,7 +43,7 @@ const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
  */
 @Component({
   selector: 'mv-ficha-do-onibus',
-  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos, AbaManutencao, RouterOutlet],
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos, AbaManutencao, RouterOutlet, RouterLink],
   templateUrl: './ficha-do-onibus.html',
   styleUrl: './ficha-do-onibus.scss',
 })
@@ -54,7 +58,9 @@ export class FichaDoOnibus implements OnInit {
   private readonly acoes = inject(AcoesDoOnibus);
   private readonly router = inject(Router);
   private readonly anoAtual = inject(Relogio).anoAtual();
-  protected readonly podeAdministrar = inject(SessaoService).podeAdministrar;
+  private readonly sessao = inject(SessaoService);
+  protected readonly podeAdministrar = this.sessao.podeAdministrar;
+  private readonly avisarUmProblema = inject(AvisarUmProblema);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>('carregando');
   protected readonly onibus = signal<Onibus | null>(null);
@@ -102,11 +108,30 @@ export class FichaDoOnibus implements OnInit {
   protected readonly parado = computed(
     () => !!this.onibus()?.ativo && !!this.situacaoDocumental()?.indisponivel,
   );
-  /** "Na oficina pela OS-0241 (...)" quando a manutenção prende o ônibus (024, RN-3). */
+  /**
+   * "Na oficina pela OS-0241 (...)" quando a manutenção prende o ônibus (024, RN-3) e "Não roda: pneu
+   * furado, …" quando um problema avisado o impede de rodar (016b, RN-13); com os dois, o quadro cita os
+   * dois.
+   */
   private readonly textoDaOficina = computed(() => {
     const o = this.onibus();
-    return o?.ativo && o.oficina ? textoDaOficina(o.oficina) : null;
+    if (!o?.ativo) {
+      return null;
+    }
+    const partes = [
+      o.oficina ? textoDaOficina(o.oficina) : null,
+      o.problema ? textoDoProblema(o.problema) : null,
+    ].filter((p): p is string => !!p);
+    return partes.length ? partes.join(' ') : null;
   });
+  /** O aviso que o deixa sem rodar, para "Ver o aviso" (016b, RN-13). */
+  protected readonly problema = computed(() => {
+    const o = this.onibus();
+    return o?.ativo ? (o.problema ?? null) : null;
+  });
+  protected readonly podeAvisar = computed(() =>
+    podeAvisar(this.sessao.sessao()?.perfil?.codigo),
+  );
   /** O chip mostra "Parado (documento)" quando o ônibus também está na oficina (RN-3 da 024). */
   protected readonly naOficina = computed(() => !this.parado() && !!this.textoDaOficina());
 
@@ -245,6 +270,22 @@ export class FichaDoOnibus implements OnInit {
       this.servico.listar().subscribe({ next: resolve, error: () => resolve([o]) }),
     );
     if (await this.acoes.editar(o, frota)) {
+      this.carregar();
+    }
+  }
+
+  /** "Avisar um problema" com o ônibus já escolhido (016b, RN-6 e RN-18). */
+  protected async avisar(): Promise<void> {
+    const o = this.onibus();
+    if (!o) {
+      return;
+    }
+    const pendencia = await this.avisarUmProblema.abrir({
+      tipo: 'veiculo',
+      id: o.id,
+      rotulo: `${ROTULO_DO_TIPO_NA_FRASE[o.tipo]} ${o.prefixo}`,
+    });
+    if (pendencia) {
       this.carregar();
     }
   }

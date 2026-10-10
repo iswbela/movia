@@ -9,6 +9,27 @@ export type TipoDeVeiculo = 'onibus' | 'micro' | 'van';
 export type MotivoDeDesativacao = 'vendido' | 'sucata' | 'devolvido';
 
 /** Ônibus como a API devolve (GET /api/onibus e /api/onibus/{id}). */
+/** Um problema avisado que impede rodar (016b, RN-13). */
+export interface ProblemaQueImpede {
+  pendencia: string;
+  categoria: string;
+  /** "pneu furado". */
+  nomeDaCategoria: string;
+  avisadaEm: string;
+  avisadaPor: string;
+  /** "Oficina", "Tráfego · Júlio Ramos". */
+  responsavel: string;
+}
+
+/**
+ * "Não roda: pneu furado, avisado em 06/10/2026 às 06:42 por Sr. Lessa. Quem cuida: Oficina." (016b,
+ * RN-13).
+ */
+export function textoDoProblema(p: ProblemaQueImpede): string {
+  const [dia, hora] = dataEHora(p.avisadaEm).split(', ');
+  return `Não roda: ${p.nomeDaCategoria}, avisado em ${dia} às ${hora} por ${p.avisadaPor}. Quem cuida: ${p.responsavel}.`;
+}
+
 export interface Onibus {
   id: string;
   prefixo: string;
@@ -37,6 +58,8 @@ export interface Onibus {
     status: 'aberta' | 'em_diagnostico' | 'aguardando_peca' | 'em_execucao';
     previsao: string | null;
   } | null;
+  /** O problema avisado que impede o ônibus de rodar agora (016b, RN-13); nulo sem. */
+  problema?: ProblemaQueImpede | null;
   /** Só na lista: o item mais urgente do plano preventivo (polimento da 024); nulo sem plano. */
   proximaPreventiva?: ProximaPreventiva | null;
 }
@@ -101,6 +124,13 @@ export const ROTULO_DO_TIPO: Record<TipoDeVeiculo, string> = {
   onibus: 'Ônibus',
   micro: 'Micro',
   van: 'Van',
+};
+
+/** "ônibus", "micro", "van" no meio da frase ("micro 1014", 016b RN-17). */
+export const ROTULO_DO_TIPO_NA_FRASE: Record<TipoDeVeiculo, string> = {
+  onibus: 'ônibus',
+  micro: 'micro',
+  van: 'van',
 };
 
 export const ROTULO_DO_MOTIVO: Record<MotivoDeDesativacao, string> = {

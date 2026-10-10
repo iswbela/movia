@@ -1,5 +1,8 @@
 import { Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 async function entrar(page: Page, email: string, senha = SENHA) {
@@ -28,7 +31,7 @@ test('008 CA-1 e CA-3: a Marcela abre Cadastros › Usuários e vê quem acessa 
   page,
 }) => {
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await page.getByRole('button', { name: 'Cadastros' }).click();
   await expect(page.locator('.filhos .subitem')).toHaveText([
     'Ônibus',
@@ -74,7 +77,7 @@ test('008 CA-1 e CA-2: o diretor não vê Usuários e, pelo endereço, vê "Aces
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await page.getByRole('button', { name: 'Cadastros' }).click();
   await expect(page.locator('.filhos .subitem')).toHaveText([
     'Ônibus',
@@ -97,7 +100,7 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
   // E-mail único: o teste pode ser repetido no mesmo banco.
   const email = `rafael.toledo.${Date.now()}@exemplo.com.br`;
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   const total = page.locator('.titulo-da-tabela .total');
   await expect(total).toHaveText(/^\d+ usuários$/);

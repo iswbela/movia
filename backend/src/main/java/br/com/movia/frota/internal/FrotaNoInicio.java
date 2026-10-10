@@ -17,13 +17,15 @@ import br.com.movia.empresas.Perfil;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
 import br.com.movia.manutencao.OnibusNaOficina;
+import br.com.movia.pendencias.ProblemasQueImpedemRodar;
 
 /**
  * A frota no Início (019a), e exemplo de contribuição (ADR-027):
  * <ul>
  * <li>bloco "Frota": "15 de 18 aptos", "2 na oficina" e "1 parado por documento", com link para as
  * listas. Apto = ônibus ativo sem documento obrigatório vencido e fora da oficina; desativados ficam
- * fora do total (RN-4 da 019a). Na oficina vem da manutenção ({@link OnibusNaOficina}, 024); o ônibus
+ * fora do total (RN-4 da 019a). Na oficina vem da manutenção ({@link OnibusNaOficina}, 024) e do problema
+ * avisado que impede rodar ({@link ProblemasQueImpedemRodar}, 016b RN-13), contado uma vez; o ônibus
  * parado por documento e na oficina conta só como parado (RN-3 da 024);</li>
  * <li>um item "Bloqueante · documento" por ônibus parado, com "Ver documentos", o prefixo em negrito e o
  * assunto {@code veiculo-<id>} (o Início junta o conflito da escala do mesmo ônibus);</li>
@@ -36,11 +38,14 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 	private final ServicoDeOnibus servico;
 	private final DocumentosDosDonos documentos;
 	private final OnibusNaOficina oficina;
+	private final ProblemasQueImpedemRodar problemas;
 
-	FrotaNoInicio(ServicoDeOnibus servico, DocumentosDosDonos documentos, OnibusNaOficina oficina) {
+	FrotaNoInicio(ServicoDeOnibus servico, DocumentosDosDonos documentos, OnibusNaOficina oficina,
+			ProblemasQueImpedemRodar problemas) {
 		this.servico = servico;
 		this.documentos = documentos;
 		this.oficina = oficina;
+		this.problemas = problemas;
 	}
 
 	@Override
@@ -61,8 +66,9 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 		}
 		int parados = itens.size();
 		Map<UUID, OnibusNaOficina.Passagem> naOficina = oficina.agora();
+		Map<UUID, ProblemasQueImpedemRodar.Problema> naoRodam = problemas.veiculos();
 		int soNaOficina = (int) ativos.stream()
-			.filter(v -> naOficina.containsKey(v.getId()))
+			.filter(v -> naOficina.containsKey(v.getId()) || naoRodam.containsKey(v.getId()))
 			.filter(v -> situacoes.get(v.getId()) == null || !situacoes.get(v.getId()).indisponivel())
 			.count();
 		int aptos = ativos.size() - parados - soNaOficina;

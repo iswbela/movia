@@ -228,6 +228,26 @@ nav {
   border-bottom: 1px solid var(--mv-casca-borda);
 }
 
+// "Avisar um problema" (016b, RN-18), à esquerda do sino.
+.avisar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
 /* Sino dos alertas (design Alertas, 016a). */
 .sino {
   position: relative;

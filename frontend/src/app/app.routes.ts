@@ -45,6 +45,13 @@ export const routes: Routes = [
         loadComponent: () => import('./mapa/mapa').then((m) => m.Mapa),
       },
       {
+        // O painel da pendência (016b): o problema avisado, quem cuida, o prazo e o histórico.
+        path: 'pendencias/:id',
+        title: 'Aviso · Movia',
+        loadComponent: () =>
+          import('./pendencias/painel-da-pendencia').then((m) => m.PainelDaPendencia),
+      },
+      {
         // Escala do dia só para ver (015a): quadro, conflitos calculados e livres.
         path: 'escala',
         title: 'Escala do dia · Movia',

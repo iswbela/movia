@@ -1,5 +1,8 @@
 import { Browser, Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 /**
@@ -74,7 +77,7 @@ test('009 CA-1 a CA-3, CA-8: o Rafael cria a própria senha no primeiro acesso',
   test.setTimeout(90_000);
   const email = `rafael.toledo.${Date.now()}@exemplo.com.br`;
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   const provisoria = await cadastrar(page, 'Rafael Toledo', email, 'Tráfego');
   // CA-8: o selo aparece enquanto ele não cria a senha.
@@ -103,20 +106,20 @@ test('009 CA-1 a CA-3, CA-8: o Rafael cria a própria senha no primeiro acesso',
 
   // CA-3: entra direto na Irmãos Lessa, como Rafael Toledo e Tráfego.
   await criarSenha(page, 'frota2026');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.locator('header')).toContainText('Rafael Toledo');
   await expect(page.locator('header')).toContainText('Tráfego');
   await sair(page);
 
   await entrar(page, email, 'frota2026');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await sair(page);
   await entrar(page, email, provisoria);
   await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
 
   // CA-8: depois do primeiro acesso, o selo some.
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   await page.getByLabel('Buscar por nome ou e-mail').fill(email);
   await expect(linha(page, 'Rafael Toledo')).toHaveCount(1);
@@ -128,7 +131,7 @@ test('009 CA-5 e CA-7: "Sair" volta ao login; no celular, sem a foto e sem rolag
 }) => {
   const email = `rafael.celular.${Date.now()}@exemplo.com.br`;
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   const provisoria = await cadastrar(page, 'Rafael Toledo', email, 'Tráfego');
   await sair(page);
@@ -157,7 +160,7 @@ test('009 CA-9, CA-10 e CA-12: a Marcela gera nova senha, e a sessão aberta da 
   const email = `edson.teste.${Date.now()}@exemplo.com.br`;
   const nome = `Edson Teste ${Date.now().toString(36)}`;
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   const provisoria = await cadastrar(page, nome, email, 'Manutenção');
 
@@ -165,7 +168,7 @@ test('009 CA-9, CA-10 e CA-12: a Marcela gera nova senha, e a sessão aberta da 
   const dele = await novaPagina(browser);
   await entrar(dele, email, provisoria);
   await criarSenha(dele, 'oficina2026');
-  await expect(dele).toHaveURL(/\/inicio$/);
+  await expect(dele).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 
   // A lista é lida de novo: a pessoa já criou a senha, e o selo saiu.
   await page.reload();
@@ -195,7 +198,7 @@ test('009 CA-9, CA-10 e CA-12: a Marcela gera nova senha, e a sessão aberta da 
   await expect(confirmacao).toHaveCount(0);
   await expect(linha(page, nome)).not.toContainText('Aguardando primeiro acesso');
   await dele.reload();
-  await expect(dele).toHaveURL(/\/inicio$/);
+  await expect(dele).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 
   // CA-9: gera, vê a senha de 12 caracteres, e a linha ganha o selo.
   await linha(page, nome)
@@ -233,7 +236,7 @@ test('009 CA-11: conta de mais de uma empresa, item desabilitado com a dica', as
   const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
   await empresas.getByText('Irmãos Lessa').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   await page.getByRole('button', { name: 'Novo usuário' }).click();
   const painel = page.getByRole('dialog');
@@ -251,7 +254,7 @@ test('009 CA-11: conta de mais de uma empresa, item desabilitado com a dica', as
   await sair(page);
 
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   await page.getByLabel('Buscar por nome ou e-mail').fill(email);
   await linha(page, nome)

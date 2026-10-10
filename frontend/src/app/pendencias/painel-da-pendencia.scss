@@ -1,0 +1,97 @@
+// Painel da pendência (016b, RN-9): o painel lateral das Viagens (018a) com os selos, os botões e o
+// histórico no padrão do detalhe da OS (024b).
+
+.selo-da-pendencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: 600 14px/1.2 var(--mv-fonte);
+
+  // Aberta e "Roda": cinza; Em andamento: azul; "Não roda": vermelho (PROMPT-DESIGN §5).
+  &.aberta,
+  &.roda {
+    background: var(--mv-situacao-desativado-fundo);
+    color: var(--mv-situacao-desativado-texto);
+  }
+
+  &.em_andamento {
+    background: var(--mv-viagem-em-andamento-fundo);
+    color: var(--mv-viagem-em-andamento-texto);
+  }
+
+  &.nao-roda {
+    background: var(--mv-alerta-vencido-fundo);
+    color: var(--mv-alerta-vencido-texto);
+  }
+}
+
+.acoes-da-pendencia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.botao-da-pendencia {
+  padding: 10px 16px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &.principal {
+    border-color: var(--mv-lista-grafite);
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.recusa {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border: 1px solid var(--mv-erro-borda);
+  border-radius: var(--mv-raio);
+  background: var(--mv-erro-fundo);
+  color: var(--mv-erro-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+dl .largo {
+  grid-column: 1 / -1;
+}
+
+.prazo.vencido {
+  color: var(--mv-erro-texto);
+  font-weight: 700;
+}
+
+.historico-da-pendencia .entrada {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mv-lista-divisor);
+
+  .quem {
+    color: var(--mv-lista-secundario);
+    font-size: 14px;
+  }
+
+  .o-que {
+    font-weight: 600;
+  }
+}

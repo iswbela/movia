@@ -331,17 +331,25 @@ describe('Casca do sistema', () => {
     http.expectNone('/api/inicio');
   });
 
-  it('CA-14: nada de demonstração, busca nem "Avisar um problema"', async () => {
+  it('CA-14: nada de demonstração nem busca', async () => {
     await montar(DIRETOR);
-    for (const texto of [
-      'Reiniciar demo',
-      'Relógio da demo',
-      'Precisa de ajuda?',
-      'Buscar no sistema',
-      'Avisar um problema',
-    ]) {
+    for (const texto of ['Reiniciar demo', 'Relógio da demo', 'Precisa de ajuda?', 'Buscar no sistema']) {
       expect(tela.textContent).not.toContain(texto);
     }
+  });
+
+  it('016b RN-18 (a 004 CA-14 muda de lado): "Avisar um problema" no topo, à esquerda do sino', async () => {
+    await montar(DIRETOR);
+    const topo = tela.querySelector('.topo')!;
+    const botao = topo.querySelector<HTMLButtonElement>('button.avisar')!;
+    expect(botao.textContent).toContain('Avisar um problema');
+    const filhos = Array.from(topo.children);
+    expect(filhos.indexOf(botao)).toBeLessThan(filhos.indexOf(topo.querySelector('.sino')!));
+  });
+
+  it('016b RN-15: a manutenção também vê o botão', async () => {
+    await montar(sessao('Edson Pires', 'manutencao', 'Manutenção'));
+    expect(tela.querySelector('.topo button.avisar')).not.toBeNull();
   });
 
   it('RN-7: iniciais do nome', () => {

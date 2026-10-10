@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import br.com.movia.documentos.DocumentosDosDonos;
@@ -14,6 +15,7 @@ import br.com.movia.escala.VeiculosIndisponiveis;
 
 /** Veículo com documento obrigatório vencido no dia: "Parado (documento)" (011a; 015a, RN-2). */
 @Component
+@Order(1)
 class ParadoPorDocumento implements VeiculosIndisponiveis {
 
 	static final Motivo PARADO = new Motivo("parado_documento", "Parado (documento)",

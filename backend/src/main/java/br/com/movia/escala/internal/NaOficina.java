@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import br.com.movia.escala.VeiculosIndisponiveis;
@@ -17,6 +18,7 @@ import br.com.movia.manutencao.OnibusNaOficina;
  * agora: a Manutenção não sabe quando o ônibus sai, então o mesmo vale para o dia da escala.
  */
 @Component
+@Order(2)
 class NaOficina implements VeiculosIndisponiveis {
 
 	static final Motivo NA_OFICINA = new Motivo("na_oficina", "Na oficina", "está na oficina", "está na oficina");
