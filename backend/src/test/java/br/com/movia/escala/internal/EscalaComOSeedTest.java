@@ -214,12 +214,15 @@ class EscalaComOSeedTest {
 	void ca4_livresComOsVeiculosOMotoristasEForaHoje() throws Exception {
 		String corpo = corpo(chamar(entrar("diretor.lessa@exemplo.com.br"), "/api/escala"));
 
-		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.veiculos[*].prefixo")).containsExactly("1007", "1008",
-				"1010", "1018", "1011", "1015");
-		assertThat(JsonPath.<List<Boolean>>read(corpo, "$.livres.veiculos[*].disponivel")).containsExactly(true, true,
-				true, true, false, false);
-		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.veiculos[*].rotulo")).endsWith("Parado (documento)",
-				"Na oficina");
+		// 015b, RN-12: "Livres agora" (sem viagem em andamento agora); os que não podem vão por último.
+		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.veiculos[*].prefixo")).startsWith("1007", "1008",
+				"1010", "1018")
+			.endsWith("1009", "1015", "1011");
+		assertThat(JsonPath.<List<Boolean>>read(corpo, "$.livres.veiculos[*].disponivel")).startsWith(true, true,
+				true, true)
+			.endsWith(false, false, false);
+		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.veiculos[*].rotulo")).endsWith("Na oficina",
+				"Na oficina", "Parado (documento)");
 		assertThat(JsonPath.<String>read(corpo, "$.livres.veiculos[0].tipo")).isEqualTo("onibus");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.motoristas[*].nome")).containsExactly("Adriano Gomes",
 				"Anderson Rodrigues");
@@ -252,7 +255,8 @@ class EscalaComOSeedTest {
 			.satisfiesExactly(t -> assertThat(t).startsWith("Rogério Campos"),
 					t -> assertThat(t).startsWith("Ônibus 1009 está na oficina"),
 					t -> assertThat(t).startsWith("Paulo Barbosa e a van 1016"));
-		assertThat(daEscala).extracting(i -> i.get("acao")).containsOnly("Ver na escala");
+		// 015b, RN-13: quem troca vê "Resolver na escala".
+		assertThat(daEscala).extracting(i -> i.get("acao")).containsOnly("Resolver na escala");
 		assertThat(daEscala).extracting(i -> i.get("severidade")).containsOnly("BLOQUEANTE");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[0].itens[*].rotulo"))
 			.contains("Bloqueante · documento");

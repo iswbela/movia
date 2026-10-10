@@ -136,7 +136,7 @@ class InicioComOSeedTest {
 		assertThat((String) itens.get(0).get("rota")).matches("/cadastros/onibus/[0-9a-f-]{36}\\?aba=documentos");
 		// O cartão de Rogério Campos: o rótulo do documento e a ação da escala, que é o problema de hoje.
 		assertThat(itens.get(1)).containsEntry("rotulo", "Bloqueante · documento")
-			.containsEntry("acao", "Ver na escala")
+			.containsEntry("acao", "Resolver na escala")
 			.containsEntry("rota", "/escala");
 		// Nomes e prefixos em negrito.
 		assertThat(itens).extracting(i -> i.get("destaques")).containsExactly(List.of("1011"),

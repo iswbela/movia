@@ -88,6 +88,18 @@ final class CalculoDosConflitos {
 	 * @param naoPodemDirigir motoristas com documento obrigatório vencido no dia
 	 */
 	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir) {
+		return calcular(viagens, indisponiveis, naoPodemDirigir, Map.of());
+	}
+
+	/**
+	 * Como {@link #calcular(List, Map, Set)}, com os afastamentos após a chegada (015b, RN-8): a viagem em
+	 * andamento de quem foi afastado sai do conflito dele, que passa a citar só as outras (sem outras, o
+	 * conflito some). O conflito continua na ordem da primeira viagem dele, inclusive a do afastamento, para
+	 * a sugestão (RN-6) não mudar de dono depois de afastar.
+	 * @param afastados motorista → viagens em que ele foi afastado após a chegada
+	 */
+	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir,
+			Map<UUID, Set<UUID>> afastados) {
 		List<Viagem> ativas = viagens.stream()
 			.filter(Viagem::ativa)
 			.filter(v -> v.saida() != null)
@@ -113,13 +125,16 @@ final class CalculoDosConflitos {
 
 		Map<UUID, List<Viagem>> porMotorista = agrupar(ativas, false);
 		porMotorista.forEach((motorista, doMotorista) -> {
-			if (naoPodemDirigir.contains(motorista)) {
-				Viagem primeira = doMotorista.getFirst();
-				String escalado = "escalado em " + quantas(doMotorista) + ": " + lista(doMotorista) + ".";
+			Set<UUID> semAfastadas = afastados.getOrDefault(motorista, Set.of());
+			List<Viagem> citadas = doMotorista.stream().filter(v -> !semAfastadas.contains(v.id())).toList();
+			if (naoPodemDirigir.contains(motorista) && !citadas.isEmpty()) {
+				Viagem primeira = citadas.getFirst();
+				String escalado = "escalado em " + quantas(citadas) + ": " + lista(citadas) + ".";
 				String texto = primeira.motorista() + " não pode dirigir e está " + escalado;
 				conflitos.add(new Conflito("motorista-" + motorista, Tipo.MOTORISTA_NAO_PODE_DIRIGIR,
-						"Bloqueante · motorista não pode dirigir", texto, citadas(doMotorista), primeira.inicio(),
-						destaques(primeira.motorista(), quantas(doMotorista)), "Está " + escalado));
+						"Bloqueante · motorista não pode dirigir", texto, citadas(citadas),
+						doMotorista.getFirst().inicio(), destaques(primeira.motorista(), quantas(citadas)),
+						"Está " + escalado));
 			}
 		});
 

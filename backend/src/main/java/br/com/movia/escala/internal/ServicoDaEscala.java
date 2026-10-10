@@ -2,11 +2,9 @@ package br.com.movia.escala.internal;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,36 +14,34 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.contratos.ContratosDaEmpresa;
-import br.com.movia.documentos.DocumentosDosDonos;
-import br.com.movia.documentos.DonoTipo;
-import br.com.movia.escala.VeiculosIndisponiveis;
+import br.com.movia.escala.TrocasNaEscala;
 import br.com.movia.escala.VeiculosIndisponiveis.Motivo;
 import br.com.movia.escala.internal.CalculoDosConflitos.Conflito;
 import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
 /**
- * Monta a escala de um dia (015a), só leitura, numa transação somente leitura com a empresa do
- * contexto: o RLS isola as empresas. As viagens vêm de {@link ViagensDaEmpresa}, as fileiras de
- * {@link LinhasDaEmpresa}, os turnos de {@link ContratosDaEmpresa}, o "Pode dirigir" de
- * {@link DocumentosDosDonos} e os veículos que não podem rodar de cada {@link VeiculosIndisponiveis}.
- * Veículos e motoristas ativos (para "Livres") e as ausências vêm por consulta de leitura, como as
- * junções de Viagens.
+ * Monta a escala de um dia (015a e 015b), numa transação somente leitura com a empresa do contexto: o RLS
+ * isola as empresas. Tudo o que o dia precisa vem da {@link LeituraDoDia}; as fileiras de
+ * {@link LinhasDaEmpresa} e os turnos de {@link ContratosDaEmpresa}. Os conflitos (015a), as sugestões e
+ * "Livres agora" (015b) são calculados na leitura, sem banco ({@link CalculoDosConflitos},
+ * {@link CalculoDosCandidatos}).
  */
 @Service
 class ServicoDaEscala {
 
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
-	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+	/**
+	 * @param naoEnviadas viagens trocadas mais afastamentos de D ainda não enviados aos motoristas (RN-9)
+	 */
 	record EscalaDoDia(LocalDate dia, String agora, Resumo resumo, List<Grupo> grupos, List<ConflitoDoDia> conflitos,
-			Livres livres) {
+			Livres livres, int naoEnviadas) {
 	}
 
 	record Resumo(int viagens, int concluidas, int emAndamento, int programadas, int bloqueantes) {
@@ -59,146 +55,172 @@ class ServicoDaEscala {
 	record Fileira(UUID id, String codigo, String nome, String veiculo, List<Bloco> viagens) {
 	}
 
-	/** @param conflitos ids dos conflitos bloqueantes em que a viagem está */
+	/**
+	 * @param conflitos ids dos conflitos bloqueantes em que a viagem está
+	 * @param veiculoId e {@code motoristaId}: o que a tela mostrava, para a troca (RN-11 da 015b)
+	 * @param alterada trocada hoje e ainda não enviada aos motoristas (RN-9 da 015b)
+	 */
 	record Bloco(UUID id, String numero, String saida, String chegada, String turno, String sentido, String tipo,
-			String status, int atrasoMin, String veiculo, String motorista, List<String> conflitos) {
+			String status, int atrasoMin, String veiculo, String motorista, List<String> conflitos, UUID veiculoId,
+			UUID motoristaId, boolean alterada) {
 	}
 
 	record ViagemCitada(UUID id, String numero) {
 	}
 
-	/** @param tipo {@code VEICULO_INDISPONIVEL}, {@code MOTORISTA_NAO_PODE_DIRIGIR} ou {@code SOBREPOSICAO} */
-	record ConflitoDoDia(String id, String tipo, String rotulo, String texto, List<ViagemCitada> viagens) {
+	/**
+	 * @param tipo {@code VEICULO_INDISPONIVEL}, {@code MOTORISTA_NAO_PODE_DIRIGIR} ou {@code SOBREPOSICAO}
+	 * @param sugestao a sugestão do sistema (RN-6); nula quando não há viagem programada para trocar
+	 * @param afastar "Afastar após a chegada" (RN-8), quando o motorista que não pode dirigir está numa
+	 *        viagem em andamento; nulo nos outros casos
+	 */
+	record ConflitoDoDia(String id, String tipo, String rotulo, String texto, List<ViagemCitada> viagens,
+			Sugestao sugestao, Afastar afastar) {
 	}
 
-	record Livres(List<VeiculoLivre> veiculos, List<MotoristaLivre> motoristas, List<Ausente> foraHoje) {
+	/**
+	 * @param texto o motivo da sugestão, ou "Nenhum veículo atende a todas as regras. Use 'Trocar' para
+	 *        escolher."
+	 * @param botao "Aplicar sugestão nas 3 viagens"; nulo quando não há candidato
+	 * @param viagens as viagens que a sugestão troca
+	 * @param veiculo e {@code motorista}: quem entra; nulo quando aquele campo não muda
+	 */
+	record Sugestao(String texto, String botao, List<UUID> viagens, Escolhido veiculo, Escolhido motorista) {
+	}
+
+	/** @param tipo do veículo; nulo no motorista */
+	record Escolhido(UUID id, String rotulo, String tipo) {
+	}
+
+	/** @param chegada "06:50", a chegada prevista da viagem em andamento */
+	record Afastar(UUID motoristaId, String motorista, UUID viagemId, String numero, String chegada) {
+	}
+
+	/**
+	 * "Livres agora" (RN-12 da 015b).
+	 * @param veiculosLivres e {@code motoristasLivres}: a contagem do cabeçalho, sem os que não podem
+	 */
+	record Livres(List<VeiculoLivre> veiculos, List<MotoristaLivre> motoristas, List<Ausente> foraHoje,
+			int veiculosLivres, int motoristasLivres) {
 	}
 
 	/**
 	 * @param situacao {@code apto} ou a do motivo ({@code parado_documento}, {@code na_oficina})
 	 * @param disponivel falso quando não pode rodar: vai por último, esmaecido
+	 * @param quando {@code DIA_TODO}, {@code ENTRE_VIAGENS} (recolhidos) ou {@code NAO_PODE}
+	 * @param texto "livre o dia todo", "próxima viagem às 07:25", "sem mais viagens hoje" ou o motivo
+	 * @param sugerido "Sugerido: substitui o 1009", ou nulo
 	 */
 	record VeiculoLivre(UUID id, String prefixo, String tipo, int lugares, int ano, String situacao, String rotulo,
-			boolean disponivel) {
+			boolean disponivel, String quando, String texto, String sugerido) {
 	}
 
-	record MotoristaLivre(UUID id, String nome, boolean podeDirigir) {
+	record MotoristaLivre(UUID id, String nome, boolean podeDirigir, String quando, String texto, String sugerido) {
 	}
 
 	/** @param texto "Folga", "Férias até 20/10/2026" */
 	record Ausente(UUID id, String nome, String tipo, LocalDate fim, String texto) {
 	}
 
-	/** O que a Home precisa: os conflitos e as viagens de D. */
-	record Calculo(List<ViagensDaEmpresa.Resumo> viagens, List<Conflito> conflitos) {
-	}
-
-	private record Veiculo(UUID id, String prefixo, String tipo, int lugares, int ano, boolean ativo) {
-	}
-
-	private record Motorista(UUID id, String nome) {
-	}
-
-	private record Ausencia(UUID motoristaId, String tipo, LocalDate fim) {
-	}
-
-	private final JdbcClient jdbc;
 	private final TransactionTemplate leitura;
-	private final ViagensDaEmpresa viagens;
+	private final LeituraDoDia dados;
 	private final LinhasDaEmpresa linhas;
 	private final ContratosDaEmpresa contratos;
-	private final DocumentosDosDonos documentos;
-	private final List<VeiculosIndisponiveis> indisponibilidades;
 
-	ServicoDaEscala(JdbcClient jdbc, PlatformTransactionManager transacoes, ViagensDaEmpresa viagens,
-			LinhasDaEmpresa linhas, ContratosDaEmpresa contratos, DocumentosDosDonos documentos,
-			List<VeiculosIndisponiveis> indisponibilidades) {
-		this.jdbc = jdbc;
+	ServicoDaEscala(PlatformTransactionManager transacoes, LeituraDoDia dados, LinhasDaEmpresa linhas,
+			ContratosDaEmpresa contratos) {
 		this.leitura = new TransactionTemplate(transacoes);
 		this.leitura.setReadOnly(true);
-		this.viagens = viagens;
+		this.dados = dados;
 		this.linhas = linhas;
 		this.contratos = contratos;
-		this.documentos = documentos;
-		this.indisponibilidades = indisponibilidades;
 	}
 
 	/** Só os conflitos do dia, para o Início. */
 	List<Conflito> conflitos(LocalDate dia) {
-		return leitura.execute(s -> calcular(dia, veiculos()).conflitos());
+		return leitura.execute(s -> conflitos(dados.ler(dia)));
+	}
+
+	/** Os conflitos do dia já lido, com os afastamentos (RN-8 da 015b). */
+	static List<Conflito> conflitos(LeituraDoDia.Lido lido) {
+		Map<UUID, String> tipos = new HashMap<>();
+		lido.quadro().frota().forEach(v -> tipos.put(v.id(), v.tipo()));
+		List<CalculoDosConflitos.Viagem> paraOCalculo = lido.resumos()
+			.stream()
+			.map(v -> new CalculoDosConflitos.Viagem(v.id(), v.numero(), v.saidaPrevista(), v.chegadaPrevista(),
+					v.status(), v.tipo(), v.veiculoId(), v.veiculo(),
+					v.veiculoId() == null ? null : tipos.get(v.veiculoId()), v.motoristaId(), v.motorista()))
+			.toList();
+		return CalculoDosConflitos.calcular(paraOCalculo, lido.motivos(), lido.quadro().naoPodemDirigir(),
+				lido.afastados());
 	}
 
 	EscalaDoDia montar(LocalDate dia, String agora) {
 		return leitura.execute(s -> {
-			Map<UUID, Veiculo> frota = veiculos();
-			Calculo calculo = calcular(dia, frota);
-			List<ViagensDaEmpresa.Resumo> doDia = calculo.viagens();
+			LeituraDoDia.Lido lido = dados.ler(dia);
+			List<ViagensDaEmpresa.Resumo> doDia = lido.resumos();
+			List<Conflito> calculados = conflitos(lido);
+			Map<String, CalculoDosCandidatos.Sugestao> sugestoes = CalculoDosCandidatos.sugestoes(lido.quadro(),
+					calculados);
 
 			Map<UUID, List<String>> conflitosDaViagem = new HashMap<>();
-			for (Conflito c : calculo.conflitos()) {
+			for (Conflito c : calculados) {
 				c.viagens().forEach(v -> conflitosDaViagem.computeIfAbsent(v.id(), k -> new ArrayList<>()).add(c.id()));
 			}
-			List<ConflitoDoDia> conflitos = calculo.conflitos()
-				.stream()
+			List<ConflitoDoDia> conflitos = calculados.stream()
 				.map(c -> new ConflitoDoDia(c.id(), c.tipo().name(), c.rotulo(), c.texto(),
-						c.viagens().stream().map(v -> new ViagemCitada(v.id(), v.numero())).toList()))
+						c.viagens().stream().map(v -> new ViagemCitada(v.id(), v.numero())).toList(),
+						sugestao(sugestoes.get(c.id())), afastar(c, lido)))
 				.toList();
+
+			Set<UUID> alteradas = lido.alteracoes()
+				.stream()
+				.filter(a -> !a.enviada() && !"afastamento".equals(a.tipo()))
+				.map(LeituraDoDia.Alteracao::viagemId)
+				.collect(Collectors.toSet());
+			long afastamentos = lido.alteracoes()
+				.stream()
+				.filter(a -> !a.enviada() && "afastamento".equals(a.tipo()))
+				.count();
 
 			Resumo resumo = new Resumo(doDia.size(), contar(doDia, "concluida"), contar(doDia, "em_andamento"),
 					contar(doDia, "programada"), conflitos.size());
-			return new EscalaDoDia(dia, agora, resumo, grupos(doDia, conflitosDaViagem), conflitos,
-					livres(dia, doDia, frota));
+			return new EscalaDoDia(dia, agora, resumo, grupos(doDia, conflitosDaViagem, alteradas), conflitos,
+					livres(lido, agora, sugestoes), alteradas.size() + (int) afastamentos);
 		});
 	}
 
-	private Calculo calcular(LocalDate dia, Map<UUID, Veiculo> frota) {
-		List<ViagensDaEmpresa.Resumo> doDia = viagens.doDia(dia);
-		List<CalculoDosConflitos.Viagem> paraOCalculo = doDia.stream()
-			.map(v -> new CalculoDosConflitos.Viagem(v.id(), v.numero(), v.saidaPrevista(), v.chegadaPrevista(),
-					v.status(), v.tipo(), v.veiculoId(), v.veiculo(),
-					v.veiculoId() == null || !frota.containsKey(v.veiculoId()) ? null
-							: frota.get(v.veiculoId()).tipo(),
-					v.motoristaId(), v.motorista()))
-			.toList();
-		Set<UUID> veiculosDasViagens = doDia.stream()
-			.map(ViagensDaEmpresa.Resumo::veiculoId)
-			.filter(Objects::nonNull)
-			.collect(Collectors.toSet());
-		Set<UUID> motoristasDasViagens = doDia.stream()
-			.map(ViagensDaEmpresa.Resumo::motoristaId)
-			.filter(Objects::nonNull)
-			.collect(Collectors.toSet());
-		Map<UUID, Motivo> indisponiveis = indisponiveis(veiculosDasViagens, dia);
-		Set<UUID> naoPodem = naoPodemDirigir(motoristasDasViagens, dia);
-		return new Calculo(doDia, CalculoDosConflitos.calcular(paraOCalculo, indisponiveis, naoPodem));
+	private static Sugestao sugestao(CalculoDosCandidatos.Sugestao s) {
+		if (s == null) {
+			return null;
+		}
+		return new Sugestao(s.texto(), s.botao(),
+				s.viagens().stream().map(CalculoDosCandidatos.ViagemDoDia::id).toList(), escolhido(s.veiculo()),
+				escolhido(s.motorista()));
 	}
 
-	/** O primeiro motivo de cada veículo, na ordem das implementações. */
-	private Map<UUID, Motivo> indisponiveis(Set<UUID> veiculos, LocalDate dia) {
-		Map<UUID, Motivo> motivos = new HashMap<>();
-		if (veiculos.isEmpty()) {
-			return motivos;
-		}
-		for (VeiculosIndisponiveis fonte : indisponibilidades) {
-			fonte.naData(veiculos, dia).forEach(motivos::putIfAbsent);
-		}
-		return motivos;
+	private static Escolhido escolhido(TrocasNaEscala.Candidato c) {
+		return c == null ? null : new Escolhido(c.id(), c.rotulo(), c.tipo());
 	}
 
-	private Set<UUID> naoPodemDirigir(Set<UUID> motoristas, LocalDate dia) {
-		Set<UUID> naoPodem = new HashSet<>();
-		if (!motoristas.isEmpty()) {
-			documentos.situacoes(DonoTipo.MOTORISTA, motoristas, dia).forEach((m, situacao) -> {
-				if (situacao.indisponivel()) {
-					naoPodem.add(m);
-				}
-			});
+	/** RN-8: só no conflito do motorista, com a viagem em andamento que ainda está nele. */
+	private static Afastar afastar(Conflito c, LeituraDoDia.Lido lido) {
+		if (c.tipo() != CalculoDosConflitos.Tipo.MOTORISTA_NAO_PODE_DIRIGIR) {
+			return null;
 		}
-		return naoPodem;
+		return c.viagens()
+			.stream()
+			.map(v -> lido.quadro().viagem(v.id()).orElse(null))
+			.filter(Objects::nonNull)
+			.filter(CalculoDosCandidatos.ViagemDoDia::emAndamento)
+			.findFirst()
+			.map(v -> new Afastar(v.motoristaId(), v.motorista(), v.id(), v.numero(), v.chegada()))
+			.orElse(null);
 	}
 
 	/** Um grupo por cliente, na ordem do código das linhas; uma fileira por linha, com as viagens dela. */
-	private List<Grupo> grupos(List<ViagensDaEmpresa.Resumo> doDia, Map<UUID, List<String>> conflitosDaViagem) {
+	private List<Grupo> grupos(List<ViagensDaEmpresa.Resumo> doDia, Map<UUID, List<String>> conflitosDaViagem,
+			Set<UUID> alteradas) {
 		Map<UUID, List<ViagensDaEmpresa.Resumo>> porLinha = doDia.stream()
 			.collect(Collectors.groupingBy(ViagensDaEmpresa.Resumo::linhaId, LinkedHashMap::new, Collectors.toList()));
 		Map<String, List<LinhasDaEmpresa.Resumo>> porCliente = new LinkedHashMap<>();
@@ -216,7 +238,8 @@ class ServicoDaEscala {
 				.map(l -> new Fileira(l.id(), l.codigo(), l.nome(), veiculoPadrao(l.id()),
 						porLinha.getOrDefault(l.id(), List.of())
 							.stream()
-							.map(v -> bloco(v, conflitosDaViagem.getOrDefault(v.id(), List.of())))
+							.map(v -> bloco(v, conflitosDaViagem.getOrDefault(v.id(), List.of()),
+									alteradas.contains(v.id())))
 							.toList()))
 				.toList();
 			grupos.add(new Grupo(cliente,
@@ -244,88 +267,59 @@ class ServicoDaEscala {
 			.orElse(null);
 	}
 
-	private static Bloco bloco(ViagensDaEmpresa.Resumo v, List<String> conflitos) {
+	private static Bloco bloco(ViagensDaEmpresa.Resumo v, List<String> conflitos, boolean alterada) {
 		return new Bloco(v.id(), v.numero(), v.saidaPrevista(), v.chegadaPrevista(), v.turno(), v.sentido(), v.tipo(),
-				v.status(), v.atrasoMin(), v.veiculo(), v.motorista(), conflitos);
+				v.status(), v.atrasoMin(), v.veiculo(), v.motorista(), conflitos, v.veiculoId(), v.motoristaId(),
+				alterada);
 	}
 
 	/**
-	 * RN-5: ativos sem viagem programada ou em andamento em D. O veículo que não pode rodar vai por
-	 * último; o motorista com ausência em D vai para "Fora hoje".
+	 * RN-12 da 015b: veículos e motoristas ativos sem viagem em andamento agora, com o selo de quem é
+	 * sugerido num conflito. O motorista com ausência em D vai para "Fora hoje", como na 015a.
 	 */
-	private Livres livres(LocalDate dia, List<ViagensDaEmpresa.Resumo> doDia, Map<UUID, Veiculo> frota) {
-		List<ViagensDaEmpresa.Resumo> ativas = doDia.stream()
-			.filter(v -> "programada".equals(v.status()) || "em_andamento".equals(v.status()))
-			.toList();
-		Set<UUID> veiculosOcupados = ativas.stream()
-			.map(ViagensDaEmpresa.Resumo::veiculoId)
-			.filter(Objects::nonNull)
-			.collect(Collectors.toSet());
-		Set<UUID> motoristasOcupados = ativas.stream()
-			.map(ViagensDaEmpresa.Resumo::motoristaId)
-			.filter(Objects::nonNull)
-			.collect(Collectors.toSet());
+	private static Livres livres(LeituraDoDia.Lido lido, String agora,
+			Map<String, CalculoDosCandidatos.Sugestao> sugestoes) {
+		Map<UUID, String> selos = new HashMap<>();
+		sugestoes.values().stream().filter(CalculoDosCandidatos.Sugestao::aplicavel).forEach(s -> {
+			if (s.veiculo() != null) {
+				selos.putIfAbsent(s.veiculo().id(), s.selo());
+			}
+			if (s.motorista() != null) {
+				selos.putIfAbsent(s.motorista().id(), s.selo());
+			}
+		});
+		int minutos = CalculoDosConflitos.minutos(agora);
+		var q = lido.quadro();
+		Map<UUID, CalculoDosCandidatos.VeiculoDaFrota> frota = new HashMap<>();
+		q.frota().forEach(v -> frota.put(v.id(), v));
 
-		List<Veiculo> veiculosLivres = frota.values()
+		List<VeiculoLivre> veiculos = CalculoDosCandidatos.veiculosLivresAgora(q, minutos, selos).stream().map(l -> {
+			var v = frota.get(l.id());
+			Motivo m = lido.motivos().get(l.id());
+			boolean disponivel = l.quando() != CalculoDosCandidatos.Quando.NAO_PODE;
+			return new VeiculoLivre(v.id(), v.prefixo(), v.tipo(), v.lugares(), v.ano(),
+					m == null ? "apto" : m.situacao(), m == null ? "Apto" : m.rotulo(), disponivel, l.quando().name(),
+					l.texto(), l.sugerido());
+		}).toList();
+		List<MotoristaLivre> motoristas = CalculoDosCandidatos.motoristasLivresAgora(q, minutos, selos)
 			.stream()
-			.filter(Veiculo::ativo)
-			.filter(v -> !veiculosOcupados.contains(v.id()))
-			.toList();
-		Map<UUID, Motivo> motivos = indisponiveis(
-				veiculosLivres.stream().map(Veiculo::id).collect(Collectors.toSet()), dia);
-		List<VeiculoLivre> veiculos = veiculosLivres.stream()
-			.map(v -> {
-				Motivo m = motivos.get(v.id());
-				return new VeiculoLivre(v.id(), v.prefixo(), v.tipo(), v.lugares(), v.ano(),
-						m == null ? "apto" : m.situacao(), m == null ? "Apto" : m.rotulo(), m == null);
-			})
-			.sorted(Comparator.comparing((VeiculoLivre v) -> !v.disponivel()).thenComparing(VeiculoLivre::prefixo))
+			.map(l -> new MotoristaLivre(l.id(), l.rotulo(), l.quando() != CalculoDosCandidatos.Quando.NAO_PODE,
+					l.quando().name(), l.texto(), l.sugerido()))
 			.toList();
 
-		List<Motorista> ativos = jdbc.sql("select id, nome from movia.motorista where ativo order by nome")
-			.query((rs, i) -> new Motorista(rs.getObject("id", UUID.class), rs.getString("nome")))
-			.list();
-		Map<UUID, Ausencia> ausencias = new HashMap<>();
-		jdbc.sql("""
-				select motorista_id, tipo, fim from movia.ausencia_motorista
-				 where inicio <= ? and fim >= ? order by inicio""")
-			.param(dia)
-			.param(dia)
-			.query((rs, i) -> new Ausencia(rs.getObject("motorista_id", UUID.class), rs.getString("tipo"),
-					rs.getObject("fim", LocalDate.class)))
-			.list()
-			.forEach(a -> ausencias.putIfAbsent(a.motoristaId(), a));
-
-		List<Motorista> semViagem = ativos.stream()
-			.filter(m -> !motoristasOcupados.contains(m.id()) && !ausencias.containsKey(m.id()))
-			.toList();
-		Set<UUID> naoPodem = naoPodemDirigir(semViagem.stream().map(Motorista::id).collect(Collectors.toSet()), dia);
-		List<MotoristaLivre> motoristas = semViagem.stream()
-			.map(m -> new MotoristaLivre(m.id(), m.nome(), !naoPodem.contains(m.id())))
-			.sorted(Comparator.comparing((MotoristaLivre m) -> !m.podeDirigir()))
-			.toList();
-
-		List<Ausente> foraHoje = ativos.stream()
-			.filter(m -> ausencias.containsKey(m.id()))
+		List<Ausente> foraHoje = q.motoristas()
+			.stream()
+			.filter(CalculoDosCandidatos.MotoristaDaEmpresa::ativo)
+			.filter(m -> lido.ausencias().containsKey(m.id()))
 			.map(m -> {
-				Ausencia a = ausencias.get(m.id());
-				String nome = "ferias".equals(a.tipo()) ? "Férias" : "Folga";
-				String texto = a.fim().equals(dia) ? nome : nome + " até " + a.fim().format(DATA);
-				return new Ausente(m.id(), m.nome(), a.tipo(), a.fim(), texto);
+				LeituraDoDia.Ausencia a = lido.ausencias().get(m.id());
+				return new Ausente(m.id(), m.nome(), a.tipo(), a.fim(), a.texto());
 			})
 			.sorted(Comparator.comparing((Ausente a) -> "ferias".equals(a.tipo())))
 			.toList();
-		return new Livres(veiculos, motoristas, foraHoje);
-	}
-
-	private Map<UUID, Veiculo> veiculos() {
-		Map<UUID, Veiculo> frota = new LinkedHashMap<>();
-		jdbc.sql("select id, prefixo, tipo, lugares, ano, ativo from movia.veiculo order by prefixo")
-			.query((rs, i) -> new Veiculo(rs.getObject("id", UUID.class), rs.getString("prefixo"), rs.getString("tipo"),
-					rs.getInt("lugares"), rs.getInt("ano"), rs.getBoolean("ativo")))
-			.list()
-			.forEach(v -> frota.put(v.id(), v));
-		return frota;
+		return new Livres(veiculos, motoristas, foraHoje,
+				(int) veiculos.stream().filter(VeiculoLivre::disponivel).count(),
+				(int) motoristas.stream().filter(MotoristaLivre::podeDirigir).count());
 	}
 
 	private static int contar(List<ViagensDaEmpresa.Resumo> viagens, String status) {
