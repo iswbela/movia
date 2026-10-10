@@ -273,8 +273,8 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
       return [`Desativou o ônibus (${(entrada.motivo ?? '').toLowerCase()})`];
     case 'reativacao':
       return ['Reativou o ônibus'];
-    default:
-      return entrada.alteracoes
+    default: {
+      const linhas = entrada.alteracoes
         .filter((a) => CAMPOS[a.campo])
         .map((a) => {
           const campo = CAMPOS[a.campo];
@@ -285,5 +285,8 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
           const valor = (v: string | null) => (v == null || v === '' ? '—' : campo.valor(v));
           return `${campo.rotulo}: ${valor(a.antes)} → ${valor(a.depois)}`;
         });
+      // Ex.: o km atualizado pela conclusão de uma OS, "Motivo: Conclusão da OS-0238" (024b RN-17).
+      return entrada.motivo ? [...linhas, `Motivo: ${entrada.motivo}`] : linhas;
+    }
   }
 }

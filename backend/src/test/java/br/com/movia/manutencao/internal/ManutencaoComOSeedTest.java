@@ -251,6 +251,36 @@ class ManutencaoComOSeedTest {
 		}
 	}
 
+	@Test
+	void ca22_024bSeedComCustosELigacoesComOPlano_e0240SemHistorico() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		List<Map<String, Object>> os = JsonPath.read(ler(diretor, "/api/manutencao/os"), "$");
+
+		String os0238 = ler(diretor, "/api/manutencao/os/" + daOs(os, "OS-0238").get("id"));
+		assertThat(JsonPath.<Double>read(os0238, "$.custoPecas")).isEqualTo(1840.0);
+		assertThat(JsonPath.<Object>read(os0238, "$.custoMaoObra")).isNull();
+		assertThat(JsonPath.<Object>read(os0238, "$.kmConclusao")).isNull();
+		assertThat(JsonPath.<List<String>>read(os0238, "$.itensDoPlano[*].item"))
+			.containsExactlyInAnyOrder("Revisão de freios", "Lubrificação geral");
+		String os0231 = ler(diretor, "/api/manutencao/os/" + daOs(os, "OS-0231").get("id"));
+		assertThat(JsonPath.<Double>read(os0231, "$.custoPecas")).isEqualTo(950.0);
+		assertThat(JsonPath.<Double>read(os0231, "$.custoMaoObra")).isEqualTo(600.0);
+		assertThat(JsonPath.<List<String>>read(os0231, "$.itensDoPlano")).isEmpty();
+		assertThat(JsonPath.<List<String>>read(ler(diretor, "/api/manutencao/os/" + daOs(os, "OS-0240").get("id")),
+				"$.itensDoPlano[*].item"))
+			.containsExactly("Troca de óleo do motor e filtros");
+		assertThat(JsonPath.<List<String>>read(ler(diretor, "/api/manutencao/os/" + daOs(os, "OS-0230").get("id")),
+				"$.itensDoPlano[*].item"))
+			.containsExactly("Lubrificação geral");
+		// Nas listas, os itens do plano não vêm (só no detalhe).
+		assertThat(daOs(os, "OS-0238").get("itensDoPlano")).isNull();
+
+		// 024b CA-15: a OS-0240 do seed não tem nenhuma entrada no histórico.
+		assertThat(JsonPath.<List<Object>>read(
+				ler(diretor, "/api/manutencao/os/" + daOs(os, "OS-0240").get("id") + "/historico"), "$.itens"))
+			.isEmpty();
+	}
+
 	// --- apoio ---
 
 	private ClienteDaApi entrar(String email) throws Exception {

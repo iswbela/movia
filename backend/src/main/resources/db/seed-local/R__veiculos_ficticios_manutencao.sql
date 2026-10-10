@@ -6,30 +6,31 @@ SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true
 
 INSERT INTO movia.ordem_servico (id, empresa_id, numero, veiculo_id, tipo, status, origem, descricao, oficina_tipo,
                                  oficina_nome, responsavel, abertura, previsao, conclusao, impede_rodar,
-                                 retrabalho, observacao, motivo_cancelamento)
+                                 retrabalho, observacao, motivo_cancelamento, custo_pecas, custo_mao_obra)
 SELECT v.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', v.numero, v.veiculo_id, v.tipo, v.status, v.origem, v.descricao, v.oficina_tipo,
        v.oficina_nome, v.responsavel, (dia.d + v.abertura) AT TIME ZONE 'America/Sao_Paulo',
        (dia.d + v.previsao) AT TIME ZONE 'America/Sao_Paulo', (dia.d + v.conclusao) AT TIME ZONE 'America/Sao_Paulo',
-       v.impede_rodar, v.retrabalho, v.observacao, v.motivo_cancelamento
+       v.impede_rodar, v.retrabalho, v.observacao, v.motivo_cancelamento, v.custo_pecas, v.custo_mao_obra
   FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
-    ('dc94299f-20dc-5a34-be5d-390a0271a276'::uuid, 241::integer, '52da3979-9233-5b82-adf3-6381b9eb68a2'::uuid, 'corretiva'::text, 'em_diagnostico'::text, 'ocorrência OC-0405 (quebra em viagem)'::text, 'Pane elétrica — veículo não liga após parada. Suspeita: alternador ou cabo de massa.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '0 days 05:40'::interval, '1 days 12:00'::interval, NULL::interval, true, false, NULL::text, NULL::text),
-    ('a19865d4-de1a-5dcb-947c-e68ee0993bb9'::uuid, 240::integer, '551a00a7-6e55-5557-b99f-6325421bc069'::uuid, 'preventiva'::text, 'aberta'::text, 'plano (troca de óleo — faltam 420 km)'::text, 'Troca de óleo do motor e filtros (15.000 km). Agendada para quinta, sem viagens do 1005 no horário.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-1 days 16:10'::interval, '2 days 09:00'::interval, NULL::interval, false, false, NULL::text, NULL::text),
-    ('f84e27a1-b957-539e-ad95-3eb03cfccd62'::uuid, 239::integer, 'e422a8c7-ab71-52ae-94e3-c20609edd2af'::uuid, 'corretiva'::text, 'aberta'::text, 'checklist do motorista'::text, 'Ar-condicionado do salão gelando pouco.'::text, 'terceirizada'::text, 'Refrigeração Frio Bom (fictícia)'::text, 'Edson Pires'::text, '-1 days 19:55'::interval, '3 days 18:00'::interval, NULL::interval, false, false, NULL::text, NULL::text),
-    ('210a89dd-9d86-5984-8deb-cee510c370c4'::uuid, 238::integer, 'd9b1938d-ae48-559a-8754-7bfa491eaf7a'::uuid, 'preventiva'::text, 'em_execucao'::text, 'plano (revisão de freios — vencida há 150 km)'::text, 'Revisão de freios + lubrificação geral.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-1 days 08:00'::interval, '0 days 17:00'::interval, NULL::interval, true, false, NULL::text, NULL::text),
-    ('b7162b35-7582-544c-98fb-172625d321f1'::uuid, 236::integer, '6ac152c4-99e9-5a3e-9a0c-1daff8a38ddb'::uuid, 'corretiva'::text, 'aguardando_peca'::text, 'tráfego'::text, 'Ruído na suspensão traseira (não impede rodar). Bucha da barra estabilizadora.'::text, 'terceirizada'::text, 'Oficina Diesel Forte (fictícia)'::text, 'Edson Pires'::text, '-4 days 10:20'::interval, '3 days 18:00'::interval, NULL::interval, false, false, NULL::text, NULL::text),
-    ('0516197e-314a-56fe-90de-e8c64dfc9cff'::uuid, 235::integer, 'd316df4c-311f-5feb-a73f-7954e5579d70'::uuid, 'corretiva'::text, 'concluida'::text, 'ocorrência OC-0402 (avaria no pátio do cliente)'::text, 'Troca do retrovisor direito.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-3 days 15:00'::interval, '-2 days 12:00'::interval, '-2 days 10:30'::interval, false, false, NULL::text, NULL::text),
-    ('ccd2ef1e-337a-560d-b6ad-6783ff7944ad'::uuid, 233::integer, '341af7a4-47d0-54d0-9115-739dd9cf2122'::uuid, 'corretiva'::text, 'concluida'::text, 'checklist do motorista'::text, 'Pneu dianteiro esquerdo com desgaste irregular — troca de 2 pneus.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-5 days 07:30'::interval, '-5 days 15:00'::interval, '-5 days 13:10'::interval, false, false, 'Alinhamento do 1003 está vencido (−1.200 km) — provável causa.'::text, NULL::text),
-    ('775a0564-403a-565a-b0ea-521a39970fcc'::uuid, 231::integer, '6ac152c4-99e9-5a3e-9a0c-1daff8a38ddb'::uuid, 'corretiva'::text, 'concluida'::text, 'tráfego'::text, 'Freio traseiro chiando — reaberta 2 dias após a conclusão.'::text, 'terceirizada'::text, 'Oficina Diesel Forte (fictícia)'::text, 'Edson Pires'::text, '-10 days 09:00'::interval, '-9 days 18:00'::interval, '-6 days 16:00'::interval, true, true, NULL::text, NULL::text),
-    ('3d25b35a-00ab-5d8b-a618-8c3a3f1a0a62'::uuid, 230::integer, '8ad67684-b767-5938-a308-9ded7f10db62'::uuid, 'preventiva'::text, 'cancelada'::text, 'plano (lubrificação)'::text, 'Lubrificação geral.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-11 days 08:00'::interval, NULL::interval, NULL::interval, false, false, NULL::text, 'Duplicada (feita junto com a OS-0228).'::text)
-  ) AS v (id, numero, veiculo_id, tipo, status, origem, descricao, oficina_tipo, oficina_nome, responsavel, abertura, previsao, conclusao, impede_rodar, retrabalho, observacao, motivo_cancelamento)
+    ('dc94299f-20dc-5a34-be5d-390a0271a276'::uuid, 241::integer, '52da3979-9233-5b82-adf3-6381b9eb68a2'::uuid, 'corretiva'::text, 'em_diagnostico'::text, 'ocorrência OC-0405 (quebra em viagem)'::text, 'Pane elétrica — veículo não liga após parada. Suspeita: alternador ou cabo de massa.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '0 days 05:40'::interval, '1 days 12:00'::interval, NULL::interval, true, false, NULL::text, NULL::text, NULL::numeric, NULL::numeric),
+    ('a19865d4-de1a-5dcb-947c-e68ee0993bb9'::uuid, 240::integer, '551a00a7-6e55-5557-b99f-6325421bc069'::uuid, 'preventiva'::text, 'aberta'::text, 'plano (troca de óleo — faltam 420 km)'::text, 'Troca de óleo do motor e filtros (15.000 km). Agendada para quinta, sem viagens do 1005 no horário.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-1 days 16:10'::interval, '2 days 09:00'::interval, NULL::interval, false, false, NULL::text, NULL::text, NULL::numeric, NULL::numeric),
+    ('f84e27a1-b957-539e-ad95-3eb03cfccd62'::uuid, 239::integer, 'e422a8c7-ab71-52ae-94e3-c20609edd2af'::uuid, 'corretiva'::text, 'aberta'::text, 'checklist do motorista'::text, 'Ar-condicionado do salão gelando pouco.'::text, 'terceirizada'::text, 'Refrigeração Frio Bom (fictícia)'::text, 'Edson Pires'::text, '-1 days 19:55'::interval, '3 days 18:00'::interval, NULL::interval, false, false, NULL::text, NULL::text, NULL::numeric, NULL::numeric),
+    ('210a89dd-9d86-5984-8deb-cee510c370c4'::uuid, 238::integer, 'd9b1938d-ae48-559a-8754-7bfa491eaf7a'::uuid, 'preventiva'::text, 'em_execucao'::text, 'plano (revisão de freios — vencida há 150 km)'::text, 'Revisão de freios + lubrificação geral.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-1 days 08:00'::interval, '0 days 17:00'::interval, NULL::interval, true, false, NULL::text, NULL::text, 1840.00::numeric, NULL::numeric),
+    ('b7162b35-7582-544c-98fb-172625d321f1'::uuid, 236::integer, '6ac152c4-99e9-5a3e-9a0c-1daff8a38ddb'::uuid, 'corretiva'::text, 'aguardando_peca'::text, 'tráfego'::text, 'Ruído na suspensão traseira (não impede rodar). Bucha da barra estabilizadora.'::text, 'terceirizada'::text, 'Oficina Diesel Forte (fictícia)'::text, 'Edson Pires'::text, '-4 days 10:20'::interval, '3 days 18:00'::interval, NULL::interval, false, false, NULL::text, NULL::text, 1290.00::numeric, NULL::numeric),
+    ('0516197e-314a-56fe-90de-e8c64dfc9cff'::uuid, 235::integer, 'd316df4c-311f-5feb-a73f-7954e5579d70'::uuid, 'corretiva'::text, 'concluida'::text, 'ocorrência OC-0402 (avaria no pátio do cliente)'::text, 'Troca do retrovisor direito.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-3 days 15:00'::interval, '-2 days 12:00'::interval, '-2 days 10:30'::interval, false, false, NULL::text, NULL::text, 680.00::numeric, 120.00::numeric),
+    ('ccd2ef1e-337a-560d-b6ad-6783ff7944ad'::uuid, 233::integer, '341af7a4-47d0-54d0-9115-739dd9cf2122'::uuid, 'corretiva'::text, 'concluida'::text, 'checklist do motorista'::text, 'Pneu dianteiro esquerdo com desgaste irregular — troca de 2 pneus.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-5 days 07:30'::interval, '-5 days 15:00'::interval, '-5 days 13:10'::interval, false, false, 'Alinhamento do 1003 está vencido (−1.200 km) — provável causa.'::text, NULL::text, 4600.00::numeric, 150.00::numeric),
+    ('775a0564-403a-565a-b0ea-521a39970fcc'::uuid, 231::integer, '6ac152c4-99e9-5a3e-9a0c-1daff8a38ddb'::uuid, 'corretiva'::text, 'concluida'::text, 'tráfego'::text, 'Freio traseiro chiando — reaberta 2 dias após a conclusão.'::text, 'terceirizada'::text, 'Oficina Diesel Forte (fictícia)'::text, 'Edson Pires'::text, '-10 days 09:00'::interval, '-9 days 18:00'::interval, '-6 days 16:00'::interval, true, true, NULL::text, NULL::text, 950.00::numeric, 600.00::numeric),
+    ('3d25b35a-00ab-5d8b-a618-8c3a3f1a0a62'::uuid, 230::integer, '8ad67684-b767-5938-a308-9ded7f10db62'::uuid, 'preventiva'::text, 'cancelada'::text, 'plano (lubrificação)'::text, 'Lubrificação geral.'::text, 'propria'::text, NULL::text, 'Edson Pires'::text, '-11 days 08:00'::interval, NULL::interval, NULL::interval, false, false, NULL::text, 'Duplicada (feita junto com a OS-0228).'::text, NULL::numeric, NULL::numeric)
+  ) AS v (id, numero, veiculo_id, tipo, status, origem, descricao, oficina_tipo, oficina_nome, responsavel, abertura, previsao, conclusao, impede_rodar, retrabalho, observacao, motivo_cancelamento, custo_pecas, custo_mao_obra)
 ON CONFLICT (id) DO UPDATE SET
     numero = EXCLUDED.numero, veiculo_id = EXCLUDED.veiculo_id, tipo = EXCLUDED.tipo, status = EXCLUDED.status,
     origem = EXCLUDED.origem, descricao = EXCLUDED.descricao, oficina_tipo = EXCLUDED.oficina_tipo,
     oficina_nome = EXCLUDED.oficina_nome, responsavel = EXCLUDED.responsavel, abertura = EXCLUDED.abertura,
     previsao = EXCLUDED.previsao, conclusao = EXCLUDED.conclusao, impede_rodar = EXCLUDED.impede_rodar,
     retrabalho = EXCLUDED.retrabalho, observacao = EXCLUDED.observacao,
-    motivo_cancelamento = EXCLUDED.motivo_cancelamento;
+    motivo_cancelamento = EXCLUDED.motivo_cancelamento, custo_pecas = EXCLUDED.custo_pecas,
+    custo_mao_obra = EXCLUDED.custo_mao_obra, km_conclusao = NULL, reaberta_em = NULL, parado_desde = NULL;
 
 INSERT INTO movia.plano_preventivo (id, empresa_id, veiculo_id, item, intervalo_km, intervalo_dias, ultimo_km,
                                     ultima_data)
@@ -129,5 +130,15 @@ SELECT v.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', v.veiculo_id, v.item, v.int
 ON CONFLICT (id) DO UPDATE SET
     veiculo_id = EXCLUDED.veiculo_id, item = EXCLUDED.item, intervalo_km = EXCLUDED.intervalo_km,
     intervalo_dias = EXCLUDED.intervalo_dias, ultimo_km = EXCLUDED.ultimo_km, ultima_data = EXCLUDED.ultima_data;
+
+INSERT INTO movia.ordem_servico_plano (empresa_id, ordem_servico_id, plano_preventivo_id, veiculo_id)
+SELECT '6f1c2a40-1e55-4a7a-9c1d-000000000001', v.ordem_servico_id, v.plano_preventivo_id, v.veiculo_id
+  FROM (VALUES
+    ('a19865d4-de1a-5dcb-947c-e68ee0993bb9'::uuid, 'd6cdaba7-37c8-531b-b307-3c3c3f0609ff'::uuid, '551a00a7-6e55-5557-b99f-6325421bc069'::uuid),
+    ('210a89dd-9d86-5984-8deb-cee510c370c4'::uuid, '6283e2a9-aa19-5655-8ece-8975dfa0dfeb'::uuid, 'd9b1938d-ae48-559a-8754-7bfa491eaf7a'::uuid),
+    ('210a89dd-9d86-5984-8deb-cee510c370c4'::uuid, '0eb102da-294a-563f-b454-1647b80c48aa'::uuid, 'd9b1938d-ae48-559a-8754-7bfa491eaf7a'::uuid),
+    ('3d25b35a-00ab-5d8b-a618-8c3a3f1a0a62'::uuid, '15dde1d2-bb37-576c-b120-60f8933c8971'::uuid, '8ad67684-b767-5938-a308-9ded7f10db62'::uuid)
+  ) AS v (ordem_servico_id, plano_preventivo_id, veiculo_id)
+ON CONFLICT DO NOTHING;
 
 SELECT set_config('app.empresa_id', '', true);

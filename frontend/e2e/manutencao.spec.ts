@@ -88,3 +88,70 @@ test('024 CA-3 e CA-4: plano com o filtro "Vencida" e a ficha do 1009 na oficina
   await page.locator('.contador.oficina').click();
   await expect(page.locator('tbody td.prefixo')).toHaveText(['1009', '1015']);
 });
+
+/** Arrasta o cartão até a coluna como o mouse faria (o CDK começa a arrastar depois de 5 px). */
+async function arrastar(page: Page, numero: string, coluna: string) {
+  const cartao = await page.getByRole('button', { name: `Abrir a ${numero}` }).boundingBox();
+  const destino = await page
+    .locator('.coluna', { has: page.getByRole('heading', { name: coluna, exact: true }) })
+    .boundingBox();
+  if (!cartao || !destino) {
+    throw new Error(`Cartão ${numero} ou coluna ${coluna} fora da tela`);
+  }
+  await page.mouse.move(cartao.x + cartao.width / 2, cartao.y + cartao.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cartao.x + cartao.width / 2 + 12, cartao.y + cartao.height / 2 + 12, {
+    steps: 4,
+  });
+  await page.mouse.move(destino.x + destino.width / 2, destino.y + 80, { steps: 20 });
+  await page.mouse.up();
+}
+
+test('024b CA-1, CA-4 e CA-15: arrastar para uma coluna proibida não muda nada; o detalhe tem "Mudar status" e o histórico', async ({
+  page,
+}) => {
+  await entrar(page, 'edson.pires@exemplo.com.br');
+  await page.goto('/manutencao?aba=os');
+  const coluna = (rotulo: string) =>
+    page.locator('.coluna', { has: page.getByRole('heading', { name: rotulo, exact: true }) });
+  await expect(coluna('Aberta').locator('.contagem')).toHaveText('2');
+  let enviou = false;
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().includes('/api/manutencao/')) {
+      enviou = true;
+    }
+  });
+
+  await arrastar(page, 'OS-0240', 'Concluída');
+
+  await expect(page.locator('.recusa')).toContainText(
+    'Antes de concluir, a OS precisa passar por Em execução.',
+  );
+  await expect(coluna('Aberta').locator('.numero-os')).toHaveText(['OS-0239', 'OS-0240']);
+  await expect(page.locator('.coluna .contagem')).toHaveText(['2', '1', '1', '1', '3']);
+  expect(enviou).toBe(false);
+
+  await page.getByRole('button', { name: 'Abrir a OS-0241' }).click();
+  const painel = page.getByRole('dialog');
+  await expect(painel.locator('.botao-status')).toHaveText([
+    'Aguardando peça',
+    'Em execução',
+    'Cancelar OS',
+  ]);
+  await expect(painel.locator('.historico-da-os')).toBeVisible();
+});
+
+test('024b CA-19: administrativo vê o detalhe e o histórico, sem arrastar e sem "Mudar status"', async ({
+  page,
+}) => {
+  await entrar(page, 'patricia.moura@exemplo.com.br');
+  await page.goto('/manutencao?aba=os');
+  await expect(page.locator('.cartao-os').first()).toBeVisible();
+  await expect(page.locator('.cartao-os.arrastavel')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Abrir a OS-0241' }).click();
+  const painel = page.getByRole('dialog');
+  await expect(painel.getByRole('heading', { name: 'OS-0241' })).toBeVisible();
+  await expect(painel.locator('.historico-da-os')).toBeVisible();
+  await expect(painel.locator('.mudar-status')).toHaveCount(0);
+});

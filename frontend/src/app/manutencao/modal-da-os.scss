@@ -1,0 +1,152 @@
+// Modais das ações da OS (024b): concluir, cancelar e reabrir. Mesmo desenho do modal "Desativar".
+
+.modal {
+  width: min(620px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 28px 30px;
+  background: var(--mv-cor-branco);
+  border-radius: 22px;
+  box-shadow: 0 24px 64px rgba(20, 24, 40, 0.2);
+}
+
+h2 {
+  margin: 0;
+  font: 600 22px/1.25 var(--mv-fonte);
+  letter-spacing: -0.01em;
+  color: var(--mv-lista-texto);
+}
+
+.sub {
+  margin: 6px 0 0;
+  font: 400 15px/1.55 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.geral,
+.falha {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-erro-fundo);
+  color: var(--mv-erro-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &.largo {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    font: 600 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-secundario);
+  }
+
+  input,
+  textarea {
+    padding: 10px 12px;
+    border: 1px solid var(--mv-lista-borda-caixa);
+    border-radius: 12px;
+    color: var(--mv-lista-texto);
+    font: 400 15px/1.4 var(--mv-fonte);
+    font-variant-numeric: tabular-nums;
+
+    &:focus-visible {
+      outline: 2px solid var(--mv-cor-marca);
+      outline-offset: 1px;
+    }
+  }
+
+  textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+
+  &.invalido input,
+  &.invalido textarea {
+    border-color: var(--mv-erro-campo);
+  }
+}
+
+.dica {
+  margin: 0;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.erro {
+  margin: 0;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-aviso-campo);
+}
+
+.itens {
+  margin-top: 18px;
+
+  h3 {
+    margin: 0 0 6px;
+    font: 600 15px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    font: 400 14px/1.6 var(--mv-fonte);
+  }
+
+  p {
+    margin: 0;
+    font: 400 14px/1.5 var(--mv-fonte);
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.secundario,
+.principal {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 15px/1 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.secundario {
+  background: var(--mv-lista-divisor);
+  color: var(--mv-lista-texto);
+}
+
+.principal {
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+
+  &:disabled {
+    background: var(--mv-lista-borda-caixa);
+    cursor: not-allowed;
+  }
+}
+
+button:focus-visible {
+  outline: 2px solid var(--mv-cor-marca);
+  outline-offset: 2px;
+}
