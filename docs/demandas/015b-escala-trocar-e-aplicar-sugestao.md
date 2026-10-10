@@ -1,7 +1,7 @@
 ---
 id: 015b
 titulo: Trocar motorista ou veículo na escala do dia e aplicar a sugestão do sistema
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [015a, 024, 011a, 011b, 014a]
 telas: ["PROMPT-DESIGN A2 Escala do dia (ações 'Trocar' e 'Aplicar sugestão'; regras)", "PROMPT-DESIGN §10, fluxos 1 e 2", "docs/design/prototipo/Escala.dc.html (Viagem selecionada, cartão do CF-1, modal 'Trocar o 1009 pelo 1007', Livres agora)", "docs/design/prototipo/Fluxo2.dc.html (viagens 012 e 042, 'Afastar após a chegada', 'Trocar motorista', 'Quem pode substituir às 21:05')"]
@@ -135,6 +135,47 @@ Massa `docs/design/dados-ficticios.json` (seed do perfil local, D = 06/10/2026 0
 - **Front** (`frontend/src/app/escala/`): botões "Trocar motorista" e "Trocar veículo" na viagem selecionada, modal com a lista de candidatos em três grupos e a confirmação, sugestão e "Aplicar sugestão" nos cartões, "Afastar após a chegada", tracejado com "↻", "N alterações ainda não enviadas aos motoristas" e "Livres agora". Histórico da viagem com Veículo e Motorista; histórico do motorista com o afastamento.
 - **Riscos:** a troca valida a disponibilidade antes de travar as viagens (duas trocas simultâneas para o mesmo veículo em viagens diferentes podem passar juntas); a ordem dos conflitos muda com o afastamento (mitigado: o conflito do motorista continua ordenado pela primeira viagem, inclusive a do afastamento); testes com banco dependem do Docker (CI).
 ## Notas do dev
+Branch: `demanda/015b-escala-trocar-e-aplicar-sugestao`. Migração: V39 (`V39__alteracoes_da_escala.sql`).
+
+**Como testar manualmente** (perfil local, D = hoje):
+1. Entre como `julio.ramos@exemplo.com.br`. No Início, os itens da escala dizem "Resolver na escala". Abra a Escala: o cartão do 1009 tem "Sugestão — Trocar pelo ônibus 1007: 46 lugares, 2023. Atende ao contrato e está livre nos 3 horários." e "Aplicar sugestão nas 3 viagens". Clique e confirme "Trocar o 1009 pelo 1007 nas 3 viagens?": as viagens 031, 034 e 051 ficam com o 1007, tracejadas com "↻", o chip vai a "2 bloqueantes" e o cabeçalho mostra "3 alterações ainda não enviadas aos motoristas". Abra `/viagens/<id da 031>`: o histórico tem "Trocou na escala (Escala: veículo indisponível)" e "Veículo: 1009 → 1007".
+2. No cartão de Rogério Campos, "Afastar após a chegada" e confirme: a 012 continua com ele e o 1003, o conflito passa a citar só "042 (21:05)", e a ficha do motorista tem "Afastado após a chegada da viagem 012". Aplique a sugestão da 042 ("Trocar Rogério Campos por Adriano Gomes?"): ficam o CF-3 e mais nada do Rogério.
+3. Como `diretor.lessa@exemplo.com.br`, clique na 042 › "Trocar motorista": Adriano Gomes (Sugerido) e Anderson Rodrigues primeiro; Marcos Nogueira, Luiz Batista e Rafael Freitas esmaecidos, com o motivo. Clique na 015 › "Trocar veículo": nenhum apto; escolha o 1013, veja o aviso "Não atende: sem ar-condicionado (exigido pelo contrato)" e confirme.
+4. "Livres agora": 11 veículos, 1007 com "Sugerido: substitui o 1009", 1018 com "Sugerido: faz a extra 053", "Ver os 7 entre viagens", e por último 1009, 1015 (Na oficina) e 1011 (Parado (documento)).
+5. Como `patricia.moura@exemplo.com.br`: a escala, as sugestões e "Livres agora", sem nenhum botão de troca; no Início, "Ver na escala".
+6. A troca fica gravada até a virada do dia (ADR-030); para recomeçar no mesmo dia, as alterações estão em `movia.escala_alteracao`.
+
+**CAs e testes:**
+- CA-1: `TrocasNaEscalaComOSeedTest.ca1_ca6_julioAplicaASugestaoDo1009NasTresViagens`; `escala-015b.spec.ts` ("CA-1: o tráfego aplica a sugestão do 1009…" e os textos da confirmação); e2e `escala.spec.ts` (015b CA-1 e CA-4, sem confirmar).
+- CA-2: `CalculoDosCandidatosTest` (`ca2_asSugestoesDaMassa…`, `ca2_comOAdrianoDeFolga…`, `ca2_semVeiculoAptoNasTresViagens…`, `rn6_oSugeridoNumConflitoNaoESugeridoEmOutro`); `TrocasNaEscalaComOSeedTest.ca2_asSugestoesDaMassa`; `escala-015b.spec.ts` (CA-2, com e sem candidato).
+- CA-3: `TrocasNaEscalaComOSeedTest.ca3_afastarRogerioAposAChegada_eDepoisAplicarASugestaoDa042`; `CalculoDosCandidatosTest.rn8_…`; `escala-015b.spec.ts` (CA-3 e a linha do histórico do motorista).
+- CA-4: `TrocasNaEscalaComOSeedTest.ca4_ca6_…`; `CalculoDosCandidatosTest.ca4_…` (042 e 015) e `rn5_…`/`rn4_…`; `escala-015b.spec.ts` (CA-4, a lista e o 1013).
+- CA-5: `TrocasNaEscalaComOSeedTest.ca5_regrasNaApi_nadaGravadoNasRecusas` (409 da 012 e da 007, 422 do 1011, 1015, Rogério, Luiz e 1016, tudo ou nada, RN-11; sem histórico nem alteração).
+- CA-6: `TrocasNaEscalaComOSeedTest.ca1_ca6_…` e `ca4_ca6_…`; `TrocaComFalhaNoHistoricoTest.ca6_falhaAoGravarOHistoricoDesfazATroca`; `escala-015b.spec.ts` (histórico).
+- CA-7: `TrocasNaEscalaComOSeedTest.ca7_…` (Patrícia, Edson e Renata; Início "Ver na escala" e "Resolver na escala"); `TrocasNaEscalaApiTest.ca7_…` (motorista criado no teste, manutenção, cliente e administrativo); `escala-015b.spec.ts` (CA-7); e2e `escala.spec.ts` (015b CA-7). `EscalaComOSeedTest.ca7` e `InicioComOSeedTest.ca1` passaram a "Resolver na escala".
+- CA-8: `TrocasNaEscalaApiTest.ca8_trafegoDeBNaoTrocaNemAfastaEmA_eNaoVeNadaDeA`; `CatalogoRlsTest` inclui `escala_alteracao`.
+- CA-9: `TrocasNaEscalaComOSeedTest.ca9_…`; `CalculoDosCandidatosTest.ca9_…`; `escala-015b.spec.ts` (CA-9). `EscalaComOSeedTest.ca4` e o `escala.spec.ts` da 015a ajustados a "Livres agora".
+- CA-10: `escala-015b.spec.ts` (esqueleto da lista, erro com "Tentar de novo", 409 com o modal aberto e a escala recarregada, sem conexão, e a 390 px).
+
+**Decisões:**
+- **Caminho da 018b:** `GravacaoDeViagens.Campo` ganhou `VEICULO` e `MOTORISTA`, e a `Gravada` ganhou o veículo e o motorista como `Referencia(id, rotulo)`. O caminho compara e grava o id e põe no histórico o rótulo (prefixo ou nome). A 018d acrescenta os horários no mesmo enum (registrado na ADR-030).
+- **API pública do módulo `escala`** (`TrocasNaEscala`, para a 016c): `candidatos(campo, viagens)` (a lista da RN-5, com o "Sugerido") e `trocar(Troca)` (tudo ou nada, na transação de quem chama ou numa nova). O afastamento fica interno.
+- **Alterações não enviadas** (para a 015c): tabela `escala_alteracao`, uma linha por viagem e campo (ou por afastamento), com `acao_id` comum às viagens da mesma confirmação, antes → depois com o id e o rótulo, motivo, autor e `enviada_em` nulo. A aplicação não tem `DELETE`. Um afastamento por viagem (índice único).
+- **Contagem e tracejado (RN-9):** "N alterações" = viagens trocadas e não enviadas + afastamentos. O tracejado fica só nas viagens trocadas: a viagem do afastamento não muda.
+- **RN-11 duas vezes:** a troca confere RN-1 e RN-11 no estado lido e de novo com a linha travada; RN-2 e RN-3 são conferidas antes de gravar.
+- **Afastamento e a ordem das sugestões:** com o afastamento, o conflito do motorista cita só as viagens programadas, mas continua ordenado pela primeira viagem dele (a 012, 06:05). Sem isso, o CF-3 passaria na frente e levaria o Adriano, contra o CA-3.
+- **Divergência no CA-4:** o CA lista Rogério Campos ("Não pode dirigir") na lista da 042, mas ele é o motorista atual da 042, e a RN-5 tira o atual da lista. Segui a RN-5.
+- **Motivo da troca manual:** campo "Motivo (opcional)" na confirmação; na sugestão, o motivo é o rótulo do conflito, enviado pelo tipo do conflito (o servidor monta o texto).
+- **Lista de candidatos** também para o administrativo (só leitura); a troca e o afastamento dão 403 a ele.
+- [HIPÓTESE] Textos sem definição na demanda: os motivos "tipo não atende (micro ou van)", "N anos de uso (o contrato aceita até N)" e a ordem tipo, ar, lugares e idade quando há mais de um; "livre das X às Y", "livre até as Y", "livre a partir das X" e "livre nos N horários"; os selos "Sugerido: faz a extra 053" e "Sugerido: substitui Rogério Campos"; o título da lista "Quem pode substituir o 1012 na viagem 015"; os avisos do rodapé ("1009 → 1007 nas viagens 031, 034 e 051.", "Rogério Campos afastado após a chegada da viagem 012."); "sem mais viagens hoje" quando só sobrou viagem programada com a hora já passada; os que não podem em "Livres agora" pelo motivo e pelo prefixo (1009 e 1015 "Na oficina", depois o 1011).
+- **Perguntas não bloqueantes:** P-1 seguiu a recomendação (deixa escolher com aviso); P-2 registra quem saiu (antes → depois); P-3 mantém o folguista primeiro.
+- **Migração V39:** a V37 é da 009; a 024c entrou sem migração, então a V38 ficou vaga.
+
+**Débitos técnicos:**
+- A disponibilidade do escolhido (RN-2 e RN-3) é conferida antes de travar as viagens: duas trocas simultâneas que ponham o mesmo veículo em viagens diferentes no mesmo horário podem passar juntas. Travar o veículo ou o motorista exigiria escrever em tabelas da frota e dos motoristas.
+- Reaplicar o seed das viagens no mesmo dia não apaga as alterações da escala (na virada do dia elas saem da tela, porque a escala só lê as de D).
+- Os testes com banco rodaram só no CI (Docker fora do ar na máquina), e a tela não foi aberta no navegador com o backend; a cobertura da tela é dos testes de componente.
+- O e2e não confirma trocas: a troca fica até a virada do dia e mudaria os outros testes.
 
 <!-- ===== Seções do QA ===== -->
 
