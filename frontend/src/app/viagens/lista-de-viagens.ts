@@ -1,4 +1,14 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
@@ -29,9 +39,12 @@ import { normalizar } from '../compartilhado/texto';
 import { LinhaDoTempo } from '../inicio/cartoes/linha-do-tempo';
 import { Marca } from '../inicio/inicio-api';
 import { SessaoService } from '../nucleo/sessao';
+import { AcoesDasViagens } from './acoes-da-viagem';
 import {
   Aba,
+  AcoesDaViagem,
   ResumoDaViagem,
+  acoesDaViagem,
   ViagensService,
   milhar,
   plural,
@@ -120,7 +133,8 @@ function valorDaColuna(v: ResumoDaViagem, coluna: ColunaDasViagens): string | nu
 
 /** A barra da viagem na faixa do dia, com a cor e o texto do Início (ViagensNoInicio). */
 function marcaDa(v: ResumoDaViagem): Marca | null {
-  if (!v.saidaPrevista) {
+  // 018b, RN-17: a cancelada não tem barra.
+  if (!v.saidaPrevista || v.status === 'cancelada') {
     return null;
   }
   const severidade = temProblema(v)
@@ -193,7 +207,17 @@ function lerFiltros(p: ParamMap): Filtros {
  */
 @Component({
   selector: 'mv-lista-de-viagens',
-  imports: [ChipDeFiltro, Paginacao, Periodo, SemPermissao, RouterOutlet, LinhaDoTempo],
+  imports: [
+    ChipDeFiltro,
+    Paginacao,
+    Periodo,
+    SemPermissao,
+    RouterOutlet,
+    LinhaDoTempo,
+    CdkMenuTrigger,
+    CdkMenu,
+    CdkMenuItem,
+  ],
   templateUrl: './lista-de-viagens.html',
   styleUrls: ['../frota/lista-de-onibus.scss', './viagens.scss'],
 })
@@ -204,6 +228,8 @@ export class ListaDeViagens implements OnInit {
   private readonly sessaoService = inject(SessaoService);
   private readonly destroy = inject(DestroyRef);
   private readonly relogio = inject(Relogio);
+  private readonly acoes = inject(AcoesDasViagens);
+  private ultimaMudanca = this.acoes.mudou();
 
   protected readonly abas = ABAS;
   protected readonly colunas = COLUNAS;
@@ -239,6 +265,8 @@ export class ListaDeViagens implements OnInit {
   );
   protected readonly periodoMarcado = computed(() => this.atalho()?.chave ?? null);
 
+  private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
+  private readonly hoje = computed(() => diaEmSaoPaulo(this.relogio.agora()));
   protected readonly statusNaTela = statusNaTela;
   protected readonly temProblema = temProblema;
   protected readonly textoDaData = textoDaData;
@@ -339,16 +367,32 @@ export class ListaDeViagens implements OnInit {
     () => this.filtros().busca.trim() !== '' || this.filtrosAtivos().length > 0,
   );
 
-  /** "53 viagens · 10 concluídas · 4 em andamento · 39 programadas · 2 atrasadas", com os filtros. */
+  /**
+   * "53 viagens · 10 concluídas · 4 em andamento · 38 programadas · 1 cancelada · 2 atrasadas", com os
+   * filtros. Cancelada e não realizada só aparecem quando há (018b, RN-17).
+   */
   protected readonly indicadores = computed(() => {
     const l = this.filtradas();
     const conta = (s: string) => l.filter((v) => v.status === s).length;
     const atrasadas = l.filter((v) => v.acimaDaTolerancia).length;
+    const canceladas = conta('cancelada');
+    const naoRealizadas = conta('nao_realizada');
     return [
       { texto: plural(l.length, 'viagem', 'viagens'), classe: 'todos' },
       { texto: plural(conta('concluida'), 'concluída', 'concluídas'), classe: 'no-horario' },
       { texto: `${conta('em_andamento')} em andamento`, classe: 'em-andamento' },
       { texto: plural(conta('programada'), 'programada', 'programadas'), classe: 'programada' },
+      ...(canceladas > 0
+        ? [{ texto: plural(canceladas, 'cancelada', 'canceladas'), classe: 'cancelada' }]
+        : []),
+      ...(naoRealizadas > 0
+        ? [
+            {
+              texto: plural(naoRealizadas, 'não realizada', 'não realizadas'),
+              classe: 'nao-realizada',
+            },
+          ]
+        : []),
       {
         texto: plural(atrasadas, 'atrasada', 'atrasadas'),
         classe: atrasadas > 0 ? 'atrasada' : 'programada',
@@ -378,6 +422,34 @@ export class ListaDeViagens implements OnInit {
     return paginar(lista, this.indiceDaPagina(), POR_PAGINA);
   });
 
+  constructor() {
+    // 018b: depois de uma ação (no "⋯", no painel ou no "Desfazer"), a lista recarrega sem o esqueleto.
+    effect(() => {
+      const n = this.acoes.mudou();
+      if (n !== this.ultimaMudanca) {
+        this.ultimaMudanca = n;
+        untracked(() => this.carregar(this.aba(), true));
+      }
+    });
+  }
+
+  /** As ações do "⋯" para a viagem e o perfil (018b, RN-2, RN-13 e RN-16). */
+  protected acoesDa(v: ResumoDaViagem): AcoesDaViagem {
+    return acoesDaViagem(v, this.hoje(), this.perfil());
+  }
+
+  protected cancelar(v: ResumoDaViagem): void {
+    void this.acoes.cancelar(v);
+  }
+
+  protected naoRealizada(v: ResumoDaViagem): void {
+    void this.acoes.naoRealizada(v);
+  }
+
+  protected excluir(v: ResumoDaViagem): void {
+    void this.acoes.excluir(v, this.acoesDa(v));
+  }
+
   ngOnInit(): void {
     if (!this.permitido()) {
       return;
@@ -395,9 +467,12 @@ export class ListaDeViagens implements OnInit {
       });
   }
 
-  protected carregar(aba: Aba = this.aba()): void {
+  /** {@code silencioso}: recarrega sem trocar a tabela pelo esqueleto (depois de uma ação, 018b). */
+  protected carregar(aba: Aba = this.aba(), silencioso = false): void {
     this.abaCarregada = aba;
-    this.estado.set('carregando');
+    if (!silencioso) {
+      this.estado.set('carregando');
+    }
     this.servico.listar(aba).subscribe({
       next: (lista) => {
         if (aba === this.abaCarregada) {

@@ -100,9 +100,10 @@ class AcoesNaOsComOSeedTest {
 				}
 			}
 			try (Statement st = c.createStatement()) {
-				st.execute("set local movia.dia_da_massa = '" + BancoComOSeed.DIA_DA_MASSA + "'");
+				// O D do seed é o placeholder diaDaMassa (018b), trocado aqui como o Flyway faria.
 				st.execute(Files.readString(
-						Path.of("src", "main", "resources", "db", "seed-local", "R__veiculos_ficticios_manutencao.sql")));
+						Path.of("src", "main", "resources", "db", "seed-local", "R__veiculos_ficticios_manutencao.sql"))
+					.replace("${diaDaMassa}", BancoComOSeed.DIA_DA_MASSA.toString()));
 			}
 			contexto(c);
 			try (PreparedStatement st = c.prepareStatement("update movia.veiculo set km_atual = ? where id = ?")) {

@@ -224,3 +224,52 @@ a {
   text-decoration: underline;
   cursor: pointer;
 }
+
+// 018b: as ações no cabeçalho, a faixa da excluída e o histórico (padrão da ficha do motorista).
+.acoes-do-painel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+
+  .acao {
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--mv-cor-branco);
+    box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+    color: var(--mv-lista-texto);
+    font: 600 14px/1.2 var(--mv-fonte);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--mv-cor-marca);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.faixa-excluida {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mv-viagem-nao-realizada-fundo);
+  color: var(--mv-viagem-nao-realizada-texto);
+  font-weight: 600;
+}
+
+.historico .entrada {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+
+  & + .entrada {
+    border-top: 1px dashed var(--mv-lista-divisor);
+  }
+
+  .quem {
+    color: var(--mv-lista-apoio);
+    font-size: 14px;
+  }
+}

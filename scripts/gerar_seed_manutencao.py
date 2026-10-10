@@ -8,11 +8,11 @@ Saída: backend/src/main/resources/db/seed-local/R__veiculos_ficticios_manutenca
 Flyway rodá-lo depois do seed dos veículos, que as OS e o plano referenciam (um "R__manutencao_..."
 rodaria antes, em ordem alfabética, e falharia num banco novo).
 
-Datas relativas a hoje (plano acelerado, seção 4; RN-8 da 024): o dia da massa, 06/10/2026, vira "D",
-o dia de hoje em America/Sao_Paulo, e cada data entra como D + (data - 06/10/2026), com as horas da
-massa. Assim "parado há X h" e "faltam N dias" ficam estáveis. Os testes fixam D com a configuração
-movia.dia_da_massa. O placeholder ${flyway:timestamp} faz o Flyway reaplicar o seed a cada subida
-(upsert pelo id).
+Datas relativas a hoje (plano acelerado, seção 4; RN-8 da 024): o dia da massa, 06/10/2026, vira "D", o
+dia de hoje em America/Sao_Paulo, e cada data entra como D + (data - 06/10/2026), com as horas da massa.
+Assim "parado há X h" e "faltam N dias" ficam estáveis. D é o placeholder ${diaDaMassa} (018b, RN-18),
+que os testes fixam no dia da massa. Como o Flyway calcula o checksum depois de trocar o placeholder, o
+seed só é reaplicado quando o conteúdo muda ou na primeira subida de um dia novo (upsert pelo id).
 
 Entram as 9 ordens de serviço (com os custos, 024b RN-18), os 88 itens do plano e a ligação das OS
 preventivas com os itens do plano (024b RN-18, [HIPÓTESE]: a massa só tem a origem em texto). Próximo, "faltam" e situação do plano não
@@ -171,8 +171,7 @@ def main():
             })
 
     dia_d = (
-        "coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,\n"
-        "                       (now() AT TIME ZONE 'America/Sao_Paulo')::date)"
+        "'${diaDaMassa}'::date"
     )
 
     def instante(coluna):
@@ -184,7 +183,7 @@ def main():
     sql = (
         "-- Gerado por scripts/gerar_seed_manutencao.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
         "-- OS e plano preventivo fictícios da Irmãos Lessa, só no perfil \"local\" (024), com as datas relativas ao dia de hoje.\n"
-        "-- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}\n\n"
+        "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
         f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
         "INSERT INTO movia.ordem_servico (id, empresa_id, numero, veiculo_id, tipo, status, origem, descricao, oficina_tipo,\n"
         "                                 oficina_nome, responsavel, abertura, previsao, conclusao, impede_rodar,\n"

@@ -11,9 +11,10 @@ Só os custos entram (RN-4): combustível, motoristas, manutenção e veículos 
 motoristas alocados e o km estimado. A receita, o custo total, a margem e a margem % da massa não são
 gravados: a aplicação lê a receita da medição e calcula o resto na leitura (RN-2 e RN-3).
 
-A competência é o mês anterior ao de D, o dia de hoje em America/Sao_Paulo, como na 026 (plano acelerado,
-seção 4). Os testes fixam D com a configuração movia.dia_da_massa. O placeholder ${flyway:timestamp} faz o
-Flyway reaplicar o seed a cada subida (upsert pelo id).
+A competência é o mês anterior ao de D, o dia de hoje em America/Sao_Paulo, como na 026 (plano
+acelerado, seção 4). D é o placeholder ${diaDaMassa} (018b, RN-18), que os testes fixam no dia da massa.
+Como o Flyway calcula o checksum depois de trocar o placeholder, o seed só é reaplicado quando o
+conteúdo muda ou na primeira subida de um dia novo (upsert pelo id).
 """
 import json
 import uuid
@@ -70,14 +71,13 @@ def main():
         "-- Gerado por scripts/gerar_seed_rentabilidade.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
         "-- Custos estimados fictícios da Irmãos Lessa por contrato, só no perfil \"local\" (028): só os custos (RN-4),\n"
         "-- competência no mês anterior ao de hoje. A receita vem da medição na leitura (RN-2).\n"
-        "-- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}\n\n"
+        "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
         f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
         "INSERT INTO movia.rentabilidade_custo (id, empresa_id, contrato_id, competencia, combustivel, motoristas,\n"
         "                                       manutencao, veiculos, motoristas_alocados, km_estimado)\n"
         f"SELECT r.id, '{EMPRESA_IML}', r.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,\n"
         "       r.combustivel, r.motoristas, r.manutencao, r.veiculos, r.motoristas_alocados, r.km_estimado\n"
-        "  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,\n"
-        "                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia\n"
+        "  FROM (SELECT '${diaDaMassa}'::date AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
         + linhas
         + f"\n  ) AS r ({nomes})\n"
