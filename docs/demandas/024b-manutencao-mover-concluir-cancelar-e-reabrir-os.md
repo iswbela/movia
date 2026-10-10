@@ -1,7 +1,7 @@
 ---
 id: 024b
 titulo: Mover a OS entre os status, concluir com custos e km, cancelar e reabrir como retrabalho
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [003, 024]
 telas: ["PROMPT-DESIGN A8 Manutenção (kanban, transições permitidas, mensagens de bloqueio, detalhe da OS, plano preventivo)", "PROMPT-DESIGN §10, fluxo 5 (Manutenção)", "Mapa.html: Manutenção (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -271,6 +271,14 @@ Usuários do seed: `edson.pires@exemplo.com.br` (manutenção), `diretor.lessa@e
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V36** (`V36__acoes_da_os.sql`): na `ordem_servico`, `custo_pecas` e `custo_mao_obra` (`numeric(14,2)`, 0 a 999.999,99), `km_conclusao`, `reaberta_em`, `parado_desde` (início do "parado há", RN-13 e CA-3) e `versao` (para a edição da 024c). Tabela `ordem_servico_plano` (ligação OS ↔ item do plano) com `empresa_id`, RLS forçado, índice começando por `empresa_id` e chaves estrangeiras compostas `(empresa_id, veiculo_id, id)` para a OS e para o item: o banco recusa ligar OS e item de empresas ou ônibus diferentes. Reversível (DROP no comentário).
+- **Módulo `manutencao`** (backend): `RegrasDaOs` (transições da RN-1 e mensagens da RN-3, sem Spring, testada nas 30 combinações); `AcoesNaOs` (mover, concluir, cancelar, reabrir e histórico) com `JdbcClient` na transação da empresa, a OS travada com `select … for update`, conferência do status conhecido (RN-5), validações (RN-8) e o histórico gravado explicitamente pelo `RegistroDeHistorico` (ADR-019: SQL direto não passa pelo ouvinte). Rotas `POST /api/manutencao/os/{id}/mover|concluir|cancelar|reabrir` (administrador, diretor e manutenção) e `GET /os/{id}/historico` (os 5 perfis). Erros em `ProblemDetail` pt-BR (409, 422 com o erro de cada campo, 404).
+- **Km do ônibus sem dependência de volta:** a manutenção publica o evento público `manutencao.KmInformadoNaConclusao`; a frota (que já depende da manutenção) o ouve com `@EventListener` síncrono, na mesma transação, e grava o km pela entidade `Veiculo`, com o motivo "Conclusão da OS-0238" no histórico do ônibus. O `ModulosTest` continua valendo.
+- **Auditoria:** `RegistroDeHistorico` ganha a variante com motivo (a de hoje continua, sem motivo).
+- **Home, ficha e Escala:** nada muda no código; "Na oficina" já é calculado na leitura (`OnibusNaOficina`, usado por `FrotaNoInicio`).
+- **Seed:** `scripts/gerar_seed_manutencao.py` passa a gravar custos e as ligações da RN-18.
+- **Frontend** (`manutencao/`): arrastar com o CDK (`cdk/drag-drop`), validado na tela antes de enviar; `AcoesDaOs` (serviço reaproveitável pela 024c e pela 016c) com os modais "Concluir", "Cancelar" e "Reabrir"; o painel ganha custos, itens do plano, "Reaberta em", "Mudar status" e "Histórico"; recusa no alto do kanban (some em 10 s). A ficha do ônibus passa a mostrar o motivo nas entradas de alteração.
+- **Riscos:** Docker fora do ar nesta máquina (os testes com banco rodam só no CI); a contagem do "parado há" do CA-3 (0 h ao entrar em execução) diverge da RN-4 da 024 (desde a abertura) e passa a contar de quando a OS começou a prender o ônibus.
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/024b-manutencao-mover-concluir-cancelar-e-reabrir-os`.
 
