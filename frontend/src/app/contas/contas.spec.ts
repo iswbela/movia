@@ -5,7 +5,16 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { SessaoService } from '../nucleo/sessao';
-import { Conta, PainelDeContas, Situacao, diasEntre, textoDaSituacao } from './conta';
+import {
+  Conta,
+  PainelDeContas,
+  Situacao,
+  diasEntre,
+  saldoDiaADia,
+  somarDias,
+  textoDaSituacao,
+} from './conta';
+import { milReais } from './grafico-do-saldo';
 import { TelaDeContas } from './tela-de-contas';
 
 const HOJE = '2026-10-06';
@@ -213,6 +222,31 @@ describe('Situação das contas (demanda 027, RN-2 e CA-3)', () => {
   });
 });
 
+describe('Saldo previsto dia a dia (PROMPT-DESIGN B2)', () => {
+  it('parte do saldo de hoje, muda no dia de cada vencimento a vencer e termina no saldo previsto', () => {
+    const dias = saldoDiaADia(PAINEL)!;
+    expect(dias).toHaveLength(31);
+    expect(dias[0]).toEqual({ data: '2026-10-06', saldo: 248400 });
+    // 07/10: folha e FGTS; 08/10: diesel, o menor saldo da janela.
+    expect(dias[1]).toEqual({ data: '2026-10-07', saldo: 90800 });
+    expect(dias[2]).toEqual({ data: '2026-10-08', saldo: 31000 });
+    expect(Math.min(...dias.map((d) => d.saldo))).toBe(31000);
+    // 10/10: entra a NF 1.279 e saem o rastreamento e a contabilidade.
+    expect(dias[4].saldo).toBe(260310);
+    // O em atraso (NF 1.282) fica de fora, como no saldo previsto do resumo (RN-3).
+    expect(dias[30]).toEqual({ data: '2026-11-05', saldo: PAINEL.resumo.saldoPrevisto });
+  });
+
+  it('sem saldo informado não há gráfico; datas e valores do eixo', () => {
+    expect(
+      saldoDiaADia({ ...PAINEL, resumo: { ...PAINEL.resumo, saldo: null, saldoPrevisto: null } }),
+    ).toBeNull();
+    expect(somarDias('2026-10-30', 3)).toBe('2026-11-02');
+    expect(milReais(250000)).toBe('R$ 250 mil');
+    expect(milReais(-50000)).toBe('−R$ 50 mil');
+  });
+});
+
 describe('Contas (demanda 027)', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -273,6 +307,20 @@ describe('Contas (demanda 027)', () => {
       'Saldo previsto R$ 355.788,00 se tudo for pago e recebido',
     ]);
     expect(tela.querySelector('.nota.atraso')).not.toBeNull();
+
+    // B2: o gráfico do saldo previsto dia a dia, com o menor saldo e o do último dia.
+    const grafico = tela.querySelector('.saldo-diario')!;
+    expect(texto(grafico.querySelector('h2'))).toBe('Saldo previsto dia a dia');
+    expect(grafico.querySelector('svg')!.getAttribute('aria-label')).toBe(
+      'Saldo previsto dia a dia: R$ 248.400,00 hoje, menor saldo R$ 31.000,00 em 08/10 e R$ 355.788,00 em 05/11.',
+    );
+    expect(texto(grafico.querySelector('.legenda-do-saldo'))).toBe(
+      'Hoje R$ 248.400,00 · menor saldo R$ 31.000,00 em 08/10 · em 05/11 R$ 355.788,00',
+    );
+    expect(grafico.querySelectorAll('rect.dia')).toHaveLength(31);
+    expect(texto(grafico.querySelectorAll('rect.dia title')[2])).toBe('08/10: R$ 31.000,00');
+    expect(Array.from(grafico.querySelectorAll('text.eixo')).map(texto)).toContain('hoje');
+
     expect(texto(tela.querySelector('[role="tab"][aria-selected="true"]'))).toBe('A receber');
 
     expect(Array.from(tela.querySelectorAll('details')).map((d) => d.dataset['situacao'])).toEqual([
@@ -378,6 +426,7 @@ describe('Contas (demanda 027)', () => {
       'A pagar R$ 0,00',
       'Saldo hoje Saldo não informado',
     ]);
+    expect(tela.querySelector('.saldo-diario')).toBeNull();
     botao('A receber').click();
     await atualizar();
     expect(texto(tela.querySelector('.sem-resultado'))).toBe(

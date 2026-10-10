@@ -16,9 +16,11 @@ import {
   SITUACOES,
   Situacao,
   podeVerContas,
+  saldoDiaADia,
   somar,
   textoDaSituacao,
 } from './conta';
+import { GraficoDoSaldo } from './grafico-do-saldo';
 
 interface Filtros {
   aba: Aba;
@@ -54,7 +56,7 @@ interface Grupo {
  */
 @Component({
   selector: 'mv-tela-de-contas',
-  imports: [ChipDeFiltro, SemPermissao],
+  imports: [ChipDeFiltro, GraficoDoSaldo, SemPermissao],
   templateUrl: './tela-de-contas.html',
   styleUrls: ['../frota/lista-de-onibus.scss', '../viagens/viagens.scss', './contas.scss'],
 })
@@ -83,6 +85,12 @@ export class TelaDeContas implements OnInit {
 
   protected readonly reais = reais;
   protected readonly dataBr = dataBr;
+
+  /** O gráfico do saldo previsto dia a dia (B2); nulo sem saldo informado. */
+  protected readonly saldoDiario = computed(() => {
+    const p = this.painel();
+    return p ? saldoDiaADia(p) : null;
+  });
 
   private readonly contasDaAba = computed(() => {
     const p = this.painel();
