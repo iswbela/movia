@@ -28,6 +28,7 @@ function med(
   valor: number,
   status: ResumoDaMedicao['status'],
   notaFiscal: string | null = null,
+  toleranciaMin = 10,
 ): ResumoDaMedicao {
   const [previstas, realizadas, naoRealizadas, extras, atrasos] = n;
   return {
@@ -41,6 +42,7 @@ function med(
     naoRealizadas,
     extras,
     atrasos,
+    toleranciaMin,
     pontualidade,
     valor,
     status,
@@ -48,9 +50,8 @@ function med(
   };
 }
 
-/** As 5 da massa de setembro/2026 (PROMPT-DESIGN §11), na ordem do número do contrato. */
+/** As 5 da massa de setembro/2026 (PROMPT-DESIGN §11), na ordem da API (a das linhas, como no design). */
 const SETEMBRO: ResumoDaMedicao[] = [
-  med('m3', 'CT-2023-011', 'Metalúrgica Ferrovale', [252, 252, 0, 0, 3], 98.8, 85680, 'aprovada'),
   med(
     'm1',
     'CT-2024-007',
@@ -68,7 +69,10 @@ const SETEMBRO: ResumoDaMedicao[] = [
     99.0,
     44935,
     'enviada_ao_cliente',
+    null,
+    15,
   ),
+  med('m3', 'CT-2023-011', 'Metalúrgica Ferrovale', [252, 252, 0, 0, 3], 98.8, 85680, 'aprovada'),
   med(
     'm4',
     'CT-2025-009',
@@ -78,6 +82,7 @@ const SETEMBRO: ResumoDaMedicao[] = [
     24580,
     'faturada',
     'NF 1.284',
+    15,
   ),
   med('m5', 'CT-2026-001', 'Hospital Vida Plena', [120, 120, 0, 4, 1], 99.2, 22320, 'rascunho'),
 ];
@@ -112,7 +117,7 @@ function falha(
 }
 
 const DETALHE_007: Medicao = {
-  resumo: SETEMBRO[1],
+  resumo: SETEMBRO[0],
   versao: 1,
   diasDeOperacao: 30,
   kmEmLinha: 27861,
@@ -237,7 +242,7 @@ const DETALHE_009: Medicao = {
 
 const DETALHE_002: Medicao = {
   ...DETALHE_007,
-  resumo: SETEMBRO[2],
+  resumo: SETEMBRO[1],
   regras: { modelo: 'por_viagem', toleranciaMin: 15, glosaNaoRealizada: 0, glosaAtraso: 0 },
   falhas: [
     falha(
@@ -351,8 +356,16 @@ describe('Medições (demanda 026)', () => {
       'Pontualidade',
       'Valor',
       'Status',
+      'Abrir',
     ]);
-    expect(contratos()).toHaveLength(5);
+    // Na ordem da API, como no design (a das linhas dos contratos).
+    expect(contratos()).toEqual([
+      'CT-2024-007',
+      'CT-2025-002',
+      'CT-2023-011',
+      'CT-2025-009',
+      'CT-2026-001',
+    ]);
     const pedraAlta = linhas().find((l) => texto(l).startsWith('CT-2024-007'))!;
     expect(Array.from(pedraAlta.querySelectorAll('td')).map(texto)).toEqual([
       'CT-2024-007',
@@ -361,11 +374,14 @@ describe('Medições (demanda 026)', () => {
       '716',
       '4',
       '3',
-      '7',
+      '7 > 10 min',
       '99,0%',
       'R$ 233.020,00',
       '◐Em conferência',
+      'Abrir →',
     ]);
+    // "Atrasos > 10 min" com a tolerância de cada contrato: a Vertente tem 15 min.
+    expect(texto(linhas()[1].querySelector('.tolerancia'))).toBe('> 15 min');
     expect(
       texto(
         linhas()
@@ -384,8 +400,14 @@ describe('Medições (demanda 026)', () => {
       '99,1%',
       'R$ 410.535,00',
       '',
+      '',
     ]);
-    expect(texto(tela.querySelector('.total'))).toBe('5 medições · 1 faturada');
+    expect(texto(tela.querySelector('.total'))).toBe(
+      'Total medido: R$ 410.535,00 · 1 de 5 faturada',
+    );
+    expect(texto(tela.querySelector('.ciclo'))).toBe(
+      'Ciclo:○Rascunho→◐Em conferência→▶Enviada ao cliente→✓Aprovada→✓Faturada (nº da NF)· "Contestada pelo cliente" volta para Em conferência',
+    );
   });
 
   it('CA-3: Status "Faturada" no endereço mostra só o CT-2025-009, com chip; limpar volta às 5', async () => {
@@ -395,7 +417,9 @@ describe('Medições (demanda 026)', () => {
 
     expect(contratos()).toEqual(['CT-2025-009']);
     expect(texto(tela.querySelector('.filtro-ativo'))).toBe('Status: Faturada×');
-    expect(texto(tela.querySelector('.total'))).toBe('1 medição de 5 · 1 faturada');
+    expect(texto(tela.querySelector('.total'))).toBe(
+      '1 medição de 5 · Total medido: R$ 24.580,00 · 1 de 1 faturada',
+    );
     expect(texto(tela.querySelector('tfoot'))).toContain('R$ 24.580,00');
 
     botao('Limpar filtros').click();

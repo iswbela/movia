@@ -51,13 +51,20 @@
   .texto {
     padding: 1px 8px;
     border-radius: 999px;
-    background: var(--mv-alerta-vencido-fundo);
-    font-size: 14px;
+    background: var(--mv-cor-branco);
+    font-size: 13px;
   }
 }
 
-.em-prejuizo {
+// A linha do contrato no prejuízo fica com o fundo vermelho claro, também ao passar o mouse, e uma
+// faixa vermelha à esquerda.
+tbody tr.em-prejuizo,
+tbody tr.em-prejuizo:hover {
   background: var(--mv-alerta-vencido-fundo);
+}
+
+tbody tr.em-prejuizo > th:first-child {
+  box-shadow: inset 4px 0 0 var(--mv-alerta-vencido);
 }
 
 .nota-da-massa {

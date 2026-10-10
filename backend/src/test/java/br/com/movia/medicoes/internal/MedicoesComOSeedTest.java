@@ -68,8 +68,11 @@ class MedicoesComOSeedTest {
 		assertThat((String) JsonPath.read(json, "$.competencia")).isEqualTo("2026-09");
 		assertThat(JsonPath.<List<String>>read(json, "$.competencias")).containsExactly("2026-09");
 		List<Map<String, Object>> lista = JsonPath.read(json, "$.medicoes");
-		assertThat(lista).extracting(m -> m.get("contrato")).containsExactlyInAnyOrder("CT-2024-007", "CT-2025-002",
+		// Na ordem das linhas dos contratos (101, 201, 301, 401, 501), como a massa e o design.
+		assertThat(lista).extracting(m -> m.get("contrato")).containsExactly("CT-2024-007", "CT-2025-002",
 				"CT-2023-011", "CT-2025-009", "CT-2026-001");
+		// "Atrasos > 10 min": a tolerância de cada contrato.
+		assertThat(lista).extracting(m -> m.get("toleranciaMin")).containsExactly(10, 15, 10, 15, 10);
 
 		assertThat(linha(lista, "CT-2024-007")).containsEntry("cliente", "Mineração Pedra Alta")
 			.containsEntry("previstas", 720)

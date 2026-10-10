@@ -46,7 +46,7 @@ class ServicoDeContratos implements ContratosDaEmpresa {
 			Map<UUID, List<Turno>> turnos = turnos(null);
 			return jdbc.sql("""
 					select c.id, c.numero, c.cliente_id, cl.nome as cliente, cl.cidade, c.dias_operacao,
-					       c.cobranca_modelo, c.vigencia_inicio, c.vigencia_fim
+					       c.cobranca_modelo, c.vigencia_inicio, c.vigencia_fim, c.tolerancia_atraso_min
 					  from movia.contrato c join movia.cliente cl on cl.id = c.cliente_id
 					 order by c.numero""")
 				.query((rs, i) -> {
@@ -56,7 +56,7 @@ class ServicoDeContratos implements ContratosDaEmpresa {
 					return new Resumo(id, rs.getString("numero"), rs.getObject("cliente_id", UUID.class),
 							rs.getString("cliente"), rs.getString("cidade"), turnos.getOrDefault(id, List.of()),
 							rs.getString("dias_operacao"), rs.getString("cobranca_modelo"), inicio, fim,
-							situacao(inicio, fim, hoje));
+							situacao(inicio, fim, hoje), rs.getInt("tolerancia_atraso_min"));
 				})
 				.list();
 		});

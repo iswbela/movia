@@ -233,8 +233,30 @@ describe('Relatórios (demanda 029)', () => {
       ['Mineração Pedra Alta', 'CT-2024-007', '716 / 720', '4', '7', '99,0%', '0'],
       ['Metalúrgica Ferrovale', 'CT-2023-011', '252 / 252', '0', '3', '98,8%', '0'],
     ]);
-    const barra = linhas()[4].querySelector<HTMLElement>('.barra-pontualidade span')!;
+  });
+
+  it('cartão "Pontualidade por contrato" separado, com a barra no eixo de 97% a 100% e as marcas embaixo', async () => {
+    await abrir('/relatorios');
+    pedido().flush(SETEMBRO);
+    await atualizar();
+
+    const cartao = tela.querySelector('.pontualidade-por-contrato')!;
+    expect(texto(cartao.querySelector('h2'))).toBe('Pontualidade por contrato');
+    const itens = Array.from(cartao.querySelectorAll('.lista-de-pontualidade li'));
+    expect(itens.map((i) => texto(i.querySelector('.motivo')))).toEqual([
+      'Atlas Log — Centro de Distribuição · 0 atrasos100,0%',
+      'Hospital Vida Plena · 1 atraso99,2%',
+      'Laticínios Vertente · 2 atrasos99,0%',
+      'Mineração Pedra Alta · 7 atrasos99,0%',
+      'Metalúrgica Ferrovale · 3 atrasos98,8%',
+    ]);
+    const barra = itens[4].querySelector<HTMLElement>('.barra-pontualidade span')!;
     expect(barra.style.width).toBe('60%');
+    const marcas = Array.from(cartao.querySelectorAll<HTMLElement>('.eixo span'));
+    expect(marcas.map(texto)).toEqual(['97%', '98%', '99%', '100%']);
+    expect(marcas.map((m) => m.style.left)).toEqual(['0%', '33.3%', '66.7%', '100%']);
+    // Na tabela por cliente a pontualidade fica só em número.
+    expect(tela.querySelector('.tabela-relatorio .barra-pontualidade')).toBeNull();
   });
 
   it('CA-2: quadro por motivo e o painel da Ferrovale com 3 atrasos e sem ocorrência', async () => {
@@ -243,6 +265,11 @@ describe('Relatórios (demanda 029)', () => {
     await atualizar();
 
     expect(texto(tela.querySelector('.motivos .apoio'))).toBe('12 falhas em setembro, por motivo');
+    // A legenda diz "acima da tolerância": a tolerância varia por contrato (10 ou 15 min).
+    expect(Array.from(tela.querySelectorAll('.motivos .legenda > span')).map(texto)).toEqual([
+      'Atraso acima da tolerância · 13',
+      'Não realizada · 5',
+    ]);
     const motivos = Array.from(tela.querySelectorAll('.lista-de-motivos .motivo')).map(texto);
     expect(motivos.slice(0, 2)).toEqual(['Trânsito intenso4', 'Chuva forte3']);
 

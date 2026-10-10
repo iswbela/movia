@@ -13,6 +13,7 @@ import {
   SEM_CLIENTE,
   diaEMes,
   inteiro,
+  MARCAS_DO_EIXO,
   larguraDaBarra,
   linhaTurnoSentido,
   mesesDoSeletor,
@@ -58,6 +59,7 @@ export class Relatorios implements OnInit {
   protected readonly inteiro = inteiro;
   protected readonly percentual = percentual;
   protected readonly larguraDaBarra = larguraDaBarra;
+  protected readonly marcasDoEixo = MARCAS_DO_EIXO;
   protected readonly diaEMes = diaEMes;
   protected readonly textoDaFalha = textoDaFalha;
   protected readonly linhaTurnoSentido = linhaTurnoSentido;

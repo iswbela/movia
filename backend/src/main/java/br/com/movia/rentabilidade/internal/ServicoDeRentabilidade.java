@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.contratos.ContratosDaEmpresa;
+import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.medicoes.MedicoesDaEmpresa;
 
 /**
@@ -71,13 +72,15 @@ class ServicoDeRentabilidade {
 	private final TransactionTemplate transacao;
 	private final MedicoesDaEmpresa medicoes;
 	private final ContratosDaEmpresa contratos;
+	private final LinhasDaEmpresa linhasDaEmpresa;
 
 	ServicoDeRentabilidade(JdbcClient jdbc, TransactionTemplate transacao, MedicoesDaEmpresa medicoes,
-			ContratosDaEmpresa contratos) {
+			ContratosDaEmpresa contratos, LinhasDaEmpresa linhasDaEmpresa) {
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.medicoes = medicoes;
 		this.contratos = contratos;
+		this.linhasDaEmpresa = linhasDaEmpresa;
 	}
 
 	Tabela tabela(YearMonth competencia) {
@@ -105,7 +108,8 @@ class ServicoDeRentabilidade {
 				.collect(Collectors.toMap(ContratosDaEmpresa.Resumo::id, Function.identity()));
 			List<Linha> linhas = custos.stream()
 				.map(c -> linha(c, contratoPorId.get(c.contratoId()), medicaoPorContrato.get(c.contratoId())))
-				.sorted(Comparator.comparing(Linha::contrato, Comparator.nullsLast(Comparator.naturalOrder())))
+				.sorted(Comparator.comparing(Linha::contratoId, linhasDaEmpresa.contratosNaOrdemDasLinhas())
+					.thenComparing(Linha::contrato, Comparator.nullsLast(Comparator.naturalOrder())))
 				.toList();
 			return new Tabela(competencia.toString(), competencias, linhas, total(linhas));
 		});
