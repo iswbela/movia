@@ -1,7 +1,7 @@
 ---
 id: 010
 titulo: Mudar o perfil e as empresas de um usuário, e desativar ou reativar o acesso com motivo e histórico
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [008, 009]
 telas: ["Cadastros › Usuários (008): coluna Situação, filtro, menu ⋯, painel Editar e modal Desativar acesso (sem design próprio)"]
@@ -205,6 +205,20 @@ Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V40** (`V40__editar_desativar_reativar_acesso.sql`, reversível pelo comentário do topo):
+  - `vinculo` ganha `versao`, `desativado_em` e `motivo_desativacao` (até 200 caracteres), com a regra "ativo não tem data nem motivo de desativação";
+  - `usuario` ganha `versao`, para a edição simultânea do nome (RN-11);
+  - `pessoas_da_empresa()` passa a devolver também os vínculos desativados da empresa do contexto, com a data, a situação da conta e a versão da conta (RN-1). Os vínculos inativos de quem tem a marca de admin do sistema ficam de fora (o acesso dele vem da marca);
+  - funções novas `SECURITY DEFINER`: `renomear_conta(usuario, versao, nome)` (só para quem tem vínculo ativo na empresa do contexto e só se a versão é a lida) e `empresas_com_vinculo(usuario)` (ativo ou não: onde vai a entrada da troca de nome, RN-17).
+- **Módulo `empresas`:** `AcessoDasContas` ganha `encerrarSessoesNaEmpresa(usuario, empresa)`, que apaga só as sessões `usuario:empresa` (RN-14 e RN-16).
+- **Módulo `usuarios`:**
+  - `Vinculo` com `@Version`, troca de perfil, desativar e reativar;
+  - rotas novas, só `ADMINISTRADOR`: `GET /api/usuarios/{id}` (dados do painel "Editar"), `PUT /api/usuarios/{id}`, `POST /api/usuarios/{id}/desativar`, `POST /api/usuarios/{id}/reativar` e `GET /api/usuarios/{id}/historico`;
+  - quem pode mexer em quem numa regra só (`QuemEditaUsuario`, na linha de `QuemGeraSenhaProvisoria`): própria conta (RN-9), nome de quem acessa outra empresa só pelo suporte (RN-8), outra empresa só para o admin do sistema (RN-6 e RN-7);
+  - o salvamento é uma transação só (RN-11): versões da conta e de cada vínculo conferidas, vínculos de outras empresas gravados no contexto de cada uma (`TrocaDeEmpresa`), histórico em cada empresa (RN-17) e sessões encerradas na empresa da troca de perfil.
+- **Frontend:** lista com a coluna e o filtro "Situação", linha esmaecida e o menu "⋯" com "Editar", "Desativar acesso" e "Reativar acesso"; painel "Editar" (nome, e-mail só leitura, acesso às empresas e "Histórico de alterações"); modal "Desativar acesso" com motivo livre.
+- **Riscos:** a troca de nome grava histórico em empresas que o admin da empresa não administra (só quando a pessoa tem lá vínculo desativado), pela lista do banco e nunca pelo pedido; o admin da empresa não pode deduzir outras empresas pela edição simultânea (a versão que ele confere é só a da conta e a do vínculo da empresa dele).
+
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/010-usuarios-editar-desativar-reativar-acesso`.
 
