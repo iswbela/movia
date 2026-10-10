@@ -31,6 +31,15 @@ export const PERFIS_DO_CADASTRO: readonly CodigoDoPerfil[] = [
   'manutencao',
 ];
 
+/**
+ * O item "Gerar nova senha provisória" na linha (009): liberado; `suporte`, desabilitado com a dica
+ * (RN-8, sem dizer por quê); ou `nao`, na linha de quem está logado (RN-7).
+ */
+export type GerarSenha = 'liberado' | 'suporte' | 'nao';
+
+/** Dica do item desabilitado e título do 403 da API (009, RN-8). */
+export const DICA_SO_PELO_SUPORTE = 'Peça a nova senha desta pessoa ao suporte Movia.';
+
 /** Uma pessoa com acesso à empresa da sessão: só o perfil nela, nada das outras (RN-2). */
 export interface PessoaDaEmpresa {
   id: string;
@@ -38,6 +47,15 @@ export interface PessoaDaEmpresa {
   email: string;
   perfil: CodigoDoPerfil;
   voce: boolean;
+  /** A senha ainda é provisória: selo "Aguardando primeiro acesso" (009, RN-6). */
+  aguardandoPrimeiroAcesso: boolean;
+  gerarSenha: GerarSenha;
+}
+
+/** Resposta da nova senha provisória (009, RN-10): a senha só aparece aqui. */
+export interface NovaSenhaProvisoria {
+  nome: string;
+  senhaProvisoria: string;
 }
 
 export interface EmpresaParaCadastro {
@@ -82,6 +100,10 @@ export class UsuariosService {
 
   cadastrar(pedido: PedidoDeCadastro): Observable<ResultadoDoCadastro> {
     return this.http.post<ResultadoDoCadastro>('/api/usuarios', pedido);
+  }
+
+  gerarSenhaProvisoria(id: string): Observable<NovaSenhaProvisoria> {
+    return this.http.post<NovaSenhaProvisoria>(`/api/usuarios/${id}/senha-provisoria`, {});
   }
 }
 

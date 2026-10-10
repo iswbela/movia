@@ -17,7 +17,12 @@
   @default {
     @if (dados(); as d) {
       <section class="secao-manutencao" aria-labelledby="mv-titulo-os-do-onibus">
-        <h2 id="mv-titulo-os-do-onibus">Ordens de serviço</h2>
+        <div class="titulo-com-acao">
+          <h2 id="mv-titulo-os-do-onibus">Ordens de serviço</h2>
+          @if (podeMexer()) {
+            <button type="button" class="gerar-os nova-os" (click)="novaOs()">Nova OS</button>
+          }
+        </div>
         @if (d.os.length === 0) {
           <p class="vazio-coluna" role="status">Nenhuma OS para este ônibus.</p>
         } @else {
@@ -83,6 +88,7 @@
                   <th scope="col">Próximo</th>
                   <th scope="col">Faltam</th>
                   <th scope="col">Situação</th>
+                  <th scope="col"><span class="mv-somente-leitor">OS</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -114,6 +120,20 @@
                         }}</span>
                       } @else {
                         —
+                      }
+                    </td>
+                    <td class="os-do-item">
+                      @if (p.osAberta; as aberta) {
+                        <a
+                          class="link-da-os"
+                          [routerLink]="['/cadastros/onibus', onibus(), 'os', aberta.id]"
+                          [queryParams]="{ aba: 'manutencao' }"
+                          >{{ aberta.numero }} aberta</a
+                        >
+                      } @else if (podeMexer() && podeGerarOs(p)) {
+                        <button type="button" class="gerar-os" (click)="gerarOs(p)">
+                          Gerar OS
+                        </button>
                       }
                     </td>
                   </tr>

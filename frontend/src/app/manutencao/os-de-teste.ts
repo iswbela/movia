@@ -37,6 +37,8 @@ export function os(
     kmAtual: 500000,
     versao: 0,
     itensDoPlano: null,
+    oficinaTipo: 'propria',
+    oficinaNome: null,
     ...parcial,
   };
 }
@@ -62,6 +64,7 @@ export function item(
     situacao: 'em_dia',
     medida: 'km',
     progresso: 50,
+    osAberta: null,
     ...parcial,
   };
 }
@@ -103,7 +106,11 @@ export const OS_0235 = os('OS-0235', '1006', 'concluida', {
 });
 export const KANBAN: OrdemDeServico[] = [
   OS_0241,
-  os('OS-0239', '1017', 'aberta', { oficina: 'Terceirizada — Refrigeração Frio Bom (fictícia)' }),
+  os('OS-0239', '1017', 'aberta', {
+    oficina: 'Terceirizada — Refrigeração Frio Bom (fictícia)',
+    oficinaTipo: 'terceirizada',
+    oficinaNome: 'Refrigeração Frio Bom (fictícia)',
+  }),
   OS_0240,
   OS_0238,
   os('OS-0236', '1008', 'aguardando_peca', { custoPecas: 1290 }),
@@ -144,6 +151,7 @@ export const PLANO: ItemDoPlano[] = [
     faltamKm: 420,
     situacao: 'proxima',
     progresso: 97,
+    osAberta: { id: 'os-0240', numero: 'OS-0240' },
   }),
   ...Array.from({ length: 85 }, (_, i) => item(String(1001 + (i % 18)), `${ITENS[i % 5]} ${i}`)),
 ];

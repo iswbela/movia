@@ -27,6 +27,25 @@ class ProblemaDeUsuarios extends RuntimeException {
 		return new ProblemaDeUsuarios(HttpStatus.FORBIDDEN, "Você não tem acesso a esta empresa.", Map.of());
 	}
 
+	/** 404 para quem não tem acesso à empresa da sessão, inclusive pessoa de outra empresa (CA-14 da 009). */
+	static ProblemaDeUsuarios usuarioNaoEncontrado() {
+		return new ProblemaDeUsuarios(HttpStatus.NOT_FOUND, "Usuário não encontrado.", Map.of());
+	}
+
+	/**
+	 * 403 para quem só a equipe Movia atende (RN-8 da 009). O texto não diz o motivo nem cita outra
+	 * empresa.
+	 */
+	static ProblemaDeUsuarios soPeloSuporte() {
+		return new ProblemaDeUsuarios(HttpStatus.FORBIDDEN, QuemGeraSenhaProvisoria.SO_PELO_SUPORTE, Map.of());
+	}
+
+	/** 403 para a própria conta: o item nem aparece na linha de quem está logado (RN-7 da 009). */
+	static ProblemaDeUsuarios propriaConta() {
+		return new ProblemaDeUsuarios(HttpStatus.FORBIDDEN,
+				"Você não pode gerar uma nova senha provisória para a sua própria conta.", Map.of());
+	}
+
 	HttpStatus status() {
 		return status;
 	}
