@@ -76,6 +76,9 @@ export const MENU: readonly ItemDoMenu[] = [
         rota: '/cadastros/clientes',
         perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
       },
+      // Só os administradores (008, RN-1): a resposta da Isabela à P-3 da 007 tirou Usuários de
+      // Configurações, que continua indisponível.
+      { rotulo: 'Usuários', rota: '/cadastros/usuarios', perfis: ['administrador'] },
     ],
   },
   // Financeiro na ordem do PROMPT-DESIGN §6: Medições (026) · Contas (027) · Rentabilidade (028).

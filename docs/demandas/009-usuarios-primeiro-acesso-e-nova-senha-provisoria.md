@@ -4,7 +4,7 @@ titulo: Criar a própria senha no primeiro acesso e receber uma nova senha provi
 status: pronta
 prioridade: MVP
 depende_de: [008]
-telas: ["Movia Login 1a (Login), adaptada para \"Crie sua senha\" (sem design próprio)", "Configurações › Usuários e perfis (008), menu ⋯ e modais"]
+telas: ["Movia Login 1a (Login), adaptada para \"Crie sua senha\" (sem design próprio)", "Cadastros › Usuários (008), menu ⋯ e modais"]
 perfis: [administrador, diretor, administrativo, trafego, manutencao]
 criada_em: 2026-10-08
 ---
@@ -64,7 +64,7 @@ Quem entra com uma senha provisória cria a própria senha antes de usar o siste
 
 **Nova senha provisória**
 - **RN-7** **Menu "⋯"** em cada linha da lista (008), para o administrador, com o item **"Gerar nova senha provisória"**. Não aparece na linha da própria pessoa logada. _(fonte: padrão do menu "⋯" da 006; [HIPÓTESE])_
-- **RN-8** **Conta de mais de uma empresa:** o admin da empresa só gera nova senha para quem **não tem vínculo ativo em outra empresa**. Para quem tem, o item aparece **desabilitado**, com a dica "Esta pessoa também acessa outra empresa. Peça a nova senha ao suporte Movia.", e a API responde 403 com o mesmo texto. O admin do sistema gera para qualquer pessoa. _(fonte: [HIPÓTESE], por segurança: o admin de uma empresa não pode tomar a conta que alguém usa em outra empresa; dica no item desabilitado: padrão da 004, RN-2)_
+- **RN-8** **Conta de mais de uma empresa:** o admin da empresa só gera nova senha para quem **não tem vínculo ativo em outra empresa**. Para quem tem, o item aparece **desabilitado**, com a dica "Peça a nova senha desta pessoa ao suporte Movia.", e a API responde 403 com o mesmo texto. A dica e a resposta **não dizem o motivo** nem citam outra empresa, e a lista não traz nenhum campo que diga que a pessoa acessa outra empresa, só se o item está liberado (008, RN-2). O admin do sistema gera para qualquer pessoa. _(fonte: [HIPÓTESE], por segurança: o admin de uma empresa não pode tomar a conta que alguém usa em outra empresa; texto sem o motivo: resposta da Isabela à P-3 da 007, "não poderei saber se ele tem acesso a mais clientes"; a dedução que ainda é possível está na pergunta P-7 da 008; dica no item desabilitado: padrão da 004, RN-2)_
 - **RN-9** **Confirmação:** modal "Gerar nova senha provisória para Edson Pires?", com o texto "A senha atual deixa de valer agora, e a pessoa sai do Movia em todos os aparelhos. No próximo acesso, ela cria uma senha nova.", e os botões "Gerar senha" (grafite) e "Cancelar". _(fonte: PROMPT-DESIGN §12, confirmação com o resumo do impacto; textos: [HIPÓTESE])_
 - **RN-10** **Ao confirmar:**
   - a senha anterior deixa de valer na hora;
@@ -79,9 +79,9 @@ Quem entra com uma senha provisória cria a própria senha antes de usar o siste
 **Auditoria**
 - **RN-12** **Histórico (003):**
   - **troca no primeiro acesso:** entrada "criou a própria senha" no histórico de cada empresa em que a pessoa tem vínculo ativo, com a pessoa como autor;
-  - **nova senha provisória:** entrada "gerou nova senha provisória" no histórico da empresa da sessão, com o administrador como autor (e a indicação "admin do sistema", quando for o caso, 007).
+  - **nova senha provisória:** entrada "gerou nova senha provisória" no histórico da empresa da sessão, com o administrador como autor. Quando é um admin do sistema, a entrada guarda a indicação "admin do sistema" (007, RN-12), que nenhuma tela mostra: as telas mostram o autor só pelo nome (007, RN-13).
 
-  Nenhuma das duas guarda a senha, nem como campo sensível. A senha também nunca vai para o log. _(fonte: 003 RN-2, RN-7 e RN-8; [HIPÓTESE] para as empresas que recebem o registro)_
+  Nenhuma das duas guarda a senha, nem como campo sensível. A senha também nunca vai para o log. _(fonte: 003 RN-2, RN-7 e RN-8; 007 RN-12 e RN-13; [HIPÓTESE] para as empresas que recebem o registro)_
 
 ## Critérios de aceite
 Relógio dos testes: **08/10/2026, 11:00** (fuso `America/Sao_Paulo`). Dados: seed local depois da 008. "Rafael Toledo" é uma pessoa cadastrada pelo teste, como no CA-8 da 008, com perfil Tráfego na Irmãos Lessa.
@@ -112,13 +112,13 @@ Relógio dos testes: **08/10/2026, 11:00** (fuso `America/Sao_Paulo`). Dados: se
   - a próxima ação do Edson na sessão aberta leva ao login com "Sua sessão terminou. Entre novamente.";
   - a senha antiga do Edson não entra mais, e a nova leva à tela "Crie sua senha".
 - **CA-10** (cancelar) Dado o modal de confirmação aberto, Quando a Marcela clica em "Cancelar", Então nada muda, e o Edson continua com a mesma senha e a mesma sessão.
-- **CA-11** (conta de mais de uma empresa) Dado a Patrícia Moura com vínculo ativo na Irmãos Lessa e na Expresso Vale Sereno (como no CA-15 da 008), Quando a Marcela abre o "⋯" da linha da Patrícia, Então "Gerar nova senha provisória" está desabilitado, com a dica "Esta pessoa também acessa outra empresa. Peça a nova senha ao suporte Movia.". Pela API, ela recebe 403 com o mesmo texto, e a senha da Patrícia não muda. Dado a equipe Movia na Irmãos Lessa, Quando gera a nova senha da Patrícia, Então funciona.
+- **CA-11** (conta de mais de uma empresa) Dado a Patrícia Moura com vínculo ativo na Irmãos Lessa e na Expresso Vale Sereno (como no CA-15 da 008), Quando a Marcela abre o "⋯" da linha da Patrícia, Então "Gerar nova senha provisória" está desabilitado, com a dica "Peça a nova senha desta pessoa ao suporte Movia.". Pela API, ela recebe 403 com o mesmo texto, e a senha da Patrícia não muda. Nem a tela, nem a lista pela API, nem a resposta 403 mencionam a Expresso Vale Sereno ou dizem que a Patrícia acessa outra empresa. Dado a equipe Movia na Irmãos Lessa, Quando gera a nova senha da Patrícia, Então funciona.
 - **CA-12** (própria linha) Dado a Marcela, Quando abre a lista, Então a linha dela não tem "Gerar nova senha provisória".
 - **CA-13** (permissão) Dado o diretor `diretor.lessa@exemplo.com.br`, Quando chama a API de nova senha provisória para o Edson, Então recebe 403, e nada muda.
 
 **Isolamento e auditoria**
 - **CA-14** (isolamento) Dado as empresas A e B, criadas no teste, e uma pessoa só de A, Quando o admin da empresa de B chama a API de nova senha provisória com o id dessa pessoa, Então recebe 404, e a senha e as sessões da pessoa não mudam.
-- **CA-15** (histórico) Dado o CA-3, Quando se consulta o histórico da Irmãos Lessa pela API da 003, Então há "criou a própria senha" com Rafael Toledo como autor. Dado o CA-9, Então há "gerou nova senha provisória" com Marcela Bastos como autora. Nenhuma entrada e nenhuma linha de log contém a senha provisória nem a nova.
+- **CA-15** (histórico) Dado o CA-3, Quando se consulta o histórico da Irmãos Lessa pela API da 003, Então há "criou a própria senha" com Rafael Toledo como autor. Dado o CA-9, Então há "gerou nova senha provisória" com Marcela Bastos como autora. Dado a nova senha gerada pela equipe Movia no CA-11, Então a entrada tem Equipe Movia como autor e guarda a indicação "admin do sistema". Nenhuma entrada e nenhuma linha de log contém a senha provisória nem a nova.
 
 **Não se aplica nesta demanda:** formatos de data, moeda e placa; sem conexão no app do motorista.
 
@@ -144,6 +144,9 @@ Relógio dos testes: **08/10/2026, 11:00** (fuso `America/Sao_Paulo`). Dados: se
 - **Tamanho estimado:** P a M (2 dias). Se apertar, o corte é o selo "Aguardando primeiro acesso" (RN-6, CA-8).
 - **Ordem:** a 008 e a 009 juntas são o mínimo para cadastrar pessoas reais. A 009 deve vir logo depois da 008.
 - **Segurança (RN-8):** sem essa regra, o admin de uma empresa poderia gerar nova senha para alguém que também é admin em outra empresa e entrar nela com essa conta. A 010 aplica a mesma regra à mudança de nome.
+- **Privacidade (RN-8), revista em 08/10/2026:** pela resposta da Isabela à P-3 da 007, o admin da empresa não pode saber se uma pessoa acessa outras empresas (008, RN-2). Por isso, a dica deixou de dizer "Esta pessoa também acessa outra empresa". O item desabilitado ainda permite deduzir isso, sem dizer qual empresa; a pergunta está na P-7 da 008.
+- **Onde fica a tela:** a lista de usuários passou de Configurações para Cadastros › Usuários (008, RN-1).
+- **Se a resposta à P-6 da 008 for "só a equipe Movia cadastra"**, gerar nova senha provisória também passa a ser só do admin do sistema.
 - **Ligação:** a 010 acrescenta "Editar", "Desativar acesso" e "Reativar acesso" ao mesmo menu "⋯".
 
 <!-- ===== Seções do DEV ===== -->

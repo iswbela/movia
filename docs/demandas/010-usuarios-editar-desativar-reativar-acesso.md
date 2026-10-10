@@ -4,7 +4,7 @@ titulo: Mudar o perfil e as empresas de um usuário, e desativar ou reativar o a
 status: pronta
 prioridade: MVP
 depende_de: [008, 009]
-telas: ["Configurações › Usuários e perfis (008): coluna Situação, filtro, menu ⋯, painel Editar e modal Desativar acesso (sem design próprio)"]
+telas: ["Cadastros › Usuários (008): coluna Situação, filtro, menu ⋯, painel Editar e modal Desativar acesso (sem design próprio)"]
 perfis: [administrador]
 criada_em: 2026-10-08
 ---
@@ -52,14 +52,14 @@ O administrador muda o perfil de uma pessoa na empresa, dá acesso a outras empr
   - **Acesso às empresas** (RN-6 e RN-7).
 
   Botões "Cancelar" e "Salvar alterações". Esc equivale a "Cancelar". _(fonte: 008 RN-8; padrão da 006, RN-16)_
-- **RN-6** **Acesso às empresas, para o admin da empresa:** uma linha só, com a empresa da sessão e o perfil atual, que ele pode trocar entre os perfis da 008 (RN-10). _(fonte: 008 RN-2 e RN-9)_
-- **RN-7** **Acesso às empresas, para o admin do sistema:** todas as empresas ativas, em ordem alfabética, com a busca da 008:
+- **RN-6** **Acesso às empresas, para o admin da empresa:** uma linha só, com a empresa da sessão e o perfil atual, que ele pode trocar entre os perfis da 008 (RN-10). Ele **não vê** se a pessoa tem acesso a outras empresas, nem quais, nem quantas: nem no painel, nem nas mensagens, nem na resposta da API (008, RN-2). _(fonte: 008 RN-2 e RN-9; resposta da Isabela à P-3 da 007, "não poderei saber se ele tem acesso a mais clientes")_
+- **RN-7** **Acesso às empresas, para o admin do sistema:** é o único que vê os vínculos da pessoa com todas as empresas (008, RN-2). O bloco mostra todas as empresas ativas, em ordem alfabética, com a busca da 008:
   - empresas em que a pessoa tem **vínculo ativo:** marcadas, com o perfil, que ele pode trocar. A caixa não pode ser desmarcada: tirar o acesso é "Desativar acesso", na lista da empresa (RN-10);
   - empresas em que a pessoa tem **vínculo desativado:** com o texto "Acesso desativado", sem edição. Reativar é "Reativar acesso", na lista da empresa (RN-12);
   - **demais empresas:** sem marca. Marcar uma delas e escolher o perfil **dá acesso** a ela ao salvar.
 
   _(fonte: pedido da Isabela, "a mais de uma empresa de uma vez"; 007; desativar só na lista da própria empresa: [HIPÓTESE], para cada desativação ter o seu motivo e ficar na sua empresa)_
-- **RN-8** **Nome de quem acessa mais de uma empresa:** o nome é da conta, e vale em todas as empresas (ADR-016). Por isso, o admin da empresa só muda o nome de quem **não tem vínculo ativo em outra empresa**. Para quem tem, o campo fica só para leitura, com a dica "Esta pessoa também acessa outra empresa. Para mudar o nome, fale com o suporte Movia.", e a API recusa com 403 com o mesmo texto. O admin do sistema muda o nome de qualquer pessoa. _(fonte: [HIPÓTESE]; mesma regra da 009, RN-8)_
+- **RN-8** **Nome de quem acessa mais de uma empresa:** o nome é da conta, e vale em todas as empresas (ADR-016). Por isso, o admin da empresa só muda o nome de quem **não tem vínculo ativo em outra empresa**. Para quem tem, o campo fica só para leitura, com a dica "Para mudar o nome desta pessoa, fale com o suporte Movia.", e a API recusa com 403 com o mesmo texto. A dica e a resposta **não dizem o motivo** nem citam outra empresa (008, RN-2). O admin do sistema muda o nome de qualquer pessoa. _(fonte: [HIPÓTESE]; mesma regra da 009, RN-8; texto sem o motivo: resposta da Isabela à P-3 da 007; a dedução que ainda é possível está na pergunta P-7 da 008)_
 - **RN-9** **Própria conta:** o administrador não muda o próprio perfil nem desativa o próprio acesso. Pela API, 422 "Você não pode mudar o seu próprio perfil nem desativar o seu acesso.". Ele pode mudar o próprio nome, com a RN-8. _(fonte: [HIPÓTESE], para ninguém se trancar fora por engano)_
 - **RN-10** **Mensagens e validação:** as da 008 (RN-11 e RN-12), inclusive o 403 para o admin da empresa que envia outra empresa e o 422 para perfil fora da lista. A API recusa a troca de e-mail com 422 "O e-mail não muda por aqui.". _(fonte: 008)_
 - **RN-11** **Ao salvar:**
@@ -109,11 +109,11 @@ O administrador muda o perfil de uma pessoa na empresa, dá acesso a outras empr
   | Desativação | "Desativou o acesso (motivo: Saiu da empresa)" | a do vínculo |
   | Reativação | "Reativou o acesso" | a do vínculo |
 
-  O autor vem da sessão, com a indicação "admin do sistema" quando for o caso (007, RN-12). _(fonte: 003 RN-2 e RN-3; ADR-010; empresas da troca de nome: [HIPÓTESE])_
-- **RN-18** **Seção "Histórico de alterações"** no painel "Editar", com o componente da 006 (RN-12 e RN-14): as entradas desta pessoa **na empresa da sessão**, inclusive as da 008 e da 009, da mais recente para a mais antiga, 10 por vez, com "Ver mais antigas". O autor aparece como na 006 e na 007 ("Equipe Movia (admin do sistema) · …"). _(fonte: 006 RN-12 a RN-15; 007 RN-13)_
+  O autor vem da sessão. Quando é um admin do sistema, a entrada guarda a indicação "admin do sistema" (007, RN-12). Nenhuma entrada de uma empresa cita outra empresa. _(fonte: 003 RN-2 e RN-3; ADR-010; 008 RN-2; empresas da troca de nome: [HIPÓTESE])_
+- **RN-18** **Seção "Histórico de alterações"** no painel "Editar", com o componente da 006 (RN-12 e RN-14): as entradas desta pessoa **na empresa da sessão**, inclusive as da 008 e da 009, da mais recente para a mais antiga, 10 por vez, com "Ver mais antigas". O autor aparece só pelo nome, como na 006 e na 007 ("Equipe Movia · dd/mm/aaaa, HH:mm"): a indicação "admin do sistema" fica gravada e não aparece na tela. _(fonte: 006 RN-12 a RN-15; 007 RN-13; resposta da Isabela à P-2 da 007)_
 
 **Permissões e segurança**
-- **RN-19** Só o perfil `administrador` usa as ações desta demanda (008, RN-1). Os demais recebem 403 em `ProblemDetail` pt-BR. Um id de pessoa sem vínculo na empresa da sessão recebe 404, sem revelar que a pessoa existe. A marca de admin do sistema nunca é alterada por esta tela (007, RN-8). _(fonte: 008; 007; padrão da 006, RN-11)_
+- **RN-19** Só o perfil `administrador` usa as ações desta demanda (008, RN-1). Os demais recebem 403 em `ProblemDetail` pt-BR e, na tela, o estado "sem permissão" da 008 (RN-1), com os textos da 007 (RN-10). Um id de pessoa sem vínculo na empresa da sessão recebe 404, sem revelar que a pessoa existe. Nenhuma resposta revela vínculos com empresas que quem olha não administra (008, RN-2). A marca de admin do sistema nunca é alterada por esta tela (007, RN-8). _(fonte: 008; 007; padrão da 006, RN-11)_
 
 ## Critérios de aceite
 Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: seed local depois da 007, com Marcela Bastos (admin da empresa da Irmãos Lessa) e a equipe Movia (admin do sistema).
@@ -129,10 +129,10 @@ Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: se
   - a próxima ação do Júlio leva ao login com "Sua sessão terminou. Entre novamente.", e, ao entrar de novo, o topo mostra "Manutenção";
   - o histórico do painel tem, no topo, "Marcela Bastos · 08/10/2026, 15:00" com "Perfil: Tráfego → Manutenção".
 - **CA-4** (nome) Dado a Marcela, Quando muda o nome do Edson Pires para "Edson Pires da Silva" e salva, Então a lista mostra o nome novo, e o histórico tem "Nome: Edson Pires → Edson Pires da Silva".
-- **CA-5** (nome de quem acessa outra empresa) Dado a Patrícia Moura com vínculo ativo na Irmãos Lessa e na Expresso Vale Sereno (como no CA-15 da 008), Quando a Marcela abre "Editar Patrícia Moura", Então o nome está só para leitura, com "Esta pessoa também acessa outra empresa. Para mudar o nome, fale com o suporte Movia.". Pela API, a troca do nome recebe 403 com o mesmo texto. Dado a equipe Movia, Quando troca o nome da Patrícia, Então funciona, e o histórico das duas empresas ganha a entrada.
+- **CA-5** (nome de quem acessa outra empresa) Dado a Patrícia Moura com vínculo ativo na Irmãos Lessa e na Expresso Vale Sereno (como no CA-15 da 008), Quando a Marcela abre "Editar Patrícia Moura", Então o nome está só para leitura, com "Para mudar o nome desta pessoa, fale com o suporte Movia.", o bloco de empresas só tem a linha da Irmãos Lessa, e nem a tela nem a resposta da API mencionam a Expresso Vale Sereno ou dizem que a Patrícia acessa outra empresa. Pela API, a troca do nome recebe 403 com o mesmo texto. Dado a equipe Movia, Quando abre "Editar Patrícia Moura", Então vê a Irmãos Lessa e a Expresso Vale Sereno marcadas, cada uma com o perfil. Quando troca o nome da Patrícia, Então funciona, e o histórico das duas empresas ganha a entrada.
 - **CA-6** (sem mudança) Dado o painel "Editar Júlio Ramos", Quando a Marcela salva sem mudar nada, Então vê "Nada mudou em Júlio Ramos.", e o histórico não ganha entrada.
 - **CA-7** (e-mail e própria conta) Dado o painel, Quando ele abre, Então o e-mail está só para leitura, com "O e-mail não muda por aqui.". Dado uma chamada direta à API que troca o e-mail, Então recebe 422, e nada muda. Dado a Marcela, Quando chama a API para trocar o próprio perfil ou desativar o próprio acesso, Então recebe 422 "Você não pode mudar o seu próprio perfil nem desativar o seu acesso.".
-- **CA-8** (dar acesso a outra empresa) Dado a equipe Movia na Irmãos Lessa, Quando abre "Editar Júlio Ramos", marca a Translago Fretamento com o perfil Diretor e salva, Então o Júlio passa a ver o modal com Irmãos Lessa e Translago Fretamento, e o histórico da Translago Fretamento tem "Equipe Movia (admin do sistema)" com "Deu acesso com o perfil Diretor".
+- **CA-8** (dar acesso a outra empresa) Dado a equipe Movia na Irmãos Lessa, Quando abre "Editar Júlio Ramos", marca a Translago Fretamento com o perfil Diretor e salva, Então o Júlio passa a ver o modal com Irmãos Lessa e Translago Fretamento, e o histórico da Translago Fretamento tem "Equipe Movia", sem sufixo, com "Deu acesso com o perfil Diretor". A entrada guarda a indicação "admin do sistema" (consulta pela API da 003).
 - **CA-9** (admin da empresa não dá acesso a outra empresa) Dado a Marcela, Quando abre "Editar Júlio Ramos", Então só vê a linha da Irmãos Lessa. Quando chama a API para dar acesso à Translago Fretamento, Então recebe 403 "Você não tem acesso a esta empresa.", e nada muda.
 - **CA-10** (edição simultânea) Dado a Marcela e a equipe Movia com o painel do Júlio aberto, Quando a equipe Movia salva primeiro e a Marcela depois, Então a Marcela recebe a mensagem de edição simultânea da RN-11, e só a alteração da equipe Movia fica.
 
@@ -147,7 +147,7 @@ Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: se
 - **CA-14** (reativar) Dado o Edson desativado, Quando a Marcela abre o "⋯" e clica em "Reativar acesso", Então aparece "O acesso de Edson Pires foi reativado.", o Edson volta à lista sem filtro com o perfil Manutenção e consegue entrar de novo. O histórico ganha "Reativou o acesso". Uma segunda chamada à API recebe 409 "Este acesso já está ativo.".
 
 **Permissões e isolamento**
-- **CA-15** (permissão) Dado o diretor `diretor.lessa@exemplo.com.br`, Quando chama as rotas de edição, desativação, reativação e histórico de usuário da API, Então recebe 403, e nada muda.
+- **CA-15** (permissão) Dado o diretor `diretor.lessa@exemplo.com.br`, Quando chama as rotas de edição, desativação, reativação e histórico de usuário da API, Então recebe 403, e nada muda. Quando abre o endereço da página de usuários, Então vê "Acesso não autorizado" (008, CA-2).
 - **CA-16** (isolamento) Dado as empresas A e B, criadas no teste, e uma pessoa só de A, Quando o admin da empresa de B chama, com o id dessa pessoa, as rotas de edição, desativação, reativação e histórico, Então todas respondem 404, a pessoa continua igual, e o histórico de A não ganha entrada.
 - **CA-17** (histórico só da empresa) Dado a Patrícia com histórico na Irmãos Lessa e na Expresso Vale Sereno, Quando a Marcela abre o painel da Patrícia, Então o histórico mostra só as entradas da Irmãos Lessa.
 
@@ -177,6 +177,7 @@ Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: se
 - **Mudar o e-mail** de uma conta.
 - **Desativar a conta inteira** (em todas as empresas de uma vez) e reativar conta.
 - **Desativar o acesso a outra empresa** a partir do painel do admin do sistema (RN-7): ele entra na outra empresa e desativa lá.
+- **Admin da empresa que é admin em várias empresas** vendo ou editando os acessos da pessoa nas várias de uma vez (008, P-3).
 - **Excluir** pessoa ou vínculo.
 - **Lista de motivos** de desativação (P-1).
 - **Marca de admin do sistema** (007, P-3).
@@ -194,6 +195,11 @@ Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: se
   2. seção "Histórico de alterações" no painel (RN-18, CA-17, CA-18): o histórico continua gravado e consultável pela API;
   3. troca de nome (RN-8, CA-4, CA-5): o nome fica só para leitura.
 - **Segurança:** a RN-8 (nome) e a 009 RN-8 (senha) seguem o mesmo princípio: o admin de uma empresa não altera a identidade de quem também está em outra empresa.
+- **Revisão de 08/10/2026 (respostas da Isabela na 007):**
+  - a tela fica em Cadastros › Usuários, e não em Configurações (008, RN-1);
+  - o admin da empresa não vê os vínculos da pessoa com outras empresas (RN-6, RN-8, RN-19; 008, RN-2). A dica do nome deixou de dizer "Esta pessoa também acessa outra empresa". O campo só para leitura ainda permite deduzir isso, sem dizer qual empresa; a pergunta está na P-7 da 008;
+  - o histórico mostra o autor só pelo nome; a indicação "admin do sistema" fica gravada (RN-18; 007, RN-13);
+  - se a resposta à P-6 da 008 for "só a equipe Movia cadastra", as ações desta demanda também passam a ser só do admin do sistema.
 - **Ligação:** reaproveita o modal de desativar, os avisos e o histórico da 006. A 007 define como o autor admin do sistema aparece.
 
 <!-- ===== Seções do DEV ===== -->

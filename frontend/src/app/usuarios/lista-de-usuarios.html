@@ -1,0 +1,192 @@
+@if (!podeAdministrar()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Cadastros · Usuários</span>
+        <h1>Quem acessa o Movia</h1>
+      </div>
+      @if (estado() === 'pronto') {
+        <button type="button" class="botao-novo" (click)="novo()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo usuário
+        </button>
+      }
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando os usuários">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar os usuários. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (ninguem()) {
+          <section class="cartao estado" role="status">
+            <p class="estado-titulo">Ninguém tem acesso a esta empresa ainda.</p>
+            <button type="button" class="botao" (click)="novo()">Novo usuário</button>
+          </section>
+        } @else {
+          <section class="cartao barra">
+            <div class="linha-da-busca">
+              <label class="busca">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  placeholder="Buscar por nome ou e-mail"
+                  aria-label="Buscar por nome ou e-mail"
+                  [value]="busca()"
+                  (input)="buscar($event)"
+                />
+              </label>
+              <button
+                type="button"
+                class="botao-filtros"
+                [class.aberto]="filtrosAbertos()"
+                [attr.aria-expanded]="filtrosAbertos()"
+                (click)="filtrosAbertos.set(!filtrosAbertos())"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M7 12h10M10 18h4" />
+                </svg>
+                Filtros
+                @if (quantosFiltros() > 0) {
+                  <span class="selo-filtros">{{ quantosFiltros() }}</span>
+                }
+                <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
+              </button>
+            </div>
+
+            @if (filtrosAbertos()) {
+              <div class="chips">
+                @for (chip of chips(); track chip.chave) {
+                  <mv-chip-de-filtro
+                    [rotulo]="chip.rotulo"
+                    [opcoes]="chip.opcoes"
+                    [selecionados]="chip.selecionados"
+                    (mudou)="marcar(chip.chave, $event)"
+                  />
+                }
+              </div>
+            }
+
+            @if (temBuscaOuFiltro() && filtrosAtivos().length > 0) {
+              <div class="ativos">
+                @for (ativo of filtrosAtivos(); track ativo.chave) {
+                  <button
+                    type="button"
+                    class="filtro-ativo"
+                    [attr.aria-label]="'Remover filtro ' + ativo.texto"
+                    (click)="marcar(ativo.chave, [])"
+                  >
+                    {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
+                  </button>
+                }
+                <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
+              </div>
+            }
+          </section>
+
+          <section class="cartao tabela-cartao">
+            <div class="titulo-da-tabela">
+              <h2>Usuários</h2>
+              <span class="total">{{ rotuloDoTotal() }}</span>
+            </div>
+
+            @if (filtradas().length === 0) {
+              <div class="sem-resultado" role="status">
+                <p>Nenhum usuário com esses filtros</p>
+                <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+              </div>
+            } @else {
+              <div class="rolagem">
+                <table>
+                  <thead>
+                    <tr>
+                      @for (coluna of colunas; track coluna.chave) {
+                        <th scope="col" [attr.aria-sort]="ariaSortDa(coluna.chave)">
+                          <button
+                            type="button"
+                            class="ordenar"
+                            [class.ordenada]="ariaSortDa(coluna.chave) !== 'none'"
+                            (click)="ordenarPor(coluna.chave)"
+                          >
+                            {{ coluna.rotulo
+                            }}<span class="seta-ordem" aria-hidden="true">{{
+                              setaDa(coluna.chave)
+                            }}</span>
+                          </button>
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (pessoa of pagina().itens; track pessoa.id) {
+                      <tr>
+                        <td class="nome">
+                          {{ pessoa.nome }}
+                          @if (pessoa.voce) {
+                            <span class="voce">você</span>
+                          }
+                        </td>
+                        <td class="email">{{ pessoa.email }}</td>
+                        <td>{{ rotuloDoPerfil[pessoa.perfil] }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}

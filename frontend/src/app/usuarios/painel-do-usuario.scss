@@ -1,0 +1,136 @@
+/* Bloco "Acesso às empresas" do painel "Novo usuário": o resto vem dos estilos do painel do ônibus. */
+.corpo {
+  gap: 18px;
+}
+
+.empresas {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  legend {
+    margin-bottom: 8px;
+    font: 600 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-secundario);
+  }
+}
+
+.busca-empresa input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 12px;
+  background: var(--mv-casca-fundo);
+  font: 500 15px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+  outline: none;
+
+  &:focus {
+    border-color: var(--mv-cor-marca);
+    box-shadow: 0 0 0 4px var(--mv-cor-marca-halo);
+  }
+}
+
+.lista-de-empresas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.empresa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 14px;
+
+  &.marcada {
+    border-color: var(--mv-cor-marca);
+  }
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--mv-cor-marca);
+  }
+}
+
+.identificacao {
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.selo {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--mv-fundo-selo);
+  color: var(--mv-texto-secundario);
+  font: 700 13px/1.3 var(--mv-fonte);
+  letter-spacing: 0.04em;
+}
+
+.nome-da-empresa {
+  font: 600 15px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  select {
+    min-width: 190px;
+    padding: 9px 12px;
+    border: 1px solid var(--mv-lista-borda-chip);
+    border-radius: 12px;
+    background: var(--mv-casca-fundo);
+    font: 600 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+
+    &[aria-invalid='true'] {
+      border-color: var(--mv-aviso-campo);
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--mv-cor-marca);
+      box-shadow: 0 0 0 4px var(--mv-cor-marca-halo);
+    }
+  }
+}
+
+.vazio {
+  font: 500 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.linha-esqueleto {
+  height: 52px;
+  border-radius: 14px;
+  background: var(--mv-lista-divisor);
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--mv-cor-marca);
+  text-decoration: underline;
+  cursor: pointer;
+}
