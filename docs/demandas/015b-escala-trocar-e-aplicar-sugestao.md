@@ -1,7 +1,7 @@
 ---
 id: 015b
 titulo: Trocar motorista ou veículo na escala do dia e aplicar a sugestão do sistema
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [015a, 024, 011a, 011b, 014a]
 telas: ["PROMPT-DESIGN A2 Escala do dia (ações 'Trocar' e 'Aplicar sugestão'; regras)", "PROMPT-DESIGN §10, fluxos 1 e 2", "docs/design/prototipo/Escala.dc.html (Viagem selecionada, cartão do CF-1, modal 'Trocar o 1009 pelo 1007', Livres agora)", "docs/design/prototipo/Fluxo2.dc.html (viagens 012 e 042, 'Afastar após a chegada', 'Trocar motorista', 'Quem pode substituir às 21:05')"]
@@ -124,6 +124,16 @@ Massa `docs/design/dados-ficticios.json` (seed do perfil local, D = 06/10/2026 0
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V39** (`V39__alteracoes_da_escala.sql`; a V37 é da 009 e a V38 da 024c): tabela `escala_alteracao` (dia, ação que agrupa as viagens trocadas juntas, tipo `veiculo`/`motorista`/`afastamento`, viagem, antes → depois com o id e o rótulo, motivo, autor, quando e `enviada_em` nulo = não enviada, para a 015c), com `empresa_id`, RLS forçado, índice começando por `empresa_id`, um afastamento por viagem e sem `DELETE` para a aplicação. Reversível pelo comentário no fim.
+- **Caminho de gravação da 018b** (`viagens.GravacaoDeViagens`): `Campo` ganha `VEICULO` e `MOTORISTA`; a `Gravada` ganha o veículo e o motorista atuais como `Referencia(id, rotulo)`; o caminho compara pelo id, grava o id e põe no histórico o rótulo (prefixo ou nome). A 018d acrescenta os horários do mesmo jeito.
+- **Módulo `escala`:**
+  - cálculo puro `CalculoDosCandidatos` (sem banco, com teste unitário): RN-2 a RN-5 (grupos, motivos e ordem), RN-6 (sugestão por conflito, sem repetir o sugerido) e RN-12 (Livres agora);
+  - API pública `escala.TrocasNaEscala` (candidatos e trocar, tudo ou nada, na transação de quem chama ou numa nova), para a 016c; a troca confere RN-1, RN-11, RN-2 e RN-3 antes de gravar, e de novo RN-1 e RN-11 com a viagem travada, e grava cada viagem pelo `alterar` da 018b e a linha de cada viagem em `escala_alteracao`;
+  - afastar após a chegada (RN-8): grava em `escala_alteracao` e no histórico do motorista pelo `RegistroDeHistorico`; o cálculo dos conflitos tira a viagem do afastamento do conflito do motorista;
+  - `GET /api/escala` ganha a sugestão e o afastar em cada conflito, os ids do veículo e do motorista e a marca "alterado, não enviado" em cada bloco, o número de alterações não enviadas e "Livres agora"; rotas novas `GET /api/escala/candidatos`, `POST /api/escala/trocas` e `POST /api/escala/afastamentos` (administrador, diretor e tráfego);
+  - Início: "Resolver na escala" para quem troca e "Ver na escala" para o administrativo.
+- **Front** (`frontend/src/app/escala/`): botões "Trocar motorista" e "Trocar veículo" na viagem selecionada, modal com a lista de candidatos em três grupos e a confirmação, sugestão e "Aplicar sugestão" nos cartões, "Afastar após a chegada", tracejado com "↻", "N alterações ainda não enviadas aos motoristas" e "Livres agora". Histórico da viagem com Veículo e Motorista; histórico do motorista com o afastamento.
+- **Riscos:** a troca valida a disponibilidade antes de travar as viagens (duas trocas simultâneas para o mesmo veículo em viagens diferentes podem passar juntas); a ordem dos conflitos muda com o afastamento (mitigado: o conflito do motorista continua ordenado pela primeira viagem, inclusive a do afastamento); testes com banco dependem do Docker (CI).
 ## Notas do dev
 
 <!-- ===== Seções do QA ===== -->
