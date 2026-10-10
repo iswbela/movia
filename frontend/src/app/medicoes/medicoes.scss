@@ -283,3 +283,16 @@
     margin-left: 4px;
   }
 }
+
+// Celular: os 5 números do detalhe em 2 colunas.
+@media (max-width: 768px) {
+  .numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .numero-medicao {
+    padding: 14px;
+    min-width: 0;
+  }
+}
