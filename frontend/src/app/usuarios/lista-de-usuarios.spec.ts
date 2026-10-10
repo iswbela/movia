@@ -21,6 +21,9 @@ const LESSA: PessoaDaEmpresa[] = [
     voce: false,
     aguardandoPrimeiroAcesso: false,
     gerarSenha: 'liberado',
+    ativo: true,
+    desativadoEm: null,
+    podeDesativar: true,
   },
   {
     id: 'u3',
@@ -30,6 +33,9 @@ const LESSA: PessoaDaEmpresa[] = [
     voce: false,
     aguardandoPrimeiroAcesso: false,
     gerarSenha: 'liberado',
+    ativo: true,
+    desativadoEm: null,
+    podeDesativar: true,
   },
   {
     id: 'u7',
@@ -39,6 +45,9 @@ const LESSA: PessoaDaEmpresa[] = [
     voce: true,
     aguardandoPrimeiroAcesso: false,
     gerarSenha: 'nao',
+    ativo: true,
+    desativadoEm: null,
+    podeDesativar: false,
   },
   {
     id: 'u2',
@@ -48,6 +57,9 @@ const LESSA: PessoaDaEmpresa[] = [
     voce: false,
     aguardandoPrimeiroAcesso: false,
     gerarSenha: 'suporte',
+    ativo: true,
+    desativadoEm: null,
+    podeDesativar: true,
   },
   {
     id: 'u5',
@@ -57,6 +69,9 @@ const LESSA: PessoaDaEmpresa[] = [
     voce: false,
     aguardandoPrimeiroAcesso: false,
     gerarSenha: 'liberado',
+    ativo: true,
+    desativadoEm: null,
+    podeDesativar: true,
   },
   {
     id: 'u1',
@@ -66,6 +81,9 @@ const LESSA: PessoaDaEmpresa[] = [
     voce: false,
     aguardandoPrimeiroAcesso: false,
     gerarSenha: 'liberado',
+    ativo: true,
+    desativadoEm: null,
+    podeDesativar: true,
   },
 ];
 
@@ -290,15 +308,15 @@ describe('Lista de usuários (demanda 008)', () => {
       expect(gerar).not.toHaveBeenCalled();
     });
 
-    it('CA-12: a linha da própria Marcela não tem o menu nem o item', async () => {
+    it('CA-12: o menu da própria Marcela não tem o item (com a 010, o menu tem só "Editar")', async () => {
       await montar('administrador');
       http.expectOne('/api/usuarios').flush(LESSA);
       await atualizar();
-      const marcela = Array.from(tela.querySelectorAll('tbody tr')).find((tr) =>
-        tr.textContent!.includes('Marcela Bastos'),
-      )!;
-      expect(marcela.querySelector('button.mais')).toBeNull();
-      expect(tela.querySelectorAll('tbody button.mais')).toHaveLength(5);
+      const menu = await abrirMenuDe('Marcela Bastos');
+      expect(itemDoMenu(menu)).toBeUndefined();
+      expect(Array.from(menu.querySelectorAll('button')).map((b) => b.textContent!.trim())).toEqual(
+        ['Editar'],
+      );
     });
   });
 });

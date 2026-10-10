@@ -164,15 +164,19 @@ class UsuariosApiTest extends TesteIntegrado {
 
 		assertThat(r.getStatus()).isEqualTo(200);
 		List<String> nomes = JsonPath.read(r.getContentAsString(), "$[*].nome");
-		assertThat(nomes).containsExactly("Edson Pires", "Marcela Bastos", "Sr. Lessa");
+		// A 010 (RN-1) traz também o acesso desativado, marcado como tal; a tela o esconde sem o filtro.
+		assertThat(nomes).containsExactly("Edson Pires", "Marcela Bastos", "Sr. Lessa", "Vínculo Inativo");
+		List<Boolean> ativos = JsonPath.read(r.getContentAsString(), "$[*].ativo");
+		assertThat(ativos).containsExactly(true, true, true, false);
 		List<Boolean> voce = JsonPath.read(r.getContentAsString(), "$[*].voce");
-		assertThat(voce).containsExactly(false, true, false);
+		assertThat(voce).containsExactly(false, true, false, false);
 		List<String> perfis = JsonPath.read(r.getContentAsString(), "$[*].perfil");
-		assertThat(perfis).containsExactly("manutencao", "administrador", "diretor");
+		assertThat(perfis).containsExactly("manutencao", "administrador", "diretor", "trafego");
 		List<Map<String, Object>> itens = JsonPath.read(r.getContentAsString(), "$");
-		// Nada das outras empresas: só o selo e se o item da nova senha está liberado (009, RN-6 e RN-8).
+		// Nada das outras empresas: só o selo, a situação nesta empresa e o que o menu "⋯" oferece
+		// (009, RN-6 e RN-8; 010, RN-2 e RN-4).
 		assertThat(itens).allSatisfy(item -> assertThat(item.keySet()).containsOnly("id", "nome", "email", "perfil", "voce",
-				"aguardandoPrimeiroAcesso", "gerarSenha"));
+				"aguardandoPrimeiroAcesso", "gerarSenha", "ativo", "desativadoEm", "podeDesativar"));
 	}
 
 	private void desativarVinculo(UUID empresa, UUID usuario) throws Exception {

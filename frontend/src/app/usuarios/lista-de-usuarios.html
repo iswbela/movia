@@ -169,7 +169,14 @@
                   </thead>
                   <tbody>
                     @for (pessoa of pagina().itens; track pessoa.id) {
-                      <tr>
+                      <tr
+                        [class.clicavel]="pessoa.ativo"
+                        [class.desativado]="!pessoa.ativo"
+                        [attr.tabindex]="pessoa.ativo ? 0 : null"
+                        [attr.aria-label]="pessoa.ativo ? 'Editar ' + pessoa.nome : null"
+                        (click)="abrir(pessoa)"
+                        (keydown.enter)="abrir(pessoa)"
+                      >
                         <td class="nome">
                           {{ pessoa.nome }}
                           @if (pessoa.voce) {
@@ -196,18 +203,32 @@
                         </td>
                         <td class="email">{{ pessoa.email }}</td>
                         <td>{{ rotuloDoPerfil[pessoa.perfil] }}</td>
-                        <td class="acoes">
-                          @if (pessoa.gerarSenha !== 'nao') {
-                            <button
-                              type="button"
-                              class="mais"
-                              [attr.aria-label]="'Mais ações de ' + pessoa.nome"
-                              [cdkMenuTriggerFor]="menuDaLinha"
-                              [cdkMenuTriggerData]="{ $implicit: pessoa }"
+                        <td>
+                          @if (pessoa.ativo) {
+                            <span class="situacao frota"
+                              ><span aria-hidden="true">●</span>Ativo</span
                             >
-                              ⋯
-                            </button>
+                          } @else {
+                            <span class="situacao desativado"
+                              ><span aria-hidden="true">–</span>Desativado</span
+                            >
+                            @if (desde(pessoa); as quando) {
+                              <span class="nota">{{ quando }}</span>
+                            }
                           }
+                        </td>
+                        <td class="acoes">
+                          <button
+                            type="button"
+                            class="mais"
+                            [attr.aria-label]="'Mais ações de ' + pessoa.nome"
+                            [cdkMenuTriggerFor]="menuDaLinha"
+                            [cdkMenuTriggerData]="{ $implicit: pessoa }"
+                            (click)="$event.stopPropagation()"
+                            (keydown.enter)="$event.stopPropagation()"
+                          >
+                            ⋯
+                          </button>
                         </td>
                       </tr>
                     }
@@ -218,7 +239,18 @@
 
               <ng-template #menuDaLinha let-pessoa>
                 <div class="menu" cdkMenu>
-                  @if (pessoa.gerarSenha === 'liberado') {
+                  @if (pessoa.ativo) {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editar(pessoa)">
+                      Editar
+                    </button>
+                  } @else {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar(pessoa)">
+                      Reativar acesso
+                    </button>
+                  }
+                  @if (pessoa.gerarSenha === 'nao') {
+                    <!-- Própria linha ou acesso desativado: sem o item da 009. -->
+                  } @else if (pessoa.gerarSenha === 'liberado') {
                     <button type="button" cdkMenuItem (cdkMenuItemTriggered)="gerarSenha(pessoa)">
                       Gerar nova senha provisória
                     </button>
@@ -233,6 +265,11 @@
                     >
                       Gerar nova senha provisória
                       <span id="mv-dica-nova-senha" class="dica">{{ dicaSoPeloSuporte }}</span>
+                    </button>
+                  }
+                  @if (pessoa.ativo && pessoa.podeDesativar) {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar(pessoa)">
+                      Desativar acesso
                     </button>
                   }
                 </div>

@@ -171,9 +171,13 @@ test('009 CA-9, CA-10 e CA-12: a Marcela gera nova senha, e a sessão aberta da 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Quem acessa o Movia' })).toBeVisible();
 
-  // CA-12: a linha da Marcela não tem o menu.
+  // CA-12: o menu da linha da Marcela não tem o item (com a 010, ele tem só "Editar").
   await page.getByLabel('Buscar por nome ou e-mail').fill('marcela');
-  await expect(linha(page, 'Marcela Bastos').locator('button.mais')).toHaveCount(0);
+  await linha(page, 'Marcela Bastos')
+    .getByRole('button', { name: 'Mais ações de Marcela Bastos' })
+    .click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Editar']);
+  await page.keyboard.press('Escape');
 
   // CA-10: "Cancelar" não muda nada.
   await page.getByLabel('Buscar por nome ou e-mail').fill(email);
