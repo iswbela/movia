@@ -8,15 +8,25 @@ import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 
 /**
  * Registro explícito no histórico, para eventos que não são a alteração de uma entidade
- * {@link Auditavel} (ex.: dar acesso a um usuário, demanda 008). Grava na empresa do contexto,
- * na transação de quem chama, com o autor da sessão (RN-5 e RN-7 da demanda 003).
+ * {@link Auditavel} (ex.: dar acesso a um usuário, demanda 008) e para as alterações feitas fora da
+ * JPA (ex.: as viagens, gravadas com SQL, demanda 018b). Grava na empresa do contexto, na transação
+ * de quem chama, com o autor da sessão (RN-5 e RN-7 da demanda 003).
  */
 public interface RegistroDeHistorico {
 
 	/**
 	 * @param detalhe dados do evento, sem nenhum valor sensível (nunca senha)
 	 */
+	default void registrar(String entidade, UUID registroId, Operacao operacao, List<Alteracao> alteracoes,
+			Map<String, String> detalhe) {
+		registrar(entidade, registroId, operacao, alteracoes, detalhe, null);
+	}
+
+	/**
+	 * Como {@link #registrar(String, UUID, Operacao, List, Map)}, com o motivo da operação (ex.: o
+	 * motivo do cancelamento de uma viagem), gravado na coluna própria do histórico.
+	 */
 	void registrar(String entidade, UUID registroId, Operacao operacao, List<Alteracao> alteracoes,
-			Map<String, String> detalhe);
+			Map<String, String> detalhe, String motivo);
 
 }

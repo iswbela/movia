@@ -9,9 +9,10 @@ rodá-lo depois do seed das viagens (R__viagens_ficticias.sql), que as ocorrênc
 uuid5 da 018a; o seed das viagens não muda.
 
 Datas relativas a hoje (plano acelerado, seção 4): o dia da massa, 06/10/2026, vira "D", o dia de hoje
-em America/Sao_Paulo, e cada data entra como D + (data - 06/10/2026), com a hora da massa. Os testes
-fixam D com a configuração movia.dia_da_massa. O placeholder ${flyway:timestamp} faz o Flyway reaplicar
-o seed a cada subida, para as datas acompanharem o dia (upsert pelo id).
+em America/Sao_Paulo, e cada data entra como D + (data - 06/10/2026), com a hora da massa. D é o
+placeholder ${diaDaMassa} (018b, RN-18), que os testes fixam no dia da massa. Como o Flyway calcula o
+checksum depois de trocar o placeholder, o seed só é reaplicado quando o conteúdo muda ou na primeira
+subida de um dia novo (upsert pelo id).
 
 "Registrada por", responsável, o "quem" do histórico e a OS entram como texto, como na massa (RN-3).
 """
@@ -103,8 +104,7 @@ def main():
             })
 
     dia_d = (
-        "coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,\n"
-        "                       (now() AT TIME ZONE 'America/Sao_Paulo')::date)"
+        "'${diaDaMassa}'::date"
     )
     nomes = ", ".join(c for c, _ in COLUNAS)
     nomes_evento = ", ".join(c for c, _ in COLUNAS_EVENTO)
@@ -112,7 +112,7 @@ def main():
     sql = (
         "-- Gerado por scripts/gerar_seed_ocorrencias.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
         "-- Ocorrências fictícias da Irmãos Lessa, só no perfil \"local\" (023), com as datas relativas ao dia de hoje.\n"
-        "-- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}\n\n"
+        "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
         f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
         "INSERT INTO movia.ocorrencia (id, empresa_id, numero, data_hora, tipo, gravidade, status, descricao, viagem_id,\n"
         "                              veiculo_id, motorista_id, os, registrada_por, responsavel)\n"

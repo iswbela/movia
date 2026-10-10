@@ -22,7 +22,7 @@ import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
 /**
- * Consultas das viagens (demanda 018a), só leitura, na transação com a empresa do contexto: o RLS
+ * Consultas das viagens (demanda 018a), só leitura, sem as excluídas nas listas (018b, RN-10), na transação com a empresa do contexto: o RLS
  * isola as empresas. A tolerância vem da {@link ContratosDaEmpresa} e os pontos, da
  * {@link LinhasDaEmpresa}. Contrato, cliente, linha, turno, veículo e motorista vêm por junção no
  * banco, só para mostrar o nome, como nas linhas (014b).
@@ -44,7 +44,8 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			       v.linha_id, l.codigo as linha, l.nome as linha_nome, t.codigo as turno, v.sentido, v.tipo, v.status,
 			       v.saida_prevista, v.chegada_prevista, v.saida_real, v.chegada_real, v.veiculo_id, ve.prefixo as veiculo,
 			       v.motorista_id, m.nome as motorista, v.passageiros_previstos, v.passageiros_embarcados,
-			       v.km_previsto, v.km_inicial, v.km_final, v.atraso_min, v.observacao, v.motivo
+			       v.km_previsto, v.km_inicial, v.km_final, v.atraso_min, v.observacao, v.motivo,
+			       v.excluida_em, v.excluida_por, v.motivo_exclusao
 			  from movia.viagem v
 			  join movia.contrato c on c.id = v.contrato_id
 			  join movia.cliente cl on cl.id = c.cliente_id
@@ -60,7 +61,8 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			String status, OffsetDateTime saidaPrevista, OffsetDateTime chegadaPrevista, OffsetDateTime saidaReal,
 			OffsetDateTime chegadaReal, UUID veiculoId, String veiculo, UUID motoristaId, String motorista,
 			Integer passageirosPrevistos, Integer passageirosEmbarcados, BigDecimal kmPrevisto, Integer kmInicial,
-			Integer kmFinal, int atrasoMin, String observacao, String motivo) {
+			Integer kmFinal, int atrasoMin, String observacao, String motivo, OffsetDateTime excluidaEm,
+			String excluidaPor, String motivoExclusao) {
 	}
 
 	private final JdbcClient jdbc;
@@ -83,7 +85,7 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 
 	@Override
 	public List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim) {
-		return consultar("where v.data between ? and ? order by v.data, v.saida_prevista nulls last, v.numero", inicio,
+		return consultar("where v.excluida_em is null and v.data between ? and ? order by v.data, v.saida_prevista nulls last, v.numero", inicio,
 				fim);
 	}
 
@@ -93,9 +95,9 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 	 */
 	List<Resumo> daAba(Aba aba, LocalDate hoje) {
 		String filtro = switch (aba) {
-			case HOJE -> "where v.data = ? order by v.saida_prevista nulls last, v.numero";
-			case ACONTECERAM -> "where v.data < ? order by v.data desc, v.saida_prevista desc nulls last, v.numero desc";
-			case MARCADAS -> "where v.data > ? order by v.data, v.saida_prevista nulls last, v.numero";
+			case HOJE -> "where v.excluida_em is null and v.data = ? order by v.saida_prevista nulls last, v.numero";
+			case ACONTECERAM -> "where v.excluida_em is null and v.data < ? order by v.data desc, v.saida_prevista desc nulls last, v.numero desc";
+			case MARCADAS -> "where v.excluida_em is null and v.data > ? order by v.data, v.saida_prevista nulls last, v.numero";
 		};
 		return consultar(filtro, hoje);
 	}
@@ -138,7 +140,9 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 					.orElse(List.of());
 				return new Viagem(resumo(r, tolerancia), r.linhaNome(), tolerancia, hora(r.chegadaPrevista()),
 						hora(r.chegadaReal()), r.kmPrevisto(), r.kmInicial(), r.kmFinal(), kmRodado(r, trechos),
-						r.observacao(), trechos, pontos);
+						r.observacao(), trechos, pontos,
+						r.excluidaEm() == null ? null
+								: new Exclusao(r.excluidaEm().toInstant(), r.excluidaPor(), r.motivoExclusao()));
 			}));
 	}
 
@@ -176,7 +180,9 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 				rs.getString("veiculo"), rs.getObject("motorista_id", UUID.class), rs.getString("motorista"),
 				inteiro(rs, "passageiros_previstos"), inteiro(rs, "passageiros_embarcados"),
 				rs.getBigDecimal("km_previsto"), inteiro(rs, "km_inicial"), inteiro(rs, "km_final"),
-				rs.getInt("atraso_min"), rs.getString("observacao"), rs.getString("motivo"));
+				rs.getInt("atraso_min"), rs.getString("observacao"), rs.getString("motivo"),
+				rs.getObject("excluida_em", OffsetDateTime.class), rs.getString("excluida_por"),
+				rs.getString("motivo_exclusao"));
 	}
 
 	private static Integer inteiro(ResultSet rs, String coluna) throws SQLException {
@@ -184,7 +190,7 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 		return rs.wasNull() ? null : valor;
 	}
 
-	private static String hora(OffsetDateTime instante) {
+	static String hora(OffsetDateTime instante) {
 		return instante == null ? null : instante.atZoneSameInstant(FUSO).format(HORA);
 	}
 

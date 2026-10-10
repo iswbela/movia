@@ -1,6 +1,6 @@
 -- Gerado por scripts/gerar_seed_ocorrencias.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
 -- Ocorrências fictícias da Irmãos Lessa, só no perfil "local" (023), com as datas relativas ao dia de hoje.
--- Reaplicado a cada subida, para acompanhar o dia: ${flyway:timestamp}
+-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 
@@ -9,8 +9,7 @@ INSERT INTO movia.ocorrencia (id, empresa_id, numero, data_hora, tipo, gravidade
 SELECT o.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', o.numero, (dia.d + o.data_hora) AT TIME ZONE 'America/Sao_Paulo', o.tipo,
        o.gravidade, o.status, o.descricao, o.viagem_id, o.veiculo_id, o.motorista_id, o.os, o.registrada_por,
        o.responsavel
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('7fdb7d18-07a1-53c7-bad4-967fdf27533f'::uuid, 'OC-0406'::text, '0 days 06:04'::interval, 'atraso'::text, 'media'::text, 'aberta'::text, 'Trânsito intenso no Anel Rodoviário (acidente na pista). Chegada 14 min após o previsto — acima da tolerância do contrato (10 min).'::text, '9e33b5c6-b161-51c7-9816-e74283f196db'::uuid, '7310ba28-0de8-5013-9bee-68f960d5dc26'::uuid, '81de6791-adfa-53a8-9ec2-8359db034102'::uuid, NULL::text, 'motorista (app)'::text, 'Júlio Ramos (tráfego)'::text),
     ('8059944c-e748-5a79-a6d9-78f67ed75895'::uuid, 'OC-0405'::text, '0 days 05:28'::interval, 'quebra'::text, 'alta'::text, 'em_tratamento'::text, 'Pane elétrica: ônibus 1009 não ligou após a parada no ponto 2 (Av. Babita Camargos, 800). 21 passageiros já embarcados esperaram o reserva 1007; os demais foram buscados nos pontos 3 e 4. Guincho acionado.'::text, '7b6522d4-d66f-5061-8bd8-7517db1005d0'::uuid, '52da3979-9233-5b82-adf3-6381b9eb68a2'::uuid, 'cacf450c-ba1b-5ad4-b042-cbfd49b47cb7'::uuid, 'OS-0241'::text, 'motorista (app)'::text, 'Júlio Ramos (tráfego)'::text),
@@ -28,8 +27,7 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO movia.ocorrencia_evento (id, empresa_id, ocorrencia_id, quando, quem, o_que)
 SELECT e.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', e.ocorrencia_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,
        e.o_que
-  FROM (SELECT coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,
-                       (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS d) dia
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
     ('eb3cfdad-1044-5a6b-8d03-579f15fbc3b7'::uuid, '7fdb7d18-07a1-53c7-bad4-967fdf27533f'::uuid, '0 days 06:04'::interval, 'motorista (app)'::text, 'Ocorrência registrada'::text),
     ('f8575061-55bc-5651-ab95-1877cc8d475e'::uuid, '8059944c-e748-5a79-a6d9-78f67ed75895'::uuid, '0 days 05:29'::interval, 'motorista (app)'::text, 'Ocorrência de quebra registrada (um toque)'::text),
