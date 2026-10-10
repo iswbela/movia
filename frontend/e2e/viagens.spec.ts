@@ -87,3 +87,41 @@ test('018a CA-5: a manutenção não vê o item Viagens', async ({ page }) => {
       .getByRole('link', { name: 'Viagens', exact: true }),
   ).toHaveCount(0);
 });
+
+test('018b CA-1 e CA-3: o diretor cancela a 053 pelo "⋯", desfaz no aviso, e o histórico registra os dois', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  await page.goto('/viagens?aba=hoje');
+  const v053 = page.getByRole('row', { name: 'Abrir a viagem 053' });
+  await v053.getByRole('button', { name: 'Ações da viagem 053' }).click();
+  await expect(page.locator('.menu button')).toHaveText([
+    'Ver viagem',
+    'Cancelar viagem',
+    'Marcar como não realizada',
+    'Excluir',
+  ]);
+  await page.locator('.menu button', { hasText: 'Cancelar viagem' }).click();
+
+  const modal = page.locator('mv-modal-da-viagem');
+  await expect(modal.getByRole('heading', { level: 2 })).toHaveText('Cancelar a viagem 053?');
+  await modal.getByRole('button', { name: 'Cliente cancelou' }).click();
+  await modal.getByRole('button', { name: 'Cancelar viagem' }).click();
+
+  const aviso = page.locator('mv-avisos .aviso');
+  await expect(aviso).toContainText('Viagem 053 cancelada.');
+  await expect(v053).toContainText('Cancelada');
+  await expect(page.locator('.indicadores .contador')).toContainText(['1 cancelada']);
+
+  // Desfazer volta a viagem a Programada; a demonstração continua igual para os outros testes.
+  await aviso.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(v053).toContainText('Programada');
+
+  await v053.click();
+  const historico = page.locator('.painel .historico');
+  await expect(historico.locator('.o-que')).toHaveText([
+    'Desfez o cancelamento',
+    'Cancelou a viagem (Cliente cancelou)',
+  ]);
+  await expect(historico).toContainText('Status: Cancelada → Programada');
+});
