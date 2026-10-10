@@ -1,7 +1,7 @@
 ---
 id: 017a
 titulo: Ver em Alertas as preventivas vencidas e próximas, calculadas na hora a partir do plano
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [016a, 024, 024b, 024c]
 telas: ["Alertas.dc.html (linhas de preventiva: 'Alinhamento e balanceamento — ônibus 1003 · vencida há 1.200 km · Gerar OS', 'Revisão de freios — micro 1015 · Ver OS-0238', 'Troca de óleo e filtros — ônibus 1005 · faltam 420 km · Ver OS-0240'; chip de categoria 'preventiva'; quadro 'Como funciona')", "PROMPT-DESIGN A9 Vencimentos e alertas (categoria preventiva)", "PROMPT-DESIGN A8 Manutenção (plano preventivo, 'Gerar OS')", "PROMPT-DESIGN A1, cartão Ocorrências e alertas (da 019a e 016a)"]
@@ -103,8 +103,45 @@ Usuários do seed: `diretor.lessa@exemplo.com.br`, `edson.pires@exemplo.com.br` 
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Dependência sem ciclo (ADR-027):** o `documentos` ganha a interface pública `FonteDeAlertas` (categoria, alertas da empresa do contexto num dia, cada um com grupo, texto, prazo, data, complemento, dono e um detalhe próprio da categoria). A manutenção a implementa (`manutencao/internal/PreventivasNosAlertas`); o `documentos` recebe a lista por injeção e não conhece a manutenção. Direção: `manutencao` → `documentos` (a frota já depende dos dois; nenhum dos dois depende da frota). O `ModulosTest` confere.
+- **Cálculo único:** `PainelDeAlertas` soma documentos e fontes. Em cada grupo, os documentos primeiro e depois as fontes, na ordem que a fonte devolve. Tela, sino e cartão 4 do Início usam o mesmo `Painel`. A lista dos "3 mais urgentes" do cartão continua só de documentos (é por dias de validade).
+- **Manutenção:** `ServicoDeManutencao` ganha a leitura do plano para os alertas (só ônibus ativos, com o tipo do veículo e o dia passado pelo painel), reaproveitando `RegrasDoPlano`. Texto "Faltam" igual ao da aba Plano (`textoDoFaltam` do front), com ponto de milhar. "por km" quando o item é só por km; senão a data do próximo. Ordem: km antes de dias, do pior para o melhor. O detalhe é o próprio item do plano (com `osAberta`), que o front usa no "Gerar OS" da 024c.
+- **Front (`alertas/`):** chip "Preventiva" disponível; linha de preventiva com "Ver OS-<nº>" (`/manutencao/os/<id>`), "Gerar OS" (`AcoesDaOs.abrirNova({ item })`, e a linha passa a "Ver OS-<nº>" com a OS devolvida) ou "Ver plano" (`/cadastros/onibus/<id>?aba=manutencao`) conforme o perfil; "Como funciona" com "ou preventiva próxima".
+- **Sem migração**, sem gravação, sem histórico.
+- **Testes:** `AlertasComOSeedTest` (números novos, ordem, textos, perfis, conclusão da OS-0238), `InicioComOSeedTest` (números novos), teste de isolamento e do CA-5 com empresas criadas no teste, `alertas.spec.ts` (chip, atalhos por perfil, Gerar OS, vazio).
+- **Riscos:** os números da 016a e do Início mudam de propósito; se a 016c entrar antes, a ordem "documentos, preventivas, avisos" precisa ser revista no merge.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/017a-alertas-de-preventiva-calculados-na-leitura`.
+Branch: `demanda/017a-alertas-de-preventiva-calculados-na-leitura`. Sem migração.
+
+**Como testar manualmente** (seed local, relógio em 06/10/2026):
+1. Entre como `diretor.lessa@exemplo.com.br` e abra Alertas: resumo 4 · 2 · 4 · 0, sino 10. Em Vencido, depois dos 2 documentos, "Alinhamento e balanceamento — ônibus 1003" ("vencida há 1.200 km", "por km", "Gerar OS") e "Revisão de freios — micro 1015" ("vencida há 150 km", "por km", "Ver OS-0238"). Em Atenção, por último, "Troca de óleo do motor e filtros — ônibus 1005" ("faltam 420 km", "Ver OS-0240"). Compare com `Alertas.dc.html`.
+2. Chip "Preventiva": só as 3 preventivas. "Documento": as 7. "Jornada" continua com "Em breve". "Preventiva" com o cartão Crítico mostra "Nenhum alerta nesta categoria." e "Limpar filtros". O quadro "Como funciona" diz "até 30 dias ou preventiva próxima".
+3. "Gerar OS" no 1003 abre o painel da 024c com o 1003, Preventiva e o item marcado. Ao abrir a OS, a linha passa a "Ver OS-<nº>" sem recarregar.
+4. Como `patricia.moura@exemplo.com.br` ou `julio.ramos@exemplo.com.br`: "Ver plano" no 1003 (ficha na aba Manutenção) e "Ver OS-0238" no 1015.
+5. Como `edson.pires@exemplo.com.br`: 3 · 1 · 3 · 0, sino 7, "Gerar OS" no 1003. Ao concluir a OS-0238 (km 333.629) e recarregar Alertas com o diretor, a linha do 1015 some: 3 · 2 · 4 · 0, sino 9, Início com 3 vencidos.
+
+**Decisões:**
+- **Dependência:** o `documentos` ganhou a interface pública `FonteDeAlertas`, que a manutenção implementa em `PreventivasNosAlertas`. O `PainelDeAlertas` recebe as fontes por injeção. A dependência vai de `manutencao` para `documentos`, sem ciclo (o `ModulosTest` passa). A 017b e a 016c podem usar o mesmo caminho: uma fonte nova entra nos grupos depois dos documentos, na ordem em que é injetada.
+- **O dia do cálculo** é o do painel (`documentos.hoje()`), passado para a manutenção. Assim, documentos e preventivas usam o mesmo "hoje".
+- **Texto e data:** o "Faltam" é calculado no backend com o mesmo texto do `textoDoFaltam` da tela (ponto de milhar; "falta 1 dia"). Embaixo, "por km" no item só por km; senão, a data do próximo. A troca de óleo do 1005 é por km **e** dias, então mostra "01/02/2027" e não "por km" (RN-4). O CA-1 não diz qual dos dois aparece nessa linha.
+- **Ordem entre as preventivas** ([HIPÓTESE] da RN-6): primeiro as decididas por km, depois as por dias. Em cada medida, a que falta menos vem primeiro (a mais vencida, no caso das vencidas). O desempate é pelo prefixo e depois pelo item.
+- **Cartão 4 do Início:** os números somam as preventivas (RN-8). A lista dos "3 mais urgentes" continua só com documentos, porque é ordenada por dias de validade e a preventiva por km não entra nessa conta. "Precisa de você agora" não mudou.
+- **Gerar OS:** a linha passa a "Ver OS-<nº>" para todos os itens que a OS aberta liga (`itensDoPlano` da resposta). O sino não muda, porque a preventiva continua vencida até a OS ser concluída.
+- O estado vazio geral ("Nenhum documento vencido ou perto de vencer.") ficou como na 016a.
+
+**Testes por CA:**
+- CA-1: `AlertasComOSeedTest.ca1_016a_017a_…` e `ca1_ca3_017a_…`; `alertas.spec.ts` "CA-1 (016a e 017a)" e "CA-1 (017a)". O layout comparado lado a lado com o design fica para verificação manual.
+- CA-2: `alertas.spec.ts` "CA-2 (017a)" (3 testes).
+- CA-3: `alertas.spec.ts` "CA-3 (017a)" (Ver OS-0238, Gerar OS, painel fechado, administrativo e tráfego); `AlertasComOSeedTest.ca4_016a_ca3_017a_…`.
+- CA-4: `PreventivasNosAlertasComOSeedTest.ca4_…` (conclui a OS-0238; 3 · 2 · 4 · 0, sino 9, Início 3; histórico igual antes e depois de abrir Alertas, o sino e o Início).
+- CA-5: `PreventivasNosAlertasTest.ca5_…`; `TextoDoFaltamTest`.
+- CA-6: `AlertasComOSeedTest.ca4_016a_ca6_017a_…` (Edson 3 · 1 · 3 · 0, sino 7; cliente 403 em ProblemDetail); motorista 403: `AlertasIsolamentoTest.ca4_motoristaRecebe403NaListaENoTotal` (016a, mesma rota).
+- CA-7: `AlertasComOSeedTest.ca6_016a_ca7_017a_…` e `InicioComOSeedTest` (4 vencidos, 2 críticos, 4 atenção; Frota "15 de 18 aptos"; "Precisa de você agora" igual); o link `/alertas?severidade=vencido` está no `alertas.spec.ts` (CA-6 da 016a) e no e2e `alertas.spec.ts`.
+- CA-8: `PreventivasNosAlertasTest.ca8_…` (tela, sino, Início e leitura no contexto de A e de B).
+- CA-9: `alertas.spec.ts` "CA-9 (017a)"; carregando, erro e 403 seguem os testes da 016a.
+
+**Débitos:** a ordem com os avisos da 016c ("documentos, preventivas, avisos") precisa ser conferida quando a 016c entrar: hoje as fontes entram na ordem em que são injetadas.
 
 <!-- ===== Seções do QA ===== -->
 
