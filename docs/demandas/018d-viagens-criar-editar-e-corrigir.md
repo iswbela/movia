@@ -1,7 +1,7 @@
 ---
 id: 018d
 titulo: Criar viagem, editar a marcada e corrigir a que já aconteceu
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [018b, 015a, 011a, 011b, 014b]
 telas: ["PROMPT-DESIGN A3 Viagens (lista): Nova viagem extra, editar e aviso de medição", "PROMPT-DESIGN A4 Viagem (detalhe): ação Editar", "prompts-design.md, bloco B (Viagens.dc.html), itens 7 (Criar) e 8 (Editar)", "Cadastros-Onibus.dc.html: padrão do painel Novo / Editar (como na 006 e na 013b)"]
@@ -194,8 +194,40 @@ O dev confere no seed se Paulo Barbosa e a van 1016 estão na 037 de D+1, e se A
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V43** (`viagem`): `versao` (edição ao mesmo tempo, RN-14) e `criada_por` (quem criou à mão; nula na massa). A "Nova" (RN-5) e a limpeza do seed (RN-16) usam `criada_por`.
+- **viagens (API pública):** `EdicaoDeViagens` com `criar`, `editar` e `corrigir`, e a interface `DisponibilidadeParaViagens` (sugeridos, outros e indisponíveis com o motivo), que o módulo `escala` implementa. Assim a regra de disponibilidade é a da 015a/015b (mesma leitura do dia, mesmos documentos, oficina e ausências), sem ciclo: `escala` continua dependendo de `viagens`, nunca o contrário (como `MedicoesDasViagens`).
+- **Caminho de gravação (ADR-030):** `GravacaoDeViagens.alterar` ganha os campos da edição (data, nº, linha, turno, sentido, saída e chegada previstas, passageiros previstos, observação), sobe a `versao` a cada gravação, converte a chegada que passa da meia-noite para o dia seguinte e não grava entrada quando nada mudou (devolve se mudou). A criação insere com o próximo nº do dia (trava por empresa e dia) e registra "criacao" no histórico.
+- **API:** `GET /api/viagens/opcoes-da-nova` (contratos, turnos e linhas com a duração), `GET /api/viagens/sugestoes`, `POST /api/viagens`, `POST /api/viagens/{id}/editar` e `/corrigir`; 422 com `campo` no `ProblemDetail`; 403 para administrativo, manutenção, motorista e cliente.
+- **Seed:** `scripts/gerar_seed_viagens.py` passa a apagar, antes de reaplicar a massa, as viagens com `criada_por` da IML, o histórico, os trechos, as alterações da escala e as falhas de medição delas, e solta a ocorrência que apontava para elas.
+- **Front:** painel lateral "Nova viagem" / "Editar a viagem NNN" / "Corrigir a viagem NNN" (padrão do painel do ônibus), botão grafite "Nova viagem", "Editar"/"Corrigir" no "⋯" e no painel, selos "Nova", "Ônibus a definir" e "Motorista a definir", aviso com "Ver viagem" e "Desfazer", frases novas no histórico.
+- **Riscos:** concorrência no nº (resolvida com trava transacional por empresa e dia); textos de documento vencido com gênero ("vencido"/"vencida") por regra simples sobre o nome do tipo.
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/018d-viagens-criar-editar-e-corrigir`.
+Branch: `demanda/018d-viagens-criar-editar-e-corrigir`. Migração **V43** (`versao` e `criada_por` na viagem).
+
+**Como testar (perfil local, seed do dia):**
+1. Entre como `julio.ramos@exemplo.com.br`, abra Viagens › Marcadas e clique em "Nova viagem". Escolha amanhã, Atlas Log, linha 402, ADM, volta, saída 17:50 e 12 passageiros: a chegada mostra 18:15; em Motorista, Paulo Barbosa e Rogério Campos aparecem esmaecidos com o motivo e Anderson Rodrigues em "Sugeridos"; em Ônibus, 1016 e 1009 esmaecidos.
+2. Salve com a 1018 e o Anderson: aviso "Viagem 053 de dd/mm/aaaa criada." com "Ver viagem" e "Desfazer"; a viagem tem "Extra" e "Nova". "Desfazer" a exclui como "Criada por engano".
+3. No "⋯" da 037 de amanhã, "Editar": troque o motorista. Salvar sem mudar nada mostra "Nada mudou na viagem 037.".
+4. Como `diretor.lessa@`, "Corrigir" na 004 de hoje: chegada real 05:58 e o motivo. A 004 passa a "No horário" (8 min), e Hoje e o Início ficam com 1 atrasada.
+5. Na 007 de hoje, "Corrigir" mostra ônibus e km só leitura, com a nota dos trechos. Numa concluída da Ferrovale de 29/09, o aviso de medição pede "Estou ciente".
+
+**Decisões:**
+- **Disponibilidade sem ciclo:** a regra está no módulo `escala` (que já depende de `viagens`), exposta pela interface `viagens.DisponibilidadeParaViagens` e implementada por `escala.internal.DisponibilidadeNaEscala`, com a mesma leitura do dia da 015a/015b (`LeituraDoDia`). Registrado como ampliação da ADR-030. Os textos são os desta demanda ("já está na volta das 18:05", "exame toxicológico vencido", "de férias"), não os da 015b ("Ocupado: viagem 037 (...)"), porque os CAs pedem estes.
+- **Gênero do documento vencido** ("vencido"/"vencida"): o nome do tipo é configurável e não tem gênero gravado. [HIPÓTESE] Regra simples: feminino quando a primeira palavra é "CNH" ou termina em "a", "ção", "são" ou "dade". Com mais de um vencido: "documentos vencidos: CNH e exame toxicológico".
+- **Ônibus com menos lugares** fica num terceiro grupo, "Com menos lugares", que pode ser escolhido com o aviso da RN-4. Os desativados não aparecem na lista, mas a API recusa com "O ônibus X está desativado — escolha outro.".
+- **Edição:** a checagem de disponibilidade roda quando o ônibus ou o motorista muda, ou quando a data, a saída ou a chegada mudam. Mudar só a observação de uma viagem cujo ônibus entrou na oficina não é bloqueado (a Escala já mostra esse conflito). A chegada só é recalculada pela duração da linha quando a saída ou a linha mudam, para não alterar a chegada da massa sem querer.
+- **Atraso (RN-9):** recalculado só quando a chegada ou a saída real mudam, e só com a chegada prevista gravada. Assim corrigir só a observação de uma viagem de setembro não mexe no atraso nem na medição.
+- **Número na troca de data (RN-7):** o nº continua se estiver livre no dia novo; senão, o próximo livre. A trava por empresa e dia (`pg_advisory_xact_lock`) evita nº repetido com duas criações ao mesmo tempo.
+- **Seed (RN-16, P-2 seguida):** as viagens com `criada_por` somem na virada do dia com o histórico, os trechos, as alterações da escala (`escala_alteracao`) e as falhas de medição delas; a ocorrência que apontava para uma delas fica sem viagem. Tudo só na IML e só no perfil local (o seed só existe lá). Reiniciar no mesmo D não reaplica o seed.
+- **P-1** seguida: só de hoje em diante. **P-3** não afeta o código.
+- O aviso de rodapé ganhou uma segunda ação (`outraAcao`) para "Ver viagem" e "Desfazer".
+
+**Massa conferida:** a 037 de D+1 é a 402 volta 18:05–18:30 com a van 1016 e Paulo Barbosa; Anderson Rodrigues (folguista, sem ausência) e a 1018 (reserva) não têm viagem em D+1. A conferência com o banco fica no teste `CriarEditarCorrigirComOSeedTest` (o Docker estava fora do ar nesta máquina; roda no CI).
+
+**Débitos técnicos:**
+- A sugestão não confere idade máxima nem ar-condicionado do contrato (fora do escopo; fica com a 015b).
+- A viagem do dia anterior que atravessa a meia-noite não ocupa o ônibus nem o motorista no dia seguinte (mesma limitação da 015a).
+- O teste de ponta a ponta cria e desfaz uma extra de amanhã; a excluída deixa o nº ocupado até a virada do dia, como qualquer exclusão.
 
 <!-- ===== Seções do QA ===== -->
 
