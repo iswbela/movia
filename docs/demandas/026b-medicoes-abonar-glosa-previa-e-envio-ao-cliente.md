@@ -1,7 +1,7 @@
 ---
 id: 026b
 titulo: Abonar glosa com justificativa, recalcular o total e enviar a medição ao cliente (com prévia do PDF)
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [026]
 telas: ["PROMPT-DESIGN A10 Medições (detalhe, ações)", "PROMPT-DESIGN §10, fluxo 4 (do abono ao envio)", "Fluxo4.dc.html (detalhe A10, coluna Próximo passo, modais Abonar, PDF e Enviar)", "PROMPT-DESIGN §11, Medição de setembro/2026", "PROMPT-DESIGN §12, Confirmações e Histórico"]
@@ -218,10 +218,10 @@ Do `docs/design/dados-ficticios.json` (`medicoes`, já no seed da 026):
 - Exportar Excel e PDF da lista; aba "Medições" na ficha do contrato.
 
 ## Perguntas em aberto
-- [ ] (bloqueante? não) Basta o envio como prévia (o usuário copia a mensagem e manda pelo próprio e-mail ou WhatsApp), ou o piloto precisa do arquivo PDF de verdade já no MVP? — quem responde: Isabela. Recomendação: seguir com a prévia agora e abrir uma demanda curta "gerar o PDF da medição" antes do piloto usar o fechamento de verdade.
-- [ ] (bloqueante? não) Quando alguém abona uma glosa por engano, como corrigem hoje? Precisam desfazer o abono no sistema? — quem responde: diretor do cliente-piloto. Recomendação: nesta demanda o abono não se desfaz (RN-8). Se precisar, uma demanda curta de "desfazer abono com motivo".
-- [ ] (bloqueante? não) Quem pode abonar uma glosa: qualquer pessoa do financeiro, ou só o diretor? — quem responde: diretor do cliente-piloto. Hoje: administrador, diretor e administrativo (RN-14).
-- [ ] (bloqueante? não) Confirmar a hipótese de que um abono não muda a pontualidade mostrada ao cliente (o atraso aconteceu, só não é cobrado) — quem responde: diretor do cliente-piloto.
+- [x] (bloqueante? não) Basta o envio como prévia (o usuário copia a mensagem e manda pelo próprio e-mail ou WhatsApp), ou o piloto precisa do arquivo PDF de verdade já no MVP? — quem responde: Isabela. Recomendação: seguir com a prévia agora e abrir uma demanda curta "gerar o PDF da medição" antes do piloto usar o fechamento de verdade. **Resposta (dev, pela recomendação):** seguiu com a prévia em tela; a demanda "gerar o PDF da medição" fica para antes do piloto fechar o mês de verdade.
+- [x] (bloqueante? não) Quando alguém abona uma glosa por engano, como corrigem hoje? Precisam desfazer o abono no sistema? — quem responde: diretor do cliente-piloto. Recomendação: nesta demanda o abono não se desfaz (RN-8). Se precisar, uma demanda curta de "desfazer abono com motivo". **Resposta (dev, pela recomendação):** o abono não se desfaz nesta demanda, e a API recusa abonar de novo (409). Falta confirmar com o diretor do piloto se precisa de "desfazer abono com motivo".
+- [x] (bloqueante? não) Quem pode abonar uma glosa: qualquer pessoa do financeiro, ou só o diretor? — quem responde: diretor do cliente-piloto. Hoje: administrador, diretor e administrativo (RN-14). **Resposta (dev, pela recomendação):** administrador, diretor e administrativo, como na RN-14.
+- [x] (bloqueante? não) Confirmar a hipótese de que um abono não muda a pontualidade mostrada ao cliente (o atraso aconteceu, só não é cobrado) — quem responde: diretor do cliente-piloto. **Resposta (dev, pela recomendação):** o abono não muda a pontualidade nem os números do mês (RN-7). Falta a confirmação do diretor do piloto.
 
 ## Notas do analista
 - **Corte:** o fluxo 4 inteiro (abono, prévia, envio, aprovação, NF e conta a receber) passa de 3 dias com os testes de perfis, isolamento e auditoria de cada ação. Por isso foi dividido: esta 026b vai até "Enviada ao cliente" (~2,5 dias), e a 026c vai de "Enviada" a "Faturada". O fluxo 4 só fica clicável de ponta a ponta com as duas.
@@ -233,10 +233,67 @@ Do `docs/design/dados-ficticios.json` (`medicoes`, já no seed da 026):
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
-- Migração: próxima livre na main no momento do PR (a maior hoje é a V33).
+- **Migração V41** (`V41__acoes_da_medicao.sql`), só colunas novas, sem tabela nova:
+  - `medicao`: `previa_versao` (a versão cuja prévia foi conferida), `enviada_em` e `enviada_para`;
+  - `medicao_item`: `tipo_glosa` (`nao_realizada` ou `atraso`, nulo fora das glosas) e `abonados`;
+  - `medicao_falha`: `abonada_em`, `abonada_por`, `abonada_por_id` e `abono_justificativa`, com checagem de consistência;
+  - `medicao_evento`: `sequencia` (identidade), para a ordem do histórico quando duas ações caem no mesmo instante.
+- **Seed** (`scripts/gerar_seed_medicoes.py`): marca o tipo dos dois itens de glosa do CT-2024-007. Ao ser reaplicado, devolve as medições ao estado da massa: versão 1, sem abono, prévia nem envio, e o histórico só com os eventos da massa.
+- **Backend** (`medicoes`):
+  - `AcoesNaMedicao`: iniciar a conferência, abonar, confirmar a prévia e marcar como enviada. Cada ação roda numa transação, com a medição travada (`for update`) e a versão e o status que a tela viu conferidos (RN-13);
+  - o histórico da medição (`medicao_evento`) e a auditoria (`RegistroDeHistorico`, na variante com motivo no abono) gravam na mesma transação;
+  - `ProblemaDaMedicao` e `ErrosDasMedicoes`: 404, 409 e 422 em `ProblemDetail` pt-BR, com `codigo: "mudou"` na recusa da RN-13;
+  - `ServicoDeMedicoes` passa a devolver o id e o abono das falhas, o texto do abono no item, a prévia conferida, o envio e o contato do cliente. O histórico vem do mais recente para o mais antigo.
+- **Frontend** (`medicoes`): coluna "Próximo passo" com o histórico à direita do detalhe, botão "Abonar" na falha e os modais de abono, prévia e envio (`modais-da-medicao.ts`).
+- **Riscos:** a ordem do histórico mudou para o mais recente no topo (só o detalhe usa). O e2e da 026 passou a esperar o botão "Abonar".
 
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/026b-medicoes-abonar-glosa-previa-e-envio-ao-cliente`.
+Branch: `demanda/026b-medicoes-abonar-glosa-previa-e-envio-ao-cliente`.
+
+**Como testar manualmente** (perfil local, seed da IML):
+1. Entre como `patricia.moura@exemplo.com.br` e abra Financeiro › Medições › CT-2024-007. Só a linha de 30/09 tem "Abonar".
+2. Abone com a justificativa do CA-1. O item passa a "6 atrasos … · 1 abonado", o total a R$ 233.170,00 e a versão a 2. Atrasos mostra "6 de 7", e o histórico ganha a linha no topo.
+3. "Enviar ao cliente" está desabilitado. Clique em "Gerar PDF para o cliente", confira a prévia e clique em "Confirmar prévia". O botão vira "Ver prévia".
+4. Clique em "Enviar ao cliente", depois em "Copiar mensagem" e em "Marcar como enviada". O Próximo passo mostra "▶ Enviada em … para Renata Duarte".
+5. Na lista, no Início e na Rentabilidade, confira R$ 410.685,00, 99,1% e a margem de R$ 20.533,02 (8,8%).
+6. Para repetir, reaplique o seed das medições. Ele é reaplicado sozinho quando o dia ou o conteúdo do script muda.
+
+**Decisões:**
+- O aviso "mês com medição enviada" das viagens (018b) já lia `enviada_ao_cliente`. O envio desta demanda acende o aviso, e há teste disso.
+- Textos das recusas [HIPÓTESE nos que a demanda não dá]:
+  - status errado: 409 "Esta ação não vale para uma medição <status>." (rascunho vira "em rascunho"; aprovada e contestada viram "aprovada pelo cliente" e "contestada pelo cliente");
+  - falha não abonável: 409 "Esta glosa não pode ser abonada.";
+  - falha já abonada: 409 "Esta glosa já foi abonada.";
+  - falha de outra medição ou empresa: 404 "Viagem com falha não encontrada nesta medição.".
+- Confirmar de novo a prévia da mesma versão não grava outra linha (clique duplo). O segundo "Marcar como enviada" recebe 409 pelo status.
+- O item de glosa traz a contagem na descrição. O abono desconta 1 desse número ("7 atrasos" → "6 atrasos", "2 viagens não realizadas" → "1 viagem não realizada") e guarda os abonados à parte. A tela mostra "· 1 abonado" ou "· 1 abonada" em verde.
+- Auditoria:
+  - entidade `medicao`: valorTotal e versão no abono, com a justificativa como motivo; previaVersao na prévia; status no início da conferência e no envio;
+  - entidade `medicao_falha`: abonada false → true (a tela de histórico mostra não → sim).
+- Qualquer 409 mostra a mensagem com "Abrir de novo" no modal. Erro de rede ou de servidor mostra "Não foi possível concluir. Tente de novo." e mantém o modal e a justificativa.
+- O envio sem contato no cadastro continua possível. O modal diz "Para: o cliente não tem contato no cadastro.", e a mensagem começa por "Olá." [HIPÓTESE].
+- Não há e2e que abone ou envie: ele mudaria o seed que os outros e2e (Início, Rentabilidade) também usam. O fluxo fica coberto pelos testes de API com o seed e pelos testes de componente.
+
+**Débitos técnicos:**
+- A hora da auditoria vem de `Instant.now()` no `RegistroExplicito`, como nas outras demandas, e não do relógio da aplicação. O histórico da medição usa o relógio.
+- O Docker não estava disponível na máquina do dev: os testes com banco (`AcoesNaMedicaoComOSeedTest` e `AcoesNaMedicaoApiTest`) rodaram só no CI.
+
+**CAs e testes:**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `AcoesNaMedicaoComOSeedTest.ca1_…`; `acoes-da-medicao.spec.ts` "CA-1" |
+| CA-2 | `AcoesNaMedicaoComOSeedTest.ca2_…` |
+| CA-3 | `AcoesNaMedicaoComOSeedTest.ca3_…` |
+| CA-4 | `AcoesNaMedicaoApiTest.ca4_…`; `TextosDaMedicaoTest` |
+| CA-5 | `AcoesNaMedicaoComOSeedTest.ca5_…`; `acoes-da-medicao.spec.ts` "CA-5" (2 testes) |
+| CA-6 | `AcoesNaMedicaoComOSeedTest.ca6_…`; `acoes-da-medicao.spec.ts` "CA-6" |
+| CA-7 | `AcoesNaMedicaoApiTest.ca7_…`; `acoes-da-medicao.spec.ts` "CA-7" |
+| CA-8 | `AcoesNaMedicaoComOSeedTest.ca8_…`; `acoes-da-medicao.spec.ts` "CA-8" e "Mensagem ao cliente" |
+| CA-9 | `AcoesNaMedicaoApiTest.ca9_…` (2 testes) |
+| CA-10 | `AcoesNaMedicaoApiTest.ca10_…`; `CatalogoRlsTest` (sem tabela nova) |
+| CA-11 | `AcoesNaMedicaoComOSeedTest.ca11_…` (2 testes, um com a falha forçada no histórico) |
+| CA-12 | `acoes-da-medicao.spec.ts` "CA-12" (2 testes) |
 
 <!-- ===== Seções do QA ===== -->
 
