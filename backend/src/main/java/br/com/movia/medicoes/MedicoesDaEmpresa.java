@@ -12,7 +12,7 @@ import java.util.UUID;
  */
 public interface MedicoesDaEmpresa {
 
-	/** As medições da competência, pelo número do contrato. */
+	/** As medições da competência, na ordem das linhas dos contratos e depois pelo número do contrato. */
 	List<Resumo> daCompetencia(YearMonth competencia);
 
 	/**
@@ -20,6 +20,8 @@ public interface MedicoesDaEmpresa {
 	 * @param competencia "2026-09"
 	 * @param contrato número do contrato ("CT-2024-007")
 	 * @param atrasos atrasos acima da tolerância do contrato
+	 * @param toleranciaMin a tolerância de atraso do contrato ("Atrasos &gt; 10 min"); nula se o contrato não
+	 *        está visível
 	 * @param pontualidade (realizadas - atrasos) / realizadas, em %, com uma casa (RN-3); nula sem viagem
 	 *        realizada
 	 * @param valor total a faturar, gravado (RN-2)
@@ -28,8 +30,8 @@ public interface MedicoesDaEmpresa {
 	 * @param notaFiscal "NF 1.284" quando faturada; nula antes
 	 */
 	record Resumo(UUID id, String competencia, UUID contratoId, String contrato, String cliente, int previstas,
-			int realizadas, int naoRealizadas, int extras, int atrasos, BigDecimal pontualidade, BigDecimal valor,
-			String status, String notaFiscal) {
+			int realizadas, int naoRealizadas, int extras, int atrasos, Integer toleranciaMin, BigDecimal pontualidade,
+			BigDecimal valor, String status, String notaFiscal) {
 	}
 
 }

@@ -61,6 +61,19 @@
           }
         </section>
 
+        @if (saldoDiario(); as dias) {
+          <section class="cartao saldo-diario" aria-labelledby="titulo-do-saldo">
+            <div class="titulo-do-grafico">
+              <h2 id="titulo-do-saldo">Saldo previsto dia a dia</h2>
+              <span class="total"
+                >Parte do saldo de hoje e soma o que vence a receber e a pagar nos próximos 30
+                dias</span
+              >
+            </div>
+            <mv-grafico-do-saldo [dias]="dias" />
+          </section>
+        }
+
         <div class="abas" role="tablist" aria-label="Contas">
           @for (a of abas; track a.chave) {
             <button

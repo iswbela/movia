@@ -37,7 +37,18 @@ test('026 CA-6, CA-1, CA-3 e CA-2: do cartão do Início à lista, ao filtro e a
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
   await expect(page.locator('tbody tr')).toHaveCount(5);
 
-  await page.getByRole('row', { name: 'Abrir a medição do CT-2024-007' }).click();
+  // Na ordem das linhas dos contratos, como no design; "Abrir →" em cada linha.
+  await expect(page.locator('tbody .contrato')).toHaveText([
+    'CT-2024-007',
+    'CT-2025-002',
+    'CT-2023-011',
+    'CT-2025-009',
+    'CT-2026-001',
+  ]);
+  await expect(page.locator('.titulo-da-tabela .total')).toHaveText(
+    'Total medido: R$ 410.535,00 · 1 de 5 faturada',
+  );
+  await page.getByRole('button', { name: 'Abrir a medição do CT-2024-007' }).click();
   await expect(page).toHaveURL(/\/financeiro\/medicoes\/[0-9a-f-]{36}$/);
   await expect(page.locator('h1')).toHaveText(/^Mineração Pedra Alta — /);
   await expect(page.locator('.cabecalho-medicao')).toContainText('Em conferência');

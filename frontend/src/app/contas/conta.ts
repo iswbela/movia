@@ -106,3 +106,48 @@ export function textoDaSituacao(c: Conta, hoje: string, aba: Aba): string {
 export function somar(contas: readonly Conta[]): number {
   return Math.round(contas.reduce((t, c) => t + Math.round(c.valor * 100), 0)) / 100;
 }
+
+/** Um dia do gráfico do saldo previsto. */
+export interface DiaDoSaldo {
+  /** "2026-10-08". */
+  data: string;
+  saldo: number;
+}
+
+/** "2026-10-06" mais 2 dias vira "2026-10-08". */
+export function somarDias(iso: string, dias: number): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+}
+
+/**
+ * O saldo previsto dia a dia (PROMPT-DESIGN B2), de hoje até o fim da janela de 30 dias: parte do saldo
+ * informado e, a cada dia, soma o que vence a receber e tira o que vence a pagar. Como o saldo previsto do
+ * resumo (RN-3), conta só o "a vencer": o em atraso fica de fora. O último dia bate com o saldo previsto.
+ * Nulo sem saldo informado.
+ */
+export function saldoDiaADia(painel: PainelDeContas, dias = 30): DiaDoSaldo[] | null {
+  const saldo = painel.resumo.saldo;
+  if (!saldo) {
+    return null;
+  }
+  const centavos = new Map<string, number>();
+  const somar = (contas: Conta[], sinal: number) => {
+    for (const c of contas) {
+      if (c.situacao === 'a_vencer') {
+        centavos.set(
+          c.vencimento,
+          (centavos.get(c.vencimento) ?? 0) + sinal * Math.round(c.valor * 100),
+        );
+      }
+    }
+  };
+  somar(painel.receber, 1);
+  somar(painel.pagar, -1);
+  let atual = Math.round(saldo.valor * 100);
+  return Array.from({ length: dias + 1 }, (_, i) => {
+    const data = somarDias(painel.hoje, i);
+    atual += centavos.get(data) ?? 0;
+    return { data, saldo: atual / 100 };
+  });
+}

@@ -111,3 +111,23 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+// Gráfico do saldo previsto dia a dia (B2).
+.saldo-diario {
+  margin-bottom: 16px;
+  padding: 16px 20px 14px;
+}
+
+.titulo-do-grafico {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+
+  h2 {
+    margin: 0;
+    font: 600 18px/1.2 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+}
