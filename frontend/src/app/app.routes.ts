@@ -98,6 +98,13 @@ export const routes: Routes = [
         loadComponent: () => import('./contas/tela-de-contas').then((m) => m.TelaDeContas),
       },
       {
+        // Rentabilidade por contrato só para ver (028).
+        path: 'financeiro/rentabilidade',
+        title: 'Rentabilidade · Movia',
+        loadComponent: () =>
+          import('./rentabilidade/tela-de-rentabilidade').then((m) => m.TelaDeRentabilidade),
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>
