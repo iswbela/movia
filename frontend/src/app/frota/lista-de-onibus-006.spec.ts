@@ -157,7 +157,8 @@ describe('Lista de ônibus com situação e ações (demanda 006)', () => {
   it('CA-30: empresa sem ônibus mostra "Novo ônibus" só para o admin', async () => {
     await montar('administrador', []);
     expect(tela.textContent).toContain('Nenhum ônibus cadastrado ainda.');
-    expect(tela.querySelector('.estado .botao')!.textContent!.trim()).toBe('Novo ônibus');
+    // Desde a 012, o estado vazio também tem "Importar planilha" (secundário) antes de "Novo ônibus".
+    expect(tela.querySelector('.estado .botao:not(.secundario)')!.textContent!.trim()).toBe('Novo ônibus');
   });
 
   it('CA-30: para o diretor, a mesma lista vazia não tem o botão', async () => {
