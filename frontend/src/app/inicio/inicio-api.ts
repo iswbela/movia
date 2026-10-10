@@ -136,7 +136,7 @@ export class InicioService {
   private readonly sessao = inject(SessaoService);
 
   /**
-   * `GET /api/inicio`. Com `aproveitar`, usa a resposta que a tela de carregamento ou o menu acabaram de
+   * `GET /api/inicio`. Com `aproveitar`, usa a resposta que a tela de carregamento acabou de
    * pedir (a mesma chamada), para não buscar duas vezes ao entrar.
    */
   carregar(aproveitar = false): Observable<PainelDoInicio> {

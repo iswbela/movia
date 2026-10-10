@@ -91,7 +91,7 @@ export class Inicio implements OnInit {
     this.destruir.onDestroy(() => clearInterval(relogio));
   }
 
-  /** Carga com o esqueleto; ao abrir, aproveita a resposta que a carga ou o menu acabaram de pedir. */
+  /** Carga com o esqueleto; ao abrir, aproveita a resposta que a tela de carregamento acabou de pedir. */
   protected carregar(aproveitar = false): void {
     this.estado.set('carregando');
     this.servico.carregar(aproveitar).subscribe({

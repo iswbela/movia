@@ -330,7 +330,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Consequências:**
   - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
   - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.
-  - a tela do Início aproveita a resposta da carga ou do clique no menu feita há menos de 10 segundos (`SessaoService.aproveitarInicio`), e se atualiza sozinha a cada minuto, sem o esqueleto e só com a aba visível (polimento).
+  - a tela do Início aproveita a resposta da tela de carregamento feita há menos de 10 segundos (`SessaoService.aproveitarInicio`), e se atualiza sozinha a cada minuto, sem o esqueleto e só com a aba visível (polimento).
 
 ## ADR-028 — Mapa com Leaflet e o fundo do OpenStreetMap
 - **Contexto:** a tela Mapa (025) desenha as linhas, os pontos e os veículos em viagem. Nem o plano nem o PROMPT-DEV escolhem a biblioteca, e não há PostGIS no caminho desta demanda (traços retos entre os pontos).
