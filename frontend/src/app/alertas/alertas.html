@@ -64,7 +64,7 @@
                     {{ c.rotulo }}
                   </button>
                 } @else {
-                  <button type="button" class="chip indisponivel" aria-disabled="true" title="Em breve">
+                  <button type="button" class="chip indisponivel" aria-disabled="true">
                     {{ c.rotulo }}<span class="mv-somente-leitor"> (em breve)</span>
                     <span class="dica" aria-hidden="true">Em breve</span>
                   </button>
@@ -114,7 +114,10 @@
             <ul>
               <li class="vencido">
                 <span class="bolinha" aria-hidden="true"></span>
-                <span><b>Vencido</b> — veículo ou motorista não entra em nova viagem.</span>
+                <span
+                  ><b>Vencido</b> — veículo ou motorista não entra em nova viagem; as já escaladas viram
+                  alerta na escala.</span
+                >
               </li>
               <li class="critico">
                 <span class="bolinha" aria-hidden="true"></span>
