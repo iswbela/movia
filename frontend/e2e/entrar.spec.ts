@@ -1,5 +1,8 @@
 import { Page, Request, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 /** Entra com um usuário do seed e espera a página Início. */
@@ -31,7 +34,7 @@ test('CA-36a: o diretor entra direto na Irmãos Lessa', async ({ page }) => {
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
 
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.locator('aside .empresa')).toContainText('IML');
   await expect(page.locator('aside .empresa')).toContainText('Irmãos Lessa');
   await expect(page.locator('header')).toContainText('Sr. Lessa');
@@ -41,7 +44,9 @@ test('CA-36a: o diretor entra direto na Irmãos Lessa', async ({ page }) => {
   await sair(page);
 });
 
-test('entra mesmo clicando antes de a leitura inicial da sessão voltar (cookie CSRF)', async ({ page }) => {
+test('entra mesmo clicando antes de a leitura inicial da sessão voltar (cookie CSRF)', async ({
+  page,
+}) => {
   // Segura a primeira leitura da sessão, como acontece com o backend recém-iniciado: o cookie
   // XSRF-TOKEN ainda não chegou quando a pessoa clica em "Entrar".
   let liberar = () => {};
@@ -57,7 +62,7 @@ test('entra mesmo clicando antes de a leitura inicial da sessão voltar (cookie 
 
   try {
     await entrar(page, 'diretor.lessa@exemplo.com.br');
-    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   } finally {
     liberar();
   }
@@ -94,7 +99,7 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   await modal.getByText('Expresso Vale Sereno').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
 
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.locator('aside .empresa')).toContainText('Expresso Vale Sereno');
   await expect(page.locator('header')).toContainText('Equipe Movia');
   await expect(page.locator('header')).toContainText('Admin do sistema');
@@ -116,17 +121,23 @@ test('CA-11: no celular a foto some, não há rolagem lateral e nenhum texto tem
   const menorFonte = await page.evaluate(() =>
     Math.min(
       ...[...document.querySelectorAll<HTMLElement>('body *')]
-        .filter((e) => e.offsetParent && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()))
+        .filter(
+          (e) =>
+            e.offsetParent &&
+            [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()),
+        )
         .map((e) => parseFloat(getComputedStyle(e).fontSize)),
     ),
   );
   expect(menorFonte).toBeGreaterThanOrEqual(14);
 });
 
-test('004 CA-12: em 1280 px não há rolagem lateral e o menu fica visível ao rolar', async ({ page }) => {
+test('004 CA-12: em 1280 px não há rolagem lateral e o menu fica visível ao rolar', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -135,17 +146,21 @@ test('004 CA-12: em 1280 px não há rolagem lateral e o menu fica visível ao r
   await sair(page);
 });
 
-test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo e "Sair"', async ({ page }) => {
+test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo e "Sair"', async ({
+  page,
+}) => {
   await entrar(page, 'patricia.moura@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await page.locator('body').click({ position: { x: 1, y: 1 } });
 
   const ordem: string[] = [];
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
     ordem.push(((await page.evaluate(() => document.activeElement?.textContent)) ?? '').trim());
   }
-  expect(ordem.slice(0, 9).map((t) => t.split(' (em breve)')[0].replace('Em breve', '').trim())).toEqual([
+  expect(
+    ordem.slice(0, 9).map((t) => t.split(' (em breve)')[0].replace('Em breve', '').trim()),
+  ).toEqual([
     'Início',
     'Operação',
     'Viagens',
@@ -156,9 +171,10 @@ test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo
     'Relatórios',
     'Configurações',
   ]);
-  // 016a: o sino dos alertas fica antes do usuário, no topo.
-  expect(ordem[9]).toMatch(/^\d*$/);
-  expect(ordem[10]).toContain('Patrícia Moura');
+  // 016b: "Avisar um problema" vem primeiro no topo; 016a: depois o sino dos alertas e o usuário.
+  expect(ordem[9]).toContain('Avisar um problema');
+  expect(ordem[10]).toMatch(/^\d*$/);
+  expect(ordem[11]).toContain('Patrícia Moura');
 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeFocused();

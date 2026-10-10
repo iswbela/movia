@@ -1,5 +1,8 @@
 import { Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 async function entrar(page: Page, email: string) {
@@ -66,7 +69,7 @@ test('011b CA-5, CA-11 e CA-12: motorista novo sem documentos; informar com data
   const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
   await empresas.getByText('Viação Ipê Dourado').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirMotoristas(page);
 
   await page.getByRole('button', { name: 'Novo motorista' }).first().click();

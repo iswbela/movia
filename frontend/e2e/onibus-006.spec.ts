@@ -1,5 +1,8 @@
 import { Page, expect, test } from '@playwright/test';
 
+// A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
+const ENTRADA = 30_000;
+
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 async function entrar(page: Page, email: string) {
@@ -26,9 +29,11 @@ function identidadeNova() {
   };
 }
 
-test('006 CA-32: a admin da empresa entra, vê "Novo ônibus" com o prefixo sugerido e abre a ficha', async ({ page }) => {
+test('006 CA-32: a admin da empresa entra, vê "Novo ônibus" com o prefixo sugerido e abre a ficha', async ({
+  page,
+}) => {
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.locator('.avatar')).toHaveText('MB');
   // 007 CA-10: o perfil administrador por vínculo aparece como "Admin da empresa".
   await expect(page.locator('header')).toContainText('Admin da empresa');
@@ -62,13 +67,15 @@ test('006 CA-29: o diretor só consulta', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mais ações' })).toHaveCount(0);
 });
 
-test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com histórico', async ({ page }) => {
+test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com histórico', async ({
+  page,
+}) => {
   const { prefixo, placa } = identidadeNova();
   await entrar(page, 'equipe.movia@exemplo.com.br');
   const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
   await modal.getByText('Viação Ipê Dourado').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirOnibus(page);
 
   // Cadastrar
@@ -102,7 +109,9 @@ test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com hi
   // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
   await painel.getByRole('button', { name: 'Continuar' }).click();
   await painel.getByRole('button', { name: 'Salvar alterações' }).click();
-  await expect(aviso).toContainText(`Alterações do ${prefixo} salvas e registradas no histórico (1 mudança).`);
+  await expect(aviso).toContainText(
+    `Alterações do ${prefixo} salvas e registradas no histórico (1 mudança).`,
+  );
   await expect(historico).toContainText('Km atual: — → 12.500');
 
   // Desativar
