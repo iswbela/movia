@@ -1,7 +1,7 @@
 ---
 id: 029
 titulo: Relatório do mês por cliente (pontualidade e ocorrências) só para ver
-status: pronta
+status: em_desenvolvimento
 trilha: rapida
 depende_de: [014a, 018a, 018c, 023]
 telas: ["Relatorios.dc.html: Pontualidade por contrato e Atrasos e viagens perdidas", "PROMPT-DESIGN B5 (relatório do mês do cliente: viagens, pontualidade e ocorrências)", "PROMPT-DESIGN B3 (ocorrências)"]
@@ -97,5 +97,13 @@ Dados: seed local da IML com a extensão acima, D = 06/10/2026.
 - Com D diferente de 06/10/2026, as viagens mudam de data e os totais por mês mudam um pouco, como já aceito no plano (§4). Os testes usam `movia.dia_da_massa`.
 - Os motivos do design ("Pane mecânica", "Cancelada pelo cliente") não existem na massa. Aqui valem os textos da massa.
 
-<!-- DEV: Plano técnico · Notas do dev -->
+## Plano técnico
+- **Seed:** `scripts/gerar_seed_viagens.py` com as passadas de D−35 a D−1 (`PASSADAS = range(-35, 0)`); o arquivo só ganha 242 linhas (as que já existiam não mudam: o hodômetro desce para trás, e as novas ficam no fim da cadeia). Testes da 018a e 018c (`ViagensComOSeedTest` e `e2e/viagens.spec.ts`) passam a 1.604 e 1.965.
+- **APIs públicas ampliadas (RN-1):** `ViagensDaEmpresa.doPeriodo(inicio, fim)` e `OcorrenciasDaEmpresa.doPeriodo(inicio, fim)` (pelo dia no horário de Brasília). Sem tabela nova e sem migração.
+- **Módulo novo `relatorios`** (backend): `GET /api/relatorios?mes=AAAA-MM` (sem o mês, o anterior ao de hoje), só administrador, diretor, administrativo e tráfego. Conta só regulares terminadas (concluídas ou não realizadas), atrasos pelo `acimaDaTolerancia` da viagem, pontualidade com a regra da 026 (meia para cima, uma casa) e ordem pelo valor sem arredondar. Ocorrências pelo cliente da viagem (a viagem fora do mês vem pelo `buscar`); sem viagem, "Sem cliente". Motivos agrupados pelo texto.
+- **Frontend:** `relatorios/` com a tela `/relatorios` (mês e cliente no endereço), resumo, tabela por cliente com a barra, quadro por motivo e o painel do cliente; estados carregando, erro, vazio e sem permissão. Menu "Relatórios" ligado, sem a manutenção.
+- **Testes:** `RelatoriosComOSeedTest` (CA-1 a CA-4), `RelatoriosApiTest` (CA-5 e CA-6), `relatorios.spec.ts` (CA-7) e `e2e/relatorios.spec.ts`.
+- **Riscos:** leitura do mês inteiro a cada abertura (cerca de 1.400 viagens): aceitável nesta fase.
+
+<!-- DEV: Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->

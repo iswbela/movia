@@ -17,7 +17,7 @@ Entram:
 - as viagens de setembro citadas nas falhas das medições (não realizadas e atrasos). A massa não traz
   veículo, motorista, passageiros, km nem horário real delas; os horários previstos vêm da viagem de
   hoje com a mesma linha, turno e sentido [HIPÓTESE, RN-5 da 018a];
-- as viagens regulares de D-30 a D-1 (concluídas, no horário) e de D+1 a D+7 (programadas), tiradas
+- as viagens regulares de D-35 a D-1 (concluídas, no horário) e de D+1 a D+7 (programadas), tiradas
   das 52 regulares de hoje (demanda 018c). O dia da semana é o da data da massa (calendário fixo,
   D = terça), com os dias de operação do contrato e os feriados da janela; o dia que já tem viagem de
   setembro com a mesma linha, turno e sentido não ganha a regular. Veículo e motorista vêm da escala
@@ -45,8 +45,8 @@ NAMESPACE_MOTORISTAS = uuid.UUID("6d2e4b10-8c3a-4e7f-b1d5-2a9c0f4e7b13")  # gera
 NAMESPACE_LINHAS = uuid.UUID("e2b8d4f6-1a3c-4b5d-9e7f-0c2a4b6d8e1f")  # gerar_seed_linhas.py
 NAMESPACE_VIAGENS = uuid.UUID("9a4c2e81-7b3d-4f05-8c6e-1d2f3a4b5c67")
 
-# Janela das regulares (018c): deslocamentos em relação a D.
-PASSADAS = range(-30, 0)
+# Janela das regulares (018c; a 029 estende as passadas até D-35, 01/09): deslocamentos em relação a D.
+PASSADAS = range(-35, 0)
 MARCADAS = range(1, 8)
 # Dias de operação dos contratos da massa (segunda = 0).
 DIAS_DE_OPERACAO = {
@@ -274,7 +274,7 @@ def main():
 
 
 def gerar_regulares(dados, setembro):
-    """As regulares de D-30 a D-1 e de D+1 a D+7, a partir das 52 regulares de hoje (018c)."""
+    """As regulares de D-35 a D-1 e de D+1 a D+7, a partir das 52 regulares de hoje (018c)."""
     dias_do_contrato = {c["id"]: DIAS_DE_OPERACAO[c["dias_operacao"]] for c in dados["contratos"]}
     seg_a_sex = {c["id"] for c in dados["contratos"] if c["dias_operacao"] == "segunda a sexta"}
     linha_por_id = {l["id"]: l for l in dados["linhas"]}
