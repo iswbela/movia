@@ -1,7 +1,7 @@
 ---
 id: 024c
 titulo: Abrir uma OS (nova ou pelo plano preventivo) e corrigir os dados de uma OS
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 024, 024b]
 telas: ["PROMPT-DESIGN A8 Manutenção (kanban, detalhe da OS, plano preventivo com o botão “Gerar OS”)", "PROMPT-DESIGN A6 (ficha do ônibus, aba Manutenção)", "Mapa.html: Manutenção (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -161,7 +161,44 @@ Usuários: `edson.pires@exemplo.com.br` (manutenção), `diretor.lessa@exemplo.c
 - **Testes:** API com o seed (CA-1 a CA-12, com o seed limpo e as OS criadas apagadas antes de cada teste), API com empresas A e B (CA-6 e CA-12), telas com `HttpTestingController` e um e2e só com as validações (não grava, o seed é compartilhado).
 - **Riscos:** Docker local fora do ar (testes com banco só no CI); o texto da origem "plano (…)" com vários itens pode passar de 200 caracteres: é cortado com "…".
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/024c-manutencao-abrir-e-editar-os`.
+Branch: `demanda/024c-manutencao-abrir-e-editar-os`. **Sem migração** (a V38 ficou livre): a 024b já tinha `versao`, `parado_desde` e `ordem_servico_plano`.
+
+**Como testar manualmente** (perfil `local`, com o seed; o seed da manutenção reaplica as 9 OS a cada subida, mas **não apaga** as OS abertas por aqui: depois de abrir, a próxima vira OS-0243):
+1. Entre como `edson.pires@exemplo.com.br`, abra Manutenção e clique em "Nova OS". Clique em "Abrir OS" vazio: os cinco erros e "Corrija os campos marcados para continuar.", sem envio. Busque "1017", escolha Corretiva, descreva, Origem "Checklist do motorista", Impede rodar "Sim", previsão `07/10/2026 18:00` (ou amanhã) e "Abrir OS": "OS-0242 aberta para o 1017." com "Ver OS", o cartão em primeiro na Aberta com "Impede rodar" e "parado há 0 h", "6 OS abertas"; a ficha do 1017 fica "Na oficina" e o Início do diretor mostra "14 de 18 aptos" e "3 na oficina".
+2. Aba Plano preventivo: "Gerar OS" só nas linhas vencidas ou próximas sem OS; a do 1005 "Troca de óleo" mostra o link "OS-0240 aberta". "Gerar OS" no 1003 "Alinhamento e balanceamento" abre o painel preenchido; abrindo, a linha passa a "OS-0242 aberta" e a origem fica "plano (alinhamento e balanceamento — vencida há 1.200 km)".
+3. Ficha do 1001, aba Manutenção: "Nova OS" com o 1001 já escolhido; ao abrir, a OS aparece na aba.
+4. Detalhe da OS-0241: "Editar" (sem Ônibus e Tipo); mude a previsão e a oficina para Terceirizada: "Alterações da OS-0241 salvas (2 mudanças)." e as duas linhas no histórico. Salvar sem mudar: "Nada mudou na OS-0241.".
+5. Detalhe da OS-0235 (concluída): só "Corrigir custos"; Peças 860,00 com motivo: "Peças R$ 860,00 · Mão de obra R$ 120,00 · Total R$ 980,00" e o motivo no histórico. A OS-0230 (cancelada) não tem nenhum dos dois.
+6. Como `patricia.moura@exemplo.com.br` ou `julio.ramos@exemplo.com.br`: sem "Nova OS", "Gerar OS", "Editar" e "Corrigir custos"; o link "OS-0240 aberta" continua.
+
+**CAs e testes** (backend em `backend/src/test/java/br/com/movia/manutencao/internal/`; frontend em `frontend/src/app/manutencao/abrir-e-editar-os.spec.ts`, salvo indicação)
+- CA-1: `AberturaDaOsComOSeedTest.ca1_…` (OS-0242, primeira na Aberta, contagens, ficha do 1017, Início 14 e 3, entrada "Abriu a OS"); tela: "CA-1: campos na ordem da RN-2…" (painel) e "CA-1: "Nova OS" abre o painel…" (kanban e aviso com "Ver OS").
+- CA-2: `AberturaDaOsComOSeedTest.ca2_…` (origem do plano, `osAberta` no item, concluir com 420.046 → faltam 20.000 km, em dia); tela: "CA-2: "Gerar OS" pelo plano abre…" e "CA-2 e CA-3: "Gerar OS" nas linhas…" (o plano recarrega).
+- CA-3: `AberturaDaOsComOSeedTest.ca3_…` (409 "Este item do plano já está na OS-0240.", OS-0230 cancelada libera o item); tela: "CA-3: na Nova OS do 1005…" e "CA-2 e CA-3…"; e2e "024c CA-5, CA-3 e CA-12".
+- CA-4: `AberturaDaOsComOSeedTest.ca4_…`; tela: "CA-4: "Nova OS" abre com o 1001 escolhido…" (aba da ficha).
+- CA-5: `AberturaDaOsComOSeedTest.ca5_…` (422 por campo, ônibus desativado criado no teste, item do 1003 numa OS do 1005, nada gravado); tela: "CA-5: vazio…" e "CA-5 e RN-9: busca sem resultado…"; e2e "024c CA-5, CA-3 e CA-12".
+- CA-6: `AberturaDaOsComOSeedTest.ca6_…` (duas aberturas em paralelo: OS-0242 e OS-0243) e `AberturaDaOsApiTest.ca6_…` (empresas A e B com numeração própria, e a API pública `AberturaDeOs`).
+- CA-7: `AberturaDaOsComOSeedTest.ca7_rn10_…` (2 mudanças, ficha do 1009 com a nova previsão, sem mudança nenhuma entrada, item desligado "−"); tela: "CA-9 e CA-7: "Editar a OS-0241"…", "CA-7: "Editar" salva…" e "CA-7: salvar sem mudar nada…".
+- CA-8: `AberturaDaOsComOSeedTest.ca8_…` (1017 na oficina, Início com 3, e volta).
+- CA-9: `AberturaDaOsComOSeedTest.ca9_…` (409 em concluída e cancelada; 409 da RN-7 com a OS movida por outra pessoa, nada gravado); tela: "CA-9: "Editar" só em OS em andamento…", "CA-9 e CA-7…" e "CA-9: a OS movida por outra pessoa…".
+- CA-10: `AberturaDaOsComOSeedTest.ca10_…` (diretor, histórico com o motivo, 422 "Informe o motivo.", OS aberta 409); tela: "CA-10: peças e mão de obra preenchidas…" (modal) e "CA-10: "Corrigir custos" mostra os custos novos…".
+- CA-11: tela: "CA-11: sem rede o painel continua…" (uma requisição para dois cliques) e "CA-11: ônibus sem itens no plano…".
+- CA-12: `AberturaDaOsComOSeedTest.ca12_…` (403 nas três rotas para administrativo, tráfego, cliente e motorista criado no teste) e `AberturaDaOsApiTest.ca12_…` (A e B: 422 sem revelar o ônibus de A, 404 ao editar e corrigir, A intacta); tela: "CA-12: administrativo e tráfego…", "CA-12: administrativo não tem…" e "CA-2 e CA-12" (ficha); e2e "024c CA-12: tráfego…".
+
+**Decisões**
+- **API pública para a 016c:** `br.com.movia.manutencao.AberturaDeOs` (`abrir(NovaOs)` → `OsAberta`), o mesmo caminho do painel (validações, número, trava do item, histórico). Recusas saem em `ProblemDetail` pt-BR (422 com as chaves de `NovaOs`, 409 do item).
+- **Número:** maior da empresa + 1, com `pg_advisory_xact_lock` por empresa; a chave única `(empresa_id, numero)` continua sendo a garantia. Sem tabela de sequência, por isso sem migração.
+- **Rotas:** `POST /api/manutencao/os`, `PUT /api/manutencao/os/{id}` (com `versao`; a 024b já incrementa a versão a cada ação, então mover também invalida a edição aberta) e `POST /api/manutencao/os/{id}/custos`.
+- **Origem:** gravada como texto (024 RN-5): "checklist do motorista", "tráfego", "ocorrência OC-0405", o texto de "Outra", ou "plano (item — situação)" com a situação calculada na hora; vários itens separados por ";"; acima de 200 caracteres (tamanho da coluna) é cortada com "…". Na edição, a origem só vai à API se o usuário mexeu nela (senão o texto gravado, como "ocorrência OC-0405 (quebra em viagem)", fica igual).
+- **Histórico:** "Abriu a OS" é a operação `criacao` com os valores iniciais (ônibus, tipo, descrição, origem, impede rodar, oficina, responsável, previsão e um "+ item" por item); edição com uma linha por campo; itens como `itemDoPlano` (+/−); custos com o motivo no campo da 003. Valores sem formatação ("860.00", instantes ISO), formatados na tela ("Previsão: 07/10/2026 12:00 → 08/10/2026 18:00").
+- **Impede rodar:** passar de não para sim numa OS que não está em execução faz o "parado há" contar de agora (como a entrada em execução da 024b).
+- **Mensagens novas [HIPÓTESE]:** "Descreva a origem" (Outra sem texto), "Escolha a oficina" (só pela API; a tela começa em Própria), "Itens do plano só numa OS preventiva", "Use o formato dd/mm/aaaa HH:MM", "Só os custos de uma OS concluída se corrigem aqui.", aviso "Custos da OS-0235 corrigidos.". A previsão só é conferida contra "agora" quando muda (uma previsão antiga que ficou no passado não impede editar o resto).
+- **Tela:** o item do plano ganhou `osAberta`, e a OS ganhou `oficinaTipo` e `oficinaNome` (para preencher a edição). O kanban insere a OS aberta em primeiro e o plano recarrega quando a aba dele está na tela. A ficha do ônibus recarrega o cabeçalho ("Na oficina") quando uma OS do ônibus muda pela aba. A busca do ônibus usa a lista da frota (`GET /api/onibus`), carregada na primeira tecla. O link "OS-0240 aberta" aparece para todos os perfis; só o botão "Gerar OS" depende de mexer na OS.
+
+**Débitos**
+- A previsão é um campo de texto com o formato `dd/mm/aaaa HH:MM`, sem calendário.
+- O seed local não apaga as OS abertas à mão (só reaplica as 9 da massa); os testes com o seed apagam as OS criadas antes de cada teste. Os testes de ponta a ponta só conferem validações e o que aparece na tela, sem gravar.
+- Os testes do backend com banco não rodaram nesta máquina (Docker fora do ar); rodam no CI. O `ModulosTest` e os testes sem banco passaram localmente.
 
 <!-- ===== Seções do QA ===== -->
 
