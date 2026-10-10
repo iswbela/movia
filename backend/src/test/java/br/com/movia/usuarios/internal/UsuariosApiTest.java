@@ -344,7 +344,8 @@ class UsuariosApiTest extends TesteIntegrado {
 			assertThat(e.alteracoes()).extracting(HistoricoDeRegistros.Alteracao::depois)
 				.contains("Bruna Quintela", email("bruna"));
 		}
-		assertThat(historicoDe(lessa, id).getFirst().alteracoes()).extracting(HistoricoDeRegistros.Alteracao::depois)
+		// A entrada mais recente é "criou a própria senha" (009); a do cadastro é a mais antiga.
+		assertThat(historicoDe(lessa, id).getLast().alteracoes()).extracting(HistoricoDeRegistros.Alteracao::depois)
 			.contains("manutencao");
 		assertThat(historicoDe(fora, id)).isEmpty();
 	}
