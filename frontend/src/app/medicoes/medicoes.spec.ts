@@ -236,6 +236,10 @@ const DETALHE_007: Medicao = {
     email: 'renata.duarte@pedraalta.exemplo',
     telefone: '(31) 90000-0101',
   },
+  aprovacao: null,
+  contestacao: null,
+  faturamento: null,
+  proximaNotaFiscal: null,
 };
 
 const DETALHE_009: Medicao = {

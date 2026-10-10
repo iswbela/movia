@@ -2,7 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
 import { SessaoService } from '../nucleo/sessao';
@@ -24,18 +24,25 @@ import {
   rotuloDaCompetencia,
   seloDoStatus,
   textoDaFalha,
+  textoDaAprovacao,
+  textoDaContestacao,
   textoDaGlosa,
   textoDoEnvio,
+  textoDoFaturamento,
   valorDoItem,
 } from './medicao';
 import {
+  DadosDaNotaFiscal,
   DadosDaPrevia,
+  DadosDaResposta,
   DadosDoAbono,
   DadosDoEnvio,
   FimDaAcao,
   ModalAbonar,
   ModalEnviar,
+  ModalNotaFiscal,
   ModalPrevia,
+  ModalResposta,
 } from './modais-da-medicao';
 
 /**
@@ -43,7 +50,9 @@ import {
  * do cálculo com as glosas em vermelho, as viagens com falha (cada uma ligada à viagem) e, à direita, o
  * "Próximo passo" e o histórico (026b, RN-11 e RN-12). As ações da 026b: iniciar a conferência, abonar a
  * glosa (modal com justificativa), a prévia do PDF e o envio ao cliente (modais), cada uma trocando a
- * medição na tela pela que a API devolve, sem recarregar.
+ * medição na tela pela que a API devolve, sem recarregar. As da 026c: registrar a aprovação ou a
+ * contestação do cliente (modal com o texto), retomar a conferência (sem modal) e registrar a nota fiscal
+ * (modal), que leva a "Faturada" com a conta a receber.
  */
 @Component({
   selector: 'mv-detalhe-da-medicao',
@@ -67,7 +76,7 @@ export class DetalheDaMedicao {
     'carregando',
   );
   protected readonly medicao = signal<Medicao | null>(null);
-  /** "Iniciar conferência" em andamento (sem modal, RN-11). */
+  /** "Iniciar conferência" (026b, RN-11) ou "Retomar conferência" (026c, RN-3) em andamento, sem modal. */
   protected readonly iniciando = signal(false);
   /** Recusa ou falha da ação sem modal, no Próximo passo; com "Abrir de novo" no 409. */
   protected readonly falhaDaAcao = signal<{ mensagem: string; abrirDeNovo: boolean } | null>(null);
@@ -102,6 +111,9 @@ export class DetalheDaMedicao {
   protected readonly linhaTurnoSentido = linhaTurnoSentido;
   protected readonly podeAbonar = podeAbonar;
   protected readonly textoDoEnvio = textoDoEnvio;
+  protected readonly textoDaAprovacao = textoDaAprovacao;
+  protected readonly textoDaContestacao = textoDaContestacao;
+  protected readonly textoDoFaturamento = textoDoFaturamento;
   protected readonly confiraAPrevia = CONFIRA_A_PREVIA;
 
   constructor() {
@@ -131,12 +143,22 @@ export class DetalheDaMedicao {
 
   /** Rascunho → Em conferência, sem modal (RN-11): não muda dinheiro. */
   protected iniciarConferencia(m: Medicao): void {
+    this.semModal(() => this.servico.iniciarConferencia(m));
+  }
+
+  /** Contestada pelo cliente → Em conferência, sem modal e sem mudar a versão (026c, RN-3). */
+  protected retomarConferencia(m: Medicao): void {
+    this.semModal(() => this.servico.retomarConferencia(m));
+  }
+
+  /** A ação sem modal: um clique só, e a recusa no Próximo passo, com "Abrir de novo" no 409. */
+  private semModal(chamada: () => Observable<Medicao>): void {
     if (this.iniciando()) {
       return;
     }
     this.iniciando.set(true);
     this.falhaDaAcao.set(null);
-    this.servico.iniciarConferencia(m).subscribe({
+    chamada().subscribe({
       next: (atual) => {
         this.iniciando.set(false);
         this.medicao.set(atual);
@@ -180,9 +202,22 @@ export class DetalheDaMedicao {
     );
   }
 
+  protected registrarResposta(m: Medicao, tipo: DadosDaResposta['tipo']): void {
+    void this.abrir<DadosDaResposta>(ModalResposta, { medicao: m, tipo }, 'mv-titulo-resposta');
+  }
+
+  protected registrarNotaFiscal(m: Medicao): void {
+    void this.abrir<DadosDaNotaFiscal>(ModalNotaFiscal, { medicao: m }, 'mv-titulo-nota-fiscal');
+  }
+
   /** Abre o modal da ação e troca a medição pela que voltou, ou recarrega (RN-13). */
   private async abrir<D>(
-    modal: typeof ModalAbonar | typeof ModalPrevia | typeof ModalEnviar,
+    modal:
+      | typeof ModalAbonar
+      | typeof ModalPrevia
+      | typeof ModalEnviar
+      | typeof ModalResposta
+      | typeof ModalNotaFiscal,
     data: D,
     titulo: string,
   ): Promise<void> {

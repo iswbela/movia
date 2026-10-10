@@ -7,7 +7,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
+import br.com.movia.contas.ContasAReceber;
 import br.com.movia.contratos.ContratosDaEmpresa;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.medicoes.internal.ServicoDeMedicoes.Medicao;
@@ -36,7 +40,9 @@ import br.com.movia.viagens.ViagensDaEmpresa;
  * a soma dos itens (RN-6). Cada ação grava a linha do histórico da medição (o que a tela mostra, RN-12) e
  * a da auditoria pelo {@link RegistroDeHistorico} (ADR-019), na mesma transação: se uma falha, nada muda.
  *
- * <p>Daqui a medição segue na 026c (aprovação, contestação, nota fiscal e faturada).
+ * <p>A 026c segue até "Faturada": registrar a aprovação ou a contestação do cliente (o portal é Fase 2),
+ * retomar a conferência da contestada e registrar a nota fiscal, que lança a conta a receber pela API
+ * pública {@link ContasAReceber}, na mesma transação.
  */
 @Service
 class AcoesNaMedicao {
@@ -48,15 +54,25 @@ class AcoesNaMedicao {
 	static final String RASCUNHO = "rascunho";
 	static final String EM_CONFERENCIA = "em_conferencia";
 	static final String ENVIADA = "enviada_ao_cliente";
+	static final String APROVADA = "aprovada";
+	static final String CONTESTADA = "contestada";
+	static final String FATURADA = "faturada";
 
 	private static final DateTimeFormatter DIA_E_MES = DateTimeFormatter.ofPattern("dd/MM");
 	private static final Pattern CONTAGEM = Pattern.compile("^(Glosa — )(\\d+)( .*)$");
+	private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+		.withResolverStyle(ResolverStyle.STRICT);
+	private static final Pattern NUMERO_DA_NF = Pattern.compile("^\\d{1,9}$");
+	private static final String[] MESES = { "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out",
+			"nov", "dez" };
 
 	/**
 	 * O que a tela manda em cada ação: a versão e o status que o usuário viu (RN-13) e, no abono, a
-	 * justificativa (RN-5).
+	 * justificativa (RN-5). Na 026c: o texto da aprovação ou da contestação e, na nota fiscal, o número
+	 * ("1285" ou "1.285") e o vencimento ("2026-11-10" ou "10/11/2026").
 	 */
-	record Pedido(Integer versao, String status, String justificativa) {
+	record Pedido(Integer versao, String status, String justificativa, String texto, String numero,
+			String vencimento) {
 	}
 
 	/** A medição travada para a ação. */
@@ -77,17 +93,19 @@ class AcoesNaMedicao {
 	private final RegistroDeHistorico registro;
 	private final ContratosDaEmpresa contratos;
 	private final ViagensDaEmpresa viagens;
+	private final ContasAReceber contas;
 	private final Clock relogio;
 
 	AcoesNaMedicao(JdbcClient jdbc, TransactionTemplate transacao, ServicoDeMedicoes leitura,
 			RegistroDeHistorico registro, ContratosDaEmpresa contratos, ViagensDaEmpresa viagens,
-			Optional<Clock> relogio) {
+			ContasAReceber contas, Optional<Clock> relogio) {
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.leitura = leitura;
 		this.registro = registro;
 		this.contratos = contratos;
 		this.viagens = viagens;
+		this.contas = contas;
 		this.relogio = relogio.orElse(Clock.system(ServicoDeMedicoes.FUSO));
 	}
 
@@ -240,7 +258,184 @@ class AcoesNaMedicao {
 		});
 	}
 
+	/**
+	 * 026c, RN-2: Enviada ao cliente → Aprovada pelo cliente, com o texto de como o cliente aprovou (a única
+	 * prova sem o portal), que vai como motivo na auditoria.
+	 */
+	Medicao registrarAprovacao(UUID id, Pedido pedido) {
+		return transacao.execute(s -> {
+			Travada m = travar(id, pedido);
+			exigirStatus(m, ENVIADA);
+			String texto = texto(pedido, ProblemaDaMedicao.CONTE_COMO_APROVOU);
+			jdbc.sql("""
+					update movia.medicao
+					   set status = ?, aprovada_em = ?, aprovada_por = ?, aprovacao = ?
+					 where id = ?""")
+				.param(APROVADA)
+				.param(agora())
+				.param(quem())
+				.param(texto)
+				.param(id)
+				.update();
+			evento(m, "registrou a aprovação do cliente: \"" + texto + "\" · Enviada ao cliente → Aprovada pelo cliente");
+			registro.registrar(ENTIDADE, id, Operacao.ALTERACAO, List.of(alteracao("status", m.status(), APROVADA)),
+					detalhe(m), texto);
+			return detalhe(id);
+		});
+	}
+
+	/** 026c, RN-3: Enviada ao cliente → Contestada pelo cliente, com o que o cliente contestou. */
+	Medicao registrarContestacao(UUID id, Pedido pedido) {
+		return transacao.execute(s -> {
+			Travada m = travar(id, pedido);
+			exigirStatus(m, ENVIADA);
+			String texto = texto(pedido, ProblemaDaMedicao.CONTE_O_QUE_CONTESTOU);
+			jdbc.sql("""
+					update movia.medicao
+					   set status = ?, contestada_em = ?, contestada_por = ?, contestacao = ?
+					 where id = ?""")
+				.param(CONTESTADA)
+				.param(agora())
+				.param(quem())
+				.param(texto)
+				.param(id)
+				.update();
+			evento(m, "registrou a contestação do cliente: \"" + texto
+					+ "\" · Enviada ao cliente → Contestada pelo cliente");
+			registro.registrar(ENTIDADE, id, Operacao.ALTERACAO, List.of(alteracao("status", m.status(), CONTESTADA)),
+					detalhe(m), texto);
+			return detalhe(id);
+		});
+	}
+
+	/**
+	 * 026c, RN-3: Contestada pelo cliente → Em conferência, sem mudar a versão: a prévia conferida continua
+	 * valendo, e o abono, a prévia e o envio da 026b valem de novo.
+	 */
+	Medicao retomarConferencia(UUID id, Pedido pedido) {
+		return transacao.execute(s -> {
+			Travada m = travar(id, pedido);
+			exigirStatus(m, CONTESTADA);
+			jdbc.sql("update movia.medicao set status = ? where id = ?").param(EM_CONFERENCIA).param(id).update();
+			evento(m, "retomou a conferência · Contestada pelo cliente → Em conferência");
+			registro.registrar(ENTIDADE, id, Operacao.ALTERACAO,
+					List.of(alteracao("status", m.status(), EM_CONFERENCIA)), detalhe(m));
+			return detalhe(id);
+		});
+	}
+
+	/**
+	 * 026c, RN-4 a RN-6: Aprovada pelo cliente → Faturada, com a NF (única na empresa) e o vencimento. Na
+	 * mesma transação, lança a conta a receber "CR-" + número da NF, do cliente do contrato e com o total da
+	 * medição: se o lançamento falha, nada muda.
+	 */
+	Medicao registrarNotaFiscal(UUID id, Pedido pedido) {
+		return transacao.execute(s -> {
+			Travada m = travar(id, pedido);
+			exigirStatus(m, APROVADA);
+			Integer numero = numeroDaNf(pedido == null ? null : pedido.numero());
+			if (numero == null) {
+				throw ProblemaDaMedicao.invalido(ProblemaDaMedicao.INFORME_O_NUMERO_DA_NF);
+			}
+			LocalDate vencimento = data(pedido.vencimento());
+			if (vencimento == null) {
+				throw ProblemaDaMedicao.invalido(ProblemaDaMedicao.INFORME_O_VENCIMENTO);
+			}
+			String notaFiscal = "NF " + milhar(numero);
+			Optional<UUID> outra = jdbc.sql("select contrato_id from movia.medicao where nf_numero = ? and id <> ?")
+				.param(numero)
+				.param(id)
+				.query(UUID.class)
+				.optional();
+			if (outra.isPresent()) {
+				String contrato = contratos.buscar(outra.get())
+					.map(ContratosDaEmpresa.Contrato::numero)
+					.orElse("outro contrato");
+				throw ProblemaDaMedicao.notaFiscalRepetida(
+						"A " + notaFiscal + " já está registrada na medição do " + contrato + ".");
+			}
+			String conta = "CR-" + numero;
+			if (contas.existe(conta)) {
+				throw ProblemaDaMedicao.notaFiscalRepetida("Já existe a conta a receber " + conta + ".");
+			}
+			UUID cliente = contratos.buscar(m.contratoId())
+				.map(c -> c.cliente().id())
+				.orElseThrow(ProblemaDaMedicao::naoEncontrada);
+
+			jdbc.sql("""
+					update movia.medicao
+					   set status = ?, nota_fiscal = ?, nf_numero = ?, nf_vencimento = ?
+					 where id = ?""")
+				.param(FATURADA)
+				.param(notaFiscal)
+				.param(numero)
+				.param(vencimento)
+				.param(id)
+				.update();
+			contas.lancarDaMedicao(new ContasAReceber.ContaDaMedicao(id, conta, cliente,
+					notaFiscal + " — medição " + mesAbreviado(m.competencia()), m.valor(), vencimento));
+			evento(m, "registrou a " + notaFiscal + " — " + MedicoesNoInicio.reais(m.valor()) + ", vencimento "
+					+ DATA_BR.format(vencimento) + " · Aprovada pelo cliente → Faturada");
+			registro.registrar(ENTIDADE, id, Operacao.ALTERACAO,
+					List.of(alteracao("status", m.status(), FATURADA), alteracao("notaFiscal", null, notaFiscal),
+							alteracao("vencimento", null, vencimento.toString())),
+					detalhe(m));
+			return detalhe(id);
+		});
+	}
+
 	// --- apoio ---
+
+	/** O texto da aprovação ou da contestação, sem espaços nas pontas; vazio responde 422. */
+	private static String texto(Pedido pedido, String seVazio) {
+		String texto = pedido == null || pedido.texto() == null ? "" : pedido.texto().strip();
+		if (texto.isEmpty()) {
+			throw ProblemaDaMedicao.invalido(seVazio);
+		}
+		return texto;
+	}
+
+	/** "1285" ou "1.285" viram 1285; vazio, zero ou fora do formato, nulo. */
+	static Integer numeroDaNf(String texto) {
+		if (texto == null) {
+			return null;
+		}
+		String digitos = texto.strip().replace(".", "");
+		if (!NUMERO_DA_NF.matcher(digitos).matches()) {
+			return null;
+		}
+		int numero = Integer.parseInt(digitos);
+		return numero > 0 ? numero : null;
+	}
+
+	/** "2026-11-10" ou "10/11/2026"; vazio ou data inexistente ("31/02/2026"), nulo. */
+	static LocalDate data(String texto) {
+		if (texto == null || texto.isBlank()) {
+			return null;
+		}
+		String t = texto.strip();
+		try {
+			return t.contains("/") ? LocalDate.parse(t, DATA_BR) : LocalDate.parse(t);
+		}
+		catch (DateTimeParseException e) {
+			return null;
+		}
+	}
+
+	/** 1285 vira "1.285". */
+	static String milhar(int numero) {
+		return String.format(Locale.forLanguageTag("pt-BR"), "%,d", numero);
+	}
+
+	/** "2026-09-01" vira "set/2026", como na massa ("NF 1.284 — medição set/2026"). */
+	static String mesAbreviado(String competencia) {
+		LocalDate dia = LocalDate.parse(competencia);
+		return MESES[dia.getMonthValue() - 1] + "/" + dia.getYear();
+	}
+
+	private OffsetDateTime agora() {
+		return OffsetDateTime.ofInstant(relogio.instant(), ServicoDeMedicoes.FUSO);
+	}
 
 	/** Trava a medição; 404 se não existe na empresa do contexto (RN-15). */
 	private Travada travar(UUID id, Pedido pedido) {

@@ -42,4 +42,28 @@ class TextosDaMedicaoTest {
 			.isEqualTo("Esta ação não vale para uma medição faturada.");
 	}
 
+	@Test
+	void rn4_026c_oNumeroDaNfAceitaComESemPonto_eOVencimentoEmDoisFormatos() {
+		assertThat(AcoesNaMedicao.numeroDaNf("1285")).isEqualTo(1285);
+		assertThat(AcoesNaMedicao.numeroDaNf(" 1.285 ")).isEqualTo(1285);
+		assertThat(AcoesNaMedicao.numeroDaNf("")).isNull();
+		assertThat(AcoesNaMedicao.numeroDaNf("0")).isNull();
+		assertThat(AcoesNaMedicao.numeroDaNf("NF 12")).isNull();
+		assertThat(AcoesNaMedicao.numeroDaNf(null)).isNull();
+		assertThat(AcoesNaMedicao.milhar(1285)).isEqualTo("1.285");
+		assertThat(AcoesNaMedicao.milhar(42)).isEqualTo("42");
+
+		assertThat(AcoesNaMedicao.data("10/11/2026")).isEqualTo(java.time.LocalDate.of(2026, 11, 10));
+		assertThat(AcoesNaMedicao.data("2026-11-10")).isEqualTo(java.time.LocalDate.of(2026, 11, 10));
+		assertThat(AcoesNaMedicao.data("31/02/2026")).isNull();
+		assertThat(AcoesNaMedicao.data("2026-02-31")).isNull();
+		assertThat(AcoesNaMedicao.data(" ")).isNull();
+	}
+
+	@Test
+	void rn6_026c_aDescricaoDaContaUsaOMesAbreviado() {
+		assertThat(AcoesNaMedicao.mesAbreviado("2026-09-01")).isEqualTo("set/2026");
+		assertThat(AcoesNaMedicao.mesAbreviado("2026-03-01")).isEqualTo("mar/2026");
+	}
+
 }
