@@ -128,7 +128,9 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
   await modal.getByRole('button', { name: 'Fechar' }).click();
   await expect(modal).toHaveCount(0);
   await expect(total).toHaveText(`${antes + 1} usuários`);
-  await expect(page.locator('tbody tr', { hasText: 'Rafael Toledo' })).toContainText('Tráfego');
+  // Pelo e-mail: os testes da 009 também cadastram pessoas com o nome Rafael Toledo.
+  await expect(page.locator('tbody tr', { hasText: email })).toContainText('Rafael Toledo');
+  await expect(page.locator('tbody tr', { hasText: email })).toContainText('Tráfego');
 
   await page.locator('header .usuario').click();
   await page.getByRole('menuitem', { name: 'Sair' }).click();
