@@ -371,6 +371,7 @@ Branch: `demanda/018b-viagens-cancelar-nao-realizada-excluir-e-historico`. Migra
 - [HIPÓTESE] Avisos de rodapé sem texto na demanda: "Viagem 015 marcada como não realizada." e, na marcada, "Viagem 001 de 07/10/2026 excluída." (o mesmo da RN-9). "Voltar" no passo 2 da exclusão volta ao passo 1, com o motivo escolhido.
 - O `AvisosService` aceita uma ação que executa algo (o "Desfazer"), além da rota.
 - Testes da 018a ajustados: o painel agora pede o histórico, a linha ganhou o "⋯" e "Histórico de alterações" saiu do "Em breve".
+- Testes de outras demandas ajustados ao placeholder: `SeedLocalTest` (informa o `diaDaMassa` ao Flyway) e `AcoesNaOsComOSeedTest` da 024b (troca o placeholder ao reaplicar o seed da manutenção). Com a 024b na main (V36), a V35 continua livre para esta demanda.
 
 **Débitos técnicos:**
 - A lista de ocorrências (023) lê `movia.viagem` com SQL direto e continua mostrando o nº da viagem excluída.
