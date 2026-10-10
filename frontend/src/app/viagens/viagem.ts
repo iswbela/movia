@@ -165,3 +165,40 @@ export function milhar(n: number): string {
 export function plural(n: number, singular: string, pluralDe: string): string {
   return `${milhar(n)} ${n === 1 ? singular : pluralDe}`;
 }
+
+/** "05:50" menos 35 minutos vira "05:15"; passa da meia-noite nos dois sentidos. */
+export function somarMinutos(hora: string, minutos: number): string {
+  const [h, m] = hora.split(':').map(Number);
+  const total = (((h * 60 + m + minutos) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export interface PontoComHorario {
+  ordem: number;
+  nome: string;
+  /** "05:15"; nulo sem o horário de referência. */
+  horario: string | null;
+}
+
+/**
+ * Os pontos na ordem em que a viagem passa, com o horário previsto. Na ida, a chegada prevista menos
+ * os minutos antes da chegada (o `pontos_previstos` da massa); na volta, a saída prevista mais esses
+ * minutos, com os pontos ao contrário, como na posição estimada do Mapa (025).
+ */
+export function pontosComHorario(
+  v: Pick<Viagem, 'pontos' | 'chegadaPrevista'> & {
+    resumo: Pick<ResumoDaViagem, 'sentido' | 'saidaPrevista'>;
+  },
+): PontoComHorario[] {
+  const volta = v.resumo.sentido === 'volta';
+  const referencia = volta ? v.resumo.saidaPrevista : v.chegadaPrevista;
+  return [...v.pontos]
+    .sort((a, b) => (volta ? b.ordem - a.ordem : a.ordem - b.ordem))
+    .map((p) => ({
+      ordem: p.ordem,
+      nome: p.nome,
+      horario: referencia
+        ? somarMinutos(referencia, volta ? p.minutosAntesDaChegada : -p.minutosAntesDaChegada)
+        : null,
+    }));
+}

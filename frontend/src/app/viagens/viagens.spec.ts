@@ -4,11 +4,23 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { ResumoDaOcorrencia } from '../ocorrencias/ocorrencia';
 import { ListaDeViagens } from './lista-de-viagens';
 import { PainelDaViagem } from './painel-da-viagem';
-import { ResumoDaViagem, Viagem, statusNaTela, textoDaSaida, textoDosPassageiros } from './viagem';
+import {
+  ResumoDaViagem,
+  Viagem,
+  pontosComHorario,
+  somarMinutos,
+  statusNaTela,
+  textoDaSaida,
+  textoDosPassageiros,
+} from './viagem';
+
+/** O relógio da demo: terça, 06/10/2026, 06:40 em Brasília. */
+const RELOGIO_DA_DEMO = { agora: () => new Date('2026-10-06T09:40:00Z') };
 
 const FORA_DE_PEDRA_ALTA = new Set([7, 31, 34, 51, 53]);
 
@@ -211,6 +223,33 @@ describe('Textos das viagens (demanda 018a)', () => {
       '32/36',
     );
   });
+
+  it('polimento: horário previsto dos pontos (ida pela chegada, volta pela saída, como o Mapa)', () => {
+    expect(somarMinutos('05:50', -35)).toBe('05:15');
+    expect(somarMinutos('00:10', -20)).toBe('23:50');
+    expect(somarMinutos('23:50', 15)).toBe('00:05');
+    // Ida: o pontos_previstos da massa da 007 (05:10, 05:15, 05:21, 05:26 e 05:50).
+    expect(pontosComHorario(DETALHE_007).map((p) => `${p.horario} ${p.nome}`)).toEqual([
+      '05:10 Praça da CEMIG',
+      '05:15 Av. Babita Camargos, 800',
+      '05:21 Bairro Jardim Riacho',
+      '05:26 Trevo de Betim',
+      '05:50 Portaria — Metalúrgica Ferrovale',
+    ]);
+    // Volta: sai da portaria e passa pelos pontos ao contrário.
+    const volta = {
+      ...DETALHE_007,
+      resumo: { ...DETALHE_007.resumo, sentido: 'volta' as const, saidaPrevista: '17:00' },
+    };
+    expect(pontosComHorario(volta).map((p) => `${p.horario} ${p.nome}`)).toEqual([
+      '17:00 Portaria — Metalúrgica Ferrovale',
+      '17:24 Trevo de Betim',
+      '17:29 Bairro Jardim Riacho',
+      '17:35 Av. Babita Camargos, 800',
+      '17:40 Praça da CEMIG',
+    ]);
+    expect(pontosComHorario({ ...DETALHE_007, chegadaPrevista: null })[0].horario).toBeNull();
+  });
 });
 
 describe('Viagens (demanda 018a)', () => {
@@ -223,6 +262,7 @@ describe('Viagens (demanda 018a)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: Relogio, useValue: RELOGIO_DA_DEMO },
         provideRouter([
           {
             path: 'viagens',
@@ -309,7 +349,16 @@ describe('Viagens (demanda 018a)', () => {
     ]);
     expect(texto(naoRealizada)).toContain('Não realizada');
     expect(texto(naoRealizada)).toContain('Pneu furado na saída da garagem');
-    expect(tela.querySelectorAll('input[type="date"]')).toHaveLength(2);
+    // Polimento: começa em "Setembro/2026", com os atalhos no lugar dos dois campos de data.
+    expect(Array.from(tela.querySelectorAll('mv-periodo .atalho')).map(texto)).toEqual([
+      'Ontem',
+      'Últimos 7 dias',
+      'Setembro/2026',
+      'Personalizado',
+    ]);
+    expect(texto(tela.querySelector('mv-periodo .atalho.marcado'))).toBe('Setembro/2026');
+    expect(texto(tela.querySelector('.filtro-ativo'))).toBe('Período: Setembro/2026×');
+    expect(tela.querySelectorAll('input[type="date"]')).toHaveLength(0);
 
     botao('Marcadas').click();
     await atualizar();
@@ -460,6 +509,12 @@ describe('Viagens (demanda 018a)', () => {
     http.expectOne('/api/viagens?aba=aconteceram').flush(MASSA_PASSADA);
     await atualizar();
 
+    // Começa em Setembro/2026 (as 18 do fim); sem o período, todas.
+    expect(texto(tela.querySelector('.total'))).toBe('18 viagens de 1.362');
+    botao('Período: Setembro/2026×').click();
+    await atualizar();
+    expect(url()).toContain('periodo=tudo');
+
     const rodape = () => texto(tela.querySelector('mv-paginacao'));
     expect(texto(tela.querySelector('.total'))).toBe('1.362 viagens');
     expect(linhas()).toHaveLength(20);
@@ -491,6 +546,206 @@ describe('Viagens (demanda 018a)', () => {
     expect(texto(tela.querySelector('.total'))).toBe('308 viagens');
     expect(rodape()).toContain('Mostrando 1–20 de 308');
     expect(rodape()).toContain('Página 1 de 16');
+  });
+
+  it('polimento: atalhos de período em Já aconteceram (Ontem, 7 dias, Personalizado) e em Marcadas', async () => {
+    const dia = (data: string, n: number): ResumoDaViagem => ({
+      ...deHoje(n),
+      id: `d${data}${n}`,
+      data,
+      status: 'concluida',
+    });
+    await abrir('/viagens');
+    http
+      .expectOne('/api/viagens?aba=aconteceram')
+      .flush([
+        dia('2026-10-05', 1),
+        dia('2026-09-30', 2),
+        dia('2026-09-29', 3),
+        dia('2026-08-31', 4),
+      ]);
+    await atualizar();
+    const datas = () => linhas().map((l) => texto(l.querySelectorAll('td')[1]));
+    expect(datas()).toEqual(['30/09/2026', '29/09/2026']);
+
+    botao('Ontem').click();
+    await atualizar();
+    expect(url()).toContain('periodo=ontem');
+    expect(datas()).toEqual(['05/10/2026']);
+    expect(texto(tela.querySelector('.filtro-ativo'))).toBe('Período: Ontem×');
+
+    botao('Últimos 7 dias').click();
+    await atualizar();
+    expect(datas()).toEqual(['05/10/2026', '30/09/2026', '29/09/2026']);
+
+    // Clicar no atalho marcado tira o período.
+    botao('Últimos 7 dias').click();
+    await atualizar();
+    expect(url()).toContain('periodo=tudo');
+    expect(datas()).toHaveLength(4);
+
+    botao('Personalizado').click();
+    await atualizar();
+    const [de, ate] = Array.from(tela.querySelectorAll<HTMLInputElement>('input[type="date"]'));
+    de.value = '2026-09-30';
+    de.dispatchEvent(new Event('change'));
+    await atualizar();
+    expect(url()).toContain('de=2026-09-30');
+    expect(datas()).toEqual(['05/10/2026', '30/09/2026']);
+    const ateAgora = tela.querySelectorAll<HTMLInputElement>('input[type="date"]')[1] ?? ate;
+    ateAgora.value = '2026-09-30';
+    ateAgora.dispatchEvent(new Event('change'));
+    await atualizar();
+    expect(datas()).toEqual(['30/09/2026']);
+    expect(Array.from(tela.querySelectorAll('.filtro-ativo')).map(texto)).toEqual([
+      'De: 30/09/2026×',
+      'Até: 30/09/2026×',
+    ]);
+
+    // Endereço só com `de` e `ate`: vale como personalizado.
+    await harness.navigateByUrl('/viagens?de=2026-08-01&ate=2026-08-31');
+    await atualizar();
+    expect(texto(tela.querySelector('mv-periodo .atalho.marcado'))).toBe('Personalizado');
+    expect(datas()).toEqual(['31/08/2026']);
+
+    botao('Marcadas').click();
+    await atualizar();
+    http
+      .expectOne('/api/viagens?aba=marcadas')
+      .flush([
+        dia('2026-10-07', 1),
+        dia('2026-10-13', 2),
+        dia('2026-10-14', 3),
+        dia('2026-11-10', 4),
+      ]);
+    await atualizar();
+    expect(url()).not.toContain('de=');
+    expect(Array.from(tela.querySelectorAll('mv-periodo .atalho')).map(texto)).toEqual([
+      'Amanhã',
+      'Próximos 7 dias',
+      'Próximos 30 dias',
+      'Personalizado',
+    ]);
+    expect(tela.querySelector('mv-periodo .atalho.marcado')).toBeNull();
+    expect(datas()).toHaveLength(4);
+    botao('Amanhã').click();
+    await atualizar();
+    expect(datas()).toEqual(['07/10/2026']);
+    botao('Próximos 7 dias').click();
+    await atualizar();
+    expect(datas()).toEqual(['07/10/2026', '13/10/2026']);
+    botao('Próximos 30 dias').click();
+    await atualizar();
+    expect(datas()).toEqual(['07/10/2026', '13/10/2026', '14/10/2026']);
+  });
+
+  it('polimento: na aba Hoje, a faixa do dia com uma barra por viagem filtrada e "agora · 06:40"', async () => {
+    await abrir('/viagens?aba=hoje');
+    http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    await atualizar();
+
+    const faixa = () => tela.querySelector('.dia mv-linha-do-tempo')!;
+    expect(faixa().querySelectorAll('.barra')).toHaveLength(53);
+    expect(texto(faixa().querySelector('.rotulo-agora'))).toBe('agora · 06:40');
+    expect(faixa().querySelectorAll('.barra.sev-BLOQUEANTE')).toHaveLength(2);
+    expect(
+      faixa().querySelector('.barra[title="007 · 05:10 · concluída com atraso"]'),
+    ).not.toBeNull();
+    expect(
+      Array.from(tela.querySelectorAll('.indicadores .contador')).map((c) => c.className),
+    ).toEqual([
+      'contador todos',
+      'contador no-horario',
+      'contador em-andamento',
+      'contador programada',
+      'contador atrasada',
+    ]);
+    expect(tela.querySelector('mv-periodo')).toBeNull();
+
+    // A faixa respeita os filtros, como os indicadores.
+    tela.querySelector<HTMLInputElement>('.interruptor input')!.click();
+    await atualizar();
+    expect(faixa().querySelectorAll('.barra')).toHaveLength(2);
+  });
+
+  it('polimento: seta de ordenação nas colunas, do menor para o maior e de volta; sem menu "⋯"', async () => {
+    await abrir('/viagens?aba=hoje');
+    http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    await atualizar();
+
+    const cabecalho = (rotulo: string) =>
+      Array.from(tela.querySelectorAll('thead th')).find((th) => texto(th).startsWith(rotulo))!;
+    expect(texto(cabecalho('Atraso'))).toBe('Atraso↕');
+    expect(cabecalho('Atraso').getAttribute('aria-sort')).toBe('none');
+    expect(tela.querySelector('tbody [aria-haspopup]')).toBeNull();
+
+    (cabecalho('Atraso').querySelector('button') as HTMLElement).click();
+    await atualizar();
+    expect(cabecalho('Atraso').getAttribute('aria-sort')).toBe('ascending');
+    expect(texto(cabecalho('Atraso'))).toBe('Atraso↑');
+
+    (cabecalho('Atraso').querySelector('button') as HTMLElement).click();
+    await atualizar();
+    expect(cabecalho('Atraso').getAttribute('aria-sort')).toBe('descending');
+    expect(numeros().slice(0, 2)).toEqual(['007', '004']);
+
+    (cabecalho('Nº').querySelector('button') as HTMLElement).click();
+    await atualizar();
+    (cabecalho('Nº').querySelector('button') as HTMLElement).click();
+    await atualizar();
+    expect(numeros()[0]).toBe('053');
+    expect(cabecalho('Atraso').getAttribute('aria-sort')).toBe('none');
+  });
+
+  it('polimento: com o painel aberto, mudar um filtro não fecha o painel', async () => {
+    await abrir('/viagens/v7?aba=hoje');
+    http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/viagens/v7').flush(DETALHE_007);
+    http.expectOne('/api/ocorrencias?viagem=v7').flush([OC_0405]);
+    await atualizar();
+
+    tela.querySelector<HTMLInputElement>('.interruptor input')!.click();
+    await atualizar();
+    expect(url()).toBe('/viagens/v7?aba=hoje&problema=sim');
+    expect(texto(tela.querySelector('.painel h2'))).toBe('Viagem 007');
+    expect(numeros()).toEqual(['004', '007']);
+
+    await buscar('007');
+    expect(url()).toContain('/viagens/v7?');
+    expect(tela.querySelector('.painel')).not.toBeNull();
+  });
+
+  it('polimento: painel com o horário previsto de cada ponto e as ocorrências com hora e gravidade', async () => {
+    await abrir('/viagens/v7?aba=hoje');
+    http.expectOne('/api/viagens?aba=hoje').flush(HOJE);
+    http.expectOne('/api/viagens/v7').flush(DETALHE_007);
+    http.expectOne('/api/ocorrencias?viagem=v7').flush([
+      OC_0405,
+      {
+        ...OC_0405,
+        id: 'oc9',
+        numero: 'OC-0399',
+        data: '2026-10-07',
+        hora: '07:00',
+        gravidade: 'baixa',
+        status: 'aberta',
+      },
+    ]);
+    await atualizar();
+
+    const painel = tela.querySelector('.painel')!;
+    expect(Array.from(painel.querySelectorAll('.pontos li')).map(texto)).toEqual([
+      '05:10 Praça da CEMIG',
+      '05:15 Av. Babita Camargos, 800',
+      '05:21 Bairro Jardim Riacho',
+      '05:26 Trevo de Betim',
+      '05:50 Portaria — Metalúrgica Ferrovale',
+    ]);
+    const partes = (li: Element) => Array.from(li.children).map(texto);
+    const [quebra, outra] = Array.from(painel.querySelectorAll('.ocorrencias-da-viagem li'));
+    expect(partes(quebra)).toEqual(['05:28', 'OC-0405', 'Quebra', '▲Alta', '▸Em tratamento']);
+    // De outro dia, com a data.
+    expect(partes(outra)).toEqual(['07/10/2026 07:00', 'OC-0399', 'Quebra', '▼Baixa', '!Aberta']);
   });
 
   it('CA-5: a manutenção vê "sem permissão" e a lista não é pedida', async () => {

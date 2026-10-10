@@ -184,9 +184,12 @@
         <section>
           <h3>Pontos de embarque</h3>
           @if (v.pontos.length > 0) {
-            <ol class="pontos">
-              @for (p of v.pontos; track p.ordem) {
-                <li>{{ p.nome }}</li>
+            <ol class="pontos" aria-label="Pontos de embarque, com o horário previsto">
+              @for (p of pontosComHorario(v); track p.ordem) {
+                <li>
+                  <span class="hora">{{ p.horario ?? '—' }}</span
+                  >&ngsp;<span>{{ p.nome }}</span>
+                </li>
               }
             </ol>
           } @else {
@@ -208,9 +211,15 @@
               <ul class="ocorrencias-da-viagem">
                 @for (oc of lista; track oc.id) {
                   @let so = seloDoStatus(oc.status);
+                  @let g = seloDaGravidade(oc.gravidade);
                   <li>
+                    <span class="hora">{{ oc.data === r.data ? oc.hora : textoDoQuando(oc) }}</span>
                     <a [routerLink]="['/ocorrencias', oc.id]">{{ oc.numero }}</a>
                     <span>{{ rotuloDoTipo(oc.tipo) }}</span>
+                    <span [class]="'selo-ocorrencia gravidade-' + g.classe"
+                      ><span aria-hidden="true">{{ g.icone }}</span
+                      >{{ g.texto }}</span
+                    >
                     <span [class]="'selo-ocorrencia status-' + so.classe"
                       ><span aria-hidden="true">{{ so.icone }}</span
                       >{{ so.texto }}</span
