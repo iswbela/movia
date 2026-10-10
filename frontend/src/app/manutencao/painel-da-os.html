@@ -49,6 +49,25 @@
               <span class="selo-os parado">{{ parado }}</span>
             }
           </div>
+          @if (podeEditar() || podeCorrigir()) {
+            <div class="acoes-da-os">
+              @if (podeEditar()) {
+                <button type="button" class="botao-da-os" [disabled]="mudando()" (click)="editar()">
+                  Editar
+                </button>
+              }
+              @if (podeCorrigir()) {
+                <button
+                  type="button"
+                  class="botao-da-os"
+                  [disabled]="mudando()"
+                  (click)="corrigirCustos()"
+                >
+                  Corrigir custos
+                </button>
+              }
+            </div>
+          }
         </header>
 
         <section>
