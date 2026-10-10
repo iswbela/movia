@@ -376,6 +376,32 @@ describe('Mapa (demanda 025)', () => {
     expect(desenho!.destruido).toBe(false);
   });
 
+  it('celular: a alça abre e fecha a gaveta "Em viagem agora"; escolher um veículo no mapa a abre', async () => {
+    await abrir('/mapa');
+    await responder();
+    const gaveta = tela.querySelector<HTMLElement>('#gaveta-em-viagem')!;
+    const alca = gaveta.querySelector<HTMLButtonElement>('.alca')!;
+    expect(gaveta.classList).not.toContain('gaveta-aberta');
+    expect(alca.getAttribute('aria-expanded')).toBe('false');
+
+    alca.click();
+    await atualizar();
+    expect(gaveta.classList).toContain('gaveta-aberta');
+    expect(alca.getAttribute('aria-expanded')).toBe('true');
+    alca.click();
+    await atualizar();
+    expect(gaveta.classList).not.toContain('gaveta-aberta');
+
+    desenho!.opcoes.aoClicarNoVeiculo('v014');
+    await atualizar();
+    expect(gaveta.classList).toContain('gaveta-aberta');
+    // Fechar pela alça fecha também o painel do veículo.
+    alca.click();
+    await atualizar();
+    expect(gaveta.classList).not.toContain('gaveta-aberta');
+    expect(tela.querySelector('.painel-do-veiculo')).toBeNull();
+  });
+
   it('nenhuma viagem em andamento: "Nenhum veículo em viagem agora."', async () => {
     await abrir('/mapa');
     await responder({ ...mapaDaMassa(), veiculos: [] });

@@ -81,6 +81,8 @@ export class Mapa implements OnDestroy {
   /** A viagem do veículo com o painel aberto. */
   protected readonly selecionado = signal<string | null>(null);
   protected readonly filtrosAbertos = signal(true);
+  /** Celular: a lista "Em viagem agora" é uma gaveta sobre o mapa, aberta pela alça. */
+  protected readonly gavetaAberta = signal(false);
 
   private readonly selecao = toSignal(this.rota.queryParamMap.pipe(map(lerSelecao)), {
     initialValue: lerSelecao(this.rota.snapshot.queryParamMap),
@@ -259,6 +261,16 @@ export class Mapa implements OnDestroy {
 
   protected fecharPainel(): void {
     this.selecionado.set(null);
+  }
+
+  /** A alça da gaveta (celular): abre a lista; aberta (pela lista ou por um veículo), fecha tudo. */
+  protected alternarGaveta(): void {
+    if (this.gavetaAberta() || this.veiculo()) {
+      this.gavetaAberta.set(false);
+      this.fecharPainel();
+    } else {
+      this.gavetaAberta.set(true);
+    }
   }
 
   protected marcar(chave: string, valores: string[]): void {
