@@ -5,9 +5,16 @@ import { firstValueFrom } from 'rxjs';
 
 import { AvisosService } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
+import { ModalGerarSenha } from './modal-gerar-senha';
+import { ModalNovaSenhaProvisoria } from './modal-nova-senha-provisoria';
 import { ModalUsuarioCadastrado } from './modal-usuario-cadastrado';
 import { PainelDoUsuario } from './painel-do-usuario';
-import { ROTULO_DO_PERFIL, ResultadoDoCadastro } from './usuarios';
+import {
+  NovaSenhaProvisoria,
+  PessoaDaEmpresa,
+  ROTULO_DO_PERFIL,
+  ResultadoDoCadastro,
+} from './usuarios';
 
 export const AVISO_DE_CONTA_EXISTENTE =
   'Este e-mail já tinha conta no Movia. O acesso foi adicionado, e a pessoa entra com a senha que já usa.';
@@ -15,6 +22,7 @@ export const AVISO_DE_CONTA_EXISTENTE =
 /**
  * Ações do cadastro de usuários (demanda 008): abre o painel e, ao salvar, o modal da senha
  * provisória (conta nova) ou o aviso de conta existente (RN-14 e RN-17). Devolve se algo mudou.
+ * A nova senha provisória (demanda 009) pede confirmação e mostra a senha uma vez.
  */
 @Injectable({ providedIn: 'root' })
 export class AcoesDeUsuarios {
@@ -47,6 +55,28 @@ export class AcoesDeUsuarios {
     } else {
       this.avisos.mostrar({ texto: textoDaContaExistente(resultado, this.sessao()?.empresa?.id) });
     }
+    return true;
+  }
+
+  /** Confirmação (RN-9 da 009) e, ao gerar, o modal com a senha (RN-10). Devolve se gerou. */
+  async gerarSenha(pessoa: PessoaDaEmpresa): Promise<boolean> {
+    const confirmacao = this.dialogo.open<NovaSenhaProvisoria, PessoaDaEmpresa>(ModalGerarSenha, {
+      data: pessoa,
+      ariaLabelledBy: 'mv-titulo-gerar-senha',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    const gerada = await firstValueFrom(confirmacao.closed);
+    if (!gerada) {
+      return false;
+    }
+    // Como o da 008: não fecha por clique fora nem por Esc, só em "Fechar".
+    const modal = this.dialogo.open(ModalNovaSenhaProvisoria, {
+      data: gerada,
+      ariaLabelledBy: 'mv-titulo-nova-senha',
+      backdropClass: 'mv-veu-modal-claro',
+      disableClose: true,
+    });
+    await firstValueFrom(modal.closed);
     return true;
   }
 }

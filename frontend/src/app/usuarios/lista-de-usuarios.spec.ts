@@ -6,9 +6,12 @@ import { provideRouter } from '@angular/router';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDeUsuarios } from './acoes-de-usuarios';
 import { ListaDeUsuarios } from './lista-de-usuarios';
-import { PessoaDaEmpresa } from './usuarios';
+import { DICA_SO_PELO_SUPORTE, PessoaDaEmpresa } from './usuarios';
 
-/** As 6 pessoas da Irmãos Lessa no seed, vistas pela Marcela (CA-3 da 008). */
+/**
+ * As 6 pessoas da Irmãos Lessa no seed, vistas pela Marcela (CA-3 da 008). A Patrícia, com acesso a
+ * outra empresa, só recebe nova senha pela equipe Movia (CA-11 da 009).
+ */
 const LESSA: PessoaDaEmpresa[] = [
   {
     id: 'u4',
@@ -16,6 +19,8 @@ const LESSA: PessoaDaEmpresa[] = [
     email: 'edson.pires@exemplo.com.br',
     perfil: 'manutencao',
     voce: false,
+    aguardandoPrimeiroAcesso: false,
+    gerarSenha: 'liberado',
   },
   {
     id: 'u3',
@@ -23,6 +28,8 @@ const LESSA: PessoaDaEmpresa[] = [
     email: 'julio.ramos@exemplo.com.br',
     perfil: 'trafego',
     voce: false,
+    aguardandoPrimeiroAcesso: false,
+    gerarSenha: 'liberado',
   },
   {
     id: 'u7',
@@ -30,6 +37,8 @@ const LESSA: PessoaDaEmpresa[] = [
     email: 'marcela.bastos@exemplo.com.br',
     perfil: 'administrador',
     voce: true,
+    aguardandoPrimeiroAcesso: false,
+    gerarSenha: 'nao',
   },
   {
     id: 'u2',
@@ -37,6 +46,8 @@ const LESSA: PessoaDaEmpresa[] = [
     email: 'patricia.moura@exemplo.com.br',
     perfil: 'administrativo',
     voce: false,
+    aguardandoPrimeiroAcesso: false,
+    gerarSenha: 'suporte',
   },
   {
     id: 'u5',
@@ -44,6 +55,8 @@ const LESSA: PessoaDaEmpresa[] = [
     email: 'renata.duarte@exemplo.com.br',
     perfil: 'cliente',
     voce: false,
+    aguardandoPrimeiroAcesso: false,
+    gerarSenha: 'liberado',
   },
   {
     id: 'u1',
@@ -51,6 +64,8 @@ const LESSA: PessoaDaEmpresa[] = [
     email: 'diretor.lessa@exemplo.com.br',
     perfil: 'diretor',
     voce: false,
+    aguardandoPrimeiroAcesso: false,
+    gerarSenha: 'liberado',
   },
 ];
 
@@ -196,5 +211,94 @@ describe('Lista de usuários (demanda 008)', () => {
       .flush([...LESSA, { ...LESSA[0], id: 'u9', nome: 'Rafael Toledo', perfil: 'trafego' }]);
     await atualizar();
     expect(tela.querySelector('.total')!.textContent).toBe('7 usuários');
+  });
+
+  describe('nova senha provisória (demanda 009)', () => {
+    async function abrirMenuDe(nome: string) {
+      const linha = Array.from(tela.querySelectorAll('tbody tr')).find((tr) =>
+        tr.textContent!.includes(nome),
+      )!;
+      linha.querySelector<HTMLButtonElement>('button.mais')!.click();
+      await atualizar();
+      return document.querySelector<HTMLElement>('.menu')!;
+    }
+
+    function itemDoMenu(menu: HTMLElement) {
+      return Array.from(menu.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+        b.textContent!.includes('Gerar nova senha provisória'),
+      );
+    }
+
+    it('CA-8: a linha de quem não fez o primeiro acesso mostra "Aguardando primeiro acesso"', async () => {
+      await montar('administrador');
+      http
+        .expectOne('/api/usuarios')
+        .flush([
+          ...LESSA,
+          { ...LESSA[1], id: 'u9', nome: 'Rafael Toledo', aguardandoPrimeiroAcesso: true },
+        ]);
+      await atualizar();
+      const linhas = Array.from(tela.querySelectorAll('tbody tr'));
+      const rafael = linhas.find((tr) => tr.textContent!.includes('Rafael Toledo'))!;
+      expect(rafael.querySelector('.aguardando')!.textContent!.trim()).toBe(
+        'Aguardando primeiro acesso',
+      );
+      expect(rafael.querySelector('.aguardando svg')).not.toBeNull();
+      expect(tela.querySelectorAll('.aguardando')).toHaveLength(1);
+    });
+
+    it('CA-9: "Gerar nova senha provisória" no menu do Edson; ao gerar, a lista recarrega com o selo', async () => {
+      await montar('administrador');
+      http.expectOne('/api/usuarios').flush(LESSA);
+      await atualizar();
+      const gerar = vi.spyOn(TestBed.inject(AcoesDeUsuarios), 'gerarSenha').mockResolvedValue(true);
+      const item = itemDoMenu(await abrirMenuDe('Edson Pires'))!;
+      expect(item.getAttribute('aria-disabled')).not.toBe('true');
+      item.click();
+      await atualizar();
+      expect(gerar).toHaveBeenCalledWith(LESSA[0]);
+      http.expectOne('/api/usuarios').flush([{ ...LESSA[0], aguardandoPrimeiroAcesso: true }]);
+      await atualizar();
+      expect(tela.querySelector('tbody tr .aguardando')).not.toBeNull();
+    });
+
+    it('CA-10: cancelado na confirmação, a lista não é recarregada', async () => {
+      await montar('administrador');
+      http.expectOne('/api/usuarios').flush(LESSA);
+      await atualizar();
+      vi.spyOn(TestBed.inject(AcoesDeUsuarios), 'gerarSenha').mockResolvedValue(false);
+      itemDoMenu(await abrirMenuDe('Edson Pires'))!.click();
+      await atualizar();
+      http.expectNone('/api/usuarios');
+    });
+
+    it('CA-11: para a Patrícia o item está desabilitado, com a dica, sem citar outra empresa', async () => {
+      await montar('administrador');
+      http.expectOne('/api/usuarios').flush(LESSA);
+      await atualizar();
+      const gerar = vi.spyOn(TestBed.inject(AcoesDeUsuarios), 'gerarSenha');
+      const menu = await abrirMenuDe('Patrícia Moura');
+      const item = itemDoMenu(menu)!;
+      expect(item.getAttribute('aria-disabled')).toBe('true');
+      expect(item.getAttribute('title')).toBe(DICA_SO_PELO_SUPORTE);
+      expect(item.querySelector('.dica')!.textContent).toBe(
+        'Peça a nova senha desta pessoa ao suporte Movia.',
+      );
+      expect(menu.textContent).not.toMatch(/Vale Sereno|outra empresa/);
+      item.click();
+      await atualizar();
+      expect(gerar).not.toHaveBeenCalled();
+    });
+
+    it('CA-12: a linha da própria Marcela não tem o menu nem o item', async () => {
+      await montar('administrador');
+      http.expectOne('/api/usuarios').flush(LESSA);
+      await atualizar();
+      const marcela = Array.from(tela.querySelectorAll('tbody tr')).find((tr) =>
+        tr.textContent!.includes('Marcela Bastos'),
+      )!;
+      expect(marcela.querySelector('button.mais')).toBeNull();
+      expect(tela.querySelectorAll('tbody button.mais')).toHaveLength(5);
+    });
   });
 });

@@ -1,7 +1,7 @@
 ---
 id: 009
 titulo: Criar a própria senha no primeiro acesso e receber uma nova senha provisória quando esquecer
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [008]
 telas: ["Movia Login 1a (Login), adaptada para \"Crie sua senha\" (sem design próprio)", "Cadastros › Usuários (008), menu ⋯ e modais"]
@@ -152,8 +152,63 @@ Relógio dos testes: **08/10/2026, 11:00** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V37** (`V37__primeiro_acesso_e_nova_senha_provisoria.sql`, reversível pelo comentário do topo): `credencial_por_email` passa a devolver `senha_provisoria`; `pessoas_da_empresa` passa a devolver `senha_provisoria` e `so_pelo_suporte` (vínculo ativo em outra empresa ou marca de admin do sistema), sem dizer qual empresa; funções novas `SECURITY DEFINER`: `hash_da_senha_provisoria(usuario)`, `criar_senha_propria(usuario, hash_provisoria, hash_nova)` (só troca se a senha ainda é a mesma provisória), `definir_senha_provisoria(usuario, hash)` (só para quem tem vínculo ativo na empresa do contexto) e `empresas_com_vinculo_ativo(usuario)`.
+- **Módulo `empresas`:** o login com senha provisória cria uma sessão restrita (papel `SENHA_PROVISORIA`, sem empresa e sem `AUTENTICADO`); `POST /api/sessao/senha` valida a RN-3, grava o hash, renova o identificador da sessão e segue o fluxo da 002 (entrada direta ou seleção). Qualquer outra rota da sessão restrita recebe 403 "Crie sua senha para continuar." (`RespostasDeSeguranca`). API pública nova `AcessoDasContas` (encerrar todas as sessões de uma conta e encerrar o bloqueio de login) e o evento `SenhaPropriaCriada`.
+- **Hash das senhas:** o bcrypt recusa senhas de mais de 72 bytes, e a RN-3 aceita até 128 caracteres. As senhas novas passam a usar PBKDF2 (já no Spring Security, sem dependência nova); os hashes bcrypt existentes continuam valendo.
+- **Módulo `usuarios`:** a lista ganha `aguardandoPrimeiroAcesso` e `podeGerarSenha`; `POST /api/usuarios/{id}/senha-provisoria` gera a senha (`SenhaProvisoria`), encerra as sessões da pessoa e o bloqueio de login (021-b, RN-13) e grava "gerou nova senha provisória" no histórico da empresa da sessão; ouvinte de `SenhaPropriaCriada` grava "criou a própria senha" em cada empresa com vínculo ativo, no contexto de cada uma (`TrocaDeEmpresa`). Quem pode gerar fica numa regra só (`QuemGeraSenhaProvisoria`), para a opção (b) da P-6 da 008 ser trocar uma linha.
+- **Frontend:** etapa "Crie sua senha" no componente de login (mesmo layout 1a e regra de 390 px); `SessaoService` entende a sessão restrita; na lista de usuários, selo "Aguardando primeiro acesso", menu "⋯" com o item (desabilitado com dica quando só o suporte gera), modal de confirmação e modal "Nova senha provisória".
+- **Testes:** integração (Testcontainers) por CA no backend, unidade/componente no Angular e ponta a ponta para o fluxo do primeiro acesso e da nova senha.
+- **Riscos:** a sessão restrita não pode vazar para rotas da gestão (teste de rotas); as senhas não podem ir para histórico nem log (teste com captura da saída); a troca concorrente com uma nova senha provisória (a troca só vale para a mesma senha provisória lida).
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/009-usuarios-primeiro-acesso-e-nova-senha-provisoria`.
+Branch: `demanda/009-usuarios-primeiro-acesso-e-nova-senha-provisoria`. Migração **V37** (`V37__primeiro_acesso_e_nova_senha_provisoria.sql`). ADR-029 revista (e a lista de funções da ADR-016).
+
+**Como testar manualmente** (seed local, `MOVIA_SEED_SENHA`):
+1. Entre como `marcela.bastos@exemplo.com.br`, abra Cadastros › Usuários e cadastre "Rafael Toledo" (Tráfego). A linha dele mostra "Aguardando primeiro acesso" (CA-8).
+2. Saia e entre com o e-mail do Rafael e a senha provisória: aparece "Crie sua senha" (CA-1). Pelo endereço `/inicio`, a tela volta para "Crie sua senha". Pela API, `GET /api/onibus` com esse cookie recebe 403 "Crie sua senha para continuar.".
+3. Tente "abc123", "abcdefgh" e "frota2026"/"frota2025": as mensagens da RN-3 aparecem e nada é enviado (CA-2). Salve "frota2026": entra direto na Irmãos Lessa como "Rafael Toledo" e "Tráfego" (CA-3). Saia e entre de novo com "frota2026": sem a tela. A provisória dá "E-mail ou senha incorretos.".
+4. Com 390 px de largura, a tela "Crie sua senha" fica sem a foto e sem rolagem de lado (CA-7). "Sair" volta ao login (CA-5). Com a rede cortada (DevTools › Offline), "Salvar e entrar" mostra "Não foi possível salvar agora. Verifique sua conexão e tente de novo." e mantém os campos (CA-6).
+5. Como Marcela, abra o "⋯" de uma pessoa só da Irmãos Lessa › "Gerar nova senha provisória": "Cancelar" não muda nada (CA-10); "Gerar senha" mostra a senha de 12 caracteres, uma vez, e a linha ganha o selo. A sessão aberta da pessoa, em outro navegador, vai para o login com "Sua sessão terminou. Entre novamente." na próxima ação (CA-9). A linha da Marcela não tem "⋯" (CA-12).
+6. Para quem também acessa outra empresa (cadastre pela equipe Movia em duas empresas), o item aparece desabilitado com "Peça a nova senha desta pessoa ao suporte Movia." (CA-11). A equipe Movia, na Irmãos Lessa, gera normalmente.
+7. Histórico: `historico` da Irmãos Lessa, `entidade = 'usuario'`, `detalhe->>'evento'` "criou a própria senha" e "gerou nova senha provisória" (CA-15).
+
+**Decisões**
+- **Sessão restrita** (RN-4): o login com a senha provisória cria uma sessão sem empresa, com o papel único `SENHA_PROVISORIA`. Só `POST /api/sessao/senha` e "Sair" passam; todo o resto, inclusive `GET /api/sessao` e a escolha de empresa, recebe 403 "Crie sua senha para continuar." com `criarSenha: true`. A tela usa essa marca para voltar à "Crie sua senha" depois de recarregar a página.
+- **"Crie sua senha" é uma etapa do componente de login**, não uma rota nova: usa o mesmo layout (1a) e a mesma regra de 390 px, sem duplicar estilos. Os textos são os da RN-2.
+- **Ordem das regras** (iguais na tela e na API): vazia, mais de 128, menos de 8 ou sem letra ou sem número, repetição diferente; a igual à provisória só a API confere (CA-2). "Letra" e "número" seguem o Unicode (aceita "ônibus 2026").
+- **PBKDF2 para as senhas novas:** o bcrypt recusa senhas com mais de 72 bytes, e a RN-3 aceita até 128 caracteres. O `PasswordEncoder` passou a gravar `{pbkdf2@SpringSecurity_v5_8}` (já no Spring Security); os hashes `{bcrypt}` do seed e das contas antigas continuam valendo.
+- **Troca protegida contra corrida:** `criar_senha_propria` só troca se a senha ainda é a mesma provisória lida antes. Se o admin gerou outra no meio, a troca não acontece, a sessão restrita é encerrada e a tela volta ao login com "Sua sessão terminou. Entre novamente.".
+- **Nova senha provisória** (`POST /api/usuarios/{id}/senha-provisoria`, só administrador): a pessoa precisa ter vínculo ativo na empresa da sessão (senão 404 "Usuário não encontrado.", CA-14); a função do banco confere de novo. Na mesma transação: grava o hash, apaga todas as sessões da conta (as de qualquer empresa e a restrita), encerra o bloqueio de login do e-mail (021-b, RN-13, que pedia esta chamada à 009) e grava o histórico.
+- **Quem gera** (P-6 da 008, respondida em 10/10/2026 com a opção (a)): admin da empresa e equipe Movia. A regra fica só em `QuemGeraSenhaProvisoria`; a opção (b) é trocar `ADMIN_DA_EMPRESA_GERA` para `false`, e a lista e a API passam a recusar o admin da empresa juntas.
+- **"Só pelo suporte"** (RN-8) vale para quem tem vínculo ativo em outra empresa (ativa ou não) **e para quem tem a marca de admin do sistema**: sem isso, o admin de uma empresa poderia tomar a conta da equipe Movia se ela tivesse vínculo na empresa. A lista só diz `gerarSenha: "suporte"`, sem o motivo.
+- **Própria conta:** o "⋯" não aparece na linha de quem está logado (por enquanto é o único item; a 010 traz outros), e a API recusa com 403.
+- **Dica do item desabilitado:** aparece como texto dentro do próprio item do menu (e no `title`), em vez de só ao passar o mouse, para funcionar no toque e no leitor de tela.
+- **Histórico:** "criou a própria senha" e "gerou nova senha provisória" são entradas `alteracao` da entidade `usuario`, com o evento no `detalhe` e sem alterações (nada de senha, nem como campo sensível). A troca é registrada pelo evento `SenhaPropriaCriada` (módulo `empresas`), ouvido pelo módulo `usuarios` na mesma transação, em cada empresa com vínculo ativo da própria conta.
+- **021-b, "a troca da senha provisória contar falhas no mesmo contador":** a tela de troca não pede senha (a pessoa já entrou com a provisória, que contou como acerto no login), então não há tentativa para contar.
+
+**Débitos técnicos**
+- O tempo de conferência do PBKDF2 e do bcrypt é parecido, mas não igual: com contas dos dois tipos, o tempo de resposta do login pode indicar o tipo de hash da conta. Some quando as contas antigas trocarem de senha.
+- O e2e não muda a senha das pessoas do seed (Edson, Patrícia): cria as próprias pessoas a cada execução. Os CAs com o seed ficam cobertos pelos testes de integração, com as mesmas pessoas criadas no banco do teste.
+- Encerrar as sessões ao gerar a nova senha não grava "sessão expirada" no histórico de acessos; fica só a entrada "gerou nova senha provisória".
+- `SenhaProvisoria` gera com `SecureRandom` sem relógio; o relógio dos CAs (08/10/2026, 11:00) não influi nesta demanda.
+
+**Testes por CA**
+- CA-1: `PrimeiroAcessoENovaSenhaTest.ca1_…`; `crie-sua-senha.spec.ts` (CA-1, recarregar); e2e `usuarios-009.spec.ts` (CA-1 a CA-3).
+- CA-2: `PrimeiroAcessoENovaSenhaTest.ca2_…`; `RegrasDaSenhaTest`; `crie-sua-senha.spec.ts` (CA-2 da tela e da API); e2e.
+- CA-3: `PrimeiroAcessoENovaSenhaTest.ca3_ca5_…`; `crie-sua-senha.spec.ts` (CA-3); e2e.
+- CA-4: `PrimeiroAcessoENovaSenhaTest.ca4_…`; `crie-sua-senha.spec.ts` (CA-4).
+- CA-5: `PrimeiroAcessoENovaSenhaTest.ca3_ca5_…`; `crie-sua-senha.spec.ts` (CA-5); e2e (CA-5 e CA-7).
+- CA-6: `crie-sua-senha.spec.ts` (CA-6).
+- CA-7: e2e (CA-5 e CA-7, 390 px).
+- CA-8: `PrimeiroAcessoENovaSenhaTest.ca8_…`; `lista-de-usuarios.spec.ts` (CA-8); e2e.
+- CA-9: `PrimeiroAcessoENovaSenhaTest.ca9_ca15_…` (inclui o bloqueio encerrado); `nova-senha-provisoria.spec.ts`; `lista-de-usuarios.spec.ts` (CA-9); e2e (CA-9, CA-10 e CA-12).
+- CA-10: `nova-senha-provisoria.spec.ts` (CA-10); `lista-de-usuarios.spec.ts` (CA-10); e2e.
+- CA-11: `PrimeiroAcessoENovaSenhaTest.ca11_…`; `QuemGeraSenhaProvisoriaTest`; `lista-de-usuarios.spec.ts` (CA-11); `nova-senha-provisoria.spec.ts` (CA-11); e2e (CA-11).
+- CA-12: `PrimeiroAcessoENovaSenhaTest.ca12_…`; `QuemGeraSenhaProvisoriaTest`; `lista-de-usuarios.spec.ts` (CA-12); e2e.
+- CA-13: `PrimeiroAcessoENovaSenhaTest.ca13_…`.
+- CA-14: `PrimeiroAcessoENovaSenhaTest.ca14_…`.
+- CA-15: `PrimeiroAcessoENovaSenhaTest.ca9_ca15_…`, `ca11_…`, `ca15_…` e `ca4_…`.
+- Além dos CAs: `novaSenhaGeradaDuranteOPrimeiroAcessoVenceATrocaEmAndamento` e `sessaoNormalNaoUsaATrocaDoPrimeiroAcesso`. Os testes da 008 (`UsuariosApiTest`, e2e `usuarios.spec.ts`) passaram a criar a senha antes de entrar.
 
 <!-- ===== Seções do QA ===== -->
 

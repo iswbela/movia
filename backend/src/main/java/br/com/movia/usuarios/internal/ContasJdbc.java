@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Contas pelas funções privilegiadas da migração V34 (ADR-029). A tabela de usuários continua
+ * Contas pelas funções privilegiadas das migrações V34 e V37 (ADR-029). A tabela de usuários continua
  * fechada para a aplicação (ADR-016): nada aqui lê a senha nem a marca de admin do sistema.
  */
 @Component
@@ -17,7 +17,12 @@ class ContasJdbc {
 	record Conta(UUID id, String nome, boolean ativo) {
 	}
 
-	record Pessoa(UUID id, String nome, String email, String perfil) {
+	/**
+	 * @param senhaProvisoria ainda não fez o primeiro acesso (009, RN-6)
+	 * @param soPeloSuporte tem acesso a outra empresa ou é admin do sistema, sem dizer qual (009, RN-8)
+	 */
+	record Pessoa(UUID id, String nome, String email, String perfil, boolean senhaProvisoria,
+			boolean soPeloSuporte) {
 	}
 
 	private final JdbcClient jdbc;
@@ -42,7 +47,26 @@ class ContasJdbc {
 
 	/** Pessoas com vínculo ativo na empresa do contexto. Precisa de transação com empresa. */
 	List<Pessoa> daEmpresa() {
-		return jdbc.sql("select id, nome, email, perfil from movia.pessoas_da_empresa()").query(Pessoa.class).list();
+		return jdbc.sql("""
+				select id, nome, email, perfil, senha_provisoria, so_pelo_suporte
+				  from movia.pessoas_da_empresa()""").query(Pessoa.class).list();
+	}
+
+	/**
+	 * Nova senha provisória (009, RN-10), só para quem tem vínculo ativo na empresa do contexto.
+	 *
+	 * @return se a senha foi trocada
+	 */
+	boolean definirSenhaProvisoria(UUID id, String senhaHash) {
+		return jdbc.sql("select movia.definir_senha_provisoria(?, ?)")
+			.params(id, senhaHash)
+			.query(Boolean.class)
+			.single();
+	}
+
+	/** Empresas em que a conta tem vínculo ativo (009, RN-12). */
+	List<UUID> empresasComVinculoAtivo(UUID id) {
+		return jdbc.sql("select movia.empresas_com_vinculo_ativo(?)").param(id).query(UUID.class).list();
 	}
 
 }

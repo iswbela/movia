@@ -8,7 +8,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfException;
@@ -32,11 +34,29 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 					request);
 			return;
 		}
+		if (comSenhaProvisoria()) {
+			// RN-4 da 009: a sessão aberta com a senha provisória só cria a senha e sai.
+			escrever(response, HttpStatus.FORBIDDEN, "Crie sua senha para continuar.", null, request, true);
+			return;
+		}
 		escrever(response, HttpStatus.FORBIDDEN, "Seu perfil não tem acesso a esta área.", null, request);
+	}
+
+	private static boolean comSenhaProvisoria() {
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		return auth != null && auth.getAuthorities()
+			.stream()
+			.anyMatch(a -> SegurancaConfig.PAPEL_SENHA_PROVISORIA.equals(a.getAuthority()));
 	}
 
 	static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
 			HttpServletRequest request) throws IOException {
+		escrever(response, status, titulo, detalhe, request, false);
+	}
+
+	/** @param criarSenha marca {@code criarSenha: true}, para a tela levar à "Crie sua senha" */
+	private static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
+			HttpServletRequest request, boolean criarSenha) throws IOException {
 		response.setStatus(status.value());
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
 		response.setCharacterEncoding("UTF-8");
@@ -46,7 +66,11 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 		if (detalhe != null) {
 			json.append(",\"detail\":").append(texto(detalhe));
 		}
-		json.append(",\"instance\":").append(texto(request.getRequestURI())).append('}');
+		json.append(",\"instance\":").append(texto(request.getRequestURI()));
+		if (criarSenha) {
+			json.append(",\"criarSenha\":true");
+		}
+		json.append('}');
 		response.getWriter().write(json.toString());
 	}
 

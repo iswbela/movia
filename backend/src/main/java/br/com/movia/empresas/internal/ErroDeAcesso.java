@@ -61,6 +61,16 @@ class ErroDeAcesso extends RuntimeException {
 				segundos);
 	}
 
+	/** Nova senha recusada pelas regras do primeiro acesso (RN-3 da 009), com a mesma mensagem da tela. */
+	static ErroDeAcesso senhaRecusada(String mensagem) {
+		return new ErroDeAcesso(HttpStatus.UNPROCESSABLE_CONTENT, mensagem, null);
+	}
+
+	/** A sessão deixou de valer: 401 como na RN-15 da 002, que leva ao login. */
+	static ErroDeAcesso sessaoTerminou() {
+		return new ErroDeAcesso(HttpStatus.UNAUTHORIZED, "Sua sessão terminou.", "Entre novamente.");
+	}
+
 	static ErroDeAcesso empresaSemVinculo() {
 		return new ErroDeAcesso(HttpStatus.FORBIDDEN, "Você não tem acesso a esta empresa.", null);
 	}
