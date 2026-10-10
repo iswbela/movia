@@ -45,6 +45,8 @@ import {
   AcoesDaViagem,
   ResumoDaViagem,
   acoesDaViagem,
+  edicaoDaViagem,
+  podeCriarViagem,
   ViagensService,
   milhar,
   plural,
@@ -436,6 +438,22 @@ export class ListaDeViagens implements OnInit {
   /** As ações do "⋯" para a viagem e o perfil (018b, RN-2, RN-13 e RN-16). */
   protected acoesDa(v: ResumoDaViagem): AcoesDaViagem {
     return acoesDaViagem(v, this.hoje(), this.perfil());
+  }
+
+  /** "Nova viagem" no cabeçalho (018d, RN-1 e RN-15). */
+  protected readonly podeCriar = computed(() => podeCriarViagem(this.perfil()));
+
+  /** "Editar" na marcada ou "Corrigir" na concluída, logo depois de "Ver viagem" (018d, RN-17). */
+  protected edicaoDa(v: ResumoDaViagem): 'editar' | 'corrigir' | null {
+    return edicaoDaViagem(v, this.hoje(), this.perfil());
+  }
+
+  protected nova(): void {
+    void this.acoes.nova();
+  }
+
+  protected editar(v: ResumoDaViagem): void {
+    void (this.edicaoDa(v) === 'corrigir' ? this.acoes.corrigir(v) : this.acoes.editar(v));
   }
 
   protected cancelar(v: ResumoDaViagem): void {

@@ -52,10 +52,19 @@
             @if (r.tipo === 'extra') {
               <span class="selo-extra">Extra</span>
             }
+            @if (r.nova) {
+              <span class="selo-nova">Nova</span>
+            }
           </div>
           @let a = acoesDaViagem();
-          @if (a.cancelar || a.naoRealizada || a.excluir) {
+          @let e = edicao();
+          @if (e || a.cancelar || a.naoRealizada || a.excluir) {
             <div class="acoes-do-painel">
+              @if (e) {
+                <button type="button" class="acao" (click)="editar(v)">
+                  {{ e === 'editar' ? 'Editar' : 'Corrigir' }}
+                </button>
+              }
               @if (a.cancelar) {
                 <button type="button" class="acao" (click)="cancelar(v)">Cancelar viagem</button>
               }
