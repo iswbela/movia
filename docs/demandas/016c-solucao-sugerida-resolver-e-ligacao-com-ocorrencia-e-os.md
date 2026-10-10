@@ -1,7 +1,7 @@
 ---
 id: 016c
 titulo: Ver a solução sugerida para um problema, aplicá-la, dar o problema como resolvido e ligá-lo à ocorrência e ao conserto
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [016b, 015b, 024c, 023, 016a, 014a]
 telas: ["prompts-design.md A2 'Solução sugerida' (viagens afetadas, substituto com motivo, opções marcadas, 'Resolver agora' e 'Só registrar', cenários A, B e C)", "PROMPT-DESIGN A1 (quebra OC-0405 com 'Ver OS'), A2 (conflitos), A8 (detalhe da OS: 'vínculo com a ocorrência de origem'), A9 (Alertas), B3 (Ocorrências)", "docs/polimento.md: Início, item da quebra com 'Ver ordem de serviço' (023b)", "Mapa.html (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -232,6 +232,15 @@ Usuários do seed: `diretor.lessa@exemplo.com.br`, `julio.ramos@exemplo.com.br` 
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Onde fica a solução:** o `escala` já depende de `pendencias` e de `manutencao`; o `pendencias` não pode depender do `escala` (ciclo). Por isso a "Solução sugerida" e o "Resolver agora" ficam no `escala` (`escala.internal.SolucaoSugerida` e `SolucaoController`, rotas `/api/solucao`), que chama na **mesma transação**: a API pública nova `pendencias.AvisosDeProblema` (avisar, trocar quem cuida e registrar a solução aplicada), `TrocasNaEscala.trocar` (015b), `manutencao.AberturaDeOs.abrir` (024c) e o envio da 015c (marcar como enviadas as alterações das viagens trocadas). Candidatos e prévias da mensagem pela mesma regra da 015b/015c (`CalculoDosCandidatos`, `CalculoDoEnvio`), sem regra nova.
+- **`pendencias`:** resolver e cancelar (RN-8 a RN-10), 409 nas ações em aviso encerrado, ligação com ocorrência e OS no painel; item do Início da RN-15 (rótulo e frase da ocorrência, "Conserto: OS-0241, em diagnóstico." e "Ver ordem de serviço"); a fonte de Alertas "problema" (`ProblemasNosAlertas`, RN-16); e a API pública `AvisosDasOcorrencias` com o status e o responsável derivados para o módulo `ocorrencias` (texto num lugar só).
+- **`documentos`:** `FonteDeAlertas` ganha o perfil (a manutenção só vê avisos de ônibus) e a ordem explícita das fontes (`@Order` lido pelo painel): documentos, preventivas, avisos.
+- **`ocorrencias`:** status e responsável vindos do aviso ligado (RN-13), detalhe com o aviso e a OS por referência; a ocorrência ligada a aviso não gera item próprio no Início.
+- **`manutencao`:** o detalhe da OS ganha a origem ligada (ocorrência ou aviso) com o link (RN-14).
+- **Migração V47** (`V47__pendencia_ocorrencia_e_os.sql`): na `pendencia`, `ocorrencia_id` (única) e `os_id`, o encerramento (quem, quando, o texto) e a marca da solução aplicada; na `ocorrencia`, `os_id` preenchido pelo texto `os` da V23 (empresa por empresa, com o RLS) e a coluna de texto removida. Chaves estrangeiras compostas com `empresa_id` (o banco recusa ligar empresas diferentes). Reversível (comentário no fim).
+- **Seed:** `scripts/gerar_seed_pendencias.py` gera `R__viagens_ficticias_pendencias.sql` com o aviso do 1009 (RN-12); o seed das ocorrências passa a gravar a OS por referência.
+- **Tela:** a solução no fechamento do "Avisar um problema" ("Só registrar" e "Resolver agora") e num modal aberto pelo painel ("Ver solução sugerida"); "Dar como resolvido" e "Cancelar aviso" no painel; chip e linha "problema" em Alertas; links do aviso e da OS na ocorrência; origem com link na OS.
+- **Riscos:** números do seed que mudam de lado (016a, 017a, 019a, 023, 024); a transação única entre três módulos; o 016b em testes de componente que usavam o botão "Avisar".
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os`.
 
