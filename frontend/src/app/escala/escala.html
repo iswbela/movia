@@ -55,6 +55,11 @@
             <span class="contador bloqueantes" [class.com-bloqueante]="c.temBloqueante"
               ><span class="ponto" aria-hidden="true"></span>{{ c.bloqueantes }}</span
             >
+            @if (naoEnviadas(); as pendentes) {
+              <span class="nao-enviadas" role="status"
+                ><span aria-hidden="true">↻</span> {{ pendentes }}</span
+              >
+            }
           </div>
         }
 
@@ -76,6 +81,7 @@
                         type="button"
                         [class]="'viagem-celular ' + sv.classe"
                         [class.selecionado]="selecionada()?.bloco?.id === v.bloco.id"
+                        [class.alterada]="v.bloco.alterada"
                         [attr.aria-expanded]="selecionada()?.bloco?.id === v.bloco.id"
                         [attr.aria-label]="descricao(v.bloco, v.linha)"
                         [attr.data-id]="v.bloco.id"
@@ -90,8 +96,11 @@
                               · extra
                             }
                           </span>
-                          <span class="linha-2"
-                            >{{ v.bloco.veiculo ?? '—' }} · {{ v.bloco.motorista ?? '—' }}</span
+                          <span class="linha-2">
+                            @if (v.bloco.alterada) {
+                              <span aria-hidden="true">↻ </span>
+                            }
+                            {{ v.bloco.veiculo ?? '—' }} · {{ v.bloco.motorista ?? '—' }}</span
                           >
                         </span>
                         <span class="status-celular">
@@ -180,6 +189,7 @@
                               type="button"
                               [class]="'bloco ' + s.classe"
                               [class.selecionado]="selecionada()?.bloco?.id === b.id"
+                              [class.alterada]="b.alterada"
                               [style.left.px]="g2.esquerda"
                               [style.width.px]="g2.largura"
                               [attr.aria-label]="descricao(b, l)"
@@ -191,6 +201,9 @@
                               <span class="linha-1">
                                 @if (s.icone) {
                                   <span aria-hidden="true">{{ s.icone }}</span>
+                                }
+                                @if (b.alterada) {
+                                  <span class="refeito" aria-hidden="true">↻</span>
                                 }
                                 {{ b.veiculo ?? '—' }}
                               </span>
@@ -222,6 +235,7 @@
                   <span><span class="amostra em-andamento"></span>em andamento</span>
                   <span><span class="amostra programada"></span>programada</span>
                   <span><span class="amostra conflito"></span>conflito bloqueante</span>
+                  <span><span class="amostra alterada"></span>alterado, não enviado</span>
                   <span class="dica"
                     >E = viagem extra · role para o lado para ver a noite · clique numa viagem para
                     ver os detalhes</span
@@ -275,6 +289,21 @@
           Motorista <b>{{ s.bloco.motorista ?? '—' }}</b> · Veículo
           <b>{{ s.bloco.veiculo ?? '—' }}</b>
         </p>
+        @if (s.bloco.alterada) {
+          <p class="alterada-nao-enviada">
+            <span aria-hidden="true">↻</span> Alterada, não enviada
+          </p>
+        }
+        @if (trocaNaSelecionada()) {
+          <div class="acoes-da-viagem">
+            <button type="button" class="botao-pilula" (click)="trocar('motorista')">
+              Trocar motorista
+            </button>
+            <button type="button" class="botao-pilula" (click)="trocar('veiculo')">
+              Trocar veículo
+            </button>
+          </div>
+        }
         @for (c of conflitosDaSelecionada(); track c.id) {
           <p class="conflito-da-viagem"><span aria-hidden="true">!</span> {{ c.texto }}</p>
         }
@@ -323,6 +352,24 @@
               >{{ ultima ? '' : ' · ' }}
             }
           </p>
+          @if (c.sugestao; as sug) {
+            <p class="sugestao" [class.sem-candidato]="!sug.botao">
+              @if (sug.botao) {
+                <span class="rotulo-da-sugestao">Sugestão</span> —
+              }
+              {{ sug.texto }}
+            </p>
+            @if (podeTrocar() && sug.botao) {
+              <button type="button" class="aplicar" (click)="aplicarSugestao(c)">
+                {{ sug.botao }}
+              </button>
+            }
+          }
+          @if (podeTrocar() && c.afastar) {
+            <button type="button" class="afastar" (click)="afastar(c)">
+              Afastar após a chegada
+            </button>
+          }
         </article>
       } @empty {
         <p class="sem-alerta" role="status">Nenhum conflito na escala de hoje.</p>
@@ -353,35 +400,72 @@
             <circle cx="7" cy="18" r="2"></circle>
           </svg>
         </span>
-        <h2 id="titulo-livres">Livres</h2>
+        <h2 id="titulo-livres">Livres agora</h2>
         <span class="quantos">{{ contagemDosLivres() }}</span>
       </div>
+      @let la = livresAgora();
       <ul class="livres" aria-label="Veículos livres">
-        @for (v of escala()!.livres.veiculos; track v.id) {
-          <li class="livre" [class.indisponivel]="!v.disponivel">
-            <b>{{ v.prefixo }}</b>
-            <span class="descricao">{{ descricaoDoVeiculo(v) }}</span>
-            <span class="selo" [class.ruim]="!v.disponivel"
-              ><span aria-hidden="true">{{ v.disponivel ? '✓' : '!' }}</span
-              >{{ v.rotulo }}</span
+        @for (v of la.veiculos.diaTodo; track v.id) {
+          <ng-container *ngTemplateOutlet="veiculoLivre; context: { $implicit: v }" />
+        }
+        @if (veiculosEntreAbertos()) {
+          @for (v of la.veiculos.entre; track v.id) {
+            <ng-container *ngTemplateOutlet="veiculoLivre; context: { $implicit: v }" />
+          }
+        }
+        @if (la.veiculos.entre.length > 0) {
+          <li class="ver-entre">
+            <button
+              type="button"
+              class="link"
+              [attr.aria-expanded]="veiculosEntreAbertos()"
+              (click)="veiculosEntreAbertos.set(!veiculosEntreAbertos())"
             >
+              {{
+                veiculosEntreAbertos()
+                  ? 'Esconder os entre viagens'
+                  : 'Ver os ' + la.veiculos.entre.length + ' entre viagens'
+              }}
+            </button>
           </li>
-        } @empty {
-          <li class="vazio">Nenhum veículo livre.</li>
+        }
+        @for (v of la.veiculos.naoPodem; track v.id) {
+          <ng-container *ngTemplateOutlet="veiculoLivre; context: { $implicit: v }" />
+        }
+        @if (escala()!.livres.veiculos.length === 0) {
+          <li class="vazio">Nenhum veículo livre agora.</li>
         }
       </ul>
       <ul class="livres" aria-label="Motoristas livres">
-        @for (m of escala()!.livres.motoristas; track m.id) {
-          <li class="livre" [class.indisponivel]="!m.podeDirigir">
-            <b>{{ m.nome }}</b>
-            <span class="descricao">motorista</span>
-            <span class="selo" [class.ruim]="!m.podeDirigir"
-              ><span aria-hidden="true">{{ m.podeDirigir ? '✓' : '!' }}</span
-              >{{ m.podeDirigir ? 'Pode dirigir' : 'Não pode dirigir' }}</span
+        @for (m of la.motoristas.diaTodo; track m.id) {
+          <ng-container *ngTemplateOutlet="motoristaLivre; context: { $implicit: m }" />
+        }
+        @if (motoristasEntreAbertos()) {
+          @for (m of la.motoristas.entre; track m.id) {
+            <ng-container *ngTemplateOutlet="motoristaLivre; context: { $implicit: m }" />
+          }
+        }
+        @if (la.motoristas.entre.length > 0) {
+          <li class="ver-entre">
+            <button
+              type="button"
+              class="link"
+              [attr.aria-expanded]="motoristasEntreAbertos()"
+              (click)="motoristasEntreAbertos.set(!motoristasEntreAbertos())"
             >
+              {{
+                motoristasEntreAbertos()
+                  ? 'Esconder os entre viagens'
+                  : 'Ver os ' + la.motoristas.entre.length + ' entre viagens'
+              }}
+            </button>
           </li>
-        } @empty {
-          <li class="vazio">Nenhum motorista livre.</li>
+        }
+        @for (m of la.motoristas.naoPodem; track m.id) {
+          <ng-container *ngTemplateOutlet="motoristaLivre; context: { $implicit: m }" />
+        }
+        @if (escala()!.livres.motoristas.length === 0) {
+          <li class="vazio">Nenhum motorista livre agora.</li>
         }
       </ul>
       @if (escala()!.livres.foraHoje.length > 0) {
@@ -396,5 +480,40 @@
         </ul>
       }
     </section>
+  </ng-template>
+
+  <ng-template #veiculoLivre let-v>
+    <li class="livre" [class.indisponivel]="!v.disponivel">
+      <b>{{ v.prefixo }}</b>
+      <span class="descricao"
+        >{{ descricaoDoVeiculo(v) }}
+        @if (v.disponivel) {
+          · {{ v.texto }}
+        }
+      </span>
+      @if (v.sugerido) {
+        <span class="selo sugerido"><span aria-hidden="true">★</span>{{ v.sugerido }}</span>
+      } @else {
+        <span class="selo" [class.ruim]="!v.disponivel"
+          ><span aria-hidden="true">{{ v.disponivel ? '✓' : '!' }}</span
+          >{{ v.disponivel ? 'Apto' : v.texto }}</span
+        >
+      }
+    </li>
+  </ng-template>
+
+  <ng-template #motoristaLivre let-m>
+    <li class="livre" [class.indisponivel]="!m.podeDirigir">
+      <b>{{ m.nome }}</b>
+      <span class="descricao">{{ m.podeDirigir ? m.texto : 'motorista' }}</span>
+      @if (m.sugerido) {
+        <span class="selo sugerido"><span aria-hidden="true">★</span>{{ m.sugerido }}</span>
+      } @else {
+        <span class="selo" [class.ruim]="!m.podeDirigir"
+          ><span aria-hidden="true">{{ m.podeDirigir ? '✓' : '!' }}</span
+          >{{ m.podeDirigir ? 'Pode dirigir' : m.texto }}</span
+        >
+      }
+    </li>
   </ng-template>
 }

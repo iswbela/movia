@@ -198,6 +198,9 @@ const CAMPOS_DO_HISTORICO: Record<string, string> = {
   kmInicial: 'Km inicial',
   kmFinal: 'Km final',
   atrasoMin: 'Atraso',
+  // Trocas na escala (015b): o prefixo e o nome, não o id.
+  veiculo: 'Veículo',
+  motorista: 'Motorista',
 };
 
 const DATA_E_HORA = new Intl.DateTimeFormat('pt-BR', {
@@ -231,6 +234,8 @@ export function fraseDaEntrada(e: EntradaDoHistoricoDaViagem): string {
     frase = 'Desfez o cancelamento';
   } else if (acao === 'nao_realizada') {
     frase = `Marcou como não realizada (${e.motivo ?? ''})`;
+  } else if (acao === 'troca_na_escala') {
+    frase = e.motivo ? `Trocou na escala (${e.motivo})` : 'Trocou na escala';
   } else {
     frase = 'Alterou a viagem';
   }

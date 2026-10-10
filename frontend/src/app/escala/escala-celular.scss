@@ -99,6 +99,10 @@
     color: var(--mv-viagem-em-andamento-texto);
   }
 
+  &.alterada {
+    border: 1.5px dashed var(--mv-viagem-barra-verde);
+  }
+
   &.conflito {
     border: 1.5px solid var(--mv-alerta-critico);
     background: var(--mv-alerta-critico-fundo);
@@ -114,5 +118,15 @@
   .lateral {
     min-width: 0;
     max-width: none;
+  }
+
+  // 390 px: os botões da viagem ocupam a largura e a contagem das alterações desce de linha.
+  .acoes-da-viagem .botao-pilula {
+    flex: 1 1 auto;
+  }
+
+  .nao-enviadas {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 }

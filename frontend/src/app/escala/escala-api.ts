@@ -23,6 +23,11 @@ export interface BlocoDaEscala {
   motorista: string | null;
   /** Ids dos conflitos bloqueantes em que a viagem está. */
   conflitos: string[];
+  /** O que a tela mostrava, para a troca (015b, RN-11). */
+  veiculoId: string | null;
+  motoristaId: string | null;
+  /** Trocada hoje e ainda não enviada aos motoristas (015b, RN-9): tracejado e "↻". */
+  alterada: boolean;
 }
 
 export interface FileiraDaEscala {
@@ -41,14 +46,51 @@ export interface GrupoDaEscala {
   linhas: FileiraDaEscala[];
 }
 
+export type TipoDoConflito = 'VEICULO_INDISPONIVEL' | 'MOTORISTA_NAO_PODE_DIRIGIR' | 'SOBREPOSICAO';
+
+/** Quem entra na troca: o veículo (com o tipo) ou o motorista (tipo nulo). */
+export interface Escolhido {
+  id: string;
+  /** "1007" ou "Adriano Gomes". */
+  rotulo: string;
+  tipo: 'onibus' | 'micro' | 'van' | null;
+}
+
+/** A sugestão do sistema para um conflito (015b, RN-6). */
+export interface SugestaoDoConflito {
+  /** O motivo, ou "Nenhum veículo atende a todas as regras. Use 'Trocar' para escolher.". */
+  texto: string;
+  /** "Aplicar sugestão nas 3 viagens"; nulo quando não há candidato. */
+  botao: string | null;
+  /** Ids das viagens que a sugestão troca. */
+  viagens: string[];
+  veiculo: Escolhido | null;
+  motorista: Escolhido | null;
+}
+
+/** "Afastar após a chegada" (015b, RN-8). */
+export interface AfastarDoConflito {
+  motoristaId: string;
+  motorista: string;
+  viagemId: string;
+  numero: string;
+  /** "06:50". */
+  chegada: string | null;
+}
+
 export interface ConflitoDaEscala {
   id: string;
-  tipo: 'VEICULO_INDISPONIVEL' | 'MOTORISTA_NAO_PODE_DIRIGIR' | 'SOBREPOSICAO';
+  tipo: TipoDoConflito;
   /** "Bloqueante · sobreposição de horário". */
   rotulo: string;
   texto: string;
   viagens: { id: string; numero: string }[];
+  sugestao: SugestaoDoConflito | null;
+  afastar: AfastarDoConflito | null;
 }
+
+/** Onde o livre fica em "Livres agora" (015b, RN-12). */
+export type QuandoLivre = 'DIA_TODO' | 'ENTRE_VIAGENS' | 'NAO_PODE';
 
 export interface VeiculoLivre {
   id: string;
@@ -61,12 +103,20 @@ export interface VeiculoLivre {
   /** "Apto", "Parado (documento)". */
   rotulo: string;
   disponivel: boolean;
+  quando: QuandoLivre;
+  /** "livre o dia todo", "próxima viagem às 07:25", "sem mais viagens hoje" ou o motivo. */
+  texto: string;
+  /** "Sugerido: substitui o 1009", ou nulo. */
+  sugerido: string | null;
 }
 
 export interface MotoristaLivre {
   id: string;
   nome: string;
   podeDirigir: boolean;
+  quando: QuandoLivre;
+  texto: string;
+  sugerido: string | null;
 }
 
 export interface Ausente {
@@ -93,7 +143,43 @@ export interface EscalaDoDia {
   };
   grupos: GrupoDaEscala[];
   conflitos: ConflitoDaEscala[];
-  livres: { veiculos: VeiculoLivre[]; motoristas: MotoristaLivre[]; foraHoje: Ausente[] };
+  livres: {
+    veiculos: VeiculoLivre[];
+    motoristas: MotoristaLivre[];
+    foraHoje: Ausente[];
+    /** A contagem do cabeçalho de "Livres agora", sem os que não podem. */
+    veiculosLivres: number;
+    motoristasLivres: number;
+  };
+  /** Viagens trocadas mais afastamentos de hoje ainda não enviados aos motoristas (015b, RN-9). */
+  naoEnviadas: number;
+}
+
+export type CampoDaTroca = 'veiculo' | 'motorista';
+
+/** Quem pode substituir (015b, RN-5), na ordem: aptos, não atendem ao contrato e não podem. */
+export interface Candidato {
+  id: string;
+  rotulo: string;
+  tipo: 'onibus' | 'micro' | 'van' | null;
+  grupo: 'APTO' | 'NAO_ATENDE' | 'NAO_PODE';
+  /** "46 lugares · 2023 · livre o dia todo". */
+  descricao: string;
+  /** Por que não atende ou não pode; nulo no apto. */
+  motivo: string | null;
+  sugerido: boolean;
+  reserva: boolean;
+}
+
+/** POST /api/escala/trocas. */
+export interface PedidoDeTroca {
+  viagens: { id: string; veiculoAtual: string | null; motoristaAtual: string | null }[];
+  veiculo: string | null;
+  motorista: string | null;
+  /** Na sugestão, o tipo do conflito: o motivo no histórico é o rótulo dele (RN-10). */
+  conflito: TipoDoConflito | null;
+  /** Na troca manual, opcional. */
+  motivo: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -103,6 +189,27 @@ export class EscalaService {
   hoje(): Observable<EscalaDoDia> {
     return this.http.get<EscalaDoDia>('/api/escala');
   }
+
+  candidatos(campo: CampoDaTroca, viagens: string[]): Observable<Candidato[]> {
+    return this.http.get<Candidato[]>('/api/escala/candidatos', {
+      params: { campo, viagens: viagens.join(',') },
+    });
+  }
+
+  trocar(pedido: PedidoDeTroca): Observable<{ acao: string }> {
+    return this.http.post<{ acao: string }>('/api/escala/trocas', pedido);
+  }
+
+  afastar(motorista: string, viagem: string): Observable<void> {
+    return this.http.post<void>('/api/escala/afastamentos', { motorista, viagem });
+  }
+}
+
+/** Quem troca, aplica a sugestão e afasta (015b, RN-13): o administrativo só vê. */
+const TROCAM_ESCALA: readonly string[] = ['administrador', 'diretor', 'trafego'];
+
+export function podeTrocarEscala(perfil: string | undefined): boolean {
+  return !!perfil && TROCAM_ESCALA.includes(perfil);
 }
 
 /** Quem vê a Escala do dia (RN-8). */
