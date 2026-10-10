@@ -1,7 +1,7 @@
 ---
 id: 012
 titulo: Importar a planilha da frota, com os ônibus e as validades dos documentos, sem digitar um por um
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [006, 011a, 011c]
 telas: ["Cadastros-Onibus.dc.html (cabeçalho: botão Importar planilha; modal Importar planilha, prompts-design.md §C.3 e §C.8)", "PROMPT-DESIGN B4 (referência de interação: arrastar o arquivo → prévia → mapear colunas → mostrar o que entra)"]
@@ -345,6 +345,12 @@ Relógio dos testes: **06/10/2026, 06:40** (fuso `America/Sao_Paulo`), salvo qua
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Módulo novo `importacao`** (genérico, para a 012b reaproveitar): leitura do arquivo (.xlsx com FastExcel, CSV `;`/`,` em UTF-8 ou Windows-1252), limites (5 MB, 500 linhas, proteção contra .xlsx que descompactado fica gigante), sugestão de colunas, ligação, conferência com assinatura (409 se mudou), gravação em bloco e o registro da importação. Interface pública `ImportadorDePlanilha`, implementada por quem conhece o cadastro (a frota agora; os motoristas na 012b), como o `ContribuicaoDoInicio` da ADR-027: `importacao` não depende da frota.
+- **Rotas** `/api/importacoes/{oQue}`: `POST .../leitura`, `POST .../conferencia`, `POST /api/importacoes/{oQue}` (importar), `GET /api/importacoes/{oQue}` (últimas 5) e `GET .../{id}` (detalhe). O arquivo vai de novo em cada chamada e nunca é guardado (RN-7).
+- **Frota:** `ImportacaoDeOnibus` (em `frota.internal`) confere cada linha com as regras do cadastro (validações da 006 e da 011c extraídas para reaproveitar), compara os já cadastrados e grava os novos com os documentos (`DocumentosDosDonos.aplicarNoCadastro`), tudo numa transação, com trava por empresa. A entrada de criação no histórico ganha o nome da planilha (`Auditoria` passa a levar um detalhe até o ouvinte).
+- **Migração V46** `importacao` (tabela de negócio com RLS forçado; a aplicação só insere e lê). **ADR-031** com a biblioteca, formatos, limites e o que o registro guarda.
+- **Tela:** botão "Importar planilha" na lista (e no estado vazio), modal de 3 passos em `importacao/` (componentes genéricos que recebem o "o quê" e os textos), com "Últimas importações".
+- **Riscos:** memória e CPU com arquivo malicioso (limite de bytes descompactados antes de abrir); concorrência entre duas importações e com o painel (trava + unicidade do banco → 409).
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/012-importar-planilha-de-onibus-e-documentos`.
 
