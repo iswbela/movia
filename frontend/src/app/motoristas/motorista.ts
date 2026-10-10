@@ -295,6 +295,14 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
   if (entrada.detalhe?.['acao'] === 'afastado_apos_a_chegada') {
     return [entrada.motivo ?? 'Afastado após a chegada'];
   }
+  // Afastamento desfeito antes do envio (015c, RN-7).
+  if (entrada.detalhe?.['acao'] === 'desfez_afastamento') {
+    const viagem = entrada.detalhe?.['viagem'];
+    const frase = viagem
+      ? `Desfez o afastamento após a chegada da viagem ${viagem}`
+      : 'Desfez o afastamento após a chegada';
+    return [entrada.motivo ? `${frase} (${entrada.motivo})` : frase];
+  }
   switch (entrada.operacao) {
     case 'criacao':
       return ['Fez o cadastro'];

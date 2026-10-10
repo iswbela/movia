@@ -126,3 +126,64 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+// Enviar as alterações (015c): o botão do cabeçalho, "tudo enviado" e "✓ Resolvido … Desfazer".
+.enviar-alteracoes {
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-alerta-vencido);
+  color: var(--mv-cor-branco);
+  font: 700 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-alerta-vencido-texto);
+  }
+
+  &[aria-disabled='true'] {
+    background: var(--mv-lista-divisor);
+    color: var(--mv-lista-desabilitado);
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+  }
+}
+
+.nao-enviadas.tudo-enviado {
+  color: var(--mv-lista-apoio);
+}
+
+.resolvido {
+  margin: 0 0 10px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--mv-viagem-no-horario-fundo);
+  color: var(--mv-viagem-no-horario-texto);
+  font: 400 14px/1.45 var(--mv-fonte);
+  overflow-wrap: anywhere;
+}
+
+.desfazer {
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 14px/1.45 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+  }
+}

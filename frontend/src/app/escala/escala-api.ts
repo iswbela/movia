@@ -151,8 +151,60 @@ export interface EscalaDoDia {
     veiculosLivres: number;
     motoristasLivres: number;
   };
-  /** Viagens trocadas mais afastamentos de hoje ainda não enviados aos motoristas (015b, RN-9). */
+  /**
+   * Viagens com veículo ou motorista diferente do último envio mais afastamentos de hoje ainda não
+   * enviados aos motoristas (015b, RN-9; 015c, RN-1 e RN-3).
+   */
   naoEnviadas: number;
+  /** As ações ainda não enviadas, para "✓ Resolvido — … Desfazer" (015c, RN-7). */
+  acoes: AcaoPendente[];
+  /** O último "Marcar como enviadas" de hoje, ou nulo (015c, RN-2). */
+  ultimoEnvio: UltimoEnvio | null;
+}
+
+/** Uma ação da 015b ainda não enviada (015c, RN-7). */
+export interface AcaoPendente {
+  id: string;
+  /** "1009 → 1007 nas viagens 031, 034 e 051". */
+  texto: string;
+}
+
+export interface UltimoEnvio {
+  quantidade: number;
+  /** "06:43". */
+  hora: string;
+}
+
+/** Um motorista afetado na prévia (015c, RN-5). */
+export interface MotoristaAfetado {
+  id: string;
+  nome: string;
+  /** "(31) 99999-9999", ou nulo sem telefone no cadastro. */
+  telefone: string | null;
+  /** O link `wa.me` com o cabeçalho e a linha dele, ou nulo sem telefone. */
+  whatsapp: string | null;
+}
+
+/** GET /api/escala/previa (015c, RN-5). */
+export interface PreviaDoEnvio {
+  /** Viagens alteradas mais afastamentos. */
+  quantidade: number;
+  /** A mensagem completa, para colar num grupo. */
+  texto: string;
+  motoristas: MotoristaAfetado[];
+  /** Os conflitos que continuam pendentes. */
+  alertas: number;
+  /** O que "Marcar como enviadas" marca: as alterações desta prévia. */
+  alteracoes: string[];
+}
+
+/** POST /api/escala/envios (015c, RN-6). */
+export interface EnvioMarcado {
+  quantidade: number;
+  motoristas: string[];
+  /** "06:43". */
+  hora: string;
+  alertas: number;
 }
 
 export type CampoDaTroca = 'veiculo' | 'motorista';
@@ -203,9 +255,24 @@ export class EscalaService {
   afastar(motorista: string, viagem: string): Observable<void> {
     return this.http.post<void>('/api/escala/afastamentos', { motorista, viagem });
   }
+
+  previa(): Observable<PreviaDoEnvio> {
+    return this.http.get<PreviaDoEnvio>('/api/escala/previa');
+  }
+
+  marcarComoEnviadas(alteracoes: string[]): Observable<EnvioMarcado> {
+    return this.http.post<EnvioMarcado>('/api/escala/envios', { alteracoes });
+  }
+
+  desfazer(acao: string): Observable<void> {
+    return this.http.post<void>(`/api/escala/acoes/${encodeURIComponent(acao)}/desfazer`, {});
+  }
 }
 
-/** Quem troca, aplica a sugestão e afasta (015b, RN-13): o administrativo só vê. */
+/**
+ * Quem troca, aplica a sugestão e afasta (015b, RN-13) e quem envia as alterações e desfaz (015c, RN-9):
+ * o administrativo só vê.
+ */
 const TROCAM_ESCALA: readonly string[] = ['administrador', 'diretor', 'trafego'];
 
 export function podeTrocarEscala(perfil: string | undefined): boolean {

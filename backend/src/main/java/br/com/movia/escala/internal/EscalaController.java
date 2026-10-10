@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,8 +21,9 @@ import br.com.movia.viagens.RecusaNaViagem;
 
 /**
  * Escala do dia (015a e 015b): o quadro de hoje, os conflitos calculados com as sugestões, "Livres agora",
- * os candidatos para trocar, a troca e o afastamento. Veem: administrador, diretor, administrativo e
- * tráfego (015a, RN-8); trocam e afastam: administrador, diretor e tráfego (015b, RN-13). Manutenção,
+ * os candidatos para trocar, a troca e o afastamento, a prévia da mensagem, o envio e o desfazer (015c).
+ * Veem: administrador, diretor, administrativo e tráfego (015a, RN-8); trocam, afastam, enviam e
+ * desfazem: administrador, diretor e tráfego (015b, RN-13; 015c, RN-9). Manutenção,
  * motorista e cliente recebem 403 em tudo.
  */
 @RestController
@@ -33,11 +35,14 @@ class EscalaController {
 
 	private final ServicoDaEscala servico;
 	private final ServicoDeTrocas trocas;
+	private final EnvioDasAlteracoes envio;
 	private final Clock relogio;
 
-	EscalaController(ServicoDaEscala servico, ServicoDeTrocas trocas, Optional<Clock> relogio) {
+	EscalaController(ServicoDaEscala servico, ServicoDeTrocas trocas, EnvioDasAlteracoes envio,
+			Optional<Clock> relogio) {
 		this.servico = servico;
 		this.trocas = trocas;
+		this.envio = envio;
 		this.relogio = relogio.orElse(Clock.system(ServicoDaEscala.FUSO));
 	}
 
@@ -81,6 +86,31 @@ class EscalaController {
 	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
 	void afastar(@RequestBody PedidoDeAfastamento pedido) {
 		trocas.afastar(pedido.motorista(), pedido.viagem());
+	}
+
+	/** A prévia da mensagem aos motoristas afetados (015c, RN-5). */
+	@GetMapping("/previa")
+	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	EnvioDasAlteracoes.Previa previa() {
+		return envio.previa();
+	}
+
+	/** @param alteracoes as alterações da prévia */
+	record PedidoDeEnvio(List<UUID> alteracoes) {
+	}
+
+	/** "Marcar como enviadas" (015c, RN-6): só as alterações da prévia. */
+	@PostMapping("/envios")
+	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	EnvioDasAlteracoes.Enviado marcar(@RequestBody PedidoDeEnvio pedido) {
+		return envio.marcar(pedido == null ? null : pedido.alteracoes());
+	}
+
+	/** "Desfazer" uma ação ainda não enviada (015c, RN-7). */
+	@PostMapping("/acoes/{acao}/desfazer")
+	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	void desfazer(@PathVariable UUID acao) {
+		envio.desfazer(acao);
 	}
 
 	private static TrocasNaEscala.Campo campo(String campo) {

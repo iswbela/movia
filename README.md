@@ -23,6 +23,21 @@ Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínu
 
 ## Ambiente local
 
+### Subir tudo com um comando
+
+Só precisa de Docker (Docker Desktop no Windows); não precisa de Java nem de Node na máquina.
+
+```bash
+cp .env.example .env     # só na primeira vez; troque as senhas se quiser
+docker compose up --build
+```
+
+O primeiro build baixa as dependências e leva alguns minutos. Quando o log mostrar o frontend no ar, abra `http://localhost:4200` (backend em `http://localhost:8090/actuator/health`). Para parar, `Ctrl+C` (ou `docker compose down`; acrescente `-v` para apagar o banco). Depois de mudar o código, rode `docker compose up --build` de novo.
+
+Para desenvolver com recarga rápida, suba só a infraestrutura e rode backend e frontend na máquina, como descrito abaixo.
+
+### Passo a passo manual
+
 **Pré-requisitos:** Docker (Docker Desktop no Windows), Java 25 e Node 24 (ou 22.22+; a versão está em `frontend/.nvmrc`). Os testes do backend sobem um PostgreSQL real com Testcontainers, então o Docker precisa estar rodando também para os testes.
 
 1. Copie as variáveis de exemplo e, se quiser, troque as senhas:
@@ -36,7 +51,7 @@ Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínu
 2. Suba o banco (PostgreSQL + PostGIS) e o armazenamento de arquivos (MinIO):
 
    ```bash
-   docker compose up -d
+   docker compose up -d postgres minio
    ```
 
    Na primeira vez, o banco leva cerca de um minuto para instalar o PostGIS. O MinIO responde em `http://localhost:9000/minio/health/live` e o console fica em `http://localhost:9001`.

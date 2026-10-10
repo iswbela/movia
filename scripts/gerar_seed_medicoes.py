@@ -16,6 +16,10 @@ em America/Sao_Paulo. A competência é o mês anterior ao de D, e o evento do h
 (data - 06/10/2026), com a hora da massa (D-5 às 08:00). D é o placeholder ${diaDaMassa} (018b, RN-18),
 que os testes fixam no dia da massa. Como o Flyway calcula o checksum depois de trocar o placeholder, o
 seed só é reaplicado quando o conteúdo muda ou na primeira subida de um dia novo (upsert pelo id).
+
+Reaplicar o seed devolve as medições ao estado da massa (026b): versão 1, sem prévia conferida, sem envio,
+sem abono, e o histórico só com os eventos da massa. Assim o fluxo 4 pode ser repetido na demonstração.
+Cada item de glosa leva o tipo de falha a que se refere (026b, RN-6), tirado da descrição da massa.
 """
 import json
 import uuid
@@ -54,6 +58,7 @@ COLUNAS_ITEM = [
     ("ordem", "integer"),
     ("descricao", "text"),
     ("valor", "numeric"),
+    ("tipo_glosa", "text"),
 ]
 
 COLUNAS_FALHA = [
@@ -92,6 +97,17 @@ def relativo(instante):
     return f"{(t.date() - DIA_DA_MASSA).days} days {t.strftime('%H:%M')}"
 
 
+def tipo_glosa(descricao):
+    """'Glosa — 4 viagens não realizadas × ...' é nao_realizada; 'Glosa — 7 atrasos ...' é atraso."""
+    if not descricao.startswith("Glosa"):
+        return None
+    if "não realizada" in descricao:
+        return "nao_realizada"
+    if "atraso" in descricao:
+        return "atraso"
+    raise ValueError(f"Glosa sem tipo conhecido: {descricao}")
+
+
 def linha_sql(colunas, registro):
     return "    (" + ", ".join(valor(registro.get(c), t) for c, t in colunas) + ")"
 
@@ -122,6 +138,7 @@ def main():
                 "ordem": ordem,
                 "descricao": i["descricao"],
                 "valor": float(i["valor"]),
+                "tipo_glosa": tipo_glosa(i["descricao"]),
             })
         for f in m["falhas"]:
             falhas.append({
@@ -175,15 +192,16 @@ def main():
         "    km_em_linha = EXCLUDED.km_em_linha, viagens_previstas = EXCLUDED.viagens_previstas,\n"
         "    viagens_realizadas = EXCLUDED.viagens_realizadas, viagens_nao_realizadas = EXCLUDED.viagens_nao_realizadas,\n"
         "    viagens_extras = EXCLUDED.viagens_extras, atrasos_acima_tolerancia = EXCLUDED.atrasos_acima_tolerancia,\n"
-        "    valor_total = EXCLUDED.valor_total;\n\n"
-        "INSERT INTO movia.medicao_item (id, empresa_id, medicao_id, ordem, descricao, valor)\n"
-        f"SELECT i.id, '{EMPRESA_IML}', i.medicao_id, i.ordem, i.descricao, i.valor\n"
+        "    valor_total = EXCLUDED.valor_total, versao = 1, previa_versao = NULL, enviada_em = NULL,\n"
+        "    enviada_para = NULL;\n\n"
+        "INSERT INTO movia.medicao_item (id, empresa_id, medicao_id, ordem, descricao, valor, tipo_glosa)\n"
+        f"SELECT i.id, '{EMPRESA_IML}', i.medicao_id, i.ordem, i.descricao, i.valor, i.tipo_glosa\n"
         "  FROM (VALUES\n"
         + valores(COLUNAS_ITEM, itens)
         + f"\n  ) AS i ({nomes(COLUNAS_ITEM)})\n"
         "ON CONFLICT (id) DO UPDATE SET\n"
         "    medicao_id = EXCLUDED.medicao_id, ordem = EXCLUDED.ordem, descricao = EXCLUDED.descricao,\n"
-        "    valor = EXCLUDED.valor;\n\n"
+        "    valor = EXCLUDED.valor, tipo_glosa = EXCLUDED.tipo_glosa, abonados = 0;\n\n"
         "INSERT INTO movia.medicao_falha (id, empresa_id, medicao_id, viagem_id, tipo, atraso_min, motivo, glosa, abonavel)\n"
         f"SELECT f.id, '{EMPRESA_IML}', f.medicao_id, f.viagem_id, f.tipo, f.atraso_min, f.motivo, f.glosa, f.abonavel\n"
         "  FROM (VALUES\n"
@@ -192,7 +210,8 @@ def main():
         "ON CONFLICT (id) DO UPDATE SET\n"
         "    medicao_id = EXCLUDED.medicao_id, viagem_id = EXCLUDED.viagem_id, tipo = EXCLUDED.tipo,\n"
         "    atraso_min = EXCLUDED.atraso_min, motivo = EXCLUDED.motivo, glosa = EXCLUDED.glosa,\n"
-        "    abonavel = EXCLUDED.abonavel;\n\n"
+        "    abonavel = EXCLUDED.abonavel, abonada_em = NULL, abonada_por = NULL, abonada_por_id = NULL,\n"
+        "    abono_justificativa = NULL;\n\n"
         "INSERT INTO movia.medicao_evento (id, empresa_id, medicao_id, quando, quem, o_que)\n"
         f"SELECT e.id, '{EMPRESA_IML}', e.medicao_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,\n"
         "       e.o_que\n"
@@ -203,6 +222,10 @@ def main():
         "ON CONFLICT (id) DO UPDATE SET\n"
         "    medicao_id = EXCLUDED.medicao_id, quando = EXCLUDED.quando, quem = EXCLUDED.quem,\n"
         "    o_que = EXCLUDED.o_que;\n\n"
+        "-- O histórico volta ao da massa: saem as linhas que as ações da 026b registraram nas medições do seed.\n"
+        "DELETE FROM movia.medicao_evento\n"
+        " WHERE medicao_id IN (" + ", ".join(f"'{m['id']}'" for m in medicoes) + ")\n"
+        "   AND id NOT IN (" + ", ".join(f"'{e['id']}'" for e in eventos) + ");\n\n"
         "SELECT set_config('app.empresa_id', '', true);\n"
     )
     SAIDA.write_text(sql, encoding="utf-8", newline="\n")
