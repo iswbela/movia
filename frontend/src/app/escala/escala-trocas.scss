@@ -1,0 +1,128 @@
+// Escala do dia (015b): trocar, sugestão, alterado não enviado e Livres agora.
+
+// "N alterações ainda não enviadas aos motoristas", à direita dos chips.
+.nao-enviadas {
+  margin-left: auto;
+  align-self: center;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-viagem-no-horario-texto);
+}
+
+// Alterado, não enviado: borda tracejada verde e "↻" (legenda do design).
+.bloco.alterada,
+.amostra.alterada {
+  border: 1.5px dashed var(--mv-viagem-barra-verde);
+}
+
+.amostra.alterada {
+  background: var(--mv-cor-branco);
+}
+
+.bloco .refeito {
+  color: var(--mv-viagem-no-horario-texto);
+}
+
+.alterada-nao-enviada {
+  margin: 8px 0 0;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-viagem-no-horario-texto);
+}
+
+.acoes-da-viagem {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.botao-pilula {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-lista-chip-neutro);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-borda-chip);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+  }
+}
+
+// A sugestão no cartão do conflito, como no design: caixa branca com "Sugestão" em verde.
+.sugestao {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mv-cor-branco);
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  &.sem-candidato {
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.rotulo-da-sugestao {
+  font-weight: 700;
+  color: var(--mv-viagem-no-horario-texto);
+}
+
+.aplicar,
+.afastar {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  font: 700 15px/1.2 var(--mv-fonte);
+  text-align: center;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+  }
+}
+
+.aplicar {
+  background: var(--mv-alerta-vencido);
+  color: var(--mv-cor-branco);
+
+  &:hover {
+    background: var(--mv-alerta-vencido-texto);
+  }
+}
+
+.afastar {
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-caixa);
+}
+
+.selo.sugerido {
+  white-space: normal;
+}
+
+.ver-entre {
+  padding: 6px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
