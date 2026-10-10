@@ -112,6 +112,49 @@ public final class BancoComoDono {
 		}
 	}
 
+	/** Id da conta com o e-mail dado, ou {@code null} (demanda 008). */
+	public static UUID idDoUsuario(String email) {
+		try (Connection c = conectar();
+				PreparedStatement st = c.prepareStatement("select id from movia.usuario where email = ?")) {
+			st.setString(1, email);
+			var rs = st.executeQuery();
+			return rs.next() ? rs.getObject(1, UUID.class) : null;
+		}
+		catch (SQLException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	public static boolean temSenhaProvisoria(UUID usuario) {
+		try (Connection c = conectar();
+				PreparedStatement st = c.prepareStatement("select senha_provisoria from movia.usuario where id = ?")) {
+			st.setObject(1, usuario);
+			var rs = st.executeQuery();
+			rs.next();
+			return rs.getBoolean(1);
+		}
+		catch (SQLException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** Vínculos da conta, lidos pelo dono, que tem a leitura sem filtro (V2): {@code empresa:perfil:ativo}. */
+	public static java.util.List<String> vinculosDe(UUID usuario) {
+		try (Connection c = conectar(); PreparedStatement st = c.prepareStatement(
+				"select empresa_id, perfil, ativo from movia.vinculo where usuario_id = ? order by perfil")) {
+			st.setObject(1, usuario);
+			var rs = st.executeQuery();
+			java.util.List<String> vinculos = new java.util.ArrayList<>();
+			while (rs.next()) {
+				vinculos.add(rs.getString(1) + ":" + rs.getString(2) + ":" + rs.getBoolean(3));
+			}
+			return vinculos;
+		}
+		catch (SQLException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	public static Connection conectar() throws SQLException {
 		return DriverManager.getConnection(PostgresDeTeste.container().getJdbcUrl(), PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO);

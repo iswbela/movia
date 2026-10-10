@@ -1,4 +1,4 @@
-package br.com.movia.empresas.internal;
+package br.com.movia.usuarios.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,7 +18,7 @@ import br.com.movia.teste.TesteIntegrado;
 class VinculoIsolamentoTest extends TesteIntegrado {
 
 	@Autowired
-	VinculoRepository vinculos;
+	Vinculos vinculos;
 
 	@Autowired
 	JdbcClient jdbc;
