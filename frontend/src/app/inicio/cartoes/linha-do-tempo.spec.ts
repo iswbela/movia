@@ -41,8 +41,8 @@ describe('Linha do tempo das viagens de hoje (018a, CA-7)', () => {
     expect(tela.querySelectorAll('.barra.sev-INFORMATIVO')).toHaveLength(4);
     expect(tela.querySelectorAll('.barra.sev-NEUTRO')).toHaveLength(39);
     expect(tela.querySelector('.rotulo-agora')!.textContent!.trim()).toBe('agora · 06:40');
-    expect(tela.querySelector('.legenda')!.textContent).toBe(
-      'Barras vermelhas: viagens com atraso acima da tolerância.',
+    expect(tela.querySelector('.legenda')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Barras vermelhas: viagens com atraso acima da tolerância. Toque em qualquer número para ver a lista.',
     );
   });
 
@@ -54,5 +54,56 @@ describe('Linha do tempo das viagens de hoje (018a, CA-7)', () => {
     const tela = fixture.nativeElement as HTMLElement;
     expect(tela.querySelectorAll('.barra')).toHaveLength(0);
     expect(tela.querySelector('.agora')).toBeNull();
+  });
+});
+
+describe('Linha do tempo: polimento', () => {
+  it('as viagens do mesmo horário se empilham 6 px; o balão mostra o nº da viagem', () => {
+    const fixture = TestBed.createComponent(LinhaDoTempo);
+    fixture.componentRef.setInput('marcas', [
+      { hora: '05:10', severidade: 'POSITIVO', texto: '007 · 05:10 · concluída' },
+      { hora: '05:10', severidade: 'BLOQUEANTE', texto: '008 · 05:10 · concluída com atraso' },
+      { hora: '06:05', severidade: 'INFORMATIVO', texto: '010 · 06:05 · em andamento' },
+    ]);
+    fixture.componentRef.setInput('atualizadoEm', '2026-10-06T09:40:00Z');
+    fixture.detectChanges();
+    const tela = fixture.nativeElement as HTMLElement;
+
+    const barras = Array.from(tela.querySelectorAll<HTMLElement>('.barra'));
+    expect(barras.map((b) => b.style.bottom)).toEqual(['0px', '6px', '0px']);
+    expect(barras[0].getAttribute('title')).toBeNull();
+    expect(tela.querySelector('.balao')).toBeNull();
+
+    barras[1].dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(tela.querySelector('.balao')!.textContent!.trim()).toBe(
+      '008 · 05:10 · concluída com atraso',
+    );
+    expect(barras[1].classList).toContain('ativa');
+
+    tela.querySelector('.faixa')!.dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(tela.querySelector('.balao')).toBeNull();
+  });
+
+  it('os marcos de 04h a 01h, cada um na sua hora', () => {
+    const fixture = TestBed.createComponent(LinhaDoTempo);
+    fixture.componentRef.setInput('marcas', []);
+    fixture.componentRef.setInput('atualizadoEm', '2026-10-06T09:40:00Z');
+    fixture.detectChanges();
+    const marcos = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.marcos span'),
+    );
+    expect(marcos.map((m) => m.textContent!.trim())).toEqual([
+      '04h',
+      '08h',
+      '12h',
+      '16h',
+      '20h',
+      '01h',
+    ]);
+    expect(marcos[0].style.left).toBe('0%');
+    expect(marcos[5].style.left).toBe('100%');
+    expect(parseFloat(marcos[4].style.left)).toBeCloseTo((16 / 21) * 100);
   });
 });

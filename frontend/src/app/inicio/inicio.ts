@@ -1,6 +1,6 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
@@ -12,13 +12,20 @@ import {
   Bloco,
   Cartao,
   InicioService,
+  LinkDoTitulo,
   Numero,
   PainelDoInicio,
+  Trecho,
   linhaDaData,
   rotaDoLink,
   saudacao,
+  textoDoNumero,
+  trechosDaFrase,
   valorDoNumero,
 } from './inicio-api';
+
+/** De quanto em quanto tempo o Início se atualiza sozinho ("atualiza sozinho", design A1). */
+export const ATUALIZACAO_AUTOMATICA_MS = 60_000;
 
 /** Um cartão na tela: o lugar inteiro ou, em lugar "separado", um bloco dele (Frota, Motoristas). */
 interface CartaoNaTela {
@@ -27,12 +34,15 @@ interface CartaoNaTela {
   blocos: Bloco[];
   /** Vários blocos no mesmo cartão (Alertas e ocorrências): o "em breve" vira chip com o título. */
   composto: boolean;
+  link: LinkDoTitulo | null;
 }
 
 /**
  * Início (Home) do A1, só para ver (demanda 019a): saudação, "Precisa de você agora" e os cartões
- * que o perfil vê, desenhados de forma genérica a partir de `GET /api/inicio`. O que ainda não tem
- * dado aparece "Em breve", sem número. Cada número com lista leva à lista já filtrada.
+ * que o perfil vê, desenhados a partir de `GET /api/inicio`. O que ainda não tem dado aparece "Em
+ * breve", sem número. Cada número com lista leva à lista já filtrada. Os cartões Viagens de hoje,
+ * Em viagem agora, do mês anterior e dos próximos 30 dias têm a disposição do design; os outros são
+ * genéricos. A tela se atualiza sozinha a cada minuto, sem o esqueleto.
  */
 @Component({
   selector: 'mv-inicio',
@@ -45,6 +55,8 @@ export class Inicio implements OnInit {
   private readonly sessaoService = inject(SessaoService);
   private readonly router = inject(Router);
   private readonly relogio = inject(Relogio);
+  private readonly documento = inject(DOCUMENT);
+  private readonly destruir = inject(DestroyRef);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>(
     'carregando',
@@ -59,7 +71,7 @@ export class Inicio implements OnInit {
   });
   protected readonly data = computed(() => {
     const p = this.painel();
-    return p ? linhaDaData(p.atualizadoEm) : '';
+    return p ? `${linhaDaData(p.atualizadoEm)} · atualiza sozinho` : '';
   });
   protected readonly itens = computed(
     () => this.painel()?.cartoes.find((c) => c.chave === 'precisa-de-voce')?.itens ?? [],
@@ -67,14 +79,22 @@ export class Inicio implements OnInit {
   protected readonly cartoes = computed<CartaoNaTela[]>(() =>
     (this.painel()?.cartoes ?? []).filter((c) => c.chave !== 'precisa-de-voce').flatMap(naTela),
   );
+  /** Sem o cartão Motoristas (manutenção), Alertas ocupa o espaço dele na linha da Frota. */
+  protected readonly semMotoristas = computed(() => {
+    const chaves = this.cartoes().map((c) => c.chave);
+    return chaves.includes('frota') && !chaves.includes('motoristas');
+  });
 
   ngOnInit(): void {
-    this.carregar();
+    this.carregar(true);
+    const relogio = setInterval(() => this.atualizarSozinho(), ATUALIZACAO_AUTOMATICA_MS);
+    this.destruir.onDestroy(() => clearInterval(relogio));
   }
 
-  protected carregar(): void {
+  /** Carga com o esqueleto; ao abrir, aproveita a resposta que a carga ou o menu acabaram de pedir. */
+  protected carregar(aproveitar = false): void {
     this.estado.set('carregando');
-    this.servico.carregar().subscribe({
+    this.servico.carregar(aproveitar).subscribe({
       next: (p) => {
         this.painel.set(p);
         this.estado.set('pronto');
@@ -84,12 +104,39 @@ export class Inicio implements OnInit {
     });
   }
 
+  /**
+   * Atualização periódica, sem esqueleto: só com a tela pronta e a aba visível. Se falhar, a tela fica
+   * como estava ("atualizado às" segue com a hora da última resposta).
+   */
+  private atualizarSozinho(): void {
+    if (this.estado() !== 'pronto' || this.documento.visibilityState === 'hidden') {
+      return;
+    }
+    this.servico.carregar().subscribe({
+      next: (p) => this.painel.set(p),
+      error: () => undefined,
+    });
+  }
+
   protected texto(n: Numero): string {
-    return `${valorDoNumero(n)} ${n.rotulo}`;
+    return textoDoNumero(n);
   }
 
   protected valor(n: Numero): string {
     return valorDoNumero(n);
+  }
+
+  /** "a receber" vira "A receber" (rótulo dos quadros dos próximos 30 dias). */
+  protected rotuloDoQuadro(n: Numero): string {
+    return n.rotulo.charAt(0).toUpperCase() + n.rotulo.slice(1);
+  }
+
+  protected trechos(texto: string, destaques: readonly string[] | undefined): Trecho[] {
+    return trechosDaFrase(texto, destaques ?? []);
+  }
+
+  protected segmentos(total: number, cheios: number): boolean[] {
+    return Array.from({ length: total }, (_, i) => i < cheios);
   }
 
   protected rota(link: string): { caminho: string; parametros: Record<string, string> } {
@@ -108,7 +155,16 @@ function naTela(c: Cartao): CartaoNaTela[] {
       titulo: b.titulo ?? c.titulo,
       blocos: [b],
       composto: false,
+      link: null,
     }));
   }
-  return [{ chave: c.chave, titulo: c.titulo, blocos: c.blocos, composto: c.blocos.length > 1 }];
+  return [
+    {
+      chave: c.chave,
+      titulo: c.titulo,
+      blocos: c.blocos,
+      composto: c.blocos.length > 1,
+      link: c.link ?? null,
+    },
+  ];
 }

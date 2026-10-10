@@ -37,26 +37,62 @@
               >
             </div>
             <div class="itens">
-              @for (item of itens(); track $index) {
+              @for (item of itens(); track $index; let primeiro = $first) {
                 <article class="item">
                   <span class="selo" [class]="'selo sev-' + item.severidade">
                     <span class="ponto" aria-hidden="true"></span>{{ item.rotulo }}
                   </span>
-                  <p class="frase">{{ item.texto }}</p>
+                  <p class="frase">
+                    @for (t of trechos(item.texto, item.destaques); track $index) {
+                      @if (t.negrito) {
+                        <b>{{ t.texto }}</b>
+                      } @else {
+                        <span>{{ t.texto }}</span>
+                      }
+                    }
+                  </p>
                   @let r = rota(item.rota);
-                  <a class="acao" [routerLink]="r.caminho" [queryParams]="r.parametros">{{
-                    item.acao
-                  }}</a>
+                  <a
+                    class="acao"
+                    [class.primeira]="primeiro"
+                    [routerLink]="r.caminho"
+                    [queryParams]="r.parametros"
+                    >{{ item.acao }}</a
+                  >
                 </article>
               }
             </div>
           </section>
         }
 
-        <div class="grade">
+        <div class="grade" [class.sem-motoristas]="semMotoristas()">
           @for (c of cartoes(); track c.chave) {
             <article class="cartao" [attr.data-chave]="c.chave" [attr.aria-label]="c.titulo">
-              <h2>{{ c.titulo }}</h2>
+              @let b0 = c.blocos[0];
+              <div class="cabeca">
+                <h2>{{ c.titulo }}</h2>
+                @if (c.link; as l) {
+                  <a class="link-do-titulo" [routerLink]="l.rota">{{ l.texto }}</a>
+                } @else if (c.chave === 'viagens-de-hoje' && b0 && !b0.emBreve && b0.principal) {
+                  @let p = b0.principal;
+                  @if (p.link) {
+                    @let r = rota(p.link);
+                    <a
+                      class="numero-do-titulo"
+                      [routerLink]="r.caminho"
+                      [queryParams]="r.parametros"
+                      [attr.aria-label]="texto(p)"
+                      >{{ valor(p) }}</a
+                    >
+                  } @else {
+                    <span class="numero-do-titulo" [attr.aria-label]="texto(p)">{{
+                      valor(p)
+                    }}</span>
+                  }
+                } @else if (c.chave === 'em-viagem-agora' && b0 && !b0.emBreve && b0.mapa) {
+                  <span class="legenda-do-titulo">{{ b0.mapa.legenda }}</span>
+                }
+              </div>
               @if (c.composto) {
                 <div class="chips">
                   @for (b of c.blocos; track b.chave) {
@@ -77,36 +113,133 @@
                   @if (b.emBreve) {
                     <p class="em-breve-cartao"><span class="chip em-breve">Em breve</span></p>
                   } @else {
-                    @if (b.principal; as p) {
-                      @if (p.link) {
-                        @let r = rota(p.link);
-                        <a class="principal" [routerLink]="r.caminho" [queryParams]="r.parametros">
-                          <span class="valor">{{ valor(p) }}</span
-                          >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
-                        </a>
-                      } @else {
-                        <div class="principal">
-                          <span class="valor">{{ valor(p) }}</span
-                          >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
+                    @switch (c.chave) {
+                      @case ('viagens-de-hoje') {
+                        <ng-container
+                          *ngTemplateOutlet="chips; context: { $implicit: b, comPonto: true }"
+                        />
+                        <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
+                        @if (b.linhaDoTempo; as marcas) {
+                          <mv-linha-do-tempo
+                            [marcas]="marcas"
+                            [atualizadoEm]="painel()!.atualizadoEm"
+                          />
+                        }
+                      }
+                      @case ('em-viagem-agora') {
+                        <div class="em-viagem">
+                          @if (b.mapa; as m) {
+                            <mv-mini-mapa
+                              [mapa]="m"
+                              [link]="b.principal?.link ?? null"
+                              [comLegenda]="false"
+                            />
+                          }
+                          @if (b.lista.length > 0) {
+                            <ul class="trajetos">
+                              @for (l of b.lista; track $index) {
+                                <li>
+                                  <div class="linha-do-trajeto">
+                                    <b class="texto">{{ l.texto }}</b
+                                    >&ngsp;<span class="complemento">{{ l.complemento }}</span>
+                                  </div>
+                                  @if (l.percentual !== null && l.percentual !== undefined) {
+                                    <div
+                                      class="trilho"
+                                      role="progressbar"
+                                      aria-valuemin="0"
+                                      aria-valuemax="100"
+                                      [attr.aria-valuenow]="l.percentual"
+                                      [attr.aria-label]="
+                                        l.texto + ': ' + l.percentual + '% do trajeto'
+                                      "
+                                    >
+                                      <span class="feito" [style.width.%]="l.percentual"></span>
+                                    </div>
+                                  }
+                                </li>
+                              }
+                            </ul>
+                          } @else {
+                            <p class="nenhum">Nenhum veículo em viagem agora.</p>
+                          }
                         </div>
                       }
-                    }
-                    @if (b.detalhes.length > 0) {
-                      <div class="chips">
-                        @for (n of b.detalhes; track $index) {
-                          <ng-container *ngTemplateOutlet="numero; context: { $implicit: n }" />
+                      @case ('mes-anterior') {
+                        <div class="numeros-grandes">
+                          @if (b.principal; as p) {
+                            <ng-container *ngTemplateOutlet="grande; context: { $implicit: p }" />
+                          }
+                          @for (n of b.detalhes; track $index) {
+                            <ng-container *ngTemplateOutlet="grande; context: { $implicit: n }" />
+                          }
+                        </div>
+                        @if (b.faixa; as f) {
+                          <div class="faixa" role="img" [attr.aria-label]="texto(f.legenda)">
+                            @for (cheio of segmentos(f.total, f.cheios); track $index) {
+                              <span class="segmento" [class.cheio]="cheio"></span>
+                            }
+                          </div>
+                          @if (f.legenda.link) {
+                            @let r = rota(f.legenda.link);
+                            <a
+                              class="legenda-da-faixa"
+                              [class]="'legenda-da-faixa sev-' + f.legenda.severidade"
+                              [routerLink]="r.caminho"
+                              [queryParams]="r.parametros"
+                              >{{ texto(f.legenda) }}</a
+                            >
+                          } @else {
+                            <span
+                              class="legenda-da-faixa"
+                              [class]="'legenda-da-faixa sev-' + f.legenda.severidade"
+                              >{{ texto(f.legenda) }}</span
+                            >
+                          }
                         }
-                      </div>
-                    }
-                    <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
-                    @if (b.mapa; as m) {
-                      <mv-mini-mapa [mapa]="m" [link]="b.principal?.link ?? null" />
-                    }
-                    @if (b.linhaDoTempo; as marcas) {
-                      <mv-linha-do-tempo
-                        [marcas]="marcas"
-                        [atualizadoEm]="painel()!.atualizadoEm"
-                      />
+                        <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
+                      }
+                      @case ('proximos-30-dias') {
+                        <div class="quadros">
+                          @if (b.principal; as p) {
+                            <ng-container *ngTemplateOutlet="quadro; context: { $implicit: p }" />
+                          }
+                          @for (n of b.detalhes; track $index) {
+                            <ng-container *ngTemplateOutlet="quadro; context: { $implicit: n }" />
+                          }
+                        </div>
+                      }
+                      @default {
+                        @if (b.principal; as p) {
+                          @if (p.link) {
+                            @let r = rota(p.link);
+                            <a
+                              class="principal"
+                              [routerLink]="r.caminho"
+                              [queryParams]="r.parametros"
+                            >
+                              <span class="valor">{{ valor(p) }}</span
+                              >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
+                            </a>
+                          } @else {
+                            <div class="principal">
+                              <span class="valor">{{ valor(p) }}</span
+                              >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
+                            </div>
+                          }
+                        }
+                        <ng-container *ngTemplateOutlet="chips; context: { $implicit: b }" />
+                        <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
+                        @if (b.mapa; as m) {
+                          <mv-mini-mapa [mapa]="m" [link]="b.principal?.link ?? null" />
+                        }
+                        @if (b.linhaDoTempo; as marcas) {
+                          <mv-linha-do-tempo
+                            [marcas]="marcas"
+                            [atualizadoEm]="painel()!.atualizadoEm"
+                          />
+                        }
+                      }
                     }
                   }
                 }
@@ -119,7 +252,8 @@
   </div>
 }
 
-<ng-template #numero let-n>
+<!-- Chip de um número; com ponto, a bolinha da cor antes do texto (Viagens de hoje, como no design). -->
+<ng-template #numero let-n let-comPonto="comPonto">
   @if (n.link) {
     @let r = rota(n.link);
     <a
@@ -127,11 +261,74 @@
       [class]="'chip sev-' + n.severidade"
       [routerLink]="r.caminho"
       [queryParams]="r.parametros"
-      >{{ texto(n) }}</a
+    >
+      @if (comPonto) {
+        <span class="ponto" aria-hidden="true"></span>
+      }
+      <span>{{ texto(n) }}</span></a
     >
   } @else {
-    <span class="chip" [class]="'chip sev-' + n.severidade">{{ texto(n) }}</span>
+    <span class="chip" [class]="'chip sev-' + n.severidade">
+      @if (comPonto) {
+        <span class="ponto" aria-hidden="true"></span>
+      }
+      <span>{{ texto(n) }}</span></span
+    >
   }
+</ng-template>
+
+<ng-template #chips let-b let-comPonto="comPonto">
+  @if (b.detalhes.length > 0) {
+    <div class="chips">
+      @for (n of b.detalhes; track $index) {
+        <ng-container *ngTemplateOutlet="numero; context: { $implicit: n, comPonto: comPonto }" />
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- Número grande com o rótulo embaixo (Setembro: valor medido e pontualidade). -->
+<ng-template #grande let-n>
+  @if (n.link) {
+    @let r = rota(n.link);
+    <a class="grande" [routerLink]="r.caminho" [queryParams]="r.parametros">
+      <span class="valor">{{ valor(n) }}</span
+      >&ngsp;<span class="rotulo">{{ n.rotulo }}</span>
+    </a>
+  } @else {
+    <div class="grande">
+      <span class="valor">{{ valor(n) }}</span
+      >&ngsp;<span class="rotulo">{{ n.rotulo }}</span>
+    </div>
+  }
+</ng-template>
+
+<!-- Quadro com o rótulo em cima, o valor e o apoio embaixo (Próximos 30 dias). -->
+<ng-template #quadro let-n>
+  <div class="quadro" [class]="'quadro sev-' + n.severidade">
+    <span class="rotulo">{{ rotuloDoQuadro(n) }}</span
+    >&ngsp;
+    @if (n.link) {
+      @let r = rota(n.link);
+      <a class="valor" [routerLink]="r.caminho" [queryParams]="r.parametros">{{ valor(n) }}</a>
+    } @else {
+      <span class="valor">{{ valor(n) }}</span>
+    }
+    @if (n.apoio; as a) {
+      @if (a.link) {
+        @let ra = rota(a.link);
+        &ngsp;<a
+          class="apoio"
+          [class]="'apoio sev-' + a.severidade"
+          [routerLink]="ra.caminho"
+          [queryParams]="ra.parametros"
+          >{{ texto(a) }}</a
+        >
+      } @else {
+        &ngsp;<span class="apoio" [class]="'apoio sev-' + a.severidade">{{ texto(a) }}</span>
+      }
+    }
+  </div>
 </ng-template>
 
 <ng-template #lista let-b>

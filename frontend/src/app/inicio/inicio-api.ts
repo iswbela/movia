@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { SessaoService } from '../nucleo/sessao';
+
 /**
  * Resposta de `GET /api/inicio` (demanda 019a, ADR-027). A tela desenha tudo de forma genérica:
  * cada módulo acende o seu bloco no backend, e o bloco sem dono vem "em breve", sem número.
@@ -43,6 +45,11 @@ export interface Numero {
    * no lugar do `valor` (026, ADR-027).
    */
   valorFormatado?: string | null;
+  /**
+   * Número ou texto menor embaixo deste ("+ R$ 24.200 em atraso" sob o a receber, "se tudo for pago e
+   * recebido" sob o saldo previsto); polimento do Início.
+   */
+  apoio?: Numero | null;
 }
 
 /** "17", "1.384" ou o texto pronto do módulo ("R$ 410.535,00"). */
@@ -50,10 +57,25 @@ export function valorDoNumero(n: Numero): string {
   return n.valorFormatado ?? n.valor.toLocaleString('pt-BR');
 }
 
+/** "{valor} {rotulo}", sem o espaço quando o valor vem vazio ("se tudo for pago e recebido"). */
+export function textoDoNumero(n: Numero): string {
+  return [valorDoNumero(n), n.rotulo].filter((t) => t !== '').join(' ');
+}
+
 export interface LinhaDoBloco {
   texto: string;
   complemento: string;
   severidade: Severidade;
+  /** De 0 a 100, desenhado como barra (o trajeto feito, em "Em viagem agora"). */
+  percentual?: number | null;
+}
+
+/** Faixa de segmentos iguais, os primeiros cheios ("1 de 5 medições faturadas"). */
+export interface Faixa {
+  total: number;
+  cheios: number;
+  /** O número escrito embaixo da faixa ("Só 1 de 5 medições foi faturada"). */
+  legenda: Numero;
 }
 
 export interface Bloco {
@@ -67,6 +89,8 @@ export interface Bloco {
   linhaDoTempo?: Marca[] | null;
   /** Mini mapa (Em viagem agora, 025); null quando o bloco não tem. */
   mapa?: MiniMapa | null;
+  /** Faixa de segmentos (Setembro); null quando o bloco não tem. */
+  faixa?: Faixa | null;
 }
 
 export interface ItemPrecisaDeVoce {
@@ -76,6 +100,14 @@ export interface ItemPrecisaDeVoce {
   severidade: Severidade;
   /** "Ver documentos". */
   acao: string;
+  rota: string;
+  /** Trechos do texto em negrito (nomes, prefixos). */
+  destaques?: string[];
+}
+
+/** O link no título do cartão ("ver todos", "medições", "contas"). */
+export interface LinkDoTitulo {
+  texto: string;
   rota: string;
 }
 
@@ -88,6 +120,7 @@ export interface Cartao {
   blocos: Bloco[];
   /** Só em "Precisa de você agora". */
   itens: ItemPrecisaDeVoce[];
+  link?: LinkDoTitulo | null;
 }
 
 export interface PainelDoInicio {
@@ -100,9 +133,17 @@ export interface PainelDoInicio {
 @Injectable({ providedIn: 'root' })
 export class InicioService {
   private readonly http = inject(HttpClient);
+  private readonly sessao = inject(SessaoService);
 
-  carregar(): Observable<PainelDoInicio> {
-    return this.http.get<PainelDoInicio>('/api/inicio');
+  /**
+   * `GET /api/inicio`. Com `aproveitar`, usa a resposta que a tela de carregamento ou o menu acabaram de
+   * pedir (a mesma chamada), para não buscar duas vezes ao entrar.
+   */
+  carregar(aproveitar = false): Observable<PainelDoInicio> {
+    const recente = aproveitar ? this.sessao.aproveitarInicio() : null;
+    return (
+      (recente as Observable<PainelDoInicio> | null) ?? this.http.get<PainelDoInicio>('/api/inicio')
+    );
   }
 }
 
@@ -122,10 +163,48 @@ function partes(iso: string): Record<string, string> {
   return Object.fromEntries(formato.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
 }
 
-/** "Bom dia" até 11:59, "Boa tarde" até 17:59, depois "Boa noite", no horário de Brasília. */
+/**
+ * "Bom dia" das 04:00 às 11:59, "Boa tarde" até 17:59 e "Boa noite" até as 03:59, no horário de
+ * Brasília. A madrugada é "Boa noite": o dia da operação começa às 04h, como a linha do tempo.
+ */
 export function saudacao(iso: string): string {
   const hora = Number(partes(iso)['hour']);
-  return hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  return hora < 4 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+/** Um pedaço da frase de um item, em negrito ou não. */
+export interface Trecho {
+  texto: string;
+  negrito: boolean;
+}
+
+/**
+ * Separa a frase nos trechos em negrito: cada destaque, onde aparecer como palavra inteira ("1009", e
+ * não o "1009" de "10090"). Sem destaques, a frase inteira.
+ */
+export function trechosDaFrase(texto: string, destaques: readonly string[] = []): Trecho[] {
+  const validos = [...new Set(destaques.filter((d) => d.trim() !== ''))].sort(
+    (a, b) => b.length - a.length,
+  );
+  if (validos.length === 0) {
+    return [{ texto, negrito: false }];
+  }
+  const escapados = validos.map((d) => d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const padrao = new RegExp(`(?<![\\p{L}\\p{N}])(${escapados.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+  const trechos: Trecho[] = [];
+  let inicio = 0;
+  for (const achado of texto.matchAll(padrao)) {
+    const posicao = achado.index;
+    if (posicao > inicio) {
+      trechos.push({ texto: texto.slice(inicio, posicao), negrito: false });
+    }
+    trechos.push({ texto: achado[0], negrito: true });
+    inicio = posicao + achado[0].length;
+  }
+  if (inicio < texto.length) {
+    trechos.push({ texto: texto.slice(inicio), negrito: false });
+  }
+  return trechos;
 }
 
 /** "Terça-feira, 06/10/2026 · atualizado às 06:40". */

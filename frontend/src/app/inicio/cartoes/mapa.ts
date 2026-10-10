@@ -38,13 +38,16 @@ export function posicoesNaCaixa(marcadores: readonly Marcador[]): PosicaoNaCaixa
 /**
  * Mini mapa do cartão "Em viagem agora" (025, ADR-027): os prefixos dos veículos em viagem na
  * posição estimada, sobre um fundo liso (sem tiles: o Início não carrega o Leaflet), e a legenda
- * "posição estimada às HH:MM". Com link, abre o Mapa.
+ * "posição estimada às HH:MM". Com link, abre o Mapa. No Início, a legenda vai ao lado do título do
+ * cartão (`comLegenda` falso), como no design.
  */
 @Component({
   selector: 'mv-mini-mapa',
   imports: [RouterLink],
   template: `
-    <p class="legenda">{{ mapa().legenda }}</p>
+    @if (comLegenda()) {
+      <p class="legenda">{{ mapa().legenda }}</p>
+    }
     @if (link(); as destino) {
       <a class="caixa" [routerLink]="destino" [attr.aria-label]="descricao()">
         @for (p of posicoes(); track $index) {
@@ -66,6 +69,7 @@ export function posicoesNaCaixa(marcadores: readonly Marcador[]): PosicaoNaCaixa
   styles: `
     :host {
       display: block;
+      height: 100%;
       margin-top: 12px;
     }
     .legenda {
@@ -76,7 +80,8 @@ export function posicoesNaCaixa(marcadores: readonly Marcador[]): PosicaoNaCaixa
     .caixa {
       position: relative;
       display: block;
-      min-height: 180px;
+      height: 100%;
+      min-height: 200px;
       border-radius: 14px;
       background: radial-gradient(circle at 30% 40%, #eef0ec 0, #e9ebe7 40%, #e3e5e1 100%);
     }
@@ -97,6 +102,8 @@ export class MiniMapa {
   readonly mapa = input.required<DadosDoMiniMapa>();
   /** Rota do Mapa; null para quem não abre o Mapa (manutenção). */
   readonly link = input<string | null>(null);
+  /** Mostra a legenda em cima da caixa. */
+  readonly comLegenda = input(true);
 
   protected readonly posicoes = computed(() => posicoesNaCaixa(this.mapa().marcadores));
   protected readonly descricao = computed(() => {
