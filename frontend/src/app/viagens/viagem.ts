@@ -236,6 +236,8 @@ export function fraseDaEntrada(e: EntradaDoHistoricoDaViagem): string {
     frase = `Marcou como não realizada (${e.motivo ?? ''})`;
   } else if (acao === 'troca_na_escala') {
     frase = e.motivo ? `Trocou na escala (${e.motivo})` : 'Trocou na escala';
+  } else if (acao === 'desfez_troca_na_escala') {
+    frase = e.motivo ? `Desfez a troca na escala (${e.motivo})` : 'Desfez a troca na escala';
   } else {
     frase = 'Alterou a viagem';
   }

@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -9,9 +10,11 @@ import { AvisosService } from '../compartilhado/avisos';
 import { ehCelular } from '../compartilhado/celular';
 import { SessaoService } from '../nucleo/sessao';
 import {
+  AcaoPendente,
   BlocoDaEscala,
   CampoDaTroca,
   ConflitoDaEscala,
+  EnvioMarcado,
   EscalaDoDia,
   EscalaService,
   FileiraDaEscala,
@@ -29,7 +32,9 @@ import {
   textoDoStatus,
   viagensPorHorario,
 } from './escala-api';
+import { NADA_A_ENVIAR, avisoDoEnvio, rotuloDoEnvio, situacaoDoEnvio } from './envio';
 import { DadosDaTroca, ModalDaTroca, ResultadoDaTroca } from './modal-da-troca';
+import { DadosDoEnvio, ModalDoEnvio } from './modal-do-envio';
 import { ViagemDaTroca } from './troca';
 
 /** A viagem clicada no quadro, com a linha dela. */
@@ -43,7 +48,9 @@ interface Selecionada {
  * viagem selecionada com "Trocar motorista" e "Trocar veículo", os conflitos calculados ("Alertas de
  * hoje") com a sugestão do sistema, "Aplicar sugestão" e "Afastar após a chegada", e "Livres agora".
  * Quem troca: administrador, diretor e tráfego; o administrativo vê sem os botões (RN-13). Enviar as
- * alterações aos motoristas é da 015c.
+ * alterações aos motoristas (015c): "Enviar alterações (N)" com a prévia da mensagem, a situação do envio
+ * à direita dos chips e "✓ Resolvido — … Desfazer" no topo de "Alertas de hoje"; o administrativo vê a
+ * situação e os cartões, sem enviar nem desfazer (RN-9).
  * No celular (A2), os conflitos vêm no topo e as viagens, agrupadas por horário, no lugar do quadro.
  */
 @Component({
@@ -116,16 +123,20 @@ export class Escala implements OnInit {
       ? `${plural(l.veiculosLivres, 'veículo', 'veículos')} · ${plural(l.motoristasLivres, 'motorista', 'motoristas')}`
       : '';
   });
-  /** "3 alterações ainda não enviadas aos motoristas" (RN-9); nulo sem nenhuma. */
-  protected readonly naoEnviadas = computed(() => {
-    const n = this.escala()?.naoEnviadas ?? 0;
-    if (n === 0) {
-      return null;
-    }
-    return n === 1
-      ? '1 alteração ainda não enviada aos motoristas'
-      : `${n.toLocaleString('pt-BR')} alterações ainda não enviadas aos motoristas`;
+  /**
+   * "3 alterações ainda não enviadas aos motoristas" ou "3 alterações enviadas às 06:43 · tudo enviado"
+   * (015c, RN-2); nulo sem nenhuma alteração hoje.
+   */
+  protected readonly situacaoDoEnvio = computed(() => {
+    const e = this.escala();
+    return e ? situacaoDoEnvio(e.naoEnviadas, e.ultimoEnvio) : null;
   });
+  /** "Enviar alterações (3)" (015c, RN-1). */
+  protected readonly rotuloDoEnvio = computed(() => rotuloDoEnvio(this.escala()?.naoEnviadas ?? 0));
+  protected readonly temAEnviar = computed(() => (this.escala()?.naoEnviadas ?? 0) > 0);
+  protected readonly nadaAEnviar = NADA_A_ENVIAR;
+  /** O "Desfazer" em andamento, para não pedir duas vezes. */
+  protected readonly desfazendo = signal<string | null>(null);
   /** "Livres agora" em três partes: o dia todo, entre viagens (recolhidos) e os que não podem. */
   protected readonly livresAgora = computed(() => {
     const l = this.escala()?.livres;
@@ -242,6 +253,53 @@ export class Escala implements OnInit {
         recarregar: () => this.carregar(true),
       });
     }
+  }
+
+  /** "Enviar alterações" (015c, RN-5): a prévia num diálogo; só "Marcar como enviadas" marca. */
+  protected async enviar(): Promise<void> {
+    if (!this.podeTrocar() || !this.temAEnviar()) {
+      return;
+    }
+    const ref = this.dialogo.open<EnvioMarcado, DadosDoEnvio>(ModalDoEnvio, {
+      data: { recarregar: () => this.carregar(true) },
+      ariaLabelledBy: 'mv-titulo-envio',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    const enviado = await firstValueFrom(ref.closed);
+    if (enviado) {
+      // Fluxo 1: o aviso leva de volta ao Início.
+      this.avisos.mostrar({
+        texto: avisoDoEnvio(enviado),
+        acao: { rotulo: 'Voltar ao início →', rota: ['/inicio'] },
+      });
+      this.carregar(true);
+    }
+  }
+
+  /** "Desfazer" uma ação ainda não enviada (015c, RN-7). */
+  protected desfazer(acao: AcaoPendente): void {
+    if (this.desfazendo()) {
+      return;
+    }
+    this.desfazendo.set(acao.id);
+    this.servico.desfazer(acao.id).subscribe({
+      next: () => {
+        this.desfazendo.set(null);
+        this.avisos.mostrar({ texto: `Desfeito: ${acao.texto}.` });
+        this.carregar(true);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.desfazendo.set(null);
+        const titulo = (e.error as { title?: string } | null)?.title;
+        this.avisos.mostrar({
+          texto:
+            [403, 404, 409, 422].includes(e.status) && titulo
+              ? titulo
+              : 'Não foi possível desfazer. Nada foi alterado. Verifique sua conexão e tente de novo.',
+        });
+        this.carregar(true);
+      },
+    });
   }
 
   private async abrirModal(dados: DadosDaTroca): Promise<void> {

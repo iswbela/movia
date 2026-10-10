@@ -1,7 +1,8 @@
 /**
- * Escala do dia (demandas 015a e 015b): quem dirige o quê hoje, os conflitos calculados na leitura com a
- * sugestão do sistema, quem está livre agora, a troca de veículo ou motorista e o afastamento após a
- * chegada. A troca grava pelo caminho das viagens ({@link br.com.movia.viagens.GravacaoDeViagens}) e fica
+ * Escala do dia (demandas 015a, 015b e 015c): quem dirige o quê hoje, os conflitos calculados na leitura
+ * com a sugestão do sistema, quem está livre agora, a troca de veículo ou motorista, o afastamento após a
+ * chegada e o envio das alterações aos motoristas (prévia da mensagem, link do WhatsApp e desfazer). A
+ * troca grava pelo caminho das viagens ({@link br.com.movia.viagens.GravacaoDeViagens}) e fica
  * registrada como alteração ainda não enviada aos motoristas. Quem sabe que um veículo não pode rodar
  * (documento, oficina) se apresenta pela interface pública {@link br.com.movia.escala.VeiculosIndisponiveis};
  * a lista de quem pode substituir e a troca ficam abertas a outros módulos em

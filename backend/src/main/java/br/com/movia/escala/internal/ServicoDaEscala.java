@@ -38,10 +38,14 @@ class ServicoDaEscala {
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
 	/**
-	 * @param naoEnviadas viagens trocadas mais afastamentos de D ainda não enviados aos motoristas (RN-9)
+	 * @param naoEnviadas viagens com veículo ou motorista diferente do último envio mais afastamentos de D
+	 *        ainda não enviados aos motoristas (RN-9 da 015b; RN-1 e RN-3 da 015c)
+	 * @param acoes as ações ainda não enviadas, para "✓ Resolvido — … Desfazer" (RN-7 da 015c)
+	 * @param ultimoEnvio o último "Marcar como enviadas" de D, ou nulo (RN-2 da 015c)
 	 */
 	record EscalaDoDia(LocalDate dia, String agora, Resumo resumo, List<Grupo> grupos, List<ConflitoDoDia> conflitos,
-			Livres livres, int naoEnviadas) {
+			Livres livres, int naoEnviadas, List<CalculoDoEnvio.AcaoPendente> acoes,
+			LeituraDoDia.UltimoEnvio ultimoEnvio) {
 	}
 
 	record Resumo(int viagens, int concluidas, int emAndamento, int programadas, int bloqueantes) {
@@ -173,21 +177,21 @@ class ServicoDaEscala {
 						sugestao(sugestoes.get(c.id())), afastar(c, lido)))
 				.toList();
 
-			Set<UUID> alteradas = lido.alteracoes()
-				.stream()
-				.filter(a -> !a.enviada() && !"afastamento".equals(a.tipo()))
-				.map(LeituraDoDia.Alteracao::viagemId)
-				.collect(Collectors.toSet());
-			long afastamentos = lido.alteracoes()
-				.stream()
-				.filter(a -> !a.enviada() && "afastamento".equals(a.tipo()))
-				.count();
+			CalculoDoEnvio.Mudancas mudancas = mudancas(lido, null);
 
 			Resumo resumo = new Resumo(doDia.size(), contar(doDia, "concluida"), contar(doDia, "em_andamento"),
 					contar(doDia, "programada"), conflitos.size());
-			return new EscalaDoDia(dia, agora, resumo, grupos(doDia, conflitosDaViagem, alteradas), conflitos,
-					livres(lido, agora, sugestoes), alteradas.size() + (int) afastamentos);
+			return new EscalaDoDia(dia, agora, resumo, grupos(doDia, conflitosDaViagem, mudancas.alteradas()),
+					conflitos, livres(lido, agora, sugestoes), mudancas.quantidade(),
+					CalculoDoEnvio.acoesPendentes(lido.alteracoes(), doDia), lido.ultimoEnvio());
 		});
+	}
+
+	/** O que mudou desde o último envio (015c, RN-3); {@code corte} nulo = todas as pendentes. */
+	static CalculoDoEnvio.Mudancas mudancas(LeituraDoDia.Lido lido, Set<UUID> corte) {
+		Map<UUID, String> tipos = new HashMap<>();
+		lido.quadro().frota().forEach(v -> tipos.put(v.id(), v.tipo()));
+		return CalculoDoEnvio.calcular(lido.alteracoes(), lido.resumos(), tipos, corte);
 	}
 
 	private static Sugestao sugestao(CalculoDosCandidatos.Sugestao s) {

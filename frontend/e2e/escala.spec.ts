@@ -116,3 +116,22 @@ test('015b CA-7: o administrativo vê a sugestão sem "Aplicar sugestão"', asyn
   await expect(page.getByRole('button', { name: /Aplicar sugestão/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Livres agora' })).toBeVisible();
 });
+
+test('015c CA-9: sem alteração, "Enviar alterações" fica desabilitado com a dica', async ({
+  page,
+}) => {
+  // Sem trocar nem marcar nada: o envio não se desfaz e mudaria os outros testes do dia.
+  await entrar(page, 'julio.ramos@exemplo.com.br');
+  await page.goto('/escala');
+  const enviar = page.getByRole('button', { name: 'Enviar alterações' });
+  await expect(enviar).toHaveAttribute('aria-disabled', 'true');
+  await expect(enviar).toHaveAttribute('title', 'Nenhuma alteração para enviar');
+  await expect(page.locator('.nao-enviadas')).toHaveCount(0);
+});
+
+test('015c CA-7: o administrativo não vê "Enviar alterações"', async ({ page }) => {
+  await entrar(page, 'patricia.moura@exemplo.com.br');
+  await page.goto('/escala');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quem dirige o quê hoje');
+  await expect(page.getByRole('button', { name: /Enviar alterações/ })).toHaveCount(0);
+});
