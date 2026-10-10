@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { ListaDeOcorrencias } from './lista-de-ocorrencias';
 import { Ocorrencia, ResumoDaOcorrencia, textoDoQuando } from './ocorrencia';
@@ -115,6 +116,7 @@ describe('Ocorrências (demanda 023)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: Relogio, useValue: { agora: () => new Date('2026-10-06T09:40:00Z') } },
         provideRouter([
           {
             path: 'ocorrencias',
@@ -161,15 +163,15 @@ describe('Ocorrências (demanda 023)', () => {
     expect(numeros()).toEqual(['OC-0406', 'OC-0405', 'OC-0404', 'OC-0403', 'OC-0402', 'OC-0401']);
     expect(texto(tela.querySelector('.total'))).toBe('6 ocorrências · 3 abertas');
     expect(Array.from(tela.querySelectorAll('thead th')).map(texto)).toEqual([
-      'Nº',
-      'Quando',
-      'Tipo',
-      'Gravidade',
-      'Ônibus',
-      'Linha',
-      'Viagem',
-      'Status',
-      'Responsável',
+      'Nº↕',
+      'Quando↕',
+      'Tipo↕',
+      'Gravidade↕',
+      'Ônibus↕',
+      'Linha↕',
+      'Viagem↕',
+      'Status↕',
+      'Responsável↕',
     ]);
     expect(Array.from(linhas()[1].querySelectorAll('td')).map(texto)).toEqual([
       'OC-0405',
@@ -254,6 +256,130 @@ describe('Ocorrências (demanda 023)', () => {
     (painel.querySelector('.fechar') as HTMLElement).click();
     await atualizar();
     expect(url()).toBe('/ocorrencias?tipo=quebra');
+  });
+
+  it('polimento: busca livre por nº, tipo, ônibus, linha, viagem ou responsável, no endereço', async () => {
+    await abrir('/ocorrencias');
+    http.expectOne('/api/ocorrencias').flush(MASSA);
+    await atualizar();
+
+    const campo = tela.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const buscar = async (termo: string) => {
+      campo.value = termo;
+      campo.dispatchEvent(new Event('input'));
+      await atualizar();
+    };
+    await buscar('objeto');
+    expect(numeros()).toEqual(['OC-0403']);
+    expect(url()).toContain('q=objeto');
+    expect(texto(tela.querySelector('.total'))).toBe('1 ocorrência de 6 · 0 abertas');
+    await buscar('1009');
+    expect(numeros()).toEqual(['OC-0405']);
+    await buscar('302');
+    expect(numeros()).toEqual(['OC-0405']);
+    await buscar('oc-0401');
+    expect(numeros()).toEqual(['OC-0401']);
+    await buscar('nada disso');
+    expect(texto(tela.querySelector('.sem-resultado p'))).toBe(
+      'Nenhuma ocorrência com esses filtros',
+    );
+    botao('Limpar filtros').click();
+    await atualizar();
+    expect(url()).toBe('/ocorrencias');
+    expect(linhas()).toHaveLength(6);
+  });
+
+  it('polimento: filtro de período com atalhos (Hoje, Ontem, Últimos 7 dias, mês anterior, Personalizado)', async () => {
+    await abrir('/ocorrencias');
+    http
+      .expectOne('/api/ocorrencias')
+      .flush([
+        ...MASSA,
+        oc(0, '2026-09-20', '10:00', 'avaria', 'baixa', 'resolvida', '1005', null),
+      ]);
+    await atualizar();
+    expect(linhas()).toHaveLength(7);
+    expect(Array.from(tela.querySelectorAll('mv-periodo .atalho')).map(texto)).toEqual([
+      'Hoje',
+      'Ontem',
+      'Últimos 7 dias',
+      'Setembro/2026',
+      'Personalizado',
+    ]);
+
+    botao('Hoje').click();
+    await atualizar();
+    expect(url()).toContain('periodo=hoje');
+    expect(numeros()).toEqual(['OC-0406', 'OC-0405', 'OC-0404']);
+    expect(texto(tela.querySelector('.filtro-ativo'))).toBe('Período: Hoje×');
+
+    botao('Ontem').click();
+    await atualizar();
+    expect(numeros()).toEqual(['OC-0403']);
+
+    botao('Últimos 7 dias').click();
+    await atualizar();
+    expect(numeros()).toHaveLength(6);
+
+    botao('Setembro/2026').click();
+    await atualizar();
+    expect(numeros()).toEqual(['OC-0400']);
+
+    botao('Personalizado').click();
+    await atualizar();
+    const de = tela.querySelector<HTMLInputElement>('input[type="date"]')!;
+    de.value = '2026-10-03';
+    de.dispatchEvent(new Event('change'));
+    await atualizar();
+    expect(url()).toContain('de=2026-10-03');
+    expect(numeros()).toEqual(['OC-0406', 'OC-0405', 'OC-0404', 'OC-0403', 'OC-0402']);
+    expect(texto(tela.querySelector('.filtro-ativo'))).toBe('De: 03/10/2026×');
+
+    (tela.querySelector('.filtro-ativo') as HTMLElement).click();
+    await atualizar();
+    expect(linhas()).toHaveLength(7);
+  });
+
+  it('polimento: seta de ordenação nas colunas; gravidade pelo peso', async () => {
+    await abrir('/ocorrencias');
+    http.expectOne('/api/ocorrencias').flush(MASSA);
+    await atualizar();
+
+    const cabecalho = (rotulo: string) =>
+      Array.from(tela.querySelectorAll('thead th')).find((th) => texto(th).startsWith(rotulo))!;
+    expect(cabecalho('Gravidade').getAttribute('aria-sort')).toBe('none');
+    (cabecalho('Gravidade').querySelector('button') as HTMLElement).click();
+    await atualizar();
+    expect(cabecalho('Gravidade').getAttribute('aria-sort')).toBe('ascending');
+    expect(texto(cabecalho('Gravidade'))).toBe('Gravidade↑');
+    expect(numeros()).toEqual(['OC-0403', 'OC-0404', 'OC-0401', 'OC-0402', 'OC-0406', 'OC-0405']);
+
+    (cabecalho('Gravidade').querySelector('button') as HTMLElement).click();
+    await atualizar();
+    expect(numeros()[0]).toBe('OC-0405');
+
+    (cabecalho('Quando').querySelector('button') as HTMLElement).click();
+    await atualizar();
+    expect(numeros()).toEqual(['OC-0401', 'OC-0402', 'OC-0403', 'OC-0404', 'OC-0405', 'OC-0406']);
+    expect(tela.querySelector('tbody [aria-haspopup]')).toBeNull();
+  });
+
+  it('polimento: com o painel aberto, mudar um filtro não fecha o painel', async () => {
+    await abrir('/ocorrencias/oc5');
+    http.expectOne('/api/ocorrencias').flush(MASSA);
+    http.expectOne('/api/ocorrencias/oc5').flush(DETALHE_0405);
+    await atualizar();
+
+    botao('Hoje').click();
+    await atualizar();
+    expect(url()).toBe('/ocorrencias/oc5?periodo=hoje');
+    expect(texto(tela.querySelector('.painel h2'))).toBe('Quebra');
+    expect(linhas()).toHaveLength(3);
+
+    botao('Limpar filtros').click();
+    await atualizar();
+    expect(url()).toBe('/ocorrencias/oc5');
+    expect(tela.querySelector('.painel')).not.toBeNull();
   });
 
   it('CA-5: para a manutenção, a viagem sem link e sem o motorista', async () => {
