@@ -92,8 +92,9 @@ class RentabilidadeComOSeedTest {
 		assertThat((String) JsonPath.read(json, "$.competencia")).isEqualTo("2026-09");
 		assertThat(JsonPath.<List<String>>read(json, "$.competencias")).containsExactly("2026-09");
 		List<Map<String, Object>> linhas = JsonPath.read(json, "$.contratos");
+		// Na ordem da §11 (a das linhas dos contratos: 101, 201, 301, 401, 501).
 		assertThat(linhas).extracting(l -> l.get("contrato"))
-			.containsExactlyInAnyOrder(TABELA.keySet().toArray());
+			.containsExactly("CT-2024-007", "CT-2025-002", "CT-2023-011", "CT-2025-009", "CT-2026-001");
 		TABELA.forEach((contrato, esperado) -> {
 			Map<String, Object> l = linha(linhas, contrato);
 			assertThat(numero(l.get("receita"))).as(contrato).isEqualByComparingTo(esperado.get(0));

@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.contratos.ContratosDaEmpresa;
+import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.medicoes.MedicoesDaEmpresa;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
@@ -94,13 +95,15 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	private final TransactionTemplate transacao;
 	private final ContratosDaEmpresa contratos;
 	private final ViagensDaEmpresa viagens;
+	private final LinhasDaEmpresa linhas;
 
 	ServicoDeMedicoes(JdbcClient jdbc, TransactionTemplate transacao, ContratosDaEmpresa contratos,
-			ViagensDaEmpresa viagens) {
+			ViagensDaEmpresa viagens, LinhasDaEmpresa linhas) {
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.contratos = contratos;
 		this.viagens = viagens;
+		this.linhas = linhas;
 	}
 
 	@Override
@@ -118,7 +121,8 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 				.collect(Collectors.toMap(ContratosDaEmpresa.Resumo::id, Function.identity()));
 			return registros.stream()
 				.map(r -> resumo(r, porId.get(r.contratoId())))
-				.sorted(Comparator.comparing(Resumo::contrato, Comparator.nullsLast(Comparator.naturalOrder())))
+				.sorted(Comparator.comparing(Resumo::contratoId, linhas.contratosNaOrdemDasLinhas())
+					.thenComparing(Resumo::contrato, Comparator.nullsLast(Comparator.naturalOrder())))
 				.toList();
 		});
 	}
@@ -148,8 +152,8 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 		Resumo resumo = new Resumo(r.id(), r.competencia().toString(), r.contratoId(),
 				contrato.map(ContratosDaEmpresa.Contrato::numero).orElse(null),
 				contrato.map(c -> c.cliente().nome()).orElse(null), r.previstas(), r.realizadas(), r.naoRealizadas(),
-				r.extras(), r.atrasos(), pontualidade(r.realizadas(), r.atrasos()), r.valor(), r.status(),
-				r.notaFiscal());
+				r.extras(), r.atrasos(), contrato.map(ContratosDaEmpresa.Contrato::toleranciaAtrasoMin).orElse(null),
+				pontualidade(r.realizadas(), r.atrasos()), r.valor(), r.status(), r.notaFiscal());
 		Regras regras = contrato.map(c -> new Regras(c.cobranca() == null ? null : c.cobranca().modelo(),
 				c.toleranciaAtrasoMin(), c.cobranca() == null ? null : c.cobranca().glosaViagemNaoRealizada(),
 				c.cobranca() == null ? null : c.cobranca().glosaAtraso()))
@@ -204,8 +208,8 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	private static Resumo resumo(Registro r, ContratosDaEmpresa.Resumo contrato) {
 		return new Resumo(r.id(), r.competencia().toString(), r.contratoId(), contrato == null ? null : contrato.numero(),
 				contrato == null ? null : contrato.cliente(), r.previstas(), r.realizadas(), r.naoRealizadas(),
-				r.extras(), r.atrasos(), pontualidade(r.realizadas(), r.atrasos()), r.valor(), r.status(),
-				r.notaFiscal());
+				r.extras(), r.atrasos(), contrato == null ? null : contrato.toleranciaAtrasoMin(),
+				pontualidade(r.realizadas(), r.atrasos()), r.valor(), r.status(), r.notaFiscal());
 	}
 
 	/**

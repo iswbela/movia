@@ -1,7 +1,10 @@
 package br.com.movia.linhas;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,6 +20,19 @@ public interface LinhasDaEmpresa {
 
 	/** A linha com os pontos e a escala padrão. */
 	Optional<Linha> buscar(UUID id);
+
+	/**
+	 * Os contratos na ordem das linhas: pelo menor código de linha de cada um (101 antes de 201), como a
+	 * massa e o design listam os contratos em Medições e Rentabilidade. Contrato sem linha vai para o fim.
+	 */
+	default Comparator<UUID> contratosNaOrdemDasLinhas() {
+		Map<UUID, Integer> posicao = new HashMap<>();
+		List<Resumo> linhas = listar(null);
+		for (int i = 0; i < linhas.size(); i++) {
+			posicao.putIfAbsent(linhas.get(i).contratoId(), i);
+		}
+		return Comparator.comparing(id -> posicao.getOrDefault(id, Integer.MAX_VALUE));
+	}
 
 	record Resumo(UUID id, String codigo, String nome, UUID contratoId, String contrato, String cliente,
 			List<String> turnos, int pontos, BigDecimal kmPorViagem, Integer duracaoMin) {

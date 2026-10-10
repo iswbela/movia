@@ -28,9 +28,10 @@ public interface ContratosDaEmpresa {
 	record Turno(String codigo, String inicio, String fim) {
 	}
 
+	/** @param toleranciaAtrasoMin a tolerância de atraso do contrato, para quem lista atrasos acima dela */
 	record Resumo(UUID id, String numero, UUID clienteId, String cliente, String cidade, List<Turno> turnos,
 			String diasDeOperacao, String cobrancaModelo, LocalDate vigenciaInicio, LocalDate vigenciaFim,
-			Situacao situacao) {
+			Situacao situacao, int toleranciaAtrasoMin) {
 	}
 
 	record Cliente(UUID id, String nome, String cnpj, String cidade, String contatoNome, String contatoCargo,
