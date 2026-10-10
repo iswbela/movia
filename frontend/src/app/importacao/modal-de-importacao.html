@@ -1,0 +1,373 @@
+<div class="modal" role="document">
+  <header class="cabecalho">
+    <h2 id="mv-titulo-importacao">Importar planilha</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <nav class="passos" aria-label="Passos da importação">
+    <button
+      type="button"
+      class="passo"
+      [class.feito]="passo() >= 1"
+      [attr.aria-current]="passo() === 1 ? 'step' : null"
+      (click)="irPara(1)"
+    >
+      <span class="barra" aria-hidden="true"></span>1. Arquivo
+    </button>
+    <button
+      type="button"
+      class="passo"
+      [class.feito]="passo() >= 2"
+      [attr.aria-current]="passo() === 2 ? 'step' : null"
+      (click)="irPara(2)"
+    >
+      <span class="barra" aria-hidden="true"></span>2. Colunas
+    </button>
+    <button
+      type="button"
+      class="passo"
+      [class.feito]="passo() >= 3"
+      [attr.aria-current]="passo() === 3 ? 'step' : null"
+      (click)="irPara(3)"
+    >
+      <span class="barra" aria-hidden="true"></span>3. Conferir
+    </button>
+  </nav>
+
+  <!-- ===== 1. Arquivo ===== -->
+  <div class="corpo" [hidden]="passo() !== 1">
+    <p class="apresentacao">{{ textos.apresentacao }}</p>
+
+    <div
+      class="area"
+      [class.arrastando]="arrastando()"
+      [class.com-erro]="!!erroDoArquivo()"
+      (dragover)="sobre($event)"
+      (dragleave)="saiu()"
+      (drop)="soltou($event)"
+    >
+      @if (lendo() && passo() === 1) {
+        <p class="lendo" role="status">Lendo a planilha…</p>
+      } @else {
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4M7 9l5-5 5 5" />
+          <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+        </svg>
+        <p class="convite">
+          Arraste a planilha aqui, ou
+          <button type="button" class="escolher" (click)="entrada.click()">escolha um arquivo</button>
+        </p>
+        <p class="dica">Excel (.xlsx) ou CSV, até 5 MB e 500 linhas.</p>
+      }
+      <input
+        #entrada
+        type="file"
+        class="escondido"
+        accept=".xlsx,.csv"
+        aria-label="Escolher a planilha"
+        tabindex="-1"
+        (change)="escolheu($event)"
+      />
+    </div>
+    @if (erroDoArquivo(); as erro) {
+      <p class="erro" role="alert">{{ erro }}</p>
+    }
+
+    <section class="ultimas" aria-labelledby="mv-titulo-ultimas">
+      <h3 id="mv-titulo-ultimas">Últimas importações</h3>
+      @switch (estadoDasUltimas()) {
+        @case ('carregando') {
+          <p class="apoio" role="status">Carregando as importações…</p>
+        }
+        @case ('erro') {
+          <div class="falha-das-ultimas" role="alert">
+            <span>Não foi possível carregar as importações.</span>
+            <button type="button" class="link" (click)="carregarUltimas()">Tentar de novo</button>
+          </div>
+        }
+        @default {
+          @if (ultimas().length === 0) {
+            <p class="apoio">Nenhuma importação feita ainda.</p>
+          } @else {
+            <ul class="lista-de-importacoes">
+              @for (u of ultimas(); track u.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="importacao"
+                    [attr.aria-expanded]="aberta() === u.id"
+                    (click)="abrir(u.id)"
+                  >
+                    <span class="quem">{{ u.autorNome }} · {{ quando(u.importadoEm) }} · {{ u.arquivo }}</span>
+                    <span class="numeros"
+                      >{{ textos.cadastrados(u.cadastrados) }} · {{ jaCadastrados(u.jaCadastrados) }} ·
+                      {{ linhasComErro(u.comErro) }}</span
+                    >
+                  </button>
+                  @if (aberta() === u.id) {
+                    <div class="detalhe">
+                      @switch (estadoDoDetalhe()) {
+                        @case ('carregando') {
+                          <p class="apoio" role="status">Carregando…</p>
+                        }
+                        @case ('erro') {
+                          <p class="erro" role="alert">Não foi possível abrir esta importação.</p>
+                        }
+                        @default {
+                          @if (detalhe(); as d) {
+                            @if (d.cadastrados.length) {
+                              <p class="rotulo-do-detalhe">Cadastrados</p>
+                              <p class="cadastrados">
+                                @for (c of d.cadastrados; track c.id) {
+                                  <button type="button" class="link" (click)="irParaFicha(c.id)">{{ c.rotulo }}</button>
+                                }
+                              </p>
+                            }
+                            @if (d.linhasComErro.length) {
+                              <p class="rotulo-do-detalhe">Linhas com erro</p>
+                              <ul class="erros-do-detalhe">
+                                @for (l of d.linhasComErro; track l.linha) {
+                                  <li>
+                                    <span class="num">Linha {{ l.linha }}</span>
+                                    <span>{{ l.identificacao.join(' · ') }}</span>
+                                    <span class="msg">{{ l.mensagens.join(' ') }}</span>
+                                  </li>
+                                }
+                              </ul>
+                            }
+                          }
+                        }
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </section>
+  </div>
+
+  <!-- ===== 2. Colunas ===== -->
+  <div class="corpo" [hidden]="passo() !== 2">
+    @if (leitura(); as l) {
+      <p class="apresentacao">
+        <strong>{{ l.arquivo }}</strong> · {{ l.linhas }} {{ l.linhas === 1 ? 'linha' : 'linhas' }}. Diga qual
+        coluna da sua planilha vai para cada campo do sistema.
+      </p>
+      @if (l.abas.length > 1) {
+        <label class="aba">
+          Aba da planilha
+          <select [value]="l.aba" [disabled]="lendo()" (change)="trocarAba($event)">
+            @for (a of l.abas; track a) {
+              <option [value]="a" [selected]="a === l.aba">{{ a }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (lendo()) {
+        <p class="apoio" role="status">Lendo a planilha…</p>
+      }
+      @if (erroDaLeitura(); as erro) {
+        <p class="erro" role="alert">{{ erro }}</p>
+      } @else {
+        <table class="tabela ligacao">
+          <thead>
+            <tr>
+              <th scope="col">Coluna da planilha</th>
+              <th scope="col">Primeiros valores</th>
+              <th scope="col">Campo do sistema</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of l.colunas; track c.indice) {
+              <tr [class.ignorada]="!escolhas()[c.indice]">
+                <th scope="row">{{ c.titulo }}</th>
+                <td class="exemplos">{{ c.exemplos.length ? c.exemplos.join(' · ') : '—' }}</td>
+                <td>
+                  <select [attr.aria-label]="'Campo do sistema para a coluna ' + c.titulo" (change)="escolherCampo(c.indice, $event)">
+                    <option value="" [selected]="!escolhas()[c.indice]">Não importar</option>
+                    @for (g of grupos(); track g.grupo) {
+                      <optgroup [label]="g.grupo">
+                        @for (f of g.campos; track f.chave) {
+                          <option [value]="f.chave" [selected]="escolhas()[c.indice] === f.chave">
+                            {{ f.rotulo }}{{ f.obrigatorio ? ' *' : '' }}
+                          </option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (avisoDaTroca(); as aviso) {
+          <p class="aviso" role="status">{{ aviso }}</p>
+        }
+        <p class="apoio">* Campo obrigatório.</p>
+
+        <fieldset class="padroes">
+          <legend>Para as linhas sem essa informação</legend>
+          @for (p of l.padroes; track p.campo) {
+            <div class="padrao" role="group" [attr.aria-label]="p.rotulo">
+              <span class="rotulo-do-padrao">{{ p.rotulo }}</span>
+              @for (o of p.opcoes; track o.valor) {
+                <button
+                  type="button"
+                  class="opcao"
+                  [class.marcada]="padroes()[p.campo] === o.valor"
+                  [attr.aria-pressed]="padroes()[p.campo] === o.valor"
+                  (click)="escolherPadrao(p.campo, o.valor)"
+                >
+                  {{ o.rotulo }}
+                </button>
+              }
+            </div>
+          }
+        </fieldset>
+      }
+      @if (faltando(); as falta) {
+        <p class="erro" role="alert">{{ falta }}</p>
+      }
+      @if (erroDaConferencia(); as erro) {
+        <p class="erro" role="alert">{{ erro }}</p>
+      }
+    }
+  </div>
+
+  <!-- ===== 3. Conferir ===== -->
+  <div class="corpo" [hidden]="passo() !== 3">
+    @if (conferencia(); as c) {
+      <div class="contadores">
+        <button
+          type="button"
+          class="contador"
+          [class.ativo]="filtro() === 'NOVO'"
+          [attr.aria-pressed]="filtro() === 'NOVO'"
+          (click)="filtrar('NOVO')"
+        >
+          {{ textos.novos(c.novos) }}
+        </button>
+        <button
+          type="button"
+          class="contador"
+          [class.ativo]="filtro() === 'JA_CADASTRADO'"
+          [attr.aria-pressed]="filtro() === 'JA_CADASTRADO'"
+          (click)="filtrar('JA_CADASTRADO')"
+        >
+          {{ jaCadastrados(c.jaCadastrados) }}
+        </button>
+        <button
+          type="button"
+          class="contador"
+          [class.com-erro]="c.comErro > 0"
+          [class.ativo]="filtro() === 'COM_ERRO'"
+          [attr.aria-pressed]="filtro() === 'COM_ERRO'"
+          (click)="filtrar('COM_ERRO')"
+        >
+          @if (c.comErro > 0) {
+            <span class="ponto" aria-hidden="true"></span>
+          }
+          {{ linhasComErro(c.comErro) }}
+        </button>
+      </div>
+      @if (avisos().length) {
+        <ul class="avisos">
+          @for (a of avisos(); track a.marca) {
+            <li [class.atencao]="a.atencao">
+              <span class="icone" aria-hidden="true">{{ a.atencao ? '!' : 'i' }}</span>{{ a.texto }}
+            </li>
+          }
+        </ul>
+      }
+
+      <table class="tabela conferencia">
+        <thead>
+          <tr>
+            <th scope="col">Linha</th>
+            @for (t of c.identificacao; track t) {
+              <th scope="col">{{ t }}</th>
+            }
+            <th scope="col">Situação</th>
+            <th scope="col">O que acontece</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (linha of pagina().itens; track linha.linha) {
+            <tr>
+              <td class="num">{{ linha.linha }}</td>
+              @for (v of linha.identificacao; track $index) {
+                <td>{{ v || '—' }}</td>
+              }
+              <td>
+                @switch (linha.situacao) {
+                  @case ('NOVO') {
+                    <span class="chip novo"><span aria-hidden="true">+</span> Novo</span>
+                  }
+                  @case ('JA_CADASTRADO') {
+                    <span class="chip ja"><span aria-hidden="true">=</span> Já cadastrado</span>
+                  }
+                  @case ('COM_ERRO') {
+                    <span class="chip erro-chip"><span aria-hidden="true">×</span> Com erro</span>
+                  }
+                }
+              </td>
+              <td class="mensagens">
+                @for (m of linha.mensagens; track $index) {
+                  <span>{{ m }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (pagina().quantidadeDePaginas > 1) {
+        <mv-paginacao [pagina]="pagina()" (ir)="indiceDaPagina.set($event)" />
+      }
+
+      @if (erroDoImportar(); as erro) {
+        <p class="erro" role="alert">{{ erro }}</p>
+      }
+    }
+  </div>
+
+  <footer class="rodape">
+    @if (passo() === 3 && conferencia(); as c) {
+      <div class="notas">
+        @if (c.novos === 0) {
+          <p class="nota">{{ textos.nenhumNovo }}</p>
+          @if (c.comErro > 0) {
+            <p class="nota">Corrija a planilha e envie de novo.</p>
+          }
+        } @else if (notaDosErros(); as nota) {
+          <p class="nota">{{ nota }}</p>
+        }
+      </div>
+    }
+    <div class="acoes">
+      @if (passo() === 1) {
+        <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      } @else {
+        <button type="button" class="secundario" [disabled]="importando()" (click)="voltar()">Voltar</button>
+      }
+      @if (passo() === 2) {
+        <button type="button" class="principal" [disabled]="!podeContinuar()" (click)="continuar()">
+          {{ conferindo() ? 'Conferindo…' : 'Continuar' }}
+        </button>
+      }
+      @if (passo() === 3 && conferencia(); as c) {
+        <button
+          type="button"
+          class="principal"
+          [disabled]="c.novos === 0 || importando()"
+          [attr.aria-busy]="importando()"
+          (click)="importar()"
+        >
+          {{ importando() ? 'Importando…' : textos.botao(c.novos) }}
+        </button>
+      }
+    </div>
+  </footer>
+</div>

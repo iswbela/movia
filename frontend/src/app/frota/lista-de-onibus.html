@@ -5,6 +5,13 @@
       <h1>Sua frota</h1>
     </div>
     @if (podeAdministrar() && estado() === 'pronto') {
+      <button type="button" class="botao-importar" (click)="importar()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11M7 10l5 5 5-5" />
+          <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+        </svg>
+        Importar planilha
+      </button>
       <button type="button" class="botao-novo" (click)="novo()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
@@ -42,7 +49,10 @@
         <section class="cartao estado" role="status">
           <p class="estado-titulo">Nenhum ônibus cadastrado ainda.</p>
           @if (podeAdministrar()) {
-            <button type="button" class="botao" (click)="novo()">Novo ônibus</button>
+            <div class="acoes-do-vazio">
+              <button type="button" class="botao secundario" (click)="importar()">Importar planilha</button>
+              <button type="button" class="botao" (click)="novo()">Novo ônibus</button>
+            </div>
           }
         </section>
       } @else {
