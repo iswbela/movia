@@ -1,9 +1,10 @@
 name: CI
 
+# Só manual (Actions > CI > Run workflow, ou `gh workflow run ci.yml --ref <branch>`): o repositório
+# é privado e o plano gratuito tem 2.000 minutos por mês. Antes de cada merge, rode localmente
+# `scripts/verificar.sh`, que faz as mesmas checagens.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
