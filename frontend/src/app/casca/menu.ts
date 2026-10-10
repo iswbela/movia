@@ -89,15 +89,34 @@ export const MENU: readonly ItemDoMenu[] = [
       { rotulo: 'Rentabilidade' },
     ],
   },
-  { rotulo: 'Relatórios', icone: 'relatorios', separadorAntes: true },
+  // Relatório do mês por cliente (029): operação, sem valores; a manutenção não vê (RN-4).
+  {
+    rotulo: 'Relatórios',
+    icone: 'relatorios',
+    rota: '/relatorios',
+    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+    separadorAntes: true,
+  },
   { rotulo: 'Configurações', icone: 'configuracoes' },
 ];
 
-/** Itens que o perfil pode ver: o que ele não pode usar não aparece (RN-4). */
+/**
+ * Itens que o perfil pode ver: o que ele não pode usar não aparece (RN-4). Se o item escondido tinha o
+ * separador antes dele, o separador passa para o próximo item visível (ex.: Relatórios para a manutenção).
+ */
 export function menuDoPerfil(perfil: string, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
-  return menu
-    .filter((item) => !item.perfis || item.perfis.includes(perfil))
-    .map((item) => (item.filhos ? { ...item, filhos: menuDoPerfil(perfil, item.filhos) } : item));
+  const visiveis: ItemDoMenu[] = [];
+  let separadorPendente = false;
+  for (const item of menu) {
+    if (item.perfis && !item.perfis.includes(perfil)) {
+      separadorPendente = separadorPendente || !!item.separadorAntes;
+      continue;
+    }
+    const visivel = item.filhos ? { ...item, filhos: menuDoPerfil(perfil, item.filhos) } : item;
+    visiveis.push(separadorPendente ? { ...visivel, separadorAntes: true } : visivel);
+    separadorPendente = false;
+  }
+  return visiveis;
 }
 
 /** "Sr. Lessa" vira "SL"; "Equipe Movia" vira "EM". */
