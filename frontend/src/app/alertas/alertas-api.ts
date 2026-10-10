@@ -2,23 +2,29 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
+import { ItemDoPlano } from '../manutencao/manutencao';
+
 /** Grupos da tela, na ordem do resumo (design Alertas). */
 export type SeveridadeDoAlerta = 'vencido' | 'critico' | 'atencao' | 'planejamento';
 
 export const SEVERIDADES: readonly SeveridadeDoAlerta[] = ['vencido', 'critico', 'atencao', 'planejamento'];
 
-/** Um alerta de documento, calculado na hora pelo backend (016a). */
+/** Um alerta de documento (016a) ou de preventiva (017a), calculado na hora pelo backend. */
 export interface Alerta {
   severidade: SeveridadeDoAlerta;
-  categoria: 'documento';
-  /** "Licença de fretamento — ônibus 1011". */
+  categoria: 'documento' | 'preventiva';
+  /** "Licença de fretamento — ônibus 1011", "Alinhamento e balanceamento — ônibus 1003". */
   texto: string;
-  /** "vencido há 6 dias", "vence em 9 dias", "sem data — completar". */
+  /** "vencido há 6 dias", "vence em 9 dias", "sem data — completar", "vencida há 1.200 km". */
   prazo: string;
-  /** aaaa-mm-dd; nulo em "sem data". */
+  /** aaaa-mm-dd embaixo do prazo (a validade; na preventiva, o próximo); nulo em "sem data". */
   validade: string | null;
+  /** O texto embaixo do prazo quando não há data: "por km" na preventiva só por km. */
+  complemento?: string | null;
   donoTipo: 'veiculo' | 'motorista';
   donoId: string;
+  /** Na preventiva, o item do plano com a OS aberta (024c), para os atalhos; nulo no documento. */
+  detalhe?: ItemDoPlano | null;
 }
 
 /** Resposta de `GET /api/alertas`: as faixas da empresa e os alertas que o perfil vê. */
