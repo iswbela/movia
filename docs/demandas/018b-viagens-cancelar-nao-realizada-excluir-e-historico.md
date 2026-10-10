@@ -1,7 +1,7 @@
 ---
 id: 018b
 titulo: Cancelar, marcar como não realizada e excluir viagens, com histórico na viagem
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [018a, 018c, 015a, 026]
 telas: ["PROMPT-DESIGN A3 Viagens (lista): ações cancelar, não realizada e regras de exclusão", "PROMPT-DESIGN A4 Viagem (detalhe): histórico de alterações", "prompts-design.md, bloco B (Viagens.dc.html), itens 5, 6 e 9 (tabela, painel Ver e Remover)", "docs/polimento.md: menu ⋯ por linha em Viagens", "Cadastros-Onibus.dc.html: padrão do menu ⋯, do modal e do Histórico de alterações (como na 006 e na 013b)"]
@@ -326,7 +326,7 @@ Se algum registro não estiver no seed como descrito (ex.: a 001 ou a 003 de D�
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
-- **Migração V35** (`V35__viagem_exclusao.sql`): `viagem` ganha `excluida_em`, `excluida_por` e `motivo_exclusao` (exclusão sem apagar a linha, RN-10), com um índice parcial das não excluídas. Reversível pelo comentário no fim.
+- **Migração V35** (`V35__viagem_exclusao.sql`; a V34 é da 008): `viagem` ganha `excluida_em`, `excluida_por` e `motivo_exclusao` (exclusão sem apagar a linha, RN-10), com um índice parcial das não excluídas. Reversível pelo comentário no fim.
 - **Caminho de gravação, API pública do módulo `viagens`** (`GravacaoDeViagens`): cancelar, desfazer o cancelamento, marcar como não realizada e excluir, cada um com a linha travada (`for update`), a situação conferida no servidor (RN-1, RN-2, RN-14), o perfil (RN-16), o motivo e o aviso de medição (RN-15), e o histórico explícito pelo `RegistroDeHistorico` na mesma transação (RN-11). O bloco reaproveitável é o `GravadorDeViagens` interno (campos que mudam → antes/depois → histórico), para a 015b e a 018d.
 - **`RegistroDeHistorico`** ganha a sobrecarga com o motivo (a coluna `historico.motivo` já existe).
 - **Consultas:** `doDia`, `doPeriodo` e as abas deixam a excluída de fora; `buscar` a devolve com a marca (`Viagem.exclusao`). Rotas novas em `ViagensController`: `POST /{id}/cancelar`, `/desfazer-cancelamento`, `/nao-realizada`, `/excluir`, `GET /{id}/historico` e `GET /{id}/aviso-de-medicao`.
@@ -336,7 +336,46 @@ Se algum registro não estiver no seed como descrito (ex.: a 001 ou a 003 de D�
 - **Front:** menu "⋯" por linha, botões no painel, modais (cancelar, não realizada, excluir em 1 ou 2 passos, com "Estou ciente"), aviso com "Desfazer", faixa de excluída e "Histórico de alterações" no painel; indicadores da aba Hoje com cancelada e não realizada.
 - **Riscos:** os 7 seeds são tocados (conflito provável com a 024b no seed da manutenção, só no cabeçalho e no D); o `AvisosService` ganha ação com função (Desfazer); testes com banco dependem do Docker (CI).
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/018b-viagens-cancelar-nao-realizada-excluir-e-historico`.
+Branch: `demanda/018b-viagens-cancelar-nao-realizada-excluir-e-historico`. Migração: V35.
+
+**Como testar manualmente** (perfil local, `diretor.lessa@exemplo.com.br`):
+1. Viagens › Hoje › "⋯" da 053 › Cancelar viagem › "Cliente cancelou". A linha fica "Cancelada", os indicadores ganham "1 cancelada", o aviso tem "Desfazer" por 10 segundos. Abra a Escala (o CF-3 some) e o Início ("1 cancelada", 52 barras). Volte e use "Desfazer".
+2. "⋯" da 015 › Marcar como não realizada, com "Motorista faltou sem aviso". Abra a 007 de ontem (Já aconteceram) e marque como não realizada: o modal avisa dos dados reais, e o histórico guarda os valores anteriores.
+3. Já aconteceram › 003 de ontem › Excluir: passo 1 (motivo e o atalho "Marcar como não realizada"), passo 2 ("Excluir de vez"). Marcadas › 001 de amanhã › Excluir (criada por engano). Abra `/viagens/<id>` da excluída: faixa "Excluída por…", sem ações, com o histórico.
+4. 001 de 29/09 (Vertente): o aviso de medição enviada e o "Estou ciente". 003 de 29/09 (Pedra Alta): sem aviso.
+5. Reinicie o backend no mesmo dia: nada volta. No dia seguinte, a demonstração recomeça.
+6. Entre como `julio.ramos@` (sem "Excluir" na 003 de ontem) e `patricia.moura@` (só "Ver viagem").
+
+**CAs e testes:**
+- CA-1, CA-3: `AcoesNasViagensComOSeedTest.ca1_ca3_…` (lista, histórico, Escala sem CF-3, Início com "38 programadas", "1 cancelada" e 52 barras; desfazer); tela em `viagens-018b.spec.ts` (CA-1, e CA-3 com o aviso que some em 10 s); ponta a ponta em `e2e/viagens.spec.ts` (018b CA-1 e CA-3).
+- CA-2: `AcoesNasViagensComOSeedTest.ca2_…` (422 sem motivo, nada gravado), `SituacaoDaViagemTest.ca2_…`, `viagens-018b.spec.ts` (CA-2).
+- CA-4: `AcoesNasViagensComOSeedTest.ca4_…`, `viagens-018b.spec.ts` (CA-4).
+- CA-5: `AcoesNasViagensComOSeedTest.ca5_…`, `GravacaoDeViagensApiTest.rn6_rn10_…`, `viagens-018b.spec.ts` (CA-5).
+- CA-6: `AcoesNasViagensComOSeedTest.ca6_…`, `viagens-018b.spec.ts` (CA-6 e a faixa no painel).
+- CA-7, CA-8: `AcoesNasViagensComOSeedTest.ca7_ca8_…`, `viagens-018b.spec.ts` (CA-7 e CA-8).
+- CA-9: `AcoesNasViagensComOSeedTest.ca9_…` (11 falhas, o mesmo total, a faixa pelo link).
+- CA-10, CA-11: `AcoesNasViagensComOSeedTest.ca10_…` e `ca11_…`, `viagens-018b.spec.ts` (CA-10 e CA-11).
+- CA-12: `AcoesNasViagensComOSeedTest.ca12_…`, `SituacaoDaViagemTest`, `viagens-018b.spec.ts` (CA-12 e RN-2).
+- CA-13: `AcoesNasViagensComOSeedTest.ca13_…`, `viagens-018b.spec.ts` (CA-13 e CA-16, a mensagem no modal).
+- CA-14: `AcoesNasViagensComOSeedTest.ca14_…` (tráfego, administrativo, manutenção e cliente, admin da empresa, Equipe Movia), `GravacaoDeViagensApiTest.ca14_…` (motorista criado no teste), `viagens-018b.spec.ts` (menus por perfil).
+- CA-15: `GravacaoDeViagensApiTest.ca15_…` (404 em todas as rotas, nada muda, histórico só de B).
+- CA-16: `viagens-018b.spec.ts` (esqueleto, erro com "Tentar de novo", vazio; falha da API com o modal aberto), `AcoesNasViagensComOSeedTest.ca16_…`.
+- CA-17, CA-18, CA-19: `SeedDoDiaTest` (o Flyway roda como na subida, com o papel dono e o RLS ligado).
+
+**Decisões** (registradas na ADR-030):
+- Caminho de gravação público `GravacaoDeViagens`, com `alterar(id, operacao, decidir)` para a 015b e a 018d; o histórico vai pelo `RegistroDeHistorico`, que ganhou a sobrecarga com o motivo.
+- Exclusão com as colunas `excluida_em`, `excluida_por` e `motivo_exclusao`; a faixa do painel vem delas.
+- `MedicoesDasViagens` no módulo `viagens`, implementada por `medicoes`: sem ciclo.
+- Seed: placeholder `${diaDaMassa}` (o próprio D) nos 7 seeds e nos scripts que os geram; nos testes, `spring.flyway.placeholders.diaDaMassa` (antes `movia.dia_da_massa`). O seed das viagens desfaz a exclusão e apaga o histórico das viagens da massa da IML ao ser reaplicado.
+- Perfis (P-1): segui a proposta da RN-16. Aviso de medição (P-3): enviada, aprovada, faturada e contestada. Virada do dia (P-2): a demonstração recomeça.
+- [HIPÓTESE] Avisos de rodapé sem texto na demanda: "Viagem 015 marcada como não realizada." e, na marcada, "Viagem 001 de 07/10/2026 excluída." (o mesmo da RN-9). "Voltar" no passo 2 da exclusão volta ao passo 1, com o motivo escolhido.
+- O `AvisosService` aceita uma ação que executa algo (o "Desfazer"), além da rota.
+- Testes da 018a ajustados: o painel agora pede o histórico, a linha ganhou o "⋯" e "Histórico de alterações" saiu do "Em breve".
+
+**Débitos técnicos:**
+- A lista de ocorrências (023) lê `movia.viagem` com SQL direto e continua mostrando o nº da viagem excluída.
+- O "Desfazer" não mostra confirmação própria; se falhar, aparece um aviso de erro.
+- Os testes com banco rodaram só no CI (Docker fora do ar na máquina).
 
 <!-- ===== Seções do QA ===== -->
 
