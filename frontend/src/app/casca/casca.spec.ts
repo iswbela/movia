@@ -290,6 +290,25 @@ describe('Casca do sistema', () => {
     http.expectNone('/api/alertas/total');
   });
 
+  it('polimento 016a: a conferência da sessão é a própria contagem do sino, sem consultar o Início', async () => {
+    await montar(DIRETOR);
+    http.expectOne('/api/alertas/total').flush({ total: 7 });
+    await atualizar();
+
+    // Volta para a aba: uma contagem só, que também confere a sessão.
+    document.dispatchEvent(new Event('visibilitychange'));
+    http.expectOne('/api/alertas/total').flush({ total: 5 });
+    http.expectNone('/api/inicio');
+    await atualizar();
+    expect(tela.querySelector('.selo-do-sino')!.textContent).toBe('5');
+
+    // Clique no menu e a navegação que ele causa: uma consulta enquanto a anterior não volta.
+    item('Início').click();
+    await atualizar();
+    http.expectOne('/api/alertas/total').flush({ total: 5 });
+    http.expectNone('/api/inicio');
+  });
+
   it('CA-14: nada de demonstração, busca nem "Avisar um problema"', async () => {
     await montar(DIRETOR);
     for (const texto of [

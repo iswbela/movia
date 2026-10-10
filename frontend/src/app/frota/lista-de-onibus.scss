@@ -98,6 +98,32 @@ h1 {
     box-shadow: inset 0 0 0 2px var(--mv-documento-vencido-texto);
   }
 
+  // "N na oficina" (polimento da 024): laranja como o chip "Na oficina" da ficha.
+  &.oficina {
+    background: var(--mv-situacao-desativado-fundo);
+    color: var(--mv-situacao-desativado-texto);
+
+    .ponto {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mv-lista-desabilitado);
+    }
+  }
+
+  &.com-oficina {
+    background: var(--mv-documento-critico-fundo);
+    color: var(--mv-documento-critico-texto);
+
+    .ponto {
+      background: var(--mv-documento-selo-pendente);
+    }
+  }
+
+  &.com-oficina.ativo {
+    box-shadow: inset 0 0 0 2px var(--mv-documento-critico-texto);
+  }
+
   &.esqueleto {
     width: 110px;
     height: 34px;
@@ -331,8 +357,13 @@ tbody tr:hover {
   min-width: 200px;
 }
 
-.km {
+.km,
+.ano {
   white-space: nowrap;
+}
+
+.preventiva {
+  min-width: 180px;
 }
 
 .estado {
@@ -419,6 +450,11 @@ button:focus-visible {
     background: var(--mv-documento-vencido-fundo);
     color: var(--mv-documento-vencido-texto);
   }
+
+  &.oficina {
+    background: var(--mv-documento-critico-fundo);
+    color: var(--mv-documento-critico-texto);
+  }
 }
 
 .nota {
@@ -429,6 +465,16 @@ button:focus-visible {
 
   &.parado {
     color: var(--mv-documento-vencido-texto);
+  }
+
+  &.oficina,
+  &.preventiva-proxima {
+    color: var(--mv-documento-critico-texto);
+  }
+
+  &.preventiva-vencida {
+    color: var(--mv-documento-vencido-texto);
+    font-weight: 600;
   }
 }
 

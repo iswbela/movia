@@ -1,7 +1,7 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 
 import { Relogio } from '../compartilhado/relogio';
 import { AbaDocumentos } from '../documentos/aba-documentos';
@@ -39,7 +39,7 @@ const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
  */
 @Component({
   selector: 'mv-ficha-do-onibus',
-  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos, AbaManutencao],
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos, AbaManutencao, RouterOutlet],
   templateUrl: './ficha-do-onibus.html',
   styleUrl: './ficha-do-onibus.scss',
 })

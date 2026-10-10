@@ -2,7 +2,7 @@ import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, finalize } from 'rxjs';
 
 import { AlertasService } from '../alertas/alertas-api';
 import { Avisos } from '../compartilhado/avisos';
@@ -36,13 +36,16 @@ export class Casca implements OnInit {
   protected readonly abertos = signal<ReadonlySet<string>>(new Set());
   /** Total de alertas do sino (016a); nulo enquanto não chega ou se a consulta falhar (sem selo). */
   protected readonly totalDeAlertas = signal<number | null>(null);
+  /** Uma contagem do sino por vez: o clique no menu e a navegação que ele causa pedem juntos. */
+  private contando = false;
 
   ngOnInit(): void {
     this.abrirGrupoDaPaginaAtual();
     if (this.router.navigated) {
       this.contarAlertas();
     }
-    // O sino se atualiza ao abrir uma página, sem atualização automática (016a).
+    // O sino se atualiza ao abrir uma página, sem atualização automática (016a); a mesma consulta
+    // confere a sessão.
     const navegacao = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => {
@@ -75,9 +78,13 @@ export class Casca implements OnInit {
     this.abertos.set(novos);
   }
 
-  /** Item disponível clicado: confere a sessão, para levar ao login se ela tiver terminado. */
+  /**
+   * Item disponível clicado ou volta para a aba: confere a sessão, para levar ao login se ela tiver
+   * terminado. A própria contagem do sino faz a conferência (um 401 nela leva ao login), sem uma
+   * consulta a mais.
+   */
   protected conferirSessao(): void {
-    this.sessaoService.carregarInicio().subscribe({ error: () => undefined });
+    this.contarAlertas();
   }
 
   protected sair(): void {
@@ -85,13 +92,17 @@ export class Casca implements OnInit {
   }
 
   private contarAlertas(): void {
-    if (this.semPermissao()) {
+    if (this.semPermissao() || this.contando) {
       return;
     }
-    this.alertas.total().subscribe({
-      next: (total) => this.totalDeAlertas.set(total),
-      error: () => this.totalDeAlertas.set(null),
-    });
+    this.contando = true;
+    this.alertas
+      .total()
+      .pipe(finalize(() => (this.contando = false)))
+      .subscribe({
+        next: (total) => this.totalDeAlertas.set(total),
+        error: () => this.totalDeAlertas.set(null),
+      });
   }
 
   private abrirGrupoDaPaginaAtual(): void {

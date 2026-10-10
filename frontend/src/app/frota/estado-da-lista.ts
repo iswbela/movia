@@ -2,7 +2,8 @@ import { Injectable, signal } from '@angular/core';
 
 import { Direcao, Selecao } from '../compartilhado/lista/lista';
 
-export type ColunaDaFrota = 'prefixo' | 'placa' | 'tipo' | 'modelo' | 'ano' | 'lugares' | 'km' | 'situacao';
+export type ColunaDaFrota =
+  'prefixo' | 'placa' | 'tipo' | 'modelo' | 'ano' | 'lugares' | 'km' | 'situacao' | 'preventiva';
 
 /**
  * Busca, filtros, ordenação e página da lista de ônibus, guardados fora da tela: o "Voltar" da

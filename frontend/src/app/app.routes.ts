@@ -152,6 +152,15 @@ export const routes: Routes = [
         path: 'cadastros/onibus/:id',
         title: 'Ficha do ônibus · Movia',
         loadComponent: () => import('./frota/ficha-do-onibus').then((m) => m.FichaDoOnibus),
+        children: [
+          {
+            // A OS aberta pela aba Manutenção da ficha abre sobre a ficha e volta para ela ao fechar.
+            path: 'os/:os',
+            title: 'Ordem de serviço · Movia',
+            data: { voltaParaAFicha: true },
+            loadComponent: () => import('./manutencao/painel-da-os').then((m) => m.PainelDaOs),
+          },
+        ],
       },
     ],
   },

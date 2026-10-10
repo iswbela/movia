@@ -120,6 +120,7 @@
                             [attr.aria-label]="descricao(b, l)"
                             [attr.title]="descricao(b, l)"
                             [attr.data-numero]="b.numero"
+                            [attr.data-id]="b.id"
                             (click)="selecionar(b, l)"
                           >
                             <span class="linha-1">
@@ -128,14 +129,21 @@
                               }
                               {{ b.veiculo ?? '—' }}
                             </span>
+                            @let r = rotuloDoBloco(b, g2.largura);
                             <span class="linha-2">
-                              @if (b.atrasoMin > 0) {
-                                <span class="atraso">+{{ b.atrasoMin }} min</span> ·
+                              @if (r.atraso) {
+                                <span class="atraso">{{ r.atraso }}</span>
+                                @if (r.extra || r.texto) {
+                                  ·
+                                }
                               }
-                              @if (b.tipo === 'extra') {
-                                <span class="extra">E</span> ·
+                              @if (r.extra) {
+                                <span class="extra">E</span>
+                                @if (r.texto) {
+                                  ·
+                                }
                               }
-                              {{ b.sentido }} {{ b.turno }}</span
+                              {{ r.texto }}</span
                             >
                           </button>
                         }
@@ -226,7 +234,13 @@
                   <p class="viagens-do-alerta">
                     {{ c.viagens.length === 1 ? 'Viagem' : 'Viagens' }}
                     @for (v of c.viagens; track v.id; let ultima = $last) {
-                      <b>{{ v.numero }}</b
+                      <button
+                        type="button"
+                        class="numero-da-viagem"
+                        [attr.aria-label]="'Mostrar a viagem ' + v.numero + ' no quadro'"
+                        (click)="mostrarNoQuadro(v.id)"
+                      >
+                        {{ v.numero }}</button
                       >{{ ultima ? '' : ' · ' }}
                     }
                   </p>

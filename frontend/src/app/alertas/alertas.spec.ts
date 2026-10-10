@@ -173,6 +173,13 @@ describe('Alertas (016a)', () => {
     expect(preventiva.getAttribute('aria-disabled')).toBe('true');
     expect(preventiva.textContent).toContain('Em breve');
     expect(preventiva.textContent).not.toMatch(/\d/);
+    // Polimento: a dica é só a do passar do mouse, sem o balão do navegador.
+    expect(preventiva.hasAttribute('title')).toBe(false);
+    expect(preventiva.querySelector('.dica')!.getAttribute('aria-hidden')).toBe('true');
+    // Polimento: a escala existe (015a); o Vencido volta a citá-la.
+    expect(tela().querySelector('.como-funciona .vencido')!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'não entra em nova viagem; as já escaladas viram alerta na escala.',
+    );
 
     preventiva.click();
     await atualizar();

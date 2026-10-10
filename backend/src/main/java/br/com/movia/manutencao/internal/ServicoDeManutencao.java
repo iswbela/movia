@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.manutencao.OnibusNaOficina;
+import br.com.movia.manutencao.ProximaPreventiva;
 
 /**
  * Consultas da manutenção (demanda 024), só leitura, na transação com a empresa do contexto: o RLS
@@ -27,7 +28,7 @@ import br.com.movia.manutencao.OnibusNaOficina;
  * "parado há" e o plano são calculados com o relógio do sistema (RN-2, RN-3 e RN-4).
  */
 @Service
-class ServicoDeManutencao implements OnibusNaOficina {
+class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 	/** A coluna Concluída mostra as concluídas nos últimos 30 dias (RN-4). */
@@ -151,6 +152,20 @@ class ServicoDeManutencao implements OnibusNaOficina {
 	@Override
 	public Optional<Passagem> doOnibus(UUID onibus) {
 		return Optional.ofNullable(agora().get(onibus));
+	}
+
+	@Override
+	public Map<UUID, Item> daFrota() {
+		Map<UUID, Item> proximas = new LinkedHashMap<>();
+		transacao.execute(s -> plano(null))
+			.stream()
+			.filter(p -> p.situacao() != null)
+			.sorted(Comparator.comparingInt(ServicoDeManutencao::ordemDaSituacao)
+				.thenComparing(Comparator.comparingInt(ItemDoPlano::progresso).reversed())
+				.thenComparing(ItemDoPlano::item))
+			.forEach(p -> proximas.putIfAbsent(p.veiculoId(), new Item(p.item(), p.situacao(), p.medida(),
+					p.faltamKm(), p.faltamDias(), p.progresso())));
+		return proximas;
 	}
 
 	private List<ItemDoPlano> plano(UUID veiculo) {

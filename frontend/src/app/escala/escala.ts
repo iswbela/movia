@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
@@ -15,6 +15,7 @@ import {
   plural,
   podeVerEscala,
   posicao,
+  rotuloDoBloco,
   seloDoBloco,
   textoDoDia,
 } from './escala-api';
@@ -40,6 +41,7 @@ export class Escala implements OnInit {
   private readonly servico = inject(EscalaService);
   private readonly sessaoService = inject(SessaoService);
   private readonly router = inject(Router);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly permitido = computed(() =>
     podeVerEscala(this.sessaoService.sessao()?.perfil?.codigo),
@@ -52,6 +54,7 @@ export class Escala implements OnInit {
   protected readonly largura = LARGURA_DA_FAIXA;
   protected readonly geometria = geometria;
   protected readonly seloDoBloco = seloDoBloco;
+  protected readonly rotuloDoBloco = rotuloDoBloco;
   protected readonly descricaoDoVeiculo = descricaoDoVeiculo;
 
   protected readonly dia = computed(() => {
@@ -109,6 +112,27 @@ export class Escala implements OnInit {
 
   protected selecionar(bloco: BlocoDaEscala, linha: FileiraDaEscala): void {
     this.selecionada.set({ bloco, linha });
+  }
+
+  /**
+   * O número da viagem num cartão de "Alertas de hoje": seleciona o bloco, rola o quadro até ele e
+   * põe o foco nele.
+   */
+  protected mostrarNoQuadro(id: string): void {
+    for (const g of this.escala()?.grupos ?? []) {
+      for (const linha of g.linhas) {
+        const bloco = linha.viagens.find((v) => v.id === id);
+        if (bloco) {
+          this.selecionar(bloco, linha);
+          const botao = this.elemento.nativeElement.querySelector<HTMLElement>(
+            `.bloco[data-id="${id}"]`,
+          );
+          botao?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          botao?.focus({ preventScroll: true });
+          return;
+        }
+      }
+    }
   }
 
   protected fechar(): void {

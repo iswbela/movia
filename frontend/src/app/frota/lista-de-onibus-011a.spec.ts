@@ -155,6 +155,7 @@ describe('Lista de ônibus com "Parado (documento)" (demanda 011a)', () => {
     expect(opcoesDaSituacao().map((o) => `${o.rotulo} ${o.quantidade}`)).toEqual([
       'Na frota 18',
       'Parado (documento) 1',
+      'Na oficina 0',
       'Desativados 0',
     ]);
   });
