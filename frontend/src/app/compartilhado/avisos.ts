@@ -4,7 +4,17 @@ import { Router } from '@angular/router';
 export interface Aviso {
   texto: string;
   /** Leva a uma rota ou executa algo (ex.: "Desfazer" do cancelamento da viagem, 018b). */
-  acao?: { rotulo: string; rota?: string[]; executar?: () => void };
+  acao?: AcaoDoAviso;
+  /** Uma segunda ação, depois da primeira (ex.: "Ver viagem" e "Desfazer" da criação, 018d). */
+  outraAcao?: AcaoDoAviso;
+}
+
+export interface AcaoDoAviso {
+  rotulo: string;
+  rota?: string[];
+  /** Parâmetros do endereço junto com a rota. */
+  parametros?: Record<string, string>;
+  executar?: () => void;
 }
 
 /** Avisos de rotina no rodapé da tela (ex.: "O 1019 foi cadastrado."), que somem em 10 segundos. */
@@ -35,6 +45,9 @@ export class AvisosService {
         <span class="texto">{{ aviso.texto }}</span>
         @if (aviso.acao; as acao) {
           <button type="button" class="acao" (click)="seguir(acao)">{{ acao.rotulo }}</button>
+        }
+        @if (aviso.outraAcao; as outra) {
+          <button type="button" class="acao" (click)="seguir(outra)">{{ outra.rotulo }}</button>
         }
         <button type="button" class="fechar" aria-label="Fechar aviso" (click)="avisos.fechar()">
           ×
@@ -90,12 +103,14 @@ export class Avisos {
   protected readonly avisos = inject(AvisosService);
   private readonly router = inject(Router);
 
-  protected seguir(acao: NonNullable<Aviso['acao']>): void {
+  protected seguir(acao: AcaoDoAviso): void {
     this.avisos.fechar();
     if (acao.executar) {
       acao.executar();
     } else if (acao.rota) {
-      void this.router.navigate(acao.rota);
+      void (acao.parametros
+        ? this.router.navigate(acao.rota, { queryParams: acao.parametros })
+        : this.router.navigate(acao.rota));
     }
   }
 }

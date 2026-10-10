@@ -7,6 +7,23 @@
         <span class="subtitulo">Viagens</span>
         <h1>Todas as viagens, feitas e marcadas</h1>
       </div>
+      @if (podeCriar()) {
+        <button type="button" class="botao-novo" (click)="nova()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Nova viagem
+        </button>
+      }
     </header>
 
     <div class="abas" role="tablist" aria-label="Viagens">
@@ -198,8 +215,24 @@
                         <span class="nota">{{ v.linha }}</span>
                       </td>
                       <td>{{ v.turno }} · {{ v.sentido }}</td>
-                      <td>{{ v.veiculo ?? '—' }}</td>
-                      <td>{{ v.motorista ?? '—' }}</td>
+                      <td>
+                        @if (v.veiculo) {
+                          {{ v.veiculo }}
+                        } @else if (v.status === 'programada') {
+                          <span class="selo-a-definir">Ônibus a definir</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td>
+                        @if (v.motorista) {
+                          {{ v.motorista }}
+                        } @else if (v.status === 'programada') {
+                          <span class="selo-a-definir">Motorista a definir</span>
+                        } @else {
+                          —
+                        }
+                      </td>
                       <td>{{ textoDosPassageiros(v) }}</td>
                       <td>
                         <span class="status-viagem" [class]="'status-viagem ' + s.classe"
@@ -208,6 +241,9 @@
                         >
                         @if (v.tipo === 'extra') {
                           <span class="selo-extra">Extra</span>
+                        }
+                        @if (v.nova) {
+                          <span class="selo-nova">Nova</span>
                         }
                         @if (v.status === 'nao_realizada' && v.motivo) {
                           <span class="nota">{{ v.motivo }}</span>
@@ -241,6 +277,13 @@
                             <button type="button" cdkMenuItem (cdkMenuItemTriggered)="abrir(v)">
                               Ver viagem
                             </button>
+                            @let e = edicaoDa(v);
+                            @if (e) {
+                              <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editar(v)">
+                                {{ e === 'editar' ? 'Editar' : 'Corrigir' }}
+                              </button>
+                            }
+
                             @if (a.cancelar) {
                               <button
                                 type="button"

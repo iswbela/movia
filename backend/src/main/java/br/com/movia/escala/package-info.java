@@ -8,6 +8,7 @@
  * {@link br.com.movia.escala.VeiculosIndisponiveis}; o motorista com problema avisado que não vai dirigir vem
  * da API pública das pendências ({@link br.com.movia.pendencias.ProblemasQueImpedemRodar}, 016b);
  * a lista de quem pode substituir e a troca ficam abertas a outros módulos em
- * {@link br.com.movia.escala.TrocasNaEscala}.
+ * {@link br.com.movia.escala.TrocasNaEscala}. Quem está livre para a viagem nova ou editada (018d) sai pela
+ * implementação de {@link br.com.movia.viagens.DisponibilidadeParaViagens}.
  */
 package br.com.movia.escala;

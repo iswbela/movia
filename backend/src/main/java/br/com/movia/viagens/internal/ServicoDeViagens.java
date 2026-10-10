@@ -3,6 +3,7 @@ package br.com.movia.viagens.internal;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -45,7 +46,7 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			       v.saida_prevista, v.chegada_prevista, v.saida_real, v.chegada_real, v.veiculo_id, ve.prefixo as veiculo,
 			       v.motorista_id, m.nome as motorista, v.passageiros_previstos, v.passageiros_embarcados,
 			       v.km_previsto, v.km_inicial, v.km_final, v.atraso_min, v.observacao, v.motivo,
-			       v.excluida_em, v.excluida_por, v.motivo_exclusao
+			       v.excluida_em, v.excluida_por, v.motivo_exclusao, v.turno_id, v.versao, v.criada_por, v.criado_em
 			  from movia.viagem v
 			  join movia.contrato c on c.id = v.contrato_id
 			  join movia.cliente cl on cl.id = c.cliente_id
@@ -62,20 +63,23 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			OffsetDateTime chegadaReal, UUID veiculoId, String veiculo, UUID motoristaId, String motorista,
 			Integer passageirosPrevistos, Integer passageirosEmbarcados, BigDecimal kmPrevisto, Integer kmInicial,
 			Integer kmFinal, int atrasoMin, String observacao, String motivo, OffsetDateTime excluidaEm,
-			String excluidaPor, String motivoExclusao) {
+			String excluidaPor, String motivoExclusao, UUID turnoId, int versao, String criadaPor,
+			OffsetDateTime criadoEm) {
 	}
 
 	private final JdbcClient jdbc;
 	private final TransactionTemplate transacao;
 	private final ContratosDaEmpresa contratos;
 	private final LinhasDaEmpresa linhas;
+	private final Clock relogio;
 
 	ServicoDeViagens(JdbcClient jdbc, TransactionTemplate transacao, ContratosDaEmpresa contratos,
-			LinhasDaEmpresa linhas) {
+			LinhasDaEmpresa linhas, Optional<Clock> relogio) {
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.contratos = contratos;
 		this.linhas = linhas;
+		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
 	@Override
@@ -111,7 +115,7 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			List<Registro> registros = consulta.query(ServicoDeViagens::registro).list();
 			Map<UUID, Integer> tolerancias = new HashMap<>();
 			return registros.stream()
-				.map(r -> resumo(r, tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia)))
+				.map(r -> resumo(r, tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia), agora()))
 				.toList();
 		});
 	}
@@ -138,11 +142,12 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 						.map(p -> new Ponto(p.ordem(), p.nome(), p.minutosAntesDaChegada()))
 						.toList())
 					.orElse(List.of());
-				return new Viagem(resumo(r, tolerancia), r.linhaNome(), tolerancia, hora(r.chegadaPrevista()),
+				return new Viagem(resumo(r, tolerancia, agora()), r.linhaNome(), tolerancia, hora(r.chegadaPrevista()),
 						hora(r.chegadaReal()), r.kmPrevisto(), r.kmInicial(), r.kmFinal(), kmRodado(r, trechos),
 						r.observacao(), trechos, pontos,
 						r.excluidaEm() == null ? null
-								: new Exclusao(r.excluidaEm().toInstant(), r.excluidaPor(), r.motivoExclusao()));
+								: new Exclusao(r.excluidaEm().toInstant(), r.excluidaPor(), r.motivoExclusao()),
+						r.turnoId(), r.versao());
 			}));
 	}
 
@@ -150,13 +155,22 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 		return contratos.buscar(contrato).map(ContratosDaEmpresa.Contrato::toleranciaAtrasoMin).orElse(0);
 	}
 
-	private static Resumo resumo(Registro r, int tolerancia) {
+	private OffsetDateTime agora() {
+		return OffsetDateTime.now(relogio);
+	}
+
+	/** RN-5 da 018d: "Nova" nas primeiras 24 horas da viagem criada pela tela. */
+	private static boolean nova(Registro r, OffsetDateTime agora) {
+		return r.criadaPor() != null && r.criadoEm() != null && r.criadoEm().isAfter(agora.minusHours(24));
+	}
+
+	private static Resumo resumo(Registro r, int tolerancia, OffsetDateTime agora) {
 		String numero = String.format("%03d", r.numero());
 		return new Resumo(r.id(), numero, "V-" + r.data().format(DIA) + "-" + numero, r.data(), hora(r.saidaPrevista()),
 				hora(r.chegadaPrevista()), hora(r.saidaReal()), r.contratoId(), r.contrato(), r.clienteId(), r.cliente(), r.linhaId(), r.linha(),
 				r.turno(), r.sentido(), r.tipo(), r.veiculoId(), r.veiculo(), r.motoristaId(), r.motorista(),
 				r.passageirosEmbarcados(), r.passageirosPrevistos(), r.status(), r.atrasoMin(),
-				r.atrasoMin() > tolerancia, r.motivo());
+				r.atrasoMin() > tolerancia, r.motivo(), nova(r, agora));
 	}
 
 	private static Integer kmRodado(Registro r, List<Trecho> trechos) {
@@ -182,7 +196,8 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 				rs.getBigDecimal("km_previsto"), inteiro(rs, "km_inicial"), inteiro(rs, "km_final"),
 				rs.getInt("atraso_min"), rs.getString("observacao"), rs.getString("motivo"),
 				rs.getObject("excluida_em", OffsetDateTime.class), rs.getString("excluida_por"),
-				rs.getString("motivo_exclusao"));
+				rs.getString("motivo_exclusao"), rs.getObject("turno_id", UUID.class), rs.getInt("versao"),
+				rs.getString("criada_por"), rs.getObject("criado_em", OffsetDateTime.class));
 	}
 
 	private static Integer inteiro(ResultSet rs, String coluna) throws SQLException {
