@@ -155,7 +155,7 @@ export class MedicoesService {
   /** Abona a glosa da falha, com a justificativa (026b, RN-5 e RN-6). */
   abonar(m: Medicao, falha: FalhaDaMedicao, justificativa: string): Observable<Medicao> {
     return this.http.post<Medicao>(
-      `/api/medicoes/${m.resumo.id}/falhas/${falha.id}/abonar`,
+      `/api/medicoes/${m.resumo.id}/glosas/${falha.id}/abonar`,
       pedido(m, justificativa),
     );
   }

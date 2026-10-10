@@ -251,7 +251,7 @@ describe('Ações da medição (demanda 026b)', () => {
     campo.dispatchEvent(new Event('input'));
   };
   const abono = () =>
-    http.expectOne((r) => r.method === 'POST' && r.url === '/api/medicoes/m1/falhas/f43/abonar');
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/medicoes/m1/glosas/f43/abonar');
 
   afterEach(() => http.verify());
 

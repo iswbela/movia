@@ -208,7 +208,7 @@ class AcoesNaMedicaoApiTest extends TesteIntegrado {
 
 	private MockHttpServletResponse abonar(ClienteDaApi api, UUID medicao, UUID falha, int versao, String justificativa)
 			throws Exception {
-		return postar(api, "/api/medicoes/" + medicao + "/falhas/" + falha + "/abonar",
+		return postar(api, "/api/medicoes/" + medicao + "/glosas/" + falha + "/abonar",
 				"{\"versao\": %d, \"justificativa\": \"%s\"}".formatted(versao, justificativa));
 	}
 

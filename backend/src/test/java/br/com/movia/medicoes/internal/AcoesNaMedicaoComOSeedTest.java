@@ -1,6 +1,7 @@
 package br.com.movia.medicoes.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -364,9 +365,11 @@ class AcoesNaMedicaoComOSeedTest {
 				end $$;
 				create trigger falha_simulada_026b before insert on movia.historico
 				    for each row execute function movia.falha_simulada_026b();""");
-		MockHttpServletResponse r;
+		// Sem tratador para o erro do banco, o MockMvc devolve 500 ou relança a exceção: os dois são a falha.
+		Throwable erro;
+		MockHttpServletResponse[] r = new MockHttpServletResponse[1];
 		try {
-			r = abonar(patricia, id, falha, 1, "em_conferencia", JUSTIFICATIVA);
+			erro = catchThrowable(() -> r[0] = abonar(patricia, id, falha, 1, "em_conferencia", JUSTIFICATIVA));
 		}
 		finally {
 			executarComoDono("""
@@ -374,7 +377,12 @@ class AcoesNaMedicaoComOSeedTest {
 					drop function movia.falha_simulada_026b();""");
 		}
 
-		assertThat(r.getStatus()).isGreaterThanOrEqualTo(500);
+		if (erro == null) {
+			assertThat(r[0].getStatus()).isGreaterThanOrEqualTo(500);
+		}
+		else {
+			assertThat(erro).hasStackTraceContaining("falha simulada");
+		}
 		assertThat(ler(patricia, "/api/medicoes/" + id)).isEqualTo(antes);
 		assertThat(auditoria("medicao", id)).hasSize(auditoriaAntes);
 	}
@@ -391,7 +399,7 @@ class AcoesNaMedicaoComOSeedTest {
 
 	private MockHttpServletResponse abonar(ClienteDaApi api, String medicao, String falha, int versao, String status,
 			String justificativa) throws Exception {
-		return postar(api, "/api/medicoes/" + medicao + "/falhas/" + falha + "/abonar",
+		return postar(api, "/api/medicoes/" + medicao + "/glosas/" + falha + "/abonar",
 				"{\"versao\": %d, \"status\": \"%s\", \"justificativa\": \"%s\"}".formatted(versao, status, justificativa));
 	}
 

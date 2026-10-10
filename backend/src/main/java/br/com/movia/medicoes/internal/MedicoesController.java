@@ -67,10 +67,11 @@ class MedicoesController {
 		return acoes.iniciarConferencia(id, pedido);
 	}
 
-	@PostMapping("/{id}/falhas/{falha}/abonar")
-	ServicoDeMedicoes.Medicao abonar(@PathVariable UUID id, @PathVariable UUID falha,
+	/** {@code glosa}: o id da viagem com falha da medição, cuja glosa é abonada. */
+	@PostMapping("/{id}/glosas/{glosa}/abonar")
+	ServicoDeMedicoes.Medicao abonar(@PathVariable UUID id, @PathVariable UUID glosa,
 			@RequestBody AcoesNaMedicao.Pedido pedido) {
-		return acoes.abonar(id, falha, pedido);
+		return acoes.abonar(id, glosa, pedido);
 	}
 
 	@PostMapping("/{id}/confirmar-previa")
