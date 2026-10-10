@@ -1,6 +1,7 @@
 package br.com.movia.empresas.internal;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -11,8 +12,10 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -35,6 +38,15 @@ import br.com.movia.empresas.Perfil;
 @EnableMethodSecurity
 class SegurancaConfig {
 
+	/**
+	 * Único papel da sessão aberta com a senha provisória (RN-4 da 009): só cria a senha e sai. Não
+	 * tem {@code ROLE_AUTENTICADO} nem perfil de empresa.
+	 */
+	static final String PAPEL_SENHA_PROVISORIA = "ROLE_SENHA_PROVISORIA";
+
+	/** Algoritmo das senhas gravadas a partir da 009: PBKDF2, sem o limite de 72 bytes do bcrypt. */
+	static final String HASH_DAS_SENHAS = "pbkdf2@SpringSecurity_v5_8";
+
 	@Bean
 	SecurityFilterChain seguranca(HttpSecurity http, RespostasDeSeguranca respostas,
 			SecurityContextRepository contextos) throws Exception {
@@ -51,7 +63,8 @@ class SegurancaConfig {
 				.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/sessao/entrar", "/api/sessao/sair").permitAll()
-				.requestMatchers("/api/sessao", "/api/sessao/**").authenticated()
+				.requestMatchers(HttpMethod.POST, "/api/sessao/senha").hasRole("SENHA_PROVISORIA")
+				.requestMatchers("/api/sessao", "/api/sessao/**").hasRole("AUTENTICADO")
 				.requestMatchers("/api/**").hasAnyRole(Perfil.papeisDaGestao())
 				.anyRequest().denyAll())
 			.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
@@ -64,9 +77,15 @@ class SegurancaConfig {
 		return new HttpSessionSecurityContextRepository();
 	}
 
+	/**
+	 * Senhas novas em PBKDF2 (a RN-3 da 009 aceita até 128 caracteres, e o bcrypt recusa mais de 72
+	 * bytes); os hashes bcrypt já gravados continuam valendo pelo prefixo {@code {bcrypt}}.
+	 */
 	@Bean
 	PasswordEncoder passwordEncoder() {
-		return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+		return new DelegatingPasswordEncoder(HASH_DAS_SENHAS,
+				Map.of(HASH_DAS_SENHAS, Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8(), "bcrypt",
+						new BCryptPasswordEncoder()));
 	}
 
 	@Bean

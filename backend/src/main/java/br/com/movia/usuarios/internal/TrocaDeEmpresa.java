@@ -23,24 +23,53 @@ import br.com.movia.empresas.UsuarioLogado;
  * como no seed (cada vínculo no contexto da própria empresa). A troca só é aceita para a empresa da
  * sessão ou, para o admin do sistema, para uma empresa ativa (007, RN-5). Qualquer outro pedido é
  * recusado. Interna ao módulo de usuários: nenhum outro módulo troca de empresa.
+ *
+ * <p>Na troca da senha provisória (009, RN-12), a sessão ainda não tem empresa: aí a troca só vai
+ * para as empresas em que a própria conta logada tem vínculo ativo, lidas do banco, nunca do pedido.
  */
 @Component
 class TrocaDeEmpresa {
 
 	private final EntityManager em;
 	private final ListagemPrivilegiadaDeEmpresas empresas;
+	private final ContasJdbc contas;
 
-	TrocaDeEmpresa(EntityManager em, ListagemPrivilegiadaDeEmpresas empresas) {
+	TrocaDeEmpresa(EntityManager em, ListagemPrivilegiadaDeEmpresas empresas, ContasJdbc contas) {
 		this.em = em;
 		this.empresas = empresas;
+		this.contas = contas;
 	}
 
 	<T> T executarNa(UUID empresa, Supplier<T> acao) {
 		Objects.requireNonNull(empresa, "empresa");
+		exigirTransacao();
+		exigirAcesso(empresa);
+		return trocar(empresa, acao);
+	}
+
+	/**
+	 * Roda a ação em cada empresa em que a conta logada tem vínculo ativo, com ou sem empresa na
+	 * sessão (009, RN-12).
+	 */
+	void executarEmCadaEmpresaDaPropriaConta(Runnable acao) {
+		exigirTransacao();
+		UsuarioLogado usuario = UsuarioLogado.atual()
+			.orElseThrow(() -> new AccessDeniedException("Sem sessão"));
+		for (UUID empresa : contas.empresasComVinculoAtivo(usuario.usuarioId())) {
+			trocar(empresa, () -> {
+				acao.run();
+				return null;
+			});
+		}
+	}
+
+	private static void exigirTransacao() {
 		if (!TransactionSynchronizationManager.isActualTransactionActive()) {
 			throw new IllegalStateException("A troca de empresa só vale dentro de uma transação");
 		}
-		exigirAcesso(empresa);
+	}
+
+	private <T> T trocar(UUID empresa, Supplier<T> acao) {
 		UUID anterior = EmpresaContexto.atual().orElse(null);
 		em.flush();
 		definir(empresa);

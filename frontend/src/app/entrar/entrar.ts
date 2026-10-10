@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -8,7 +8,14 @@ import { OpcaoDeEmpresa, Problema, Sessao, SessaoService } from '../nucleo/sessa
 import { Carregamento } from './carregamento';
 import { SelecaoDeEmpresa } from './selecao-de-empresa';
 
-type Etapa = 'formulario' | 'enviando' | 'selecionando' | 'carregando' | 'falha-carregamento';
+type Etapa =
+  | 'formulario'
+  | 'enviando'
+  | 'criando-senha'
+  | 'salvando-senha'
+  | 'selecionando'
+  | 'carregando'
+  | 'falha-carregamento';
 
 interface Alerta {
   tipo: 'erro' | 'aviso';
@@ -18,7 +25,41 @@ interface Alerta {
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Login (design 1a) e o caminho até a empresa: seleção (3a) e carregamento (2a). */
+/** Regras da nova senha (009, RN-3), as mesmas da API. */
+export const MENSAGENS_DA_SENHA = {
+  vazia: 'Informe a nova senha',
+  fraca: 'Use pelo menos 8 caracteres, com letras e números.',
+  longa: 'Use no máximo 128 caracteres.',
+  diferentes: 'As senhas não são iguais.',
+} as const;
+
+const SEM_CONEXAO_AO_SALVAR =
+  'Não foi possível salvar agora. Verifique sua conexão e tente de novo.';
+
+/** A primeira regra que a nova senha e a repetição não cumprem, e em qual campo; null se cumprem. */
+export function recusaDaSenha(
+  nova: string,
+  repeticao: string,
+): { campo: 'nova' | 'repeticao'; mensagem: string } | null {
+  if (!nova) {
+    return { campo: 'nova', mensagem: MENSAGENS_DA_SENHA.vazia };
+  }
+  if (nova.length > 128) {
+    return { campo: 'nova', mensagem: MENSAGENS_DA_SENHA.longa };
+  }
+  if (nova.length < 8 || !/\p{L}/u.test(nova) || !/\p{Nd}/u.test(nova)) {
+    return { campo: 'nova', mensagem: MENSAGENS_DA_SENHA.fraca };
+  }
+  if (nova !== repeticao) {
+    return { campo: 'repeticao', mensagem: MENSAGENS_DA_SENHA.diferentes };
+  }
+  return null;
+}
+
+/**
+ * Login (design 1a) e o caminho até a empresa: "Crie sua senha" no primeiro acesso (009), seleção (3a)
+ * e carregamento (2a).
+ */
 @Component({
   selector: 'mv-entrar',
   imports: [ReactiveFormsModule, SelecaoDeEmpresa, Carregamento],
@@ -40,12 +81,21 @@ export class Entrar implements OnInit {
   protected readonly mostrarSenha = signal(false);
   protected readonly empresas = signal<OpcaoDeEmpresa[]>([]);
   protected readonly empresaCarregando = signal('');
+  protected readonly erroNova = signal<string | null>(null);
+  protected readonly erroRepeticao = signal<string | null>(null);
+  protected readonly mostrarNova = signal(false);
+  protected readonly mostrarRepeticao = signal(false);
+  protected readonly criandoSenha = computed(
+    () => this.etapa() === 'criando-senha' || this.etapa() === 'salvando-senha',
+  );
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: '',
     senha: '',
     lembrar: true,
   });
+
+  protected readonly formSenha = inject(NonNullableFormBuilder).group({ nova: '', repeticao: '' });
 
   ngOnInit(): void {
     if (this.rota.snapshot.queryParamMap.get('sessao') === 'terminou') {
@@ -97,6 +147,40 @@ export class Entrar implements OnInit {
     });
   }
 
+  /** "Salvar e entrar" (009, RN-3 e RN-5): confere as regras antes de enviar. */
+  protected salvarSenha(): void {
+    if (this.etapa() === 'salvando-senha') {
+      return;
+    }
+    const { nova, repeticao } = this.formSenha.getRawValue();
+    const recusa = recusaDaSenha(nova, repeticao);
+    this.erroNova.set(recusa?.campo === 'nova' ? recusa.mensagem : null);
+    this.erroRepeticao.set(recusa?.campo === 'repeticao' ? recusa.mensagem : null);
+    if (recusa) {
+      return;
+    }
+    this.alerta.set(null);
+    this.etapa.set('salvando-senha');
+    this.formSenha.disable();
+    this.sessao.criarSenha(nova, repeticao).subscribe({
+      next: (s) => {
+        this.formSenha.enable();
+        this.formSenha.reset({ nova: '', repeticao: '' });
+        this.seguir(s);
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.formSenha.enable();
+        this.mostrarErroDaSenha(erro);
+      },
+    });
+  }
+
+  /** "Sair" da tela "Crie sua senha": encerra a sessão e volta ao login. */
+  protected sairDaTroca(evento: Event): void {
+    evento.preventDefault();
+    this.sair();
+  }
+
   protected digitouEmail(): void {
     this.erroEmail.set(null);
     this.limparErroDeEntrada();
@@ -141,10 +225,16 @@ export class Entrar implements OnInit {
       this.alerta.set(null);
       this.senhaIncorreta.set(false);
       this.form.reset({ email: '', senha: '', lembrar: true });
+      this.limparTroca();
     });
   }
 
   private seguir(sessao: Sessao): void {
+    if (sessao.criarSenha) {
+      this.limparTroca();
+      this.etapa.set('criando-senha');
+      return;
+    }
     if (sessao.empresa) {
       this.carregar(sessao.empresa.nome);
       return;
@@ -176,6 +266,44 @@ export class Entrar implements OnInit {
       titulo: 'Não foi possível entrar agora.',
       detalhe: 'Verifique sua conexão e tente novamente.',
     });
+  }
+
+  private limparTroca(): void {
+    this.formSenha.reset({ nova: '', repeticao: '' });
+    this.erroNova.set(null);
+    this.erroRepeticao.set(null);
+    this.mostrarNova.set(false);
+    this.mostrarRepeticao.set(false);
+  }
+
+  private mostrarErroDaSenha(erro: HttpErrorResponse): void {
+    const problema = erro.error as Problema | null;
+    if (erro.status === 422 && problema?.title) {
+      // A API confere de novo, inclusive a senha igual à provisória (RN-3).
+      this.etapa.set('criando-senha');
+      if (problema.title === MENSAGENS_DA_SENHA.diferentes) {
+        this.erroRepeticao.set(problema.title);
+      } else {
+        this.erroNova.set(problema.title);
+      }
+      return;
+    }
+    if (erro.status === 401) {
+      // A sessão terminou (por exemplo, o administrador gerou outra senha): volta ao login.
+      this.sessao.terminou();
+      this.limparTroca();
+      this.form.reset({ email: '', senha: '', lembrar: true });
+      this.etapa.set('formulario');
+      this.alerta.set({ tipo: 'aviso', titulo: 'Sua sessão terminou. Entre novamente.' });
+      return;
+    }
+    this.etapa.set('criando-senha');
+    if (erro.status === 403 && problema?.title) {
+      this.alerta.set({ tipo: 'erro', titulo: problema.title, detalhe: problema.detail });
+      return;
+    }
+    // Sem conexão ou falha do servidor: os campos continuam preenchidos (RN-5).
+    this.alerta.set({ tipo: 'erro', titulo: SEM_CONEXAO_AO_SALVAR });
   }
 
   private limparErroDeEntrada(): void {

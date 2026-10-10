@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
+import br.com.movia.empresas.AcessoDasContas;
 import br.com.movia.empresas.EmpresaResumo;
 import br.com.movia.empresas.ListagemPrivilegiadaDeEmpresas;
 import br.com.movia.empresas.UsuarioLogado;
@@ -25,7 +26,8 @@ import br.com.movia.empresas.UsuarioLogado;
 /**
  * Lista de quem acessa a empresa e cadastro de um usuário em uma ou mais empresas (demanda 008).
  * A lista é sempre da empresa da sessão; o cadastro grava a conta e todos os vínculos numa
- * transação só, cada vínculo no contexto da própria empresa (RN-13; ADR-029).
+ * transação só, cada vínculo no contexto da própria empresa (RN-13; ADR-029). A nova senha
+ * provisória (demanda 009) também vale só para quem tem acesso à empresa da sessão.
  */
 @Service
 class ServicoDeUsuarios {
@@ -38,6 +40,8 @@ class ServicoDeUsuarios {
 
 	static final String CADASTROU = "cadastrou o usuário";
 	static final String DEU_ACESSO = "deu acesso a um usuário que já tinha conta";
+	static final String CRIOU_A_PROPRIA_SENHA = "criou a própria senha";
+	static final String GEROU_NOVA_SENHA = "gerou nova senha provisória";
 
 	record Acesso(UUID empresaId, String perfil) {
 	}
@@ -57,6 +61,10 @@ class ServicoDeUsuarios {
 			String senhaProvisoria) {
 	}
 
+	/** @param senhaProvisoria só nesta resposta (RN-10 da 009, como a RN-16 da 008) */
+	record NovaSenhaProvisoria(String nome, String senhaProvisoria) {
+	}
+
 	private final ContasJdbc contas;
 	private final Vinculos vinculos;
 	private final TrocaDeEmpresa outraEmpresa;
@@ -64,10 +72,12 @@ class ServicoDeUsuarios {
 	private final RegistroDeHistorico historico;
 	private final PasswordEncoder senhas;
 	private final TransactionTemplate transacao;
+	private final AcessoDasContas acessoDasContas;
 
 	ServicoDeUsuarios(ContasJdbc contas, Vinculos vinculos, TrocaDeEmpresa outraEmpresa,
 			ListagemPrivilegiadaDeEmpresas empresas, RegistroDeHistorico historico, PasswordEncoder senhas,
-			TransactionTemplate transacao) {
+			TransactionTemplate transacao, AcessoDasContas acessoDasContas) {
+		this.acessoDasContas = acessoDasContas;
 		this.contas = contas;
 		this.vinculos = vinculos;
 		this.outraEmpresa = outraEmpresa;
@@ -80,6 +90,44 @@ class ServicoDeUsuarios {
 	/** Pessoas com vínculo ativo na empresa da sessão (RN-4), em ordem de nome. */
 	List<ContasJdbc.Pessoa> listar() {
 		return transacao.execute(s -> contas.daEmpresa());
+	}
+
+	/**
+	 * Nova senha provisória para quem tem vínculo ativo na empresa da sessão (RN-7 a RN-10 da 009): a
+	 * senha anterior deixa de valer, todas as sessões da pessoa terminam, o bloqueio de login do
+	 * e-mail é encerrado (021-b, RN-13) e o histórico da empresa da sessão registra quem gerou. Tudo
+	 * numa transação só.
+	 */
+	NovaSenhaProvisoria gerarSenhaProvisoria(UUID id) {
+		UsuarioLogado quem = UsuarioLogado.atual().orElseThrow();
+		return transacao.execute(s -> {
+			ContasJdbc.Pessoa pessoa = contas.daEmpresa()
+				.stream()
+				.filter(p -> p.id().equals(id))
+				.findFirst()
+				.orElseThrow(ProblemaDeUsuarios::usuarioNaoEncontrado);
+			switch (QuemGeraSenhaProvisoria.para(quem, pessoa.id(), pessoa.soPeloSuporte())) {
+				case PROPRIA_CONTA -> throw ProblemaDeUsuarios.propriaConta();
+				case SO_PELO_SUPORTE -> throw ProblemaDeUsuarios.soPeloSuporte();
+				case PODE -> {
+				}
+			}
+			String senha = SenhaProvisoria.gerar();
+			if (!contas.definirSenhaProvisoria(pessoa.id(), senhas.encode(senha))) {
+				throw ProblemaDeUsuarios.usuarioNaoEncontrado();
+			}
+			acessoDasContas.encerrarSessoes(pessoa.id());
+			acessoDasContas.encerrarBloqueioDeLogin(pessoa.email());
+			// RN-12: na empresa da sessão, com quem gerou como autor; sem a senha.
+			historico.registrar(ENTIDADE, pessoa.id(), Operacao.ALTERACAO, List.of(),
+					Map.of("evento", GEROU_NOVA_SENHA));
+			return new NovaSenhaProvisoria(pessoa.nome(), senha);
+		});
+	}
+
+	/** Se quem está logado pode gerar a nova senha desta pessoa da lista (RN-7 e RN-8 da 009). */
+	static QuemGeraSenhaProvisoria.Resposta quemGera(UsuarioLogado quem, ContasJdbc.Pessoa pessoa) {
+		return QuemGeraSenhaProvisoria.para(quem, pessoa.id(), pessoa.soPeloSuporte());
 	}
 
 	/** O admin do sistema escolhe entre as empresas ativas; o admin da empresa, só a dele (RN-9). */

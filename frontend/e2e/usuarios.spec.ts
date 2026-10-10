@@ -91,7 +91,7 @@ test('008 CA-1 e CA-2: o diretor não vê Usuários e, pelo endereço, vê "Aces
   await expect(page.locator('tbody')).toHaveCount(0);
 });
 
-test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória', async ({
+test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e cria a dele', async ({
   page,
 }) => {
   // E-mail único: o teste pode ser repetido no mesmo banco.
@@ -128,13 +128,14 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória',
   await modal.getByRole('button', { name: 'Fechar' }).click();
   await expect(modal).toHaveCount(0);
   await expect(total).toHaveText(`${antes + 1} usuários`);
-  await expect(page.locator('tbody tr', { hasText: 'Rafael Toledo' })).toContainText('Tráfego');
+  // Pelo e-mail: os testes da 009 também cadastram pessoas com o nome Rafael Toledo.
+  await expect(page.locator('tbody tr', { hasText: email })).toContainText('Rafael Toledo');
+  await expect(page.locator('tbody tr', { hasText: email })).toContainText('Tráfego');
 
   await page.locator('header .usuario').click();
   await page.getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/);
+  // Com a senha provisória, a 009 pede a senha própria antes de entrar (e2e/usuarios-009.spec.ts).
   await entrar(page, email, senha);
-  await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.locator('header')).toContainText('Rafael Toledo');
-  await expect(page.locator('header')).toContainText('Tráfego');
+  await expect(page.getByRole('heading', { name: 'Crie sua senha' })).toBeVisible();
 });
