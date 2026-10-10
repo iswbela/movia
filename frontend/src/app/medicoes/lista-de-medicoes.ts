@@ -11,13 +11,16 @@ import { SessaoService } from '../nucleo/sessao';
 import {
   RespostaDaLista,
   MedicoesService,
+  CICLO,
   ResumoDaMedicao,
   STATUS,
   inteiro,
   percentual,
   podeVerMedicoes,
+  resumoDaLista,
   rotuloDaCompetencia,
   seloDoStatus,
+  textoDaTolerancia,
   totais,
 } from './medicao';
 
@@ -75,6 +78,8 @@ export class ListaDeMedicoes implements OnInit {
   protected readonly inteiro = inteiro;
   protected readonly percentual = percentual;
   protected readonly reais = reais;
+  protected readonly textoDaTolerancia = textoDaTolerancia;
+  protected readonly ciclo = CICLO;
 
   private readonly definicoes: DefinicaoDeFiltro<ResumoDaMedicao>[] = [
     { chave: 'status', rotulo: 'Status', opcoes: STATUS, valoresDo: (m) => [m.status] },
@@ -111,14 +116,10 @@ export class ListaDeMedicoes implements OnInit {
       }));
   });
 
-  /** "5 medições · 1 faturada"; com filtro, "1 medição de 5 · 1 faturada". */
-  protected readonly contador = computed(() => {
-    const l = this.filtradas();
-    const total = `${l.length} ${l.length === 1 ? 'medição' : 'medições'}`;
-    const de = this.filtrosAtivos().length > 0 ? ` de ${this.medicoes().length}` : '';
-    const faturadas = l.filter((m) => m.status === 'faturada').length;
-    return `${total}${de} · ${faturadas} ${faturadas === 1 ? 'faturada' : 'faturadas'}`;
-  });
+  /** "Total medido: R$ 410.535,00 · 1 de 5 faturada"; com filtro, "1 medição de 5 · Total medido: ...". */
+  protected readonly resumo = computed(() =>
+    resumoDaLista(this.filtradas(), this.medicoes().length, this.filtrosAtivos().length > 0),
+  );
 
   constructor() {
     // Trocar a competência no endereço carrega a lista de novo.

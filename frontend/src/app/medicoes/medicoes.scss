@@ -220,3 +220,66 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+// Lista: resumo, tolerância dos atrasos, "Abrir →" e a legenda do ciclo, como no design (Fluxo4).
+.total b {
+  color: var(--mv-lista-texto);
+  font-weight: 700;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.atrasos .tolerancia {
+  display: block;
+  font-size: 12px;
+  color: var(--mv-lista-apoio);
+}
+
+.tabela-medicoes tbody .valor {
+  font-weight: 700;
+}
+
+.acao {
+  width: 1%;
+  text-align: right;
+}
+
+.abrir {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--mv-raio);
+  background: transparent;
+  color: var(--mv-lista-ativo-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-ativo-fundo);
+  }
+}
+
+.ciclo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--mv-lista-apoio);
+
+  .selo-medicao {
+    font-size: 13px;
+  }
+
+  .nota-do-ciclo {
+    margin-left: 4px;
+  }
+}

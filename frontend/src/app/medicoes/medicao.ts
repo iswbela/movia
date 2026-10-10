@@ -20,7 +20,10 @@ export interface ResumoDaMedicao {
   realizadas: number;
   naoRealizadas: number;
   extras: number;
+  /** Atrasos acima da tolerância do contrato. */
   atrasos: number;
+  /** A tolerância de atraso do contrato ("> 10 min"); null se o contrato não está visível. */
+  toleranciaMin: number | null;
   /** 99.0; null sem viagem realizada. */
   pontualidade: number | null;
   valor: number;
@@ -145,6 +148,18 @@ export function seloDoStatus(m: Pick<ResumoDaMedicao, 'status' | 'notaFiscal'>):
   }
 }
 
+/**
+ * A legenda do ciclo da medição, abaixo da lista (como no design): os passos na ordem, com o ícone e as
+ * cores do selo de cada status.
+ */
+export const CICLO: Selo[] = [
+  { classe: 'rascunho', icone: '○', texto: 'Rascunho' },
+  { classe: 'em-conferencia', icone: '◐', texto: 'Em conferência' },
+  { classe: 'enviada', icone: '▶', texto: 'Enviada ao cliente' },
+  { classe: 'aprovada', icone: '✓', texto: 'Aprovada' },
+  { classe: 'faturada', icone: '✓', texto: 'Faturada (nº da NF)' },
+];
+
 const MESES = [
   'janeiro',
   'fevereiro',
@@ -237,6 +252,29 @@ export function resumoDoContrato(m: Medicao): string {
   partes.push(`${inteiro(m.diasDeOperacao)} dias de operação`);
   partes.push(`${inteiro(m.kmEmLinha)} km em linha`);
   return partes.join(' · ');
+}
+
+/** "> 10 min": os atrasos da linha contam acima da tolerância do contrato. */
+export function textoDaTolerancia(toleranciaMin: number | null): string {
+  return toleranciaMin == null ? '' : `> ${toleranciaMin} min`;
+}
+
+/**
+ * O resumo acima da tabela, como no design: "Total medido: R$ 410.535,00 · 1 de 5 faturada". Com filtro,
+ * a conta é das medições filtradas e diz de quantas: "1 medição de 5 · Total medido: ...".
+ */
+export function resumoDaLista(
+  filtradas: ResumoDaMedicao[],
+  todas: number,
+  comFiltro: boolean,
+): { prefixo: string; total: string; faturadas: string } {
+  const n = filtradas.length;
+  const faturadas = filtradas.filter((m) => m.status === 'faturada').length;
+  return {
+    prefixo: comFiltro ? `${n} ${n === 1 ? 'medição' : 'medições'} de ${todas} · ` : '',
+    total: reais(totais(filtradas).valor),
+    faturadas: `${faturadas} de ${n} ${faturadas === 1 ? 'faturada' : 'faturadas'}`,
+  };
 }
 
 export interface Totais {

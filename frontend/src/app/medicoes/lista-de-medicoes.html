@@ -72,7 +72,10 @@
         <section class="cartao tabela-cartao">
           <div class="titulo-da-tabela">
             <h2>{{ competencia() ? rotuloDaCompetencia(competencia()!) : 'Medições' }}</h2>
-            <span class="total">{{ contador() }}</span>
+            @let rl = resumo();
+            <span class="total"
+              >{{ rl.prefixo }}Total medido: <b>{{ rl.total }}</b> · {{ rl.faturadas }}</span
+            >
           </div>
 
           @if (filtradas().length === 0) {
@@ -101,32 +104,42 @@
                     <th scope="col" class="num">Pontualidade</th>
                     <th scope="col" class="num">Valor</th>
                     <th scope="col">Status</th>
+                    <th scope="col"><span class="oculto">Abrir</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (m of filtradas(); track m.id) {
                     @let s = seloDoStatus(m);
-                    <tr
-                      class="clicavel"
-                      tabindex="0"
-                      [attr.aria-label]="'Abrir a medição do ' + m.contrato"
-                      (click)="abrir(m)"
-                      (keydown.enter)="abrir(m)"
-                    >
+                    <tr class="clicavel" (click)="abrir(m)">
                       <td class="contrato">{{ m.contrato }}</td>
                       <td>{{ m.cliente }}</td>
                       <td class="num">{{ inteiro(m.previstas) }}</td>
                       <td class="num">{{ inteiro(m.realizadas) }}</td>
                       <td class="num">{{ inteiro(m.naoRealizadas) }}</td>
                       <td class="num">{{ inteiro(m.extras) }}</td>
-                      <td class="num">{{ inteiro(m.atrasos) }}</td>
+                      <td class="num atrasos">
+                        {{ inteiro(m.atrasos) }}
+                        @if (m.toleranciaMin !== null) {
+                          <span class="tolerancia">{{ textoDaTolerancia(m.toleranciaMin) }}</span>
+                        }
+                      </td>
                       <td class="num">{{ percentual(m.pontualidade) }}</td>
-                      <td class="num">{{ reais(m.valor) }}</td>
+                      <td class="num valor">{{ reais(m.valor) }}</td>
                       <td>
                         <span [class]="'selo-medicao status-' + s.classe"
                           ><span aria-hidden="true">{{ s.icone }}</span
                           >{{ s.texto }}</span
                         >
+                      </td>
+                      <td class="acao">
+                        <button
+                          type="button"
+                          class="abrir"
+                          [attr.aria-label]="'Abrir a medição do ' + m.contrato"
+                          (click)="abrir(m); $event.stopPropagation()"
+                        >
+                          Abrir <span aria-hidden="true">→</span>
+                        </button>
                       </td>
                     </tr>
                   }
@@ -142,7 +155,8 @@
                     <td class="num">{{ inteiro(t.extras) }}</td>
                     <td class="num">{{ inteiro(t.atrasos) }}</td>
                     <td class="num">{{ percentual(t.pontualidade) }}</td>
-                    <td class="num">{{ reais(t.valor) }}</td>
+                    <td class="num valor">{{ reais(t.valor) }}</td>
+                    <td></td>
                     <td></td>
                   </tr>
                 </tfoot>
@@ -150,6 +164,20 @@
             </div>
           }
         </section>
+
+        <p class="ciclo" aria-label="Ciclo da medição">
+          <span>Ciclo:</span>
+          @for (passo of ciclo; track passo.classe; let ultimo = $last) {
+            <span [class]="'selo-medicao status-' + passo.classe"
+              ><span aria-hidden="true">{{ passo.icone }}</span
+              >{{ passo.texto }}</span
+            >
+            @if (!ultimo) {
+              <span aria-hidden="true">→</span>
+            }
+          }
+          <span class="nota-do-ciclo">· "Contestada pelo cliente" volta para Em conferência</span>
+        </p>
       }
     }
   </div>
