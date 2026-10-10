@@ -101,6 +101,27 @@ export interface EnvioDaMedicao {
   para: string | null;
 }
 
+/** A resposta do cliente registrada pelo financeiro (026c, RN-2 e RN-3). */
+export interface RespostaDoCliente {
+  /** "2026-10-06". */
+  data: string;
+  hora: string;
+  /** Quem registrou: "Patrícia Moura". */
+  quem: string;
+  /** "e-mail da Renata Duarte em 06/10". */
+  texto: string;
+}
+
+/** A nota da medição faturada (026c, RN-4 e RN-6). */
+export interface FaturamentoDaMedicao {
+  /** "NF 1.285". */
+  notaFiscal: string | null;
+  /** "2026-11-10"; null se não foi informado. */
+  vencimento: string | null;
+  /** "CR-1285", a conta lançada pela medição; null se não há. */
+  contaReceber: string | null;
+}
+
 /** Detalhe (GET /api/medicoes/{id}). */
 export interface Medicao {
   resumo: ResumoDaMedicao;
@@ -116,6 +137,14 @@ export interface Medicao {
   previaConferida: boolean;
   envio: EnvioDaMedicao | null;
   contato: ContatoDoCliente | null;
+  /** Null se a aprovação não foi registrada no Movia (e na aprovada que veio da massa). */
+  aprovacao: RespostaDoCliente | null;
+  /** Só na contestada. */
+  contestacao: RespostaDoCliente | null;
+  /** Só na faturada. */
+  faturamento: FaturamentoDaMedicao | null;
+  /** Só na aprovada: a maior NF da empresa + 1 (1285); null sem NF anterior (026c, RN-4). */
+  proximaNotaFiscal: number | null;
 }
 
 /** O que cada ação leva: a versão e o status que o usuário viu (026b, RN-13). */
@@ -123,14 +152,15 @@ interface PedidoDeAcao {
   versao: number;
   status: StatusDaMedicao;
   justificativa?: string;
+  /** Aprovação ou contestação (026c). */
+  texto?: string;
+  /** Nota fiscal (026c): "1.285" e "2026-11-10". */
+  numero?: string;
+  vencimento?: string;
 }
 
-function pedido(m: Medicao, justificativa?: string): PedidoDeAcao {
-  return {
-    versao: m.versao,
-    status: m.resumo.status,
-    ...(justificativa != null ? { justificativa } : {}),
-  };
+function pedido(m: Medicao, extra: Omit<PedidoDeAcao, 'versao' | 'status'> = {}): PedidoDeAcao {
+  return { versao: m.versao, status: m.resumo.status, ...extra };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -156,7 +186,7 @@ export class MedicoesService {
   abonar(m: Medicao, falha: FalhaDaMedicao, justificativa: string): Observable<Medicao> {
     return this.http.post<Medicao>(
       `/api/medicoes/${m.resumo.id}/glosas/${falha.id}/abonar`,
-      pedido(m, justificativa),
+      pedido(m, { justificativa }),
     );
   }
 
@@ -168,6 +198,32 @@ export class MedicoesService {
   /** Em conferência → Enviada ao cliente (026b, RN-10): nada é enviado pelo Movia. */
   marcarComoEnviada(m: Medicao): Observable<Medicao> {
     return this.http.post<Medicao>(`/api/medicoes/${m.resumo.id}/enviar`, pedido(m));
+  }
+
+  /** Enviada ao cliente → Aprovada pelo cliente, com como o cliente aprovou (026c, RN-2). */
+  registrarAprovacao(m: Medicao, texto: string): Observable<Medicao> {
+    return this.http.post<Medicao>(`/api/medicoes/${m.resumo.id}/aprovacao`, pedido(m, { texto }));
+  }
+
+  /** Enviada ao cliente → Contestada pelo cliente, com o que o cliente contestou (026c, RN-3). */
+  registrarContestacao(m: Medicao, texto: string): Observable<Medicao> {
+    return this.http.post<Medicao>(
+      `/api/medicoes/${m.resumo.id}/contestacao`,
+      pedido(m, { texto }),
+    );
+  }
+
+  /** Contestada pelo cliente → Em conferência, sem mudar a versão (026c, RN-3). */
+  retomarConferencia(m: Medicao): Observable<Medicao> {
+    return this.http.post<Medicao>(`/api/medicoes/${m.resumo.id}/retomar-conferencia`, pedido(m));
+  }
+
+  /** Aprovada pelo cliente → Faturada, lançando a conta a receber (026c, RN-4 a RN-6). */
+  registrarNotaFiscal(m: Medicao, numero: string, vencimento: string): Observable<Medicao> {
+    return this.http.post<Medicao>(
+      `/api/medicoes/${m.resumo.id}/nota-fiscal`,
+      pedido(m, { numero, vencimento }),
+    );
   }
 }
 
@@ -221,6 +277,48 @@ export function textoDoEnvio(m: Medicao): string {
   }
   return `▶ Enviada em ${dataBr(e.data)} às ${e.hora}${e.para ? ` para ${e.para}` : ''}. Aguardando a resposta do cliente.`;
 }
+
+/**
+ * "✓ Aprovação do cliente registrada por Patrícia Moura em 06/10/2026: "e-mail da Renata Duarte em
+ * 06/10"" (026c, RN-2); sem o registro no Movia (a aprovada da massa), "✓ Aprovada pelo cliente." [HIPÓTESE].
+ */
+export function textoDaAprovacao(m: Medicao): string {
+  const a = m.aprovacao;
+  return a
+    ? `✓ Aprovação do cliente registrada por ${a.quem} em ${dataBr(a.data)}: "${a.texto}"`
+    : '✓ Aprovada pelo cliente.';
+}
+
+/** "Contestada pelo cliente em 06/10/2026: "..."" (026c, RN-3); sem o registro, só o status [HIPÓTESE]. */
+export function textoDaContestacao(m: Medicao): string {
+  const c = m.contestacao;
+  return c
+    ? `Contestada pelo cliente em ${dataBr(c.data)}: "${c.texto}"`
+    : 'Contestada pelo cliente.';
+}
+
+/**
+ * "✓ Faturada — NF 1.285 de R$ 233.170,00, vencimento 10/11/2026." e a conta a receber, que a tela mostra
+ * em seguida como "Entrou em Contas a receber (CR-1285)." com o link para Contas (026c, RN-4).
+ */
+export function textoDoFaturamento(m: Medicao): { texto: string; conta: string | null } {
+  const f = m.faturamento;
+  const nf = f?.notaFiscal ?? m.resumo.notaFiscal;
+  const vencimento = f?.vencimento ? `, vencimento ${dataBr(f.vencimento)}` : '';
+  return {
+    texto: `✓ Faturada${nf ? ` — ${nf}` : ''} de ${reais(m.resumo.valor)}${vencimento}.`,
+    conta: f?.contaReceber ?? null,
+  };
+}
+
+/** 1285 vira "1.285"; null vira "" (026c, RN-4). */
+export function numeroDaNf(n: number | null): string {
+  return n == null ? '' : n.toLocaleString('pt-BR');
+}
+
+/** Mensagens das recusas da nota fiscal (026c, RN-5) que a tela também confere antes de chamar. */
+export const INFORME_O_NUMERO_DA_NF = 'Informe o número da NF.';
+export const INFORME_O_VENCIMENTO = 'Informe o vencimento.';
 
 /** Quem vê Medições (RN-6): só quem vê financeiro. */
 export const VEEM_MEDICOES: readonly string[] = ['administrador', 'diretor', 'administrativo'];

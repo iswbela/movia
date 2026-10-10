@@ -380,6 +380,31 @@
   line-height: 1.5;
 }
 
+// 026c: a aprovação e a faturada em verde, como o selo; a contestação em vermelho.
+.quadro-aprovada,
+.quadro-contestada {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.quadro-aprovada {
+  background: var(--mv-viagem-no-horario-fundo);
+  color: var(--mv-viagem-no-horario-texto);
+
+  a {
+    color: inherit;
+    font-weight: 700;
+  }
+}
+
+.quadro-contestada {
+  background: var(--mv-viagem-nao-realizada-fundo);
+  color: var(--mv-viagem-nao-realizada-texto);
+}
+
 .falha-do-passo {
   padding: 10px 12px;
   border-radius: 12px;
