@@ -25,27 +25,28 @@ ON CONFLICT (id) DO UPDATE SET
     km_em_linha = EXCLUDED.km_em_linha, viagens_previstas = EXCLUDED.viagens_previstas,
     viagens_realizadas = EXCLUDED.viagens_realizadas, viagens_nao_realizadas = EXCLUDED.viagens_nao_realizadas,
     viagens_extras = EXCLUDED.viagens_extras, atrasos_acima_tolerancia = EXCLUDED.atrasos_acima_tolerancia,
-    valor_total = EXCLUDED.valor_total;
+    valor_total = EXCLUDED.valor_total, versao = 1, previa_versao = NULL, enviada_em = NULL,
+    enviada_para = NULL;
 
-INSERT INTO movia.medicao_item (id, empresa_id, medicao_id, ordem, descricao, valor)
-SELECT i.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', i.medicao_id, i.ordem, i.descricao, i.valor
+INSERT INTO movia.medicao_item (id, empresa_id, medicao_id, ordem, descricao, valor, tipo_glosa)
+SELECT i.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', i.medicao_id, i.ordem, i.descricao, i.valor, i.tipo_glosa
   FROM (VALUES
-    ('e9ae5627-da09-5d9a-b0ea-207a02bf608a'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '1'::integer, 'Valor mensal — 4 veículos × R$ 58.500,00'::text, '234000.00'::numeric),
-    ('097ed8ba-0a29-51b3-8803-4d50021ce8da'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '2'::integer, 'Viagens extras — 3 × R$ 890,00'::text, '2670.00'::numeric),
-    ('88d4bc4a-fb6b-5946-a040-ac20a096c661'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '3'::integer, 'Glosa — 4 viagens não realizadas × R$ 650,00'::text, '-2600.00'::numeric),
-    ('372d4e27-7738-53f9-86b4-6008c1f39f7a'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '4'::integer, 'Glosa — 7 atrasos acima da tolerância × R$ 150,00'::text, '-1050.00'::numeric),
-    ('f340fadf-5b45-5fe2-b2f7-9385b79817ce'::uuid, '17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '1'::integer, 'Viagens realizadas — 207 × R$ 215,00'::text, '44505.00'::numeric),
-    ('c66a7f9a-6cf6-5050-90af-be3a1261ace9'::uuid, '17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '2'::integer, 'Viagens extras — 2 × R$ 215,00'::text, '430.00'::numeric),
-    ('91675ac8-0819-5669-89ef-abae5a5c4c8c'::uuid, '385a50d0-ff8b-5be3-b440-912e5e7e8fd3'::uuid, '1'::integer, 'Km rodados em linha — 6.300 km × R$ 13,60'::text, '85680.00'::numeric),
-    ('d522d5b1-77a0-5f8a-a96c-6391e1c60fc4'::uuid, '404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '1'::integer, 'Valor mensal — veículo 1012 (micro), linha 401'::text, '13800.00'::numeric),
-    ('ed9fab92-e18e-5484-becd-1f4c887af185'::uuid, '404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '2'::integer, 'Valor mensal — veículo 1016 (van), linha 402'::text, '10400.00'::numeric),
-    ('bfff1de1-5e3e-5c69-92b3-c1cfc75d2ed0'::uuid, '404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '3'::integer, 'Viagens extras — 1 × R$ 380,00'::text, '380.00'::numeric),
-    ('a018a5a5-0863-5190-a5d0-12120cb2aa2a'::uuid, '498c5a1b-d140-58a2-aa6a-77bf359fd415'::uuid, '1'::integer, 'Viagens realizadas — 120 × R$ 180,00'::text, '21600.00'::numeric),
-    ('1ecf28bf-077c-5b15-9d77-759575cb1ac3'::uuid, '498c5a1b-d140-58a2-aa6a-77bf359fd415'::uuid, '2'::integer, 'Viagens extras — 4 × R$ 180,00'::text, '720.00'::numeric)
-  ) AS i (id, medicao_id, ordem, descricao, valor)
+    ('e9ae5627-da09-5d9a-b0ea-207a02bf608a'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '1'::integer, 'Valor mensal — 4 veículos × R$ 58.500,00'::text, '234000.00'::numeric, NULL::text),
+    ('097ed8ba-0a29-51b3-8803-4d50021ce8da'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '2'::integer, 'Viagens extras — 3 × R$ 890,00'::text, '2670.00'::numeric, NULL::text),
+    ('88d4bc4a-fb6b-5946-a040-ac20a096c661'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '3'::integer, 'Glosa — 4 viagens não realizadas × R$ 650,00'::text, '-2600.00'::numeric, 'nao_realizada'::text),
+    ('372d4e27-7738-53f9-86b4-6008c1f39f7a'::uuid, '252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '4'::integer, 'Glosa — 7 atrasos acima da tolerância × R$ 150,00'::text, '-1050.00'::numeric, 'atraso'::text),
+    ('f340fadf-5b45-5fe2-b2f7-9385b79817ce'::uuid, '17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '1'::integer, 'Viagens realizadas — 207 × R$ 215,00'::text, '44505.00'::numeric, NULL::text),
+    ('c66a7f9a-6cf6-5050-90af-be3a1261ace9'::uuid, '17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '2'::integer, 'Viagens extras — 2 × R$ 215,00'::text, '430.00'::numeric, NULL::text),
+    ('91675ac8-0819-5669-89ef-abae5a5c4c8c'::uuid, '385a50d0-ff8b-5be3-b440-912e5e7e8fd3'::uuid, '1'::integer, 'Km rodados em linha — 6.300 km × R$ 13,60'::text, '85680.00'::numeric, NULL::text),
+    ('d522d5b1-77a0-5f8a-a96c-6391e1c60fc4'::uuid, '404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '1'::integer, 'Valor mensal — veículo 1012 (micro), linha 401'::text, '13800.00'::numeric, NULL::text),
+    ('ed9fab92-e18e-5484-becd-1f4c887af185'::uuid, '404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '2'::integer, 'Valor mensal — veículo 1016 (van), linha 402'::text, '10400.00'::numeric, NULL::text),
+    ('bfff1de1-5e3e-5c69-92b3-c1cfc75d2ed0'::uuid, '404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '3'::integer, 'Viagens extras — 1 × R$ 380,00'::text, '380.00'::numeric, NULL::text),
+    ('a018a5a5-0863-5190-a5d0-12120cb2aa2a'::uuid, '498c5a1b-d140-58a2-aa6a-77bf359fd415'::uuid, '1'::integer, 'Viagens realizadas — 120 × R$ 180,00'::text, '21600.00'::numeric, NULL::text),
+    ('1ecf28bf-077c-5b15-9d77-759575cb1ac3'::uuid, '498c5a1b-d140-58a2-aa6a-77bf359fd415'::uuid, '2'::integer, 'Viagens extras — 4 × R$ 180,00'::text, '720.00'::numeric, NULL::text)
+  ) AS i (id, medicao_id, ordem, descricao, valor, tipo_glosa)
 ON CONFLICT (id) DO UPDATE SET
     medicao_id = EXCLUDED.medicao_id, ordem = EXCLUDED.ordem, descricao = EXCLUDED.descricao,
-    valor = EXCLUDED.valor;
+    valor = EXCLUDED.valor, tipo_glosa = EXCLUDED.tipo_glosa, abonados = 0;
 
 INSERT INTO movia.medicao_falha (id, empresa_id, medicao_id, viagem_id, tipo, atraso_min, motivo, glosa, abonavel)
 SELECT f.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', f.medicao_id, f.viagem_id, f.tipo, f.atraso_min, f.motivo, f.glosa, f.abonavel
@@ -72,7 +73,8 @@ SELECT f.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', f.medicao_id, f.viagem_id, 
 ON CONFLICT (id) DO UPDATE SET
     medicao_id = EXCLUDED.medicao_id, viagem_id = EXCLUDED.viagem_id, tipo = EXCLUDED.tipo,
     atraso_min = EXCLUDED.atraso_min, motivo = EXCLUDED.motivo, glosa = EXCLUDED.glosa,
-    abonavel = EXCLUDED.abonavel;
+    abonavel = EXCLUDED.abonavel, abonada_em = NULL, abonada_por = NULL, abonada_por_id = NULL,
+    abono_justificativa = NULL;
 
 INSERT INTO movia.medicao_evento (id, empresa_id, medicao_id, quando, quem, o_que)
 SELECT e.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', e.medicao_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,
@@ -88,5 +90,10 @@ SELECT e.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', e.medicao_id, (dia.d + e.qu
 ON CONFLICT (id) DO UPDATE SET
     medicao_id = EXCLUDED.medicao_id, quando = EXCLUDED.quando, quem = EXCLUDED.quem,
     o_que = EXCLUDED.o_que;
+
+-- O histórico volta ao da massa: saem as linhas que as ações da 026b registraram nas medições do seed.
+DELETE FROM movia.medicao_evento
+ WHERE medicao_id IN ('252772ed-6f8f-545c-a6f1-73b55e7ada01', '17116e10-c069-585e-8ef3-bf6a470bd22d', '385a50d0-ff8b-5be3-b440-912e5e7e8fd3', '404ee2f5-06cb-5552-81c1-83a9bb2d0967', '498c5a1b-d140-58a2-aa6a-77bf359fd415')
+   AND id NOT IN ('84eb56d1-5ac5-52f0-acf1-572a19328880', '4214927a-7414-5ae1-9728-d2c86c3981b2', 'ecf770fd-8ad4-5bb3-8293-f63a74600384', '658b3353-d646-58fb-bcf9-e05f7d928706', 'f4e5a009-9419-5e6c-a042-a8a85cf3f6d4');
 
 SELECT set_config('app.empresa_id', '', true);

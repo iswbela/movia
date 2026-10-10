@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,8 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Medições só para ver (demanda 026): a lista de uma competência (o mês anterior, sem o parâmetro) e o
- * detalhe com os itens, as falhas e o histórico. Só administrador, diretor e administrativo (RN-6); os
- * outros perfis recebem 403.
+ * detalhe com os itens, as falhas e o histórico. As ações até "Enviada ao cliente" (026b): iniciar a
+ * conferência, abonar a glosa, conferir a prévia e marcar como enviada; cada uma leva a versão e o status
+ * que a tela viu (RN-13) e devolve o detalhe atualizado. Só administrador, diretor e administrativo (RN-6 da
+ * 026 e RN-14 da 026b); os outros perfis recebem 403.
  */
 @RestController
 @RequestMapping("/api/medicoes")
@@ -27,10 +31,12 @@ import org.springframework.web.server.ResponseStatusException;
 class MedicoesController {
 
 	private final ServicoDeMedicoes servico;
+	private final AcoesNaMedicao acoes;
 	private final Clock relogio;
 
-	MedicoesController(ServicoDeMedicoes servico, Optional<Clock> relogio) {
+	MedicoesController(ServicoDeMedicoes servico, AcoesNaMedicao acoes, Optional<Clock> relogio) {
 		this.servico = servico;
+		this.acoes = acoes;
 		this.relogio = relogio.orElse(Clock.system(ServicoDeMedicoes.FUSO));
 	}
 
@@ -54,6 +60,27 @@ class MedicoesController {
 	ServicoDeMedicoes.Medicao detalhe(@PathVariable UUID id) {
 		return servico.buscar(id)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medição não encontrada."));
+	}
+
+	@PostMapping("/{id}/iniciar-conferencia")
+	ServicoDeMedicoes.Medicao iniciarConferencia(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.iniciarConferencia(id, pedido);
+	}
+
+	@PostMapping("/{id}/falhas/{falha}/abonar")
+	ServicoDeMedicoes.Medicao abonar(@PathVariable UUID id, @PathVariable UUID falha,
+			@RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.abonar(id, falha, pedido);
+	}
+
+	@PostMapping("/{id}/confirmar-previa")
+	ServicoDeMedicoes.Medicao confirmarPrevia(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.confirmarPrevia(id, pedido);
+	}
+
+	@PostMapping("/{id}/enviar")
+	ServicoDeMedicoes.Medicao marcarComoEnviada(@PathVariable UUID id, @RequestBody AcoesNaMedicao.Pedido pedido) {
+		return acoes.marcarComoEnviada(id, pedido);
 	}
 
 }

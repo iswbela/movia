@@ -43,14 +43,15 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	private static final String CONSULTA = """
 			select id, competencia, contrato_id, versao, status, nota_fiscal, dias_operacao, km_em_linha,
 			       viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras,
-			       atrasos_acima_tolerancia, valor_total
+			       atrasos_acima_tolerancia, valor_total, previa_versao, enviada_em, enviada_para
 			  from movia.medicao
 			""";
 
 	/** Uma medição como está no banco, antes de saber o número e o cliente do contrato. */
 	private record Registro(UUID id, YearMonth competencia, UUID contratoId, int versao, String status,
 			String notaFiscal, int diasDeOperacao, int kmEmLinha, int previstas, int realizadas, int naoRealizadas,
-			int extras, int atrasos, BigDecimal valor) {
+			int extras, int atrasos, BigDecimal valor, Integer previaVersao, OffsetDateTime enviadaEm,
+			String enviadaPara) {
 	}
 
 	/** A lista de uma competência e as competências que têm medição, da mais recente para a mais antiga. */
@@ -64,8 +65,13 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	record Regras(String modelo, int toleranciaMin, BigDecimal glosaNaoRealizada, BigDecimal glosaAtraso) {
 	}
 
-	/** Um item do cálculo; a glosa vem negativa. */
-	record Item(String descricao, BigDecimal valor) {
+	/**
+	 * Um item do cálculo; a glosa vem negativa.
+	 * @param descricao com a contagem cobrada ("Glosa — 6 atrasos acima da tolerância × R$ 150,00")
+	 * @param abono "1 abonado" ou "2 abonadas" quando há falha abonada do tipo do item (026b, RN-6); nulo sem
+	 *        abono
+	 */
+	record Item(String descricao, BigDecimal valor, String abono) {
 	}
 
 	/**
@@ -73,22 +79,36 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 	 * @param viagem código da viagem ("V-20260908-010"), RN-5
 	 * @param tipo {@code nao_realizada} ou {@code atraso}
 	 * @param atrasoMin só no atraso
-	 * @param abonavel "pode ser abonada" (o abono vem na 026b)
+	 * @param abonavel "pode ser abonada"
+	 * @param abonada já abonada (026b, RN-6), com a justificativa
 	 */
-	record Falha(UUID viagemId, String viagem, LocalDate data, String linha, String turno, String sentido,
-			String tipo, Integer atrasoMin, String motivo, BigDecimal glosa, boolean abonavel) {
+	record Falha(UUID id, UUID viagemId, String viagem, LocalDate data, String linha, String turno, String sentido,
+			String tipo, Integer atrasoMin, String motivo, BigDecimal glosa, boolean abonavel, boolean abonada,
+			String justificativa) {
 	}
 
 	record Evento(LocalDate data, String hora, String quem, String oQue) {
+	}
+
+	/** O contato do cliente no cadastro (014a), para o envio (026b, RN-10). Campos nulos quando faltam. */
+	record Contato(String nome, String cargo, String email, String telefone) {
+	}
+
+	/** Quando e para quem a medição foi marcada como enviada (026b, RN-10). */
+	record Envio(LocalDate data, String hora, String para) {
 	}
 
 	/**
 	 * O detalhe.
 	 * @param regras nulas se o contrato não está visível (não acontece com o RLS e a chave estrangeira)
 	 * @param falhas da mais antiga para a mais recente
+	 * @param historico da linha mais recente para a mais antiga (026b, RN-12)
+	 * @param previaConferida a prévia da versão atual foi conferida (026b, RN-9)
+	 * @param envio nulo antes de marcar como enviada (e na medição que já veio enviada na massa)
+	 * @param contato o contato do cliente; nulo se o contrato não está visível
 	 */
 	record Medicao(Resumo resumo, int versao, int diasDeOperacao, int kmEmLinha, Regras regras, List<Item> itens,
-			List<Falha> falhas, List<Evento> historico) {
+			List<Falha> falhas, List<Evento> historico, boolean previaConferida, Envio envio, Contato contato) {
 	}
 
 	private final JdbcClient jdbc;
@@ -158,12 +178,15 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 				c.toleranciaAtrasoMin(), c.cobranca() == null ? null : c.cobranca().glosaViagemNaoRealizada(),
 				c.cobranca() == null ? null : c.cobranca().glosaAtraso()))
 			.orElse(null);
-		List<Item> itens = jdbc.sql("select descricao, valor from movia.medicao_item where medicao_id = ? order by ordem")
+		List<Item> itens = jdbc.sql("""
+				select descricao, valor, tipo_glosa, abonados from movia.medicao_item
+				 where medicao_id = ? order by ordem""")
 			.param(r.id())
-			.query((rs, i) -> new Item(rs.getString("descricao"), rs.getBigDecimal("valor")))
+			.query((rs, i) -> new Item(rs.getString("descricao"), rs.getBigDecimal("valor"),
+					textoDoAbono(rs.getString("tipo_glosa"), rs.getInt("abonados"))))
 			.list();
 		List<Falha> falhas = jdbc.sql("""
-				select viagem_id, tipo, atraso_min, motivo, glosa, abonavel
+				select id, viagem_id, tipo, atraso_min, motivo, glosa, abonavel, abonada_em, abono_justificativa
 				  from movia.medicao_falha where medicao_id = ?""")
 			.param(r.id())
 			.query((rs, i) -> falhaGravada(rs))
@@ -174,7 +197,9 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 				.thenComparing(Falha::viagem, Comparator.nullsLast(Comparator.naturalOrder())))
 			.toList();
 		List<Evento> historico = jdbc
-			.sql("select quando, quem, o_que from movia.medicao_evento where medicao_id = ? order by quando, id")
+			.sql("""
+					select quando, quem, o_que from movia.medicao_evento
+					 where medicao_id = ? order by quando desc, sequencia desc""")
 			.param(r.id())
 			.query((rs, i) -> {
 				ZonedDateTime quando = rs.getObject("quando", OffsetDateTime.class).atZoneSameInstant(FUSO);
@@ -182,27 +207,45 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 						rs.getString("o_que"));
 			})
 			.list();
-		return new Medicao(resumo, r.versao(), r.diasDeOperacao(), r.kmEmLinha(), regras, itens, falhas, historico);
+		Envio envio = r.enviadaEm() == null ? null
+				: new Envio(r.enviadaEm().atZoneSameInstant(FUSO).toLocalDate(),
+						r.enviadaEm().atZoneSameInstant(FUSO).format(HORA), r.enviadaPara());
+		Contato contato = contrato.map(ContratosDaEmpresa.Contrato::cliente)
+			.map(c -> new Contato(c.contatoNome(), c.contatoCargo(), c.contatoEmail(), c.contatoTelefone()))
+			.orElse(null);
+		boolean previaConferida = r.previaVersao() != null && r.previaVersao() == r.versao();
+		return new Medicao(resumo, r.versao(), r.diasDeOperacao(), r.kmEmLinha(), regras, itens, falhas, historico,
+				previaConferida, envio, contato);
+	}
+
+	/** "1 abonado", "2 abonados", "1 abonada" (não realizada); nulo sem abono (026b, RN-6). */
+	static String textoDoAbono(String tipoGlosa, int abonados) {
+		if (abonados <= 0 || tipoGlosa == null) {
+			return null;
+		}
+		String palavra = "atraso".equals(tipoGlosa) ? "abonado" : "abonada";
+		return abonados + " " + palavra + (abonados > 1 ? "s" : "");
 	}
 
 	/** A falha como está no banco, antes de buscar a viagem. */
-	private record FalhaGravada(UUID viagemId, String tipo, Integer atrasoMin, String motivo, BigDecimal glosa,
-			boolean abonavel) {
+	private record FalhaGravada(UUID id, UUID viagemId, String tipo, Integer atrasoMin, String motivo,
+			BigDecimal glosa, boolean abonavel, boolean abonada, String justificativa) {
 	}
 
 	private static FalhaGravada falhaGravada(ResultSet rs) throws SQLException {
 		int atraso = rs.getInt("atraso_min");
 		Integer atrasoMin = rs.wasNull() ? null : atraso;
-		return new FalhaGravada(rs.getObject("viagem_id", UUID.class), rs.getString("tipo"), atrasoMin,
-				rs.getString("motivo"), rs.getBigDecimal("glosa"), rs.getBoolean("abonavel"));
+		return new FalhaGravada(rs.getObject("id", UUID.class), rs.getObject("viagem_id", UUID.class),
+				rs.getString("tipo"), atrasoMin, rs.getString("motivo"), rs.getBigDecimal("glosa"),
+				rs.getBoolean("abonavel"), rs.getObject("abonada_em") != null, rs.getString("abono_justificativa"));
 	}
 
 	private Falha falha(FalhaGravada f) {
 		Optional<ViagensDaEmpresa.Resumo> v = viagens.buscar(f.viagemId()).map(ViagensDaEmpresa.Viagem::resumo);
-		return new Falha(f.viagemId(), v.map(ViagensDaEmpresa.Resumo::codigo).orElse(null),
+		return new Falha(f.id(), f.viagemId(), v.map(ViagensDaEmpresa.Resumo::codigo).orElse(null),
 				v.map(ViagensDaEmpresa.Resumo::data).orElse(null), v.map(ViagensDaEmpresa.Resumo::linha).orElse(null),
 				v.map(ViagensDaEmpresa.Resumo::turno).orElse(null), v.map(ViagensDaEmpresa.Resumo::sentido).orElse(null),
-				f.tipo(), f.atrasoMin(), f.motivo(), f.glosa(), f.abonavel());
+				f.tipo(), f.atrasoMin(), f.motivo(), f.glosa(), f.abonavel(), f.abonada(), f.justificativa());
 	}
 
 	private static Resumo resumo(Registro r, ContratosDaEmpresa.Resumo contrato) {
@@ -230,7 +273,9 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 				rs.getObject("contrato_id", UUID.class), rs.getInt("versao"), rs.getString("status"),
 				rs.getString("nota_fiscal"), rs.getInt("dias_operacao"), rs.getInt("km_em_linha"),
 				rs.getInt("viagens_previstas"), rs.getInt("viagens_realizadas"), rs.getInt("viagens_nao_realizadas"),
-				rs.getInt("viagens_extras"), rs.getInt("atrasos_acima_tolerancia"), rs.getBigDecimal("valor_total"));
+				rs.getInt("viagens_extras"), rs.getInt("atrasos_acima_tolerancia"), rs.getBigDecimal("valor_total"),
+				(Integer) rs.getObject("previa_versao"), rs.getObject("enviada_em", OffsetDateTime.class),
+				rs.getString("enviada_para"));
 	}
 
 }
