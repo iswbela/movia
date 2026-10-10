@@ -294,7 +294,7 @@ describe('Ficha do contrato (demanda 014a)', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/cadastros/clientes', 'ct7'], {
       queryParams: { aba: 'linhas' },
     });
-    fixture.componentRef.setInput('aba', 'passageiros');
+    fixture.componentRef.setInput('aba', 'medicoes');
     await atualizar(fixture);
     expect(texto(tela)).toContain('Em breve.');
     http.verify();

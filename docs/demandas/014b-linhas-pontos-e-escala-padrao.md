@@ -29,7 +29,7 @@ O escritório vê cada linha (trajeto até o cliente) com os pontos de embarque 
 - **Estados:** carregando, erro com "Tentar de novo" e vazio ("Nenhuma linha cadastrada ainda.").
 - **Exemplo da massa (linha 101, Contagem (Eldorado) → Mina Pedra Alta):**
   - CT-2024-007, 62 km e 75 min;
-  - 4 pontos, o primeiro "Praça do Eldorado", 75 min antes da chegada;
+  - 5 pontos, o primeiro "Praça do Eldorado", 75 min antes da chegada, e o último a portaria da mina;
   - escala padrão: turnos A, B e C, todos com o ônibus 1001.
 
 ## Cartão na Home

@@ -54,6 +54,22 @@
             </nav>
           </div>
 
+          <div class="acoes">
+            <nav class="abas" aria-label="Seções da linha">
+              @for (a of abas; track a.chave) {
+                <button
+                  type="button"
+                  class="aba"
+                  [class.atual]="abaAtual() === a.chave"
+                  [attr.aria-current]="abaAtual() === a.chave ? 'page' : null"
+                  (click)="irPara(a.chave)"
+                >
+                  {{ a.rotulo }}
+                </button>
+              }
+            </nav>
+          </div>
+
           <section class="cartao principal">
             <div class="identidade">
               <span class="tipo">{{ l.cliente }} · {{ l.contrato }}</span>
@@ -63,65 +79,69 @@
               <span class="linha">{{ l.nome }}</span>
             </div>
 
-            <dl class="dados">
-              <div>
-                <dt>Contrato</dt>
-                <dd>
-                  <button type="button" class="link" (click)="abrirContrato(l.contratoId)">
-                    {{ l.contrato }}
-                  </button>
-                </dd>
-              </div>
-              <div>
-                <dt>Km por viagem</dt>
-                <dd>{{ textoDoKm(l.kmPorViagem) }}</dd>
-              </div>
-              <div>
-                <dt>Duração</dt>
-                <dd>{{ textoDaDuracao(l.duracaoMin) }}</dd>
-              </div>
-            </dl>
-
-            <div class="secao-com-acao">
-              <h2 class="secao">Pontos de embarque</h2>
-              <!-- 025: a linha no Mapa, já filtrada. -->
-              <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: l.codigo }"
-                >Ver no mapa</a
-              >
-            </div>
-            @if (l.pontos.length === 0) {
-              <p class="vazio">Nenhum ponto cadastrado.</p>
+            @if (abaAtual() === 'passageiros') {
+              <mv-passageiros-da-linha [linha]="l.id" />
             } @else {
-              <ol class="pontos" aria-label="Pontos de embarque">
-                @for (p of l.pontos; track p.ordem) {
-                  <li>
-                    <span class="ordem" aria-hidden="true">{{ p.ordem }}</span>
-                    <span class="ponto">{{ p.nome }}</span>
-                    <span class="apoio">{{
-                      p.minutosAntesDaChegada === 0
-                        ? 'Chegada'
-                        : p.minutosAntesDaChegada + ' min antes da chegada'
-                    }}</span>
-                  </li>
-                }
-              </ol>
-            }
-
-            <h2 class="secao">Escala padrão</h2>
-            @if (l.escalaPadrao.length === 0) {
-              <p class="vazio">Nenhum turno no contrato.</p>
-            } @else {
-              <dl class="dados escala">
-                @for (e of l.escalaPadrao; track e.turnoId) {
-                  <div>
-                    <dt>Turno {{ e.turno }} · {{ e.inicio }}–{{ e.fim }}</dt>
-                    <dd>
-                      {{ e.veiculo ? 'Ônibus ' + e.veiculo : 'Sem ônibus definido' }}
-                      <span class="apoio">{{ e.motorista ?? 'Sem motorista definido' }}</span>
-                    </dd>
-                  </div>
-                }
+              <dl class="dados">
+                <div>
+                  <dt>Contrato</dt>
+                  <dd>
+                    <button type="button" class="link" (click)="abrirContrato(l.contratoId)">
+                      {{ l.contrato }}
+                    </button>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Km por viagem</dt>
+                  <dd>{{ textoDoKm(l.kmPorViagem) }}</dd>
+                </div>
+                <div>
+                  <dt>Duração</dt>
+                  <dd>{{ textoDaDuracao(l.duracaoMin) }}</dd>
+                </div>
               </dl>
+
+              <div class="secao-com-acao">
+                <h2 class="secao">Pontos de embarque</h2>
+                <!-- 025: a linha no Mapa, já filtrada. -->
+                <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: l.codigo }"
+                  >Ver no mapa</a
+                >
+              </div>
+              @if (l.pontos.length === 0) {
+                <p class="vazio">Nenhum ponto cadastrado.</p>
+              } @else {
+                <ol class="pontos" aria-label="Pontos de embarque">
+                  @for (p of l.pontos; track p.ordem) {
+                    <li>
+                      <span class="ordem" aria-hidden="true">{{ p.ordem }}</span>
+                      <span class="ponto">{{ p.nome }}</span>
+                      <span class="apoio">{{
+                        p.minutosAntesDaChegada === 0
+                          ? 'Chegada'
+                          : p.minutosAntesDaChegada + ' min antes da chegada'
+                      }}</span>
+                    </li>
+                  }
+                </ol>
+              }
+
+              <h2 class="secao">Escala padrão</h2>
+              @if (l.escalaPadrao.length === 0) {
+                <p class="vazio">Nenhum turno no contrato.</p>
+              } @else {
+                <dl class="dados escala">
+                  @for (e of l.escalaPadrao; track e.turnoId) {
+                    <div>
+                      <dt>Turno {{ e.turno }} · {{ e.inicio }}–{{ e.fim }}</dt>
+                      <dd>
+                        {{ e.veiculo ? 'Ônibus ' + e.veiculo : 'Sem ônibus definido' }}
+                        <span class="apoio">{{ e.motorista ?? 'Sem motorista definido' }}</span>
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              }
             }
           </section>
         }

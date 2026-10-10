@@ -5,21 +5,31 @@ import { Router, RouterLink } from '@angular/router';
 import { SemPermissao } from '../casca/sem-permissao';
 import { podeVerContratos } from '../contratos/contrato';
 import { SessaoService } from '../nucleo/sessao';
+import { PassageirosDaLinha } from '../passageiros/passageiros-da-linha';
 import { Linha, LinhasService, textoDaDuracao, textoDoKm } from './linha';
+
+type Aba = 'resumo' | 'passageiros';
+
+const ABAS: { chave: Aba; rotulo: string }[] = [
+  { chave: 'resumo', rotulo: 'Resumo' },
+  { chave: 'passageiros', rotulo: 'Passageiros' },
+];
 
 /**
  * Ficha da linha, só para ver (demanda 014b): contrato, pontos de embarque na ordem do trajeto e a
- * escala padrão de cada turno (ônibus e motorista).
+ * escala padrão de cada turno (ônibus e motorista). A aba Passageiros veio na 022
+ * ({@code ?aba=passageiros}).
  */
 @Component({
   selector: 'mv-ficha-da-linha',
-  imports: [SemPermissao, RouterLink],
+  imports: [SemPermissao, PassageirosDaLinha, RouterLink],
   templateUrl: './ficha-da-linha.html',
   styleUrls: ['../frota/ficha-do-onibus.scss', '../contratos/contratos.scss', './linhas.scss'],
 })
 export class FichaDaLinha implements OnInit {
   /** Vem da rota (withComponentInputBinding). */
   readonly id = input.required<string>();
+  readonly aba = input<string | undefined>();
 
   private readonly servico = inject(LinhasService);
   private readonly router = inject(Router);
@@ -34,6 +44,10 @@ export class FichaDaLinha implements OnInit {
   protected readonly linha = signal<Linha | null>(null);
   protected readonly textoDoKm = textoDoKm;
   protected readonly textoDaDuracao = textoDaDuracao;
+  protected readonly abas = ABAS;
+  protected readonly abaAtual = computed<Aba>(
+    () => ABAS.find((a) => a.chave === this.aba())?.chave ?? 'resumo',
+  );
 
   ngOnInit(): void {
     if (this.permitido()) {
@@ -50,6 +64,12 @@ export class FichaDaLinha implements OnInit {
       },
       error: (e: HttpErrorResponse) =>
         this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
+    });
+  }
+
+  protected irPara(aba: Aba): void {
+    void this.router.navigate(['/cadastros/linhas', this.id()], {
+      queryParams: aba === 'resumo' ? {} : { aba },
     });
   }
 

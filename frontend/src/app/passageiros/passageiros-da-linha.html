@@ -1,0 +1,81 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <p class="aviso" aria-busy="true">Carregando os passageiros…</p>
+  }
+
+  @case ('erro') {
+    <div class="aviso" role="alert">
+      Não foi possível carregar os passageiros.
+      <button type="button" class="link" (click)="carregar()">Tentar de novo</button>
+    </div>
+  }
+
+  @default {
+    @if (total() === 0) {
+      <p class="aviso" role="status">Nenhum passageiro nesta linha.</p>
+    } @else {
+      <div class="filtros">
+        <div class="turnos" role="group" aria-label="Turno">
+          <button
+            type="button"
+            class="turno"
+            [attr.aria-pressed]="turno() === null"
+            (click)="turno.set(null)"
+          >
+            Todos <span class="quantos">{{ total() }}</span>
+          </button>
+          @for (t of turnos(); track t.codigo) {
+            <button
+              type="button"
+              class="turno"
+              [attr.aria-pressed]="turno() === t.codigo"
+              [attr.aria-label]="'Turno ' + t.codigo + ', ' + t.total"
+              (click)="turno.set(t.codigo)"
+            >
+              {{ t.codigo }} <span class="quantos">{{ t.total }}</span>
+            </button>
+          }
+        </div>
+        <input
+          type="search"
+          class="busca"
+          placeholder="Buscar por nome ou matrícula"
+          aria-label="Buscar por nome ou matrícula"
+          [value]="busca()"
+          (input)="buscar($event)"
+        />
+        <span class="contador" role="status">{{ rotuloDoTotal() }}</span>
+      </div>
+
+      @if (filtrados().length === 0) {
+        <div class="aviso" role="status">
+          Nenhum passageiro com esse filtro.
+          <button type="button" class="link" (click)="limpar()">Limpar filtros</button>
+        </div>
+      } @else {
+        <div class="rolagem">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">Matrícula</th>
+                <th scope="col">Turno</th>
+                <th scope="col">Ponto</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of filtrados(); track p.id) {
+                <tr>
+                  <td class="nome">{{ p.nome }}</td>
+                  <td>{{ p.matricula }}</td>
+                  <td>{{ p.turno }}</td>
+                  <td>{{ p.pontoOrdem }} · {{ p.ponto }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <p class="aviso" aria-busy="true">Carregando os passageiros…</p>
+  }
+
+  @case ('erro') {
+    <div class="aviso" role="alert">
+      Não foi possível carregar os passageiros.
+      <button type="button" class="link" (click)="carregar()">Tentar de novo</button>
+    </div>
+  }
+
+  @default {
+    @if (linhas().length === 0) {
+      <p class="aviso" role="status">Nenhuma linha neste contrato.</p>
+    } @else {
+      <span class="contador">{{ textoDePassageiros(total()) }}</span>
+      <div class="rolagem">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Linha</th>
+              @for (t of turnos(); track t) {
+                <th scope="col" class="numero">Turno {{ t }}</th>
+              }
+              <th scope="col" class="numero">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of linhas(); track l.linhaId) {
+              <tr
+                class="clicavel"
+                tabindex="0"
+                [attr.aria-label]="'Abrir os passageiros da linha ' + l.codigo"
+                (click)="abrir(l)"
+                (keydown.enter)="abrir(l)"
+              >
+                <td>
+                  <span class="nome">{{ l.codigo }}</span> · {{ l.nome }}
+                </td>
+                @for (t of l.turnos; track t.turno) {
+                  <td class="numero">{{ t.total }}</td>
+                }
+                <td class="numero nome">{{ l.total }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              @for (t of totalPorTurno(); track $index) {
+                <td class="numero">{{ t }}</td>
+              }
+              <td class="numero">{{ total() }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  }
+}

@@ -86,6 +86,8 @@
 
             @if (emBreve()) {
               <p class="em-breve" role="status">Em breve.</p>
+            } @else if (abaAtual() === 'passageiros') {
+              <mv-passageiros-do-contrato [contrato]="c.id" />
             } @else if (abaAtual() === 'linhas') {
               @if (erroNasLinhas()) {
                 <div class="vazio" role="alert">
