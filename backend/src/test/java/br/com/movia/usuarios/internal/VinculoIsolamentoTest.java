@@ -14,7 +14,7 @@ import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.teste.BancoComoDono;
 import br.com.movia.teste.TesteIntegrado;
 
-/** CA-30: vínculos de A não aparecem no contexto de B, nem por repositório nem por query nativa. */
+/** 002 CA-30 e 008 CA-21: vínculos de A não aparecem no contexto de B, nem por repositório nem por query nativa. */
 class VinculoIsolamentoTest extends TesteIntegrado {
 
 	@Autowired

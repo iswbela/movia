@@ -1,7 +1,7 @@
 ---
 id: 008
 titulo: Ver quem acessa a empresa e cadastrar um usuário em uma ou mais empresas, com um perfil em cada
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [005, 006, 007]
 telas: ["Sem design: Cadastros › Usuários (lista no padrão da lista de ônibus, 005; painel no padrão do painel Novo ônibus, 006)"]
@@ -316,7 +316,57 @@ Relógio dos testes: **08/10/2026, 10:00** (fuso `America/Sao_Paulo`). Dados: se
 - **Riscos:** a troca de empresa dentro da transação é o ponto sensível. Ela é coberta por teste: recusa empresa fora do acesso, e a falha no segundo vínculo desfaz tudo. A P-6 continua em aberto: se a resposta for (b), sai do admin da empresa só o botão e a rota de cadastro.
 
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/008-usuarios-lista-e-cadastro-em-varias-empresas`.
+Branch: `demanda/008-usuarios-sobre-a-main`.
+
+**Como testar manualmente** (ambiente local com o seed):
+1. Entre como `marcela.bastos@exemplo.com.br`, abra Cadastros › Usuários: 6 pessoas, a Marcela com "você", sem a equipe Movia. Busque "lessa", "PATRICIA" e "xyz"; filtre Perfil = Tráfego e Manutenção ("2 usuários de 6"); ordene por Perfil.
+2. "Novo usuário": uma linha só (IML), sem caixa. Salve vazio para ver as mensagens; cadastre "Rafael Toledo", " Rafael.Toledo@Exemplo.com.br " como Tráfego. Copie a senha do modal, feche, saia e entre como o Rafael com ela.
+3. Tente " Julio.Ramos@Exemplo.com.br " como Diretor: "Este e-mail já tem acesso à Irmãos Lessa." na linha da empresa.
+4. Entre como `equipe.movia@exemplo.com.br`, escolha a Expresso Vale Sereno: "Ninguém tem acesso a esta empresa ainda.". Cadastre `patricia.moura@exemplo.com.br` como Administrativo: aparece o aviso de conta existente, e a lista mostra "Patrícia Moura". Na Irmãos Lessa, cadastre "Bruna Quintela" em três empresas, com a busca "pedra" no painel.
+5. Entre como o diretor e abra `/cadastros/usuarios`: "Acesso não autorizado"; Usuários não aparece em Cadastros.
+
+**CAs e testes:**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `casca.spec.ts` ("008 CA-1"); e2e `usuarios.spec.ts` (CA-1 e CA-3; CA-1 e CA-2) |
+| CA-2 | `UsuariosApiTest.ca2_…` (403 em `ProblemDetail` para diretor e cliente, nada gravado); `lista-de-usuarios.spec.ts` (CA-2); e2e (CA-1 e CA-2) |
+| CA-3 | `UsuariosApiTest.ca3_ca21_…`; `lista-de-usuarios.spec.ts` (CA-3); e2e (CA-1 e CA-3) |
+| CA-4 | `lista-de-usuarios.spec.ts` (CA-4) |
+| CA-5 | `UsuariosApiTest.ca5_…`; `lista-de-usuarios.spec.ts` (CA-5) |
+| CA-6 | `lista-de-usuarios.spec.ts` (CA-6) |
+| CA-7 | `painel-do-usuario.spec.ts` (CA-7); `UsuariosApiTest.ca7_ca8_ca19_…` (só a empresa da sessão) |
+| CA-8 | `UsuariosApiTest.ca7_ca8_ca19_…` (entra com a senha, cai na empresa como Tráfego); `SenhaProvisoriaTest`; `painel-do-usuario.spec.ts` (CA-8 e o modal com "Copiar"); e2e (CA-8) |
+| CA-9 | `painel-do-usuario.spec.ts` (CA-9); `UsuariosApiTest.ca9_ca11_…` |
+| CA-10 | `UsuariosApiTest.ca10_…` |
+| CA-11 | `UsuariosApiTest.ca9_ca11_…` (`motorista`, `cliente`, "chefe" e vazio; marca ignorada) |
+| CA-12 | `painel-do-usuario.spec.ts` (CA-12); `UsuariosApiTest.ca12_ca22_…` |
+| CA-13 | `painel-do-usuario.spec.ts` (CA-13); `UsuariosApiTest.ca13_…` |
+| CA-14 | `UsuariosApiTest.ca14_…` (empresa inativa); `CadastroTudoOuNadaTest.ca14_…` (falha simulada no segundo vínculo) |
+| CA-15 | `UsuariosApiTest.ca15_ca18_ca22_…`; `acoes-de-usuarios.spec.ts` (CA-15) |
+| CA-16 | `UsuariosApiTest.ca16_…`; `painel-do-usuario.spec.ts` (CA-16 e CA-20) |
+| CA-17 | `UsuariosApiTest.ca17_…` |
+| CA-18 | `UsuariosApiTest.ca15_ca18_ca22_…` (resposta do cadastro, lista do Ipê e lista da Lessa) |
+| CA-19 | `UsuariosApiTest.ca7_ca8_ca19_…` (só o hash, marcada como provisória; nada na lista, no histórico nem no log) |
+| CA-20 | `painel-do-usuario.spec.ts` (CA-16 e CA-20) |
+| CA-21 | `UsuariosApiTest.ca21_…` e `ca3_ca21_…`; `VinculoIsolamentoTest` (repositório e query nativa) |
+| CA-22 | `UsuariosApiTest.ca12_ca22_…` e `ca15_ca18_ca22_…` |
+| CA-23 | ADR-029 e a nota na ADR-009 em `docs/decisoes.md` |
+
+**Decisões:**
+- Módulo novo `usuarios`, e não dentro de `empresas`: o cadastro grava histórico (`auditoria`), e `auditoria` já depende de `empresas`. O `Vinculo` sem uso que estava em `empresas.internal` foi para lá.
+- A troca de empresa dentro da transação (`TrocaDeEmpresa`) é interna ao módulo `usuarios` (ADR-029).
+- O histórico de cada vínculo usa a entidade `usuario`, com o id da conta, a operação `criacao`, as alterações nome, e-mail e perfil, e o detalhe `evento` ("cadastrou o usuário" ou "deu acesso a um usuário que já tinha conta"), `conta` e `perfil`. A tela é da 010.
+- `GET /api/usuarios/empresas` devolve `escolhe` (admin do sistema) junto das empresas: o painel mostra as caixas e a busca por essa marca, e não pela quantidade de empresas.
+- O estado "sem permissão" usa o mesmo componente das outras telas (`mv-sem-permissao`), com os textos da 007.
+- Conta existente com a empresa da sessão desmarcada (admin do sistema): o aviso da RN-14 ganha a lista das empresas cadastradas (RN-17).
+- [HIPÓTESE] Dois cadastros do mesmo e-mail ao mesmo tempo: o segundo recebe "Este e-mail acabou de ser cadastrado. Confira a lista e tente de novo.", e nada dele é gravado.
+- A lista também esconde quem tem a conta desativada, mesmo com vínculo ativo.
+
+**Débitos e pendências:**
+- Testes do backend com banco não rodaram localmente (Docker parado); rodaram no CI.
+- A P-6 segue em aberto: se for (b), o admin da empresa perde o botão e a rota de cadastro.
+- Antes do uso real, a 009 (troca da senha provisória) precisa estar pronta.
 
 <!-- ===== Seções do QA ===== -->
 
