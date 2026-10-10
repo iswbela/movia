@@ -17,7 +17,8 @@ import {
 const EM_BREVE = ['Fotos', 'Peças', 'Custos', 'Histórico da OS'];
 
 /**
- * Detalhe da OS no painel lateral (024), na rota `/manutencao/os/:id`, sobre o kanban. O endereço
+ * Detalhe da OS no painel lateral (024), na rota `/manutencao/os/:id`, sobre o kanban, ou na rota
+ * `/cadastros/onibus/:id/os/:os`, sobre a ficha do ônibus, para onde volta ao fechar. O endereço
  * abre direto numa aba nova (CA-2). Só leitura: a origem é texto, sem link (RN-5). Fecha com
  * "Fechar", Esc ou clique fora, mantendo a aba e os filtros.
  */
@@ -47,7 +48,7 @@ export class PainelDaOs implements OnInit {
 
   ngOnInit(): void {
     this.rota.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((p) => {
-      this.id = p.get('id') ?? '';
+      this.id = p.get('os') ?? p.get('id') ?? '';
       this.carregar();
     });
   }
@@ -65,6 +66,13 @@ export class PainelDaOs implements OnInit {
   }
 
   protected fechar(): void {
+    const ficha = this.rota.snapshot.data['voltaParaAFicha']
+      ? this.rota.parent?.snapshot.paramMap.get('id')
+      : null;
+    if (ficha) {
+      void this.router.navigate(['/cadastros/onibus', ficha], { queryParamsHandling: 'preserve' });
+      return;
+    }
     void this.router.navigate(['/manutencao'], { queryParamsHandling: 'preserve' });
   }
 }

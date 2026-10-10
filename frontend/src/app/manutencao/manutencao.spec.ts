@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { Relogio } from '../compartilhado/relogio';
@@ -16,6 +16,7 @@ import {
   StatusDaOs,
   textoDaOficina,
   textoDoFaltam,
+  textoDoParado,
 } from './manutencao';
 import { PainelDaOs } from './painel-da-os';
 import { TelaDeManutencao } from './tela-de-manutencao';
@@ -150,6 +151,14 @@ describe('Textos da manutenção (demanda 024)', () => {
     expect(textoDoFaltam(item('1001', 'Ar', { medida: 'dias', faltamDias: -1 }))).toBe(
       'vencida há 1 dia',
     );
+  });
+
+  it('polimento: "parado há" em horas até 48 h e em dias acima disso', () => {
+    expect(textoDoParado({ paradoHoras: null })).toBeNull();
+    expect(textoDoParado({ paradoHoras: 1 })).toBe('parado há 1 h');
+    expect(textoDoParado({ paradoHoras: 48 })).toBe('parado há 48 h');
+    expect(textoDoParado({ paradoHoras: 49 })).toBe('parado há 2 dias');
+    expect(textoDoParado({ paradoHoras: 75 })).toBe('parado há 3 dias');
   });
 
   it('CA-4: quadro "Na oficina" e, com documento vencido, os dois', () => {
@@ -448,5 +457,75 @@ describe('Ficha do ônibus, aba Manutenção e "Na oficina" (demanda 024)', () =
     http.expectOne(`/api/manutencao/onibus/${O1011.id}`).flush({ os: [], plano: [] });
     await atualizar();
     expect(texto(tela)).toContain('Nenhuma OS para este ônibus.');
+  });
+});
+
+describe('OS aberta pela ficha do ônibus (polimento da 024)', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  const O1009: Onibus = { ...FROTA_DE_TESTE[8], versao: 0, oficina: null };
+  const url = () => TestBed.inject(Router).url;
+
+  async function atualizar() {
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
+  afterEach(() => http.verify());
+
+  it('abre o painel sobre a ficha e, ao fechar, volta para a aba Manutenção da ficha', async () => {
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: Relogio, useClass: RelogioDaDemo },
+        provideRouter(
+          [
+            {
+              path: 'cadastros/onibus/:id',
+              component: FichaDoOnibus,
+              children: [
+                { path: 'os/:os', component: PainelDaOs, data: { voltaParaAFicha: true } },
+              ],
+            },
+          ],
+          withComponentInputBinding(),
+        ),
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessaoService).carregar().subscribe();
+    http.expectOne('/api/sessao').flush(sessao('manutencao'));
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(`/cadastros/onibus/${O1009.id}?aba=manutencao`);
+    await atualizar();
+    http.expectOne(`/api/onibus/${O1009.id}`).flush(O1009);
+    await atualizar();
+    http
+      .expectOne((r) => r.url === `/api/onibus/${O1009.id}/historico`)
+      .flush({ itens: [], pagina: 0, total: 0, temMais: false });
+    http
+      .expectOne(`/api/onibus/${O1009.id}/documentos`)
+      .flush({ linhas: [], situacao: { indisponivel: false, vencidos: [], semData: [] } });
+    await atualizar();
+    http.expectOne(`/api/manutencao/onibus/${O1009.id}`).flush({ os: [OS_0241], plano: [] });
+    await atualizar();
+    const tela = harness.routeNativeElement as HTMLElement;
+
+    tela.querySelector<HTMLElement>('tr.clicavel')!.click();
+    await atualizar();
+    expect(url()).toBe(`/cadastros/onibus/${O1009.id}/os/os-0241?aba=manutencao`);
+    http.expectOne('/api/manutencao/os/os-0241').flush(OS_0241);
+    await atualizar();
+    expect(texto(tela.querySelector('#titulo-da-os'))).toBe('OS-0241');
+    // A ficha continua por baixo, sem carregar de novo.
+    expect(tela.querySelector('mv-aba-manutencao')).not.toBeNull();
+
+    tela.querySelector<HTMLButtonElement>('.painel .fechar')!.click();
+    await atualizar();
+    expect(url()).toBe(`/cadastros/onibus/${O1009.id}?aba=manutencao`);
+    expect(tela.querySelector('#titulo-da-os')).toBeNull();
   });
 });

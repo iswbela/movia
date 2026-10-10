@@ -109,7 +109,7 @@ describe('Lista de ônibus (demanda 005)', () => {
     expect(texto()).toContain('Cadastros · Ônibus');
     expect(texto()).toContain('Sua frota');
     // 011a: o 1011 está parado por documento (licença vencida em 30/09).
-    expect(contadores()).toEqual(['18 na frota', '1 parado por documento', '11 ônibus', '4 micros', '3 vans']);
+    expect(contadores()).toEqual(['18 na frota', '1 parado por documento', '0 na oficina', '11 ônibus', '4 micros', '3 vans']);
     expect(tela.querySelector('.total')!.textContent).toBe('18 ônibus');
     expect(prefixos()).toEqual([
       '1001',
@@ -160,7 +160,7 @@ describe('Lista de ônibus (demanda 005)', () => {
     await montar();
     await buscarPor('torino');
     expect(prefixos()).toEqual(['1001', '1003', '1005']);
-    expect(contadores()).toEqual(['3 na frota', '0 parados por documento', '3 ônibus', '0 micros', '0 vans']);
+    expect(contadores()).toEqual(['3 na frota', '0 parados por documento', '0 na oficina', '3 ônibus', '0 micros', '0 vans']);
     await buscarPor('VOLARE');
     expect(prefixos()).toEqual(['1012', '1013', '1014', '1015']);
     await buscarPor('hdp0r23');
@@ -335,12 +335,12 @@ describe('Lista de ônibus (demanda 005)', () => {
 
   it('CA-17: próxima página e volta à página 1 ao filtrar', async () => {
     await montar();
-    botao(/Próxima/).click();
+    botao(/Próxima ›/).click();
     await atualizar();
     expect(prefixos()).toEqual(['1013', '1014', '1015', '1016', '1017', '1018']);
     expect(texto()).toContain('Mostrando 13–18 de 18');
     expect(texto()).toContain('Página 2 de 2');
-    expect(botao(/Próxima/).disabled).toBe(true);
+    expect(botao(/Próxima ›/).disabled).toBe(true);
     botao('11 ônibus').click();
     await atualizar();
     expect(texto()).toContain('Página 1 de 1');

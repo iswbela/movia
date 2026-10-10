@@ -13,6 +13,7 @@ import {
   FileiraDaEscala,
   geometria,
   podeVerEscala,
+  rotuloDoBloco,
   textoDoDia,
 } from './escala-api';
 
@@ -218,6 +219,24 @@ describe('Textos e posições da escala (015a)', () => {
     expect(noite.esquerda).toBeGreaterThan(tarde.esquerda);
     expect(noite.largura).toBeGreaterThanOrEqual(72);
   });
+
+  it('polimento: a largura soma o atraso, como no design', () => {
+    const semAtraso = geometria({ saida: '05:10', chegada: '05:50' });
+    const comAtraso = geometria({ saida: '05:10', chegada: '05:50', atrasoMin: 41 });
+    expect(comAtraso.esquerda).toBe(semAtraso.esquerda);
+    expect(comAtraso.largura).toBeCloseTo((81 / 60) * 80 - 2);
+  });
+
+  it('polimento: o texto do bloco curto encurta o turno em vez de cortar no meio', () => {
+    const b = { sentido: 'ida' as const, turno: 'ADM', tipo: 'regular' as const, atrasoMin: 0 };
+    expect(rotuloDoBloco(b, 120).texto).toBe('ida ADM');
+    expect(rotuloDoBloco(b, 72).texto).toBe('ida');
+    expect(rotuloDoBloco({ ...b, turno: 'Diurno' }, 90).texto).toBe('ida Diu.');
+    const extra = rotuloDoBloco({ ...b, sentido: 'volta', tipo: 'extra' }, 72);
+    expect([extra.extra, extra.texto]).toEqual([true, '']);
+    const atrasada = rotuloDoBloco({ ...b, turno: '1º', atrasoMin: 41 }, 160);
+    expect([atrasada.atraso, atrasada.texto]).toEqual(['+41 min', 'ida 1º']);
+  });
 });
 
 describe('Escala do dia (demanda 015a)', () => {
@@ -335,6 +354,21 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(texto(tela)).not.toContain('Sugestão');
   });
 
+  it('polimento: clicar no número da viagem em "Alertas de hoje" seleciona o bloco no quadro', async () => {
+    await comAMassa();
+
+    const numeros = Array.from(
+      tela.querySelectorAll<HTMLButtonElement>('.alerta-da-escala .numero-da-viagem'),
+    );
+    expect(numeros.map(texto)).toEqual(['012', '042', '053', '037']);
+    numeros[3].click();
+    await atualizar();
+
+    expect(blocoDa('037').classList).toContain('selecionado');
+    expect(document.activeElement).toBe(blocoDa('037'));
+    expect(texto(tela.querySelector('.selecionada'))).toContain('Viagem 037 · volta · turno ADM');
+  });
+
   it('CA-4: Livres com os 5 veículos aptos e o 1011 parado por último, 2 motoristas e Fora hoje', async () => {
     await comAMassa();
 
@@ -369,7 +403,9 @@ describe('Escala do dia (demanda 015a)', () => {
       TestBed.resetTestingModule();
       await comAMassa(perfil);
       expect(tela.querySelectorAll('.bloco').length).toBe(53);
-      const botoes = Array.from(tela.querySelectorAll('button:not(.bloco)')).map(texto);
+      const botoes = Array.from(
+        tela.querySelectorAll('button:not(.bloco):not(.numero-da-viagem)'),
+      ).map(texto);
       expect(botoes).toEqual([]);
       http.verify();
     }

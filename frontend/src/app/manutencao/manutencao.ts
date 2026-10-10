@@ -166,7 +166,9 @@ export function plural(n: number, um: string, varios: string): string {
 }
 
 /** "faltam 420 km", "vencida há 1.200 km", "faltam 15 dias", pela medida que decide (RN-2). */
-export function textoDoFaltam(p: ItemDoPlano): string {
+export function textoDoFaltam(
+  p: Pick<ItemDoPlano, 'medida' | 'faltamKm' | 'faltamDias'>,
+): string {
   if (p.medida === 'km' && p.faltamKm != null) {
     return p.faltamKm < 0 ? `vencida há ${km(-p.faltamKm)}` : `faltam ${km(p.faltamKm)}`;
   }
@@ -214,9 +216,15 @@ export function textoDoProximo(p: ItemDoPlano): string {
   return partes.join(' · ') || '—';
 }
 
-/** "parado há 1 h" (RN-4). */
-export function textoDoParado(os: OrdemDeServico): string | null {
-  return os.paradoHoras == null ? null : `parado há ${MILHAR.format(os.paradoHoras)} h`;
+/** "parado há 1 h" (RN-4); acima de 48 h, em dias inteiros: "parado há 2 dias". */
+export function textoDoParado(os: Pick<OrdemDeServico, 'paradoHoras'>): string | null {
+  const horas = os.paradoHoras;
+  if (horas == null) {
+    return null;
+  }
+  return horas > 48
+    ? `parado há ${plural(Math.floor(horas / 24), 'dia', 'dias')}`
+    : `parado há ${MILHAR.format(horas)} h`;
 }
 
 /**
