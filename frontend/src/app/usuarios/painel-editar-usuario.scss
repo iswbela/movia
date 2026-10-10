@@ -1,0 +1,82 @@
+/* Painel "Editar" (010): o que muda sobre o painel do ônibus e o "Novo usuário". */
+.desativado {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--mv-situacao-desativado-fundo);
+  color: var(--mv-situacao-desativado-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+.perfil-fixo {
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+/* "Histórico de alterações", como na ficha do ônibus (006, RN-12 a RN-14). */
+.historico {
+  display: flex;
+  flex-direction: column;
+
+  h3 {
+    margin: 0 0 4px;
+    font: 600 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-secundario);
+  }
+}
+
+.entrada {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+  font: 400 14px/1.45 var(--mv-fonte);
+
+  .quem {
+    color: var(--mv-lista-apoio);
+  }
+
+  .o-que {
+    font-weight: 600;
+    color: var(--mv-lista-texto);
+  }
+
+  .link {
+    align-self: flex-start;
+  }
+
+  &.esqueleto {
+    gap: 8px;
+
+    .barra {
+      display: block;
+      height: 14px;
+      border-radius: 6px;
+      background: var(--mv-lista-esqueleto);
+
+      &.curta {
+        width: 30%;
+      }
+    }
+  }
+}
+
+.sem-historico {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.ver-mais {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+}

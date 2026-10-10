@@ -87,9 +87,12 @@ class ServicoDeUsuarios {
 		this.transacao = transacao;
 	}
 
-	/** Pessoas com vínculo ativo na empresa da sessão (RN-4), em ordem de nome. */
+	/**
+	 * Pessoas com vínculo na empresa da sessão (RN-4), em ordem de nome, inclusive as de acesso
+	 * desativado (010, RN-1). Quem tem a conta inteira desativada fica de fora, como na 008.
+	 */
 	List<ContasJdbc.Pessoa> listar() {
-		return transacao.execute(s -> contas.daEmpresa());
+		return transacao.execute(s -> contas.daEmpresa().stream().filter(ContasJdbc.Pessoa::contaAtiva).toList());
 	}
 
 	/**
@@ -101,10 +104,8 @@ class ServicoDeUsuarios {
 	NovaSenhaProvisoria gerarSenhaProvisoria(UUID id) {
 		UsuarioLogado quem = UsuarioLogado.atual().orElseThrow();
 		return transacao.execute(s -> {
-			ContasJdbc.Pessoa pessoa = contas.daEmpresa()
-				.stream()
-				.filter(p -> p.id().equals(id))
-				.findFirst()
+			ContasJdbc.Pessoa pessoa = contas.daEmpresa(id)
+				.filter(ContasJdbc.Pessoa::ativa)
 				.orElseThrow(ProblemaDeUsuarios::usuarioNaoEncontrado);
 			switch (QuemGeraSenhaProvisoria.para(quem, pessoa.id(), pessoa.soPeloSuporte())) {
 				case PROPRIA_CONTA -> throw ProblemaDeUsuarios.propriaConta();

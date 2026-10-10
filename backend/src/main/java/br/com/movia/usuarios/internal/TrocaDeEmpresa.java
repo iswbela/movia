@@ -1,7 +1,9 @@
 package br.com.movia.usuarios.internal;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import jakarta.persistence.EntityManager;
@@ -26,6 +28,10 @@ import br.com.movia.empresas.UsuarioLogado;
  *
  * <p>Na troca da senha provisória (009, RN-12), a sessão ainda não tem empresa: aí a troca só vai
  * para as empresas em que a própria conta logada tem vínculo ativo, lidas do banco, nunca do pedido.
+ *
+ * <p>Na troca do nome (010, RN-17), a entrada vai para cada empresa em que a pessoa tem vínculo,
+ * ativo ou não, também lidas do banco. Só vale para uma pessoa com vínculo na empresa da sessão, e
+ * quem chama já conferiu que pode trocar o nome dela (RN-8).
  */
 @Component
 class TrocaDeEmpresa {
@@ -58,6 +64,27 @@ class TrocaDeEmpresa {
 		for (UUID empresa : contas.empresasComVinculoAtivo(usuario.usuarioId())) {
 			trocar(empresa, () -> {
 				acao.run();
+				return null;
+			});
+		}
+	}
+
+	/**
+	 * Roda a ação em cada empresa em que a conta tem vínculo, ativo ou não (010, RN-17). A conta
+	 * precisa ter vínculo com a empresa da sessão.
+	 */
+	void executarEmCadaEmpresaDaConta(UUID conta, Consumer<UUID> acao) {
+		exigirTransacao();
+		UsuarioLogado usuario = UsuarioLogado.atual()
+			.filter(UsuarioLogado::temEmpresa)
+			.orElseThrow(() -> new AccessDeniedException("Sem sessão numa empresa"));
+		List<UUID> empresasDaConta = contas.empresasComVinculo(conta);
+		if (!empresasDaConta.contains(usuario.empresa().id())) {
+			throw new AccessDeniedException("Conta sem vínculo com a empresa da sessão");
+		}
+		for (UUID empresa : empresasDaConta) {
+			trocar(empresa, () -> {
+				acao.accept(empresa);
 				return null;
 			});
 		}

@@ -16,6 +16,7 @@ import {
   quantosFiltrosAtivos,
 } from '../compartilhado/lista/lista';
 import { Paginacao } from '../compartilhado/lista/paginacao';
+import { data } from '../frota/onibus';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDeUsuarios } from './acoes-de-usuarios';
 import {
@@ -28,11 +29,12 @@ import {
 
 const POR_PAGINA = 12;
 
-type Coluna = 'nome' | 'email' | 'perfil';
+type Coluna = 'nome' | 'email' | 'perfil' | 'situacao';
 
 /**
- * Cadastros › Usuários: quem acessa a empresa da sessão, com busca, filtro de perfil, ordenação e
- * paginação nas peças da lista de ônibus (demanda 008). Só para o perfil administrador (RN-1).
+ * Cadastros › Usuários: quem acessa a empresa da sessão, com busca, filtros de perfil e situação,
+ * ordenação e paginação nas peças da lista de ônibus (demanda 008). Só para o perfil administrador
+ * (RN-1). Sem o filtro Situação, os acessos desativados ficam de fora (010, RN-3).
  */
 @Component({
   selector: 'mv-lista-de-usuarios',
@@ -65,6 +67,7 @@ export class ListaDeUsuarios implements OnInit {
     { chave: 'nome', rotulo: 'Nome' },
     { chave: 'email', rotulo: 'E-mail' },
     { chave: 'perfil', rotulo: 'Perfil' },
+    { chave: 'situacao', rotulo: 'Situação' },
   ];
 
   protected readonly filtros: DefinicaoDeFiltro<PessoaDaEmpresa>[] = [
@@ -77,14 +80,30 @@ export class ListaDeUsuarios implements OnInit {
       })),
       valoresDo: (p) => [p.perfil],
     },
+    {
+      chave: 'situacao',
+      rotulo: 'Situação',
+      opcoes: [
+        { valor: 'ativo', rotulo: 'Ativos' },
+        { valor: 'desativado', rotulo: 'Desativados' },
+      ],
+      valoresDo: (p) => [p.ativo ? 'ativo' : 'desativado'],
+    },
   ];
+
+  /** Sem o filtro Situação, os desativados ficam de fora da tabela e do total (010, RN-3). */
+  private readonly selecaoEfetiva = computed<Selecao>(() => {
+    const s = this.selecao();
+    return (s['situacao'] ?? []).length ? s : { ...s, situacao: ['ativo'] };
+  });
+  private readonly ativas = computed(() => this.pessoas().filter((p) => p.ativo).length);
 
   /** Nome ou e-mail por trecho, sem diferenciar maiúsculas, minúsculas e acentos (RN-6). */
   private readonly buscadas = computed(() =>
     buscar(this.pessoas(), this.busca(), (p) => [p.nome, p.email]),
   );
   protected readonly filtradas = computed(() =>
-    filtrar(this.buscadas(), this.filtros, this.selecao()),
+    filtrar(this.buscadas(), this.filtros, this.selecaoEfetiva()),
   );
   protected readonly ninguem = computed(() => this.pessoas().length === 0);
 
@@ -95,7 +114,13 @@ export class ListaDeUsuarios implements OnInit {
       selecionados: this.selecao()[f.chave] ?? [],
       opcoes: f.opcoes.map((o): OpcaoComContagem => ({
         ...o,
-        quantidade: contarOpcao(this.buscadas(), this.filtros, this.selecao(), f.chave, o.valor),
+        quantidade: contarOpcao(
+          this.buscadas(),
+          this.filtros,
+          this.selecaoEfetiva(),
+          f.chave,
+          o.valor,
+        ),
       })),
     })),
   );
@@ -119,7 +144,7 @@ export class ListaDeUsuarios implements OnInit {
   protected readonly rotuloDoTotal = computed(() => {
     const n = this.filtradas().length;
     const texto = `${n} ${n === 1 ? 'usuário' : 'usuários'}`;
-    return this.temBuscaOuFiltro() ? `${texto} de ${this.pessoas().length}` : texto;
+    return this.temBuscaOuFiltro() ? `${texto} de ${this.ativas()}` : texto;
   });
 
   /** Perfil ordena pelo rótulo; no empate, vale o nome crescente (RN-6). */
@@ -206,6 +231,36 @@ export class ListaDeUsuarios implements OnInit {
     }
   }
 
+  /** Clicar na linha de uma pessoa ativa abre "Editar" (010, RN-4). */
+  protected abrir(pessoa: PessoaDaEmpresa): void {
+    if (pessoa.ativo) {
+      void this.editar(pessoa);
+    }
+  }
+
+  protected async editar(pessoa: PessoaDaEmpresa): Promise<void> {
+    if (await this.acoes.editar(pessoa)) {
+      this.recarregar();
+    }
+  }
+
+  protected async desativar(pessoa: PessoaDaEmpresa): Promise<void> {
+    if (await this.acoes.desativar(pessoa)) {
+      this.recarregar();
+    }
+  }
+
+  protected async reativar(pessoa: PessoaDaEmpresa): Promise<void> {
+    if (await this.acoes.reativar(pessoa)) {
+      this.recarregar();
+    }
+  }
+
+  /** "desde 08/10/2026" (010, RN-2). */
+  protected desde(pessoa: PessoaDaEmpresa): string | null {
+    return pessoa.desativadoEm ? `desde ${data(pessoa.desativadoEm)}` : null;
+  }
+
   /** Depois do cadastro: atualiza a lista sem voltar ao esqueleto (RN-17). */
   private recarregar(): void {
     this.servico.listar().subscribe({
@@ -227,5 +282,8 @@ function valorDaColuna(p: PessoaDaEmpresa, coluna: Coluna): string {
       return p.email;
     case 'perfil':
       return ROTULO_DO_PERFIL[p.perfil];
+    case 'situacao':
+      // Ativo antes de Desativado (010, RN-2).
+      return p.ativo ? '0' : '1';
   }
 }
