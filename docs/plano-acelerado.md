@@ -167,3 +167,7 @@ Toda ação de alterar dado (vai para NNNb) e o acabamento (vai para docs/polime
 ## 8. Polimento
 
 Tudo o que for detalhe visual, texto fino ou caso de borda encontrado na trilha rápida vai para `docs/polimento.md` (tela, o que falta, origem). Ao fim de cada onda, 1 dia de polimento.
+
+## 9. Perguntas não bloqueantes
+
+Desde 10/10/2026, as perguntas não bloqueantes das demandas (as que o analista já escreve com uma recomendação) são decididas pela coordenação, normalmente pela recomendação, e a resposta é registrada na própria demanda. A Isabela delegou essas decisões. Continuam com ela as perguntas bloqueantes, as que dependem de fato do negócio (conversa com o diretor) e as que não têm volta.
