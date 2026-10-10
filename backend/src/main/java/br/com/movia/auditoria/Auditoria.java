@@ -1,5 +1,6 @@
 package br.com.movia.auditoria;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -22,8 +23,17 @@ public class Auditoria {
 
 	private static final ScopedValue<Contexto> CONTEXTO = ScopedValue.newInstance();
 
-	/** Motivo e operação informados para as alterações feitas dentro de {@link #comMotivo}. */
-	public record Contexto(String motivo, Operacao operacao) {
+	/**
+	 * Motivo e operação informados para as alterações feitas dentro de {@link #comMotivo}.
+	 * @param detalhe dados da origem da alteração que vão para o detalhe da entrada (ex.: a planilha da
+	 *        importação, demanda 012); vazio quando não há
+	 */
+	public record Contexto(String motivo, Operacao operacao, Map<String, String> detalhe) {
+
+		public Contexto(String motivo, Operacao operacao) {
+			this(motivo, operacao, Map.of());
+		}
+
 	}
 
 	private final EntityManager em;
@@ -61,12 +71,24 @@ public class Auditoria {
 	}
 
 	/**
+	 * Executa a ação com um detalhe na entrada das alterações auditáveis feitas dentro dela (ex.:
+	 * "Cadastrou o ônibus pela importação da planilha ...", demanda 012, RN-22). Sem valor sensível.
+	 */
+	public <T> T comDetalhe(Map<String, String> detalhe, Supplier<T> acao) {
+		return executar(new Contexto(null, null, Map.copyOf(detalhe)), acao);
+	}
+
+	/**
 	 * Executa a ação com o motivo (e, opcionalmente, a operação, ex.: desativação) valendo para o
 	 * histórico. Se houver transação aberta, as alterações são enviadas ao banco antes de sair,
 	 * para que o histórico receba o motivo.
 	 */
 	public <T> T comMotivo(String motivo, Operacao operacao, Supplier<T> acao) {
-		return ScopedValue.where(CONTEXTO, new Contexto(motivo == null ? null : motivo.strip(), operacao)).call(() -> {
+		return executar(new Contexto(motivo == null ? null : motivo.strip(), operacao), acao);
+	}
+
+	private <T> T executar(Contexto contexto, Supplier<T> acao) {
+		return ScopedValue.where(CONTEXTO, contexto).call(() -> {
 			T resultado = acao.get();
 			if (TransactionSynchronizationManager.isActualTransactionActive()) {
 				em.flush();

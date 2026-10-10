@@ -116,14 +116,7 @@ class ServicoDeOnibus {
 				if (!erros.isEmpty()) {
 					throw ProblemaDaFrota.camposInvalidos(erros);
 				}
-				UUID empresa = EmpresaContexto.atual().orElseThrow();
-				Veiculo novo = new Veiculo(empresa, prefixo, placa, dados.tipo(), dados.modelo().strip(),
-						vazioComoNulo(dados.carroceria()), dados.ano(), dados.lugares(), dados.kmAtual(),
-						dados.arCondicionado(), dados.acessibilidade());
-				novo.trocarCrlv(renavam, chassi);
-				veiculos.saveAndFlush(novo);
-				documentos.aplicarNoCadastro(DonoTipo.VEICULO, novo.getId(), ENTIDADE, linhas);
-				return novo;
+				return gravarNovo(dados, prefixo, placa, renavam, chassi, linhas);
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
@@ -134,6 +127,22 @@ class ServicoDeOnibus {
 				return erros;
 			}));
 		}
+	}
+
+	/**
+	 * Grava um ônibus novo já conferido (prefixo e placa normalizados, RENAVAM e chassi válidos ou
+	 * nulos), com os documentos, na transação de quem chama: o painel (011c) e a importação (012).
+	 */
+	Veiculo gravarNovo(Dados dados, String prefixo, String placa, String renavam, String chassi,
+			List<LinhaDoCadastro> linhas) {
+		UUID empresa = EmpresaContexto.atual().orElseThrow();
+		Veiculo novo = new Veiculo(empresa, prefixo, placa, dados.tipo(), dados.modelo().strip(),
+				vazioComoNulo(dados.carroceria()), dados.ano(), dados.lugares(), dados.kmAtual(), dados.arCondicionado(),
+				dados.acessibilidade());
+		novo.trocarCrlv(renavam, chassi);
+		veiculos.saveAndFlush(novo);
+		documentos.aplicarNoCadastro(DonoTipo.VEICULO, novo.getId(), ENTIDADE, linhas);
+		return novo;
 	}
 
 	/** Devolve quantos campos mudaram (0 quando nada mudou, sem entrada no histórico). */
@@ -247,7 +256,8 @@ class ServicoDeOnibus {
 		return veiculos.findById(id).orElseThrow(ProblemaDaFrota::naoEncontrado);
 	}
 
-	private Map<String, String> validar(Dados d, String prefixo, String placa, boolean novo) {
+	/** As regras e mensagens do cadastro (006, RN-20), também usadas na importação (012, RN-14). */
+	Map<String, String> validar(Dados d, String prefixo, String placa, boolean novo) {
 		Map<String, String> erros = new LinkedHashMap<>();
 		if (novo) {
 			if (prefixo.isEmpty()) {
