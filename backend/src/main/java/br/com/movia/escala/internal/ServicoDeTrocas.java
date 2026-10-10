@@ -264,7 +264,7 @@ class ServicoDeTrocas implements TrocasNaEscala {
 
 	// --- apoio ---
 
-	private void registrarAlteracao(LocalDate dia, UUID acao, String tipo, UUID viagem, Referencia antes,
+	void registrarAlteracao(LocalDate dia, UUID acao, String tipo, UUID viagem, Referencia antes,
 			Referencia depois, String motivo) {
 		UsuarioLogado quem = UsuarioLogado.atual().orElse(null);
 		jdbc.sql("""

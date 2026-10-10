@@ -20,8 +20,9 @@ import br.com.movia.auditoria.Operacao;
  *
  * <p>As operações prontas (cancelar, desfazer, não realizada e excluir) conferem a situação (RN-1 e
  * RN-2), o perfil (RN-16), o motivo e o aviso de medição (RN-15). Demandas seguintes (015b, trocar na
- * escala, que usa os campos {@code VEICULO} e {@code MOTORISTA}; 018d, editar e corrigir) usam
- * {@link #alterar} com a sua própria regra, sem repetir a trava, a gravação e o histórico.
+ * escala, que usa os campos {@code VEICULO} e {@code MOTORISTA}; 018d, editar e corrigir, em
+ * {@link EdicaoDeViagens}) usam {@link #alterar} com a sua própria regra, sem repetir a trava, a gravação
+ * e o histórico.
  *
  * <p>Recusas saem como {@link RecusaNaViagem}, com o status HTTP e a mensagem em pt-BR. Roda na empresa
  * do contexto; o RLS isola as empresas (viagem de outra empresa = não encontrada).
@@ -57,19 +58,28 @@ public interface GravacaoDeViagens {
 
 	/**
 	 * O bloco comum das gravações: trava a viagem, entrega o estado atual a {@code decidir} (que pode
-	 * recusar com {@link RecusaNaViagem}), grava os campos que mudaram e registra no histórico. Roda na
-	 * transação de quem chama ou abre uma. Viagem excluída é recusada antes de {@code decidir}.
+	 * recusar com {@link RecusaNaViagem}), grava os campos que mudaram, sobe a versão e registra no
+	 * histórico. Roda na transação de quem chama ou abre uma. Viagem excluída é recusada antes de
+	 * {@code decidir}. Sem nenhum campo diferente do gravado, nada é gravado nem entra no histórico (018d,
+	 * RN-12).
+	 * @return se algum campo mudou
 	 */
-	void alterar(UUID viagem, Operacao operacao, Function<Gravada, Mudanca> decidir);
+	boolean alterar(UUID viagem, Operacao operacao, Function<Gravada, Mudanca> decidir);
 
 	/**
-	 * A viagem como está gravada, para quem decide a mudança. Horários reais em "HH:mm".
+	 * A viagem como está gravada, para quem decide a mudança. Horários previstos e reais em "HH:mm" (a
+	 * chegada pode ser depois da meia-noite).
 	 * @param veiculo o veículo escalado (prefixo no rótulo), ou nulo (015b)
 	 * @param motorista o motorista escalado (nome no rótulo), ou nulo (015b)
+	 * @param linha a linha (código no rótulo, 018d)
+	 * @param turno o turno do contrato (código no rótulo, 018d)
+	 * @param versao sobe a cada gravação: a edição confere a versão que o painel abriu (018d, RN-14)
 	 */
 	record Gravada(UUID id, LocalDate data, String numero, UUID contratoId, String cliente, String status,
 			String motivo, String saidaReal, String chegadaReal, Integer passageirosEmbarcados, Integer kmInicial,
-			Integer kmFinal, int atrasoMin, Referencia veiculo, Referencia motorista) {
+			Integer kmFinal, int atrasoMin, Referencia veiculo, Referencia motorista, String tipo, Referencia linha,
+			Referencia turno, String sentido, String saidaPrevista, String chegadaPrevista,
+			Integer passageirosPrevistos, String observacao, int versao) {
 	}
 
 	/**
@@ -87,13 +97,18 @@ public interface GravacaoDeViagens {
 
 	/**
 	 * Os campos da viagem que o caminho de gravação sabe mudar, com o nome usado no histórico. Veículo e
-	 * motorista (015b) recebem uma {@link Referencia}, ou nulo.
+	 * motorista (015b), linha e turno (018d) recebem uma {@link Referencia}, ou nulo; a data, um
+	 * {@link LocalDate}; o nº, o texto com 3 dígitos ("053"); os horários, "HH:mm". A chegada (prevista ou
+	 * real) antes da saída é do dia seguinte (018d, RN-1 e RN-8).
 	 */
 	enum Campo {
 
 		STATUS("status"), MOTIVO("motivo"), SAIDA_REAL("saidaReal"), CHEGADA_REAL("chegadaReal"),
 		PASSAGEIROS_EMBARCADOS("passageirosEmbarcados"), KM_INICIAL("kmInicial"), KM_FINAL("kmFinal"),
-		ATRASO_MIN("atrasoMin"), VEICULO("veiculo"), MOTORISTA("motorista");
+		ATRASO_MIN("atrasoMin"), VEICULO("veiculo"), MOTORISTA("motorista"), DATA("data"), NUMERO("numero"),
+		LINHA("linha"), TURNO("turno"), SENTIDO("sentido"), SAIDA_PREVISTA("saidaPrevista"),
+		CHEGADA_PREVISTA("chegadaPrevista"), PASSAGEIROS_PREVISTOS("passageirosPrevistos"),
+		OBSERVACAO("observacao");
 
 		private final String noHistorico;
 

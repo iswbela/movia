@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import br.com.movia.viagens.RecusaNaViagem;
 
-/** Recusa de uma ação na viagem em {@code ProblemDetail}, com a mensagem no título (018b). */
+/** Recusa de uma ação na viagem em {@code ProblemDetail}, com a mensagem no título (018b) e o campo (018d). */
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class ErrosDasViagens {
@@ -18,6 +18,9 @@ class ErrosDasViagens {
 	ProblemDetail recusa(RecusaNaViagem recusa) {
 		ProblemDetail problema = ProblemDetail.forStatus(HttpStatus.valueOf(recusa.status()));
 		problema.setTitle(recusa.getMessage());
+		if (recusa.campo() != null) {
+			problema.setProperty("campo", recusa.campo());
+		}
 		return problema;
 	}
 

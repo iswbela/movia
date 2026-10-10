@@ -49,10 +49,14 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 	private static final String CONSULTA = """
 			select v.id, v.data, v.numero, v.contrato_id, cl.nome as cliente, v.status, v.motivo, v.saida_real,
 			       v.chegada_real, v.passageiros_embarcados, v.km_inicial, v.km_final, v.atraso_min, v.excluida_em,
-			       v.veiculo_id, ve.prefixo as veiculo, v.motorista_id, m.nome as motorista
+			       v.veiculo_id, ve.prefixo as veiculo, v.motorista_id, m.nome as motorista, v.tipo, v.linha_id,
+			       l.codigo as linha, v.turno_id, t.codigo as turno, v.sentido, v.saida_prevista, v.chegada_prevista,
+			       v.passageiros_previstos, v.observacao, v.versao
 			  from movia.viagem v
 			  join movia.contrato c on c.id = v.contrato_id
 			  join movia.cliente cl on cl.id = c.cliente_id
+			  join movia.linha l on l.id = v.linha_id
+			  join movia.contrato_turno t on t.id = v.turno_id
 			  left join movia.veiculo ve on ve.id = v.veiculo_id
 			  left join movia.motorista m on m.id = v.motorista_id
 			 where v.id = ?""";
@@ -140,7 +144,7 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 			Map<String, String> detalhe = new LinkedHashMap<>();
 			ciencia(g, cienteDaMedicao).ifPresent(c -> detalhe.put("medicao", c));
 			jdbc.sql("""
-					update movia.viagem set excluida_em = ?, excluida_por = ?, motivo_exclusao = ?
+					update movia.viagem set excluida_em = ?, excluida_por = ?, motivo_exclusao = ?, versao = versao + 1
 					 where id = ?""")
 				.param(OffsetDateTime.now(relogio))
 				.param(UsuarioLogado.atual().map(UsuarioLogado::nome).orElse("Sistema"))
@@ -167,37 +171,72 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 	// --- o bloco comum ---
 
 	@Override
-	public void alterar(UUID viagem, Operacao operacao, Function<Gravada, Mudanca> decidir) {
-		transacao.executeWithoutResult(s -> {
+	public boolean alterar(UUID viagem, Operacao operacao, Function<Gravada, Mudanca> decidir) {
+		return Boolean.TRUE.equals(transacao.execute(s -> {
 			Gravada antes = travar(viagem);
 			Mudanca mudanca = decidir.apply(antes);
-			gravar(antes, operacao, mudanca);
-		});
+			return gravar(antes, operacao, mudanca);
+		}));
 	}
 
-	private void gravar(Gravada antes, Operacao operacao, Mudanca mudanca) {
+	/**
+	 * Grava só os campos diferentes do gravado e sobe a versão; sem nenhum, nada é gravado nem entra no
+	 * histórico (018d, RN-12). Com a data trocada (018d, RN-7), os horários previstos vão para o dia novo
+	 * mesmo sem mudar o "HH:mm".
+	 */
+	private boolean gravar(Gravada antes, Operacao operacao, Mudanca mudanca) {
+		Map<Campo, Object> campos = mudanca.campos();
+		LocalDate dia = campos.get(Campo.DATA) instanceof LocalDate d ? d : antes.data();
+		boolean outroDia = !dia.equals(antes.data());
+		Horarios horarios = new Horarios(dia, (String) novo(campos, Campo.SAIDA_PREVISTA, antes.saidaPrevista()),
+				(String) novo(campos, Campo.SAIDA_REAL, antes.saidaReal()));
 		List<HistoricoDeRegistros.Alteracao> alteracoes = new ArrayList<>();
 		List<String> colunas = new ArrayList<>();
 		List<Object> valores = new ArrayList<>();
-		for (Map.Entry<Campo, Object> e : mudanca.campos().entrySet()) {
+		for (Map.Entry<Campo, Object> e : campos.entrySet()) {
 			Object atual = valorAtual(antes, e.getKey());
-			if (Objects.equals(chave(atual), chave(e.getValue()))) {
-				continue;
+			boolean igual = Objects.equals(chave(atual), chave(e.getValue()));
+			if (!igual) {
+				// Veículo, motorista, linha e turno: compara pelo id; o histórico leva o rótulo.
+				alteracoes.add(new HistoricoDeRegistros.Alteracao(e.getKey().noHistorico(), texto(atual),
+						texto(e.getValue()), false));
 			}
-			// Veículo e motorista (015b): compara pelo id; o histórico leva o prefixo ou o nome.
-			alteracoes.add(new HistoricoDeRegistros.Alteracao(e.getKey().noHistorico(), texto(atual),
-					texto(e.getValue()), false));
-			colunas.add(coluna(e.getKey()) + " = ?");
-			valores.add(paraOBanco(antes.data(), e.getKey(), e.getValue()));
-		}
-		if (!colunas.isEmpty()) {
-			var sql = jdbc.sql("update movia.viagem set " + String.join(", ", colunas) + " where id = ?");
-			for (Object v : valores) {
-				sql = sql.param(v);
+			if (!igual || outroDia && horaPrevista(e.getKey())) {
+				colunas.add(coluna(e.getKey()) + " = ?");
+				valores.add(paraOBanco(horarios, e.getKey(), e.getValue()));
 			}
-			sql.param(antes.id()).update();
 		}
+		if (alteracoes.isEmpty()) {
+			return false;
+		}
+		if (outroDia) {
+			for (Campo c : List.of(Campo.SAIDA_PREVISTA, Campo.CHEGADA_PREVISTA)) {
+				if (!campos.containsKey(c)) {
+					colunas.add(coluna(c) + " = ?");
+					valores.add(paraOBanco(horarios, c, valorAtual(antes, c)));
+				}
+			}
+		}
+		colunas.add("versao = versao + 1");
+		var sql = jdbc.sql("update movia.viagem set " + String.join(", ", colunas) + " where id = ?");
+		for (Object v : valores) {
+			sql = sql.param(v);
+		}
+		sql.param(antes.id()).update();
 		registro.registrar(ENTIDADE, antes.id(), operacao, alteracoes, mudanca.detalhe(), mudanca.motivo());
+		return true;
+	}
+
+	/** O dia da viagem e as saídas de referência para a chegada que passa da meia-noite. */
+	private record Horarios(LocalDate dia, String saidaPrevista, String saidaReal) {
+	}
+
+	private static Object novo(Map<Campo, Object> campos, Campo campo, Object atual) {
+		return campos.containsKey(campo) ? campos.get(campo) : atual;
+	}
+
+	private static boolean horaPrevista(Campo campo) {
+		return campo == Campo.SAIDA_PREVISTA || campo == Campo.CHEGADA_PREVISTA;
 	}
 
 	// --- leitura e regras ---
@@ -228,7 +267,7 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 	}
 
 	/** RN-15: com a medição já enviada, só segue com a ciência, que vai para o histórico. */
-	private Optional<String> ciencia(Gravada g, boolean ciente) {
+	Optional<String> ciencia(Gravada g, boolean ciente) {
 		Optional<String> aviso = aviso(g);
 		if (aviso.isPresent() && !ciente) {
 			throw new RecusaNaViagem(409, aviso.get());
@@ -262,7 +301,11 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 		return texto;
 	}
 
-	private LocalDate hoje() {
+	OffsetDateTime agora() {
+		return OffsetDateTime.now(relogio);
+	}
+
+	LocalDate hoje() {
 		return LocalDate.ofInstant(relogio.instant(), ServicoDeViagens.FUSO);
 	}
 
@@ -298,6 +341,15 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 			case ATRASO_MIN -> g.atrasoMin();
 			case VEICULO -> g.veiculo();
 			case MOTORISTA -> g.motorista();
+			case DATA -> g.data();
+			case NUMERO -> g.numero();
+			case LINHA -> g.linha();
+			case TURNO -> g.turno();
+			case SENTIDO -> g.sentido();
+			case SAIDA_PREVISTA -> g.saidaPrevista();
+			case CHEGADA_PREVISTA -> g.chegadaPrevista();
+			case PASSAGEIROS_PREVISTOS -> g.passageirosPrevistos();
+			case OBSERVACAO -> g.observacao();
 		};
 	}
 
@@ -314,21 +366,42 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 			case ATRASO_MIN -> "atraso_min";
 			case VEICULO -> "veiculo_id";
 			case MOTORISTA -> "motorista_id";
+			case DATA -> "data";
+			case NUMERO -> "numero";
+			case LINHA -> "linha_id";
+			case TURNO -> "turno_id";
+			case SENTIDO -> "sentido";
+			case SAIDA_PREVISTA -> "saida_prevista";
+			case CHEGADA_PREVISTA -> "chegada_prevista";
+			case PASSAGEIROS_PREVISTOS -> "passageiros_previstos";
+			case OBSERVACAO -> "observacao";
 		};
 	}
 
-	/** Horário "HH:mm" vira o instante no dia da viagem, em São Paulo. */
-	private static Object paraOBanco(LocalDate dia, Campo campo, Object valor) {
+	/**
+	 * Horário "HH:mm" vira o instante no dia da viagem, em São Paulo; a chegada antes da saída (a real, ou a
+	 * prevista sem a real) é do dia seguinte (018d).
+	 */
+	private static Object paraOBanco(Horarios h, Campo campo, Object valor) {
 		if (valor == null) {
 			return null;
 		}
 		return switch (campo) {
-			case SAIDA_REAL, CHEGADA_REAL -> dia.atTime(LocalTime.parse(valor.toString()))
-				.atZone(ServicoDeViagens.FUSO)
-				.toOffsetDateTime();
-			case VEICULO, MOTORISTA -> ((Referencia) valor).id();
+			case SAIDA_REAL, SAIDA_PREVISTA -> instante(h.dia(), valor.toString(), null);
+			case CHEGADA_PREVISTA -> instante(h.dia(), valor.toString(), h.saidaPrevista());
+			case CHEGADA_REAL -> instante(h.dia(), valor.toString(),
+					h.saidaReal() != null ? h.saidaReal() : h.saidaPrevista());
+			case VEICULO, MOTORISTA, LINHA, TURNO -> ((Referencia) valor).id();
+			case NUMERO -> Integer.parseInt(valor.toString());
 			default -> valor;
 		};
+	}
+
+	/** "HH:mm" no dia; antes de {@code saida} (quando há), no dia seguinte. */
+	static OffsetDateTime instante(LocalDate dia, String hora, String saida) {
+		LocalTime t = LocalTime.parse(hora);
+		LocalDate noDia = saida != null && t.isBefore(LocalTime.parse(saida)) ? dia.plusDays(1) : dia;
+		return noDia.atTime(t).atZone(ServicoDeViagens.FUSO).toOffsetDateTime();
 	}
 
 	private static Lida lida(ResultSet rs, int i) throws SQLException {
@@ -339,7 +412,11 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 				ServicoDeViagens.hora(rs.getObject("chegada_real", OffsetDateTime.class)),
 				inteiro(rs, "passageiros_embarcados"), inteiro(rs, "km_inicial"), inteiro(rs, "km_final"),
 				rs.getInt("atraso_min"), referencia(rs, "veiculo_id", "veiculo"),
-				referencia(rs, "motorista_id", "motorista"));
+				referencia(rs, "motorista_id", "motorista"), rs.getString("tipo"), referencia(rs, "linha_id", "linha"),
+				referencia(rs, "turno_id", "turno"), rs.getString("sentido"),
+				ServicoDeViagens.hora(rs.getObject("saida_prevista", OffsetDateTime.class)),
+				ServicoDeViagens.hora(rs.getObject("chegada_prevista", OffsetDateTime.class)),
+				inteiro(rs, "passageiros_previstos"), rs.getString("observacao"), rs.getInt("versao"));
 		return new Lida(g, rs.getObject("excluida_em", OffsetDateTime.class) != null);
 	}
 

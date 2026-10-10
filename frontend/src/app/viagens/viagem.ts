@@ -39,6 +39,8 @@ export interface ResumoDaViagem {
   /** Atraso maior que a tolerância do contrato (RN-3). */
   acimaDaTolerancia: boolean;
   motivo: string | null;
+  /** Criada pela tela há menos de 24 horas: selo "Nova" (018d, RN-5). */
+  nova?: boolean;
 }
 
 export interface TrechoDaViagem {
@@ -68,6 +70,92 @@ export interface Viagem {
   pontos: { ordem: number; nome: string; minutosAntesDaChegada: number }[];
   /** A marca da viagem excluída (018b, RN-10); nula na que não foi excluída. */
   exclusao?: ExclusaoDaViagem | null;
+  /** O turno do contrato, para o painel de edição (018d). */
+  turnoId?: string;
+  /** A versão gravada: a edição e a correção mandam a que o painel abriu (018d, RN-14). */
+  versao?: number;
+}
+
+/** Um contrato do painel "Nova viagem" (GET /api/viagens/opcoes-da-nova, 018d, RN-1). */
+export interface ContratoDaNova {
+  id: string;
+  numero: string;
+  cliente: string;
+  /** "2023-01-01"; nulo sem data. */
+  vigenciaInicio: string | null;
+  vigenciaFim: string | null;
+  turnos: { id: string; codigo: string; inicio: string; fim: string }[];
+  /** Sem duração, a chegada é digitada (RN-1). */
+  linhas: { id: string; codigo: string; nome: string; duracaoMin: number | null }[];
+}
+
+export type GrupoDaOpcao = 'SUGERIDO' | 'OUTRO' | 'INDISPONIVEL';
+
+/** Um ônibus ou motorista na lista de escolha (GET /api/viagens/sugestoes, RN-3). */
+export interface OpcaoDeEscolha {
+  id: string;
+  /** "1016" ou "Paulo Barbosa". */
+  rotulo: string;
+  grupo: GrupoDaOpcao;
+  /** "Van · 16 lugares"; nulo no motorista. */
+  descricao: string | null;
+  /** "na oficina", "já está na volta das 18:05"; no OUTRO, o aviso de lugares. */
+  motivo: string | null;
+}
+
+/** O horário para as sugestões. */
+export interface HorarioDaViagem {
+  data: string;
+  saida: string;
+  chegada: string;
+  passageiros: number | null;
+  linha: string | null;
+  turno: string | null;
+  /** A viagem em edição, que não ocupa ninguém. */
+  viagem: string | null;
+}
+
+export interface PedidoDeNovaViagem {
+  tipo: 'extra' | 'regular';
+  contratoId: string;
+  linhaId: string;
+  data: string;
+  saidaPrevista: string;
+  chegadaPrevista: string | null;
+  turnoId: string;
+  sentido: 'ida' | 'volta';
+  passageirosPrevistos: number | null;
+  veiculoId: string | null;
+  motoristaId: string | null;
+  observacao: string | null;
+}
+
+export interface PedidoDeEdicao {
+  versao: number;
+  linhaId: string;
+  turnoId: string;
+  sentido: 'ida' | 'volta';
+  data: string;
+  saidaPrevista: string;
+  chegadaPrevista: string | null;
+  passageirosPrevistos: number | null;
+  veiculoId: string | null;
+  motoristaId: string | null;
+  observacao: string | null;
+}
+
+export interface PedidoDeCorrecao {
+  versao: number;
+  saidaReal: string | null;
+  chegadaReal: string | null;
+  passageirosEmbarcados: number | null;
+  veiculoId: string | null;
+  motoristaId: string | null;
+  kmInicial: number | null;
+  kmFinal: number | null;
+  observacao: string | null;
+  motivo: string;
+  cienteDaMedicao: boolean;
 }
 
 export interface ExclusaoDaViagem {
@@ -124,6 +212,55 @@ export class ViagensService {
   excluir(id: string, motivo: string | null, cienteDaMedicao: boolean): Observable<void> {
     return this.http.post<void>(`/api/viagens/${id}/excluir`, { motivo, cienteDaMedicao });
   }
+
+  opcoesDaNova(): Observable<ContratoDaNova[]> {
+    return this.http.get<ContratoDaNova[]>('/api/viagens/opcoes-da-nova');
+  }
+
+  sugestoes(campo: 'veiculo' | 'motorista', h: HorarioDaViagem): Observable<OpcaoDeEscolha[]> {
+    let params = new HttpParams()
+      .set('campo', campo)
+      .set('data', h.data)
+      .set('saida', h.saida)
+      .set('chegada', h.chegada);
+    if (h.passageiros != null) {
+      params = params.set('passageiros', h.passageiros);
+    }
+    for (const [chave, valor] of [
+      ['linha', h.linha],
+      ['turno', h.turno],
+      ['viagem', h.viagem],
+    ] as const) {
+      if (valor) {
+        params = params.set(chave, valor);
+      }
+    }
+    return this.http.get<OpcaoDeEscolha[]>('/api/viagens/sugestoes', { params });
+  }
+
+  criar(pedido: PedidoDeNovaViagem): Observable<{ id: string; numero: string; data: string }> {
+    return this.http.post<{ id: string; numero: string; data: string }>('/api/viagens', pedido);
+  }
+
+  editar(
+    id: string,
+    pedido: PedidoDeEdicao,
+  ): Observable<{ mudou: boolean; numero: string; data: string }> {
+    return this.http.post<{ mudou: boolean; numero: string; data: string }>(
+      `/api/viagens/${id}/editar`,
+      pedido,
+    );
+  }
+
+  corrigir(
+    id: string,
+    pedido: PedidoDeCorrecao,
+  ): Observable<{ mudou: boolean; atrasoMin: number }> {
+    return this.http.post<{ mudou: boolean; atrasoMin: number }>(
+      `/api/viagens/${id}/corrigir`,
+      pedido,
+    );
+  }
 }
 
 /** Quem vê Viagens (018a, RN-6): a manutenção, o motorista e o cliente não veem. */
@@ -176,6 +313,29 @@ export function acoesDaViagem(
   return { cancelar: marcada, naoRealizada, excluir };
 }
 
+/** Quem cria a viagem, edita a marcada e corrige a concluída (018d, RN-15). */
+export function podeCriarViagem(perfil: string | undefined): boolean {
+  return !!perfil && ALTERAM_VIAGENS.includes(perfil);
+}
+
+/**
+ * "Editar" na marcada (programada a partir de hoje, RN-6) ou "Corrigir" na concluída (RN-8); nada nas
+ * outras (RN-11) nem para quem não altera (RN-15). O servidor confere de novo.
+ */
+export function edicaoDaViagem(
+  v: Pick<ResumoDaViagem, 'status' | 'data'>,
+  hoje: string,
+  perfil: string | undefined,
+): 'editar' | 'corrigir' | null {
+  if (!podeCriarViagem(perfil)) {
+    return null;
+  }
+  if (v.status === 'programada' && v.data >= hoje) {
+    return 'editar';
+  }
+  return v.status === 'concluida' ? 'corrigir' : null;
+}
+
 export function temAcao(a: AcoesDaViagem): boolean {
   return a.cancelar || a.naoRealizada || a.excluir !== null;
 }
@@ -201,7 +361,21 @@ const CAMPOS_DO_HISTORICO: Record<string, string> = {
   // Trocas na escala (015b): o prefixo e o nome, não o id.
   veiculo: 'Veículo',
   motorista: 'Motorista',
+  // Criar, editar e corrigir (018d).
+  tipo: 'Tipo',
+  data: 'Data',
+  numero: 'Nº',
+  linha: 'Linha',
+  turno: 'Turno',
+  sentido: 'Sentido',
+  saidaPrevista: 'Saída prevista',
+  chegadaPrevista: 'Chegada prevista',
+  passageirosPrevistos: 'Passageiros previstos',
+  observacao: 'Observação',
 };
+
+const NOME_DO_TIPO: Record<string, string> = { extra: 'Extra', regular: 'Regular avulsa' };
+const NOME_DO_SENTIDO: Record<string, string> = { ida: 'Ida', volta: 'Volta' };
 
 const DATA_E_HORA = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
@@ -226,7 +400,11 @@ export function quemEQuandoNaViagem(e: EntradaDoHistoricoDaViagem): string {
 export function fraseDaEntrada(e: EntradaDoHistoricoDaViagem): string {
   const acao = e.detalhe?.['acao'];
   let frase: string;
-  if (e.operacao === 'cancelamento') {
+  if (e.operacao === 'criacao') {
+    frase = 'Criou a viagem';
+  } else if (acao === 'correcao') {
+    frase = `Corrigiu a viagem (${e.motivo ?? ''})`;
+  } else if (e.operacao === 'cancelamento') {
     frase = `Cancelou a viagem (${e.motivo ?? ''})`;
   } else if (e.operacao === 'exclusao') {
     frase = `Excluiu a viagem (${e.motivo ?? ''})`;
@@ -263,6 +441,16 @@ export function linhasDaEntradaDaViagem(e: EntradaDoHistoricoDaViagem): string[]
         if (a.campo === 'kmInicial' || a.campo === 'kmFinal') {
           return textoDoKm(Number(v));
         }
+        if (a.campo === 'data') {
+          return textoDaData(v);
+        }
+        if (a.campo === 'tipo') {
+          return NOME_DO_TIPO[v] ?? v;
+        }
+        if (a.campo === 'sentido') {
+          return NOME_DO_SENTIDO[v] ?? v;
+        }
+
         return v;
       };
       return `${CAMPOS_DO_HISTORICO[a.campo]}: ${valor(a.antes)} → ${valor(a.depois)}`;

@@ -36,7 +36,7 @@ class CalculoDoEnvioTest {
 			String sentido, String tipo, String status, String veiculo, String motorista) {
 		return new ViagensDaEmpresa.Resumo(id("viagem " + numero), numero, "IML-" + numero, D, saida, chegada, null,
 				null, null, null, null, null, linha, turno, sentido, tipo, veiculo == null ? null : id(veiculo), veiculo,
-				motorista == null ? null : id(motorista), motorista, null, 40, status, 0, false, null);
+				motorista == null ? null : id(motorista), motorista, null, 40, status, 0, false, null, false);
 	}
 
 	/** Uma alteração de troca, pendente. */
