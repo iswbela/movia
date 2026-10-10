@@ -144,6 +144,12 @@ export const routes: Routes = [
         loadComponent: () => import('./linhas/ficha-da-linha').then((m) => m.FichaDaLinha),
       },
       {
+        // Quem acessa a empresa e o cadastro de usuários (008); só para administradores.
+        path: 'cadastros/usuarios',
+        title: 'Usuários · Movia',
+        loadComponent: () => import('./usuarios/lista-de-usuarios').then((m) => m.ListaDeUsuarios),
+      },
+      {
         path: 'cadastros/onibus',
         title: 'Ônibus · Movia',
         loadComponent: () => import('./frota/lista-de-onibus').then((m) => m.ListaDeOnibus),

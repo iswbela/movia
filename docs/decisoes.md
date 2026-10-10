@@ -55,6 +55,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 
 ## ADR-009 — Cadastros
 - **Decisão:** Ônibus (completo, ficha viva com abas) · Motoristas · Clientes e linhas. "Operadores" → Motoristas e "Itinerários" → Linhas (vocabulário do cliente). Usuários vai para Configurações.
+- **Revisto em 08/10/2026 (resposta da Isabela à P-3 da 007; demanda 008):** Usuários fica em **Cadastros**, depois de "Clientes e linhas", só para os administradores (o admin da empresa e o admin do sistema), e não em Configurações, que continua indisponível. A lista é sempre a da empresa da sessão, e ninguém vê os acessos de uma pessoa a empresas que não administra.
 
 ## ADR-010 — Nada com histórico é apagado em silêncio
 - **Decisão:** ônibus com histórico é desativado (vendido, sucata, devolvido). Viagem passada só é excluída com motivo, confirmação dupla e rastro; o sistema sugere "não realizada". Viagem marcada pode ser cancelada (motivo) ou excluída (criada por engano).
@@ -100,7 +101,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 ## ADR-016 — Identidade global do usuário, sem RLS
 - **Decisão (07/10/2026, demanda 002):**
   - A tabela `usuario` (nome, e-mail, hash da senha e situação) não tem `empresa_id` nem RLS, porque um usuário atravessa empresas.
-  - Ela não guarda dado de negócio e fica fechada para a aplicação (`REVOKE ALL`). Só as funções `credencial_por_email`, `empresas_do_usuario` e `autor_da_sessao` (`SECURITY DEFINER`) a leem. A `contato_da_empresa` saiu na demanda 007 (V8), quando a tela "sem permissão" deixou de indicar uma pessoa.
+  - Ela não guarda dado de negócio e fica fechada para a aplicação (`REVOKE ALL`). Só as funções `credencial_por_email`, `empresas_do_usuario` e `autor_da_sessao` (`SECURITY DEFINER`) a leem. A `contato_da_empresa` saiu na demanda 007 (V8), quando a tela "sem permissão" deixou de indicar uma pessoa. O cadastro de usuários (008) acrescentou `conta_por_email`, `criar_conta` e `pessoas_da_empresa` (ADR-029).
   - O acesso a cada empresa é o `vinculo` (usuário + empresa + perfil + ativo), que é tabela de negócio com RLS. O perfil vale por vínculo.
 - **Consequências:** é a única tabela sem RLS além de `empresa` (que tem RLS próprio) e das tabelas de sessão. Qualquer dado novo de pessoa que seja de uma empresa vai para tabela com `empresa_id`, não para `usuario`.
 
@@ -344,7 +345,28 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - se a casca ganhar uma política de segurança de conteúdo (CSP), ela precisa liberar `https://tile.openstreetmap.org` em `img-src`. Hoje não há CSP;
   - o Leaflet é CommonJS: o build lista `leaflet` em `allowedCommonJsDependencies`.
 
-## ADR-029 — Gravação das viagens com histórico explícito e o seed do dia
+## ADR-029 — Contas e lista de usuários por funções fechadas, vínculos no contexto de cada empresa
+- **Contexto:** a demanda 008 cadastra uma pessoa em uma ou mais empresas, com um perfil em cada, e lista quem acessa a empresa. A tabela `usuario` é global e fechada para a aplicação (ADR-016), e o vínculo é tabela de negócio com RLS. Criar a conta, saber se o e-mail já tem conta e montar a lista exigem ler ou gravar `usuario`; gravar vínculos em várias empresas, tudo ou nada, exige mais de uma empresa na mesma transação.
+- **Decisão (10/10/2026, demanda 008):**
+  - **Conta por funções `SECURITY DEFINER` (migração V34), e não por acesso à tabela:**
+    - `conta_por_email(email)` devolve só id, nome e situação, sem a senha nem a marca de admin do sistema;
+    - `criar_conta(id, nome, email, hash)` grava a conta com `senha_provisoria = true` e `admin_sistema = false`, sempre;
+    - `pessoas_da_empresa()` devolve nome, e-mail e perfil das pessoas com vínculo ativo na empresa do contexto (`movia.empresa_atual()`). Sem contexto, nada volta, e nunca volta nada dos vínculos com outras empresas.
+  - A tabela `usuario` continua com `REVOKE ALL` para a aplicação. As únicas chamadas a essas funções ficam no módulo `usuarios` (`ContasJdbc`), atrás da rota `/api/usuarios`, só para o perfil `administrador`.
+  - **Vínculos no contexto de cada empresa, na mesma transação:** `TrocaDeEmpresa` (interna ao módulo `usuarios`) troca o `app.empresa_id` da transação com `set_config(..., true)` antes de ler ou gravar o vínculo de cada empresa, e volta para a empresa da sessão depois. É o mesmo jeito do seed (002): o RLS continua valendo em cada gravação, e o `WITH CHECK` recusa um vínculo fora da empresa da vez.
+  - A troca só aceita a empresa da sessão ou, para o admin do sistema, uma empresa ativa. Ela é conferida de novo a cada chamada, além da validação do serviço (403 "Você não tem acesso a esta empresa.").
+  - O histórico (003) de cada vínculo é gravado no contexto da própria empresa, com `RegistroDeHistorico`, sem a senha.
+  - **Senha provisória:** 12 caracteres sorteados com `SecureRandom` entre letras e números, sem 0, O, 1, l e I. Só o hash vai para o banco, e o texto só sai na resposta do cadastro.
+- **Por quê:**
+  - mantém a ADR-016: a aplicação continua sem ler a tabela de usuários, e cada função devolve o mínimo de que a tela precisa;
+  - uma transação só garante o tudo ou nada (RN-13), o que transações separadas por empresa não garantem;
+  - nada desliga nem contorna o RLS: a empresa muda, mas cada linha continua presa à empresa da vez.
+- **Consequências:**
+  - `TrocaDeEmpresa` é o segundo caminho que mexe em mais de uma empresa, depois do executor de jobs. Ela fica fechada no módulo `usuarios`, e o seu teste (`CadastroTudoOuNadaTest`) prova a recusa de empresa fora do acesso e o desfazer de tudo quando o segundo vínculo falha;
+  - quem cadastra um e-mail que já tem conta fica sabendo que a pessoa usa o Movia, mas não onde (008, P-7);
+  - a 009 usa a coluna `senha_provisoria` para exigir a troca no primeiro acesso. Até lá, a senha provisória vale como senha comum.
+
+## ADR-030 — Gravação das viagens com histórico explícito e o seed do dia
 - **Contexto:** a 018b traz as primeiras ações que gravam nas viagens (cancelar, desfazer, não realizada e excluir). O módulo `viagens` grava com SQL (`JdbcClient`), fora do ouvinte da JPA (ADR-019). A 015b (trocar na escala) e a 018d (criar e editar) também vão gravar viagens. O seed local era reaplicado a cada subida (`${flyway:timestamp}`), o que desfaria qualquer ação no dia seguinte e também no mesmo dia.
 - **Decisão (10/10/2026, demanda 018b):**
   - **Caminho de gravação único**, na API pública do módulo: `viagens.GravacaoDeViagens`. Cada operação trava a linha (`select ... for update`), confere a situação no estado atual do servidor (409 se mudou, RN-14), grava e registra no histórico pelo `RegistroDeHistorico` (que ganhou a sobrecarga com o motivo), na mesma transação. As próximas demandas usam `alterar(id, operacao, decidir)`: a função recebe a viagem gravada (`Gravada`) e devolve a `Mudanca` (campos, motivo e detalhe); o caminho grava só o que mudou e monta o antes → depois. Recusas saem como `RecusaNaViagem` (status e mensagem, em `ProblemDetail`).
