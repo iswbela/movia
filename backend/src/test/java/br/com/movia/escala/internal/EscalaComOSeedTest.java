@@ -224,8 +224,11 @@ class EscalaComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.veiculos[*].rotulo")).endsWith("Na oficina",
 				"Na oficina", "Parado (documento)");
 		assertThat(JsonPath.<String>read(corpo, "$.livres.veiculos[0].tipo")).isEqualTo("onibus");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.motoristas[*].nome")).containsExactly("Adriano Gomes",
+		// Livres agora: os do dia todo primeiro; os entre viagens vêm depois (recolhidos na tela).
+		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.motoristas[*].nome")).startsWith("Adriano Gomes",
 				"Anderson Rodrigues");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.motoristas[*].quando")).startsWith("DIA_TODO",
+				"DIA_TODO", "ENTRE_VIAGENS");
 		assertThat(JsonPath.<List<Boolean>>read(corpo, "$.livres.motoristas[*].podeDirigir")).containsOnly(true);
 		assertThat(JsonPath.<List<String>>read(corpo, "$.livres.foraHoje[*].nome")).containsExactly("Luiz Batista",
 				"Sérgio Quintino", "Rafael Freitas");
