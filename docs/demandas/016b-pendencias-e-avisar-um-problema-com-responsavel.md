@@ -1,7 +1,7 @@
 ---
 id: 016b
 titulo: Avisar um problema em poucos toques e ter um responsável por ele (a Pendência)
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [003, 006, 013a, 015a, 019a, 024]
 telas: ["prompts-design.md A2 'Avisar um problema' (passos 1 a 3 e o seletor 'Abrir pendência para: Eu / Oficina / Tráfego, com prazo')", "prompts-design.md C (ficha do ônibus: botões Editar · Avisar um problema · ⋯)", "PROMPT-DESIGN A1 (faixa Precisa de você agora), A2 (conflitos da escala), A9 ('marcar como em andamento com responsável')", "Mapa.html (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -258,7 +258,52 @@ Usuários do seed: `diretor.lessa@exemplo.com.br` (diretor, nome "Sr. Lessa"), `
 - **Riscos:** textos que mudam com o "hoje" (prazo, "avisado às"); a ordem das fontes de indisponibilidade da escala; testes antigos que contam conflitos e aptos (sem seed de pendência, a massa não muda os números).
 
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/016b-pendencias-e-avisar-um-problema-com-responsavel`.
+Branch: `demanda/016b-pendencias-e-avisar-um-problema-com-responsavel`. Migração **V45** (`V45__pendencias.sql`).
+
+**Como testar manualmente** (perfil local, seed da IML, D = hoje):
+1. Entrar como `diretor.lessa@exemplo.com.br`, clicar em "Avisar um problema" (topo, à esquerda do sino), escolher "Pneu furado", digitar "1014", escolher "micro 1014", responder "Não", pôr o prazo às 12:15 e "Avisar". Aparece "Aviso registrado." com "Ver o aviso".
+2. "Ver o aviso" abre `/pendencias/<id>`; o endereço numa aba nova abre o painel direto. "Trocar responsável" e "Assumir" (com `edson.pires`) mudam o responsável e o status, e o histórico ganha as entradas.
+3. Escala: "Micro 1014 não roda (pneu furado, avisado às HH:MM) e continua escalado em 3 viagens: …", 4 bloqueantes, o 1014 no fim de "Livres". Início: "Problema · pneu furado" (laranja) e o cartão Frota com "14 de 18 aptos" e "3 na oficina". Ficha do 1014: chip "Na oficina", o quadro do aviso e "Ver o aviso".
+4. "Motorista faltou" com Thiago Santos: conflito "Thiago Santos não vai dirigir (faltou, avisado às HH:MM) …" e "Não vai dirigir (faltou)" em "Livres".
+
+**CAs e testes**
+| CA | Teste |
+|---|---|
+| CA-1 | `PendenciasComOSeedTest.ca1_*`; `pendencias.spec.ts` "CA-1" (fluxo, Oficina marcada, prazo, dois cliques = um POST) |
+| CA-2 | `PendenciasComOSeedTest.ca2_*` (dois); `pendencias.spec.ts` "CA-2" |
+| CA-3 | `pendencias.spec.ts` "CA-3"; `ficha-do-onibus-016b.spec.ts` "CA-3 e RN-18" |
+| CA-4 | `PendenciasComOSeedTest.ca4_*` (8 casos, nada gravado nem no histórico); `pendencias.spec.ts` "CA-4" |
+| CA-5 | `PendenciasComOSeedTest.ca5_*`; `pendencias.spec.ts` "CA-5" |
+| CA-6 | `PendenciasComOSeedTest.ca6_*`; `pendencias.spec.ts` "CA-6" (painel e 12:16 "venceu às 12:15") e "Textos" |
+| CA-7 | `PendenciasComOSeedTest.ca7_*`; `pendencias.spec.ts` "CA-7" |
+| CA-8 | `PendenciasComOSeedTest.ca8_*`; `pendencias.spec.ts` "CA-8" (modal e painel) |
+| CA-9 | `PendenciasComOSeedTest.ca9_*`; `pendencias.spec.ts` "CA-9" |
+| CA-10 | `PendenciasComOSeedTest.ca10_*` (dois); `CalculoDosConflitosTest.ca10_016b_*` |
+| CA-11 | `PendenciasComOSeedTest.ca11_*`; `CalculoDosConflitosTest.ca11_016b_*` |
+| CA-12 | `PendenciasComOSeedTest.ca12_*`; `ficha-do-onibus-016b.spec.ts` "CA-12" (dois) |
+| CA-13 | `PendenciasComOSeedTest.ca13_*` |
+| CA-14 | `PendenciasComOSeedTest.ca14_*`; `pendencias.spec.ts` "CA-14"; `casca.spec.ts` "016b RN-15" |
+| CA-15 | `PendenciasComOSeedTest.ca15_*` |
+| CA-16 | `PendenciasIsolamentoTest.ca16_*`; `PendenciasComOSeedTest.ca16_*` ("Outra pessoa" sem a equipe Movia); `CatalogoRlsTest` com `pendencia` |
+| CA-17 | `AvisoComFalhaNoHistoricoTest.ca17_*`; `PendenciasComOSeedTest.ca6_*` (histórico só com o aviso) |
+| CA-18 | `pendencias.spec.ts` "CA-18" (três: esqueleto e falha da busca, rede ao avisar, painel 404/erro/403/histórico) |
+
+**Decisões**
+- **Módulos e dependências:** `pendencias` depende só de `empresas`, `auditoria` e `inicio`. A Escala lê pela fonte interna `escala.internal.ProblemaAvisado` (implementa `VeiculosIndisponiveis` e dá os motoristas); a frota lê na ficha, na lista e no cartão Frota. Todos pela API pública `pendencias.ProblemasQueImpedemRodar`, no padrão do `OnibusNaOficina`. O `ModulosTest` continua passando. `documentos` e Alertas não mudam nesta demanda.
+- **Ordem das fontes da Escala** agora explícita com `@Order`: documento (1), oficina pela OS (2), problema avisado (3). O primeiro motivo vale (RN-11). Para o motorista, o documento vence o aviso (RN-12): ele não entra no mapa de textos do aviso.
+- **Status ao avisar:** com uma pessoa (o "Eu"), a pendência já nasce **Em andamento**; só com o papel, **Aberta** (mesma regra da RN-10).
+- **Prazo** chega como dia e hora de São Paulo (`2026-10-06T12:15`). Na troca, o prazo igual ao gravado não é validado de novo (dá para trocar o responsável de um aviso com o prazo vencido).
+- **Nomes guardados na pendência:** quem avisou e a pessoa responsável ficam com o nome do momento (como o autor do histórico). "Outra pessoa" vem da função `movia.equipe_da_empresa()` (vínculo e conta ativos, sem a marca de admin do sistema).
+- **"Não roda" no motorista:** a tela diz "Não vai dirigir" / "Pode dirigir" no resumo, no selo do painel e no histórico.
+- **Lista de ônibus:** o ônibus com aviso que impede rodar também aparece "Na oficina" na lista (o campo `problema` vem junto), para a lista e o cartão Frota contarem igual.
+- **Textos [HIPÓTESE]** das categorias no Início: "com pneu furado", "quebrado ou sem ligar", "com problema no ar-condicionado", "precisando abastecer", "envolvido em acidente", "com um problema", "faltou".
+
+**Para a 016c:** a tabela já aceita `resolvida` e `cancelada`; `ProblemasQueImpedemRodar` só considera `aberta` e `em_andamento`; o item do Início sai sem `assunto` (juntar com o conflito é o polimento). A ligação com ocorrência e OS pode entrar como colunas novas da `pendencia` e o "Resolver agora" como mais uma ação do `ServicoDePendencias`, com o histórico pelo mesmo caminho.
+
+**Débitos técnicos**
+- O nome guardado da pessoa responsável não acompanha uma troca de nome da conta.
+- O instante do histórico usa o relógio do sistema (`RegistroExplicito`), não o relógio injetado; nos testes com relógio fixo, a hora mostrada no histórico é a real.
+- Sem teste de ponta a ponta (Playwright): o aviso muda contagens da massa compartilhada pelos outros fluxos; ficou nos testes de API com o seed e nos de componente.
 
 <!-- ===== Seções do QA ===== -->
 
