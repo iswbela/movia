@@ -10,6 +10,17 @@
       @if (dia()) {
         <span class="dia">{{ dia() }}</span>
       }
+      @if (podeTrocar() && estado() === 'pronto') {
+        <button
+          type="button"
+          class="enviar-alteracoes"
+          [attr.aria-disabled]="!temAEnviar()"
+          [attr.title]="temAEnviar() ? null : nadaAEnviar"
+          (click)="enviar()"
+        >
+          {{ rotuloDoEnvio() }}
+        </button>
+      }
     </header>
 
     @switch (estado()) {
@@ -55,9 +66,10 @@
             <span class="contador bloqueantes" [class.com-bloqueante]="c.temBloqueante"
               ><span class="ponto" aria-hidden="true"></span>{{ c.bloqueantes }}</span
             >
-            @if (naoEnviadas(); as pendentes) {
-              <span class="nao-enviadas" role="status"
-                ><span aria-hidden="true">↻</span> {{ pendentes }}</span
+            @if (situacaoDoEnvio(); as situacao) {
+              <span class="nao-enviadas" [class.tudo-enviado]="!situacao.pendente" role="status"
+                ><span aria-hidden="true">{{ situacao.pendente ? '↻' : '✓' }}</span>
+                {{ situacao.texto }}</span
               >
             }
           </div>
@@ -333,6 +345,22 @@
         <h2 id="titulo-alertas">Alertas de hoje</h2>
         <span class="quantos">{{ escala()!.conflitos.length }}</span>
       </div>
+      @for (a of escala()!.acoes; track a.id) {
+        <p class="resolvido">
+          <b><span aria-hidden="true">✓</span> Resolvido</b> — {{ a.texto }}.
+          @if (podeTrocar()) {
+            <button
+              type="button"
+              class="desfazer"
+              [disabled]="desfazendo() !== null"
+              [attr.aria-label]="'Desfazer: ' + a.texto"
+              (click)="desfazer(a)"
+            >
+              Desfazer
+            </button>
+          }
+        </p>
+      }
       @for (c of escala()!.conflitos; track c.id) {
         <article class="alerta-da-escala">
           <span class="rotulo-do-alerta"

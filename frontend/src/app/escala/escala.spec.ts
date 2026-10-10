@@ -155,6 +155,8 @@ function massa(): EscalaDoDia {
       },
     ],
     naoEnviadas: 0,
+    acoes: [],
+    ultimoEnvio: null,
     livres: {
       veiculosLivres: 6,
       motoristasLivres: 2,
@@ -340,16 +342,11 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(texto(v007)).toContain('+41 min');
     expect(texto(blocoDa('053').querySelector('.extra'))).toBe('E');
 
-    // Sem ações de alteração (015b).
-    const botoes = Array.from(tela.querySelectorAll('button')).map(texto).join(' | ');
-    for (const acao of [
-      'Trocar',
-      'Aplicar sugestão',
-      'Enviar alterações',
-      'Publicar',
-      'Copiar',
-      'Amanhã',
-    ]) {
+    // Sem ações de alteração (015b); "Enviar alterações" chegou com a 015c (escala-015c.spec.ts).
+    const botoes = Array.from(tela.querySelectorAll('button:not(.enviar-alteracoes)'))
+      .map(texto)
+      .join(' | ');
+    for (const acao of ['Trocar', 'Aplicar sugestão', 'Publicar', 'Copiar', 'Amanhã']) {
       expect(botoes).not.toContain(acao);
     }
   });
@@ -445,7 +442,9 @@ describe('Escala do dia (demanda 015a)', () => {
       await comAMassa(perfil);
       expect(tela.querySelectorAll('.bloco').length).toBe(53);
       const botoes = Array.from(
-        tela.querySelectorAll('button:not(.bloco):not(.numero-da-viagem):not(.link)'),
+        tela.querySelectorAll(
+          'button:not(.bloco):not(.numero-da-viagem):not(.link):not(.enviar-alteracoes)',
+        ),
       ).map(texto);
       expect(botoes).toEqual([]);
       http.verify();

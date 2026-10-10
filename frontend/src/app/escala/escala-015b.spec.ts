@@ -241,6 +241,8 @@ function massa(): EscalaDoDia {
       foraHoje: [],
     },
     naoEnviadas: 0,
+    acoes: [],
+    ultimoEnvio: null,
   };
 }
 
