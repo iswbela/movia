@@ -1,5 +1,6 @@
 package br.com.movia.manutencao.internal;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -34,15 +35,16 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 	/** A coluna Concluída mostra as concluídas nos últimos 30 dias (RN-4). */
 	static final Duration JANELA_DAS_CONCLUIDAS = Duration.ofDays(30);
 
-	/** RN-3: a OS deixa o ônibus (ativo) na oficina. */
-	private static final String NA_OFICINA = """
+	/** RN-3: a OS deixa o ônibus (ativo) na oficina. Precisa dos apelidos {@code os} e {@code ve}. */
+	static final String NA_OFICINA = """
 			(ve.ativo and (os.status = 'em_execucao'
 			  or (os.impede_rodar and os.status in ('aberta', 'em_diagnostico', 'aguardando_peca', 'em_execucao'))))""";
 
 	private static final String CONSULTA_OS = """
 			select os.id, os.numero, os.veiculo_id, ve.prefixo, os.tipo, os.status, os.origem, os.descricao,
 			       os.oficina_tipo, os.oficina_nome, os.responsavel, os.abertura, os.previsao, os.conclusao,
-			       os.impede_rodar, os.retrabalho, os.observacao, os.motivo_cancelamento,
+			       os.impede_rodar, os.retrabalho, os.observacao, os.motivo_cancelamento, os.custo_pecas,
+			       os.custo_mao_obra, os.km_conclusao, os.reaberta_em, os.parado_desde, os.versao, ve.km_atual,
 			""" + NA_OFICINA + """
 			        as na_oficina
 			  from movia.ordem_servico os
@@ -54,12 +56,26 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 	 * @param numero "OS-0241"
 	 * @param oficina "Própria" ou "Terceirizada — Oficina Diesel Forte (fictícia)" (RN-5)
 	 * @param deixaNaOficina a OS deixa o ônibus na oficina agora (RN-3)
-	 * @param paradoHoras horas inteiras da abertura até agora, só quando {@code deixaNaOficina} (RN-4)
+	 * @param paradoHoras horas inteiras desde que a OS prende o ônibus (a abertura, a reabertura ou a
+	 *        entrada em execução), só quando {@code deixaNaOficina} (024 RN-4; 024b RN-13 e CA-3)
+	 * @param custoPecas nulo quando não informado (024b RN-14)
+	 * @param kmAtual km atual do ônibus, para a dica do modal de conclusão (024b RN-7)
+	 * @param versao muda a cada ação na OS (024b; a edição da 024c a usa)
+	 * @param itensDoPlano itens do plano ligados à OS (024b RN-10); só no detalhe, nulo nas listas
 	 */
 	record OrdemDeServico(UUID id, String numero, UUID veiculoId, String veiculo, String tipo, String status,
 			String origem, String descricao, String oficina, String responsavel, Instant abertura, Instant previsao,
 			Instant conclusao, boolean impedeRodar, boolean retrabalho, String observacao, String motivoCancelamento,
-			boolean deixaNaOficina, Long paradoHoras) {
+			boolean deixaNaOficina, Long paradoHoras, BigDecimal custoPecas, BigDecimal custoMaoObra,
+			Integer kmConclusao, Instant reabertaEm, Integer kmAtual, int versao, List<ItemDoPlano> itensDoPlano) {
+
+		OrdemDeServico comItens(List<ItemDoPlano> itens) {
+			return new OrdemDeServico(id, numero, veiculoId, veiculo, tipo, status, origem, descricao, oficina,
+					responsavel, abertura, previsao, conclusao, impedeRodar, retrabalho, observacao, motivoCancelamento,
+					deixaNaOficina, paradoHoras, custoPecas, custoMaoObra, kmConclusao, reabertaEm, kmAtual, versao,
+					itens);
+		}
+
 	}
 
 	/**
@@ -97,11 +113,26 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 			.list());
 	}
 
+	/** O detalhe, com os itens do plano ligados à OS (024b RN-14). */
 	Optional<OrdemDeServico> buscar(UUID id) {
 		Instant agora = relogio.instant();
 		return transacao.execute(s -> jdbc.sql(CONSULTA_OS + "where os.id = ?").param(id)
 			.query((rs, i) -> ordem(rs, agora))
-			.optional());
+			.optional()
+			.map(os -> os.comItens(itensDaOs(os))));
+	}
+
+	/** Os itens do plano ligados à OS, com o calculado na leitura, na ordem do plano. */
+	private List<ItemDoPlano> itensDaOs(OrdemDeServico os) {
+		List<UUID> ligados = jdbc.sql("""
+				select plano_preventivo_id from movia.ordem_servico_plano where ordem_servico_id = ?""")
+			.param(os.id())
+			.query(UUID.class)
+			.list();
+		if (ligados.isEmpty()) {
+			return List.of();
+		}
+		return plano(os.veiculoId()).stream().filter(p -> ligados.contains(p.id())).toList();
 	}
 
 	/** Pela situação (vencida → próxima → em dia), depois pelo prefixo e pelo item (RN-2, CA-3). */
@@ -168,7 +199,7 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 		return proximas;
 	}
 
-	private List<ItemDoPlano> plano(UUID veiculo) {
+	List<ItemDoPlano> plano(UUID veiculo) {
 		LocalDate hoje = LocalDate.ofInstant(relogio.instant(), FUSO);
 		String sql = """
 				select p.id, p.veiculo_id, ve.prefixo, ve.km_atual, p.item, p.intervalo_km, p.intervalo_dias, p.ultimo_km,
@@ -212,6 +243,7 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 	private static OrdemDeServico ordem(ResultSet rs, Instant agora) throws SQLException {
 		boolean naOficina = rs.getBoolean("na_oficina");
 		Instant abertura = instante(rs, "abertura");
+		Instant paradoDesde = instante(rs, "parado_desde");
 		String oficina = "propria".equals(rs.getString("oficina_tipo")) ? "Própria"
 				: "Terceirizada — " + rs.getString("oficina_nome");
 		return new OrdemDeServico(rs.getObject("id", UUID.class), numero(rs.getInt("numero")),
@@ -220,7 +252,10 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 				rs.getString("responsavel"), abertura, instante(rs, "previsao"), instante(rs, "conclusao"),
 				rs.getBoolean("impede_rodar"), rs.getBoolean("retrabalho"), rs.getString("observacao"),
 				rs.getString("motivo_cancelamento"), naOficina,
-				naOficina ? Math.max(0, Duration.between(abertura, agora).toHours()) : null);
+				naOficina ? Math.max(0, Duration.between(paradoDesde != null ? paradoDesde : abertura, agora).toHours())
+						: null,
+				rs.getBigDecimal("custo_pecas"), rs.getBigDecimal("custo_mao_obra"), inteiro(rs, "km_conclusao"),
+				instante(rs, "reaberta_em"), inteiro(rs, "km_atual"), rs.getInt("versao"), null);
 	}
 
 	/** 241 vira "OS-0241". */
@@ -228,12 +263,12 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 		return String.format("OS-%04d", numero);
 	}
 
-	private static Instant instante(ResultSet rs, String coluna) throws SQLException {
+	static Instant instante(ResultSet rs, String coluna) throws SQLException {
 		OffsetDateTime valor = rs.getObject(coluna, OffsetDateTime.class);
 		return valor == null ? null : valor.toInstant();
 	}
 
-	private static Integer inteiro(ResultSet rs, String coluna) throws SQLException {
+	static Integer inteiro(ResultSet rs, String coluna) throws SQLException {
 		int valor = rs.getInt(coluna);
 		return rs.wasNull() ? null : valor;
 	}

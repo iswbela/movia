@@ -124,6 +124,15 @@ class Veiculo {
 		return mudancas;
 	}
 
+	/** Km informado na conclusão de uma OS (024b, RN-9, item 2): o odômetro só anda para a frente. */
+	boolean avancarKm(int km) {
+		if (this.kmAtual != null && km <= this.kmAtual) {
+			return false;
+		}
+		this.kmAtual = km;
+		return true;
+	}
+
 	/** RENAVAM e chassi novos (nulo mantém o atual); devolve quantos mudaram (011c, RN-8). */
 	int trocarCrlv(String renavam, String chassi) {
 		int mudancas = 0;

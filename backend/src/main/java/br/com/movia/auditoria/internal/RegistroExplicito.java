@@ -23,11 +23,11 @@ class RegistroExplicito implements RegistroDeHistorico {
 
 	@Override
 	public void registrar(String entidade, UUID registroId, Operacao operacao, List<Alteracao> alteracoes,
-			Map<String, String> detalhe) {
+			Map<String, String> detalhe, String motivo) {
 		UUID empresa = EmpresaContexto.atual()
 			.orElseThrow(() -> new IllegalStateException("Registro no histórico sem empresa no contexto"));
 		gravador.gravar(new GravadorDeHistorico.Registro(empresa, Instant.now(), GravadorDeHistorico.autorAtual(),
-				entidade, registroId, operacao, List.copyOf(alteracoes), detalhe, null));
+				entidade, registroId, operacao, List.copyOf(alteracoes), detalhe, motivo));
 	}
 
 }

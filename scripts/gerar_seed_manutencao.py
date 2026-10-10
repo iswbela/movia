@@ -14,7 +14,8 @@ massa. Assim "parado há X h" e "faltam N dias" ficam estáveis. Os testes fixam
 movia.dia_da_massa. O placeholder ${flyway:timestamp} faz o Flyway reaplicar o seed a cada subida
 (upsert pelo id).
 
-Entram as 9 ordens de serviço e os 88 itens do plano. Próximo, "faltam" e situação do plano não
+Entram as 9 ordens de serviço (com os custos, 024b RN-18), os 88 itens do plano e a ligação das OS
+preventivas com os itens do plano (024b RN-18, [HIPÓTESE]: a massa só tem a origem em texto). Próximo, "faltam" e situação do plano não
 entram: são calculados na leitura (RN-2); faltam_km e situacao da massa servem só para conferir.
 """
 import json
@@ -50,6 +51,21 @@ COLUNAS_OS = [
     ("retrabalho", "boolean"),
     ("observacao", "text"),
     ("motivo_cancelamento", "text"),
+    ("custo_pecas", "numeric"),
+    ("custo_mao_obra", "numeric"),
+]
+
+# OS preventiva -> itens do plano do mesmo ônibus que ela atende (024b RN-18).
+LIGACOES = {
+    "OS-0238": ["Revisão de freios", "Lubrificação geral"],
+    "OS-0240": ["Troca de óleo do motor e filtros"],
+    "OS-0230": ["Lubrificação geral"],
+}
+
+COLUNAS_LIGACAO = [
+    ("ordem_servico_id", "uuid"),
+    ("plano_preventivo_id", "uuid"),
+    ("veiculo_id", "uuid"),
 ]
 
 COLUNAS_PLANO = [
@@ -70,6 +86,8 @@ def valor(v, tipo):
         return "true" if v else "false"
     if tipo in ("integer", "smallint"):
         return f"{v}::{tipo}"
+    if tipo == "numeric":
+        return f"{v:.2f}::numeric"
     return "'" + str(v).replace("'", "''") + f"'::{tipo}"
 
 
@@ -125,6 +143,8 @@ def main():
             "retrabalho": o["retrabalho"],
             "observacao": o.get("observacao"),
             "motivo_cancelamento": o.get("motivo_cancelamento"),
+            "custo_pecas": o.get("custo_pecas"),
+            "custo_mao_obra": o.get("custo_mao_obra"),
         })
     planos = []
     for p in dados["planos_preventiva"]:
@@ -138,6 +158,18 @@ def main():
             "ultima_data": deslocamento(p.get("ultima_data")),
         })
 
+    itens_por_chave = {(p["veiculo_prefixo"], p["item"]) for p in dados["planos_preventiva"]}
+    ligacoes = []
+    for o in dados["ordens_servico"]:
+        for item in LIGACOES.get(o["id"], []):
+            if o["tipo"] != "preventiva" or (o["veiculo_prefixo"], item) not in itens_por_chave:
+                raise ValueError(f"Ligação inválida: {o['id']} -> {item}")
+            ligacoes.append({
+                "ordem_servico_id": uuid.uuid5(NAMESPACE_MANUTENCAO, o["id"]),
+                "plano_preventivo_id": uuid.uuid5(NAMESPACE_MANUTENCAO, o["veiculo_prefixo"] + ":" + item),
+                "veiculo_id": veiculo(o["veiculo_prefixo"]),
+            })
+
     dia_d = (
         "coalesce(nullif(current_setting('movia.dia_da_massa', true), '')::date,\n"
         "                       (now() AT TIME ZONE 'America/Sao_Paulo')::date)"
@@ -148,6 +180,7 @@ def main():
 
     nomes_os = ", ".join(c for c, _ in COLUNAS_OS)
     nomes_plano = ", ".join(c for c, _ in COLUNAS_PLANO)
+    nomes_ligacao = ", ".join(c for c, _ in COLUNAS_LIGACAO)
     sql = (
         "-- Gerado por scripts/gerar_seed_manutencao.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
         "-- OS e plano preventivo fictícios da Irmãos Lessa, só no perfil \"local\" (024), com as datas relativas ao dia de hoje.\n"
@@ -155,11 +188,11 @@ def main():
         f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
         "INSERT INTO movia.ordem_servico (id, empresa_id, numero, veiculo_id, tipo, status, origem, descricao, oficina_tipo,\n"
         "                                 oficina_nome, responsavel, abertura, previsao, conclusao, impede_rodar,\n"
-        "                                 retrabalho, observacao, motivo_cancelamento)\n"
+        "                                 retrabalho, observacao, motivo_cancelamento, custo_pecas, custo_mao_obra)\n"
         f"SELECT v.id, '{EMPRESA_IML}', v.numero, v.veiculo_id, v.tipo, v.status, v.origem, v.descricao, v.oficina_tipo,\n"
         f"       v.oficina_nome, v.responsavel, {instante('abertura')},\n"
         f"       {instante('previsao')}, {instante('conclusao')},\n"
-        "       v.impede_rodar, v.retrabalho, v.observacao, v.motivo_cancelamento\n"
+        "       v.impede_rodar, v.retrabalho, v.observacao, v.motivo_cancelamento, v.custo_pecas, v.custo_mao_obra\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
         + ",\n".join(linha_sql(COLUNAS_OS, r) for r in ordens)
@@ -170,7 +203,8 @@ def main():
         "    oficina_nome = EXCLUDED.oficina_nome, responsavel = EXCLUDED.responsavel, abertura = EXCLUDED.abertura,\n"
         "    previsao = EXCLUDED.previsao, conclusao = EXCLUDED.conclusao, impede_rodar = EXCLUDED.impede_rodar,\n"
         "    retrabalho = EXCLUDED.retrabalho, observacao = EXCLUDED.observacao,\n"
-        "    motivo_cancelamento = EXCLUDED.motivo_cancelamento;\n\n"
+        "    motivo_cancelamento = EXCLUDED.motivo_cancelamento, custo_pecas = EXCLUDED.custo_pecas,\n"
+        "    custo_mao_obra = EXCLUDED.custo_mao_obra, km_conclusao = NULL, reaberta_em = NULL, parado_desde = NULL;\n\n"
         "INSERT INTO movia.plano_preventivo (id, empresa_id, veiculo_id, item, intervalo_km, intervalo_dias, ultimo_km,\n"
         "                                    ultima_data)\n"
         f"SELECT v.id, '{EMPRESA_IML}', v.veiculo_id, v.item, v.intervalo_km, v.intervalo_dias, v.ultimo_km,\n"
@@ -182,10 +216,16 @@ def main():
         "ON CONFLICT (id) DO UPDATE SET\n"
         "    veiculo_id = EXCLUDED.veiculo_id, item = EXCLUDED.item, intervalo_km = EXCLUDED.intervalo_km,\n"
         "    intervalo_dias = EXCLUDED.intervalo_dias, ultimo_km = EXCLUDED.ultimo_km, ultima_data = EXCLUDED.ultima_data;\n\n"
+        f"INSERT INTO movia.ordem_servico_plano (empresa_id, {nomes_ligacao})\n"
+        f"SELECT '{EMPRESA_IML}', {', '.join('v.' + c for c, _ in COLUNAS_LIGACAO)}\n"
+        "  FROM (VALUES\n"
+        + ",\n".join(linha_sql(COLUNAS_LIGACAO, r) for r in ligacoes)
+        + f"\n  ) AS v ({nomes_ligacao})\n"
+        "ON CONFLICT DO NOTHING;\n\n"
         "SELECT set_config('app.empresa_id', '', true);\n"
     )
     SAIDA.write_text(sql, encoding="utf-8", newline="\n")
-    print(f"OK: {len(ordens)} OS e {len(planos)} itens de plano em {SAIDA.relative_to(ROOT)}")
+    print(f"OK: {len(ordens)} OS, {len(planos)} itens de plano e {len(ligacoes)} ligações em {SAIDA.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
