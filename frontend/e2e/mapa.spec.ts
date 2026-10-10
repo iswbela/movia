@@ -38,7 +38,9 @@ test('025 CA-6, CA-1 e CA-3: do cartão Em viagem agora ao Mapa, com o filtro e 
   );
   await expect(page.locator('.titulo-da-lista')).toHaveText('Em viagem agora (4)');
   await expect(page.locator('.mv-veiculo-no-mapa')).toHaveCount(4);
-  await expect(page.locator('.mv-ponto-de-chegada')).toHaveCount(12);
+  // As 12 portarias viram uma por cliente, com o nome dele (polimento do Mapa).
+  await expect(page.locator('.mv-ponto-de-chegada')).toHaveCount(5);
+  await expect(page.locator('.mv-rotulo-da-portaria')).toContainText(['Mineração Pedra Alta']);
   await expect(page.locator('.leaflet-control-attribution')).toContainText('© OpenStreetMap');
 
   await page.goto('/mapa?linha=101');

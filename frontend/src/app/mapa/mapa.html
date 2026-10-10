@@ -166,7 +166,7 @@
                     >
                       <span class="prefixo-do-veiculo">{{ rotuloDoVeiculo(v) }}</span>
                       <span class="linha-do-veiculo">Linha {{ v.linha }}</span>
-                      <span class="chegada">chega às {{ v.chegadaEstimada }}</span>
+                      <span class="chegada">chega {{ v.chegadaEstimada }}</span>
                       <span class="trilho" aria-hidden="true"
                         ><span class="progresso" [style.width.%]="v.percentual"></span
                       ></span>
