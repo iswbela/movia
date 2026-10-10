@@ -13,131 +13,13 @@ import { SessaoService } from '../nucleo/sessao';
 import {
   ItemDoPlano,
   OrdemDeServico,
-  StatusDaOs,
   textoDaOficina,
   textoDoFaltam,
   textoDoParado,
 } from './manutencao';
+import { ITENS, KANBAN, OS_0230, OS_0241, PLANO, SEM_HISTORICO, item, sessao } from './os-de-teste';
 import { PainelDaOs } from './painel-da-os';
 import { TelaDeManutencao } from './tela-de-manutencao';
-
-/** Uma OS no molde da massa (024): 06/10/2026, 06:40 é "agora". */
-function os(
-  numero: string,
-  veiculo: string,
-  status: StatusDaOs,
-  parcial: Partial<OrdemDeServico> = {},
-): OrdemDeServico {
-  return {
-    id: numero.toLowerCase(),
-    numero,
-    veiculoId: `o${veiculo}`,
-    veiculo,
-    tipo: 'corretiva',
-    status,
-    origem: 'tráfego',
-    descricao: `Descrição da ${numero}`,
-    oficina: 'Própria',
-    responsavel: 'Edson Pires',
-    abertura: '2026-10-05T12:00:00Z',
-    previsao: '2026-10-09T21:00:00Z',
-    conclusao: null,
-    impedeRodar: false,
-    retrabalho: false,
-    observacao: null,
-    motivoCancelamento: null,
-    deixaNaOficina: false,
-    paradoHoras: null,
-    ...parcial,
-  };
-}
-
-const OS_0241 = os('OS-0241', '1009', 'em_diagnostico', {
-  origem: 'ocorrência OC-0405 (quebra em viagem)',
-  abertura: '2026-10-06T08:40:00Z',
-  previsao: '2026-10-07T15:00:00Z',
-  impedeRodar: true,
-  deixaNaOficina: true,
-  paradoHoras: 1,
-});
-const OS_0230 = os('OS-0230', '1012', 'cancelada', {
-  tipo: 'preventiva',
-  previsao: null,
-  motivoCancelamento: 'Duplicada (feita junto com a OS-0228).',
-});
-const OS_0231 = os('OS-0231', '1008', 'concluida', {
-  retrabalho: true,
-  impedeRodar: true,
-  conclusao: '2026-09-30T19:00:00Z',
-});
-const KANBAN: OrdemDeServico[] = [
-  OS_0241,
-  os('OS-0239', '1017', 'aberta', { oficina: 'Terceirizada — Refrigeração Frio Bom (fictícia)' }),
-  os('OS-0240', '1005', 'aberta', { tipo: 'preventiva' }),
-  os('OS-0238', '1015', 'em_execucao', {
-    impedeRodar: true,
-    deixaNaOficina: true,
-    paradoHoras: 22,
-  }),
-  os('OS-0236', '1008', 'aguardando_peca'),
-  os('OS-0235', '1006', 'concluida'),
-  os('OS-0233', '1003', 'concluida'),
-  OS_0231,
-  OS_0230,
-];
-
-function item(veiculo: string, nome: string, parcial: Partial<ItemDoPlano> = {}): ItemDoPlano {
-  return {
-    id: `${veiculo}:${nome}`,
-    veiculoId: `o${veiculo}`,
-    veiculo,
-    item: nome,
-    intervaloKm: 20000,
-    intervaloDias: null,
-    ultimoKm: 100000,
-    ultimaData: null,
-    proximoKm: 120000,
-    proximaData: null,
-    faltamKm: 10000,
-    faltamDias: null,
-    situacao: 'em_dia',
-    medida: 'km',
-    progresso: 50,
-    ...parcial,
-  };
-}
-
-const ITENS = [
-  'Alinhamento e balanceamento',
-  'Lubrificação geral',
-  'Revisão de freios',
-  'Revisão do ar-condicionado',
-  'Troca de óleo do motor e filtros',
-];
-const PLANO: ItemDoPlano[] = [
-  item('1003', 'Alinhamento e balanceamento', {
-    faltamKm: -1200,
-    situacao: 'vencida',
-    progresso: 100,
-  }),
-  item('1015', 'Revisão de freios', { faltamKm: -150, situacao: 'vencida', progresso: 100 }),
-  item('1005', 'Troca de óleo do motor e filtros', {
-    faltamKm: 420,
-    situacao: 'proxima',
-    progresso: 97,
-  }),
-  ...Array.from({ length: 85 }, (_, i) => item(String(1001 + (i % 18)), `${ITENS[i % 5]} ${i}`)),
-];
-
-function sessao(codigo: string) {
-  return {
-    usuario: { nome: 'Teste' },
-    empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
-    empresas: [],
-    contato: null,
-  };
-}
 
 const texto = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -279,6 +161,7 @@ describe('Manutenção (demanda 024)', () => {
     await abrir('/manutencao/os/os-0241');
     await carregar();
     http.expectOne('/api/manutencao/os/os-0241').flush(OS_0241);
+    http.expectOne('/api/manutencao/os/os-0241/historico').flush(SEM_HISTORICO);
     await atualizar();
     const painel = Array.from(tela.querySelectorAll('.painel dl > div'))
       .map((d) => `${texto(d.querySelector('dt'))} ${texto(d.querySelector('dd'))}`)
@@ -300,6 +183,7 @@ describe('Manutenção (demanda 024)', () => {
 
     await harness.navigateByUrl('/manutencao/os/os-0230');
     http.expectOne('/api/manutencao/os/os-0230').flush(OS_0230);
+    http.expectOne('/api/manutencao/os/os-0230/historico').flush(SEM_HISTORICO);
     await atualizar();
     expect(texto(tela.querySelector('.painel'))).toContain(
       'Motivo do cancelamento: Duplicada (feita junto com a OS-0228).',
@@ -313,6 +197,7 @@ describe('Manutenção (demanda 024)', () => {
     await atualizar();
     expect(url()).toBe('/manutencao/os/os-0241');
     http.expectOne('/api/manutencao/os/os-0241').flush(OS_0241);
+    http.expectOne('/api/manutencao/os/os-0241/historico').flush(SEM_HISTORICO);
   });
 
   it('CA-3: 88 linhas, 2 vencidas, 1 próxima e 85 em dia, nessa ordem; o filtro "Vencida" deixa 2', async () => {
@@ -518,6 +403,7 @@ describe('OS aberta pela ficha do ônibus (polimento da 024)', () => {
     await atualizar();
     expect(url()).toBe(`/cadastros/onibus/${O1009.id}/os/os-0241?aba=manutencao`);
     http.expectOne('/api/manutencao/os/os-0241').flush(OS_0241);
+    http.expectOne('/api/manutencao/os/os-0241/historico').flush(SEM_HISTORICO);
     await atualizar();
     expect(texto(tela.querySelector('#titulo-da-os'))).toBe('OS-0241');
     // A ficha continua por baixo, sem carregar de novo.

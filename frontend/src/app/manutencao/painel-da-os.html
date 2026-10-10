@@ -110,8 +110,35 @@
               <dt>Conclusão</dt>
               <dd>{{ quando(o.conclusao) }}</dd>
             </div>
+            @if (o.reabertaEm) {
+              <div>
+                <dt>Reaberta em</dt>
+                <dd>{{ quando(o.reabertaEm) }}</dd>
+              </div>
+            }
           </dl>
         </section>
+
+        <section class="custos-da-os">
+          <h3>Custos</h3>
+          <p>{{ custos() ?? 'Custos ainda não informados.' }}</p>
+          <p>Km na conclusão: {{ km(o.kmConclusao) }}</p>
+        </section>
+
+        @if (o.tipo === 'preventiva') {
+          <section class="itens-da-os">
+            <h3>Itens do plano</h3>
+            @if (o.itensDoPlano?.length) {
+              <ul>
+                @for (p of o.itensDoPlano; track p.id) {
+                  <li>{{ p.item }} · {{ textoDoFaltam(p) }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="nota">Esta OS não está ligada a nenhum item do plano preventivo.</p>
+            }
+          </section>
+        }
 
         <section>
           <h3>Descrição</h3>
@@ -123,6 +150,62 @@
             <p class="observacao">
               <strong>Motivo do cancelamento:</strong> {{ o.motivoCancelamento }}
             </p>
+          }
+        </section>
+
+        @if (botoes().length) {
+          <section class="mudar-status" aria-labelledby="mv-mudar-status">
+            <h3 id="mv-mudar-status">Mudar status</h3>
+            @if (mensagem(); as aviso) {
+              <p class="recusa" role="alert">{{ aviso }}</p>
+            }
+            <div class="botoes-de-status">
+              @for (b of botoes(); track b.para) {
+                <button
+                  type="button"
+                  class="botao-status"
+                  [class.perigo]="b.para === 'cancelada'"
+                  [disabled]="mudando()"
+                  (click)="mudar(b.para)"
+                >
+                  {{ b.rotulo }}
+                </button>
+              }
+            </div>
+          </section>
+        }
+
+        <section class="historico-da-os" aria-labelledby="mv-historico-da-os">
+          <h3 id="mv-historico-da-os">Histórico</h3>
+          @switch (estadoDoHistorico()) {
+            @case ('carregando') {
+              <div aria-busy="true" aria-label="Carregando o histórico">
+                <span class="esqueleto"></span>
+                <span class="esqueleto"></span>
+              </div>
+            }
+            @case ('erro') {
+              <div role="alert">
+                <p>Não foi possível carregar o histórico.</p>
+                <button type="button" class="tentar" (click)="carregarHistorico()">
+                  Tentar de novo
+                </button>
+              </div>
+            }
+            @default {
+              @for (entrada of historico(); track $index) {
+                <div class="entrada">
+                  <span class="quem"
+                    >{{ entrada.autorNome }} · {{ quando(entrada.ocorridoEm) }}</span
+                  >
+                  @for (linha of linhasDoHistorico(entrada); track $index) {
+                    <span class="o-que">{{ linha }}</span>
+                  }
+                </div>
+              } @empty {
+                <p class="nota">Nenhuma mudança registrada no sistema.</p>
+              }
+            }
           }
         </section>
 
