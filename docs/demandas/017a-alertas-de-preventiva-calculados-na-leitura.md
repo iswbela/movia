@@ -1,7 +1,7 @@
 ---
 id: 017a
 titulo: Ver em Alertas as preventivas vencidas e próximas, calculadas na hora a partir do plano
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [016a, 024, 024b, 024c]
 telas: ["Alertas.dc.html (linhas de preventiva: 'Alinhamento e balanceamento — ônibus 1003 · vencida há 1.200 km · Gerar OS', 'Revisão de freios — micro 1015 · Ver OS-0238', 'Troca de óleo e filtros — ônibus 1005 · faltam 420 km · Ver OS-0240'; chip de categoria 'preventiva'; quadro 'Como funciona')", "PROMPT-DESIGN A9 Vencimentos e alertas (categoria preventiva)", "PROMPT-DESIGN A8 Manutenção (plano preventivo, 'Gerar OS')", "PROMPT-DESIGN A1, cartão Ocorrências e alertas (da 019a e 016a)"]
@@ -103,6 +103,14 @@ Usuários do seed: `diretor.lessa@exemplo.com.br`, `edson.pires@exemplo.com.br` 
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Dependência sem ciclo (ADR-027):** o `documentos` ganha a interface pública `FonteDeAlertas` (categoria, alertas da empresa do contexto num dia, cada um com grupo, texto, prazo, data, complemento, dono e um detalhe próprio da categoria). A manutenção a implementa (`manutencao/internal/PreventivasNosAlertas`); o `documentos` recebe a lista por injeção e não conhece a manutenção. Direção: `manutencao` → `documentos` (a frota já depende dos dois; nenhum dos dois depende da frota). O `ModulosTest` confere.
+- **Cálculo único:** `PainelDeAlertas` soma documentos e fontes. Em cada grupo, os documentos primeiro e depois as fontes, na ordem que a fonte devolve. Tela, sino e cartão 4 do Início usam o mesmo `Painel`. A lista dos "3 mais urgentes" do cartão continua só de documentos (é por dias de validade).
+- **Manutenção:** `ServicoDeManutencao` ganha a leitura do plano para os alertas (só ônibus ativos, com o tipo do veículo e o dia passado pelo painel), reaproveitando `RegrasDoPlano`. Texto "Faltam" igual ao da aba Plano (`textoDoFaltam` do front), com ponto de milhar. "por km" quando o item é só por km; senão a data do próximo. Ordem: km antes de dias, do pior para o melhor. O detalhe é o próprio item do plano (com `osAberta`), que o front usa no "Gerar OS" da 024c.
+- **Front (`alertas/`):** chip "Preventiva" disponível; linha de preventiva com "Ver OS-<nº>" (`/manutencao/os/<id>`), "Gerar OS" (`AcoesDaOs.abrirNova({ item })`, e a linha passa a "Ver OS-<nº>" com a OS devolvida) ou "Ver plano" (`/cadastros/onibus/<id>?aba=manutencao`) conforme o perfil; "Como funciona" com "ou preventiva próxima".
+- **Sem migração**, sem gravação, sem histórico.
+- **Testes:** `AlertasComOSeedTest` (números novos, ordem, textos, perfis, conclusão da OS-0238), `InicioComOSeedTest` (números novos), teste de isolamento e do CA-5 com empresas criadas no teste, `alertas.spec.ts` (chip, atalhos por perfil, Gerar OS, vazio).
+- **Riscos:** os números da 016a e do Início mudam de propósito; se a 016c entrar antes, a ordem "documentos, preventivas, avisos" precisa ser revista no merge.
+
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/017a-alertas-de-preventiva-calculados-na-leitura`.
 
