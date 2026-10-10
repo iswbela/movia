@@ -5,9 +5,12 @@
 #   3. frontend: lint, testes e build;
 #   4. ponta a ponta: banco e MinIO descartáveis, backend no perfil local com o seed e Playwright.
 #
+# O ponta a ponta tenta de novo uma vez o teste que falhar, como o CI.
+#
 # Uso, na raiz do repositório (Git Bash no Windows ou bash no Linux/macOS):
 #   scripts/verificar.sh            # tudo
 #   scripts/verificar.sh --sem-e2e  # só 1 a 3
+#   scripts/verificar.sh --so-e2e   # só o 4
 #
 # Portas próprias (padrão abaixo) para rodar ao lado do ambiente do README; troque pelas variáveis
 # VERIFICAR_PORTA_BANCO, VERIFICAR_PORTA_MINIO, VERIFICAR_PORTA_BACKEND e VERIFICAR_PORTA_FRONT.
@@ -19,7 +22,9 @@ RAIZ="$(git rev-parse --show-toplevel)"
 cd "$RAIZ"
 
 SEM_E2E=0
+SO_E2E=0
 [ "${1:-}" = "--sem-e2e" ] && SEM_E2E=1
+[ "${1:-}" = "--so-e2e" ] && SO_E2E=1
 
 PORTA_BANCO="${VERIFICAR_PORTA_BANCO:-5460}"
 PORTA_MINIO="${VERIFICAR_PORTA_MINIO:-9060}"
@@ -42,6 +47,7 @@ export MOVIA_LOGIN_SEGREDO=ci-segredo-ficticio-do-login-0000000000
 export MINIO_ROOT_USER=movia-ci
 export MINIO_ROOT_PASSWORD=ci-minio-senha
 
+if [ "$SO_E2E" = 0 ]; then
 etapa "1/4 Nenhum teste desligado"
 if grep -rnE '@Disabled|@Ignore\b|Assumptions\.assume|assumeTrue|assumeFalse|@EnabledIf|@DisabledIf' backend/src/test; then
   echo "ERRO: há teste desligado ou condicional no backend."; exit 1
@@ -59,6 +65,7 @@ echo "ok"
 etapa "3/4 Frontend: npm ci, lint, testes e build"
 (cd frontend && npm ci --no-audit --no-fund >/dev/null && npm run lint && npm test && npm run build >/dev/null)
 echo "ok"
+fi
 
 if [ "$SEM_E2E" = 1 ]; then
   etapa "Ponta a ponta pulado (--sem-e2e)"
@@ -96,7 +103,7 @@ if ! curl -sf "http://localhost:${PORTA_BACKEND}/actuator/health" >/dev/null; th
 fi
 
 printf '{ "/api": { "target": "http://localhost:%s", "secure": false } }\n' "$PORTA_BACKEND" > "$TEMP/proxy.json"
-(cd frontend && MOVIA_E2E_PORTA_FRONT="$PORTA_FRONT" MOVIA_E2E_PROXY="$TEMP/proxy.json" npx playwright test) || {
+(cd frontend && MOVIA_E2E_PORTA_FRONT="$PORTA_FRONT" MOVIA_E2E_PROXY="$TEMP/proxy.json" npx playwright test --retries=1) || {
   echo "ERRO: ponta a ponta falhou. Fim do log do backend:"; tail -40 "$TEMP/backend.log"; exit 1; }
 
 etapa "Tudo verde"
