@@ -222,7 +222,7 @@
                         <span class="principal">{{ linha.onibus.modelo }}</span>
                         <span class="apoio">{{ linha.onibus.carroceria || '—' }}</span>
                       </td>
-                      <td>
+                      <td class="ano">
                         <span class="principal">{{ linha.onibus.ano }}</span>
                         <span class="apoio">{{ textoDaIdade(linha.idade) }}</span>
                       </td>
@@ -247,9 +247,7 @@
                       <td class="preventiva">
                         @if (linha.onibus.ativo && linha.onibus.proximaPreventiva; as p) {
                           <span class="principal">{{ p.item }}</span>
-                          <span [class]="'nota preventiva-' + p.situacao"
-                            >{{ rotuloDaPreventiva[p.situacao] }} · {{ textoDoFaltam(p) }}</span
-                          >
+                          <span [class]="'nota preventiva-' + p.situacao">{{ textoDaPreventiva(p) }}</span>
                         } @else {
                           <span class="apoio">—</span>
                         }

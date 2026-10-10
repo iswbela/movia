@@ -163,10 +163,10 @@ describe('Lista de ônibus com "Na oficina" e "Próxima preventiva" (polimento d
 
     const cabecalhos = Array.from(tela.querySelectorAll('th')).map((th) => limpo(th));
     expect(cabecalhos).toContain('Próxima preventiva↕');
-    expect(preventiva('1003')).toBe('Alinhamento e balanceamento | Vencida · vencida há 1.200 km');
+    expect(preventiva('1003')).toBe('Alinhamento e balanceamento | vencida há 1.200 km');
     expect(linha('1003').querySelector('.nota.preventiva-vencida')).not.toBeNull();
     expect(preventiva('1005')).toBe('Troca de óleo do motor e filtros | Próxima · faltam 420 km');
-    expect(preventiva('1001')).toBe('Ar-condicionado | Em dia · faltam 90 dias');
+    expect(preventiva('1001')).toBe('Ar-condicionado | faltam 90 dias');
 
     TestBed.inject(EstadoDaListaDeOnibus).ordem.set({ coluna: 'preventiva', direcao: 'asc' });
     await atualizar();

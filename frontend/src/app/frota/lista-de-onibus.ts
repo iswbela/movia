@@ -23,6 +23,7 @@ import { ColunaDaFrota, EstadoDaListaDeOnibus } from './estado-da-lista';
 import {
   Onibus,
   OnibusService,
+  ProximaPreventiva,
   ROTULO_DO_TIPO,
   TipoDeVeiculo,
   diaEMes,
@@ -73,8 +74,12 @@ export class ListaDeOnibus implements OnInit {
   protected readonly diaEMes = diaEMes;
   protected readonly notaDoParado = notaDoParado;
   protected readonly naOficina = naOficina;
-  protected readonly textoDoFaltam = textoDoFaltam;
-  protected readonly rotuloDaPreventiva = ROTULO_DA_SITUACAO;
+  /** "faltam 420 km" com o "Próxima" na frente; a vencida já diz "vencida há"; em dia, só o que falta. */
+  protected textoDaPreventiva(p: ProximaPreventiva): string {
+    return p.situacao === 'proxima'
+      ? `${ROTULO_DA_SITUACAO.proxima} · ${textoDoFaltam(p)}`
+      : textoDoFaltam(p);
+  }
   protected readonly colunas: { chave: ColunaDaFrota; rotulo: string }[] = [
     { chave: 'prefixo', rotulo: 'Prefixo' },
     { chave: 'placa', rotulo: 'Placa' },
