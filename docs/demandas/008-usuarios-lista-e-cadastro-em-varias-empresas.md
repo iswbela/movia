@@ -1,7 +1,7 @@
 ---
 id: 008
 titulo: Ver quem acessa a empresa e cadastrar um usuário em uma ou mais empresas, com um perfil em cada
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [005, 006, 007]
 telas: ["Sem design: Cadastros › Usuários (lista no padrão da lista de ônibus, 005; painel no padrão do painel Novo ônibus, 006)"]
@@ -304,6 +304,17 @@ Relógio dos testes: **08/10/2026, 10:00** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend, módulo novo `usuarios`** (depende de `empresas` e `auditoria`; um módulo próprio evita o ciclo `empresas` ↔ `auditoria`):
+  - `Vinculo` e o repositório saem de `empresas.internal` para `usuarios.internal` (o de `empresas` não era usado), com o teste de isolamento junto;
+  - `UsuariosController` (`GET /api/usuarios`, `GET /api/usuarios/empresas`, `POST /api/usuarios`), só para `ADMINISTRADOR` (`@PreAuthorize`);
+  - `ServicoDeUsuarios`: valida com as mensagens da tela, grava a conta e os vínculos numa transação só e registra o histórico de cada empresa com `RegistroDeHistorico`;
+  - `TrocaDeEmpresa` (interna ao módulo): dentro da transação aberta, troca o `app.empresa_id` para a empresa de cada vínculo, só para a empresa da sessão ou, para o admin do sistema, uma empresa ativa. O RLS continua valendo em cada gravação;
+  - `SenhaProvisoria`: 12 caracteres, com letras e números, sem 0, O, 1, l e I, sorteados com `SecureRandom`.
+- **Migração `V34__cadastro_de_usuarios.sql`:** coluna `usuario.senha_provisoria` e as funções `SECURITY DEFINER` `conta_por_email`, `criar_conta` e `pessoas_da_empresa`. A tabela `usuario` continua fechada. A reversão está descrita no próprio arquivo.
+- **Frontend:** pasta `usuarios/` (serviço, lista, painel "Novo usuário", modal "Usuário cadastrado" e ações), rota `/cadastros/usuarios` e o subitem "Usuários" em Cadastros, só para `administrador`. A lista e o painel usam os estilos da lista e do painel do ônibus, como em Motoristas.
+- **Docs:** ADR-029 (caminho privilegiado de contas e lista de usuários) e a nota na ADR-009 (Usuários em Cadastros).
+- **Riscos:** a troca de empresa dentro da transação é o ponto sensível. Ela é coberta por teste: recusa empresa fora do acesso, e a falha no segundo vínculo desfaz tudo. A P-6 continua em aberto: se a resposta for (b), sai do admin da empresa só o botão e a rota de cadastro.
+
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/008-usuarios-lista-e-cadastro-em-varias-empresas`.
 
