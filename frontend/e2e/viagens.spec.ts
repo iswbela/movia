@@ -92,7 +92,8 @@ test('018b CA-1 e CA-3: o diretor cancela a 053 pelo "⋯", desfaz no aviso, e o
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await page.goto('/viagens?aba=hoje');
+  // A 053 fica na 3ª página da aba Hoje: a busca pelo nº a traz para a primeira.
+  await page.goto('/viagens?aba=hoje&q=053');
   const v053 = page.getByRole('row', { name: 'Abrir a viagem 053' });
   await v053.getByRole('button', { name: 'Ações da viagem 053' }).click();
   await expect(page.locator('.menu button')).toHaveText([
