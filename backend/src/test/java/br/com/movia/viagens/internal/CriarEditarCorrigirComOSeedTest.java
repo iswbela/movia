@@ -256,6 +256,23 @@ class CriarEditarCorrigirComOSeedTest {
 	}
 
 	@Test
+	void ca6_015c_trocarOMotoristaDaDeHojeNaEdicaoEntraEmEnviarAlteracoes() throws Exception {
+		ClienteDaApi julio = entrar("julio.ramos@exemplo.com.br");
+		String id037 = id(julio, "hoje", D, "037");
+		Base base = base(julio);
+		String anderson = id(sugestoes(julio, "motorista", D, "18:05", "18:30", base), "Anderson Rodrigues");
+		int antes = JsonPath.read(corpo(chamar(julio, "/api/escala")), "$.naoEnviadas");
+
+		assertThat(editar(julio, id037, edicao(detalhe(julio, id037), Map.of("motoristaId", anderson))).getStatus())
+			.isEqualTo(200);
+
+		String escala = corpo(chamar(julio, "/api/escala"));
+		assertThat((Integer) JsonPath.read(escala, "$.naoEnviadas")).isEqualTo(antes + 1);
+		assertThat(JsonPath.<List<Boolean>>read(escala,
+				"$.grupos[*].linhas[*].viagens[?(@.numero == '037')].alterada")).containsExactly(true);
+	}
+
+	@Test
 	void ca7_salvarSemMudarNaoGravaEntrada_eQuemSalvaDepoisDoDiretorRecebe409() throws Exception {
 		ClienteDaApi julio = entrar("julio.ramos@exemplo.com.br");
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");

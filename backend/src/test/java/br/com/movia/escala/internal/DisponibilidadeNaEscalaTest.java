@@ -79,7 +79,7 @@ class DisponibilidadeNaEscalaTest {
 		LeituraDoDia.Lido lido = new LeituraDoDia.Lido(q, List.of(r037),
 				Map.of(v1009, NaOficina.NA_OFICINA, v1011, ParadoPorDocumento.PARADO),
 				Map.of(helio, new LeituraDoDia.Ausencia(helio, "ferias", D1.plusDays(5), "Férias até 12/10/2026")),
-				List.of());
+				List.of(), null);
 
 		LeituraDoDia dados = mock(LeituraDoDia.class);
 		when(dados.ler(D1)).thenReturn(lido);

@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -35,6 +36,7 @@ import br.com.movia.viagens.GravacaoDeViagens.Gravada;
 import br.com.movia.viagens.GravacaoDeViagens.Mudanca;
 import br.com.movia.viagens.GravacaoDeViagens.Referencia;
 import br.com.movia.viagens.RecusaNaViagem;
+import br.com.movia.viagens.VeiculoOuMotoristaAlterado;
 
 /**
  * Criar, editar a marcada e corrigir a concluída (demanda 018d). As regras de cada campo (RN-1, RN-6 e
@@ -60,10 +62,12 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 	private final ContratosDaEmpresa contratos;
 	private final LinhasDaEmpresa linhas;
 	private final ObjectProvider<DisponibilidadeParaViagens> disponibilidade;
+	private final ApplicationEventPublisher eventos;
 
 	ServicoDeEdicao(JdbcClient jdbc, TransactionTemplate transacao, GravacaoNoBanco gravacao,
 			RegistroDeHistorico registro, ContratosDaEmpresa contratos, LinhasDaEmpresa linhas,
-			ObjectProvider<DisponibilidadeParaViagens> disponibilidade) {
+			ObjectProvider<DisponibilidadeParaViagens> disponibilidade, ApplicationEventPublisher eventos) {
+		this.eventos = eventos;
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.gravacao = gravacao;
@@ -206,8 +210,15 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 		if (e == null) {
 			throw new RecusaNaViagem(422, "Nada para salvar.");
 		}
+		// Uma transação só: a edição e o registro das trocas de hoje na escala (015c) vão juntos.
+		return transacao.execute(s -> editarNaTransacao(viagem, e));
+	}
+
+	private Editada editarNaTransacao(UUID viagem, Edicao e) {
 		Object[] depois = new Object[2];
+		List<VeiculoOuMotoristaAlterado> trocas = new ArrayList<>();
 		boolean mudou = gravacao.alterar(viagem, Operacao.ALTERACAO, g -> {
+			trocas.clear();
 			if (!SituacaoDaViagem.marcada(g.status(), g.data(), gravacao.hoje())) {
 				throw new RecusaNaViagem(409, "Esta viagem não pode mais ser editada (agora: " + situacao(g)
 						+ "). Feche e abra de novo para ver a situação atual.");
@@ -249,8 +260,24 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 			campos.put(Campo.OBSERVACAO, p.observacao());
 			depois[0] = numero;
 			depois[1] = p.data();
+			// Troca de veículo ou motorista numa viagem de hoje: entra em "Enviar alterações" (015c). Tirar
+			// (ficar "a definir") não é troca a enviar.
+			LocalDate hoje = gravacao.hoje();
+			if (g.data().equals(hoje) && p.data().equals(hoje)) {
+				UUID acao = UUID.randomUUID();
+				if (veiculo != null && !Objects.equals(veiculo.id(), id(g.veiculo()))) {
+					trocas.add(new VeiculoOuMotoristaAlterado(acao, g.id(), hoje, "veiculo", g.veiculo(), veiculo));
+				}
+				if (motorista != null && !Objects.equals(motorista.id(), id(g.motorista()))) {
+					trocas.add(new VeiculoOuMotoristaAlterado(acao, g.id(), hoje, "motorista", g.motorista(),
+							motorista));
+				}
+			}
 			return new Mudanca(campos, null, Map.of("acao", "edicao"));
 		});
+		if (mudou) {
+			trocas.forEach(eventos::publishEvent);
+		}
 		return new Editada(mudou, (String) depois[0], (LocalDate) depois[1]);
 	}
 

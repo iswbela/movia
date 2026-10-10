@@ -220,6 +220,7 @@ Branch: `demanda/018d-viagens-criar-editar-e-corrigir`. Migração **V43** (`ver
 - **Número na troca de data (RN-7):** o nº continua se estiver livre no dia novo; senão, o próximo livre. A trava por empresa e dia (`pg_advisory_xact_lock`) evita nº repetido com duas criações ao mesmo tempo.
 - **Seed (RN-16, P-2 seguida):** as viagens com `criada_por` somem na virada do dia com o histórico, os trechos, as alterações da escala (`escala_alteracao`) e as falhas de medição delas; a ocorrência que apontava para uma delas fica sem viagem. Tudo só na IML e só no perfil local (o seed só existe lá). Reiniciar no mesmo D não reaplica o seed.
 - **P-1** seguida: só de hoje em diante. **P-3** não afeta o código.
+- **Regra da 015c:** editar o veículo ou o motorista de uma viagem de hoje publica `VeiculoOuMotoristaAlterado`; a escala registra a troca em `escala_alteracao` na mesma transação e ela entra em "Enviar alterações". Tirar ("a definir") não entra, porque a alteração exige o novo; a correção da concluída também não.
 - O aviso de rodapé ganhou uma segunda ação (`outraAcao`) para "Ver viagem" e "Desfazer".
 
 **Massa conferida:** a 037 de D+1 é a 402 volta 18:05–18:30 com a van 1016 e Paulo Barbosa; Anderson Rodrigues (folguista, sem ausência) e a 1018 (reserva) não têm viagem em D+1. A conferência com o banco fica no teste `CriarEditarCorrigirComOSeedTest` (o Docker estava fora do ar nesta máquina; roda no CI).
