@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -27,6 +28,7 @@ import {
   DesenhoDoMapa,
   FABRICA_DO_DESENHO,
   LinhaDesenhada,
+  PortariaDesenhada,
   VeiculoDesenhado,
 } from './desenho-do-mapa';
 import {
@@ -34,6 +36,7 @@ import {
   MapaDaEmpresa,
   MapaService,
   VeiculoNoMapa,
+  coresDoTema,
   coresDosContratos,
   dicaDoPonto,
   podeVerOMapa,
@@ -41,6 +44,13 @@ import {
 
 /** Filtros de chip guardados no endereço, separados por vírgula: `/mapa?linha=101`. */
 const CHAVES_DOS_CHIPS = ['cliente', 'linha'] as const;
+
+/** "101", "101 e 102", "101, 102 e 103". */
+function juntar(itens: string[]): string {
+  return itens.length > 1
+    ? `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`
+    : itens.join('');
+}
 
 function lerSelecao(p: ParamMap): Selecao {
   const selecao: Record<string, string[]> = {};
@@ -71,6 +81,8 @@ export class Mapa implements OnDestroy {
   private readonly rota = inject(ActivatedRoute);
   private readonly sessaoService = inject(SessaoService);
   private readonly fabrica = inject(FABRICA_DO_DESENHO);
+  /** As cores por contrato dos tokens do design (`--mv-mapa-contrato-N`). */
+  private readonly paleta = coresDoTema(inject(DOCUMENT).documentElement);
 
   protected readonly permitido = computed(() =>
     podeVerOMapa(this.sessaoService.sessao()?.perfil?.codigo),
@@ -91,7 +103,7 @@ export class Mapa implements OnDestroy {
   private ajustadoPara: string | null = null;
 
   private readonly linhas = computed(() => this.dados()?.linhas ?? []);
-  protected readonly cores = computed(() => coresDosContratos(this.linhas()));
+  protected readonly cores = computed(() => coresDosContratos(this.linhas(), this.paleta));
 
   protected readonly definicoes = computed<DefinicaoDeFiltro<LinhaNoMapa>[]>(() => {
     const linhas = this.linhas();
@@ -176,6 +188,7 @@ export class Mapa implements OnDestroy {
       const elemento = this.elemento();
       const dados = this.dados();
       const linhas = this.linhasDesenhadas();
+      const portarias = this.portariasDesenhadas();
       const veiculos = this.veiculosDesenhados();
       const filtro = JSON.stringify(this.selecao());
       untracked(() => {
@@ -190,7 +203,7 @@ export class Mapa implements OnDestroy {
           });
           this.ajustadoPara = null;
         }
-        this.desenho.desenhar(linhas, veiculos);
+        this.desenho.desenhar(linhas, portarias, veiculos);
         if (filtro !== this.ajustadoPara) {
           this.ajustadoPara = filtro;
           this.desenho.ajustar(
@@ -218,6 +231,55 @@ export class Mapa implements OnDestroy {
           dica: dicaDoPonto(p),
         })),
     }));
+  });
+
+  /**
+   * Uma portaria por cliente e nome do ponto: as linhas que chegam ao mesmo cliente dividem o
+   * marcador, no meio das coordenadas delas. Apagada só se todas as linhas estão fora do filtro.
+   */
+  private readonly portariasDesenhadas = computed<PortariaDesenhada[]>(() => {
+    const noFiltro = new Set(this.linhasFiltradas().map((l) => l.id));
+    const grupos = new Map<
+      string,
+      {
+        cliente: string;
+        nome: string;
+        coordenadas: [number, number][];
+        linhas: string[];
+        acesa: boolean;
+      }
+    >();
+    for (const l of this.linhas()) {
+      for (const p of l.pontos) {
+        if (!p.chegada || p.latitude == null || p.longitude == null) {
+          continue;
+        }
+        const chave = `${l.cliente}|${p.nome}`;
+        const grupo = grupos.get(chave) ?? {
+          cliente: l.cliente,
+          nome: p.nome,
+          coordenadas: [],
+          linhas: [],
+          acesa: false,
+        };
+        grupo.coordenadas.push([p.latitude, p.longitude]);
+        grupo.linhas.push(l.codigo);
+        grupo.acesa ||= !this.temFiltro() || noFiltro.has(l.id);
+        grupos.set(chave, grupo);
+      }
+    }
+    return [...grupos.values()].map((g) => {
+      const media = (i: 0 | 1) =>
+        g.coordenadas.reduce((soma, c) => soma + c[i], 0) / g.coordenadas.length;
+      const codigos = [...new Set(g.linhas)].sort(comparar);
+      return {
+        cliente: g.cliente,
+        latitude: media(0),
+        longitude: media(1),
+        apagada: !g.acesa,
+        dica: `${g.nome} · ${codigos.length > 1 ? 'Linhas' : 'Linha'} ${juntar(codigos)}`,
+      };
+    });
   });
 
   private readonly veiculosDesenhados = computed<VeiculoDesenhado[]>(() =>

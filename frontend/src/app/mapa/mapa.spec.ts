@@ -11,6 +11,7 @@ import {
   FABRICA_DO_DESENHO,
   LinhaDesenhada,
   OpcoesDoDesenho,
+  PortariaDesenhada,
   VeiculoDesenhado,
 } from './desenho-do-mapa';
 import { Mapa } from './mapa';
@@ -18,6 +19,7 @@ import {
   LinhaNoMapa,
   MapaDaEmpresa,
   VeiculoNoMapa,
+  coresDoTema,
   coresDosContratos,
   dicaDoPonto,
   podeVerOMapa,
@@ -139,6 +141,7 @@ function mapaDaMassa(): MapaDaEmpresa {
 /** Desenho falso: grava o que a tela pede ao mapa e deixa o teste simular a falha do fundo. */
 class DesenhoFalso implements DesenhoDoMapa {
   linhas: LinhaDesenhada[] = [];
+  portarias: PortariaDesenhada[] = [];
   veiculos: VeiculoDesenhado[] = [];
   ajustes: [number, number][][] = [];
   centros: [number, number][] = [];
@@ -146,8 +149,13 @@ class DesenhoFalso implements DesenhoDoMapa {
 
   constructor(readonly opcoes: OpcoesDoDesenho) {}
 
-  desenhar(linhas: LinhaDesenhada[], veiculos: VeiculoDesenhado[]): void {
+  desenhar(
+    linhas: LinhaDesenhada[],
+    portarias: PortariaDesenhada[],
+    veiculos: VeiculoDesenhado[],
+  ): void {
     this.linhas = linhas;
+    this.portarias = portarias;
     this.veiculos = veiculos;
   }
 
@@ -184,13 +192,42 @@ describe('Textos do Mapa (025)', () => {
     const l = linha('101', 0);
     expect(dicaDoPonto(l.pontos[0])).toBe('Ponto 1 da 101 · 40 min antes da chegada');
     expect(dicaDoPonto(l.pontos[4])).toBe('Portaria — Mineração Pedra Alta · Chegada');
-    const cores = coresDosContratos(CODIGOS.map(linha));
+    const paleta = ['#e11d2e', '#2f9e44', '#e8590c', '#7048e8', '#0c8599'];
+    const cores = coresDosContratos(CODIGOS.map(linha), paleta);
     expect(cores.get('ct1')).toBe('#e11d2e');
     expect(new Set(cores.values()).size).toBe(cores.size);
+    // Mais contratos que cores: a paleta recomeça.
+    expect([...coresDosContratos(CODIGOS.map(linha), ['#111111', '#222222']).values()]).toEqual([
+      '#111111',
+      '#222222',
+      '#111111',
+      '#222222',
+      '#111111',
+    ]);
     expect(podeVerOMapa('trafego')).toBe(true);
     expect(podeVerOMapa('administrativo')).toBe(true);
     expect(podeVerOMapa('manutencao')).toBe(false);
     expect(podeVerOMapa('cliente')).toBe(false);
+  });
+});
+
+describe('Cores por contrato nos tokens do design (polimento do Mapa)', () => {
+  afterEach(() => {
+    for (let i = 1; i <= 3; i++) {
+      document.documentElement.style.removeProperty(`--mv-mapa-contrato-${i}`);
+    }
+  });
+
+  it('lê --mv-mapa-contrato-1, -2… em ordem até o primeiro que falta', () => {
+    document.documentElement.style.setProperty('--mv-mapa-contrato-1', '#e11d2e');
+    document.documentElement.style.setProperty('--mv-mapa-contrato-2', '#2f9e44');
+    document.documentElement.style.setProperty('--mv-mapa-contrato-3', '#e8590c');
+
+    expect(coresDoTema(document.documentElement)).toEqual(['#e11d2e', '#2f9e44', '#e8590c']);
+  });
+
+  it('sem os tokens, os traços ficam com a cor do texto', () => {
+    expect(coresDoTema(document.documentElement)).toEqual(['currentColor']);
   });
 });
 
@@ -262,16 +299,31 @@ describe('Mapa (demanda 025)', () => {
     expect(desenho!.veiculos.map((v) => v.prefixo)).toEqual(['1001', '1002', '1003', '1017']);
     expect(desenho!.ajustes).toHaveLength(1);
     expect(desenho!.ajustes[0]).toHaveLength(50);
+    // As 12 portarias viram uma por cliente, com o nome dele.
+    expect(desenho!.portarias.map((p) => p.cliente)).toEqual([
+      'Mineração Pedra Alta',
+      'Cliente 2',
+      'Cliente 3',
+      'Cliente 4',
+      'Cliente 5',
+    ]);
+    expect(desenho!.portarias[0].dica).toBe(
+      'Portaria — Mineração Pedra Alta · Linhas 101, 102, 103 e 104',
+    );
+    expect(desenho!.portarias[4].dica).toBe('Portaria — Cliente 5 · Linhas 501 e 502');
+    // No meio das portarias das 4 linhas: −20,10, −20,12, −20,09 e −20,11.
+    expect(desenho!.portarias[0].latitude).toBeCloseTo(-20.105, 6);
+    expect(desenho!.portarias.every((p) => !p.apagada)).toBe(true);
 
     expect(texto(tela.querySelector('.aviso-estimado'))).toBe(
       'Posição estimada às 06:40 — sem rastreador',
     );
     expect(texto(tela.querySelector('.titulo-da-lista'))).toBe('Em viagem agora (4)');
     expect(itens().map(partes)).toEqual([
-      '1001 Linha 101 chega às 07:23 43%',
-      '1002 Linha 102 chega às 07:11 52%',
-      '1003 Linha 103 chega às 06:50 78%',
-      '1017 Linha 501 chega às 06:51 69%',
+      '1001 Linha 101 chega 07:23 43%',
+      '1002 Linha 102 chega 07:11 52%',
+      '1003 Linha 103 chega 06:50 78%',
+      '1017 Linha 501 chega 06:51 69%',
     ]);
     expect((tela.querySelector('.progresso') as HTMLElement).style.width).toBe('43%');
   });
@@ -296,6 +348,9 @@ describe('Mapa (demanda 025)', () => {
     expect(texto(tela.querySelector('.filtro-ativo'))).toBe('Linha: 101×');
     expect(desenho!.linhas.filter((l) => !l.apagada).map((l) => l.codigo)).toEqual(['101']);
     expect(desenho!.linhas.filter((l) => l.apagada)).toHaveLength(11);
+    expect(desenho!.portarias.filter((p) => !p.apagada).map((p) => p.cliente)).toEqual([
+      'Mineração Pedra Alta',
+    ]);
     expect(desenho!.ajustes.at(-1)).toHaveLength(5);
     expect(desenho!.veiculos.map((v) => v.prefixo)).toEqual(['1001']);
     expect(texto(tela.querySelector('.titulo-da-lista'))).toBe('Em viagem agora (1)');
