@@ -1,7 +1,7 @@
 ---
 id: 009
 titulo: Criar a própria senha no primeiro acesso e receber uma nova senha provisória quando esquecer
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [008]
 telas: ["Movia Login 1a (Login), adaptada para \"Crie sua senha\" (sem design próprio)", "Cadastros › Usuários (008), menu ⋯ e modais"]
@@ -152,6 +152,14 @@ Relógio dos testes: **08/10/2026, 11:00** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V37** (`V37__primeiro_acesso_e_nova_senha_provisoria.sql`, reversível pelo comentário do topo): `credencial_por_email` passa a devolver `senha_provisoria`; `pessoas_da_empresa` passa a devolver `senha_provisoria` e `so_pelo_suporte` (vínculo ativo em outra empresa ou marca de admin do sistema), sem dizer qual empresa; funções novas `SECURITY DEFINER`: `hash_da_senha_provisoria(usuario)`, `criar_senha_propria(usuario, hash_provisoria, hash_nova)` (só troca se a senha ainda é a mesma provisória), `definir_senha_provisoria(usuario, hash)` (só para quem tem vínculo ativo na empresa do contexto) e `empresas_com_vinculo_ativo(usuario)`.
+- **Módulo `empresas`:** o login com senha provisória cria uma sessão restrita (papel `SENHA_PROVISORIA`, sem empresa e sem `AUTENTICADO`); `POST /api/sessao/senha` valida a RN-3, grava o hash, renova o identificador da sessão e segue o fluxo da 002 (entrada direta ou seleção). Qualquer outra rota da sessão restrita recebe 403 "Crie sua senha para continuar." (`RespostasDeSeguranca`). API pública nova `AcessoDasContas` (encerrar todas as sessões de uma conta e encerrar o bloqueio de login) e o evento `SenhaPropriaCriada`.
+- **Hash das senhas:** o bcrypt recusa senhas de mais de 72 bytes, e a RN-3 aceita até 128 caracteres. As senhas novas passam a usar PBKDF2 (já no Spring Security, sem dependência nova); os hashes bcrypt existentes continuam valendo.
+- **Módulo `usuarios`:** a lista ganha `aguardandoPrimeiroAcesso` e `podeGerarSenha`; `POST /api/usuarios/{id}/senha-provisoria` gera a senha (`SenhaProvisoria`), encerra as sessões da pessoa e o bloqueio de login (021-b, RN-13) e grava "gerou nova senha provisória" no histórico da empresa da sessão; ouvinte de `SenhaPropriaCriada` grava "criou a própria senha" em cada empresa com vínculo ativo, no contexto de cada uma (`TrocaDeEmpresa`). Quem pode gerar fica numa regra só (`QuemGeraSenhaProvisoria`), para a opção (b) da P-6 da 008 ser trocar uma linha.
+- **Frontend:** etapa "Crie sua senha" no componente de login (mesmo layout 1a e regra de 390 px); `SessaoService` entende a sessão restrita; na lista de usuários, selo "Aguardando primeiro acesso", menu "⋯" com o item (desabilitado com dica quando só o suporte gera), modal de confirmação e modal "Nova senha provisória".
+- **Testes:** integração (Testcontainers) por CA no backend, unidade/componente no Angular e ponta a ponta para o fluxo do primeiro acesso e da nova senha.
+- **Riscos:** a sessão restrita não pode vazar para rotas da gestão (teste de rotas); as senhas não podem ir para histórico nem log (teste com captura da saída); a troca concorrente com uma nova senha provisória (a troca só vale para a mesma senha provisória lida).
+
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/009-usuarios-primeiro-acesso-e-nova-senha-provisoria`.
 
