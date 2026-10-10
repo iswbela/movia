@@ -1,4 +1,4 @@
-package br.com.movia.empresas.internal;
+package br.com.movia.usuarios.internal;
 
 import java.util.UUID;
 
@@ -8,8 +8,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Acesso de um usuário a uma empresa, com o perfil que vale nela. Tabela de negócio, isolada por
- * empresa. A tela de usuários e perfis (Configurações) vai usar esta entidade.
+ * Acesso de um usuário a uma empresa, com o perfil que vale nela (002 RN-2). Tabela de negócio,
+ * isolada por empresa (RLS). O histórico do cadastro é registrado explicitamente pelo serviço,
+ * com os dados da pessoa (RN-19 da 008).
  */
 @Entity
 @Table(name = "vinculo")
@@ -31,6 +32,14 @@ class Vinculo {
 	private boolean ativo;
 
 	protected Vinculo() {
+	}
+
+	Vinculo(UUID empresaId, UUID usuarioId, String perfil) {
+		this.id = UUID.randomUUID();
+		this.empresaId = empresaId;
+		this.usuarioId = usuarioId;
+		this.perfil = perfil;
+		this.ativo = true;
 	}
 
 	UUID getId() {

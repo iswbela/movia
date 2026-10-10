@@ -1,0 +1,19 @@
+/* Lista de usuários: o que muda sobre os estilos da lista de ônibus (padrão de listas). */
+.nome {
+  font-weight: 600;
+  color: var(--mv-lista-texto);
+}
+
+.voce {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mv-situacao-frota-fundo);
+  color: var(--mv-situacao-frota-texto);
+  font: 600 13px/1.4 var(--mv-fonte);
+}
+
+.email {
+  text-transform: lowercase;
+  color: var(--mv-lista-secundario);
+}
