@@ -1,7 +1,7 @@
 ---
 id: 018b
 titulo: Cancelar, marcar como não realizada e excluir viagens, com histórico na viagem
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [018a, 018c, 015a, 026]
 telas: ["PROMPT-DESIGN A3 Viagens (lista): ações cancelar, não realizada e regras de exclusão", "PROMPT-DESIGN A4 Viagem (detalhe): histórico de alterações", "prompts-design.md, bloco B (Viagens.dc.html), itens 5, 6 e 9 (tabela, painel Ver e Remover)", "docs/polimento.md: menu ⋯ por linha em Viagens", "Cadastros-Onibus.dc.html: padrão do menu ⋯, do modal e do Histórico de alterações (como na 006 e na 013b)"]
@@ -326,6 +326,15 @@ Se algum registro não estiver no seed como descrito (ex.: a 001 ou a 003 de D�
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V35** (`V35__viagem_exclusao.sql`): `viagem` ganha `excluida_em`, `excluida_por` e `motivo_exclusao` (exclusão sem apagar a linha, RN-10), com um índice parcial das não excluídas. Reversível pelo comentário no fim.
+- **Caminho de gravação, API pública do módulo `viagens`** (`GravacaoDeViagens`): cancelar, desfazer o cancelamento, marcar como não realizada e excluir, cada um com a linha travada (`for update`), a situação conferida no servidor (RN-1, RN-2, RN-14), o perfil (RN-16), o motivo e o aviso de medição (RN-15), e o histórico explícito pelo `RegistroDeHistorico` na mesma transação (RN-11). O bloco reaproveitável é o `GravadorDeViagens` interno (campos que mudam → antes/depois → histórico), para a 015b e a 018d.
+- **`RegistroDeHistorico`** ganha a sobrecarga com o motivo (a coluna `historico.motivo` já existe).
+- **Consultas:** `doDia`, `doPeriodo` e as abas deixam a excluída de fora; `buscar` a devolve com a marca (`Viagem.exclusao`). Rotas novas em `ViagensController`: `POST /{id}/cancelar`, `/desfazer-cancelamento`, `/nao-realizada`, `/excluir`, `GET /{id}/historico` e `GET /{id}/aviso-de-medicao`.
+- **Aviso de medição sem ciclo:** interface `MedicoesDasViagens` no módulo `viagens`, implementada por `medicoes` (que já depende de `viagens`); `viagens` a recebe como opcional.
+- **Início:** "N cancelada(s)" e "N não realizada(s)" só com N > 0; a cancelada sai da linha do tempo.
+- **Seed (RN-18 a RN-20):** placeholder `${diaDaMassa}` (o próprio D) no lugar do `${flyway:timestamp}` e do `current_setting('movia.dia_da_massa')` nos 7 seeds e nos scripts que os geram; o valor vem de um `FlywayConfigurationCustomizer` (hoje em São Paulo, ou o `spring.flyway.placeholders.diaDaMassa` dos testes). O seed das viagens desfaz a exclusão e apaga o histórico das viagens da massa da IML.
+- **Front:** menu "⋯" por linha, botões no painel, modais (cancelar, não realizada, excluir em 1 ou 2 passos, com "Estou ciente"), aviso com "Desfazer", faixa de excluída e "Histórico de alterações" no painel; indicadores da aba Hoje com cancelada e não realizada.
+- **Riscos:** os 7 seeds são tocados (conflito provável com a 024b no seed da manutenção, só no cabeçalho e no D); o `AvisosService` ganha ação com função (Desfazer); testes com banco dependem do Docker (CI).
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/018b-viagens-cancelar-nao-realizada-excluir-e-historico`.
 
