@@ -166,6 +166,37 @@ class ManutencaoComOSeedTest {
 	}
 
 	@Test
+	void polimento_listaDeOnibusComNaOficinaEAProximaPreventiva() throws Exception {
+		Map<String, Map<String, Object>> porPrefixo = new HashMap<>();
+		for (Map<String, Object> o : JsonPath.<List<Map<String, Object>>>read(
+				ler(entrar("diretor.lessa@exemplo.com.br"), "/api/onibus"), "$")) {
+			porPrefixo.put((String) o.get("prefixo"), o);
+		}
+
+		assertThat(numeroDaOficina(porPrefixo.get("1009"))).isEqualTo("OS-0241");
+		assertThat(numeroDaOficina(porPrefixo.get("1015"))).isEqualTo("OS-0238");
+		for (String fora : List.of("1001", "1005", "1011", "1017")) {
+			assertThat(porPrefixo.get(fora).get("oficina")).as(fora).isNull();
+		}
+		assertThat(proxima(porPrefixo.get("1003"))).isEqualTo("Alinhamento e balanceamento · vencida · -1200");
+		assertThat(proxima(porPrefixo.get("1015"))).isEqualTo("Revisão de freios · vencida · -150");
+		assertThat(proxima(porPrefixo.get("1005"))).isEqualTo("Troca de óleo do motor e filtros · proxima · 420");
+		assertThat(porPrefixo.values()).filteredOn(o -> Boolean.TRUE.equals(o.get("ativo")))
+			.allMatch(o -> o.get("proximaPreventiva") != null);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static String numeroDaOficina(Map<String, Object> onibus) {
+		return (String) ((Map<String, Object>) onibus.get("oficina")).get("numero");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static String proxima(Map<String, Object> onibus) {
+		Map<String, Object> p = (Map<String, Object>) onibus.get("proximaPreventiva");
+		return p.get("item") + " · " + p.get("situacao") + " · " + p.get("faltamKm");
+	}
+
+	@Test
 	void ca5_homeDoDiretor_15de18Aptos_2NaOficina_1ParadoPorDocumento() throws Exception {
 		MockHttpServletResponse r = entrar("diretor.lessa@exemplo.com.br").inicio();
 		String corpo = r.getContentAsString(StandardCharsets.UTF_8);

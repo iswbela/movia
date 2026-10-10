@@ -16,6 +16,7 @@ import {
 import { Paginacao } from '../compartilhado/lista/paginacao';
 import { Relogio } from '../compartilhado/relogio';
 import { notaDoParado } from '../documentos/documento';
+import { ROTULO_DA_SITUACAO, textoDoFaltam } from '../manutencao/manutencao';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoOnibus } from './acoes-do-onibus';
 import { ColunaDaFrota, EstadoDaListaDeOnibus } from './estado-da-lista';
@@ -39,9 +40,9 @@ interface Linha {
 
 /**
  * Cadastros › Ônibus: a frota com busca, filtros, ordenação e paginação (demanda 005), situação,
- * ficha, novo, editar, desativar e reativar (demanda 006) e "Parado (documento)" (demanda 011a).
- * Mostra só o que o sistema já sabe de verdade; viagem, oficina e preventiva entram com as
- * demandas desses dados.
+ * ficha, novo, editar, desativar e reativar (demanda 006), "Parado (documento)" (demanda 011a) e,
+ * da manutenção (024), "Na oficina" e a próxima preventiva. Mostra só o que o sistema já sabe de
+ * verdade; a viagem do dia entra com a demanda desse dado.
  */
 @Component({
   selector: 'mv-lista-de-onibus',
@@ -71,6 +72,9 @@ export class ListaDeOnibus implements OnInit {
   protected readonly textoDoKm = textoDoKm;
   protected readonly diaEMes = diaEMes;
   protected readonly notaDoParado = notaDoParado;
+  protected readonly naOficina = naOficina;
+  protected readonly textoDoFaltam = textoDoFaltam;
+  protected readonly rotuloDaPreventiva = ROTULO_DA_SITUACAO;
   protected readonly colunas: { chave: ColunaDaFrota; rotulo: string }[] = [
     { chave: 'prefixo', rotulo: 'Prefixo' },
     { chave: 'placa', rotulo: 'Placa' },
@@ -80,6 +84,7 @@ export class ListaDeOnibus implements OnInit {
     { chave: 'lugares', rotulo: 'Lugares' },
     { chave: 'km', rotulo: 'Km atual' },
     { chave: 'situacao', rotulo: 'Situação' },
+    { chave: 'preventiva', rotulo: 'Próxima preventiva' },
   ];
 
   protected readonly filtros: DefinicaoDeFiltro<Linha>[] = [
@@ -89,10 +94,21 @@ export class ListaDeOnibus implements OnInit {
       opcoes: [
         { valor: 'frota', rotulo: 'Na frota' },
         { valor: 'parado', rotulo: 'Parado (documento)' },
+        { valor: 'oficina', rotulo: 'Na oficina' },
         { valor: 'desativado', rotulo: 'Desativados' },
       ],
-      /** O parado continua na frota: "Na frota" inclui os parados (RN-12 da 011a). */
-      valoresDo: (l) => (!l.onibus.ativo ? ['desativado'] : parado(l.onibus) ? ['frota', 'parado'] : ['frota']),
+      /**
+       * O parado e o na oficina continuam na frota: "Na frota" inclui os dois (RN-12 da 011a). Parado
+       * por documento e na oficina conta só como parado, como no Início (RN-3 da 024).
+       */
+      valoresDo: (l) =>
+        !l.onibus.ativo
+          ? ['desativado']
+          : parado(l.onibus)
+            ? ['frota', 'parado']
+            : naOficina(l.onibus)
+              ? ['frota', 'oficina']
+              : ['frota'],
     },
     {
       chave: 'tipo',
@@ -166,6 +182,17 @@ export class ListaDeOnibus implements OnInit {
       quantidade: n,
       texto: `${n} ${n === 1 ? 'parado' : 'parados'} por documento`,
       ativo: marcados.length === 1 && marcados[0] === 'parado',
+    };
+  });
+
+  /** "2 na oficina", como o de parados; com contorno quando é o filtro. */
+  protected readonly contadorDaOficina = computed(() => {
+    const n = this.filtrados().filter((l) => naOficina(l.onibus)).length;
+    const marcados = this.selecao()['situacao'] ?? [];
+    return {
+      quantidade: n,
+      texto: `${n} na oficina`,
+      ativo: marcados.length === 1 && marcados[0] === 'oficina',
     };
   });
 
@@ -259,7 +286,7 @@ export class ListaDeOnibus implements OnInit {
 
   /** Clicar num tipo filtra só ele; clicar de novo, ou em "na frota", tira o filtro. */
   protected clicarNoContador(tipo: TipoDeVeiculo | null): void {
-    if (tipo === null && this.contadorDeParados().ativo) {
+    if (tipo === null && (this.contadorDeParados().ativo || this.contadorDaOficina().ativo)) {
       this.marcar('situacao', []);
     }
     const ativo = tipo !== null && this.contadores().find((c) => c.tipo === tipo)?.ativo;
@@ -269,6 +296,11 @@ export class ListaDeOnibus implements OnInit {
   /** Clicar em "N parados por documento" filtra só os parados; clicar de novo tira o filtro. */
   protected clicarNosParados(): void {
     this.marcar('situacao', this.contadorDeParados().ativo ? [] : ['parado']);
+  }
+
+  /** Clicar em "N na oficina" filtra só os da oficina; clicar de novo tira o filtro. */
+  protected clicarNaOficina(): void {
+    this.marcar('situacao', this.contadorDaOficina().ativo ? [] : ['oficina']);
   }
 
   protected limparTudo(): void {
@@ -347,8 +379,23 @@ function valorDaColuna(l: Linha, coluna: ColunaDaFrota): string | number | null 
     case 'km':
       return o.kmAtual;
     case 'situacao':
-      return !o.ativo ? 2 : parado(o) ? 0 : 1;
+      return !o.ativo ? 3 : parado(o) ? 0 : naOficina(o) ? 1 : 2;
+    case 'preventiva':
+      return urgenciaDaPreventiva(o);
   }
+}
+
+const ORDEM_DA_PREVENTIVA = { vencida: 0, proxima: 1, em_dia: 2 } as const;
+
+/** Vencida antes de próxima antes de em dia; na mesma situação, a que percorreu mais do intervalo. */
+function urgenciaDaPreventiva(o: Onibus): number | null {
+  const p = o.ativo ? o.proximaPreventiva : null;
+  return p ? ORDEM_DA_PREVENTIVA[p.situacao] * 1000 + (100 - p.progresso) : null;
+}
+
+/** Ativo com OS que o deixa na oficina, sem estar parado por documento (RN-3 da 024). */
+function naOficina(o: Onibus): boolean {
+  return o.ativo && !!o.oficina && !parado(o);
 }
 
 /** Ativo com documento obrigatório vencido (RN-10 da 011a). */

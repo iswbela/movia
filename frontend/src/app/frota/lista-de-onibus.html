@@ -63,6 +63,19 @@
               <span class="ponto" aria-hidden="true"></span>{{ p.texto }}
             </button>
           }
+          @if (contadorDaOficina(); as o) {
+            <button
+              type="button"
+              class="contador oficina"
+              [class.com-oficina]="o.quantidade > 0"
+              [class.ativo]="o.ativo"
+              [attr.aria-pressed]="o.ativo"
+              title="Com OS que impede rodar ou em execução: não pode entrar na escala"
+              (click)="clicarNaOficina()"
+            >
+              <span class="ponto" aria-hidden="true"></span>{{ o.texto }}
+            </button>
+          }
           @for (c of contadores(); track c.tipo) {
             <button
               type="button"
@@ -219,6 +232,9 @@
                         @if (linha.onibus.ativo && linha.onibus.situacaoDocumental.indisponivel) {
                           <span class="situacao parado"><span aria-hidden="true">■</span>Parado (documento)</span>
                           <span class="nota parado">{{ notaDoParado(linha.onibus.situacaoDocumental) }}</span>
+                        } @else if (naOficina(linha.onibus)) {
+                          <span class="situacao oficina"><span aria-hidden="true">▲</span>Na oficina</span>
+                          <span class="nota oficina">{{ linha.onibus.oficina?.numero }}</span>
                         } @else if (linha.onibus.ativo) {
                           <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
                         } @else {
@@ -226,6 +242,16 @@
                           @if (linha.onibus.desativadoEm) {
                             <span class="nota">{{ linha.onibus.motivoDesativacao }} em {{ diaEMes(linha.onibus.desativadoEm) }}</span>
                           }
+                        }
+                      </td>
+                      <td class="preventiva">
+                        @if (linha.onibus.ativo && linha.onibus.proximaPreventiva; as p) {
+                          <span class="principal">{{ p.item }}</span>
+                          <span [class]="'nota preventiva-' + p.situacao"
+                            >{{ rotuloDaPreventiva[p.situacao] }} · {{ textoDoFaltam(p) }}</span
+                          >
+                        } @else {
+                          <span class="apoio">—</span>
                         }
                       </td>
                       <td class="acoes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
