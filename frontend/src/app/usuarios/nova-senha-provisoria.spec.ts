@@ -18,6 +18,9 @@ const EDSON: PessoaDaEmpresa = {
   voce: false,
   aguardandoPrimeiroAcesso: false,
   gerarSenha: 'liberado',
+  ativo: true,
+  desativadoEm: null,
+  podeDesativar: true,
 };
 
 const GERADA: NovaSenhaProvisoria = { nome: 'Edson Pires', senhaProvisoria: 'Xy7Kp3Mn9Qr2' };
