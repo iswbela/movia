@@ -7,18 +7,19 @@ SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true
 
 INSERT INTO movia.medicao (id, empresa_id, contrato_id, competencia, status, nota_fiscal, dias_operacao,
                            km_em_linha, viagens_previstas, viagens_realizadas, viagens_nao_realizadas,
-                           viagens_extras, atrasos_acima_tolerancia, valor_total)
+                           viagens_extras, atrasos_acima_tolerancia, valor_total, nf_numero, nf_vencimento)
 SELECT m.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', m.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,
        m.status, m.nota_fiscal, m.dias_operacao, m.km_em_linha, m.viagens_previstas, m.viagens_realizadas,
-       m.viagens_nao_realizadas, m.viagens_extras, m.atrasos_acima_tolerancia, m.valor_total
+       m.viagens_nao_realizadas, m.viagens_extras, m.atrasos_acima_tolerancia, m.valor_total, m.nf_numero,
+       dia.d + m.nf_vencimento
   FROM (SELECT '${diaDaMassa}'::date AS d) dia
   CROSS JOIN (VALUES
-    ('252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7'::uuid, 'em_conferencia'::text, NULL::text, '30'::integer, '27861'::integer, '720'::integer, '716'::integer, '4'::integer, '3'::integer, '7'::integer, '233020.00'::numeric),
-    ('17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '2d3e1745-fcf5-50dc-89da-9005d108abae'::uuid, 'enviada_ao_cliente'::text, NULL::text, '26'::integer, '3553'::integer, '208'::integer, '207'::integer, '1'::integer, '2'::integer, '2'::integer, '44935.00'::numeric),
-    ('385a50d0-ff8b-5be3-b440-912e5e7e8fd3'::uuid, 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35'::uuid, 'aprovada'::text, NULL::text, '21'::integer, '6300'::integer, '252'::integer, '252'::integer, '0'::integer, '0'::integer, '3'::integer, '85680.00'::numeric),
-    ('404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '59824d7b-a8b9-5216-82a0-255bd0e64959'::uuid, 'faturada'::text, 'NF 1.284'::text, '21'::integer, '1488'::integer, '84'::integer, '84'::integer, '0'::integer, '1'::integer, '0'::integer, '24580.00'::numeric),
-    ('498c5a1b-d140-58a2-aa6a-77bf359fd415'::uuid, '78d47153-b97b-5f7d-9e65-ae9f335cb302'::uuid, 'rascunho'::text, NULL::text, '30'::integer, '1240'::integer, '120'::integer, '120'::integer, '0'::integer, '4'::integer, '1'::integer, '22320.00'::numeric)
-  ) AS m (id, contrato_id, status, nota_fiscal, dias_operacao, km_em_linha, viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras, atrasos_acima_tolerancia, valor_total)
+    ('252772ed-6f8f-545c-a6f1-73b55e7ada01'::uuid, '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7'::uuid, 'em_conferencia'::text, NULL::text, '30'::integer, '27861'::integer, '720'::integer, '716'::integer, '4'::integer, '3'::integer, '7'::integer, '233020.00'::numeric, NULL::integer, NULL::integer),
+    ('17116e10-c069-585e-8ef3-bf6a470bd22d'::uuid, '2d3e1745-fcf5-50dc-89da-9005d108abae'::uuid, 'enviada_ao_cliente'::text, NULL::text, '26'::integer, '3553'::integer, '208'::integer, '207'::integer, '1'::integer, '2'::integer, '2'::integer, '44935.00'::numeric, NULL::integer, NULL::integer),
+    ('385a50d0-ff8b-5be3-b440-912e5e7e8fd3'::uuid, 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35'::uuid, 'aprovada'::text, NULL::text, '21'::integer, '6300'::integer, '252'::integer, '252'::integer, '0'::integer, '0'::integer, '3'::integer, '85680.00'::numeric, NULL::integer, NULL::integer),
+    ('404ee2f5-06cb-5552-81c1-83a9bb2d0967'::uuid, '59824d7b-a8b9-5216-82a0-255bd0e64959'::uuid, 'faturada'::text, 'NF 1.284'::text, '21'::integer, '1488'::integer, '84'::integer, '84'::integer, '0'::integer, '1'::integer, '0'::integer, '24580.00'::numeric, '1284'::integer, '25'::integer),
+    ('498c5a1b-d140-58a2-aa6a-77bf359fd415'::uuid, '78d47153-b97b-5f7d-9e65-ae9f335cb302'::uuid, 'rascunho'::text, NULL::text, '30'::integer, '1240'::integer, '120'::integer, '120'::integer, '0'::integer, '4'::integer, '1'::integer, '22320.00'::numeric, NULL::integer, NULL::integer)
+  ) AS m (id, contrato_id, status, nota_fiscal, dias_operacao, km_em_linha, viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras, atrasos_acima_tolerancia, valor_total, nf_numero, nf_vencimento)
 ON CONFLICT (id) DO UPDATE SET
     contrato_id = EXCLUDED.contrato_id, competencia = EXCLUDED.competencia, status = EXCLUDED.status,
     nota_fiscal = EXCLUDED.nota_fiscal, dias_operacao = EXCLUDED.dias_operacao,
@@ -26,7 +27,9 @@ ON CONFLICT (id) DO UPDATE SET
     viagens_realizadas = EXCLUDED.viagens_realizadas, viagens_nao_realizadas = EXCLUDED.viagens_nao_realizadas,
     viagens_extras = EXCLUDED.viagens_extras, atrasos_acima_tolerancia = EXCLUDED.atrasos_acima_tolerancia,
     valor_total = EXCLUDED.valor_total, versao = 1, previa_versao = NULL, enviada_em = NULL,
-    enviada_para = NULL;
+    enviada_para = NULL, aprovada_em = NULL, aprovada_por = NULL, aprovacao = NULL, contestada_em = NULL,
+    contestada_por = NULL, contestacao = NULL, nf_numero = EXCLUDED.nf_numero,
+    nf_vencimento = EXCLUDED.nf_vencimento;
 
 INSERT INTO movia.medicao_item (id, empresa_id, medicao_id, ordem, descricao, valor, tipo_glosa)
 SELECT i.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', i.medicao_id, i.ordem, i.descricao, i.valor, i.tipo_glosa
@@ -95,5 +98,12 @@ ON CONFLICT (id) DO UPDATE SET
 DELETE FROM movia.medicao_evento
  WHERE medicao_id IN ('252772ed-6f8f-545c-a6f1-73b55e7ada01', '17116e10-c069-585e-8ef3-bf6a470bd22d', '385a50d0-ff8b-5be3-b440-912e5e7e8fd3', '404ee2f5-06cb-5552-81c1-83a9bb2d0967', '498c5a1b-d140-58a2-aa6a-77bf359fd415')
    AND id NOT IN ('84eb56d1-5ac5-52f0-acf1-572a19328880', '4214927a-7414-5ae1-9728-d2c86c3981b2', 'ecf770fd-8ad4-5bb3-8293-f63a74600384', '658b3353-d646-58fb-bcf9-e05f7d928706', 'f4e5a009-9419-5e6c-a042-a8a85cf3f6d4');
+
+-- As contas a receber lançadas pelas medições do seed saem (026c); a da NF da massa fica ligada à medição.
+DELETE FROM movia.conta_receber
+ WHERE medicao_id IN ('252772ed-6f8f-545c-a6f1-73b55e7ada01', '17116e10-c069-585e-8ef3-bf6a470bd22d', '385a50d0-ff8b-5be3-b440-912e5e7e8fd3', '404ee2f5-06cb-5552-81c1-83a9bb2d0967', '498c5a1b-d140-58a2-aa6a-77bf359fd415')
+   AND id NOT IN ('323843c6-c3e6-55f0-81bb-14da7ee2bc1d');
+
+UPDATE movia.conta_receber SET medicao_id = '404ee2f5-06cb-5552-81c1-83a9bb2d0967' WHERE id = '323843c6-c3e6-55f0-81bb-14da7ee2bc1d';
 
 SELECT set_config('app.empresa_id', '', true);
