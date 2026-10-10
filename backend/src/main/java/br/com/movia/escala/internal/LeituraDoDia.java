@@ -1,6 +1,7 @@
 package br.com.movia.escala.internal;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,18 +40,31 @@ import br.com.movia.viagens.ViagensDaEmpresa;
 class LeituraDoDia {
 
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
 	/** Uma ausência em D (015a, RN-7). @param texto "Folga", "Férias até 20/10/2026" */
 	record Ausencia(UUID motoristaId, String tipo, LocalDate fim, String texto) {
 	}
 
 	/**
-	 * Uma alteração de D (015b, RN-9).
+	 * Uma alteração de D (015b, RN-9), na ordem de gravação.
 	 * @param tipo {@code veiculo}, {@code motorista} ou {@code afastamento}
 	 * @param antesId no afastamento, o motorista afastado
+	 * @param enviada marcada como enviada aos motoristas (015c, RN-6)
+	 * @param desfeita desfeita antes do envio (015c, RN-7)
 	 */
 	record Alteracao(UUID id, UUID acaoId, String tipo, UUID viagemId, UUID antesId, String antesRotulo,
-			UUID depoisId, String depoisRotulo, boolean enviada) {
+			UUID depoisId, String depoisRotulo, boolean enviada, boolean desfeita, long ordem) {
+
+		/** Ainda vale e não foi enviada: entra no N do botão, na prévia e no "Desfazer". */
+		boolean pendente() {
+			return !enviada && !desfeita;
+		}
+
+	}
+
+	/** O último "Marcar como enviadas" de D (015c, RN-2). @param hora "06:43" */
+	record UltimoEnvio(int quantidade, String hora) {
 	}
 
 	/**
@@ -58,12 +72,12 @@ class LeituraDoDia {
 	 * @param ausencias motorista → ausência em D
 	 */
 	record Lido(Quadro quadro, List<ViagensDaEmpresa.Resumo> resumos, Map<UUID, Motivo> motivos,
-			Map<UUID, Ausencia> ausencias, List<Alteracao> alteracoes) {
+			Map<UUID, Ausencia> ausencias, List<Alteracao> alteracoes, UltimoEnvio ultimoEnvio) {
 
-		/** Motorista → viagens em que ele foi afastado após a chegada (RN-8). */
+		/** Motorista → viagens em que ele foi afastado após a chegada (RN-8); o desfeito não conta (015c). */
 		Map<UUID, Set<UUID>> afastados() {
 			return alteracoes.stream()
-				.filter(a -> "afastamento".equals(a.tipo()))
+				.filter(a -> "afastamento".equals(a.tipo()) && !a.desfeita())
 				.collect(Collectors.groupingBy(Alteracao::antesId,
 						Collectors.mapping(Alteracao::viagemId, Collectors.toSet())));
 		}
@@ -150,15 +164,16 @@ class LeituraDoDia {
 				}
 			}));
 
-		List<Alteracao> alteracoes = jdbc.sql("""
-				select id, acao_id, tipo, viagem_id, antes_id, antes_rotulo, depois_id, depois_rotulo, enviada_em
-				  from movia.escala_alteracao where dia = ? order by criada_em, id""")
+		List<Alteracao> alteracoes = alteracoes(dia);
+		UltimoEnvio ultimoEnvio = jdbc.sql("""
+				select quantidade, enviado_em from movia.escala_envio where dia = ? order by ordem desc limit 1""")
 			.param(dia)
-			.query((rs, i) -> new Alteracao(rs.getObject("id", UUID.class), rs.getObject("acao_id", UUID.class),
-					rs.getString("tipo"), rs.getObject("viagem_id", UUID.class), rs.getObject("antes_id", UUID.class),
-					rs.getString("antes_rotulo"), rs.getObject("depois_id", UUID.class), rs.getString("depois_rotulo"),
-					rs.getObject("enviada_em") != null))
-			.list();
+			.query((rs, i) -> new UltimoEnvio(rs.getInt("quantidade"),
+					rs.getObject("enviado_em", OffsetDateTime.class)
+						.atZoneSameInstant(ServicoDaEscala.FUSO)
+						.format(HORA)))
+			.optional()
+			.orElse(null);
 
 		List<ViagemDoDia> doQuadro = doDia.stream()
 			.map(v -> new ViagemDoDia(v.id(), v.numero(), v.saidaPrevista(), v.chegadaPrevista(), v.status(), v.tipo(),
@@ -169,7 +184,31 @@ class LeituraDoDia {
 		Map<UUID, String> textos = new HashMap<>();
 		ausencias.forEach((m, a) -> textos.put(m, a.texto()));
 		Quadro quadro = new Quadro(dia, doQuadro, frota, rotulos, motoristas, naoPodem, textos, exigencias);
-		return new Lido(quadro, doDia, motivos, ausencias, alteracoes);
+		return new Lido(quadro, doDia, motivos, ausencias, alteracoes, ultimoEnvio);
+	}
+
+	/** As alterações de D na ordem de gravação (015b e 015c). */
+	List<Alteracao> alteracoes(LocalDate dia) {
+		return jdbc.sql("""
+				select id, acao_id, tipo, viagem_id, antes_id, antes_rotulo, depois_id, depois_rotulo, enviada_em,
+				       desfeita_em, ordem
+				  from movia.escala_alteracao where dia = ? order by ordem""")
+			.param(dia)
+			.query((rs, i) -> new Alteracao(rs.getObject("id", UUID.class), rs.getObject("acao_id", UUID.class),
+					rs.getString("tipo"), rs.getObject("viagem_id", UUID.class), rs.getObject("antes_id", UUID.class),
+					rs.getString("antes_rotulo"), rs.getObject("depois_id", UUID.class), rs.getString("depois_rotulo"),
+					rs.getObject("enviada_em") != null, rs.getObject("desfeita_em") != null, rs.getLong("ordem")))
+			.list();
+	}
+
+	/** Motorista → telefone com DDD, só os números (013a), para o link do WhatsApp (015c, RN-5). */
+	Map<UUID, String> telefones() {
+		Map<UUID, String> telefones = new HashMap<>();
+		jdbc.sql("select id, telefone from movia.motorista")
+			.query((rs, i) -> Map.entry(rs.getObject("id", UUID.class), rs.getString("telefone")))
+			.list()
+			.forEach(e -> telefones.put(e.getKey(), e.getValue()));
+		return telefones;
 	}
 
 }
