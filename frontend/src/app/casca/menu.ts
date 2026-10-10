@@ -129,3 +129,50 @@ export function iniciais(nome: string): string {
   const ultima = palavras.length > 1 ? palavras[palavras.length - 1][0] : '';
   return (primeira + ultima).toUpperCase();
 }
+
+/**
+ * Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2): Início · Escala · Alertas · Viagens,
+ * e "Mais" com o resto do menu. Cada item só aparece se o perfil vê a tela no menu lateral.
+ */
+export const BARRA_INFERIOR: readonly ItemDoMenu[] = [
+  { rotulo: 'Início', icone: 'inicio', rota: '/inicio' },
+  { rotulo: 'Escala', icone: 'operacao', rota: '/escala' },
+  { rotulo: 'Alertas', icone: 'alertas', rota: '/alertas' },
+  { rotulo: 'Viagens', icone: 'viagens', rota: '/viagens' },
+];
+
+function rotasDoMenu(menu: readonly ItemDoMenu[]): Set<string> {
+  const rotas = new Set<string>();
+  for (const item of menu) {
+    if (item.rota) {
+      rotas.add(item.rota);
+    }
+    for (const rota of rotasDoMenu(item.filhos ?? [])) {
+      rotas.add(rota);
+    }
+  }
+  return rotas;
+}
+
+/** Itens da barra inferior que o perfil vê (RN-4: o que ele não pode usar não aparece). */
+export function barraDoPerfil(perfil: string, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
+  const rotas = rotasDoMenu(menuDoPerfil(perfil, menu));
+  return BARRA_INFERIOR.filter((item) => item.rota && rotas.has(item.rota));
+}
+
+/** O que vai em "Mais": o menu do perfil sem as telas da barra; grupos vazios somem. */
+export function maisDoPerfil(perfil: string, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
+  const naBarra = new Set(barraDoPerfil(perfil, menu).map((item) => item.rota));
+  const resto: ItemDoMenu[] = [];
+  for (const item of menuDoPerfil(perfil, menu)) {
+    if (item.filhos) {
+      const filhos = item.filhos.filter((f) => !f.rota || !naBarra.has(f.rota));
+      if (filhos.length > 0) {
+        resto.push({ ...item, filhos });
+      }
+    } else if (!item.rota || !naBarra.has(item.rota)) {
+      resto.push(item);
+    }
+  }
+  return resto;
+}

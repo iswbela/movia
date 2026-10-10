@@ -200,8 +200,12 @@ a:hover {
   text-decoration: underline;
 }
 
+/* Sem posição própria, o texto escondido ficaria no lugar estático, fora das tabelas com rolagem, e
+   alargaria a página no celular; preso no canto do bloco que o contém, ele não alarga nada. */
 .mv-somente-leitor {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

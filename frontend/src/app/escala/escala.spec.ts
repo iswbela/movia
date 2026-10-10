@@ -15,6 +15,7 @@ import {
   podeVerEscala,
   rotuloDoBloco,
   textoDoDia,
+  viagensPorHorario,
 } from './escala-api';
 
 function bloco(
@@ -465,5 +466,94 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(texto(tela.querySelector('.quadro .sem-resultado'))).toBe('Nenhuma viagem hoje.');
     expect(texto(tela.querySelector('.sem-alerta'))).toBe('Nenhum conflito na escala de hoje.');
     expect(tela.querySelectorAll('.bloco').length).toBe(0);
+  });
+
+  describe('no celular (A2: conflitos no topo e viagens por horário)', () => {
+    const original = window.matchMedia;
+
+    beforeEach(() => {
+      window.matchMedia = ((consulta: string) => ({
+        matches: consulta === '(max-width: 768px)',
+        media: consulta,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia;
+    });
+
+    afterEach(() => {
+      window.matchMedia = original;
+    });
+
+    it('troca o quadro pela lista: Alertas de hoje primeiro, depois as viagens por horário e os livres', async () => {
+      await comAMassa();
+      expect(tela.querySelector('.quadro')).toBeNull();
+      expect(tela.querySelectorAll('.bloco').length).toBe(0);
+      const secoes = Array.from(tela.querySelectorAll('.corpo-celular > section h2')).map(texto);
+      expect(secoes).toEqual(['Alertas de hoje', 'Viagens por horário', 'Livres']);
+      expect(tela.querySelectorAll('.viagem-celular').length).toBe(53);
+      const horas = Array.from(tela.querySelectorAll('.hora-da-lista')).map(texto);
+      expect(horas[0]).toBe('05h');
+      expect(horas).toEqual([...horas].sort((a, b) => a.localeCompare(b)));
+    });
+
+    it('a viagem em conflito aparece como conflito; tocar abre os detalhes logo abaixo e tocar de novo fecha', async () => {
+      await comAMassa();
+      const v012 = tela.querySelector<HTMLButtonElement>('.viagem-celular[data-id="v012"]')!;
+      expect(v012.classList).toContain('conflito');
+      expect(texto(v012.querySelector('.status-celular'))).toBe('! conflito');
+      v012.click();
+      await atualizar();
+      expect(v012.getAttribute('aria-expanded')).toBe('true');
+      const detalhe = v012.parentElement!.querySelector('.selecionada')!;
+      expect(texto(detalhe.querySelector('.titulo-da-viagem'))).toBe(
+        'Viagem 012 · volta · turno C',
+      );
+      expect(detalhe.querySelector('.conflito-da-viagem')).not.toBeNull();
+      v012.click();
+      await atualizar();
+      expect(tela.querySelector('.selecionada')).toBeNull();
+    });
+
+    it('o número da viagem num alerta abre a viagem na lista', async () => {
+      await comAMassa();
+      tela.querySelector<HTMLButtonElement>('.alerta-da-escala .numero-da-viagem')!.click();
+      await atualizar();
+      const aberta = tela.querySelector('.viagem-celular.selecionado')!;
+      expect(aberta.getAttribute('data-id')).toBe('v012');
+      expect(document.activeElement).toBe(aberta);
+    });
+  });
+});
+
+describe('viagensPorHorario (Escala no celular)', () => {
+  const linha = (codigo: string, viagens: BlocoDaEscala[]): FileiraDaEscala => ({
+    id: `l${codigo}`,
+    codigo,
+    nome: `Linha ${codigo}`,
+    veiculo: null,
+    viagens,
+  });
+
+  it('agrupa pela hora da saída, na ordem do dia operacional (a 00:30 vem depois das 23h)', () => {
+    const grupos = [
+      {
+        cliente: 'A',
+        turnos: '',
+        linhas: [
+          linha('1', [
+            bloco('3', '00:30', '01:00', 'programada', '1001', 'X'),
+            bloco('2', '06:40', '07:30', 'programada', '1001', 'X'),
+          ]),
+          linha('2', [
+            bloco('1', '06:05', '06:50', 'em_andamento', '1002', 'Y'),
+            bloco('4', '23:10', '23:50', 'programada', '1002', 'Y'),
+          ]),
+        ],
+      },
+    ];
+    const horas = viagensPorHorario(grupos);
+    expect(horas.map((h) => h.hora)).toEqual(['06h', '23h', '00h']);
+    expect(horas[0].viagens.map((v) => v.bloco.numero)).toEqual(['1', '2']);
+    expect(horas[0].viagens[1].linha.codigo).toBe('1');
   });
 });

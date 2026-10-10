@@ -19,7 +19,10 @@ test('029 CA-1, CA-2 e CA-3: o diretor abre Relatórios, o painel de um cliente 
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await page.locator('nav').getByRole('link', { name: 'Relatórios', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Menu principal' })
+    .getByRole('link', { name: 'Relatórios', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/relatorios$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Relatórios');
   await expect(page.locator('.subtitulo')).toHaveText(/^Como foi a operação em [a-zç]+$/);
@@ -51,7 +54,9 @@ test('029 CA-5: a manutenção não vê Relatórios no menu e recebe "Acesso nã
   page,
 }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
-  await expect(page.locator('nav')).not.toContainText('Relatórios');
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).not.toContainText(
+    'Relatórios',
+  );
   await page.goto('/relatorios');
   await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
 });

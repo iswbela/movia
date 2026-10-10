@@ -108,7 +108,33 @@
 
 @media (max-width: 900px) {
   .resumo-contas {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Celular: os valores grandes cabem em meia tela (R$ 1.234.567,89 quebra em vez de alargar).
+@media (max-width: 768px) {
+  .resumo-contas {
+    gap: 10px;
+  }
+
+  .numero-conta {
+    padding: 14px;
+
+    b {
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    .nota {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .grupo summary {
+    flex-wrap: wrap;
+    padding: 14px 16px;
   }
 }
 

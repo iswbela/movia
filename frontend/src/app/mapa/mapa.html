@@ -80,7 +80,23 @@
             }
           </section>
 
-          <aside class="cartao lateral">
+          <aside
+            id="gaveta-em-viagem"
+            class="cartao lateral"
+            [class.gaveta-aberta]="gavetaAberta() || !!veiculo()"
+          >
+            <button
+              type="button"
+              class="alca"
+              aria-controls="gaveta-em-viagem"
+              [attr.aria-expanded]="gavetaAberta() || !!veiculo()"
+              (click)="alternarGaveta()"
+            >
+              <span class="pegador" aria-hidden="true"></span>
+              <span class="mv-somente-leitor">{{
+                gavetaAberta() || veiculo() ? 'Esconder a lista' : 'Mostrar a lista'
+              }}</span>
+            </button>
             @if (veiculo(); as v) {
               <section class="painel-do-veiculo" aria-labelledby="titulo-do-veiculo">
                 <div class="topo-do-painel">

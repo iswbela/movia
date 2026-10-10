@@ -613,3 +613,73 @@ a.chip:hover {
     background: #ec3013;
   }
 }
+
+// Celular (até 768 px, A1 no celular 390): uma coluna, cartões mais justos e o mini mapa embaixo
+// das linhas em viagem.
+@media (max-width: 768px) {
+  .pagina {
+    gap: 20px;
+  }
+
+  .saudacao h1 {
+    font-size: 24px;
+  }
+
+  .saudacao .data {
+    font-size: 14px;
+  }
+
+  .itens {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .item {
+    padding: 18px;
+  }
+
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .grade > .cartao,
+  .grade > [data-chave],
+  .grade.sem-motoristas > [data-chave='alertas-e-ocorrencias'] {
+    grid-column: auto;
+  }
+
+  .cartao {
+    padding: 20px;
+    min-width: 0;
+  }
+
+  .em-viagem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .numeros-grandes .valor,
+  .grande .valor {
+    font-size: 26px;
+  }
+
+  .quadros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .quadro {
+    padding: 14px;
+    min-width: 0;
+
+    .valor {
+      font-size: 18px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .principal .valor {
+    font-size: 34px;
+  }
+}

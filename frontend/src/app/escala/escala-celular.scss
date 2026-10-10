@@ -1,0 +1,118 @@
+// Celular (A2): conflitos no topo e viagens por horário, uma coluna.
+.corpo-celular {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .painel {
+    padding: 18px 16px;
+  }
+
+  // A viagem aberta fica logo abaixo dela, dentro da lista.
+  .selecionada {
+    margin: 6px 0 4px;
+    padding: 14px 16px;
+    box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  }
+}
+
+.hora-da-lista {
+  margin: 14px 0 6px;
+  font: 700 14px/1.2 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.viagens-da-hora {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.viagem-celular {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 12px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 400 14px/1.3 var(--mv-fonte);
+  text-align: left;
+  cursor: pointer;
+
+  &.selecionado {
+    box-shadow: 0 0 0 2px var(--mv-lista-grafite);
+  }
+
+  .saida {
+    flex: none;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meio {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .linha-1 {
+    display: block;
+    font-weight: 600;
+  }
+
+  .linha-2 {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .linha-2 {
+    color: var(--mv-lista-apoio);
+  }
+
+  .status-celular {
+    flex: none;
+    display: inline-flex;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--mv-viagem-programada-fundo);
+    color: var(--mv-viagem-programada-texto);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &.concluida .status-celular {
+    background: var(--mv-viagem-no-horario-fundo);
+    color: var(--mv-viagem-no-horario-texto);
+  }
+
+  &.em-andamento .status-celular {
+    background: var(--mv-viagem-em-andamento-fundo);
+    color: var(--mv-viagem-em-andamento-texto);
+  }
+
+  &.conflito {
+    border: 1.5px solid var(--mv-alerta-critico);
+    background: var(--mv-alerta-critico-fundo);
+
+    .status-celular {
+      background: var(--mv-cor-branco);
+      color: var(--mv-alerta-critico-texto);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .lateral {
+    min-width: 0;
+    max-width: none;
+  }
+}

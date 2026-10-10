@@ -58,11 +58,19 @@ test('015a CA-5: a manutenção não vê o item Escala do dia e a tela diz "Aces
 }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
   await page
-    .locator('nav')
+    .getByRole('navigation', { name: 'Menu principal' })
     .getByRole('button', { name: /Operação/ })
     .click();
-  await expect(page.locator('nav').getByRole('link', { name: 'Ocorrências' })).toBeVisible();
-  await expect(page.locator('nav').getByRole('link', { name: 'Escala do dia' })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Menu principal' })
+      .getByRole('link', { name: 'Ocorrências' }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Menu principal' })
+      .getByRole('link', { name: 'Escala do dia' }),
+  ).toHaveCount(0);
 
   await page.goto('/escala');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acesso não autorizado');

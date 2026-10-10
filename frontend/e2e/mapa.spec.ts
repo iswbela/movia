@@ -59,7 +59,7 @@ test('025 CA-4: a manutenção não vê o item Mapa e a tela diz "Acesso não au
   page,
 }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
-  await expect(page.locator('nav')).not.toContainText('Mapa');
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).not.toContainText('Mapa');
   await expect(page.locator('.cartao[data-chave="em-viagem-agora"] .trajetos li')).toHaveCount(4);
   await expect(page.locator('.cartao[data-chave="em-viagem-agora"] mv-mini-mapa a')).toHaveCount(0);
   await page.goto('/mapa');
