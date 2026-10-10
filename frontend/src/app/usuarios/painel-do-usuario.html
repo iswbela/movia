@@ -1,0 +1,129 @@
+<form class="painel" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <header class="cabecalho">
+    <h2 id="mv-titulo-painel">Novo usuário</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <div class="corpo">
+    <label class="campo">
+      Nome
+      <input
+        formControlName="nome"
+        autocomplete="off"
+        maxlength="120"
+        placeholder="Ex.: Rafael Toledo"
+        [attr.aria-invalid]="!!erroDe('nome')"
+        (blur)="tocou('nome')"
+        (input)="digitou('nome')"
+      />
+      @if (erroDe('nome'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+    <label class="campo">
+      E-mail
+      <input
+        formControlName="email"
+        type="email"
+        autocomplete="off"
+        maxlength="254"
+        placeholder="pessoa@empresa.com.br"
+        [attr.aria-invalid]="!!erroDe('email')"
+        (blur)="tocou('email')"
+        (input)="digitou('email')"
+      />
+      @if (erroDe('email'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+
+    <fieldset class="empresas">
+      <legend>Acesso às empresas</legend>
+      @if (carregando()) {
+        <div class="linha-esqueleto" aria-busy="true" aria-label="Carregando as empresas"></div>
+      } @else if (falhaAoCarregar()) {
+        <p class="erro" role="alert">
+          Não foi possível carregar as empresas.
+          <button type="button" class="link" (click)="carregarEmpresas()">Tentar de novo</button>
+        </p>
+      } @else {
+        @if (escolheEmpresas()) {
+          <label class="busca-empresa">
+            <span class="mv-somente-leitor">Buscar empresa por nome ou código</span>
+            <input
+              type="search"
+              placeholder="Buscar empresa por nome ou código"
+              [value]="buscaDeEmpresa()"
+              (input)="buscarEmpresa($event)"
+            />
+          </label>
+        }
+        <ul class="lista-de-empresas">
+          @for (empresa of empresasVisiveis(); track empresa.id) {
+            <li class="empresa" [class.marcada]="estaMarcada(empresa.id)">
+              @if (escolheEmpresas()) {
+                <input
+                  type="checkbox"
+                  [id]="'empresa-' + empresa.id"
+                  [checked]="estaMarcada(empresa.id)"
+                  (change)="clicouNaCaixa(empresa.id, $event)"
+                />
+              }
+              <label
+                class="identificacao"
+                [attr.for]="escolheEmpresas() ? 'empresa-' + empresa.id : null"
+              >
+                <span class="selo">{{ empresa.codigo }}</span>
+                <span class="nome-da-empresa">{{ empresa.nome }}</span>
+              </label>
+              @if (estaMarcada(empresa.id)) {
+                <span class="perfil">
+                  <select
+                    [attr.aria-label]="'Perfil em ' + empresa.nome"
+                    [attr.aria-invalid]="!!erroDe('acesso.' + empresa.id)"
+                    (change)="escolherPerfil(empresa.id, $event)"
+                  >
+                    <option value="" [selected]="perfilDe(empresa.id) === ''" disabled>
+                      Escolha o perfil
+                    </option>
+                    @for (p of perfis; track p.valor) {
+                      <option [value]="p.valor" [selected]="perfilDe(empresa.id) === p.valor">
+                        {{ p.rotulo }}
+                      </option>
+                    }
+                  </select>
+                  @if (erroDe('acesso.' + empresa.id); as erro) {
+                    <span class="erro" role="alert">{{ erro }}</span>
+                  }
+                </span>
+              }
+            </li>
+          } @empty {
+            <li class="vazio">Nenhuma empresa com essa busca</li>
+          }
+        </ul>
+        @if (erroDe('acessos'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      }
+    </fieldset>
+  </div>
+
+  <footer class="rodape">
+    <span class="aviso" role="status">
+      @if (falha(); as mensagem) {
+        {{ mensagem }}
+      } @else if ((tentouSalvar() && temErro()) || temErroDoServidor()) {
+        Corrija os campos marcados para continuar.
+      }
+    </span>
+    <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+    <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+      @if (salvando()) {
+        Salvando…
+      } @else {
+        Salvar usuário
+      }
+    </button>
+  </footer>
+</form>

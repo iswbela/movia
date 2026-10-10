@@ -231,13 +231,35 @@ describe('Casca do sistema', () => {
     // 014a: a manutenção também não vê Clientes e linhas (sem contratos, PROMPT-DESIGN §3).
     // 024 CA-6: Manutenção aparece para os 5 perfis da gestão.
     expect(cadastrosDe('manutencao')).toEqual(['Ônibus', 'Manutenção']);
-    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+    // 008: o administrador vê também Usuários (teste próprio abaixo).
+    for (const perfil of ['diretor', 'administrativo', 'trafego']) {
       expect(cadastrosDe(perfil)).toEqual([
         'Ônibus',
         'Manutenção',
         'Motoristas',
         'Clientes e linhas',
       ]);
+    }
+  });
+
+  it('008 CA-1: "Usuários" em Cadastros só para o administrador; Configurações continua em breve', () => {
+    const cadastrosDe = (perfil: string) =>
+      menuDoPerfil(perfil).find((i) => i.rotulo === 'Cadastros')!.filhos!;
+    const admin = cadastrosDe('administrador');
+    expect(admin.map((f) => f.rotulo)).toEqual([
+      'Ônibus',
+      'Manutenção',
+      'Motoristas',
+      'Clientes e linhas',
+      'Usuários',
+    ]);
+    expect(admin[4].rota).toBe('/cadastros/usuarios');
+    for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao']) {
+      expect(cadastrosDe(perfil).map((f) => f.rotulo)).not.toContain('Usuários');
+    }
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego', 'manutencao']) {
+      const configuracoes = menuDoPerfil(perfil).find((i) => i.rotulo === 'Configurações')!;
+      expect(configuracoes.rota).toBeUndefined();
     }
   });
 
