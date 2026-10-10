@@ -1,7 +1,7 @@
 ---
 id: 024c
 titulo: Abrir uma OS (nova ou pelo plano preventivo) e corrigir os dados de uma OS
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [003, 024, 024b]
 telas: ["PROMPT-DESIGN A8 Manutenção (kanban, detalhe da OS, plano preventivo com o botão “Gerar OS”)", "PROMPT-DESIGN A6 (ficha do ônibus, aba Manutenção)", "Mapa.html: Manutenção (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -152,6 +152,14 @@ Usuários: `edson.pires@exemplo.com.br` (manutenção), `diretor.lessa@exemplo.c
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Sem migração nova** (a V38 fica livre): a 024b já trouxe `versao`, `parado_desde` e a tabela `ordem_servico_plano`. O número da OS sai do maior da empresa + 1 com um `pg_advisory_xact_lock` por empresa (duas aberturas simultâneas esperam uma pela outra; a chave única `(empresa_id, numero)` continua sendo a garantia final). A trava de "item do plano já numa OS aberta" usa `select … for update` nos itens.
+- **Backend, módulo `manutencao`:**
+  - API pública `manutencao.AberturaDeOs` (`abrir(NovaOs)` → `OsAberta`), para a 016c; a implementação interna `AberturaEEdicaoDaOs` também edita e corrige custos, com `JdbcClient` na transação da empresa (RLS), validações da RN-5 (422 por campo), 409 da RN-4, RN-6 e RN-7 (versão) e o histórico explícito pelo `RegistroDeHistorico` (criação com os valores iniciais; edição só com o que mudou; custos com motivo).
+  - Rotas `POST /api/manutencao/os`, `PUT /api/manutencao/os/{id}` e `POST /api/manutencao/os/{id}/custos`, só para administrador, diretor e manutenção (403 para os outros, 404 para OS de outra empresa).
+  - O item do plano ganha `osAberta` (a OS não concluída nem cancelada ligada a ele), para o "Gerar OS" / "OS-0240 aberta"; a OS ganha `oficinaTipo` e `oficinaNome` para preencher a edição.
+- **Frontend (`manutencao/`):** painel lateral `PainelDaNovaOs` (nova e editar, padrão da 006), modal `ModalCustosOs`; `AcoesDaOs` ganha `abrirNova`, `editar` e `corrigirCustos` (avisos e o sinal `mudou`). Botões "Nova OS" no cabeçalho da Manutenção e na aba Manutenção da ficha, "Gerar OS"/"OS-0240 aberta" nas linhas do plano (aba e ficha), "Editar" e "Corrigir custos" no detalhe. O kanban insere a OS nova e o plano recarrega quando muda.
+- **Testes:** API com o seed (CA-1 a CA-12, com o seed limpo e as OS criadas apagadas antes de cada teste), API com empresas A e B (CA-6 e CA-12), telas com `HttpTestingController` e um e2e só com as validações (não grava, o seed é compartilhado).
+- **Riscos:** Docker local fora do ar (testes com banco só no CI); o texto da origem "plano (…)" com vários itens pode passar de 200 caracteres: é cortado com "…".
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/024c-manutencao-abrir-e-editar-os`.
 
