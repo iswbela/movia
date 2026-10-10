@@ -1,7 +1,7 @@
 ---
 id: 015c
 titulo: Enviar as alterações da escala do dia aos motoristas com a prévia da mensagem
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [015b]
 telas: ["PROMPT-DESIGN A2 Escala do dia ('Enviar alterações'; estados 'alterações não enviadas' e 'tudo enviado')", "PROMPT-DESIGN §10, fluxos 1 e 2", "docs/design/prototipo/Escala.dc.html (botão 'Enviar alterações (N)', modal 'Enviar alterações aos motoristas', cartão '✓ Resolvido … Desfazer', aviso no rodapé)", "docs/design/prototipo/Fluxo2.dc.html (modal com as mensagens de Adriano Gomes e Rogério Campos)"]
@@ -133,6 +133,42 @@ Massa `docs/design/dados-ficticios.json` (seed do perfil local, D = 06/10/2026 0
 - **Riscos:** o envio e o desfazer travam as alterações de D (serializa os dois); o "atual" depende de toda troca de veículo e motorista passar pela escala (a 018d, se trocar fora dela, precisa registrar a alteração também); o e2e não marca como enviadas (o envio não se desfaz e mudaria os outros testes do dia).
 
 ## Notas do dev
+Branch: `demanda/015c-escala-enviar-alteracoes-previa-da-mensagem`. Migração: V42 (`V42__envio_das_alteracoes_da_escala.sql`; a V40 é da 010 e a V41 da 026b).
+
+**Como testar manualmente** (perfil local, D = hoje):
+1. Entre como `julio.ramos@exemplo.com.br` e abra a Escala: "Enviar alterações" está desabilitado, com a dica "Nenhuma alteração para enviar", e não há situação à direita dos chips.
+2. No cartão do 1009, "Aplicar sugestão nas 3 viagens" e confirme. O botão vira "Enviar alterações (3)", o cabeçalho diz "↻ 3 alterações ainda não enviadas aos motoristas" e o topo de "Alertas de hoje" mostra "✓ Resolvido — 1009 → 1007 nas viagens 031, 034 e 051. Desfazer".
+3. Clique em "Enviar alterações (3)": "2 motoristas afetados. Prévia da mensagem:", o texto do fluxo 1, "Copiar mensagem" ("Mensagem copiada."), Bruno Carvalho e Vinícius Lima com o telefone e "Abrir no WhatsApp" (aba nova, só a linha de cada um), "Os outros 2 alertas continuam pendentes e não impedem este envio." Copiar e abrir não mudam nada.
+4. "Marcar como enviadas": aviso "✓ 3 alterações marcadas como enviadas a Bruno Carvalho e Vinícius Lima. Ficam 2 alertas." com "Voltar ao início →"; os blocos perdem o tracejado e o cabeçalho diz "✓ 3 alterações enviadas às HH:MM · tudo enviado". No Início, ficam os 2 bloqueantes da escala.
+5. Desfazer: aplique a sugestão de Rogério Campos (ou "Afastar após a chegada") e clique em "Desfazer" no cartão "✓ Resolvido": a viagem volta e o conflito reaparece; o histórico da viagem tem "Desfez a troca na escala (Desfeito na escala antes do envio)".
+6. Como `patricia.moura@exemplo.com.br`: a situação, o tracejado e o cartão "✓ Resolvido", sem o botão e sem "Desfazer".
+7. As alterações e os envios ficam até a virada do dia (ADR-030), em `movia.escala_alteracao` e `movia.escala_envio`.
+
+**CAs e testes:**
+- CA-1: `EnvioDasAlteracoesComOSeedTest.ca1_ca4_ca5_fluxo1_doInicioAoEnvio_eOInicioFicaComDoisBloqueantes`; `CalculoDoEnvioTest.ca1_…`; `escala-015c.spec.ts` ("CA-1, CA-4 e CA-5: …").
+- CA-2: `EnvioDasAlteracoesComOSeedTest.ca2_previaDoFluxo2_semOTipoDoDocumento`; `CalculoDoEnvioTest.ca2_…` e `rn4_…` (extra e tipo do veículo).
+- CA-3: `EnvioDasAlteracoesComOSeedTest.ca3_duasTrocasNa015…` e `ca3_depoisDoEnvioComO1007…`; `CalculoDoEnvioTest.ca3_…` (os dois).
+- CA-4: `EnvioDasAlteracoesComOSeedTest.ca1_ca4_ca5_…` (telefone "(31) 90000-1020", link `wa.me` só com a linha do Bruno, a prévia não marca nada); `CalculoDoEnvioTest.ca4_…`; `escala-015c.spec.ts` (área de transferência, "Mensagem copiada.", links, sem chamada de envio).
+- CA-5: `EnvioDasAlteracoesComOSeedTest.ca1_ca4_ca5_…` (tracejado, "tudo enviado", histórico da empresa com Júlio Ramos, a hora, 3 e os nomes, sem o texto; o texto no registro do envio) e `ca5_aTrocaFeitaDepoisDeAPreviaAbrirContinuaPendente`; `CalculoDoEnvioTest.ca5_…`; `escala-015c.spec.ts` (aviso e "Voltar ao início →").
+- CA-6: `EnvioDasAlteracoesComOSeedTest.ca6_…` (desfazer a sugestão com o histórico "veiculo: 1007 → 1009", 409 "Não dá para desfazer: a viagem 034 mudou depois." sem mudar nada, afastamento desfeito com o conflito citando 012 e 042, sem "Desfazer" depois do envio); `CalculoDoEnvioTest.ca6_…` e `rn7_…`; `escala-015c.spec.ts` (cartão, desfazer e 409).
+- CA-7: `EnvioDasAlteracoesComOSeedTest.ca7_…` (Patrícia, Edson e Renata); `EnvioDasAlteracoesApiTest.ca7_…` (motorista criado no teste, manutenção, cliente e administrativo); `escala-015c.spec.ts` (CA-7); e2e `escala.spec.ts` (015c CA-7).
+- CA-8: `EnvioDasAlteracoesApiTest.ca8_trafegoDeBNaoVeNemMarcaNemDesfazOQueEDeA`; `CatalogoRlsTest` inclui `escala_envio`.
+- CA-9: `escala-015c.spec.ts` (esqueleto, erro da prévia com "Tentar de novo", marcar sem conexão com o diálogo aberto e nada marcado, 409 com a prévia recarregada, botão desabilitado com a dica e sem situação, 390 px); e2e `escala.spec.ts` (015c CA-9).
+
+**Decisões:**
+- **N calculado (RN-1 a RN-3):** o N do botão, o tracejado e a prévia saem da mesma conta (`CalculoDoEnvio`, sem banco): para cada viagem e campo, o valor do último envio (ou o da escala) contra o atual. Trocar e voltar não conta, e a viagem perde o tracejado. Mudou o comportamento da 015b, que contava qualquer alteração não enviada (ampliação da ADR-030).
+- **Corte da prévia (RN-6):** a prévia devolve os ids das alterações que mostrou; "Marcar como enviadas" marca só esses, refaz o texto com eles e grava o texto no registro do envio. Com alteração desfeita depois da prévia, ou com uma mais antiga fora da lista, recusa com 409 e o diálogo recarrega a prévia.
+- **Desfazer (RN-7):** vale para a ação inteira, só se ela ainda é a última troca do campo em cada viagem (e a viagem continua programada com o valor que a ação deixou); o afastamento desfeito fica marcado, e o índice único passa a valer só para o não desfeito (dá para afastar de novo). O administrativo vê o cartão "✓ Resolvido" sem o "Desfazer".
+- **"Marcar como enviadas"** no lugar de "Enviar agora" e a frase "O Movia não envia sozinho: copie ou abra o WhatsApp e envie." (hipóteses da demanda).
+- **Fluxo 1:** o aviso do envio tem "Voltar ao início →" (`/inicio`), como no design.
+- **Perguntas não bloqueantes:** P-1 a prévia atende aos dois (texto para o grupo e um link por motorista); P-2 sem telefone no rodapé; P-3 segui a recomendação: a mensagem não cita o documento.
+- [HIPÓTESE] Textos sem definição: "1 motorista afetado.", "O outro alerta continua pendente e não impede este envio.", "Fica 1 alerta.", "Sem telefone no cadastro", "Desfeito: 1009 → 1007 nas viagens 031, 034 e 051." (aviso do desfazer), "Desfez a troca na escala (…)" e "Desfez o afastamento após a chegada da viagem 012 (…)" nos históricos, as recusas ("Estas alterações já foram marcadas como enviadas.", "As alterações mudaram enquanto a prévia estava aberta. Abra a prévia de novo.", "Esta alteração já foi enviada aos motoristas. Para corrigir, faça uma troca nova."), "veículo agora: nenhum" quando a viagem fica sem veículo.
+
+**Débitos técnicos:**
+- O "atual" depende de toda troca de veículo e motorista de hoje passar pela escala: se a 018d editar o veículo ou o motorista fora dela, precisa registrar em `escala_alteracao` também.
+- Os testes com banco rodaram só no CI (Docker fora do ar na máquina); a tela foi coberta pelos testes de componente, sem abrir no navegador com o backend.
+- O e2e não marca como enviadas nem troca: o envio não se desfaz e mudaria os outros testes do dia; o fluxo 1 de ponta a ponta está no teste com o seed (API) e no de componente.
+- Não há tela com os envios anteriores (fora do escopo); ficam em `escala_envio` e no histórico da empresa.
 
 <!-- ===== Seções do QA ===== -->
 

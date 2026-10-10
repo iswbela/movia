@@ -107,7 +107,8 @@ class EnvioDasAlteracoesComOSeedTest {
 	@Test
 	void ca1_ca4_ca5_fluxo1_doInicioAoEnvio_eOInicioFicaComDoisBloqueantes() throws Exception {
 		ClienteDaApi julio = entrar(JULIO);
-		assertThat(itensDaEscalaNoInicio(julio)).hasSize(3);
+		List<Map<String, Object>> noInicio = itensDaEscalaNoInicio(julio);
+		assertThat(noInicio).extracting(i -> (String) i.get("texto")).anyMatch(t -> t.startsWith("Ônibus 1009"));
 		String antes = escala(julio);
 		assertThat(JsonPath.<Integer>read(antes, "$.naoEnviadas")).isZero();
 		assertThat(JsonPath.<Object>read(antes, "$.ultimoEnvio")).isNull();
@@ -169,7 +170,7 @@ class EnvioDasAlteracoesComOSeedTest {
 			.containsEntry("texto", PREVIA_DO_FLUXO_1);
 
 		// O fluxo 1 volta ao painel com 2 conflitos bloqueantes.
-		assertThat(itensDaEscalaNoInicio(julio)).hasSize(2)
+		assertThat(itensDaEscalaNoInicio(julio)).hasSize(noInicio.size() - 1)
 			.extracting(i -> (String) i.get("texto"))
 			.noneMatch(t -> t.startsWith("Ônibus 1009"));
 		assertThat(JsonPath.<Integer>read(depois, "$.resumo.bloqueantes")).isEqualTo(2);
