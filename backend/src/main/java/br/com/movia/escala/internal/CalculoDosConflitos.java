@@ -1,10 +1,12 @@
 package br.com.movia.escala.internal;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -70,8 +72,12 @@ final class CalculoDosConflitos {
 	 * @param id estável na leitura ("veiculo-…", "motorista-…", "sobreposicao-…-…"), para a tela ligar
 	 *        os blocos aos cartões
 	 * @param inicio minutos desde 0h da saída da primeira viagem (ordem dos cartões)
+	 * @param destaques trechos do texto em negrito no Início (o prefixo, o nome, "3 viagens")
+	 * @param continuacao a frase sem o sujeito, para o Início juntar ao item do documento do mesmo veículo ou
+	 *        motorista ("Está escalado em 2 viagens: …"); nula na sobreposição
 	 */
-	record Conflito(String id, Tipo tipo, String rotulo, String texto, List<Citada> viagens, int inicio) {
+	record Conflito(String id, Tipo tipo, String rotulo, String texto, List<Citada> viagens, int inicio,
+			List<String> destaques, String continuacao) {
 	}
 
 	private CalculoDosConflitos() {
@@ -95,12 +101,13 @@ final class CalculoDosConflitos {
 			if (motivo != null) {
 				Viagem primeira = doVeiculo.getFirst();
 				boolean feminino = "van".equals(primeira.tipoDoVeiculo());
+				String escalado = (feminino ? "escalada" : "escalado") + " em " + quantas(doVeiculo) + ": "
+						+ lista(doVeiculo) + ".";
 				String texto = nomeDoTipo(primeira.tipoDoVeiculo()) + " " + primeira.veiculo() + " "
-						+ (feminino ? motivo.feminino() : motivo.masculino()) + " e continua "
-						+ (feminino ? "escalada" : "escalado") + " em " + quantas(doVeiculo) + ": " + lista(doVeiculo)
-						+ ".";
+						+ (feminino ? motivo.feminino() : motivo.masculino()) + " e continua " + escalado;
 				conflitos.add(new Conflito("veiculo-" + veiculo, Tipo.VEICULO_INDISPONIVEL,
-						"Bloqueante · veículo indisponível", texto, citadas(doVeiculo), primeira.inicio()));
+						"Bloqueante · veículo indisponível", texto, citadas(doVeiculo), primeira.inicio(),
+						destaques(primeira.veiculo(), quantas(doVeiculo)), "Continua " + escalado));
 			}
 		});
 
@@ -108,10 +115,11 @@ final class CalculoDosConflitos {
 		porMotorista.forEach((motorista, doMotorista) -> {
 			if (naoPodemDirigir.contains(motorista)) {
 				Viagem primeira = doMotorista.getFirst();
-				String texto = primeira.motorista() + " não pode dirigir e está escalado em " + quantas(doMotorista)
-						+ ": " + lista(doMotorista) + ".";
+				String escalado = "escalado em " + quantas(doMotorista) + ": " + lista(doMotorista) + ".";
+				String texto = primeira.motorista() + " não pode dirigir e está " + escalado;
 				conflitos.add(new Conflito("motorista-" + motorista, Tipo.MOTORISTA_NAO_PODE_DIRIGIR,
-						"Bloqueante · motorista não pode dirigir", texto, citadas(doMotorista), primeira.inicio()));
+						"Bloqueante · motorista não pode dirigir", texto, citadas(doMotorista), primeira.inicio(),
+						destaques(primeira.motorista(), quantas(doMotorista)), "Está " + escalado));
 			}
 		});
 
@@ -124,7 +132,8 @@ final class CalculoDosConflitos {
 				if ((mesmoVeiculo || mesmoMotorista) && a.inicio() < b.fim() && b.inicio() < a.fim()) {
 					conflitos.add(new Conflito("sobreposicao-" + a.id() + "-" + b.id(), Tipo.SOBREPOSICAO,
 							"Bloqueante · sobreposição de horário", sobreposicao(a, b, mesmoVeiculo, mesmoMotorista),
-							List.of(new Citada(a.id(), a.numero()), new Citada(b.id(), b.numero())), a.inicio()));
+							List.of(new Citada(a.id(), a.numero()), new Citada(b.id(), b.numero())), a.inicio(),
+							destaquesDaSobreposicao(a, mesmoVeiculo, mesmoMotorista), null));
 				}
 			}
 		}
@@ -151,6 +160,22 @@ final class CalculoDosConflitos {
 			quem = Character.toUpperCase(veiculo.charAt(0)) + veiculo.substring(1) + " está";
 		}
 		return quem + " em duas viagens ao mesmo tempo: " + intervalo(a) + " e " + intervalo(b) + ".";
+	}
+
+	private static List<String> destaques(String... trechos) {
+		return Arrays.stream(trechos).filter(Objects::nonNull).toList();
+	}
+
+	/** O motorista e o prefixo citados na sobreposição. */
+	private static List<String> destaquesDaSobreposicao(Viagem a, boolean mesmoVeiculo, boolean mesmoMotorista) {
+		List<String> destaques = new ArrayList<>();
+		if (mesmoMotorista && a.motorista() != null) {
+			destaques.add(a.motorista());
+		}
+		if (mesmoVeiculo && a.veiculo() != null) {
+			destaques.add(a.veiculo());
+		}
+		return List.copyOf(destaques);
 	}
 
 	private static String intervalo(Viagem v) {

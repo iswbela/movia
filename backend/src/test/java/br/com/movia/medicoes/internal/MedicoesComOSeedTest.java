@@ -212,8 +212,15 @@ class MedicoesComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.link")).containsExactly("/financeiro/medicoes");
 		List<Map<String, Object>> detalhes = JsonPath.read(corpo, BLOCO + ".detalhes[*]");
 		assertThat(detalhes).extracting(d -> d.get("valorFormatado") + " " + d.get("rotulo"))
-			.containsExactly("99,1% pontualidade", "Só 1 de 5 medições foi faturada");
-		assertThat(detalhes.get(1)).containsEntry("severidade", "CRITICO")
+			.containsExactly("99,1% pontualidade");
+		// Polimento do Início: a faixa de 5 segmentos, 1 cheio, com a legenda das faturadas.
+		Map<String, Object> faixa = JsonPath.<List<Map<String, Object>>>read(corpo, BLOCO + ".faixa").getFirst();
+		assertThat(faixa).containsEntry("total", 5).containsEntry("cheios", 1);
+		@SuppressWarnings("unchecked")
+		Map<String, Object> legenda = (Map<String, Object>) faixa.get("legenda");
+		assertThat(legenda.get("valorFormatado") + " " + legenda.get("rotulo"))
+			.isEqualTo("Só 1 de 5 medições foi faturada");
+		assertThat(legenda).containsEntry("severidade", "CRITICO")
 			.containsEntry("link", "/financeiro/medicoes?status=faturada");
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[0].itens[*].rota"))
 			.noneMatch(r -> String.valueOf(r).contains("medicoes"));
@@ -226,9 +233,9 @@ class MedicoesComOSeedTest {
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
 		String evs = corpo(equipe.inicio());
 		assertThat(JsonPath.<List<String>>read(evs, BLOCO + ".principal.valorFormatado")).containsExactly("R$ 0,00");
-		assertThat(JsonPath.<List<Map<String, Object>>>read(evs, BLOCO + ".detalhes[*]"))
-			.extracting(d -> d.get("valorFormatado") + " " + d.get("rotulo"))
-			.containsExactly("Nenhuma medição no mês");
+		assertThat(JsonPath.<List<Object>>read(evs, BLOCO + ".detalhes[*]")).isEmpty();
+		assertThat(JsonPath.<List<String>>read(evs, BLOCO + ".lista[*].texto")).containsExactly("Nenhuma medição no mês");
+		assertThat(JsonPath.<List<Object>>read(evs, BLOCO + ".faixa")).containsOnlyNulls();
 	}
 
 	@Test

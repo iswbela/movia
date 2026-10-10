@@ -17,7 +17,7 @@ import br.com.movia.ocorrencias.OcorrenciasDaEmpresa.Resumo;
  * <li>bloco "Ocorrências abertas" (lugar Alertas e ocorrências): "3 ocorrências abertas", com o link
  * para a lista filtrada por aberta e em tratamento. Para a manutenção, conta só o que ela vê (RN-4);</li>
  * <li>um item "Quebra · em tratamento" em "Precisa de você agora" por quebra ou acidente não resolvido
- * [HIPÓTESE], com "Ver ocorrência".</li>
+ * [HIPÓTESE], com "Ver ocorrência" e o prefixo em negrito.</li>
  * </ul>
  */
 @Component
@@ -48,7 +48,8 @@ class OcorrenciasNoInicio implements ContribuicaoDoInicio {
 		for (Resumo o : abertas) {
 			if ("quebra".equals(o.tipo()) || "acidente".equals(o.tipo())) {
 				itens.add(new Item(rotulo(o), texto(o, pedido.hoje()), Severidade.CRITICO, "Ver ocorrência",
-						"/ocorrencias/" + o.id(), o.data(), LugaresDoInicio.GESTAO));
+						"/ocorrencias/" + o.id(), o.data(), LugaresDoInicio.GESTAO,
+						o.veiculo() == null ? List.of() : List.of(o.veiculo()), null));
 			}
 		}
 		return new Contribuicao(List.of(bloco), itens);

@@ -20,18 +20,18 @@ test('025 CA-6, CA-1 e CA-3: do cartão Em viagem agora ao Mapa, com o filtro e 
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   const cartao = page.locator('.cartao[data-chave="em-viagem-agora"]');
-  await expect(cartao.locator('.principal')).toHaveText('4 em viagem');
+  await expect(cartao.locator('.trajetos li')).toHaveCount(4);
   await expect(cartao.locator('mv-mini-mapa .prefixo')).toHaveText([
     '1001',
     '1002',
     '1003',
     '1017',
   ]);
-  await expect(cartao.locator('mv-mini-mapa .legenda')).toHaveText(
+  await expect(cartao.locator('.cabeca .legenda-do-titulo')).toHaveText(
     /posição estimada às \d{2}:\d{2}/,
   );
 
-  await cartao.locator('a.principal').click();
+  await cartao.locator('mv-mini-mapa a.caixa').click();
   await expect(page).toHaveURL(/\/mapa$/);
   await expect(page.locator('.aviso-estimado')).toHaveText(
     /Posição estimada às \d{2}:\d{2} — sem rastreador/,
@@ -58,9 +58,8 @@ test('025 CA-4: a manutenção não vê o item Mapa e a tela diz "Acesso não au
 }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
   await expect(page.locator('nav')).not.toContainText('Mapa');
-  await expect(page.locator('.cartao[data-chave="em-viagem-agora"] .principal')).toHaveText(
-    '4 em viagem',
-  );
+  await expect(page.locator('.cartao[data-chave="em-viagem-agora"] .trajetos li')).toHaveCount(4);
+  await expect(page.locator('.cartao[data-chave="em-viagem-agora"] mv-mini-mapa a')).toHaveCount(0);
   await page.goto('/mapa');
   await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
 });

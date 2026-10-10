@@ -36,9 +36,20 @@ final class CatalogoDosLugares {
 
 	/**
 	 * @param separado cada bloco é desenhado como um cartão (Frota e Motoristas, lado a lado)
+	 * @param link o link no título do cartão ("ver todos", "medições"); nulo quando não tem
 	 */
 	record Lugar(String chave, int ordem, String titulo, boolean separado, Set<Perfil> perfis,
-			List<BlocoEsperado> blocos) {
+			List<BlocoEsperado> blocos, LinkDoTitulo link) {
+
+		Lugar(String chave, int ordem, String titulo, boolean separado, Set<Perfil> perfis,
+				List<BlocoEsperado> blocos) {
+			this(chave, ordem, titulo, separado, perfis, blocos, null);
+		}
+
+	}
+
+	/** "ver todos" → {@code /alertas}, como no design A1. */
+	record LinkDoTitulo(String texto, String rota) {
 	}
 
 	record BlocoEsperado(String chave, String titulo, Set<Perfil> perfis) {
@@ -62,11 +73,14 @@ final class CatalogoDosLugares {
 				new Lugar(ALERTAS_E_OCORRENCIAS, 4, "Alertas e ocorrências", false, GESTAO,
 						List.of(new BlocoEsperado(BLOCO_ALERTAS, "Alertas", GESTAO),
 								new BlocoEsperado(BLOCO_AVISOS, "Avisos", GESTAO),
-								new BlocoEsperado(BLOCO_OCORRENCIAS, "Ocorrências abertas", GESTAO))),
+								new BlocoEsperado(BLOCO_OCORRENCIAS, "Ocorrências abertas", GESTAO)),
+						new LinkDoTitulo("ver todos", "/alertas")),
 				new Lugar(MES_ANTERIOR, 5, mesAnterior(hoje), false, FINANCEIRO,
-						List.of(new BlocoEsperado(BLOCO_MEDICOES, null, FINANCEIRO))),
+						List.of(new BlocoEsperado(BLOCO_MEDICOES, null, FINANCEIRO)),
+						new LinkDoTitulo("medições", "/financeiro/medicoes")),
 				new Lugar(PROXIMOS_30_DIAS, 6, "Próximos 30 dias", false, FINANCEIRO,
-						List.of(new BlocoEsperado(BLOCO_CONTAS, null, FINANCEIRO))));
+						List.of(new BlocoEsperado(BLOCO_CONTAS, null, FINANCEIRO)),
+						new LinkDoTitulo("contas", "/financeiro/contas")));
 	}
 
 	/** "Setembro" em outubro. */

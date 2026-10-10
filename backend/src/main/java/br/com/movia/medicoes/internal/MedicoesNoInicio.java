@@ -20,9 +20,11 @@ import br.com.movia.medicoes.MedicoesDaEmpresa.Resumo;
  * financeiro:
  * <ul>
  * <li>principal "R$ 410.535,00 valor medido", com o link para a lista;</li>
- * <li>detalhes "99,1% pontualidade" (RN-3, sobre o total) e "Só 1 de 5 medições foi faturada", laranja
- * como no design, com o link para a lista filtrada por faturada;</li>
- * <li>sem medição no mês: "R$ 0,00 valor medido" e "Nenhuma medição no mês" [HIPÓTESE].</li>
+ * <li>detalhe "99,1% pontualidade" (RN-3, sobre o total), que a tela mostra grande ao lado do valor;</li>
+ * <li>a faixa com um segmento por medição, verde para cada faturada, e a legenda "Só 1 de 5 medições foi
+ * faturada", laranja como no design, com o link para a lista filtrada por faturada;</li>
+ * <li>sem medição no mês: "R$ 0,00 valor medido", sem faixa, e a linha "Nenhuma medição no mês"
+ * [HIPÓTESE].</li>
  * </ul>
  * Os valores em reais e em percentual vão em {@code Numero.valorFormatado} (ADR-027, ampliação da 026).
  * Nenhum item em "Precisa de você agora".
@@ -48,8 +50,10 @@ class MedicoesNoInicio implements ContribuicaoDoInicio {
 				Severidade.NEUTRO, LISTA, reais(total));
 
 		List<Numero> detalhes = new ArrayList<>();
+		List<Linha> lista = List.of();
+		Faixa faixa = null;
 		if (medicoes.isEmpty()) {
-			detalhes.add(new Numero(0, "medição no mês", Severidade.NEUTRO, null, "Nenhuma"));
+			lista = List.of(new Linha("Nenhuma medição no mês", "", Severidade.NEUTRO));
 		} else {
 			int realizadas = medicoes.stream().mapToInt(Resumo::realizadas).sum();
 			int atrasos = medicoes.stream().mapToInt(Resumo::atrasos).sum();
@@ -58,10 +62,11 @@ class MedicoesNoInicio implements ContribuicaoDoInicio {
 				detalhes.add(new Numero(pontualidade.setScale(0, RoundingMode.HALF_UP).longValue(), "pontualidade",
 						Severidade.NEUTRO, LISTA, percentual(pontualidade)));
 			}
-			detalhes.add(faturadas(medicoes));
+			Numero faturadas = faturadas(medicoes);
+			faixa = new Faixa(medicoes.size(), (int) faturadas.valor(), faturadas);
 		}
 		Bloco bloco = new Bloco(LugaresDoInicio.MES_ANTERIOR, LugaresDoInicio.BLOCO_MEDICOES, null, principal, detalhes,
-				List.of(), LugaresDoInicio.FINANCEIRO);
+				lista, LugaresDoInicio.FINANCEIRO, null, null, faixa);
 		return new Contribuicao(List.of(bloco), List.of());
 	}
 

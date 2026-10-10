@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpXsrfTokenExtractor } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
 
 export interface OpcaoDeEmpresa {
   id: string;
@@ -30,11 +30,16 @@ export interface Problema {
 /** Marca que houve sessão neste navegador, para avisar "Sua sessão terminou" depois. */
 const CHAVE_TEVE_SESSAO = 'movia.teveSessao';
 
+/** Por quanto tempo a resposta de `GET /api/inicio` da carga ou do menu serve para a tela do Início. */
+export const VALIDADE_DO_INICIO_MS = 10_000;
+
 @Injectable({ providedIn: 'root' })
 export class SessaoService {
   private readonly http = inject(HttpClient);
   private readonly xsrf = inject(HttpXsrfTokenExtractor);
   private readonly estado = signal<Sessao | null>(null);
+  /** A última chamada a `GET /api/inicio` (em andamento ou respondida), para a tela do Início aproveitar. */
+  private ultimoInicio: { quando: number; resposta: Observable<DadosDoInicio> } | null = null;
 
   readonly sessao = this.estado.asReadonly();
   readonly temEmpresa = computed(() => !!this.estado()?.empresa);
@@ -71,13 +76,28 @@ export class SessaoService {
       .pipe(tap((s) => this.definir(s)));
   }
 
-  /** Dados iniciais da empresa, carregados na tela de carregamento. */
+  /**
+   * Dados iniciais da empresa, carregados na tela de carregamento (e a cada clique no menu, para conferir
+   * a sessão). A resposta fica guardada por alguns segundos para a tela do Início não pedir de novo.
+   */
   carregarInicio(): Observable<DadosDoInicio | null> {
     const sessao = this.estado();
     if (!sessao?.perfil?.acessaGestao) {
       return of(null);
     }
-    return this.http.get<DadosDoInicio>('/api/inicio');
+    const resposta = this.http.get<DadosDoInicio>('/api/inicio').pipe(shareReplay(1));
+    this.ultimoInicio = { quando: Date.now(), resposta };
+    return resposta;
+  }
+
+  /**
+   * A chamada a `GET /api/inicio` feita há menos de {@link VALIDADE_DO_INICIO_MS}, uma vez só; null se não
+   * há. A tela do Início a usa ao abrir, no lugar de uma segunda chamada.
+   */
+  aproveitarInicio(): Observable<DadosDoInicio> | null {
+    const ultimo = this.ultimoInicio;
+    this.ultimoInicio = null;
+    return ultimo && Date.now() - ultimo.quando < VALIDADE_DO_INICIO_MS ? ultimo.resposta : null;
   }
 
   sair(): Observable<void> {
@@ -112,6 +132,7 @@ export class SessaoService {
 
   private esquecer(): void {
     this.estado.set(null);
+    this.ultimoInicio = null;
     gravarMarca(false);
   }
 }

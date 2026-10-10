@@ -1,6 +1,7 @@
 package br.com.movia.inicio;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -51,20 +52,27 @@ public interface ContribuicaoDoInicio {
 	 * @param linhaDoTempo marcas de uma faixa do dia (ex.: as viagens de hoje pela saída prevista); nulo
 	 *        quando o bloco não tem faixa, lista vazia quando tem a faixa sem marcas (018a)
 	 * @param mapa mini mapa com marcadores (ex.: os veículos em viagem, 025); nulo quando o bloco não tem
+	 * @param faixa faixa de segmentos (ex.: 1 de 5 medições faturadas); nula quando o bloco não tem
 	 */
 	record Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes, List<Linha> lista,
-			Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa) {
+			Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa, Faixa faixa) {
+
+		/** Bloco com linha do tempo e mapa, sem faixa (025). */
+		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
+				List<Linha> lista, Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa) {
+			this(lugar, chave, titulo, principal, detalhes, lista, perfis, linhaDoTempo, mapa, null);
+		}
 
 		/** Bloco sem linha do tempo nem mapa, o caso comum. */
 		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
 				List<Linha> lista, Set<Perfil> perfis) {
-			this(lugar, chave, titulo, principal, detalhes, lista, perfis, null, null);
+			this(lugar, chave, titulo, principal, detalhes, lista, perfis, null, null, null);
 		}
 
 		/** Bloco com linha do tempo, sem mapa (018a). */
 		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
 				List<Linha> lista, Set<Perfil> perfis, List<Marca> linhaDoTempo) {
-			this(lugar, chave, titulo, principal, detalhes, lista, perfis, linhaDoTempo, null);
+			this(lugar, chave, titulo, principal, detalhes, lista, perfis, linhaDoTempo, null, null);
 		}
 
 	}
@@ -76,6 +84,16 @@ public interface ContribuicaoDoInicio {
 	 * @param marcadores um por veículo; lista vazia quando não há nenhum
 	 */
 	record MiniMapa(String legenda, List<Marcador> marcadores) {
+	}
+
+	/**
+	 * Uma faixa de segmentos iguais, os primeiros cheios (polimento do Início): "1 de 5 medições faturadas"
+	 * vira 5 segmentos, 1 verde.
+	 * @param total quantos segmentos
+	 * @param cheios quantos, a partir do primeiro, ficam cheios
+	 * @param legenda o número que a faixa mostra, escrito embaixo dela ("Só 1 de 5 medições foi faturada")
+	 */
+	record Faixa(int total, int cheios, Numero legenda) {
 	}
 
 	/**
@@ -105,18 +123,36 @@ public interface ContribuicaoDoInicio {
 	 *        ainda não existe a lista
 	 * @param valorFormatado o valor já escrito como a tela mostra ("R$ 410.535,00", "99,1%", "Só 1 de 5");
 	 *        nulo usa o {@code valor} com o separador de milhar (026, ADR-027)
+	 * @param apoio número ou texto menor que acompanha este, embaixo dele ("+ R$ 24.200 em atraso" sob o a
+	 *        receber); nulo quando não tem
 	 */
-	record Numero(long valor, String rotulo, Severidade severidade, String link, String valorFormatado) {
+	record Numero(long valor, String rotulo, Severidade severidade, String link, String valorFormatado,
+			Numero apoio) {
 
 		/** Número inteiro, o caso comum. */
 		public Numero(long valor, String rotulo, Severidade severidade, String link) {
-			this(valor, rotulo, severidade, link, null);
+			this(valor, rotulo, severidade, link, null, null);
+		}
+
+		/** Número com o valor já escrito, sem apoio (026). */
+		public Numero(long valor, String rotulo, Severidade severidade, String link, String valorFormatado) {
+			this(valor, rotulo, severidade, link, valorFormatado, null);
 		}
 
 	}
 
-	/** Uma linha de texto de um bloco: "Licença de fretamento — ônibus 1011" · "vencido há 6 dias". */
-	record Linha(String texto, String complemento, Severidade severidade) {
+	/**
+	 * Uma linha de texto de um bloco: "Licença de fretamento — ônibus 1011" · "vencido há 6 dias".
+	 * @param percentual de 0 a 100, desenhado como uma barra embaixo da linha (ex.: o trajeto feito, 025);
+	 *        nulo quando a linha não tem barra
+	 */
+	record Linha(String texto, String complemento, Severidade severidade, Integer percentual) {
+
+		/** Linha sem barra, o caso comum. */
+		public Linha(String texto, String complemento, Severidade severidade) {
+			this(texto, complemento, severidade, null);
+		}
+
 	}
 
 	/**
@@ -125,12 +161,37 @@ public interface ContribuicaoDoInicio {
 	 * @param texto a frase do problema
 	 * @param acao texto do link ("Ver documentos")
 	 * @param rota rota da ação ({@code /cadastros/onibus/<id>?aba=documentos})
-	 * @param desde quando começou (ex.: a data em que o documento venceu); ordena os itens da mesma
-	 *        severidade, do mais antigo para o mais novo
+	 * @param desde quando começou (ex.: o dia em que o documento venceu, ou a saída da primeira viagem do
+	 *        conflito); ordena os itens da mesma severidade, do mais antigo para o mais novo
 	 * @param perfis perfis que veem o item
+	 * @param destaques trechos do texto que a tela escreve em negrito (nomes, prefixos), na ordem em que
+	 *        aparecem; lista vazia quando não há
+	 * @param assunto de quem o item fala ({@code veiculo-<id>}, {@code motorista-<id>}); itens com o
+	 *        mesmo assunto viram um cartão só. Nulo quando o item não se junta a outros
+	 * @param continuacao a frase que o item acrescenta quando se junta a outro do mesmo assunto ("Está
+	 *        escalado em 2 viagens: …"); nula usa o {@code texto}
 	 */
-	record Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
-			Set<Perfil> perfis) {
+	record Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDateTime desde,
+			Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao) {
+
+		public Item {
+			destaques = destaques == null ? List.of() : List.copyOf(destaques);
+		}
+
+		/** Item que começou num dia, sem destaques nem assunto, o caso de antes. */
+		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
+				Set<Perfil> perfis) {
+			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, List.of(),
+					null, null);
+		}
+
+		/** Item que começou num dia, com destaques e assunto. */
+		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
+				Set<Perfil> perfis, List<String> destaques, String assunto) {
+			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, destaques,
+					assunto, null);
+		}
+
 	}
 
 	/** Cor e ícone na tela; os itens de "Precisa de você" saem nesta ordem. */

@@ -45,10 +45,17 @@ h2 {
   }
 }
 
+// 4 colunas fixas, como no design; o quinto item vai para a linha de baixo.
 .itens {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+}
+
+@media (max-width: 1100px) {
+  .itens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .item {
@@ -67,6 +74,10 @@ h2 {
     margin: 0;
     font-size: 16px;
     line-height: 1.45;
+
+    b {
+      font-weight: 700;
+    }
   }
 
   .acao {
@@ -82,6 +93,16 @@ h2 {
     &:hover {
       background: #e9e6e5;
     }
+
+    // O primeiro item (o mais urgente) tem o botão vermelho do design.
+    &.primeira {
+      background: #ec3013;
+      color: var(--mv-cor-branco);
+
+      &:hover {
+        background: #dd2b0f;
+      }
+    }
   }
 }
 
@@ -92,7 +113,7 @@ h2 {
   gap: 8px;
   padding: 5px 12px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -119,6 +140,11 @@ h2 {
   > [data-chave='proximos-30-dias'] {
     grid-column: span 8;
   }
+
+  // Sem o cartão Motoristas (manutenção), Alertas ocupa o lugar dele.
+  &.sem-motoristas > [data-chave='alertas-e-ocorrencias'] {
+    grid-column: span 9;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -138,6 +164,219 @@ h2 {
   box-shadow:
     0 1px 2px rgba(45, 43, 43, 0.05),
     0 8px 24px rgba(45, 43, 43, 0.05);
+}
+
+// Título do cartão com o que fica à direita: link ("ver todos"), número (Viagens de hoje) ou legenda.
+.cabeca {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.link-do-titulo {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ae1800;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.numero-do-titulo {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.numero-do-titulo:hover {
+  color: #ae1800;
+}
+
+.legenda-do-titulo {
+  font-size: 13px;
+  color: #9b9797;
+}
+
+// Em viagem agora: o mini mapa à esquerda e as linhas, com a barra do trajeto, à direita.
+.em-viagem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 20px;
+  flex: 1;
+  margin-top: 4px;
+
+  mv-mini-mapa {
+    margin-top: 0;
+  }
+
+  .nenhum {
+    align-self: center;
+    margin: 0;
+    font-size: 14px;
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.trajetos {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .linha-do-trajeto {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .complemento {
+    flex: none;
+    color: #7d7979;
+  }
+
+  .trilho {
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 999px;
+    background: #f0eeed;
+  }
+
+  .feito {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: #2f6fd6;
+  }
+}
+
+// Mês anterior: dois números grandes lado a lado e a faixa das medições faturadas.
+.numeros-grandes {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  align-items: end;
+
+  > :not(:first-child) {
+    text-align: right;
+  }
+}
+
+.grande {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+
+  .valor {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .rotulo {
+    margin-top: 4px;
+    font-size: 14px;
+    color: #7d7979;
+  }
+}
+
+a.grande:hover .rotulo {
+  text-decoration: underline;
+}
+
+.faixa {
+  display: flex;
+  gap: 4px;
+  height: 10px;
+  margin-top: 4px;
+
+  .segmento {
+    flex: 1;
+    border-radius: 999px;
+    background: #eceae9;
+
+    &.cheio {
+      background: #2a9d4f;
+    }
+  }
+}
+
+.legenda-da-faixa {
+  margin-top: -6px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.legenda-da-faixa:hover {
+  text-decoration: underline;
+}
+
+// Próximos 30 dias: 4 quadros com o rótulo, o valor grande e o apoio.
+.quadros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.quadro {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+  border-radius: 14px;
+
+  &.sev-NEUTRO {
+    background: #f6f5f4;
+    color: var(--mv-lista-grafite);
+
+    .rotulo {
+      color: #7d7979;
+    }
+  }
+
+  .rotulo {
+    font-size: 14px;
+  }
+
+  .valor {
+    margin-top: 4px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a.valor:hover {
+    text-decoration: underline;
+  }
+
+  .apoio {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &.sev-POSITIVO {
+      font-weight: 400;
+    }
+  }
+
+  a.apoio:hover {
+    text-decoration: underline;
+  }
 }
 
 .principal {
@@ -171,6 +410,9 @@ a.principal:hover .rotulo {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 7px 13px;
   border-radius: 999px;
   font-size: 14px;
@@ -278,7 +520,9 @@ a.chip:hover {
   background: #d9a300;
 }
 
-.lista .complemento {
+.lista .complemento,
+.legenda-da-faixa,
+.quadro .apoio {
   background: none;
 }
 
@@ -348,5 +592,24 @@ a.chip:hover {
 @media (prefers-reduced-motion: reduce) {
   .esqueleto .barra {
     animation: none;
+  }
+}
+
+// Bolinha dos chips de Viagens de hoje, na cor do design.
+.chip {
+  &.sev-POSITIVO .ponto {
+    background: #2a9d4f;
+  }
+
+  &.sev-INFORMATIVO .ponto {
+    background: #2f6fd6;
+  }
+
+  &.sev-NEUTRO .ponto {
+    background: #9b9797;
+  }
+
+  &.sev-BLOQUEANTE .ponto {
+    background: #ec3013;
   }
 }

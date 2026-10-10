@@ -648,9 +648,14 @@ describe('Viagens (demanda 018a)', () => {
     expect(faixa().querySelectorAll('.barra')).toHaveLength(53);
     expect(texto(faixa().querySelector('.rotulo-agora'))).toBe('agora · 06:40');
     expect(faixa().querySelectorAll('.barra.sev-BLOQUEANTE')).toHaveLength(2);
-    expect(
-      faixa().querySelector('.barra[title="007 · 05:10 · concluída com atraso"]'),
-    ).not.toBeNull();
+    // O nº da viagem aparece num balão ao passar o mouse na barra (polimento do Início).
+    const baloes: string[] = [];
+    for (const barra of Array.from(faixa().querySelectorAll('.barra'))) {
+      barra.dispatchEvent(new MouseEvent('mouseenter'));
+      await atualizar();
+      baloes.push(texto(faixa().querySelector('.balao')));
+    }
+    expect(baloes).toContain('007 · 05:10 · concluída com atraso');
     expect(
       Array.from(tela.querySelectorAll('.indicadores .contador')).map((c) => c.className),
     ).toEqual([

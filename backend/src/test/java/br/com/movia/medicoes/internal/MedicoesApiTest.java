@@ -142,7 +142,9 @@ class MedicoesApiTest extends TesteIntegrado {
 		assertThat(JsonPath.<List<String>>read(inicioDeB, bloco + ".principal.valorFormatado"))
 			.containsExactly("R$ 1.234,50");
 		assertThat(JsonPath.<List<String>>read(inicioDeB, bloco + ".detalhes[*].valorFormatado"))
-			.containsExactly("99,0%", "Nenhuma de 1");
+			.containsExactly("99,0%");
+		assertThat(JsonPath.<List<String>>read(inicioDeB, bloco + ".faixa.legenda.valorFormatado"))
+			.containsExactly("Nenhuma de 1");
 		assertThat(inicioDeB).doesNotContain("777.777");
 	}
 

@@ -4,8 +4,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { SessaoService } from '../nucleo/sessao';
-import { Inicio } from './inicio';
-import { Bloco, Cartao, PainelDoInicio, Severidade, linhaDaData, saudacao } from './inicio-api';
+import { ATUALIZACAO_AUTOMATICA_MS, Inicio } from './inicio';
+import {
+  Bloco,
+  Cartao,
+  LinkDoTitulo,
+  PainelDoInicio,
+  Severidade,
+  linhaDaData,
+  saudacao,
+  trechosDaFrase,
+} from './inicio-api';
 
 const emBreve = (chave: string, titulo: string | null = null): Bloco => ({
   chave,
@@ -22,6 +31,7 @@ const cartao = (
   titulo: string,
   blocos: Bloco[],
   separado = false,
+  link: LinkDoTitulo | null = null,
 ): Cartao => ({
   chave,
   ordem,
@@ -29,6 +39,7 @@ const cartao = (
   separado,
   blocos,
   itens: [],
+  link,
 });
 
 /** A resposta do diretor da IML às 06:40 de 06/10/2026 (CA-1). */
@@ -206,23 +217,27 @@ describe('Início (demanda 019a)', () => {
         lista: [
           {
             texto: 'Linha 101 · 1001',
-            complemento: '43% · chega 07:23',
+            complemento: 'chega 07:23',
             severidade: 'INFORMATIVO',
+            percentual: 43,
           },
           {
             texto: 'Linha 102 · 1002',
-            complemento: '52% · chega 07:11',
+            complemento: 'chega 07:11',
             severidade: 'INFORMATIVO',
+            percentual: 52,
           },
           {
             texto: 'Linha 103 · 1003',
-            complemento: '78% · chega 06:50',
+            complemento: 'chega 06:50',
             severidade: 'INFORMATIVO',
+            percentual: 78,
           },
           {
             texto: 'Linha 501 · 1017',
-            complemento: '69% · chega 06:51',
+            complemento: 'chega 06:51',
             severidade: 'INFORMATIVO',
+            percentual: 69,
           },
         ],
         mapa: {
@@ -240,17 +255,29 @@ describe('Início (demanda 019a)', () => {
 
     const emViagem = cartaoDe('em-viagem-agora')!;
     expect(limpo(emViagem)).not.toContain('Em breve');
-    expect(limpo(emViagem.querySelector('.principal'))).toBe('4 em viagem');
-    expect(emViagem.querySelector('a.principal')!.getAttribute('href')).toBe('/mapa');
-    expect(Array.from(emViagem.querySelectorAll('.lista li')).map(limpo)).toEqual([
-      'Linha 101 · 1001 43% · chega 07:23',
-      'Linha 102 · 1002 52% · chega 07:11',
-      'Linha 103 · 1003 78% · chega 06:50',
-      'Linha 501 · 1017 69% · chega 06:51',
-    ]);
-    expect(limpo(emViagem.querySelector('mv-mini-mapa .legenda'))).toBe(
+    // Polimento: como no design, a legenda ao lado do título, o mini mapa à esquerda e as linhas com a
+    // barra do percentual à direita.
+    expect(limpo(emViagem.querySelector('.cabeca .legenda-do-titulo'))).toBe(
       'posição estimada às 06:40',
     );
+    expect(emViagem.querySelector('mv-mini-mapa .legenda')).toBeNull();
+    const trajetos = Array.from(emViagem.querySelectorAll('.em-viagem .trajetos li'));
+    expect(trajetos.map(limpo)).toEqual([
+      'Linha 101 · 1001 chega 07:23',
+      'Linha 102 · 1002 chega 07:11',
+      'Linha 103 · 1003 chega 06:50',
+      'Linha 501 · 1017 chega 06:51',
+    ]);
+    expect(
+      trajetos.map((li) => li.querySelector<HTMLElement>('.trilho .feito')!.style.width),
+    ).toEqual(['43%', '52%', '78%', '69%']);
+    expect(trajetos[0].querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe(
+      '43',
+    );
+    const filhos = Array.from(emViagem.querySelector('.em-viagem')!.children).map((e) =>
+      e.tagName.toLowerCase(),
+    );
+    expect(filhos).toEqual(['mv-mini-mapa', 'ul']);
     expect(Array.from(emViagem.querySelectorAll('mv-mini-mapa .prefixo')).map(limpo)).toEqual([
       '1001',
       '1002',
@@ -260,7 +287,7 @@ describe('Início (demanda 019a)', () => {
     expect(emViagem.querySelector('mv-mini-mapa a.caixa')!.getAttribute('href')).toBe('/mapa');
   });
 
-  it('025 CA-6: na Expresso Vale Sereno, "0 em viagem" e nenhum veículo', async () => {
+  it('025 CA-6: na Expresso Vale Sereno, nenhum veículo em viagem', async () => {
     await montar();
     const painel = painelDoDiretor();
     painel.cartoes[2] = cartao('em-viagem-agora', 2, 'Em viagem agora', [
@@ -277,8 +304,8 @@ describe('Início (demanda 019a)', () => {
     await responder(painel);
 
     const emViagem = cartaoDe('em-viagem-agora')!;
-    expect(limpo(emViagem.querySelector('.principal'))).toBe('0 em viagem');
-    expect(emViagem.querySelectorAll('.lista li')).toHaveLength(0);
+    expect(limpo(emViagem.querySelector('.nenhum'))).toBe('Nenhum veículo em viagem agora.');
+    expect(emViagem.querySelectorAll('.trajetos li')).toHaveLength(0);
     expect(emViagem.querySelectorAll('mv-mini-mapa .prefixo')).toHaveLength(0);
   });
 
@@ -313,7 +340,11 @@ describe('Início (demanda 019a)', () => {
     await responder(painel);
 
     const viagens = cartaoDe('viagens-de-hoje')!;
-    expect(limpo(viagens.querySelector('.principal'))).toBe('53 viagens');
+    // Polimento: o total grande à direita do título, como no design.
+    const total = viagens.querySelector('.cabeca a.numero-do-titulo')!;
+    expect(limpo(total)).toBe('53');
+    expect(total.getAttribute('aria-label')).toBe('53 viagens');
+    expect(total.getAttribute('href')).toBe('/viagens?aba=hoje');
     expect(chips('viagens-de-hoje')).toEqual([
       '10 concluídas',
       '4 em andamento',
@@ -325,6 +356,9 @@ describe('Início (demanda 019a)', () => {
     )!;
     expect(atrasadas.getAttribute('href')).toBe('/viagens?aba=hoje&problema=atraso');
     expect(atrasadas.classList).toContain('sev-BLOQUEANTE');
+    // Polimento: os chips de Viagens de hoje têm a bolinha da cor, como no design.
+    expect(viagens.querySelectorAll('.chips .chip .ponto')).toHaveLength(4);
+    expect(cartaoDe('frota')!.querySelectorAll('.chip .ponto')).toHaveLength(0);
     expect(viagens.querySelectorAll('mv-linha-do-tempo .barra')).toHaveLength(2);
     expect(limpo(viagens.querySelector('.rotulo-agora'))).toBe('agora · 06:40');
   });
@@ -356,35 +390,44 @@ describe('Início (demanda 019a)', () => {
               link: '/financeiro/medicoes',
               valorFormatado: '99,1%',
             },
-            {
+          ],
+          lista: [],
+          faixa: {
+            total: 5,
+            cheios: 1,
+            legenda: {
               valor: 1,
               rotulo: 'medições foi faturada',
               severidade: 'CRITICO',
               link: '/financeiro/medicoes?status=faturada',
               valorFormatado: 'Só 1 de 5',
             },
-          ],
-          lista: [],
+          },
         },
       ],
+      false,
+      { texto: 'medições', rota: '/financeiro/medicoes' },
     );
     await responder(painel);
 
     const setembro = cartaoDe('mes-anterior')!;
-    expect(limpo(setembro.querySelector('.principal'))).toBe('R$ 410.535,00 valor medido');
-    expect(setembro.querySelector('a.principal')!.getAttribute('href')).toBe(
-      '/financeiro/medicoes',
-    );
     expect(setembro.textContent).not.toContain('Em breve');
-    expect(chips('mes-anterior')).toEqual([
-      '99,1% pontualidade',
-      'Só 1 de 5 medições foi faturada',
-    ]);
-    const faturadas = Array.from(setembro.querySelectorAll('a.chip')).find((a) =>
-      limpo(a).startsWith('Só 1 de 5'),
-    )!;
+    // Polimento: o link "medições" no título, os dois números grandes lado a lado, a faixa de 5
+    // segmentos (1 verde) e a legenda das faturadas.
+    const link = setembro.querySelector('.cabeca a.link-do-titulo')!;
+    expect(limpo(link)).toBe('medições');
+    expect(link.getAttribute('href')).toBe('/financeiro/medicoes');
+    const grandes = Array.from(setembro.querySelectorAll('.numeros-grandes .grande'));
+    expect(grandes.map(limpo)).toEqual(['R$ 410.535,00 valor medido', '99,1% pontualidade']);
+    expect(grandes[0].getAttribute('href')).toBe('/financeiro/medicoes');
+    expect(setembro.querySelectorAll('.faixa .segmento')).toHaveLength(5);
+    expect(setembro.querySelectorAll('.faixa .segmento.cheio')).toHaveLength(1);
+    expect(setembro.querySelector('.faixa .segmento')!.classList).toContain('cheio');
+    const faturadas = setembro.querySelector('a.legenda-da-faixa')!;
+    expect(limpo(faturadas)).toBe('Só 1 de 5 medições foi faturada');
     expect(faturadas.getAttribute('href')).toBe('/financeiro/medicoes?status=faturada');
     expect(faturadas.classList).toContain('sev-CRITICO');
+    expect(chips('mes-anterior')).toEqual([]);
   });
 
   it('027 CA-6: cartão "Próximos 30 dias" com os 4 valores do resumo e o em atraso em vermelho, com os links', async () => {
@@ -406,52 +449,166 @@ describe('Início (demanda 019a)', () => {
           chave: 'contas',
           titulo: null,
           emBreve: false,
-          principal: n(
-            410618,
-            'a receber',
-            'NEUTRO',
-            '/financeiro/contas?aba=receber',
-            'R$ 410.618,00',
-          ),
-          detalhes: [
-            n(
+          principal: {
+            ...n(410618, 'a receber', 'NEUTRO', '/financeiro/contas?aba=receber', 'R$ 410.618'),
+            apoio: n(
               24200,
               'em atraso',
               'BLOQUEANTE',
               '/financeiro/contas?aba=receber&situacao=em_atraso',
-              '+ R$ 24.200,00',
+              '+ R$ 24.200',
             ),
-            n(303230, 'a pagar', 'NEUTRO', '/financeiro/contas?aba=pagar', 'R$ 303.230,00'),
-            n(248400, 'saldo hoje', 'NEUTRO', '/financeiro/contas', 'R$ 248.400,00'),
-            n(355788, 'saldo previsto', 'POSITIVO', '/financeiro/contas', 'R$ 355.788,00'),
+          },
+          detalhes: [
+            n(303230, 'a pagar', 'NEUTRO', '/financeiro/contas?aba=pagar', 'R$ 303.230'),
+            n(248400, 'saldo hoje', 'NEUTRO', '/financeiro/contas', 'R$ 248.400'),
+            {
+              ...n(355788, 'saldo previsto', 'POSITIVO', '/financeiro/contas', 'R$ 355.788'),
+              apoio: {
+                valor: 0,
+                rotulo: 'se tudo for pago e recebido',
+                severidade: 'POSITIVO',
+                link: null,
+                valorFormatado: '',
+              },
+            },
           ],
           lista: [],
         },
       ],
+      false,
+      { texto: 'contas', rota: '/financeiro/contas' },
     );
     await responder(painel);
 
     const contas = cartaoDe('proximos-30-dias')!;
     expect(contas.textContent).not.toContain('Em breve');
-    expect(limpo(contas.querySelector('.principal'))).toBe('R$ 410.618,00 a receber');
-    expect(contas.querySelector('a.principal')!.getAttribute('href')).toBe(
+    // Polimento: os 4 valores grandes em quadros, como no A1, com o link "contas" no título.
+    expect(limpo(contas.querySelector('.cabeca a.link-do-titulo'))).toBe('contas');
+    const quadros = Array.from(contas.querySelectorAll('.quadros .quadro'));
+    expect(quadros.map(limpo)).toEqual([
+      'A receber R$ 410.618 + R$ 24.200 em atraso',
+      'A pagar R$ 303.230',
+      'Saldo hoje R$ 248.400',
+      'Saldo previsto R$ 355.788 se tudo for pago e recebido',
+    ]);
+    expect(quadros[0].querySelector('a.valor')!.getAttribute('href')).toBe(
       '/financeiro/contas?aba=receber',
     );
-    expect(chips('proximos-30-dias')).toEqual([
-      '+ R$ 24.200,00 em atraso',
-      'R$ 303.230,00 a pagar',
-      'R$ 248.400,00 saldo hoje',
-      'R$ 355.788,00 saldo previsto',
-    ]);
-    const atraso = Array.from(contas.querySelectorAll('a.chip')).find((a) =>
-      limpo(a).endsWith('em atraso'),
-    )!;
+    const atraso = quadros[0].querySelector('a.apoio')!;
     expect(atraso.getAttribute('href')).toBe('/financeiro/contas?aba=receber&situacao=em_atraso');
     expect(atraso.classList).toContain('sev-BLOQUEANTE');
-    const previsto = Array.from(contas.querySelectorAll('a.chip')).find((a) =>
-      limpo(a).endsWith('saldo previsto'),
-    )!;
-    expect(previsto.classList).toContain('sev-POSITIVO');
+    expect(quadros[3].classList).toContain('sev-POSITIVO');
+    expect(chips('proximos-30-dias')).toEqual([]);
+  });
+
+  it('polimento: nomes e prefixos em negrito e o botão vermelho só no primeiro item', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    painel.cartoes[0].itens[0].destaques = ['1011', 'está parado'];
+    painel.cartoes[0].itens[1].destaques = ['Rogério Campos'];
+    await responder(painel);
+
+    const itens = Array.from(tela.querySelectorAll('.precisa .item'));
+    expect(Array.from(itens[0].querySelectorAll('.frase b')).map(limpo)).toEqual([
+      '1011',
+      'está parado',
+    ]);
+    expect(Array.from(itens[1].querySelectorAll('.frase b')).map(limpo)).toEqual([
+      'Rogério Campos',
+    ]);
+    // Sem espaço a mais em volta do negrito ("em 3 viagens: 031", e não "em 3 viagens : 031").
+    expect(itens[0].querySelector('.frase')!.textContent!.trim()).toBe(
+      'Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.',
+    );
+    expect(itens[0].querySelector('a.acao')!.classList).toContain('primeira');
+    expect(itens[1].querySelector('a.acao')!.classList).not.toContain('primeira');
+  });
+
+  it('polimento: link "ver todos" no título de Alertas e ocorrências', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    painel.cartoes[4].link = { texto: 'ver todos', rota: '/alertas' };
+    await responder(painel);
+
+    const link = cartaoDe('alertas-e-ocorrencias')!.querySelector('.cabeca a.link-do-titulo')!;
+    expect(limpo(link)).toBe('ver todos');
+    expect(link.getAttribute('href')).toBe('/alertas');
+    expect(limpo(cartaoDe('alertas-e-ocorrencias')!.querySelector('h2'))).toBe(
+      'Alertas e ocorrências',
+    );
+  });
+
+  it('polimento: sem o cartão Motoristas (manutenção), Alertas ocupa o espaço dele', async () => {
+    await montar();
+    const painel = painelDoDiretor();
+    painel.cartoes[3].blocos = painel.cartoes[3].blocos.filter((b) => b.chave !== 'motoristas');
+    await responder(painel);
+    expect(tela.querySelector('.grade')!.classList).toContain('sem-motoristas');
+  });
+
+  it('polimento: com Motoristas, a grade fica como no design', async () => {
+    await montar();
+    await responder(painelDoDiretor());
+    expect(tela.querySelector('.grade')!.classList).not.toContain('sem-motoristas');
+  });
+
+  it('polimento: atualiza sozinho a cada minuto, sem o esqueleto; se falhar, fica como estava', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      await montar();
+      await responder(painelDoDiretor());
+
+      vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
+      const depois = painelDoDiretor();
+      depois.atualizadoEm = '2026-10-06T09:41:00Z';
+      http.expectOne('/api/inicio').flush(depois);
+      await atualizar();
+      expect(tela.querySelector('.esqueleto')).toBeNull();
+      expect(limpo(tela.querySelector('.data'))).toContain('atualizado às 06:41');
+
+      vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
+      http.expectOne('/api/inicio').flush(null, { status: 500, statusText: 'Erro' });
+      await atualizar();
+      expect(tela.querySelector('[role="alert"]')).toBeNull();
+      expect(limpo(tela.querySelector('.data'))).toContain('atualizado às 06:41');
+      expect(cartaoDe('frota')).not.toBeNull();
+
+      fixture.destroy();
+      vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
+      http.expectNone('/api/inicio');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('polimento: ao entrar, aproveita a chamada da tela de carregamento (uma chamada só)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Inicio],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    const sessao = TestBed.inject(SessaoService);
+    sessao.carregar().subscribe();
+    http.expectOne('/api/sessao').flush({
+      usuario: { nome: 'Sr. Lessa' },
+      empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      empresas: [],
+      contato: null,
+    });
+    // A tela de carregamento pede o Início e, com a resposta, vai para /inicio.
+    sessao.carregarInicio().subscribe();
+    http.expectOne('/api/inicio').flush(painelDoDiretor());
+
+    fixture = TestBed.createComponent(Inicio);
+    tela = fixture.nativeElement as HTMLElement;
+    await atualizar();
+
+    http.expectNone('/api/inicio');
+    expect(cartaoDe('frota')).not.toBeNull();
+    // "Tentar de novo" e as próximas aberturas pedem de novo.
+    expect(sessao.aproveitarInicio()).toBeNull();
   });
 
   it('CA-1: saudação, data, "atualizado às 06:40" e os cartões na ordem, com os números e textos', async () => {
@@ -460,7 +617,7 @@ describe('Início (demanda 019a)', () => {
 
     expect(limpo(tela.querySelector('h1'))).toBe('Bom dia, Sr. Lessa');
     expect(limpo(tela.querySelector('.data'))).toBe(
-      'Terça-feira, 06/10/2026 · atualizado às 06:40',
+      'Terça-feira, 06/10/2026 · atualizado às 06:40 · atualiza sozinho',
     );
 
     const titulos = Array.from(tela.querySelectorAll('h2')).map((h) => limpo(h));
@@ -623,6 +780,36 @@ describe('Textos do topo do Início', () => {
     expect(saudacao('2026-10-06T20:59:00Z')).toBe('Boa tarde'); // 17:59
     expect(saudacao('2026-10-06T21:00:00Z')).toBe('Boa noite'); // 18:00
     expect(saudacao('2026-10-07T02:59:00Z')).toBe('Boa noite'); // 23:59
+  });
+
+  it('polimento: na madrugada é "Boa noite"; das 04:00 em diante, "Bom dia"', () => {
+    expect(saudacao('2026-10-07T03:00:00Z')).toBe('Boa noite'); // 00:00
+    expect(saudacao('2026-10-07T06:59:00Z')).toBe('Boa noite'); // 03:59
+    expect(saudacao('2026-10-07T07:00:00Z')).toBe('Bom dia'); // 04:00
+  });
+
+  it('polimento: trechos em negrito só onde o destaque é palavra inteira', () => {
+    expect(
+      trechosDaFrase('Ônibus 1009 está na oficina e continua escalado em 3 viagens: 10090.', [
+        '1009',
+        '3 viagens',
+      ]),
+    ).toEqual([
+      { texto: 'Ônibus ', negrito: false },
+      { texto: '1009', negrito: true },
+      { texto: ' está na oficina e continua escalado em ', negrito: false },
+      { texto: '3 viagens', negrito: true },
+      { texto: ': 10090.', negrito: false },
+    ]);
+    expect(trechosDaFrase('Sem destaque.', [])).toEqual([
+      { texto: 'Sem destaque.', negrito: false },
+    ]);
+    expect(trechosDaFrase('Valor (R$ 1.0) e R$ 1.0', ['R$ 1.0'])).toEqual([
+      { texto: 'Valor (', negrito: false },
+      { texto: 'R$ 1.0', negrito: true },
+      { texto: ') e ', negrito: false },
+      { texto: 'R$ 1.0', negrito: true },
+    ]);
   });
 
   it('data e hora da resposta', () => {

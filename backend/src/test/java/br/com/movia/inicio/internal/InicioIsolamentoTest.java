@@ -71,7 +71,9 @@ class InicioIsolamentoTest extends TesteIntegrado {
 		assertThat(JsonPath.<List<Object>>read(deB, "$.cartoes[0].itens")).isEmpty();
 		assertThat(JsonPath.<List<Integer>>read(deB, "$.cartoes[*].blocos[*].principal.valor")).containsOnly(0);
 		assertThat(JsonPath.<List<Integer>>read(deB, "$.cartoes[*].blocos[*].detalhes[*].valor")).containsOnly(0);
-		assertThat(JsonPath.<List<Object>>read(deB, "$.cartoes[*].blocos[*].lista[*]")).isEmpty();
+		// A única linha é o "Nenhuma medição no mês" do cartão do mês anterior (polimento do Início).
+		assertThat(JsonPath.<List<String>>read(deB, "$.cartoes[*].blocos[*].lista[*].texto"))
+			.containsOnly("Nenhuma medição no mês");
 		assertThat(JsonPath.<String>read(deB, "$.empresa.nome")).isEqualTo("Viação Beta Isolada");
 	}
 

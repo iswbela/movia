@@ -131,18 +131,22 @@ class ContasComOSeedTest {
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
 		assertThat(JsonPath.<List<Boolean>>read(corpo, BLOCO + ".emBreve")).containsExactly(false);
 		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.valorFormatado"))
-			.containsExactly("R$ 410.618,00");
+			.containsExactly("R$ 410.618");
 		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.rotulo")).containsExactly("a receber");
 		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.link"))
 			.containsExactly("/financeiro/contas?aba=receber");
+		// Polimento do Início: o em atraso vai embaixo do a receber, e os valores sem os centavos, como no A1.
+		Map<String, Object> atraso = JsonPath.<List<Map<String, Object>>>read(corpo, BLOCO + ".principal.apoio")
+			.getFirst();
+		assertThat(atraso.get("valorFormatado") + " " + atraso.get("rotulo")).isEqualTo("+ R$ 24.200 em atraso");
+		assertThat(atraso).containsEntry("severidade", "BLOQUEANTE")
+			.containsEntry("link", "/financeiro/contas?aba=receber&situacao=em_atraso");
 		List<Map<String, Object>> detalhes = JsonPath.read(corpo, BLOCO + ".detalhes[*]");
 		assertThat(detalhes).extracting(d -> d.get("valorFormatado") + " " + d.get("rotulo")).containsExactly(
-				"+ R$ 24.200,00 em atraso", "R$ 303.230,00 a pagar", "R$ 248.400,00 saldo hoje",
-				"R$ 355.788,00 saldo previsto");
-		assertThat(detalhes.get(0)).containsEntry("severidade", "BLOQUEANTE")
-			.containsEntry("link", "/financeiro/contas?aba=receber&situacao=em_atraso");
-		assertThat(detalhes.get(1)).containsEntry("link", "/financeiro/contas?aba=pagar");
-		assertThat(detalhes.get(3)).containsEntry("severidade", "POSITIVO");
+				"R$ 303.230 a pagar", "R$ 248.400 saldo hoje", "R$ 355.788 saldo previsto");
+		assertThat(detalhes.get(0)).containsEntry("link", "/financeiro/contas?aba=pagar");
+		assertThat(detalhes.get(2)).containsEntry("severidade", "POSITIVO");
+		assertThat(((Map<?, ?>) detalhes.get(2).get("apoio")).get("rotulo")).isEqualTo("se tudo for pago e recebido");
 		// Nenhum item em "Precisa de você agora" [HIPÓTESE].
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[0].itens[*].rota"))
 			.noneMatch(r -> String.valueOf(r).contains("contas"));
@@ -151,14 +155,14 @@ class ContasComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(trafego, "$.cartoes[*].chave")).doesNotContain("proximos-30-dias");
 		assertThat(trafego).doesNotContain("410.618", "a receber");
 
-		// Empresa sem conta nem saldo: "R$ 0,00 a receber" e "Saldo não informado", sem saldo previsto.
+		// Empresa sem conta nem saldo: "R$ 0 a receber" e o saldo hoje "Não informado", sem saldo previsto.
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
 		String evs = corpo(equipe.inicio());
-		assertThat(JsonPath.<List<String>>read(evs, BLOCO + ".principal.valorFormatado")).containsExactly("R$ 0,00");
+		assertThat(JsonPath.<List<String>>read(evs, BLOCO + ".principal.valorFormatado")).containsExactly("R$ 0");
 		assertThat(JsonPath.<List<Map<String, Object>>>read(evs, BLOCO + ".detalhes[*]"))
 			.extracting(d -> d.get("valorFormatado") + " " + d.get("rotulo"))
-			.containsExactly("R$ 0,00 a pagar", "Saldo não informado");
+			.containsExactly("R$ 0 a pagar", "Não informado saldo hoje");
 	}
 
 	@Test
