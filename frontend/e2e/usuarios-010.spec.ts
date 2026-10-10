@@ -129,10 +129,10 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   await expect(linha).toHaveCount(0);
 
   // CA-1: com Situação = Desativados, a linha aparece esmaecida, com a data.
-  await page.getByRole('button', { name: 'Filtros' }).click();
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await page.locator('.chips').getByRole('button', { name: 'Situação' }).click();
   await page.getByRole('dialog', { name: 'Filtro Situação' }).getByText('Desativados').click();
-  await page.getByRole('button', { name: 'Pronto' }).click();
+  await page.getByRole('button', { name: 'Pronto', exact: true }).click();
   await expect(linha).toContainText('Desativado');
   await expect(linha).toContainText(/desde \d{2}\/\d{2}\/\d{4}/);
   await expect(linha).toHaveClass(/desativado/);
