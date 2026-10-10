@@ -50,6 +50,78 @@ export interface PessoaDaEmpresa {
   /** A senha ainda é provisória: selo "Aguardando primeiro acesso" (009, RN-6). */
   aguardandoPrimeiroAcesso: boolean;
   gerarSenha: GerarSenha;
+  /** Acesso ativo à empresa da sessão; senão, desativado desde `desativadoEm` (010, RN-2). */
+  ativo: boolean;
+  desativadoEm: string | null;
+  /** "Desativar acesso" e a troca de perfil: não na própria linha (010, RN-9). */
+  podeDesativar: boolean;
+}
+
+/** Dica do e-mail só para leitura e título do 422 da API (010, RN-5 e RN-10). */
+export const DICA_DO_EMAIL = 'O e-mail não muda por aqui.';
+
+/** Dica do nome só para leitura e título do 403 da API (010, RN-8), sem dizer o motivo. */
+export const DICA_NOME_SO_PELO_SUPORTE =
+  'Para mudar o nome desta pessoa, fale com o suporte Movia.';
+
+/** Uma empresa no painel "Editar" (010, RN-6 e RN-7). */
+export interface AcessoDoPainel {
+  empresaId: string;
+  codigo: string;
+  nome: string;
+  situacao: 'ativo' | 'desativado' | 'sem_acesso';
+  perfil: CodigoDoPerfil | null;
+  versao: number | null;
+}
+
+/**
+ * Dados do painel "Editar" (010). Para o admin da empresa, `acessos` tem só a empresa da sessão;
+ * `escolhe` é o admin do sistema, que vê todas as empresas ativas (RN-7).
+ */
+export interface PainelDeEdicao {
+  id: string;
+  nome: string;
+  email: string;
+  versao: number;
+  nomeEditavel: boolean;
+  perfilEditavel: boolean;
+  escolhe: boolean;
+  acessos: AcessoDoPainel[];
+}
+
+export interface PedidoDeEdicao {
+  versao: number;
+  nome: string;
+  acessos: { empresaId: string; perfil: string; versao: number | null }[];
+}
+
+export interface ResultadoDaEdicao {
+  mudancas: number;
+  nome: string;
+}
+
+export interface AlteracaoDoHistorico {
+  campo: string;
+  antes: string | null;
+  depois: string | null;
+  sensivel: boolean;
+}
+
+/** Uma entrada do "Histórico de alterações" (010, RN-18): o autor só pelo nome. */
+export interface EntradaDoHistorico {
+  ocorridoEm: string;
+  autorNome: string;
+  operacao: string;
+  alteracoes: AlteracaoDoHistorico[];
+  motivo: string | null;
+  detalhe: Record<string, string> | null;
+}
+
+export interface PaginaDoHistorico {
+  itens: EntradaDoHistorico[];
+  pagina: number;
+  total: number;
+  temMais: boolean;
 }
 
 /** Resposta da nova senha provisória (009, RN-10): a senha só aparece aqui. */
@@ -105,7 +177,70 @@ export class UsuariosService {
   gerarSenhaProvisoria(id: string): Observable<NovaSenhaProvisoria> {
     return this.http.post<NovaSenhaProvisoria>(`/api/usuarios/${id}/senha-provisoria`, {});
   }
+
+  painel(id: string): Observable<PainelDeEdicao> {
+    return this.http.get<PainelDeEdicao>(`/api/usuarios/${id}`);
+  }
+
+  editar(id: string, pedido: PedidoDeEdicao): Observable<ResultadoDaEdicao> {
+    return this.http.put<ResultadoDaEdicao>(`/api/usuarios/${id}`, pedido);
+  }
+
+  desativar(id: string, motivo: string): Observable<{ nome: string }> {
+    return this.http.post<{ nome: string }>(`/api/usuarios/${id}/desativar`, { motivo });
+  }
+
+  reativar(id: string): Observable<{ nome: string }> {
+    return this.http.post<{ nome: string }>(`/api/usuarios/${id}/reativar`, {});
+  }
+
+  historico(id: string, pagina: number): Observable<PaginaDoHistorico> {
+    return this.http.get<PaginaDoHistorico>(`/api/usuarios/${id}/historico`, {
+      params: { pagina },
+    });
+  }
 }
 
 /** Mesma regra do servidor e do login (002): algo@algo.algo, sem espaços. */
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const EVENTOS: Record<string, string> = {
+  'cadastrou o usuário': 'Cadastrou o usuário',
+  'deu acesso a um usuário que já tinha conta': 'Deu acesso',
+  'criou a própria senha': 'Criou a própria senha',
+  'gerou nova senha provisória': 'Gerou nova senha provisória',
+};
+
+function rotuloDoPerfil(codigo: string | null | undefined): string {
+  return codigo ? (ROTULO_DO_PERFIL[codigo as CodigoDoPerfil] ?? codigo) : '—';
+}
+
+/**
+ * O que aparece em cada entrada do "Histórico de alterações" (010, RN-17 e RN-18), inclusive as da
+ * 008 (cadastro e acesso) e da 009 (senha), sem a senha e sem citar outra empresa.
+ */
+export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
+  const evento = entrada.detalhe?.['evento'];
+  switch (entrada.operacao) {
+    case 'criacao': {
+      const perfil = rotuloDoPerfil(entrada.detalhe?.['perfil']);
+      return [`${EVENTOS[evento ?? ''] ?? 'Deu acesso'} com o perfil ${perfil}`];
+    }
+    case 'desativacao':
+      return [`Desativou o acesso (motivo: ${entrada.motivo ?? ''})`];
+    case 'reativacao':
+      return ['Reativou o acesso'];
+    default: {
+      if (evento && EVENTOS[evento]) {
+        return [EVENTOS[evento]];
+      }
+      return entrada.alteracoes
+        .filter((a) => a.campo === 'nome' || a.campo === 'perfil')
+        .map((a) =>
+          a.campo === 'nome'
+            ? `Nome: ${a.antes ?? '—'} → ${a.depois ?? '—'}`
+            : `Perfil: ${rotuloDoPerfil(a.antes)} → ${rotuloDoPerfil(a.depois)}`,
+        );
+    }
+  }
+}

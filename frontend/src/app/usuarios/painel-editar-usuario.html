@@ -1,0 +1,190 @@
+<form class="painel" (submit)="$event.preventDefault(); salvar()" novalidate>
+  <header class="cabecalho">
+    <h2 id="mv-titulo-painel">Editar {{ pessoa.nome }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <div class="corpo">
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="linha-esqueleto" aria-busy="true" aria-label="Carregando os dados"></div>
+        <div class="linha-esqueleto"></div>
+      }
+      @case ('erro') {
+        <p class="erro" role="alert">
+          Não foi possível carregar os dados desta pessoa.
+          <button type="button" class="link" (click)="carregar()">Tentar de novo</button>
+        </p>
+      }
+      @default {
+        @if (dados(); as d) {
+          <div class="campo">
+            <label for="mv-campo-nome">Nome</label>
+            @if (d.nomeEditavel) {
+              <input
+                id="mv-campo-nome"
+                autocomplete="off"
+                maxlength="120"
+                [value]="nome()"
+                [attr.aria-invalid]="!!erroDe('nome')"
+                (input)="digitouNome($event)"
+              />
+              @if (erroDe('nome'); as erro) {
+                <span class="erro" role="alert">{{ erro }}</span>
+              }
+            } @else {
+              <input
+                id="mv-campo-nome"
+                class="so-leitura"
+                readonly
+                [value]="d.nome"
+                aria-describedby="mv-dica-nome"
+              />
+              <span id="mv-dica-nome" class="dica">{{ dicaDoNome }}</span>
+            }
+          </div>
+          <div class="campo">
+            <label for="mv-campo-email">E-mail</label>
+            <input
+              id="mv-campo-email"
+              class="so-leitura"
+              readonly
+              [value]="d.email"
+              aria-describedby="mv-dica-email"
+            />
+            <span id="mv-dica-email" class="dica">{{ dicaDoEmail }}</span>
+          </div>
+
+          <fieldset class="empresas">
+            <legend>Acesso às empresas</legend>
+            @if (d.escolhe) {
+              <label class="busca-empresa">
+                <span class="mv-somente-leitor">Buscar empresa por nome ou código</span>
+                <input
+                  type="search"
+                  placeholder="Buscar empresa por nome ou código"
+                  [value]="buscaDeEmpresa()"
+                  (input)="buscarEmpresa($event)"
+                />
+              </label>
+            }
+            <ul class="lista-de-empresas">
+              @for (acesso of empresasVisiveis(); track acesso.empresaId) {
+                <li class="empresa" [class.marcada]="marcada(acesso)">
+                  @if (d.escolhe) {
+                    <input
+                      type="checkbox"
+                      [id]="'empresa-' + acesso.empresaId"
+                      [checked]="marcada(acesso) || acesso.situacao === 'desativado'"
+                      [disabled]="acesso.situacao !== 'sem_acesso'"
+                      (change)="clicouNaCaixa(acesso, $event)"
+                    />
+                  }
+                  <label
+                    class="identificacao"
+                    [attr.for]="d.escolhe ? 'empresa-' + acesso.empresaId : null"
+                  >
+                    <span class="selo">{{ acesso.codigo }}</span>
+                    <span class="nome-da-empresa">{{ acesso.nome }}</span>
+                  </label>
+                  @if (acesso.situacao === 'desativado') {
+                    <span class="desativado">Acesso desativado</span>
+                  } @else if (marcada(acesso)) {
+                    <span class="perfil">
+                      @if (acesso.situacao === 'ativo' && !d.perfilEditavel) {
+                        <span class="perfil-fixo">{{ rotuloDoPerfil[acesso.perfil!] }}</span>
+                      } @else {
+                        <select
+                          [attr.aria-label]="'Perfil em ' + acesso.nome"
+                          [attr.aria-invalid]="!!erroDe('acesso.' + acesso.empresaId)"
+                          (change)="escolherPerfil(acesso.empresaId, $event)"
+                        >
+                          <option value="" [selected]="perfilDe(acesso.empresaId) === ''" disabled>
+                            Escolha o perfil
+                          </option>
+                          @for (p of perfis; track p.valor) {
+                            <option
+                              [value]="p.valor"
+                              [selected]="perfilDe(acesso.empresaId) === p.valor"
+                            >
+                              {{ p.rotulo }}
+                            </option>
+                          }
+                        </select>
+                      }
+                      @if (erroDe('acesso.' + acesso.empresaId); as erro) {
+                        <span class="erro" role="alert">{{ erro }}</span>
+                      }
+                    </span>
+                  }
+                </li>
+              } @empty {
+                <li class="vazio">Nenhuma empresa com essa busca</li>
+              }
+            </ul>
+          </fieldset>
+        }
+      }
+    }
+
+    <section class="historico" aria-labelledby="mv-titulo-historico">
+      <h3 id="mv-titulo-historico">Histórico de alterações</h3>
+      @for (entrada of historico(); track $index) {
+        <div class="entrada">
+          <span class="quem">{{ quemEQuando(entrada) }}</span>
+          @for (linha of linhasDaEntrada(entrada); track $index) {
+            <b class="o-que">{{ linha }}</b>
+          }
+        </div>
+      }
+      @switch (estadoDoHistorico()) {
+        @case ('carregando') {
+          <div class="entrada esqueleto" aria-busy="true" aria-label="Carregando o histórico">
+            <span class="barra"></span><span class="barra curta"></span>
+          </div>
+        }
+        @case ('erro') {
+          <div class="entrada" role="alert">
+            <span>Não foi possível carregar o histórico.</span>
+            <button type="button" class="link" (click)="recarregarHistorico()">
+              Tentar de novo
+            </button>
+          </div>
+        }
+        @default {
+          @if (historico().length === 0) {
+            <p class="sem-historico">Nenhuma alteração registrada desde o cadastro.</p>
+          }
+          @if (temMaisHistorico()) {
+            <button type="button" class="ver-mais" (click)="verMaisAntigas()">
+              Ver mais antigas
+            </button>
+          }
+        }
+      }
+    </section>
+  </div>
+
+  <footer class="rodape">
+    <span class="aviso" role="status">
+      @if (falha(); as mensagem) {
+        {{ mensagem }}
+      } @else if (tentouSalvar() && temErro()) {
+        Corrija os campos marcados para continuar.
+      }
+    </span>
+    <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+    <button
+      type="submit"
+      class="principal"
+      [disabled]="salvando() || estado() !== 'pronto'"
+      [attr.aria-busy]="salvando()"
+    >
+      @if (salvando()) {
+        Salvando…
+      } @else {
+        Salvar alterações
+      }
+    </button>
+  </footer>
+</form>
