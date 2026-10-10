@@ -11,6 +11,8 @@ import {
   BlocoDaEscala,
   EscalaDoDia,
   FileiraDaEscala,
+  QuandoLivre,
+  VeiculoLivre,
   geometria,
   podeVerEscala,
   rotuloDoBloco,
@@ -40,6 +42,9 @@ function bloco(
     veiculo,
     motorista,
     conflitos: [],
+    veiculoId: `o${veiculo}`,
+    motoristaId: `m-${motorista}`,
+    alterada: false,
     ...extra,
   };
 }
@@ -132,6 +137,8 @@ function massa(): EscalaDoDia {
           { id: 'v012', numero: '012' },
           { id: 'v042', numero: '042' },
         ],
+        sugestao: null,
+        afastar: null,
       },
       {
         id: CF3,
@@ -143,25 +150,36 @@ function massa(): EscalaDoDia {
           { id: 'v053', numero: '053' },
           { id: 'v037', numero: '037' },
         ],
+        sugestao: null,
+        afastar: null,
       },
     ],
+    naoEnviadas: 0,
     livres: {
-      veiculos: [
-        ['1007', 'onibus', 46, 2023],
-        ['1008', 'onibus', 46, 2016],
-        ['1010', 'onibus', 46, 2024],
-        ['1015', 'micro', 30, 2021],
-        ['1018', 'van', 16, 2024],
-      ]
-        .map(([prefixo, tipo, lugares, ano]) => ({
+      veiculosLivres: 6,
+      motoristasLivres: 2,
+      veiculos: (
+        [
+          ['1007', 'onibus', 46, 2023, 'DIA_TODO', 'livre o dia todo'],
+          ['1008', 'onibus', 46, 2016, 'DIA_TODO', 'livre o dia todo'],
+          ['1010', 'onibus', 46, 2024, 'DIA_TODO', 'livre o dia todo'],
+          ['1018', 'van', 16, 2024, 'DIA_TODO', 'livre o dia todo'],
+          ['1004', 'onibus', 46, 2022, 'ENTRE_VIAGENS', 'próxima viagem às 13:20'],
+          ['1016', 'van', 16, 2023, 'ENTRE_VIAGENS', 'próxima viagem às 07:25'],
+        ] as const
+      )
+        .map(([prefixo, tipo, lugares, ano, quando, texto]): VeiculoLivre => ({
           id: `o${prefixo}`,
-          prefixo: prefixo as string,
-          tipo: tipo as 'onibus',
-          lugares: lugares as number,
-          ano: ano as number,
+          prefixo,
+          tipo: tipo as VeiculoLivre['tipo'],
+          lugares,
+          ano,
           situacao: 'apto',
           rotulo: 'Apto',
           disponivel: true,
+          quando: quando as QuandoLivre,
+          texto,
+          sugerido: null,
         }))
         .concat({
           id: 'o1011',
@@ -172,10 +190,27 @@ function massa(): EscalaDoDia {
           situacao: 'parado_documento',
           rotulo: 'Parado (documento)',
           disponivel: false,
+          quando: 'NAO_PODE',
+          texto: 'Parado (documento)',
+          sugerido: null,
         }),
       motoristas: [
-        { id: 'm29', nome: 'Adriano Gomes', podeDirigir: true },
-        { id: 'm30', nome: 'Anderson Rodrigues', podeDirigir: true },
+        {
+          id: 'm29',
+          nome: 'Adriano Gomes',
+          podeDirigir: true,
+          quando: 'DIA_TODO',
+          texto: 'livre o dia todo',
+          sugerido: null,
+        },
+        {
+          id: 'm30',
+          nome: 'Anderson Rodrigues',
+          podeDirigir: true,
+          quando: 'DIA_TODO',
+          texto: 'livre o dia todo',
+          sugerido: null,
+        },
       ],
       foraHoje: [
         { id: 'm27', nome: 'Luiz Batista', tipo: 'folga', fim: '2026-10-06', texto: 'Folga' },
@@ -370,16 +405,20 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(texto(tela.querySelector('.selecionada'))).toContain('Viagem 037 · volta · turno ADM');
   });
 
-  it('CA-4: Livres com os 5 veículos aptos e o 1011 parado por último, 2 motoristas e Fora hoje', async () => {
+  it('CA-4 (com a RN-12 da 015b): Livres agora, os do dia todo primeiro, o 1011 por último e Fora hoje', async () => {
     await comAMassa();
 
     const veiculos = Array.from(tela.querySelectorAll('[aria-label="Veículos livres"] .livre'));
-    expect(veiculos.map((v) => texto(v.querySelector('b')))).toEqual(
-      ['1007', '1008', '1010', '1015', '1018'].concat('1011'),
-    );
-    expect(texto(veiculos[0])).toContain('ônibus · 46 lug. · 2023');
-    expect(veiculos[5].classList).toContain('indisponivel');
-    expect(texto(veiculos[5].querySelector('.selo'))).toBe('!Parado (documento)');
+    expect(veiculos.map((v) => texto(v.querySelector('b')))).toEqual([
+      '1007',
+      '1008',
+      '1010',
+      '1018',
+      '1011',
+    ]);
+    expect(texto(veiculos[0])).toContain('ônibus · 46 lug. · 2023 · livre o dia todo');
+    expect(veiculos[4].classList).toContain('indisponivel');
+    expect(texto(veiculos[4].querySelector('.selo'))).toBe('!Parado (documento)');
     const motoristas = Array.from(tela.querySelectorAll('[aria-label="Motoristas livres"] .livre'));
     expect(motoristas.map((m) => texto(m.querySelector('b')))).toEqual([
       'Adriano Gomes',
@@ -394,6 +433,7 @@ describe('Escala do dia (demanda 015a)', () => {
       'Sérgio Quintino: –Folga',
       'Rafael Freitas: –Férias até 20/10/2026',
     ]);
+    expect(texto(tela.querySelector('#titulo-livres'))).toBe('Livres agora');
     expect(texto(tela.querySelector('#titulo-livres + .quantos'))).toBe(
       '6 veículos · 2 motoristas',
     );
@@ -405,7 +445,7 @@ describe('Escala do dia (demanda 015a)', () => {
       await comAMassa(perfil);
       expect(tela.querySelectorAll('.bloco').length).toBe(53);
       const botoes = Array.from(
-        tela.querySelectorAll('button:not(.bloco):not(.numero-da-viagem)'),
+        tela.querySelectorAll('button:not(.bloco):not(.numero-da-viagem):not(.link)'),
       ).map(texto);
       expect(botoes).toEqual([]);
       http.verify();
@@ -489,7 +529,7 @@ describe('Escala do dia (demanda 015a)', () => {
       expect(tela.querySelector('.quadro')).toBeNull();
       expect(tela.querySelectorAll('.bloco').length).toBe(0);
       const secoes = Array.from(tela.querySelectorAll('.corpo-celular > section h2')).map(texto);
-      expect(secoes).toEqual(['Alertas de hoje', 'Viagens por horário', 'Livres']);
+      expect(secoes).toEqual(['Alertas de hoje', 'Viagens por horário', 'Livres agora']);
       expect(tela.querySelectorAll('.viagem-celular').length).toBe(53);
       const horas = Array.from(tela.querySelectorAll('.hora-da-lista')).map(texto);
       expect(horas[0]).toBe('05h');

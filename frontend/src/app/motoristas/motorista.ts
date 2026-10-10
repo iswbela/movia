@@ -291,6 +291,10 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
   if (documento) {
     return linhasDoDocumento(documento, entrada.alteracoes, entrada.detalhe);
   }
+  // Afastado após a chegada na Escala (015b, RN-8): a frase vem pronta no motivo.
+  if (entrada.detalhe?.['acao'] === 'afastado_apos_a_chegada') {
+    return [entrada.motivo ?? 'Afastado após a chegada'];
+  }
   switch (entrada.operacao) {
     case 'criacao':
       return ['Fez o cadastro'];

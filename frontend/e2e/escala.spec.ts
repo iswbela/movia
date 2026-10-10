@@ -25,7 +25,8 @@ test('015a CA-7, CA-1, CA-2 e CA-4: do Início à escala, a 012 selecionada e os
     'Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo',
   );
 
-  await horario.getByRole('link', { name: 'Ver na escala' }).click();
+  // 015b, RN-13: quem troca vê "Resolver na escala".
+  await horario.getByRole('link', { name: 'Resolver na escala' }).click();
   await expect(page).toHaveURL(/\/escala$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quem dirige o quê hoje');
   await expect(page.locator('.bloco')).toHaveCount(53);
@@ -74,4 +75,44 @@ test('015a CA-5: a manutenção não vê o item Escala do dia e a tela diz "Aces
 
   await page.goto('/escala');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acesso não autorizado');
+});
+
+test('015b CA-1 e CA-4: a sugestão do 1009 com a confirmação e a lista de quem pode substituir na 042', async ({
+  page,
+}) => {
+  // Sem confirmar nada: as trocas ficam gravadas até a virada do dia e mudariam os outros testes.
+  await entrar(page, 'julio.ramos@exemplo.com.br');
+  await page.goto('/escala');
+  const do1009 = page.locator('.alerta-da-escala', { hasText: 'Ônibus 1009 está na oficina' });
+  await expect(do1009.locator('.sugestao')).toContainText('Trocar pelo ônibus 1007');
+  await do1009.getByRole('button', { name: 'Aplicar sugestão nas 3 viagens' }).click();
+  const modal = page.locator('mv-modal-da-troca');
+  await expect(modal.getByRole('heading', { level: 2 })).toHaveText(
+    'Trocar o 1009 pelo 1007 nas 3 viagens?',
+  );
+  await expect(modal).toContainText('031 (14:10, Bruno Carvalho)');
+  await modal.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(modal).toHaveCount(0);
+
+  await page.locator('.bloco[data-numero="042"]').click();
+  await page.locator('.selecionada').getByRole('button', { name: 'Trocar motorista' }).click();
+  await expect(modal.getByLabel('Podem substituir').locator('.candidato').first()).toContainText(
+    'Adriano Gomes',
+  );
+  await expect(modal.getByLabel('Podem substituir').locator('.selo').first()).toHaveText(
+    'Sugerido',
+  );
+  await expect(modal.getByLabel('Não podem')).toContainText('Folga');
+  await modal.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator('.bloco[data-numero="031"]')).toContainText('1009');
+});
+
+test('015b CA-7: o administrativo vê a sugestão sem "Aplicar sugestão"', async ({ page }) => {
+  await entrar(page, 'patricia.moura@exemplo.com.br');
+  await page.goto('/escala');
+  const do1009 = page.locator('.alerta-da-escala', { hasText: 'Ônibus 1009 está na oficina' });
+  await expect(do1009.locator('.sugestao')).toContainText('Trocar pelo ônibus 1007');
+  await expect(page.getByRole('button', { name: /Aplicar sugestão/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Livres agora' })).toBeVisible();
 });
