@@ -29,6 +29,7 @@ import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.manutencao.OnibusNaOficina;
+import br.com.movia.manutencao.ProximaPreventiva;
 
 /**
  * Cadastro de ônibus (demandas 005 e 006). Todos os perfis da gestão leem; só os administradores
@@ -46,19 +47,29 @@ class OnibusController {
 	 * @param situacaoDocumental calculada na leitura, nunca editada: "Parado (documento)" quando algum
 	 *        obrigatório está vencido (demanda 011a, RN-10)
 	 * @param renavamMascarado só na ficha, nunca na lista; nulo sem valor (011c, RN-3)
-	 * @param oficina só na ficha: a OS que deixa o ônibus na oficina agora; nula fora dela (024, RN-3)
+	 * @param oficina a OS que deixa o ônibus na oficina agora; nula fora dela (024, RN-3)
+	 * @param proximaPreventiva só na lista: o item do plano preventivo mais urgente; nulo sem plano
 	 */
 	record Onibus(UUID id, String prefixo, String placa, String tipo, String modelo, String carroceria, int ano,
 			int lugares, Integer kmAtual, boolean arCondicionado, boolean acessibilidade, boolean ativo,
 			Instant desativadoEm, String motivoDesativacao, int versao,
 			DocumentosDosDonos.SituacaoDocumental situacaoDocumental, String renavamMascarado,
-			String chassiMascarado, OnibusNaOficina.Passagem oficina) {
+			String chassiMascarado, OnibusNaOficina.Passagem oficina, ProximaPreventiva.Item proximaPreventiva) {
 
 		static Onibus de(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao) {
 			return new Onibus(v.getId(), v.getPrefixo(), v.getPlaca(), v.getTipo(), v.getModelo(), v.getCarroceria(),
 					v.getAno(), v.getLugares(), v.getKmAtual(), v.isArCondicionado(), v.isAcessibilidade(), v.isAtivo(),
 					v.getDesativadoEm(), v.getMotivoDesativacao(), v.getVersao(),
-					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao, null, null, null);
+					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao, null, null, null, null);
+		}
+
+		/** A lista (polimento da 024): com "Na oficina" e a próxima preventiva. */
+		static Onibus daLista(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao,
+				OnibusNaOficina.Passagem oficina, ProximaPreventiva.Item proximaPreventiva) {
+			Onibus o = de(v, situacao);
+			return new Onibus(o.id(), o.prefixo(), o.placa(), o.tipo(), o.modelo(), o.carroceria(), o.ano(),
+					o.lugares(), o.kmAtual(), o.arCondicionado(), o.acessibilidade(), o.ativo(), o.desativadoEm(),
+					o.motivoDesativacao(), o.versao(), o.situacaoDocumental(), null, null, oficina, proximaPreventiva);
 		}
 
 		/** A ficha e o painel de edição: RENAVAM e chassi só mascarados. */
@@ -68,7 +79,7 @@ class OnibusController {
 			return new Onibus(o.id(), o.prefixo(), o.placa(), o.tipo(), o.modelo(), o.carroceria(), o.ano(),
 					o.lugares(), o.kmAtual(), o.arCondicionado(), o.acessibilidade(), o.ativo(), o.desativadoEm(),
 					o.motivoDesativacao(), o.versao(), o.situacaoDocumental(), Veiculo.mascararRenavam(v.getRenavam()),
-					Veiculo.mascararChassi(v.getChassi()), oficina);
+					Veiculo.mascararChassi(v.getChassi()), oficina, null);
 		}
 
 	}
@@ -131,11 +142,14 @@ class OnibusController {
 	private final ServicoDeOnibus servico;
 	private final DocumentosDosDonos documentos;
 	private final OnibusNaOficina oficina;
+	private final ProximaPreventiva preventivas;
 
-	OnibusController(ServicoDeOnibus servico, DocumentosDosDonos documentos, OnibusNaOficina oficina) {
+	OnibusController(ServicoDeOnibus servico, DocumentosDosDonos documentos, OnibusNaOficina oficina,
+			ProximaPreventiva preventivas) {
 		this.servico = servico;
 		this.documentos = documentos;
 		this.oficina = oficina;
+		this.preventivas = preventivas;
 	}
 
 	@GetMapping
@@ -143,7 +157,12 @@ class OnibusController {
 		List<Veiculo> frota = servico.listar();
 		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = documentos.situacoes(DonoTipo.VEICULO,
 				frota.stream().map(Veiculo::getId).toList(), documentos.hoje());
-		return frota.stream().map(v -> Onibus.de(v, situacoes.get(v.getId()))).toList();
+		Map<UUID, OnibusNaOficina.Passagem> naOficina = oficina.agora();
+		Map<UUID, ProximaPreventiva.Item> proximas = preventivas.daFrota();
+		return frota.stream()
+			.map(v -> Onibus.daLista(v, situacoes.get(v.getId()), naOficina.get(v.getId()),
+					v.isAtivo() ? proximas.get(v.getId()) : null))
+			.toList();
 	}
 
 	@GetMapping("/{id}")

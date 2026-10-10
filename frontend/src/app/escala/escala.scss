@@ -54,11 +54,11 @@
     }
 
     &.com-bloqueante {
-      background: var(--mv-viagem-nao-realizada-fundo);
-      color: var(--mv-viagem-nao-realizada-texto);
+      background: var(--mv-alerta-critico-fundo);
+      color: var(--mv-alerta-critico-texto);
 
       .ponto {
-        background: var(--mv-viagem-barra-vermelha);
+        background: var(--mv-alerta-critico);
       }
     }
   }
@@ -99,6 +99,11 @@
   background: var(--mv-cor-branco);
   font: 700 14px/1.25 var(--mv-fonte);
   color: var(--mv-lista-apoio);
+}
+
+.cabeca .rotulo-fixo {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .faixa-de-horas {
@@ -264,7 +269,8 @@
   background: var(--mv-viagem-programada-fundo);
 }
 
-// Cores do bloco e da legenda (A2): verde, azul, cinza e vermelho no conflito bloqueante.
+// Cores do bloco e da legenda: verde, azul, cinza e laranja no conflito bloqueante (o design vale
+// sobre o vermelho do texto do A2).
 .bloco.concluida,
 .amostra.concluida {
   background: var(--mv-viagem-no-horario-fundo);
@@ -281,9 +287,9 @@
 
 .bloco.conflito,
 .amostra.conflito {
-  background: var(--mv-viagem-nao-realizada-fundo);
-  color: var(--mv-viagem-nao-realizada-texto);
-  border: 1.5px solid var(--mv-viagem-barra-vermelha);
+  background: var(--mv-alerta-critico-fundo);
+  color: var(--mv-alerta-critico-texto);
+  border: 1.5px solid var(--mv-alerta-critico);
 }
 
 .lateral {
@@ -341,8 +347,8 @@
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--mv-viagem-nao-realizada-fundo);
-  color: var(--mv-viagem-nao-realizada-texto);
+  background: var(--mv-alerta-critico-fundo);
+  color: var(--mv-alerta-critico-texto);
   font: 500 14px/1.45 var(--mv-fonte);
 }
 
@@ -383,8 +389,8 @@
   place-items: center;
 
   &.alerta {
-    background: var(--mv-viagem-nao-realizada-fundo);
-    color: var(--mv-viagem-barra-vermelha);
+    background: var(--mv-alerta-critico-fundo);
+    color: var(--mv-alerta-critico);
   }
 
   &.livre {
@@ -401,11 +407,16 @@
   font: 700 14px/1.2 var(--mv-fonte);
 }
 
+// Cartão do conflito como os do design: fundo cinza-claro e rótulo laranja.
 .alerta-da-escala {
   margin-bottom: 10px;
-  padding: 16px 18px;
+  padding: 14px 18px;
   border-radius: 16px;
-  background: var(--mv-viagem-nao-realizada-fundo);
+  background: var(--mv-casca-fundo);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .rotulo-do-alerta {
@@ -413,26 +424,50 @@
   align-items: center;
   gap: 8px;
   font: 700 14px/1.2 var(--mv-fonte);
-  color: var(--mv-viagem-nao-realizada-texto);
+  color: var(--mv-alerta-critico-texto);
 
   .ponto {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--mv-viagem-barra-vermelha);
+    background: var(--mv-alerta-critico);
   }
 }
 
 .texto-do-alerta {
-  margin: 6px 0 0;
-  font: 400 15px/1.45 var(--mv-fonte);
+  margin: 4px 0 0;
+  font: 400 14px/1.45 var(--mv-fonte);
   color: var(--mv-lista-texto);
 }
 
 .viagens-do-alerta {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font: 400 14px/1.3 var(--mv-fonte);
   color: var(--mv-lista-apoio);
+}
+
+// O número leva ao bloco no quadro.
+.numero-da-viagem {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 700 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+  text-decoration: underline;
+  text-decoration-color: var(--mv-lista-borda-caixa);
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--mv-alerta-critico-texto);
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 .sem-alerta {
