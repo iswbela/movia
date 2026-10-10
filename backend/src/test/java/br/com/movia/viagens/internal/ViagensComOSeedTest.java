@@ -103,15 +103,15 @@ class ViagensComOSeedTest {
 			.containsEntry("data", "2026-10-06");
 	}
 
-	/** Com a massa de regulares da 018c (CA-7 dela): 1.362 em Já aconteceram e 308 em Marcadas. */
+	/** Com a massa de regulares da 018c (CA-7 dela): 1.362 em Já aconteceram e 308 em Marcadas; com a extensão da 029 até 01/09, 1.604. */
 	@Test
-	void ca2_jaAconteceram1362ComAs18DeSetembro_eMarcadas308() throws Exception {
+	void ca2_jaAconteceram1604ComAs18DeSetembro_eMarcadas308() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		List<Map<String, Object>> passadas = lista(diretor, null);
 
-		assertThat(passadas).hasSize(1362);
+		assertThat(passadas).hasSize(1604);
 		assertThat(passadas.getFirst().get("data")).isEqualTo("2026-10-05");
-		assertThat(passadas.getLast().get("data")).isEqualTo("2026-09-02");
+		assertThat(passadas.getLast().get("data")).isEqualTo("2026-09-01");
 		List<Map<String, Object>> naoRealizadas = passadas.stream()
 			.filter(v -> "nao_realizada".equals(v.get("status")))
 			.toList();
@@ -202,12 +202,12 @@ class ViagensComOSeedTest {
 	}
 
 	@Test
-	void ca8_seedTem1723ViagensE2TrechosNaIml_53EmD() throws Exception {
+	void ca8_seedTem1965ViagensE2TrechosNaIml_53EmD() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		List<Map<String, Object>> hoje = lista(diretor, "hoje");
 		assertThat(hoje).hasSize(53).allMatch(v -> "2026-10-06".equals(v.get("data")));
 		int total = hoje.size() + lista(diretor, null).size() + lista(diretor, "marcadas").size();
-		assertThat(total).isEqualTo(1723);
+		assertThat(total).isEqualTo(1965);
 		int trechos = 0;
 		for (Map<String, Object> v : hoje) {
 			trechos += JsonPath.<List<Object>>read(corpo(chamar(diretor, "/api/viagens/" + v.get("id"))), "$.trechos")
@@ -219,19 +219,19 @@ class ViagensComOSeedTest {
 	// --- 018c: massa de viagens regulares ---
 
 	@Test
-	void c018_ca1_jaAconteceram1362DeDmenos1aDmenos34_5NaoRealizadas13Atrasadas1344NoHorario() throws Exception {
+	void c018_ca1_e_c029_ca4_jaAconteceram1604DeDmenos1aDmenos35_5NaoRealizadas13Atrasadas1586NoHorario() throws Exception {
 		List<Map<String, Object>> passadas = lista(entrar("diretor.lessa@exemplo.com.br"), null);
 
-		assertThat(passadas).hasSize(1362).allMatch(v -> {
+		assertThat(passadas).hasSize(1604).allMatch(v -> {
 			LocalDate d = LocalDate.parse((String) v.get("data"));
-			return !d.isAfter(D.minusDays(1)) && !d.isBefore(D.minusDays(34));
+			return !d.isAfter(D.minusDays(1)) && !d.isBefore(D.minusDays(35));
 		});
 		assertThat(passadas.stream().filter(v -> "nao_realizada".equals(v.get("status")))).hasSize(5)
 			.allMatch(v -> v.get("motivo") != null);
 		assertThat(passadas.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia"))).hasSize(13);
 		assertThat(passadas.stream()
 			.filter(v -> "concluida".equals(v.get("status")) && !(Boolean) v.get("acimaDaTolerancia")))
-			.hasSize(1344)
+			.hasSize(1586)
 			.allMatch(v -> (Integer) v.get("atrasoMin") == 0 && v.get("saidaPrevista").equals(v.get("saidaReal"))
 					&& v.get("veiculo") != null && v.get("motorista") != null
 					&& v.get("passageirosEmbarcados") != null);
@@ -329,7 +329,7 @@ class ViagensComOSeedTest {
 
 	/** Reaplica o seed com outro D numa transação desfeita no fim, como o Flyway faria na subida seguinte. */
 	@Test
-	void c018_ca5_seedReaplicadoComOutroDiaContinuaCom1723SemDuplicar() throws Exception {
+	void c018_ca5_seedReaplicadoComOutroDiaContinuaCom1965SemDuplicar() throws Exception {
 		String seed;
 		try (var arquivo = getClass().getResourceAsStream("/db/seed-local/R__viagens_ficticias.sql")) {
 			seed = new String(arquivo.readAllBytes(), StandardCharsets.UTF_8).replace("${flyway:timestamp}", "teste");
@@ -346,9 +346,9 @@ class ViagensComOSeedTest {
 						       count(*) filter (where data = '2026-10-07')
 						  from movia.viagem""")) {
 					rs.next();
-					assertThat(rs.getInt(1)).isEqualTo(1723);
-					assertThat(rs.getInt(2)).isEqualTo(1723);
-					assertThat(rs.getObject(3, LocalDate.class)).isEqualTo(LocalDate.of(2026, 9, 3));
+					assertThat(rs.getInt(1)).isEqualTo(1965);
+					assertThat(rs.getInt(2)).isEqualTo(1965);
+					assertThat(rs.getObject(3, LocalDate.class)).isEqualTo(LocalDate.of(2026, 9, 2));
 					assertThat(rs.getObject(4, LocalDate.class)).isEqualTo(LocalDate.of(2026, 10, 14));
 					assertThat(rs.getInt(5)).isEqualTo(53);
 				}

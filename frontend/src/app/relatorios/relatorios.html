@@ -1,0 +1,303 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <h1>Relatórios</h1>
+        <p class="subtitulo">{{ subtitulo() }}</p>
+      </div>
+      @if (meses().length > 0) {
+        <label class="mes">
+          <span>Mês</span>
+          <select (change)="escolherMes($any($event.target).value)">
+            @for (m of meses(); track m.valor) {
+              <option [value]="m.valor" [selected]="m.valor === relatorio()?.mes">
+                {{ m.rotulo }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao" aria-busy="true" aria-label="Carregando o relatório">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">
+            Não foi possível carregar o relatório. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        @if (relatorio(); as r) {
+          @if (semViagens()) {
+            <section class="cartao estado" role="status">
+              <p class="estado-titulo">Nenhuma viagem neste mês.</p>
+            </section>
+          } @else {
+            <section class="resumo" aria-label="Resumo do mês">
+              <div class="indicador">
+                <span class="rotulo">Viagens realizadas</span>
+                <strong class="valor"
+                  >{{ inteiro(r.resumo.realizadas) }} / {{ inteiro(r.resumo.previstas) }}</strong
+                >
+                <span class="apoio">realizadas / previstas</span>
+              </div>
+              <div class="indicador">
+                <span class="rotulo">Não realizadas</span>
+                <strong class="valor">{{ inteiro(r.resumo.naoRealizadas) }}</strong>
+              </div>
+              <div class="indicador">
+                <span class="rotulo">Atrasos acima da tolerância</span>
+                <strong class="valor">{{ inteiro(r.resumo.atrasos) }}</strong>
+              </div>
+              <div class="indicador">
+                <span class="rotulo">Pontualidade</span>
+                <strong class="valor">{{ percentual(r.resumo.pontualidade) }}</strong>
+                <span class="apoio">(realizadas − atrasos) ÷ realizadas</span>
+              </div>
+            </section>
+
+            <section class="cartao tabela-cartao">
+              <div class="titulo-da-tabela">
+                <h2>Pontualidade por cliente</h2>
+                <span class="total">Eixo de 97% a 100%</span>
+              </div>
+              <div class="rolagem">
+                <table class="tabela-relatorio">
+                  <thead>
+                    <tr>
+                      <th scope="col">Cliente</th>
+                      <th scope="col">Contrato</th>
+                      <th scope="col" class="num">Viagens</th>
+                      <th scope="col" class="num">Não realizadas</th>
+                      <th scope="col" class="num">Atrasos</th>
+                      <th scope="col">Pontualidade</th>
+                      <th scope="col" class="num">Ocorrências</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of r.clientes; track c.clienteId) {
+                      <tr
+                        class="clicavel"
+                        tabindex="0"
+                        [attr.aria-label]="'Abrir o relatório de ' + c.cliente"
+                        (click)="abrir(c.clienteId)"
+                        (keydown.enter)="abrir(c.clienteId)"
+                      >
+                        <td class="cliente">{{ c.cliente }}</td>
+                        <td class="contrato">{{ c.contratos.join(', ') }}</td>
+                        <td class="num">
+                          {{ inteiro(c.totais.realizadas) }} / {{ inteiro(c.totais.previstas) }}
+                        </td>
+                        <td class="num">{{ inteiro(c.totais.naoRealizadas) }}</td>
+                        <td class="num">{{ inteiro(c.totais.atrasos) }}</td>
+                        <td class="pontualidade">
+                          <span class="barra-pontualidade" aria-hidden="true"
+                            ><span [style.width.%]="larguraDaBarra(c.totais.pontualidade)"></span
+                          ></span>
+                          <b>{{ percentual(c.totais.pontualidade) }}</b>
+                        </td>
+                        <td class="num">{{ inteiro(c.ocorrencias.length) }}</td>
+                      </tr>
+                    }
+                    @if (r.semCliente.length > 0) {
+                      <tr
+                        class="clicavel sem-cliente"
+                        tabindex="0"
+                        aria-label="Abrir as ocorrências sem cliente"
+                        (click)="abrir(SEM_CLIENTE)"
+                        (keydown.enter)="abrir(SEM_CLIENTE)"
+                      >
+                        <td class="cliente">Sem cliente (garagem ou sem viagem)</td>
+                        <td>—</td>
+                        <td class="num">—</td>
+                        <td class="num">—</td>
+                        <td class="num">—</td>
+                        <td>—</td>
+                        <td class="num">{{ inteiro(r.semCliente.length) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="cartao motivos" aria-labelledby="titulo-dos-motivos">
+              <h2 id="titulo-dos-motivos">Atrasos e viagens perdidas</h2>
+              <p class="apoio">
+                {{ plural(totalDeFalhas(), 'falha', 'falhas') }} em {{ nomeDoMes() }}, por motivo
+              </p>
+              <div class="legenda">
+                <span
+                  ><span class="marca atraso" aria-hidden="true"></span>Atraso ·
+                  {{ inteiro(r.resumo.atrasos) }}</span
+                >
+                <span
+                  ><span class="marca nao-realizada" aria-hidden="true"></span>Não realizada ·
+                  {{ inteiro(r.resumo.naoRealizadas) }}</span
+                >
+              </div>
+              @if (r.motivos.length === 0) {
+                <p class="vazio">Nenhum atraso nem viagem perdida neste mês.</p>
+              } @else {
+                <ul class="lista-de-motivos">
+                  @for (m of r.motivos; track m.motivo) {
+                    <li>
+                      <div class="motivo">
+                        <span>{{ m.motivo }}</span
+                        ><b>{{ inteiro(m.total) }}</b>
+                      </div>
+                      <div
+                        class="barra-motivo"
+                        [attr.aria-label]="
+                          plural(m.atrasos, 'atraso', 'atrasos') +
+                          ' e ' +
+                          plural(m.naoRealizadas, 'não realizada', 'não realizadas')
+                        "
+                        role="img"
+                      >
+                        @if (m.atrasos > 0) {
+                          <span class="atraso" [style.width.%]="larguraDoMotivo(m.atrasos)"></span>
+                        }
+                        @if (m.naoRealizadas > 0) {
+                          <span
+                            class="nao-realizada"
+                            [style.width.%]="larguraDoMotivo(m.naoRealizadas)"
+                          ></span>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+
+          @if (clienteAberto() || semClienteAberto()) {
+            <div class="fundo" (click)="fecharPainel()" aria-hidden="true"></div>
+            <aside
+              class="painel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="titulo-do-cliente"
+              cdkTrapFocus
+              [cdkTrapFocusAutoCapture]="true"
+            >
+              <button type="button" class="fechar" aria-label="Fechar" (click)="fecharPainel()">
+                ×
+              </button>
+              @if (clienteAberto(); as c) {
+                <header class="cabecalho-do-painel">
+                  <span class="codigo">{{ c.contratos.join(', ') }} · {{ nomeDoMes() }}</span>
+                  <h2 id="titulo-do-cliente">{{ c.cliente }}</h2>
+                  <p class="apoio">
+                    {{ inteiro(c.totais.realizadas) }} / {{ inteiro(c.totais.previstas) }} viagens ·
+                    {{ percentual(c.totais.pontualidade) }} de pontualidade
+                  </p>
+                </header>
+
+                <section>
+                  <h3>Viagens com falha</h3>
+                  @if (c.falhas.length === 0) {
+                    <p class="vazio">Nenhuma viagem com falha neste mês.</p>
+                  } @else {
+                    <table class="falhas">
+                      <thead>
+                        <tr>
+                          <th scope="col">Data</th>
+                          <th scope="col">Viagem</th>
+                          <th scope="col">Linha / turno / sentido</th>
+                          <th scope="col">Falha</th>
+                          <th scope="col">Motivo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (f of c.falhas; track f.viagemId) {
+                          <tr>
+                            <td class="data">{{ diaEMes(f.data) }}</td>
+                            <td>
+                              <a [routerLink]="['/viagens', f.viagemId]">{{ f.numero }}</a>
+                            </td>
+                            <td>{{ linhaTurnoSentido(f) }}</td>
+                            <td>
+                              <span
+                                [class]="
+                                  'selo-falha ' + (f.tipo === 'atraso' ? 'atraso' : 'nao-realizada')
+                                "
+                                ><span aria-hidden="true">{{
+                                  f.tipo === 'atraso' ? '◷' : '✕'
+                                }}</span
+                                >{{ textoDaFalha(f) }}</span
+                              >
+                            </td>
+                            <td>{{ f.motivo ?? '—' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                </section>
+
+                <section>
+                  <h3>Ocorrências</h3>
+                  @if (c.ocorrencias.length === 0) {
+                    <p class="vazio">Nenhuma ocorrência registrada neste mês.</p>
+                  } @else {
+                    <ul class="ocorrencias">
+                      @for (o of c.ocorrencias; track o.id) {
+                        @let s = seloDoStatus(o.status);
+                        <li>
+                          <a [routerLink]="['/ocorrencias', o.id]">{{ o.numero }}</a>
+                          <span>{{ textoDoQuando(o) }}</span>
+                          <span>{{ rotuloDoTipo(o.tipo) }}</span>
+                          <span [class]="'selo-ocorrencia status-' + s.classe"
+                            ><span aria-hidden="true">{{ s.icone }}</span
+                            >{{ s.texto }}</span
+                          >
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+              } @else {
+                <header class="cabecalho-do-painel">
+                  <span class="codigo">{{ nomeDoMes() }}</span>
+                  <h2 id="titulo-do-cliente">Sem cliente (garagem ou sem viagem)</h2>
+                </header>
+                <section>
+                  <h3>Ocorrências</h3>
+                  <ul class="ocorrencias">
+                    @for (o of r.semCliente; track o.id) {
+                      @let s = seloDoStatus(o.status);
+                      <li>
+                        <a [routerLink]="['/ocorrencias', o.id]">{{ o.numero }}</a>
+                        <span>{{ textoDoQuando(o) }}</span>
+                        <span>{{ rotuloDoTipo(o.tipo) }}</span>
+                        <span [class]="'selo-ocorrencia status-' + s.classe"
+                          ><span aria-hidden="true">{{ s.icone }}</span
+                          >{{ s.texto }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            </aside>
+          }
+        }
+      }
+    }
+  </div>
+}

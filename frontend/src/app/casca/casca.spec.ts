@@ -89,9 +89,9 @@ describe('Casca do sistema', () => {
 
   it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
     await montar(DIRETOR);
-    // Alertas foi liberado pela 016a, Viagens pela 018a, Mapa pela 025; Operação virou grupo com a
-    // 023 e Financeiro com a 026.
-    for (const rotulo of ['Relatórios', 'Configurações']) {
+    // Alertas foi liberado pela 016a, Viagens pela 018a, Mapa pela 025 e Relatórios pela 029;
+    // Operação virou grupo com a 023 e Financeiro com a 026.
+    for (const rotulo of ['Configurações']) {
       const el = item(rotulo);
       expect(el.getAttribute('aria-disabled')).toBe('true');
       expect(el.getAttribute('href')).toBeNull();
@@ -165,6 +165,18 @@ describe('Casca do sistema', () => {
     expect(menuDoPerfil('manutencao').map((i) => i.rotulo)).not.toContain('Viagens');
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
       expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Viagens');
+    }
+  });
+
+  it('029 CA-5/RN-4: Relatórios leva a /relatorios e some para a manutenção, sem perder o separador', async () => {
+    await montar(DIRETOR);
+    expect(item('Relatórios').getAttribute('href')).toBe('/relatorios');
+    expect(item('Relatórios').getAttribute('aria-disabled')).toBeNull();
+    const daManutencao = menuDoPerfil('manutencao');
+    expect(daManutencao.map((i) => i.rotulo)).not.toContain('Relatórios');
+    expect(daManutencao.find((i) => i.rotulo === 'Configurações')?.separadorAntes).toBe(true);
+    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
+      expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Relatórios');
     }
   });
 

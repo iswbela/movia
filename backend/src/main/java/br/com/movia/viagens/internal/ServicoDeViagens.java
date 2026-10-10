@@ -81,6 +81,12 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 		return daAba(Aba.HOJE, dia);
 	}
 
+	@Override
+	public List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim) {
+		return consultar("where v.data between ? and ? order by v.data, v.saida_prevista nulls last, v.numero", inicio,
+				fim);
+	}
+
 	/**
 	 * Hoje, pela saída prevista; Já aconteceram, da mais recente para a mais antiga; Marcadas, da mais
 	 * próxima para a mais distante (RN-4).
@@ -91,8 +97,16 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			case ACONTECERAM -> "where v.data < ? order by v.data desc, v.saida_prevista desc nulls last, v.numero desc";
 			case MARCADAS -> "where v.data > ? order by v.data, v.saida_prevista nulls last, v.numero";
 		};
+		return consultar(filtro, hoje);
+	}
+
+	private List<Resumo> consultar(String filtro, Object... parametros) {
 		return transacao.execute(s -> {
-			List<Registro> registros = jdbc.sql(CONSULTA + filtro).param(hoje).query(ServicoDeViagens::registro).list();
+			var consulta = jdbc.sql(CONSULTA + filtro);
+			for (Object p : parametros) {
+				consulta = consulta.param(p);
+			}
+			List<Registro> registros = consulta.query(ServicoDeViagens::registro).list();
 			Map<UUID, Integer> tolerancias = new HashMap<>();
 			return registros.stream()
 				.map(r -> resumo(r, tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia)))

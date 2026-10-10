@@ -7,14 +7,17 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Viagens da empresa do contexto (demanda 018a, RN-7): as de um dia e uma viagem com o detalhe, para
- * Escala (015a), Ocorrências (023), Mapa (025) e Medições (026). Só leitura; o isolamento vem do banco
+ * Viagens da empresa do contexto (demanda 018a, RN-7): as de um dia, as de um período e uma viagem com o
+ * detalhe, para Escala (015a), Ocorrências (023), Mapa (025), Medições (026) e Relatórios (029). Só leitura; o isolamento vem do banco
  * (RLS). Horários em "HH:mm", no horário de Brasília.
  */
 public interface ViagensDaEmpresa {
 
 	/** As viagens do dia, pela saída prevista. */
 	List<Resumo> doDia(LocalDate dia);
+
+	/** As viagens de {@code inicio} a {@code fim}, inclusive, por dia e saída prevista (Relatórios, 029). */
+	List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim);
 
 	/** A viagem com horários, km, trechos e os pontos da linha em ordem. */
 	Optional<Viagem> buscar(UUID id);

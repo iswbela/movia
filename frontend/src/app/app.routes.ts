@@ -105,6 +105,12 @@ export const routes: Routes = [
           import('./rentabilidade/tela-de-rentabilidade').then((m) => m.TelaDeRentabilidade),
       },
       {
+        // Relatório do mês por cliente (029): mês e cliente no endereço (?mes=2026-09&cliente=<id>).
+        path: 'relatorios',
+        title: 'Relatórios · Movia',
+        loadComponent: () => import('./relatorios/relatorios').then((m) => m.Relatorios),
+      },
+      {
         path: 'cadastros/motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>
