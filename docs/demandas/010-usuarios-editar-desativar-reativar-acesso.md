@@ -1,7 +1,7 @@
 ---
 id: 010
 titulo: Mudar o perfil e as empresas de um usuário, e desativar ou reativar o acesso com motivo e histórico
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [008, 009]
 telas: ["Cadastros › Usuários (008): coluna Situação, filtro, menu ⋯, painel Editar e modal Desativar acesso (sem design próprio)"]
@@ -185,9 +185,12 @@ Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: se
 - **"Desfazer"** nos avisos, exportar e versão de celular.
 
 ## Perguntas em aberto
-- [ ] **P-1** (bloqueante? não) O motivo para desativar o acesso de alguém é texto livre (ex.: "Saiu da empresa"). Prefere uma lista fixa, como no ônibus (por exemplo: saiu da empresa, mudou de função, afastado)? — quem responde: Isabela
-- [ ] **P-2** (bloqueante? não) Quando o perfil de alguém muda, ou o acesso é desativado, a pessoa sai do sistema na hora e precisa entrar de novo. Pode ser assim? — quem responde: Isabela
+- [x] **P-1** (bloqueante? não) O motivo para desativar o acesso de alguém é texto livre (ex.: "Saiu da empresa"). Prefere uma lista fixa, como no ônibus (por exemplo: saiu da empresa, mudou de função, afastado)? — quem responde: Isabela
+  - **Resposta (10/10/2026, pela recomendação da demanda):** texto livre, até 200 caracteres. A lista fixa fica para outra demanda, se for pedida.
+- [x] **P-2** (bloqueante? não) Quando o perfil de alguém muda, ou o acesso é desativado, a pessoa sai do sistema na hora e precisa entrar de novo. Pode ser assim? — quem responde: Isabela
+  - **Resposta (10/10/2026, pela recomendação da demanda):** sim. Saem só as sessões da pessoa naquela empresa (RN-14 e RN-16).
 - [ ] **P-3** (bloqueante? não) "Quando um funcionário sai da empresa, quem avisa que ele não deve mais entrar no sistema? Isso acontece no mesmo dia?" (para saber se a desativação precisa de algum aviso ou rotina) — quem responde: diretor do cliente-piloto
+  - Continua em aberto. Nada de aviso nem rotina foi feito nesta demanda.
 
 ## Notas do analista
 - **Tamanho estimado:** M (3 dias, no limite). Se apertar, cortes nesta ordem, cada um virando demanda própria:
@@ -220,7 +223,59 @@ Relógio dos testes: **08/10/2026, 15:00** (fuso `America/Sao_Paulo`). Dados: se
 - **Riscos:** a troca de nome grava histórico em empresas que o admin da empresa não administra (só quando a pessoa tem lá vínculo desativado), pela lista do banco e nunca pelo pedido; o admin da empresa não pode deduzir outras empresas pela edição simultânea (a versão que ele confere é só a da conta e a do vínculo da empresa dele).
 
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/010-usuarios-editar-desativar-reativar-acesso`.
+Branch: `demanda/010-usuarios-editar-desativar-reativar-acesso`. Migração **V40** (`V40__editar_desativar_reativar_acesso.sql`, reversão no comentário do topo). ADR-029 revista e lista de funções da ADR-016 atualizada.
+
+**Como testar manualmente** (seed local, `MOVIA_SEED_SENHA`):
+1. Entre como `marcela.bastos@exemplo.com.br` › Cadastros › Usuários: a coluna "Situação" mostra "● Ativo". Abra o "⋯" do Júlio ("Editar", "Gerar nova senha provisória", "Desativar acesso") e o da própria linha (só "Editar") (CA-2).
+2. Clique na linha do Júlio: painel "Editar Júlio Ramos", e-mail só para leitura com "O e-mail não muda por aqui." e a linha da Irmãos Lessa. Troque para Manutenção e salve: aviso "(1 mudança)", a lista mostra Manutenção, e o histórico do painel tem "Marcela Bastos · …" com "Perfil: Tráfego → Manutenção". Com o Júlio logado em outro navegador, a próxima ação leva ao login com "Sua sessão terminou. Entre novamente." (CA-3). Salve de novo sem mudar nada: "Nada mudou em Júlio Ramos." (CA-6). Volte o Júlio para Tráfego no fim.
+3. "⋯" do Edson › "Desativar acesso": o botão só habilita com motivo. Com "Saiu da empresa", aparece "O acesso de Edson Pires foi desativado.", ele some da lista e o total vira "5 usuários". Filtros › Situação › Desativados: só o Edson, esmaecido, com "– Desativado" e "desde dd/mm/aaaa" (CA-1 e CA-11). Ao entrar como Edson: "Sua conta não tem acesso a nenhuma empresa.". "⋯" › "Reativar acesso": ele volta como Manutenção (CA-14).
+4. Dê à Patrícia acesso também à Expresso Vale Sereno (pela equipe Movia, no "Editar" dela). O painel da Marcela mostra o nome só para leitura, com "Para mudar o nome desta pessoa, fale com o suporte Movia.", e só a linha da Irmãos Lessa (CA-5). Como `equipe.movia@exemplo.com.br` na Irmãos Lessa, o "Editar" mostra todas as empresas ativas, com a busca: as com acesso vêm marcadas e não se desmarcam, as desativadas mostram "Acesso desativado", e as outras se marcam com um perfil (CA-8).
+5. Edição simultânea: abra o painel do Júlio como Marcela e como equipe Movia; salve primeiro na equipe e depois na Marcela: "Este usuário foi alterado por outra pessoa…" (CA-10). Com a rede cortada (DevTools › Offline), salvar mostra "Não foi possível salvar agora. Verifique sua conexão e tente de novo." e o painel continua aberto (CA-19).
+
+**Decisões**
+- **Rotas**, só para `ADMINISTRADOR`, como na 008: `GET /api/usuarios/{id}` (painel), `PUT /api/usuarios/{id}`, `POST /api/usuarios/{id}/desativar`, `POST /api/usuarios/{id}/reativar` e `GET /api/usuarios/{id}/historico`. A lista ganhou `ativo`, `desativadoEm` e `podeDesativar`. Quem não tem vínculo com a empresa da sessão, ou tem a conta inteira desativada, recebe 404 "Usuário não encontrado.". A exceção é a reativação de quem tem a conta inteira desativada, que recebe o 422 da RN-15.
+- **Quem mexe em quem** fica numa classe só, `QuemEditaUsuario`, como a `QuemGeraSenhaProvisoria` da 009 (P-6 (a) e P-7 "sim" da 008). O nome só para leitura também vale para quem tem a marca de admin do sistema, pela mesma razão da 009.
+- **Salvar envia o que o painel mostrou:** a versão da conta e, para cada empresa, o perfil e a versão do vínculo (nula para a empresa nova). Uma empresa que não vem no pedido não muda: tirar o acesso é só pela desativação (RN-7). O admin da empresa que envia outra empresa recebe 403 (CA-9).
+- **Histórico:**
+  - troca de perfil e de nome: `alteracao`, com os campos `perfil` e `nome` (na mesma entrada quando os dois mudam na mesma empresa);
+  - acesso novo: `criacao`, com `detalhe.evento` "deu acesso a um usuário que já tinha conta", como na 008;
+  - desativação: `desativacao`, com o motivo no campo próprio;
+  - reativação: `reativacao`.
+
+  A tela mostra os textos da RN-17. As entradas da 008 e da 009 aparecem como "Cadastrou o usuário com o perfil …", "Deu acesso com o perfil …", "Criou a própria senha" e "Gerou nova senha provisória". A rota do histórico não devolve a indicação "admin do sistema" (RN-18), que continua gravada.
+- **[HIPÓTESE]** Editar pela API um acesso desativado recebe 409 "Este acesso está desativado. Reative antes de editar.", como o ônibus desativado (006). Na tela, o "Editar" nem aparece.
+- **Esmaecido** como o ônibus desativado (opacidade), e a linha desativada não abre o painel. Sem o filtro Situação, o total conta só os ativos; em "N usuários de M", M também conta só os ativos, como na lista de ônibus.
+- **Menu "⋯"** em todas as linhas (antes não aparecia na própria). A ordem é "Editar", "Gerar nova senha provisória", "Desativar acesso"; no desativado, só "Reativar acesso".
+
+**Débitos técnicos**
+- A troca de nome não encerra as sessões da pessoa: o topo dela mostra o nome antigo até a próxima entrada.
+- O e2e cria a própria pessoa a cada execução, como o da 009, e não muda o Edson, o Júlio nem a Patrícia do seed. Os CAs com essas pessoas ficam cobertos pelos testes de integração, com as mesmas pessoas criadas no banco do teste.
+- O teste de integração não usa o relógio fixo dos CAs (08/10/2026, 15:00): o histórico usa a hora do servidor, como na 003. O formato "dd/mm/aaaa, HH:mm" é coberto no teste de componente.
+- Os testes do backend com banco não rodaram localmente (Docker parado); rodaram no CI.
+
+**Testes por CA**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `EditarDesativarReativarTest.ca1_ca2_…`; `usuarios-010.spec.ts` (CA-1 sem filtros e com Desativados; RN-2, ordenação); e2e `usuarios-010.spec.ts` |
+| CA-2 | `EditarDesativarReativarTest.ca1_ca2_…`; `usuarios-010.spec.ts` (três casos do CA-2); `lista-de-usuarios.spec.ts` (CA-12 da 009, menu da própria linha); e2e |
+| CA-3 | `EditarDesativarReativarTest.ca3_…` (sessão encerrada, "Manutenção" ao entrar, histórico); `usuarios-010.spec.ts` (CA-3 no painel, na lista, no aviso e no histórico); e2e |
+| CA-4 | `EditarDesativarReativarTest.ca4_…`; `usuarios-010.spec.ts` (CA-4 e textos do histórico) |
+| CA-5 | `EditarDesativarReativarTest.ca5_…` (403 sem citar a outra empresa; a equipe Movia vê as duas e o histórico vai para as duas); `QuemEditaUsuarioTest`; `usuarios-010.spec.ts` (CA-5) |
+| CA-6 | `EditarDesativarReativarTest.ca6_…`; `usuarios-010.spec.ts` (CA-6) |
+| CA-7 | `EditarDesativarReativarTest.ca7_…`; `QuemEditaUsuarioTest`; `usuarios-010.spec.ts` (RN-5 e CA-7; CA-7 no próprio painel) |
+| CA-8 | `EditarDesativarReativarTest.ca8_…` (seleção com as duas empresas, "Equipe Movia" e a indicação gravada); `usuarios-010.spec.ts` (CA-5 e CA-8) |
+| CA-9 | `EditarDesativarReativarTest.ca9_…`; `QuemEditaUsuarioTest`; `usuarios-010.spec.ts` (CA-9) |
+| CA-10 | `EditarDesativarReativarTest.ca10_…` (perfil e nome); `usuarios-010.spec.ts` (CA-10) |
+| CA-11 | `EditarDesativarReativarTest.ca11_…`; `usuarios-010.spec.ts` (CA-11 no modal e no aviso); e2e |
+| CA-12 | `EditarDesativarReativarTest.ca12_…` (vazio, espaços, 201 caracteres, sem corpo, 409); `usuarios-010.spec.ts` (CA-12); e2e |
+| CA-13 | `EditarDesativarReativarTest.ca13_…` (só a sessão na Irmãos Lessa termina; entra direto na Expresso Vale Sereno) |
+| CA-14 | `EditarDesativarReativarTest.ca14_…` (inclui o 409 e a conta desativada); `usuarios-010.spec.ts` (CA-14); e2e |
+| CA-15 | `EditarDesativarReativarTest.ca15_…`; a tela "Acesso não autorizado" é a da 008 (`lista-de-usuarios.spec.ts`, CA-2) |
+| CA-16 | `EditarDesativarReativarTest.ca16_…` (cinco rotas com 404, nada muda, nenhum histórico) |
+| CA-17 | `EditarDesativarReativarTest.ca17_ca18_…` |
+| CA-18 | `EditarDesativarReativarTest.ca17_ca18_…` (lista vazia e páginas de 10); `usuarios-010.spec.ts` (CA-18 vazio; carregando, erro e "Tentar de novo"; "Ver mais antigas") |
+| CA-19 | `usuarios-010.spec.ts` (CA-19) |
 
 <!-- ===== Seções do QA ===== -->
 
