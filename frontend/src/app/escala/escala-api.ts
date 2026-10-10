@@ -254,3 +254,42 @@ export function descricaoDoVeiculo(v: Pick<VeiculoLivre, 'tipo' | 'lugares' | 'a
 export function plural(n: number, singular: string, pluralDe: string): string {
   return `${n.toLocaleString('pt-BR')} ${n === 1 ? singular : pluralDe}`;
 }
+
+/** Uma viagem na lista do celular, com a linha dela. */
+export interface ViagemNaLista {
+  bloco: BlocoDaEscala;
+  linha: FileiraDaEscala;
+}
+
+/**
+ * Escala no celular (A2): as viagens do dia agrupadas pela hora da saída ("05h", "06h"…), na ordem do
+ * dia operacional (das 04h à 01h do dia seguinte) e, na mesma hora, pela saída.
+ */
+export function viagensPorHorario(
+  grupos: readonly GrupoDaEscala[],
+): { hora: string; viagens: ViagemNaLista[] }[] {
+  const todas: ViagemNaLista[] = [];
+  for (const g of grupos) {
+    for (const linha of g.linhas) {
+      for (const bloco of linha.viagens) {
+        todas.push({ bloco, linha });
+      }
+    }
+  }
+  todas.sort(
+    (a, b) =>
+      minutos(a.bloco.saida) - minutos(b.bloco.saida) ||
+      a.bloco.numero.localeCompare(b.bloco.numero),
+  );
+  const horas: { hora: string; viagens: ViagemNaLista[] }[] = [];
+  for (const v of todas) {
+    const hora = `${v.bloco.saida.slice(0, 2)}h`;
+    const ultima = horas[horas.length - 1];
+    if (ultima?.hora === hora) {
+      ultima.viagens.push(v);
+    } else {
+      horas.push({ hora, viagens: [v] });
+    }
+  }
+  return horas;
+}

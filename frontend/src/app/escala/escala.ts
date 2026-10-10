@@ -1,7 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
+import { ehCelular } from '../compartilhado/celular';
 import { SessaoService } from '../nucleo/sessao';
 import {
   BlocoDaEscala,
@@ -18,6 +20,8 @@ import {
   rotuloDoBloco,
   seloDoBloco,
   textoDoDia,
+  textoDoStatus,
+  viagensPorHorario,
 } from './escala-api';
 
 /** A viagem clicada no quadro, com a linha dela. */
@@ -30,12 +34,13 @@ interface Selecionada {
  * Escala do dia só para ver (demanda 015a, design Escala): o quadro por cliente e linha das 04h à 01h,
  * a viagem selecionada, os conflitos calculados ("Alertas de hoje") e quem está livre. Nada é
  * alterado: trocar motorista ou veículo, publicar e enviar vêm na 015b.
+ * No celular (A2), os conflitos vêm no topo e as viagens, agrupadas por horário, no lugar do quadro.
  */
 @Component({
   selector: 'mv-escala',
-  imports: [SemPermissao, RouterLink],
+  imports: [SemPermissao, RouterLink, NgTemplateOutlet],
   templateUrl: './escala.html',
-  styleUrls: ['../frota/lista-de-onibus.scss', './escala.scss'],
+  styleUrls: ['../frota/lista-de-onibus.scss', './escala.scss', './escala-celular.scss'],
 })
 export class Escala implements OnInit {
   private readonly servico = inject(EscalaService);
@@ -56,6 +61,9 @@ export class Escala implements OnInit {
   protected readonly seloDoBloco = seloDoBloco;
   protected readonly rotuloDoBloco = rotuloDoBloco;
   protected readonly descricaoDoVeiculo = descricaoDoVeiculo;
+  protected readonly textoDoStatus = textoDoStatus;
+  protected readonly celular = ehCelular();
+  protected readonly porHorario = computed(() => viagensPorHorario(this.escala()?.grupos ?? []));
 
   protected readonly dia = computed(() => {
     const e = this.escala();
@@ -114,9 +122,18 @@ export class Escala implements OnInit {
     this.selecionada.set({ bloco, linha });
   }
 
+  /** No celular, tocar de novo na viagem aberta fecha os detalhes. */
+  protected alternar(bloco: BlocoDaEscala, linha: FileiraDaEscala): void {
+    if (this.selecionada()?.bloco.id === bloco.id) {
+      this.fechar();
+    } else {
+      this.selecionar(bloco, linha);
+    }
+  }
+
   /**
    * O número da viagem num cartão de "Alertas de hoje": seleciona o bloco, rola o quadro até ele e
-   * põe o foco nele.
+   * põe o foco nele. No celular, faz o mesmo na lista por horário.
    */
   protected mostrarNoQuadro(id: string): void {
     for (const g of this.escala()?.grupos ?? []) {
@@ -125,9 +142,13 @@ export class Escala implements OnInit {
         if (bloco) {
           this.selecionar(bloco, linha);
           const botao = this.elemento.nativeElement.querySelector<HTMLElement>(
-            `.bloco[data-id="${id}"]`,
+            `.bloco[data-id="${id}"], .viagem-celular[data-id="${id}"]`,
           );
-          botao?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          botao?.scrollIntoView?.({
+            behavior: 'smooth',
+            block: this.celular() ? 'start' : 'nearest',
+            inline: 'center',
+          });
           botao?.focus({ preventScroll: true });
           return;
         }
