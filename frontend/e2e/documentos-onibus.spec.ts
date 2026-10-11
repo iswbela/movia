@@ -41,7 +41,7 @@ test('011a CA-9, CA-11 e CA-6: o 1011 parado na lista e na ficha; a aba tem ende
   await expect(page.locator('.contadores')).toContainText('1 parado por documento');
   const linha = page.locator('tbody tr', { hasText: '1011' });
   await expect(linha).toContainText('Parado (documento)');
-  await expect(linha).toContainText('licença de fretamento venceu em 30/09');
+  await expect(linha).toContainText(/licença de fretamento venceu há \d+ dias?/);
 
   await page.locator('.contador.parados').click();
   await expect(page.locator('tbody tr')).toHaveCount(1);

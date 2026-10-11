@@ -149,7 +149,10 @@ export class ListaDeOnibus implements OnInit {
           l.menorLinhaDoCliente === l.maiorLinhaDoCliente
             ? l.menorLinhaDoCliente
             : `${l.menorLinhaDoCliente}–${l.maiorLinhaDoCliente}`;
-        clientes.set(l.clienteId, { rotulo: `${l.cliente} (${faixa})`, menor: l.menorLinhaDoCliente });
+        clientes.set(l.clienteId, {
+          rotulo: `${l.cliente} (${faixa})`,
+          menor: l.menorLinhaDoCliente,
+        });
       }
     }
     return [
@@ -266,7 +269,13 @@ export class ListaDeOnibus implements OnInit {
     const prontos = contar('pronto', 'viagem');
     const parados = contar('parado');
     return [
-      { chave: 'todos', quantidade: itens.length, texto: 'ônibus', situacoes: [] as string[], dica: 'Mostrar todos' },
+      {
+        chave: 'todos',
+        quantidade: itens.length,
+        texto: 'ônibus',
+        situacoes: [] as string[],
+        dica: 'Mostrar todos',
+      },
       {
         chave: 'prontos',
         quantidade: prontos,
@@ -306,18 +315,16 @@ export class ListaDeOnibus implements OnInit {
       chave: f.chave,
       rotulo: f.rotulo,
       selecionados: this.selecao()[f.chave] ?? [],
-      opcoes: f.opcoes.map(
-        (o): OpcaoComContagem => ({
-          ...o,
-          quantidade: contarOpcao(
-            this.buscados(),
-            this.filtros(),
-            this.selecaoEfetiva(),
-            f.chave,
-            o.valor,
-          ),
-        }),
-      ),
+      opcoes: f.opcoes.map((o): OpcaoComContagem => ({
+        ...o,
+        quantidade: contarOpcao(
+          this.buscados(),
+          this.filtros(),
+          this.selecaoEfetiva(),
+          f.chave,
+          o.valor,
+        ),
+      })),
     })),
   );
 
@@ -553,7 +560,12 @@ export class ListaDeOnibus implements OnInit {
   }
 
   protected async editar(onibus: Onibus): Promise<void> {
-    if (await this.acoes.editar(onibus, this.frota().map((l) => l.onibus))) {
+    if (
+      await this.acoes.editar(
+        onibus,
+        this.frota().map((l) => l.onibus),
+      )
+    ) {
       this.carregar();
     }
   }

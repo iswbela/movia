@@ -7,6 +7,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Relogio } from '../compartilhado/relogio';
+import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
 import { Onibus } from './onibus';
@@ -24,7 +25,7 @@ describe('Lista de ônibus (demanda 005)', () => {
   let tela: HTMLElement;
   let pedido: TestRequest;
 
-  async function montar(frota: Onibus[] | 'erro' | 'pendente' = FROTA_DE_TESTE) {
+  async function montar(frota: Onibus[] | 'erro' | 'pendente' = FROTA_DO_DIA) {
     await TestBed.configureTestingModule({
       imports: [ListaDeOnibus],
       providers: [
@@ -108,8 +109,14 @@ describe('Lista de ônibus (demanda 005)', () => {
     await montar();
     expect(texto()).toContain('Cadastros · Ônibus');
     expect(texto()).toContain('Sua frota');
-    // 011a: o 1011 está parado por documento (licença vencida em 30/09).
-    expect(contadores()).toEqual(['18 na frota', '1 parado por documento', '0 na oficina', '11 ônibus', '4 micros', '3 vans']);
+    // 037a: os contadores por tipo e o "na frota" saíram; entram os cinco da situação do dia.
+    expect(contadores()).toEqual([
+      '18 ônibus',
+      '15 prontos para rodar',
+      '4 em viagem agora',
+      '2 na oficina',
+      '1 parado por documento',
+    ]);
     expect(tela.querySelector('.total')!.textContent).toBe('18 ônibus');
     expect(prefixos()).toEqual([
       '1001',
@@ -143,24 +150,32 @@ describe('Lista de ônibus (demanda 005)', () => {
         const partes = Array.from(td.querySelectorAll('span')).map((s) => s.textContent!.trim());
         return partes.length ? partes.join(' ') : td.textContent!.trim();
       });
-    expect(celulas('1009').slice(0, 7)).toEqual([
+    // 037a: a primeira coluna é a Foto, e a Linha padrão fica entre Lugares e Km atual.
+    expect(celulas('1009').slice(1, 9)).toEqual([
       '1009',
       'HDP0R23',
       'Ônibus',
       'Mercedes-Benz OF-1721 Caio Apache Vip',
       '2017 9 anos',
       '46',
+      '302 Metalúrgica Ferrovale',
       '778.310',
     ]);
-    expect(celulas('1012')[3]).toBe('Volare W9 Fly —');
-    expect(celulas('1012')[4]).toBe('2022 4 anos');
+    expect(celulas('1012')[4]).toBe('Volare W9 Fly —');
+    expect(celulas('1012')[5]).toBe('2022 4 anos');
   });
 
   it('CA-5: busca por modelo, carroceria, placa e prefixo, com contadores atualizados', async () => {
     await montar();
     await buscarPor('torino');
     expect(prefixos()).toEqual(['1001', '1003', '1005']);
-    expect(contadores()).toEqual(['3 na frota', '0 parados por documento', '0 na oficina', '3 ônibus', '0 micros', '0 vans']);
+    expect(contadores()).toEqual([
+      '3 ônibus',
+      '3 prontos para rodar',
+      '2 em viagem agora',
+      '0 na oficina',
+      '0 parados por documento',
+    ]);
     await buscarPor('VOLARE');
     expect(prefixos()).toEqual(['1012', '1013', '1014', '1015']);
     await buscarPor('hdp0r23');
@@ -186,7 +201,15 @@ describe('Lista de ônibus (demanda 005)', () => {
       Array.from(tela.querySelectorAll('mv-chip-de-filtro')).map((c) =>
         c.querySelector('button')!.childNodes[0].textContent!.trim(),
       ),
-    ).toEqual(['Situação', 'Tipo', 'Idade', 'Ar-condicionado']);
+    ).toEqual([
+      'Tipo',
+      'Situação',
+      'Cliente / linha',
+      'Documentos',
+      'Manutenção',
+      'Idade',
+      'Ar-condicionado',
+    ]);
     await abrirChip('Tipo');
     await marcarNoMenu('Micro');
     await fecharMenu();
@@ -299,13 +322,13 @@ describe('Lista de ônibus (demanda 005)', () => {
     expect(tela.querySelector<HTMLInputElement>('input[type=search]')!.value).toBe('');
   });
 
-  it('CA-14: clicar no contador de micros filtra; "na frota" tira o filtro', async () => {
+  it('CA-14 (037a): clicar num contador filtra; "N ônibus" tira o filtro', async () => {
     await montar();
-    botao('4 micros').click();
+    botao('4 em viagem agora').click();
     await atualizar();
-    expect(prefixos()).toEqual(['1012', '1013', '1014', '1015']);
-    expect(botao('4 micros').classList).toContain('ativo');
-    botao('4 na frota').click();
+    expect(prefixos()).toEqual(['1001', '1002', '1003', '1017']);
+    expect(botao('4 em viagem agora').classList).toContain('ativo');
+    botao('4 ônibus').click();
     await atualizar();
     expect(tela.querySelector('.total')!.textContent).toBe('18 ônibus');
   });
@@ -341,7 +364,7 @@ describe('Lista de ônibus (demanda 005)', () => {
     expect(texto()).toContain('Mostrando 13–18 de 18');
     expect(texto()).toContain('Página 2 de 2');
     expect(botao(/Próxima ›/).disabled).toBe(true);
-    botao('11 ônibus').click();
+    botao('1 parado por documento').click();
     await atualizar();
     expect(texto()).toContain('Página 1 de 1');
   });

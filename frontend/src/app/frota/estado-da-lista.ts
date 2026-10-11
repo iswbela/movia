@@ -25,6 +25,9 @@ export class EstadoDaListaDeOnibus {
   readonly filtrosAbertos = signal(false);
   readonly selecao = signal<Selecao>({});
   readonly soComPendencia = signal(false);
-  readonly ordem = signal<{ coluna: ColunaDaFrota; direcao: Direcao }>({ coluna: 'prefixo', direcao: 'asc' });
+  readonly ordem = signal<{ coluna: ColunaDaFrota; direcao: Direcao }>({
+    coluna: 'prefixo',
+    direcao: 'asc',
+  });
   readonly pagina = signal(0);
 }

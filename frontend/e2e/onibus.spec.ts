@@ -25,8 +25,8 @@ test('005 CA-1 e CA-3: pelo menu, o diretor vê a frota da Irmãos Lessa', async
 
   await expect(page.getByRole('heading', { name: 'Sua frota' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ônibus' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.contadores')).toContainText('18 na frota');
-  await expect(page.locator('.contadores')).toContainText('4 micros');
+  await expect(page.locator('.contadores')).toContainText('18 ônibus');
+  await expect(page.locator('.contadores')).toContainText('1 parado por documento');
   await expect(page.locator('tbody tr')).toHaveCount(12);
   await expect(page.locator('tbody tr').first()).toContainText('1001');
   await expect(page.getByText('Mostrando 1–12 de 18')).toBeVisible();
