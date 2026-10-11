@@ -1,7 +1,7 @@
 ---
 id: 030b
 titulo: Ver o caixa projetado dos próximos 30 dias, com o gráfico diário, o menor saldo e a simulação de um recebimento
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [030a]
 telas: ["Financeiro.dc.html, seção \"Caixa projetado\" (#fin-caixa) e o item de atenção \"O caixa fica no mínimo de …\""]
@@ -124,8 +124,15 @@ Dados: seed local da IML, D = 06/10/2026 (terça), diretor, salvo indicação.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend, módulo `financeiro`:** `GET /api/financeiro/caixa`, só leitura, com os mesmos perfis da 030a (403 para os outros). Entrega o saldo de partida (o último até D), os 31 dias (data, feriado, fim de semana, entradas, saídas, saldo e as contas de cada dia, com o vencimento e se foi deslocada) e a conta da simulação (a receber vencida de maior valor, no segundo dia útil depois de D). A conta fica numa classe pura (`CaixaProjetado`), com os feriados nacionais numa lista do produto (`Feriados`, com a Sexta-feira Santa pela Páscoa). Chamada separada da `/api/financeiro` para a falha do caixa não derrubar a tela (CA-11).
+- **API pública nova, só leitura:** `ContasDaEmpresa.saldoAte(LocalDate)` (último saldo informado). O RLS isola as empresas; **sem migração**.
+- **Início:** os links "saldo hoje" e "saldo previsto" passam a abrir `/financeiro?ver=caixa`, que rola até o Caixa projetado.
+- **Frontend:** `app/financeiro/caixa.ts` (modelo e contas puras: simulação, números, colunas, escala, caixa do dia, regra e item de atenção), componente `caixa-projetado.*` com a folha de estilo própria (limite por folha) e tokens novos `--mv-caixa-*`. A tela carrega o caixa à parte, põe o item do caixa em terceiro na atenção e "Ver no gráfico" escolhe o dia e rola. A simulação é só estado da tela.
+- **Tela antiga de Contas sai:** `app/contas/`, o e2e dela e a rota viram um redirecionamento de `/financeiro/contas` para `/financeiro` (RN-13). O endpoint `/api/contas` fica (o cartão do Início e testes da 026c usam o serviço).
+- **Riscos:** textos que dependem do dia (testes com D = 06/10/2026); conflito com a 030c no `tela-do-financeiro.*` (só mexo no bloco da atenção e no cartão do caixa).
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030b-financeiro-caixa-projetado-com-grafico-e-simulacao`.
+Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030b-financeiro-caixa-projetado`.
 
 <!-- ===== Seções do QA ===== -->
 
