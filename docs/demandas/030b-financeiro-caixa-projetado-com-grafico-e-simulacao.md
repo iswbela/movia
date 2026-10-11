@@ -1,7 +1,7 @@
 ---
 id: 030b
 titulo: Ver o caixa projetado dos próximos 30 dias, com o gráfico diário, o menor saldo e a simulação de um recebimento
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [030a]
 telas: ["Financeiro.dc.html, seção \"Caixa projetado\" (#fin-caixa) e o item de atenção \"O caixa fica no mínimo de …\""]
@@ -124,8 +124,51 @@ Dados: seed local da IML, D = 06/10/2026 (terça), diretor, salvo indicação.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend, módulo `financeiro`:** `GET /api/financeiro/caixa`, só leitura, com os mesmos perfis da 030a (403 para os outros). Entrega o saldo de partida (o último até D), os 31 dias (data, feriado, fim de semana, entradas, saídas, saldo e as contas de cada dia, com o vencimento e se foi deslocada) e a conta da simulação (a receber vencida de maior valor, no segundo dia útil depois de D). A conta fica numa classe pura (`CaixaProjetado`), com os feriados nacionais numa lista do produto (`Feriados`, com a Sexta-feira Santa pela Páscoa). Chamada separada da `/api/financeiro` para a falha do caixa não derrubar a tela (CA-11).
+- **API pública nova, só leitura:** `ContasDaEmpresa.saldoAte(LocalDate)` (último saldo informado). O RLS isola as empresas; **sem migração**.
+- **Início:** os links "saldo hoje" e "saldo previsto" passam a abrir `/financeiro?ver=caixa`, que rola até o Caixa projetado.
+- **Frontend:** `app/financeiro/caixa.ts` (modelo e contas puras: simulação, números, colunas, escala, caixa do dia, regra e item de atenção), componente `caixa-projetado.*` com a folha de estilo própria (limite por folha) e tokens novos `--mv-caixa-*`. A tela carrega o caixa à parte, põe o item do caixa em terceiro na atenção e "Ver no gráfico" escolhe o dia e rola. A simulação é só estado da tela.
+- **Tela antiga de Contas sai:** `app/contas/`, o e2e dela e a rota viram um redirecionamento de `/financeiro/contas` para `/financeiro` (RN-13). O endpoint `/api/contas` fica (o cartão do Início e testes da 026c usam o serviço).
+- **Riscos:** textos que dependem do dia (testes com D = 06/10/2026); conflito com a 030c no `tela-do-financeiro.*` (só mexo no bloco da atenção e no cartão do caixa).
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030b-financeiro-caixa-projetado-com-grafico-e-simulacao`.
+Branch: `demanda/030b-financeiro-caixa-projetado` (feita a partir da 030a, PR #66). Sem migração.
+
+**Como testar manualmente:** subir o ambiente local com o seed (D = hoje), entrar como `diretor.lessa@exemplo.com.br` e abrir "Financeiro". Ao lado de "O que precisa de atenção", o Caixa projetado mostra os três números, o gráfico (passar o mouse ou clicar numa coluna troca a caixa do dia), a legenda, o interruptor da simulação e a regra. Ligar o interruptor muda o menor saldo, o "Em 05/11" e a regra; recarregar a página volta tudo. Na atenção, o terceiro item é o do caixa: "Ver no gráfico" volta ao primeiro dia do mínimo e rola até o cartão. No Início, "saldo hoje" e "saldo previsto" abrem `/financeiro?ver=caixa`. `/financeiro/contas?aba=receber&situacao=em_atraso` abre o Financeiro em A receber, Este ano, Vencida. Com `equipe.movia@exemplo.com.br` na Expresso Vale Sereno, o cartão mostra só o texto de "saldo não informado".
+
+**Testes por CA:**
+- CA-1: `FinanceiroComOSeedTest.caixa_ca1_ca2_…` ("Em 05/11" igual ao saldo previsto do Início); `caixa.spec.ts` "CA-1: título, selo, janela e os três números" e "CA-1 e RN-6…".
+- CA-2: `FinanceiroComOSeedTest.caixa_ca1_ca2_…` (os 31 dias e o mínimo de 09 a 12/10); `CaixaProjetadoTest.ca2_ca3_…`; `caixa.spec.ts` "CA-2: o saldo do fim de cada dia… 400 mil".
+- CA-3: `FinanceiroComOSeedTest.caixa_ca3_ca4_diaUtilEFeriado`; `CaixaProjetadoTest.rn4_…` (feriados, Sexta-feira Santa, dia útil); `caixa.spec.ts` "CA-3" (função e tela).
+- CA-4: `caixa.spec.ts` "CA-4: ao abrir, sex 09/10; clicar em 13/10, 12/10 e 10/10…"; `FinanceiroComOSeedTest.caixa_ca3_ca4_…` (cliente, vencimento e deslocamento vindos da API).
+- CA-5: `caixa.spec.ts` "CA-5: ligada, a simulação recalcula…" e "CA-5 e CA-6: a simulação liga e desliga sem chamar a API" (o `http.verify()` garante que nada mais é chamado); `CaixaProjetadoTest.ca5_…`; `FinanceiroComOSeedTest.caixa_ca5_ca6_…`.
+- CA-6: `caixa.spec.ts` "CA-5 e CA-6…" (texto exato); `FinanceiroComOSeedTest.caixa_ca5_ca6_…` (entram R$ 410.618, saem R$ 303.230).
+- CA-7: `caixa.spec.ts` "CA-7: "4" na atenção…" e "RN-11: sem feriado no meio…"; a atenção sem a simulação está no "CA-5 e CA-6".
+- CA-8: `FinanceiroComOSeedTest.caixa_ca8_valeSerenoSemSaldo_…`; `CaixaProjetadoTest.rn12_…`; `caixa.spec.ts` "CA-8".
+- CA-9: `caixa.spec.ts` "CA-9: /financeiro/contas?aba=receber&situacao=em_atraso…", "CA-9: /financeiro/contas sem parâmetros…" (usam a rota de verdade do `app.routes.ts`) e "CA-9 e RN-13: o endereço antigo…".
+- CA-10: `FinanceiroApiTest.caixa_ca10_motoristaTrafegoManutencaoEClienteRecebem403` e `caixa_ca10_oCaixaDeBParteDoSaldoDeBESoTiraAContaDeB`; `FinanceiroComOSeedTest.caixa_ca10_…`.
+- CA-11: `caixa.spec.ts` "CA-11: esqueleto… erro com "Tentar de novo" sem derrubar a tela".
+- CA-12: capturas em `docs/qa/capturas/030b/design.png` e `app.png` (1440 px, a camada "Atenção + Caixa"; a do app com respostas falsas da API iguais à massa).
+- `?ver=caixa` do Início: `caixa.spec.ts` "Início: ?ver=caixa rola…"; `FinanceiroComOSeedTest.ca8_…` (links).
+
+**Decisões:**
+- `GET /api/financeiro/caixa` à parte da `/api/financeiro` (CA-11). A projeção (dia útil, feriados, saldo do dia) é calculada no backend (`CaixaProjetado`, `Feriados`); a tela só liga a simulação, somando a conta vencida no dia dela e recalculando os saldos. A API entrega o saldo de cada dia sem a simulação, e a tela recalcula em centavos a partir do saldo de hoje.
+- Feriados nacionais numa lista do produto: 01/01, Sexta-feira Santa (pela Páscoa), 21/04, 01/05, 07/09, 12/10, 02/11, 15/11, 20/11 e 25/12 (P-1).
+- Conta que entra (RN-4) depois de D + 30 fica fora da janela; conta a pagar que venceria hoje num fim de semana (o dia útil anterior seria antes de hoje) sai hoje [HIPÓTESE].
+- Simulação: a vencida de maior valor; no empate, a mais antiga. Sem cliente: "Simular: o cliente paga a …" [HIPÓTESE].
+- Menor saldo: a primeira sequência de dias seguidos com o mínimo; em meses diferentes, "30/10 a 02/11". Item de atenção com um dia só: "O caixa fica no mínimo em 09/10" [HIPÓTESE: "de 09/10" lia mal].
+- O feriado citado no item de atenção é o primeiro entre o vencimento e o dia em que a conta entra.
+- Links do Início: "saldo hoje" e "saldo previsto" abrem `/financeiro?ver=caixa`; a tela rola até o cartão quando carrega.
+- `/financeiro/contas` é um `redirectTo` com função (`contas-antigas.ts`), fora do pacote do Financeiro para não pesar a carga inicial.
+- O cartão é um componente próprio (`cartao-do-caixa.*`) com a sua folha de estilo, por causa do limite por folha; tokens novos `--mv-caixa-*`. As massas de teste do Financeiro foram para `financeiro-de-teste.ts` (030a e 030b usam).
+- A tela antiga saiu: `app/contas/` e `e2e/contas.spec.ts`; em `e2e/celular.spec.ts`, `/financeiro/contas` virou `/financeiro`. O endpoint `/api/contas` (027) ficou: os testes da 026c ainda o leem, e o serviço dele alimenta o cartão do Início.
+
+**Diferenças em relação ao design que sobraram:**
+- Aceitas: "Atlas Log" no interruptor (o texto quebra em duas linhas); "Mineração Pedra Alta" no item de atenção; caixa do dia e item do caixa pelas regras; atenção com 4 itens (sem o do prejuízo, 030c) e as diferenças da 030a ("Ver as contas", "Folha de pagamento", nomes completos).
+- **Fora da lista:** a massa escreve "Escritório de contabilidade (fictício)" (dado do seed, como na 030a).
+- **Fora da lista:** com Poppins, o item "feriado" da legenda desce para uma segunda linha em 1440 px, e a regra quebra em pontos diferentes.
+
+**Débitos:** os e2e de Playwright não foram rodados. O endpoint `/api/contas` e o `ServicoDeContas` ficaram só para o cartão do Início e os testes da 026c; podem sair quando o cartão passar a usar a mesma conta do caixa (nota do analista).
 
 <!-- ===== Seções do QA ===== -->
 

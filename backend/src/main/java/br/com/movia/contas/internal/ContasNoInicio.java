@@ -29,10 +29,12 @@ import br.com.movia.inicio.LugaresDoInicio;
 @Component
 class ContasNoInicio implements ContribuicaoDoInicio {
 
-	static final String RECEBER = "/financeiro/contas?aba=receber";
-	static final String EM_ATRASO = "/financeiro/contas?aba=receber&situacao=em_atraso";
-	static final String PAGAR = "/financeiro/contas?aba=pagar";
-	static final String CONTAS = "/financeiro/contas";
+	// 030a, RN-1: a receber, em atraso e a pagar abrem o Financeiro no estado equivalente; 030b: o saldo de hoje
+	// e o previsto abrem o Financeiro no Caixa projetado.
+	static final String RECEBER = "/financeiro?aba=receber";
+	static final String EM_ATRASO = "/financeiro?aba=receber&periodo=ano&status=vencida";
+	static final String PAGAR = "/financeiro?aba=pagar";
+	static final String CAIXA = "/financeiro?ver=caixa";
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
 	private final ServicoDeContas servico;
@@ -50,11 +52,11 @@ class ContasNoInicio implements ContribuicaoDoInicio {
 		List<Numero> detalhes = new ArrayList<>();
 		detalhes.add(dinheiro(r.aPagar(), "a pagar", Severidade.NEUTRO, PAGAR, null));
 		if (r.saldo() == null) {
-			detalhes.add(new Numero(0, "saldo hoje", Severidade.NEUTRO, CONTAS, "Não informado"));
+			detalhes.add(new Numero(0, "saldo hoje", Severidade.NEUTRO, CAIXA, "Não informado"));
 		} else {
-			detalhes.add(dinheiro(r.saldo().valor(), "saldo hoje", Severidade.NEUTRO, CONTAS, null));
+			detalhes.add(dinheiro(r.saldo().valor(), "saldo hoje", Severidade.NEUTRO, CAIXA, null));
 			Severidade previsto = r.saldoPrevisto().signum() < 0 ? Severidade.BLOQUEANTE : Severidade.POSITIVO;
-			detalhes.add(dinheiro(r.saldoPrevisto(), "saldo previsto", previsto, CONTAS,
+			detalhes.add(dinheiro(r.saldoPrevisto(), "saldo previsto", previsto, CAIXA,
 					new Numero(0, "se tudo for pago e recebido", previsto, null, "")));
 		}
 		Bloco bloco = new Bloco(LugaresDoInicio.PROXIMOS_30_DIAS, LugaresDoInicio.BLOCO_CONTAS, null, principal,

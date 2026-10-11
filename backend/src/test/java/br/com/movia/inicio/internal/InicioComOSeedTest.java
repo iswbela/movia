@@ -150,7 +150,7 @@ class InicioComOSeedTest {
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[*].link.texto")).containsExactly("ver todos",
 				"medições", "contas");
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[*].link.rota")).containsExactly("/alertas",
-				"/financeiro/medicoes", "/financeiro/contas");
+				"/financeiro/medicoes", "/financeiro");
 	}
 
 	@Test

@@ -1,7 +1,7 @@
 ---
 id: 030a
 titulo: Abrir o Financeiro numa tela só, com o período, a visão do período, o que precisa de atenção e as movimentações
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [026, 026c, 027, 028]
 telas: ["Financeiro.dc.html (tela única \"Como está o dinheiro\"): cabeçalho, Período e Filtros, Visão do período, O que precisa de atenção, Contas a receber e a pagar, Movimentações, Ainda não existe"]
@@ -183,8 +183,49 @@ Do `docs/design/dados-ficticios.json`, já no seed da 026, da 026c e da 027 (dat
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend, módulo novo `financeiro`** (`br.com.movia.financeiro`): `GET /api/financeiro`, só leitura, para administrador, diretor e administrativo (403 para os outros). Uma chamada traz o dia e a hora de São Paulo, os clientes (nome e contato), os contratos, **todas** as contas da empresa (a receber e a pagar, com a data de referência, a categoria e o contrato da RN-5 já resolvidos) e as medições da competência anterior ainda não enviadas. As contas de período, filtros, abas, busca, ordem, atenção e posição ficam na tela, como no design (o volume de contas de uma empresa de fretamento é pequeno). Módulo novo porque `medicoes` já depende de `contas` (lançamento da 026c): a leitura junta `contas`, `medicoes` e `contratos` sem criar ciclo.
+- **APIs públicas novas, só leitura:** `ContasDaEmpresa.todas()` (módulo `contas`), `MedicoesDaEmpresa.porIds(...)` e `ContratosDaEmpresa.clientes()`. O RLS isola as empresas; nenhuma tabela nova, **sem migração**.
+- **Início:** `ContasNoInicio` e o link "contas" do cartão "Próximos 30 dias" passam a abrir `/financeiro` (a receber, em atraso, a pagar). Os links do saldo continuam em `/financeiro/contas` até a 030b trazer o caixa.
+- **Frontend:** `app/financeiro/` com o modelo e as contas puras (`financeiro.ts`), a tela (`tela-do-financeiro.*`) e tokens novos `--mv-financeiro-*` no `styles.scss`. Rota `/financeiro`; menu com o item "Financeiro" sem filhos (só a entrada do item, sem mexer no visual da casca, que está na 038). Estado no endereço: `periodo`, `de`, `ate`, `cliente`, `contrato`, `categoria`, `tipo`, `status`, `aba`, `busca`, `ordem`.
+- **Riscos:** conflito com a 038 em `menu.ts`/`casca.spec.ts` (mexo só no item Financeiro); textos que dependem do dia (D = 06/10/2026 nos testes).
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030a-financeiro-tela-unica-periodo-visao-atencao-e-movimentacoes`.
+Branch: `demanda/030a-financeiro-tela-unica`. Sem migração.
+
+**Como testar manualmente:** subir o ambiente local com o seed (D = hoje), entrar como `diretor.lessa@exemplo.com.br` e clicar em "Financeiro" no menu. Conferir o período (atalhos e personalizado), clicar num cliente e numa categoria dos gráficos, abrir "Filtros", usar os botões da atenção e os números da posição de hoje, buscar, trocar de aba, ordenar por Data e Valor e recarregar a página (o estado fica no endereço). No Início, os links "a receber", "+ R$ … em atraso", "a pagar" e o "contas" do cartão "Próximos 30 dias" abrem `/financeiro`. Com `julio.ramos@exemplo.com.br`, o item some do menu e `/financeiro` mostra "Acesso não autorizado".
+
+**Testes por CA:**
+- CA-1: `casca.spec.ts` "030a CA-1" (item só, `/financeiro`, marcado em `/financeiro/medicoes/:id`); `financeiro.spec.ts` "CA-1 (RN-6)" e "CA-1: cabeçalho"; `FinanceiroComOSeedTest.ca1_…`.
+- CA-2: `financeiro.spec.ts` "CA-2: Este mês…" e "CA-2: Visão do período…"; `FinanceiroComOSeedTest.ca2_ca7_…`.
+- CA-3: `financeiro.spec.ts` "CA-3: Mês anterior e Este ano", "CA-3: Hoje sem conta…", "CA-3: Hoje mostra o aviso…", "CA-3: Este ano avisa…".
+- CA-4: `financeiro.spec.ts` "CA-4: Atlas Log…" e "CA-4: clicar em Atlas Log… recarregar mantém".
+- CA-5: `financeiro.spec.ts` "CA-5: os três itens…" e "CA-5: o selo com 3…"; `FinanceiroComOSeedTest.ca5_…` (contato e medições não enviadas da massa).
+- CA-6: `financeiro.spec.ts` "CA-6: a posição de hoje…" (função e tela).
+- CA-7: `financeiro.spec.ts` "CA-7: Este mês com 15…" e "CA-7: 15 movimentações…".
+- CA-8: `financeiro.spec.ts` "CA-8: o link em atraso…" e "CA-8: a pagar…"; `FinanceiroComOSeedTest.ca8_…`; `ContasComOSeedTest` e `InicioComOSeedTest` com os links novos.
+- CA-9: `financeiro.spec.ts` "CA-9: Caixa e Rentabilidade Em breve…" (inclui a ordem das seções e nenhum "Trajeto").
+- CA-10: `FinanceiroComOSeedTest.ca10_…` (administrativo e administrador 200; tráfego, manutenção e cliente 403), `FinanceiroApiTest.ca10_…` (com motorista); `financeiro.spec.ts` "CA-10".
+- CA-11: `FinanceiroApiTest.ca11_empresaBVeSoAsSuasContasClientesContratosEMedicoes` (contas, clientes, contratos e medição em rascunho só de B; nada da A no corpo, o que cobre a busca pelo número da A).
+- CA-12: `financeiro.spec.ts` "CA-12: esqueleto…", "CA-12: empresa sem conta…" e "CA-12: empresa sem conta nem medição…".
+- CA-13: capturas em `docs/qa/capturas/030a/design.png` e `app.png` (1440 px; a do app com respostas falsas da API iguais à massa).
+
+**Decisões:**
+- Módulo novo `financeiro` (só leitura, `GET /api/financeiro`), porque `medicoes` já depende de `contas`; usa as APIs públicas novas `ContasDaEmpresa.todas()`, `MedicoesDaEmpresa.porIds(...)` e `ContratosDaEmpresa.clientes()`. A API manda todas as contas da empresa; período, filtros, atenção, posição e lista são contados na tela, como no design.
+- Parâmetros do endereço: `periodo` (hoje, semana, mes-anterior, trimestre, ano, personalizado; sem ele, Este mês), `de`, `ate`, `cliente` (id), `contrato` (número), `categoria`, `tipo` (receita ou despesa), `status` (aberta, vencida, quitada), `aba` (receber ou pagar), `busca`, `ordem` (valor, -valor, -data).
+- Links do Início: "a receber" `/financeiro?aba=receber`; "em atraso" `/financeiro?aba=receber&periodo=ano&status=vencida`; "a pagar" `/financeiro?aba=pagar`; título "contas" `/financeiro`. Os links de "saldo hoje" e "saldo previsto" continuam em `/financeiro/contas`, que tem o saldo, até a 030b trazer o Caixa projetado.
+- "Abrir medições" abre `/financeiro/medicoes?competencia=2026-09`.
+- Recebidas/Pagas sem nenhuma conta nos últimos 30 dias: "R$ 0" e "0 contas nos últimos 30 dias" [HIPÓTESE]. Prazo do item de pagamentos: "hoje", "amanhã" ou "em N dias" do primeiro vencimento.
+- A busca ignora maiúsculas e acentos.
+- O Financeiro fica marcado no menu em `/financeiro/medicoes`, `/financeiro/contas` e `/financeiro/rentabilidade` pelo começo da rota (o `routerLinkActive` já existente da casca); não mexi no visual do menu (038).
+- Estilos em dois arquivos (`tela-do-financeiro.scss` e `lista-do-financeiro.scss`) para caber no orçamento de 8 kB por folha; tokens novos `--mv-financeiro-*` e `--mv-raio-faixa` no `styles.scss`.
+
+**Diferenças em relação ao design que sobraram (todas na lista aceita do CA-13, salvo as marcadas):**
+- Poppins e o vermelho da marca; casca do produto; sem o selo "dados de exemplo"; "Hoje: …"; nomes completos dos clientes (RN-4), que cortam com "…" nas colunas estreitas (gráfico de receitas e "Contrato · cliente"); "Movia"; Caixa projetado e Rentabilidade "Em breve"; sem os itens do caixa e do prejuízo; "Ver as contas" no lugar de "Cobrar o Diego".
+- **Fora da lista:** as descrições da massa têm "(fictícia)"/"(fictício)" ("Distribuidora de diesel (fictícia)"), então o texto do item de pagamentos e o próximo vencimento trazem o sufixo; é dado do seed, não da tela.
+- **Fora da lista:** com Poppins, mais larga que Manrope, o apoio "1 conta em setembro" das Recebidas/Pagas quebra em duas linhas em 1440 px.
+- **CA-7 e a massa:** a busca "diesel" acha 2 contas na massa (CP-0903 e a CP-0909 "Oficina Diesel Forte"); o CA espera 1. A busca segue a RN-13 (descrição); o teste confere as duas e usa "distribuidora de diesel" para o caso de 1 resultado. Sugestão ao analista: ajustar o CA-7.
+
+**Débitos:** a tela antiga de Contas e a de Rentabilidade continuam (saem na 030b e na 030c). Os e2e de Playwright não foram tocados nem rodados (`celular.spec.ts` ainda lista as rotas antigas, que continuam existindo).
 
 <!-- ===== Seções do QA ===== -->
 

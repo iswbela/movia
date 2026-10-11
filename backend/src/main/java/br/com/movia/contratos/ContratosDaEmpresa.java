@@ -23,6 +23,9 @@ public interface ContratosDaEmpresa {
 	 */
 	Map<UUID, Integer> idadesMaximas();
 
+	/** Todos os clientes, com ou sem contrato, pelo nome (Financeiro, 030a). */
+	List<Cliente> clientes();
+
 	/** O contrato com o cliente, a cobrança, o reajuste, as exigências e os turnos. */
 	Optional<Contrato> buscar(UUID id);
 
