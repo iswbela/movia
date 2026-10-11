@@ -78,14 +78,10 @@ test('026c CA-3: fluxo 4 do CT-2024-007 até Faturada · NF 1.285, com o Início
     'Patrícia Moura — registrou a NF 1.285 — R$ 233.170,00, vencimento 10/11/2026 · Aprovada pelo cliente → Faturada',
   );
 
-  // Na lista e no Início.
+  // Na lista (o cartão das medições saiu do Início com a 031).
   await passo.getByRole('button', { name: 'Voltar à lista →' }).click();
   await expect(page).toHaveURL(/\/financeiro\/medicoes(\?.*)?$/);
   await expect(page.locator('tbody tr', { hasText: 'CT-2024-007' })).toContainText(
     'Faturada · NF 1.285',
   );
-  await page.goto('/inicio');
-  const cartao = page.locator('.cartao[data-chave="mes-anterior"]');
-  await expect(cartao.locator('.grande').first()).toHaveText(/R\$ 410\.685,00\s+valor medido/);
-  await expect(cartao).toContainText('Só 2 de 5 medições foram faturadas');
 });

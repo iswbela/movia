@@ -18,20 +18,12 @@ async function entrar(page: Page, email: string) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 }
 
-test('027 CA-6, CA-1 e CA-2: do cartão do Início ao em atraso, ao resumo e à aba A pagar com o filtro Frota', async ({
+test('027 CA-1 e CA-2: o em atraso, o resumo e a aba A pagar com o filtro Frota', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  const cartao = page.locator('.cartao[data-chave="proximos-30-dias"]');
-  // Os 4 valores grandes, sem os centavos, como no A1 (polimento do Início).
-  await expect(cartao.locator('.quadro')).toHaveText([
-    /A receber\s+R\$ 410\.618\s+\+ R\$ 24\.200 em atraso/,
-    /A pagar\s+R\$ 303\.230/,
-    /Saldo hoje\s+R\$ 248\.400/,
-    /Saldo previsto\s+R\$ 355\.788\s+se tudo for pago e recebido/,
-  ]);
-
-  await cartao.getByRole('link', { name: /em atraso/ }).click();
+  // O cartão "Próximos 30 dias" saiu do Início (031); a tela abre pela rota.
+  await page.goto('/financeiro/contas?aba=receber&situacao=em_atraso');
   await expect(page).toHaveURL(/\/financeiro\/contas\?aba=receber&situacao=em_atraso$/);
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await expect(page.locator('tbody tr')).toContainText('NF 1.282');

@@ -17,18 +17,20 @@ async function entrar(page: Page, email: string) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 }
 
-test('023 CA-7, CA-1 e CA-3: do Início às abertas, e o painel da OC-0405 com o histórico', async ({
+test('023 CA-7, CA-1 e CA-3: a quebra nas Notificações, as abertas e o painel da OC-0405 com o histórico', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  const quebra = page.locator('.precisa .item', { hasText: 'Quebra · em tratamento' });
+  // 031, RN-10: a quebra é uma linha laranja das Notificações, com o resumo "1009 quebrou".
+  const quebra = page.locator('#notificacoes a.notificacao', { hasText: '1009 quebrou' });
   await expect(quebra).toContainText('Ônibus 1009 quebrou na linha 302 às 05:28.');
   // 016c, CA-1: a quebra ligada ao aviso e à OS-0241 aparece uma vez só, com o conserto.
   await expect(quebra).toHaveCount(1);
   await expect(quebra).toContainText('Conserto: OS-0241, em diagnóstico.');
-  await expect(quebra).toContainText('Ver ordem de serviço');
+  await expect(quebra).toHaveAttribute('title', 'Ver ordem de serviço');
 
-  await page.getByRole('link', { name: '3 ocorrências abertas' }).click();
+  // O número de ocorrências abertas saiu do Início (031); a lista abre pela rota.
+  await page.goto('/ocorrencias?status=aberta,em_tratamento');
   await expect(page).toHaveURL(/\/ocorrencias\?status=aberta(,|%2C)em_tratamento$/);
   await expect(page.locator('tbody .numero')).toHaveText(['OC-0406', 'OC-0405', 'OC-0404']);
 
