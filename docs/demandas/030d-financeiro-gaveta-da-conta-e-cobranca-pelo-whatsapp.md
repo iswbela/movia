@@ -1,7 +1,7 @@
 ---
 id: 030d
 titulo: Abrir uma conta para ver de onde ela vem e cobrar a nota vencida pelo WhatsApp, com prévia e registro do envio
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [030a, 030b, 030c]
 telas: ["Financeiro.dc.html, gaveta da conta (dw.isMov, \"De onde vem\")", "Financeiro.dc.html, modal \"Cobrar a NF 1.282 do Diego?\" e o aviso", "Financeiro.dc.html, item de atenção da NF vencida (antes e depois da cobrança)"]
@@ -164,6 +164,13 @@ Dados: seed local da IML (com 030a, 030b e 030c), D = 06/10/2026, relógio do te
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V53** (`V53__cobranca_da_conta.sql`): `movia.conta_cobranca` (conta a receber, dia, quando, quem, contato, telefone, tom, texto), com `empresa_id`, RLS forçado, política por `movia.empresa_atual()`, índice começando por `empresa_id` e um índice único (empresa, conta, dia) que garante uma cobrança por dia mesmo com clique duplo. A aplicação só insere e lê (`REVOKE UPDATE, DELETE`). Entra no `CatalogoRlsTest`. Reversível (comentário "Para desfazer").
+- **Backend, módulo `financeiro`:** `GET /api/financeiro` ganha o telefone do contato (cliente) e a última cobrança de cada conta a receber. `GET /api/financeiro/contas/{id}` devolve o "De onde vem" (contrato com objeto, modelo e vigência; a medição do mês da conta, ou o primeiro dia com viagens no sistema; a medição do mês anterior). `POST /api/financeiro/contas/{id}/cobrancas` (tom e texto) registra a cobrança e a linha no histórico (sem o texto), com as recusas da RN-8 (409) e 404 para conta de outra empresa. Perfis: os da 030a (403 para os outros).
+- **APIs públicas novas, só leitura:** `ContratosDaEmpresa.Resumo` ganha o objeto; `ViagensDaEmpresa.primeiroDia()`.
+- **Seed:** `scripts/gerar_seed_contas.py` passa a apagar as cobranças (e as linhas delas no histórico) da IML ao reaplicar (RN-14).
+- **Frontend:** `cobranca.ts` (primeiro nome, mensagens dos dois tons, link `wa.me`, textos da última cobrança), `gaveta-da-conta.*` e `modal-de-cobranca.*`; a tela guarda uma pilha de gavetas ("‹ Voltar") e trata o Esc (modal primeiro); a gaveta do contrato ganha o "‹ Voltar" e as notas clicáveis; o item de atenção da vencida passa a "Cobrar o <nome>"; a linha das Movimentações abre a gaveta. Tokens novos `--mv-whatsapp-*` e `--mv-nota-*`.
+- **Aba do WhatsApp:** aberta em branco no clique (para o navegador não bloquear) e só levada ao `wa.me` depois do registro; se o registro falha, a aba se fecha.
+- **Riscos:** bloqueio de pop-up; conflito com a 030c na tela do Financeiro (a branch sai dela).
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030d-financeiro-gaveta-da-conta-e-cobranca-pelo-whatsapp`.
 
