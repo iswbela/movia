@@ -93,7 +93,13 @@
             </div>
             <div>
               <dt>Origem</dt>
-              <dd>{{ o.origem }}</dd>
+              <dd class="origem">
+                @if (o.origemLigada; as ligada) {
+                  <a [routerLink]="rotaDaOrigem(ligada)">{{ ligada.texto }}</a>
+                } @else {
+                  {{ o.origem }}
+                }
+              </dd>
             </div>
             <div>
               <dt>Oficina</dt>

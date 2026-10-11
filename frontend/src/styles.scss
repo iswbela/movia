@@ -61,12 +61,20 @@
   --mv-menu-grupo: #24221f;
   --mv-menu-hover: #f5f6f8;
   --mv-menu-ativo-fundo: #fdecea;
-  --mv-menu-ativo-texto: #c6281a;
+  /* 038 RN-3: texto vermelho sobre o fundo vermelho-claro (#fdecea) usa o tom de hover da marca
+     (#C8152A, 5,1:1, WCAG AA); o #E11D2E (4,1:1) fica para fundos com texto branco (ADR-011). */
+  --mv-menu-ativo-texto: var(--mv-cor-marca-hover);
   --mv-menu-arvore: #dcdee2;
   --mv-menu-seta: #8a8986;
   --mv-avatar-fundo: #24221f;
   --mv-raio-menu: 12px;
   --mv-largura-menu: 224px;
+  /* Topo da casca (038): "Avisar um problema" vermelho-claro e sino cinza. */
+  --mv-avisar-fundo: var(--mv-menu-ativo-fundo);
+  --mv-avisar-texto: var(--mv-menu-ativo-texto);
+  --mv-avisar-fundo-hover: #fbdcd7;
+  --mv-topo-botao-fundo: #f5f6f8;
+  --mv-topo-botao-icone: #24221f;
 
   /* Listas: busca, filtros e tabela (padrão Viagens, ADR-008) */
   --mv-lista-texto: #24221f;

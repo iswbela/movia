@@ -48,6 +48,20 @@ export interface OrdemDeServico {
   /** Para preencher a edição (024c RN-6). */
   oficinaTipo: TipoDeOficina;
   oficinaNome: string | null;
+  /** Quem aponta para a OS, com o link (016c, RN-14); só no detalhe, nulo sem ligação. */
+  origemLigada?: OrigemLigada | null;
+}
+
+/** "Ocorrência OC-0405 (quebra em viagem)" ou "Aviso: quebrou / não liga" (016c, RN-14). */
+export interface OrigemLigada {
+  tipo: 'ocorrencia' | 'aviso';
+  id: string;
+  texto: string;
+}
+
+/** A rota de quem aponta para a OS: a ocorrência ou o aviso (016c, RN-14). */
+export function rotaDaOrigem(o: OrigemLigada): string[] {
+  return o.tipo === 'ocorrencia' ? ['/ocorrencias', o.id] : ['/pendencias', o.id];
 }
 
 export type TipoDeOficina = 'propria' | 'terceirizada';

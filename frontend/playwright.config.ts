@@ -11,6 +11,8 @@ const proxy = process.env['MOVIA_E2E_PROXY'];
  */
 export default defineConfig({
   testDir: './e2e',
+  // Entra uma vez antes da rodada para compilar as telas e aquecer o backend (e2e/aquecimento.ts).
+  globalSetup: './e2e/aquecimento.ts',
   timeout: 30_000,
   // Um teste por vez: vários usam os mesmos usuários do seed e o servidor de desenvolvimento.
   workers: 1,

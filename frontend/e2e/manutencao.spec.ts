@@ -51,7 +51,7 @@ test('024 CA-5, CA-1 e CA-2: "2 na oficina" leva ao kanban, e a OS-0241 abre no 
   await expect(page).toHaveURL(/\/manutencao\/os\/[0-9a-f-]+/);
   const painel = page.getByRole('dialog');
   await expect(painel.getByRole('heading', { name: 'OS-0241' })).toBeVisible();
-  await expect(painel).toContainText('ocorrência OC-0405 (quebra em viagem)');
+  await expect(painel).toContainText('Ocorrência OC-0405 (quebra em viagem)');
   await expect(painel).toContainText('Edson Pires');
 
   // O endereço do painel abre direto.

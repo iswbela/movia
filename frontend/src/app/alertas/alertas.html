@@ -99,7 +99,9 @@
                         <div class="dias">{{ a.prazo }}</div>
                         <div class="data">{{ a.complemento ?? dataBrasileira(a.validade) }}</div>
                       </div>
-                      @if (a.categoria === 'preventiva' && a.detalhe) {
+                      @if (idDoAviso(a); as aviso) {
+                        <a class="ver" [routerLink]="['/pendencias', aviso]">Ver o aviso</a>
+                      } @else if (a.categoria === 'preventiva' && a.detalhe) {
                         @if (a.detalhe.osAberta; as os) {
                           <a class="ver" [routerLink]="['/manutencao/os', os.id]">Ver {{ os.numero }}</a>
                         } @else if (podeAbrirOs()) {

@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import br.com.movia.documentos.DonoTipo;
@@ -18,6 +19,7 @@ import br.com.movia.documentos.SituacaoDoDocumento;
  * para Vencido, próxima para Atenção (RN-2), com os limites da 024, não as faixas de documento.
  */
 @Component
+@Order(FonteDeAlertas.ORDEM_PREVENTIVAS)
 class PreventivasNosAlertas implements FonteDeAlertas {
 
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");

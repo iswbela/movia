@@ -20,6 +20,7 @@ import {
   podeMexerNaOs,
   quando,
   reais,
+  rotaDaOrigem,
   rotuloDaAcao,
   textoDoFaltam,
   textoDoParado,
@@ -67,6 +68,7 @@ export class PainelDaOs implements OnInit {
 
   protected readonly emBreve = EM_BREVE;
   protected readonly rotuloDoStatus = ROTULO_DO_STATUS;
+  protected readonly rotaDaOrigem = rotaDaOrigem;
   protected readonly rotuloDoTipo = ROTULO_DO_TIPO_DA_OS;
   protected readonly quando = quando;
   protected readonly km = km;
