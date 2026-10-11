@@ -207,7 +207,11 @@ describe('Caixa projetado: a tela (030b)', () => {
   const linhas = () => Array.from(dia().querySelectorAll('.lancamento')).map(texto);
   const interruptor = () => cartao().querySelector<HTMLButtonElement>('[role="switch"]')!;
 
-  afterEach(() => http.verify());
+  // A rentabilidade (030c) tem a sua chamada e os seus testes (rentabilidade.spec.ts).
+  afterEach(() => {
+    http.match('/api/rentabilidade');
+    http.verify();
+  });
 
   it('CA-1: título, selo, janela e os três números', async () => {
     await carregado();

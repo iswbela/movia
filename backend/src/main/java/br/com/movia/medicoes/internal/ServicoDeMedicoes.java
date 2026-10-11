@@ -195,6 +195,49 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 		});
 	}
 
+	@Override
+	public Optional<Operacao> doContrato(UUID contratoId, YearMonth competencia) {
+		return transacao.execute(s -> jdbc.sql(CONSULTA + "where contrato_id = ? and competencia = ?")
+			.param(contratoId)
+			.param(competencia.atDay(1))
+			.query(ServicoDeMedicoes::registro)
+			.optional()
+			.map(r -> {
+				ContratosDaEmpresa.Resumo contrato = contratos.listar()
+					.stream()
+					.filter(c -> c.id().equals(r.contratoId()))
+					.findFirst()
+					.orElse(null);
+				List<MedicoesDaEmpresa.Falha> falhas = falhasGravadas(r.id()).stream()
+					.map(this::falhaDaOperacao)
+					.sorted(Comparator
+						.comparing(MedicoesDaEmpresa.Falha::data, Comparator.nullsLast(Comparator.naturalOrder()))
+						.thenComparing(MedicoesDaEmpresa.Falha::viagem,
+								Comparator.nullsLast(Comparator.naturalOrder())))
+					.toList();
+				return new Operacao(resumo(r, contrato), r.kmEmLinha(), falhas);
+			}));
+	}
+
+	private List<FalhaGravada> falhasGravadas(UUID medicaoId) {
+		return jdbc.sql("""
+				select id, viagem_id, tipo, atraso_min, motivo, glosa, abonavel, abonada_em, abono_justificativa
+				  from movia.medicao_falha where medicao_id = ?""")
+			.param(medicaoId)
+			.query((rs, i) -> falhaGravada(rs))
+			.list();
+	}
+
+	private MedicoesDaEmpresa.Falha falhaDaOperacao(FalhaGravada f) {
+		Optional<ViagensDaEmpresa.Viagem> v = viagens.buscar(f.viagemId());
+		Optional<ViagensDaEmpresa.Resumo> r = v.map(ViagensDaEmpresa.Viagem::resumo);
+		return new MedicoesDaEmpresa.Falha(f.viagemId(), r.map(ViagensDaEmpresa.Resumo::codigo).orElse(null),
+				r.map(ViagensDaEmpresa.Resumo::data).orElse(null), r.map(ViagensDaEmpresa.Resumo::linha).orElse(null),
+				v.map(ViagensDaEmpresa.Viagem::linhaNome).orElse(null), r.map(ViagensDaEmpresa.Resumo::turno).orElse(null),
+				r.map(ViagensDaEmpresa.Resumo::sentido).orElse(null), f.tipo(), f.atrasoMin(), f.motivo(), f.glosa(),
+				f.abonada());
+	}
+
 	/** A lista da competência pedida e as competências que têm medição. */
 	Lista listar(YearMonth competencia) {
 		return transacao.execute(s -> {
@@ -233,13 +276,7 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 			.query((rs, i) -> new Item(rs.getString("descricao"), rs.getBigDecimal("valor"),
 					textoDoAbono(rs.getString("tipo_glosa"), rs.getInt("abonados"))))
 			.list();
-		List<Falha> falhas = jdbc.sql("""
-				select id, viagem_id, tipo, atraso_min, motivo, glosa, abonavel, abonada_em, abono_justificativa
-				  from movia.medicao_falha where medicao_id = ?""")
-			.param(r.id())
-			.query((rs, i) -> falhaGravada(rs))
-			.list()
-			.stream()
+		List<Falha> falhas = falhasGravadas(r.id()).stream()
 			.map(this::falha)
 			.sorted(Comparator.comparing(Falha::data, Comparator.nullsLast(Comparator.naturalOrder()))
 				.thenComparing(Falha::viagem, Comparator.nullsLast(Comparator.naturalOrder())))

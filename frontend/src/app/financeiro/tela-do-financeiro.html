@@ -240,13 +240,16 @@
             </div>
             <div class="itens">
               @for (i of atencao(); track i.titulo) {
-                <div class="item" [attr.data-cor]="i.cor">
+                <div class="item" [attr.data-cor]="i.cor" [class.estimativa]="i.estimativa">
                   <span class="ponto" aria-hidden="true"></span>
                   <div class="corpo">
                     <div class="item-cabeca">
                       <b class="item-titulo">{{ i.titulo }}</b>
                       @if (i.projecao) {
                         <span class="selo-projecao">projeção</span>
+                      }
+                      @if (i.estimativa) {
+                        <span class="selo-estimativa">estimativa</span>
                       }
                     </div>
                     <div class="apoio">{{ i.contexto }}</div>
@@ -274,15 +277,13 @@
         </div>
 
         <!-- RENTABILIDADE (030c) -->
-        <section id="fin-rent" class="secao em-breve" aria-labelledby="titulo-rent">
-          <div class="cabeca-atencao">
-            <h2 id="titulo-rent">Os contratos parecem rentáveis?</h2>
-            <span class="selo-em-breve">Em breve</span>
-          </div>
-          <a class="link-azul" routerLink="/financeiro/rentabilidade"
-            >Ver a rentabilidade de {{ mesAnterior() }} →</a
-          >
-        </section>
+        <mv-secao-de-rentabilidade
+          [rentabilidade]="rentabilidade()"
+          [estado]="estadoDaRentabilidade()"
+          [(textos)]="textosDasPremissas"
+          (tentarDeNovo)="carregarRentabilidade()"
+          (abrirContrato)="contratoAberto.set($event)"
+        />
 
         <!-- CONTAS (RN-12) E MOVIMENTAÇÕES (RN-13) -->
         <section id="fin-contas" class="secao contas" aria-labelledby="titulo-contas">
@@ -447,4 +448,15 @@
       }
     }
   </div>
+
+  @if (contratoAberto() && rentabilidade() && painel(); as p) {
+    <mv-gaveta-do-contrato
+      [contratoId]="contratoAberto()!"
+      [rentabilidade]="rentabilidade()!"
+      [premissas]="premissas()"
+      [contas]="p.contas"
+      [hoje]="p.hoje"
+      (fechar)="contratoAberto.set(null)"
+    />
+  }
 }
