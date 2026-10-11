@@ -489,7 +489,14 @@ export const FROTA_DO_DIA: Onibus[] = [
       faltamDias: null,
       progresso: 66,
     },
-    problema: null,
+    problema: {
+      pendencia: '3bc341af-d265-5fcb-b141-cbcc0ff6ce11',
+      categoria: 'quebrou',
+      nomeDaCategoria: 'quebrou / não liga',
+      avisadaEm: '2026-10-06T08:29:00Z',
+      avisadaPor: 'Júlio Ramos',
+      responsavel: 'Tráfego · Júlio Ramos',
+    },
     situacao: 'oficina',
     viagemEmAndamento: null,
     linhaPadrao: {
@@ -513,7 +520,7 @@ export const FROTA_DO_DIA: Onibus[] = [
       preventivaProxima: false,
       consertosAbertos: 1,
     },
-    problemaEmAberto: false,
+    problemaEmAberto: true,
   },
   {
     id: '7543aea5-fae5-50a1-b6ce-d2d68c76163b',
