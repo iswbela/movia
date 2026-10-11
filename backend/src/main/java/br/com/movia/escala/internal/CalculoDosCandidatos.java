@@ -367,6 +367,7 @@ final class CalculoDosCandidatos {
 			Sugestao s = switch (c.tipo()) {
 				case VEICULO_INDISPONIVEL -> doVeiculo(q, c, doConflito, usados);
 				case MOTORISTA_NAO_PODE_DIRIGIR -> doMotorista(q, c, doConflito, usados);
+				case MOTORISTA_AUSENTE -> doAusente(q, c, doConflito, usados);
 				case SOBREPOSICAO -> daSobreposicao(q, c, doConflito, usados);
 			};
 			if (s != null) {
@@ -411,6 +412,36 @@ final class CalculoDosCandidatos {
 		return new Sugestao(c.id(), c.tipo().name(), alvo, null, escolhido, texto, botao(alvo),
 				TrocasNaEscala.MOTIVO_MOTORISTA_NAO_PODE_DIRIGIR,
 				"Sugerido: substitui " + alvo.getFirst().motorista());
+	}
+
+	/**
+	 * O motorista ausente escalado (034, RN-11): troca o motorista em todas as viagens programadas do
+	 * conflito por um apto em todas elas. "Nas viagens 015 (07:05) e 036 (18:05), escalar Anderson Rodrigues:
+	 * pode dirigir e está livre nos 2 horários."; com uma viagem, "Às 07:05, escalar …: pode dirigir e está
+	 * livre o dia todo." (ou "livre no horário", quando ele tem outras viagens no dia).
+	 */
+	private static Sugestao doAusente(Quadro q, Conflito c, List<ViagemDoDia> doConflito, Set<UUID> usados) {
+		List<ViagemDoDia> alvo = doConflito.stream().filter(ViagemDoDia::programada).toList();
+		if (alvo.isEmpty()) {
+			return null;
+		}
+		Candidato escolhido = primeiroApto(motoristas(q, alvo), usados);
+		if (escolhido == null) {
+			return semCandidato(c, alvo, "Nenhum motorista atende a todas as regras.");
+		}
+		String texto;
+		if (alvo.size() == 1) {
+			texto = "Às " + alvo.getFirst().saida() + ", escalar " + escolhido.rotulo() + ": pode dirigir e está "
+					+ (escolhido.reserva() ? "livre o dia todo." : "livre no horário.");
+		}
+		else {
+			List<String> viagens = alvo.stream().map(v -> v.numero() + " (" + v.saida() + ")").toList();
+			texto = "Nas viagens " + String.join(", ", viagens.subList(0, viagens.size() - 1)) + " e "
+					+ viagens.getLast() + ", escalar " + escolhido.rotulo() + ": pode dirigir e está livre nos "
+					+ alvo.size() + " horários.";
+		}
+		return new Sugestao(c.id(), c.tipo().name(), alvo, null, escolhido, texto, botao(alvo),
+				TrocasNaEscala.MOTIVO_MOTORISTA_AUSENTE, "Sugerido: substitui " + alvo.getFirst().motorista());
 	}
 
 	/** Troca na extra; com as duas regulares, na que sai depois. Troca o que as duas têm em comum. */
