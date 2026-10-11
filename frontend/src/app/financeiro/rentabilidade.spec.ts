@@ -536,8 +536,8 @@ describe('Rentabilidade: a tela (030c)', () => {
     expect(Array.from(g.querySelectorAll('.nota')).map(texto)).toEqual([
       'NF 1.283 — medição ago/2026 vence 12/10/2026 Vence em 6 dias R$ 22.680',
     ]);
-    // As notas não são clicáveis nesta demanda (030d).
-    expect(g.querySelector('.nota')!.tagName).toBe('DIV');
+    // 030d: as notas abrem a gaveta da conta.
+    expect(g.querySelector('.nota')!.tagName).toBe('BUTTON');
     const falhas = Array.from(g.querySelectorAll('.falha'));
     expect(falhas.map(texto)).toEqual([
       '19/09 V-20260919-025 Linha 501 · turno Noturno · ida atraso 35 min ▸',

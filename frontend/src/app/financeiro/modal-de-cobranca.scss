@@ -1,0 +1,170 @@
+// Modal "Cobrar a NF 1.282 do Diego?" (030d): medidas, cantos e cores do modal COBRANÇA do design
+// Financeiro.dc.html. O balão e o fundo do WhatsApp (RN-15); o "PDF" em cinza (no design, vermelho).
+
+:host {
+  color: var(--mv-lista-texto);
+}
+
+button {
+  font-family: inherit;
+}
+
+.veu-do-modal {
+  position: fixed;
+  inset: 0;
+  background: var(--mv-modal-veu);
+  display: grid;
+  place-items: center;
+  z-index: 70;
+  padding: 24px;
+}
+
+.modal {
+  background: var(--mv-cor-branco);
+  border-radius: 22px;
+  padding: 26px 28px;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  box-sizing: border-box;
+
+  h3 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+}
+
+.texto {
+  font-size: 15px;
+  color: var(--mv-lista-secundario);
+  margin-top: 6px;
+}
+
+.tom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+
+  b {
+    font-size: 14px;
+  }
+}
+
+.tons {
+  display: inline-flex;
+  background: var(--mv-casca-fundo);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 2px;
+}
+
+.pilula {
+  all: unset;
+  cursor: pointer;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mv-lista-secundario);
+
+  &.ativa {
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-ativo-texto);
+    outline-offset: 2px;
+  }
+}
+
+.conversa {
+  background: var(--mv-whatsapp-fundo);
+  border-radius: 16px;
+  padding: 14px;
+  margin-top: 12px;
+}
+
+.balao {
+  background: var(--mv-whatsapp-balao);
+  border-radius: 12px 12px 4px 12px;
+  padding: 10px 12px;
+  margin-left: 36px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--mv-whatsapp-texto);
+  white-space: pre-wrap;
+}
+
+.anexo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--mv-cor-branco);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 8px 0 0 36px;
+  font-size: 14px;
+}
+
+.pdf {
+  font-weight: 800;
+  color: var(--mv-lista-apoio);
+}
+
+.aviso {
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+  margin-top: 10px;
+}
+
+.erro-do-envio {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mv-financeiro-vencida-texto);
+  margin-top: 10px;
+}
+
+.botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.botao-claro,
+.botao-escuro {
+  all: unset;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-ativo-texto);
+    outline-offset: 2px;
+  }
+}
+
+.botao-claro {
+  background: var(--mv-casca-fundo);
+}
+
+.botao-escuro {
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+
+  &:hover:not([disabled]) {
+    background: var(--mv-botao-escuro-hover);
+  }
+
+  &[disabled] {
+    cursor: progress;
+    opacity: 0.6;
+  }
+}
