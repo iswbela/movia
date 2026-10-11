@@ -329,6 +329,22 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - `Bloco` ganhou `faixa` (`Faixa(total, cheios, legenda)`): segmentos iguais, os primeiros cheios, com o número escrito embaixo ("Só 1 de 5 medições foi faturada").
   - O catálogo dos lugares ganhou o link do título de cada cartão (`Cartao.link`: "ver todos" → `/alertas`, "medições" → `/financeiro/medicoes`, "contas" → `/financeiro/contas`).
   - A tela escolhe a disposição pela chave do lugar (Viagens de hoje com o total ao lado do título, Em viagem agora com o mapa à esquerda, o mês anterior com os números grandes e a faixa, os próximos 30 dias com 4 quadros); os outros lugares continuam genéricos.
+- **Ampliação (11/10/2026, demanda 031): os lugares do Home v2.** O Início passou a seguir o `Home v2.dc.html`. O contrato continua o mesmo (uma chamada só, `empresa`, `atualizadoEm` e `cartoes`), e o catálogo troca os 7 lugares do A1 pelos 6 do Home v2:
+
+    | Ordem | Lugar | Blocos (dono) | Perfis |
+    |---|---|---|---|
+    | 0 | `PRECISA_DE_VOCE` ("Precisa de atenção"; o `link` do cartão é `/escala`, ou `#notificacoes` para a manutenção) | itens de todos os módulos | gestão |
+    | 1 | `VIAGENS_DE_HOJE` | `BLOCO_VIAGENS` (viagens) | gestão |
+    | 2 | `FROTA` | `BLOCO_FROTA` (frota) | gestão |
+    | 3 | `VENCIMENTOS` | `BLOCO_VENCIMENTOS` (documentos) | gestão |
+    | 4 | `AGORA_NA_OPERACAO` (cada bloco num quadro) | `BLOCO_EM_VIAGEM` e `BLOCO_ATRASADAS` (viagens), `BLOCO_PARADOS` (frota), `BLOCO_RESERVA` (escala) | gestão; reserva sem a manutenção |
+    | 5 | `DIARIO_DE_HOJE` | `BLOCO_DIARIO`, sem dono: sai "em breve" até a 031b | gestão |
+
+  - `Item` ganhou `resumo`: a frase curta do módulo ("1011 parado por documento", "viagem extra em conflito"), usada na descrição do cartão "Precisa de atenção" e no título de cada notificação. No item juntado vale o do primeiro.
+  - O `apoio` do número principal de Viagens e de Frota leva o trecho da linha-resumo do topo ("53 viagens hoje", "15 de 18 ônibus prontos"), para a tela não montar plurais.
+  - Saíram as contribuições `MapaNoInicio`, `MedicoesNoInicio` e `ContasNoInicio`, e os blocos de motoristas, avisos e ocorrências abertas (os itens de motoristas e ocorrências continuam). `MiniMapa`, `Faixa`, `Marca`/`linhaDoTempo`, `Linha.percentual` e `Numero.apoio` em outros usos ficam no contrato, sem uso; podem sair numa limpeza futura.
+  - Na API pública: `OnibusNaOficina.Passagem` ganhou o `tipo` da OS ("oficina" ou "revisão" na Frota); `VeiculosIndisponiveis.Motivo` ganhou o trecho curto do resumo ("na oficina", "parado por documento", "sem rodar").
+  - A tela deixou de ser genérica: `inicio.html` desenha cada lugar do Home v2 pela chave. A foto do topo vem do token `FOTO_DO_INICIO` (`frontend/src/app/inicio/foto-do-inicio.ts`).
 - **Consequências:**
   - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
   - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.
