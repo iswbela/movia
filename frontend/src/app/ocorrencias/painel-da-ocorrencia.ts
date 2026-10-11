@@ -4,6 +4,7 @@ import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { ROTULO_DO_STATUS, StatusDaOs } from '../manutencao/manutencao';
 import {
   Ocorrencia,
   OcorrenciasService,
@@ -40,6 +41,11 @@ export class PainelDaOcorrencia implements OnInit {
   protected readonly seloDoStatus = seloDoStatus;
   protected readonly seloDaGravidade = seloDaGravidade;
   protected readonly textoDoQuando = textoDoQuando;
+
+  /** "em diagnóstico" (024), depois do número da OS (016c, RN-13). */
+  protected statusDaOs(status: string | null | undefined): string {
+    return (ROTULO_DO_STATUS[status as StatusDaOs] ?? status ?? '').toLowerCase();
+  }
   private id = '';
 
   ngOnInit(): void {

@@ -8,5 +8,10 @@
  * as viagens de hoje vêm por junção no banco. Quem lê as pendências como uma fonte a mais (a Escala,
  * a ficha e o cartão Frota) usa a API pública {@link br.com.movia.pendencias.ProblemasQueImpedemRodar};
  * os itens de "Precisa de você agora" saem daqui pelo contrato do Início (ADR-027).
+ *
+ * <p>016c: dar como resolvido e cancelar; a ligação com a ocorrência e a OS (por junção no banco); os avisos
+ * na tela de Alertas, como mais uma {@link br.com.movia.documentos.FonteDeAlertas}; a API pública
+ * {@link br.com.movia.pendencias.AvisosDeProblema} para a "Solução sugerida" (no módulo {@code escala}) e
+ * {@link br.com.movia.pendencias.AvisosDasOcorrencias} para as Ocorrências.
  */
 package br.com.movia.pendencias;

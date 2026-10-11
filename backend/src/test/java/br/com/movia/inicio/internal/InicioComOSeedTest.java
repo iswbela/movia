@@ -108,9 +108,9 @@ class InicioComOSeedTest {
 		assertThat(links(corpo, "motoristas")).containsExactly(null, "/cadastros/motoristas?situacao=pode",
 				"/cadastros/motoristas?situacao=nao-pode");
 
-		// Alertas: 4 vencidos · 2 críticos · 4 atenção (com as 3 preventivas da 017a), cada um leva ao grupo da
-		// tela (016a), e os 3 documentos mais urgentes
-		assertThat(numeros(corpo, "alertas")).containsExactly("4 vencidos", "2 críticos", "4 atenção");
+		// Alertas: 5 vencidos · 2 críticos · 4 atenção (com as 3 preventivas da 017a e o aviso do 1009 da 016c),
+		// cada um leva ao grupo da tela (016a), e os 3 documentos mais urgentes
+		assertThat(numeros(corpo, "alertas")).containsExactly("5 vencidos", "2 críticos", "4 atenção");
 		assertThat(links(corpo, "alertas")).containsExactly("/alertas?severidade=vencido",
 				"/alertas?severidade=critico", "/alertas?severidade=atencao");
 		assertThat(JsonPath.<List<String>>read(corpo, bloco("alertas") + ".lista[*].texto")).containsExactly(
@@ -122,16 +122,19 @@ class InicioComOSeedTest {
 		// Precisa de você agora
 		List<Map<String, Object>> itens = JsonPath.read(corpo, "$.cartoes[0].itens");
 		// Os bloqueantes primeiro, do mais antigo para o mais novo (os da escala, 015a, pela saída da primeira
-		// viagem); depois a quebra em tratamento (023, CA-7), que é crítica. O documento e a escala de Rogério
+		// viagem); depois a quebra em tratamento (023, CA-7), que é crítica e, ligada ao aviso e à OS-0241, aparece
+		// uma vez só, com o conserto e "Ver ordem de serviço" (016c, CA-1). O documento e a escala de Rogério
 		// Campos viram um cartão só (polimento do Início).
 		assertThat(itens).extracting(i -> i.get("texto")).containsExactly(
 				"Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.",
 				"Rogério Campos não pode dirigir: exame toxicológico venceu em 05/10/2026. Está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).",
 				"Ônibus 1009 está na oficina e continua escalado em 3 viagens: 031 (14:10), 034 (15:05) e 051 (23:53).",
 				"Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).",
-				"Ônibus 1009 quebrou na linha 302 às 05:28.");
+				"Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.");
 		assertThat(itens.get(4)).containsEntry("rotulo", "Quebra · em tratamento")
-			.containsEntry("acao", "Ver ocorrência");
+			.containsEntry("acao", "Ver ordem de serviço")
+			.containsEntry("severidade", "CRITICO");
+		assertThat((String) itens.get(4).get("rota")).matches("/manutencao/os/[0-9a-f-]{36}");
 		assertThat(itens.get(0)).containsEntry("rotulo", "Bloqueante · documento")
 			.containsEntry("acao", "Ver documentos");
 		assertThat((String) itens.get(0).get("rota")).matches("/cadastros/onibus/[0-9a-f-]{36}\\?aba=documentos");
@@ -197,11 +200,12 @@ class InicioComOSeedTest {
 
 		assertThat(numeros(corpo, "frota")).containsExactly("15 de 18 aptos", "2 na oficina", "1 parado por documento");
 		assertThat(JsonPath.<List<?>>read(corpo, bloco("motoristas"))).isEmpty();
-		assertThat(numeros(corpo, "alertas")).containsExactly("3 vencidos", "1 crítico", "3 atenção");
+		assertThat(numeros(corpo, "alertas")).containsExactly("4 vencidos", "1 crítico", "3 atenção");
 		assertThat(corpo).doesNotContain("Rogério");
+		// 016c, CA-1: o Edson vê o mesmo item da quebra e não vê o da escala.
 		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[0].itens[*].texto")).containsExactly(
 				"Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.",
-				"Ônibus 1009 quebrou na linha 302 às 05:28.");
+				"Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.");
 	}
 
 	@Test

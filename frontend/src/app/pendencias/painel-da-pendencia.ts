@@ -6,7 +6,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { AvisosService } from '../compartilhado/avisos';
 import { Relogio } from '../compartilhado/relogio';
+import { ROTULO_DO_STATUS as ROTULO_DO_STATUS_DA_OS, StatusDaOs } from '../manutencao/manutencao';
+import { ModalDaSolucao } from './modal-da-solucao';
+import { DadosDoEncerramento, FimDoEncerramento, ModalEncerrar } from './modal-encerrar';
 import { FimDaTroca, ModalTrocarResponsavel } from './modal-trocar-responsavel';
 import {
   EntradaDoHistorico,
@@ -21,12 +25,17 @@ import {
   textoDoPrazo,
   textoDoRoda,
 } from './pendencia';
+import { Aplicada } from './solucao';
 
 /**
  * O painel da pendência (016b, RN-9), em `/pendencias/:id`, no padrão do painel lateral (Viagens,
  * 018a): o que aconteceu, com o ônibus ou o motorista e o link para a ficha, quem avisou, quem cuida e
  * o prazo, "Trocar responsável", "Assumir" e o histórico, carregado à parte: se ele falhar, o resto do
  * painel continua. O endereço abre direto numa aba nova. Fecha com "Fechar", Esc ou clique fora.
+ *
+ * 016c: "Ver solução sugerida", "Dar como resolvido" e "Cancelar aviso" no aviso aberto; no resolvido ou
+ * cancelado, quem encerrou, quando e o texto, sem botões (RN-10); a ocorrência e o conserto ligados, com
+ * os links (RN-14).
  */
 @Component({
   selector: 'mv-painel-da-pendencia',
@@ -42,6 +51,7 @@ export class PainelDaPendencia implements OnInit {
   private readonly router = inject(Router);
   private readonly relogio = inject(Relogio);
   private readonly destroy = inject(DestroyRef);
+  private readonly avisos = inject(AvisosService);
 
   protected readonly estado = signal<
     'carregando' | 'pronto' | 'erro' | 'nao-encontrada' | 'sem-permissao'
@@ -67,6 +77,27 @@ export class PainelDaPendencia implements OnInit {
     const p = this.pendencia();
     return p ? textoDoPrazo(p, this.relogio.agora()) : null;
   });
+  /** Aberta ou Em andamento: com as ações (RN-10). */
+  protected readonly aberta = computed(() => {
+    const s = this.pendencia()?.status;
+    return s === 'aberta' || s === 'em_andamento';
+  });
+  /** "Resolvido por Edson Pires · 06/10/2026, 09:45: …" ou "Cancelado por … · Motivo: …" (RN-10). */
+  protected readonly encerramento = computed(() => {
+    const p = this.pendencia();
+    const e = p?.encerramento;
+    if (!p || !e) {
+      return null;
+    }
+    return p.status === 'resolvida'
+      ? `Resolvido por ${e.por} · ${dataEHora(e.em)}: ${e.texto}`
+      : `Cancelado por ${e.por} · ${dataEHora(e.em)} · Motivo: ${e.texto}`;
+  });
+
+  protected statusDaOs(status: string): string {
+    return ROTULO_DO_STATUS_DA_OS[status as StatusDaOs] ?? status;
+  }
+
   protected readonly ficha = computed(() => {
     const p = this.pendencia();
     if (!p) {
@@ -174,6 +205,55 @@ export class PainelDaPendencia implements OnInit {
     }
   }
 
+  /** "Ver solução sugerida" (016c, RN-1). */
+  protected async verSolucao(): Promise<void> {
+    const p = this.pendencia();
+    if (!p || this.mudando()) {
+      return;
+    }
+    this.mudando.set(true);
+    this.mensagem.set(null);
+    try {
+      const ref = this.dialogo.open<Aplicada, Pendencia>(ModalDaSolucao, {
+        data: p,
+        ariaLabelledBy: 'mv-titulo-da-solucao-do-aviso',
+        backdropClass: 'mv-veu-modal-claro',
+      });
+      const aplicada = await firstValueFrom(ref.closed);
+      if (aplicada) {
+        this.avisos.mostrar({ texto: aplicada.mensagem });
+        this.recarregar();
+      }
+    } finally {
+      setTimeout(() => this.mudando.set(false));
+    }
+  }
+
+  /** "Dar como resolvido" e "Cancelar aviso" (016c, RN-8 e RN-9). */
+  protected async encerrar(tipo: 'resolver' | 'cancelar'): Promise<void> {
+    const p = this.pendencia();
+    if (!p || this.mudando()) {
+      return;
+    }
+    this.mudando.set(true);
+    this.mensagem.set(null);
+    try {
+      const ref = this.dialogo.open<FimDoEncerramento, DadosDoEncerramento>(ModalEncerrar, {
+        data: { pendencia: p, tipo },
+        ariaLabelledBy: 'mv-titulo-encerrar',
+        backdropClass: 'mv-veu-modal-claro',
+      });
+      const fim = await firstValueFrom(ref.closed);
+      if (fim) {
+        this.pendencia.set(fim.pendencia);
+        this.avisos.mostrar({ texto: fim.mensagem });
+        this.carregarHistorico();
+      }
+    } finally {
+      setTimeout(() => this.mudando.set(false));
+    }
+  }
+
   protected fechar(): void {
     if (this.mudando()) {
       return;
@@ -183,6 +263,17 @@ export class PainelDaPendencia implements OnInit {
       return;
     }
     void this.router.navigate(['/inicio']);
+  }
+
+  /** Lê o aviso de novo, depois de uma ação fora do painel. */
+  private recarregar(): void {
+    this.servico.buscar(this.id).subscribe({
+      next: (p) => {
+        this.pendencia.set(p);
+        this.carregarHistorico();
+      },
+      error: () => this.estado.set('erro'),
+    });
   }
 
   /** RN-9: "Este aviso foi alterado por outra pessoa." e o painel recarrega com o que está gravado. */
