@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
@@ -31,7 +31,6 @@ import {
   lerEstado,
   mesEAno,
   movimentacoes,
-  nomeDoMes,
   noPeriodo,
   parametrosDosFiltros,
   podeVerOFinanceiro,
@@ -42,17 +41,28 @@ import {
   textoDeHoje,
   visao,
 } from './financeiro';
+import { GavetaDoContrato } from './gaveta-do-contrato';
+import {
+  Rentabilidade,
+  TextosDasPremissas,
+  itensDoPrejuizo,
+  premissasDaTela,
+  textosDe,
+} from './rentabilidade';
+import { SecaoDeRentabilidade } from './secao-de-rentabilidade';
 
 /**
  * O Financeiro numa tela só, "Como está o dinheiro" (demanda 030a; design `Financeiro.dc.html`): período,
  * filtros, Visão do período, O que precisa de atenção, posição das contas de hoje e Movimentações. Uma
  * chamada traz as contas; período, filtros, aba, busca e ordem ficam no endereço (RN-2) e são contados aqui.
  * O Caixa projetado (030b) vem numa chamada à parte: se ela falhar, o resto da tela continua; `?ver=caixa`
- * (os links de saldo do Início) rola até ele. A rentabilidade (030c) aparece como "Em breve".
+ * (os links de saldo do Início) rola até ele. A rentabilidade (030c) também vem à parte, com as premissas
+ * digitadas guardadas só aqui (nada é gravado, RN-7), o item de atenção do prejuízo e a gaveta do contrato;
+ * `?ver=rentabilidade` (o endereço antigo da 028) rola até ela.
  */
 @Component({
   selector: 'mv-tela-do-financeiro',
-  imports: [RouterLink, SemPermissao, CartaoDoCaixa],
+  imports: [SemPermissao, CartaoDoCaixa, SecaoDeRentabilidade, GavetaDoContrato],
   templateUrl: './tela-do-financeiro.html',
   styleUrls: ['./tela-do-financeiro.scss', './lista-do-financeiro.scss'],
 })
@@ -71,6 +81,19 @@ export class TelaDoFinanceiro implements OnInit {
   protected readonly caixa = signal<Caixa | null>(null);
   protected readonly estadoDoCaixa = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly diaDoCaixa = signal<string | null>(null);
+  protected readonly rentabilidade = signal<Rentabilidade | null>(null);
+  protected readonly estadoDaRentabilidade = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  /** As premissas digitadas (RN-6), só na tela (RN-7). */
+  protected readonly textosDasPremissas = signal<TextosDasPremissas | null>(null);
+  /** A gaveta do contrato aberta (RN-9). */
+  protected readonly contratoAberto = signal<string | null>(null);
+
+  /** As premissas da conta: as digitadas, com o valor de referência no campo inválido. */
+  protected readonly premissas = computed(() => {
+    const ref = this.rentabilidade()?.premissas ?? null;
+    const textos = this.textosDasPremissas();
+    return ref && textos ? premissasDaTela(textos, ref) : ref;
+  });
 
   protected readonly tela = toSignal(this.rota.queryParamMap.pipe(map(lerEstado)), {
     initialValue: lerEstado(this.rota.snapshot.queryParamMap),
@@ -129,7 +152,12 @@ export class TelaDoFinanceiro implements OnInit {
 
   protected readonly atencao = computed(() => {
     const p = this.painel();
-    return p ? comOItemDoCaixa(itensDeAtencao(p), itemDoCaixa(this.caixa())) : [];
+    if (!p) return [];
+    // 030c, RN-8: o prejuízo estimado entra no fim, depois das medições.
+    return [
+      ...comOItemDoCaixa(itensDeAtencao(p), itemDoCaixa(this.caixa())),
+      ...itensDoPrejuizo(this.rentabilidade(), this.premissas()),
+    ];
   });
   protected readonly posicao = computed(() => {
     const p = this.painel();
@@ -171,16 +199,25 @@ export class TelaDoFinanceiro implements OnInit {
     return desde ? mesEAno(desde) : '';
   });
   protected readonly diaDeHoje = computed(() => diaMes(this.painel()?.hoje ?? '2000-01-01'));
-  protected readonly mesAnterior = computed(() => {
-    const p = this.painel();
-    return p ? nomeDoMes(p.competenciaAnterior) : '';
-  });
 
   ngOnInit(): void {
     if (this.permitido()) {
       this.carregar();
       this.carregarCaixa();
+      this.carregarRentabilidade();
     }
+  }
+
+  protected carregarRentabilidade(): void {
+    this.estadoDaRentabilidade.set('carregando');
+    this.servico.rentabilidade().subscribe({
+      next: (r) => {
+        this.rentabilidade.set(r);
+        this.textosDasPremissas.set(r.premissas ? textosDe(r.premissas) : null);
+        this.estadoDaRentabilidade.set('pronto');
+      },
+      error: () => this.estadoDaRentabilidade.set('erro'),
+    });
   }
 
   protected carregarCaixa(): void {
@@ -200,8 +237,9 @@ export class TelaDoFinanceiro implements OnInit {
       next: (p) => {
         this.painel.set(p);
         this.estado.set('pronto');
-        if (this.rota.snapshot.queryParamMap.get('ver') === 'caixa') {
-          setTimeout(() => this.rolarAte('fin-caixa'));
+        const ver = this.rota.snapshot.queryParamMap.get('ver');
+        if (ver === 'caixa' || ver === 'rentabilidade') {
+          setTimeout(() => this.rolarAte(ver === 'caixa' ? 'fin-caixa' : 'fin-rent'));
         }
       },
       error: () => this.estado.set('erro'),
@@ -287,6 +325,10 @@ export class TelaDoFinanceiro implements OnInit {
   }
 
   private irPara(destino: DestinoDoItem): void {
+    if (destino.tipo === 'contrato') {
+      this.contratoAberto.set(destino.contratoId);
+      return;
+    }
     if (destino.tipo === 'caixa') {
       this.diaDoCaixa.set(destino.dia);
       this.rolarAte('fin-caixa');

@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 
 import { normalizar } from '../compartilhado/texto';
 import type { Caixa } from './caixa';
+import type { Gaveta, Rentabilidade } from './rentabilidade';
 
 // ---------------------------------------------------------------------------------------------------------
 // API (GET /api/financeiro)
@@ -83,6 +84,16 @@ export class FinanceiroService {
   /** O caixa projetado dos próximos 30 dias (030b), à parte: se falhar, o resto da tela continua. */
   caixa(): Observable<Caixa> {
     return this.http.get<Caixa>('/api/financeiro/caixa');
+  }
+
+  /** A rentabilidade da última competência com custos (030c), à parte: se falhar, o resto continua. */
+  rentabilidade(): Observable<Rentabilidade> {
+    return this.http.get<Rentabilidade>('/api/rentabilidade');
+  }
+
+  /** A gaveta do contrato (030c, RN-9). */
+  gaveta(contratoId: string): Observable<Gaveta> {
+    return this.http.get<Gaveta>(`/api/rentabilidade/contratos/${contratoId}`);
   }
 }
 
@@ -665,12 +676,15 @@ export function avisoDoPeriodoVazio(
 export type DestinoDoItem =
   | { tipo: 'lista'; aba: Aba; periodo: Periodo; status: '' | Situacao }
   | { tipo: 'medicoes'; competencia: string }
-  | { tipo: 'caixa'; dia: string };
+  | { tipo: 'caixa'; dia: string }
+  | { tipo: 'contrato'; contratoId: string };
 
 export interface ItemDeAtencao {
   cor: 'vermelho' | 'laranja' | 'cinza';
   /** Com o selo azul "projeção" (030b). */
   projecao?: boolean;
+  /** Com o selo roxo "estimativa" e o prazo em roxo (030c, RN-8). */
+  estimativa?: boolean;
   titulo: string;
   contexto: string;
   valor: string;

@@ -389,9 +389,6 @@ describe('Financeiro: movimentações (030a, RN-13)', () => {
 @Component({ template: '<h1>Medições</h1>' })
 class MedicoesFalsa {}
 
-@Component({ template: '<h1>Rentabilidade</h1>' })
-class RentabilidadeFalsa {}
-
 const texto = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** Os textos do elemento separados por espaço (o Angular tira os espaços entre as tags). */
@@ -429,7 +426,6 @@ describe('Financeiro: a tela (030a)', () => {
         provideRouter([
           { path: 'financeiro', component: TelaDoFinanceiro },
           { path: 'financeiro/medicoes', component: MedicoesFalsa },
-          { path: 'financeiro/rentabilidade', component: RentabilidadeFalsa },
         ]),
       ],
     }).compileComponents();
@@ -469,9 +465,11 @@ describe('Financeiro: a tela (030a)', () => {
     );
   const chips = () => Array.from(tela.querySelectorAll('.chip')).map(texto);
 
-  // O caixa projetado (030b) tem a sua chamada e os seus testes (caixa.spec.ts).
+  // O caixa projetado (030b) e a rentabilidade (030c) têm as suas chamadas e os seus testes (caixa.spec.ts e
+  // rentabilidade.spec.ts).
   afterEach(() => {
     http.match('/api/financeiro/caixa');
+    http.match('/api/rentabilidade');
     http.verify();
   });
 
@@ -636,7 +634,7 @@ describe('Financeiro: a tela (030a)', () => {
     botaoQueComeca('A receber').click();
     await atualizar();
     const endereco = TestBed.inject(Router).url;
-    await harness.navigateByUrl('/financeiro/rentabilidade');
+    await harness.navigateByUrl('/financeiro/medicoes');
     await harness.navigateByUrl(endereco);
     http.expectOne('/api/financeiro').flush(PAINEL);
     await atualizar();
@@ -787,15 +785,14 @@ describe('Financeiro: a tela (030a)', () => {
     expect(texto(tela.querySelector('.abas .pilula.ativa'))).toBe('A pagar · 10');
   });
 
-  it('CA-9: Rentabilidade "Em breve" (o Caixa projetado veio na 030b), o link da rentabilidade, o rodapé e nada de "Trajeto"', async () => {
+  it('CA-9: o Caixa projetado (030b) e a Rentabilidade (030c) no lugar do "Em breve", o rodapé e nada de "Trajeto"', async () => {
     await carregado();
     const caixa = tela.querySelector('#fin-caixa')!;
     expect(folhas(caixa)).toBe('Caixa projetado projeção');
     const rent = tela.querySelector('#fin-rent')!;
-    expect(folhas(rent)).toBe(
-      'Os contratos parecem rentáveis? Em breve Ver a rentabilidade de setembro →',
-    );
-    expect(rent.querySelector('a')!.getAttribute('href')).toBe('/financeiro/rentabilidade');
+    expect(folhas(rent.querySelector('.cabeca'))).toBe('Os contratos parecem rentáveis? estimado');
+    expect(rent.textContent).not.toContain('Em breve');
+    expect(rent.querySelector('a')).toBeNull();
     expect(folhas(tela.querySelector('.ainda-nao-existe'))).toBe(
       'Ainda não existe no Movia Contas bancárias e conciliação Centro de custos Parcelas e recorrências Dados do rastreador (fase 2)',
     );
@@ -815,9 +812,6 @@ describe('Financeiro: a tela (030a)', () => {
       'fin-contas',
       'ainda-nao-existe',
     ]);
-    (rent.querySelector('a') as HTMLAnchorElement).click();
-    await atualizar();
-    expect(url()).toBe('/financeiro/rentabilidade');
   });
 
   it('CA-10: tráfego, manutenção e cliente veem "Acesso não autorizado" e nada é pedido à API', async () => {
@@ -827,6 +821,7 @@ describe('Financeiro: a tela (030a)', () => {
     expect(tela.textContent).toContain('Acesso não autorizado');
     http.expectNone('/api/financeiro');
     http.expectNone('/api/financeiro/caixa');
+    http.expectNone('/api/rentabilidade');
   });
 
   it('CA-10: o administrativo vê a tela', async () => {

@@ -176,6 +176,16 @@
   --mv-caixa-projecao-fundo: #e8eefb;
   --mv-caixa-projecao-texto: #2456a8;
 
+  /* Rentabilidade (030c, design Financeiro): o roxo da estimativa e a gaveta do contrato. */
+  --mv-estimativa-texto: #5b3fa0;
+  --mv-estimativa-fundo: #f1ecfa;
+  --mv-estimativa-painel: #f9f8fc;
+  --mv-estimativa-borda: #ebe5f6;
+  --mv-estimativa-sublinhado: #a993d6;
+  --mv-gaveta-veu: rgba(36, 34, 31, 0.35);
+  --mv-gaveta-sombra: -24px 0 48px rgba(20, 24, 40, 0.14);
+  --mv-gaveta-listra: #fafafa;
+
   /* Mapa (025): uma cor por contrato, na ordem dos contratos, sem o azul dos veículos em viagem.
      O Leaflet desenha com atributos SVG: a tela lê estes valores com getComputedStyle. */
   --mv-mapa-contrato-1: #e11d2e;

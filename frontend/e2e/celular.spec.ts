@@ -38,7 +38,6 @@ const TELAS = [
   '/mapa',
   '/financeiro/medicoes',
   '/financeiro',
-  '/financeiro/rentabilidade',
   '/relatorios',
   '/cadastros/onibus',
   '/cadastros/motoristas',

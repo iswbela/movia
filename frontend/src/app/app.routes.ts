@@ -116,11 +116,10 @@ export const routes: Routes = [
           }),
       },
       {
-        // Rentabilidade por contrato só para ver (028).
+        // A tela antiga de Rentabilidade (028) saiu na 030c: o endereço abre o Financeiro na seção dela.
         path: 'financeiro/rentabilidade',
-        title: 'Rentabilidade · Movia',
-        loadComponent: () =>
-          import('./rentabilidade/tela-de-rentabilidade').then((m) => m.TelaDeRentabilidade),
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/financeiro'], { queryParams: { ver: 'rentabilidade' } }),
       },
       {
         // Relatório do mês por cliente (029): mês e cliente no endereço (?mes=2026-09&cliente=<id>).
