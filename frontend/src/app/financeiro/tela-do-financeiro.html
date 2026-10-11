@@ -1,0 +1,450 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="financeiro">
+    <header class="topo">
+      <div class="titulos">
+        <span class="rotulo-da-tela">Financeiro</span>
+        <h1>Como está o dinheiro</h1>
+      </div>
+      @if (painel()) {
+        <span class="hoje">{{ hoje() }}</span>
+      }
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="esqueleto" aria-busy="true" aria-label="Carregando o financeiro">
+          <div class="bloco-esqueleto e-faixa"></div>
+          <div class="bloco-esqueleto alto"></div>
+          <div class="duas-colunas">
+            <div class="bloco-esqueleto medio"></div>
+            <div class="bloco-esqueleto medio"></div>
+          </div>
+          <div class="bloco-esqueleto alto"></div>
+        </div>
+      }
+
+      @case ('erro') {
+        <section class="secao erro" role="alert">
+          <p>Não foi possível carregar o financeiro. Verifique sua conexão e tente de novo.</p>
+          <button type="button" class="botao-escuro" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        <!-- PERÍODO (RN-7) e FILTROS (RN-8) -->
+        <section id="fin-periodo" class="periodo" aria-label="Período e filtros">
+          <div class="faixa">
+            <b class="faixa-titulo">Período</b>
+            <div class="pilulas" role="group" aria-label="Período">
+              @for (p of periodos; track p.chave) {
+                <button
+                  type="button"
+                  class="pilula"
+                  [class.ativa]="tela().periodo === p.chave"
+                  [attr.aria-pressed]="tela().periodo === p.chave"
+                  (click)="escolherPeriodo(p.chave)"
+                >
+                  {{ p.rotulo }}
+                </button>
+              }
+            </div>
+            @if (tela().periodo === 'personalizado') {
+              <div class="datas">
+                <input
+                  type="date"
+                  aria-label="De"
+                  [value]="personalizado().de"
+                  (change)="mudarData('de', $any($event.target).value)"
+                />
+                até
+                <input
+                  type="date"
+                  aria-label="Até"
+                  [value]="personalizado().ate"
+                  (change)="mudarData('ate', $any($event.target).value)"
+                />
+              </div>
+            }
+            <span class="intervalo">{{ rotuloDoIntervalo() }}</span>
+            <button
+              type="button"
+              class="botao-filtros"
+              [class.ligado]="filtrosAbertos() || chips().length > 0"
+              [attr.aria-expanded]="filtrosAbertos()"
+              (click)="filtrosAbertos.set(!filtrosAbertos())"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 5h18M6 12h12M10 19h4" />
+              </svg>
+              Filtros
+              @if (chips().length > 0) {
+                <span class="contador">{{ chips().length }}</span>
+              }
+            </button>
+          </div>
+          @if (filtrosAbertos()) {
+            <div class="faixa faixa-filtros">
+              @for (s of selecoes(); track s.chave) {
+                <label class="selecao">
+                  {{ s.rotulo }}
+                  <select
+                    [value]="tela().filtros[s.chave]"
+                    (change)="mudarFiltro(s.chave, $any($event.target).value)"
+                  >
+                    @for (o of s.opcoes; track o.valor) {
+                      <option [value]="o.valor" [selected]="tela().filtros[s.chave] === o.valor">
+                        {{ o.rotulo }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+              <button type="button" class="limpar" (click)="limparFiltros()">Limpar</button>
+            </div>
+          }
+          @if (chips().length > 0) {
+            <div class="chips">
+              @for (c of chips(); track c.chave) {
+                <button type="button" class="chip" (click)="mudarFiltro(c.chave, '')">
+                  {{ c.texto }}<span class="tirar" aria-hidden="true">×</span>
+                </button>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- VISÃO DO PERÍODO (RN-9) ou o aviso do período vazio (RN-10) -->
+        @if (temDados()) {
+          @let v = visao()!;
+          <section class="secao visao" aria-labelledby="titulo-visao">
+            <div class="cabeca">
+              <h2 id="titulo-visao">Visão do período</h2>
+              <span class="apoio"
+                >{{ rotuloLongo() }} · pela data de vencimento ou de pagamento</span
+              >
+            </div>
+            @if (antesDosDados()) {
+              <div class="apoio cobertura">
+                Antes de {{ dadosDesde() }} não há dados no sistema; o período mostra só o que
+                existe.
+              </div>
+            }
+            <div class="tres-numeros">
+              <div class="numero">
+                <div class="rotulo">Receitas</div>
+                <div class="valor">{{ v.receitas }}</div>
+                <div class="apoio">{{ v.receitasDetalhe }}</div>
+              </div>
+              <div class="numero">
+                <div class="rotulo">Despesas</div>
+                <div class="valor">{{ v.despesas }}</div>
+                <div class="apoio">{{ v.despesasDetalhe }}</div>
+              </div>
+              <div class="numero">
+                <div class="rotulo">{{ v.rotuloDoResultado }}</div>
+                <div class="valor resultado" [class.negativo]="v.resultadoNegativo">
+                  {{ v.resultado }}
+                </div>
+                <div class="apoio">{{ v.resultadoDetalhe }}</div>
+              </div>
+            </div>
+            <div class="graficos">
+              <div class="grafico">
+                <div class="cabeca">
+                  <h3>Receitas por cliente</h3>
+                  <span class="apoio">clique para filtrar</span>
+                </div>
+                <div class="barras">
+                  @for (b of v.porCliente; track b.chave) {
+                    <button
+                      type="button"
+                      class="barra"
+                      [class.selecionada]="b.selecionada"
+                      [class.vazia]="b.vazia && !b.selecionada"
+                      [title]="b.dica"
+                      [attr.aria-pressed]="b.selecionada"
+                      (click)="alternar('cliente', b)"
+                    >
+                      <span class="nome">{{ b.rotulo }}</span>
+                      <span class="trilho"
+                        ><span class="preenchido" [style.width.%]="b.largura"></span
+                      ></span>
+                      <b class="quanto">{{ b.valor }}</b>
+                      <span class="pct">{{ b.percentual }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="grafico">
+                <div class="cabeca">
+                  <h3>Despesas por categoria</h3>
+                  <span class="apoio"
+                    >as {{ v.quantasCategorias }} categorias das contas a pagar</span
+                  >
+                </div>
+                <div class="barras">
+                  @for (b of v.porCategoria; track b.chave) {
+                    <button
+                      type="button"
+                      class="barra despesa"
+                      [class.selecionada]="b.selecionada"
+                      [class.vazia]="b.vazia && !b.selecionada"
+                      [title]="b.dica"
+                      [attr.aria-pressed]="b.selecionada"
+                      (click)="alternar('categoria', b)"
+                    >
+                      <span class="nome">{{ b.rotulo }}</span>
+                      <span class="trilho"
+                        ><span class="preenchido" [style.width.%]="b.largura"></span
+                      ></span>
+                      <b class="quanto">{{ b.valor }}</b>
+                      <span class="pct">{{ b.percentual }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          </section>
+        } @else {
+          @let a = aviso()!;
+          <section class="secao aviso-vazio" aria-live="polite">
+            <div class="aviso-titulo">{{ a.titulo }}</div>
+            <div class="aviso-texto">{{ a.texto }}</div>
+            <button type="button" class="botao-escuro" (click)="aplicarAviso(a.periodo)">
+              {{ a.acao }}
+            </button>
+          </section>
+        }
+
+        <!-- ATENÇÃO (RN-11) e CAIXA PROJETADO (030b) -->
+        <div class="camada">
+          <section class="secao atencao" aria-labelledby="titulo-atencao">
+            <div class="cabeca-atencao">
+              <h2 id="titulo-atencao">O que precisa de atenção</h2>
+              <span class="selo-escuro">{{ atencao().length }}</span>
+            </div>
+            <div class="apoio">
+              Só o que pede uma ação sua, tirado das contas, medições e contratos.
+            </div>
+            <div class="itens">
+              @for (i of atencao(); track i.titulo) {
+                <div class="item" [attr.data-cor]="i.cor">
+                  <span class="ponto" aria-hidden="true"></span>
+                  <div class="corpo">
+                    <div class="item-cabeca">
+                      <b class="item-titulo">{{ i.titulo }}</b>
+                      @if (i.projecao) {
+                        <span class="selo-projecao">projeção</span>
+                      }
+                    </div>
+                    <div class="apoio">{{ i.contexto }}</div>
+                    <button type="button" class="botao-claro" (click)="abrirItem(i)">
+                      {{ i.acao }}
+                    </button>
+                  </div>
+                  <div class="lado">
+                    <div class="item-valor">{{ i.valor }}</div>
+                    <div class="prazo">{{ i.prazo }}</div>
+                  </div>
+                </div>
+              } @empty {
+                <div class="nada">Nada pede a sua ação agora.</div>
+              }
+            </div>
+          </section>
+
+          <mv-cartao-do-caixa
+            [caixa]="caixa()"
+            [estado]="estadoDoCaixa()"
+            [(dia)]="diaDoCaixa"
+            (tentarDeNovo)="carregarCaixa()"
+          />
+        </div>
+
+        <!-- RENTABILIDADE (030c) -->
+        <section id="fin-rent" class="secao em-breve" aria-labelledby="titulo-rent">
+          <div class="cabeca-atencao">
+            <h2 id="titulo-rent">Os contratos parecem rentáveis?</h2>
+            <span class="selo-em-breve">Em breve</span>
+          </div>
+          <a class="link-azul" routerLink="/financeiro/rentabilidade"
+            >Ver a rentabilidade de {{ mesAnterior() }} →</a
+          >
+        </section>
+
+        <!-- CONTAS (RN-12) E MOVIMENTAÇÕES (RN-13) -->
+        <section id="fin-contas" class="secao contas" aria-labelledby="titulo-contas">
+          <div class="contas-topo">
+            <div class="cabeca">
+              <h2 id="titulo-contas">Contas a receber e a pagar</h2>
+              <span class="apoio"
+                >posição de hoje, {{ diaDeHoje() }} · clique num número para ver as contas</span
+              >
+            </div>
+            <div class="quadros">
+              @for (q of posicao(); track q.tipo) {
+                <div class="quadro" [attr.data-tipo]="q.tipo">
+                  <div class="quadro-topo">
+                    <b class="quadro-titulo">{{ q.titulo }}</b>
+                    <span class="apoio">pendente</span>
+                    <b class="quadro-total">{{ q.pendente }}</b>
+                  </div>
+                  <div class="quadro-numeros">
+                    @for (n of q.numeros; track n.rotulo) {
+                      <button
+                        type="button"
+                        class="numero-clicavel"
+                        (click)="abrirPosicao(q.tipo, n.status)"
+                      >
+                        <span class="n-rotulo">{{ n.rotulo }}</span>
+                        <b class="n-valor" [attr.data-cor]="n.cor">{{ n.valor }}</b>
+                        <span class="n-apoio">{{ n.apoio }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="barra-da-lista">
+            <h3>Movimentações</h3>
+            <div class="pilulas abas" role="tablist" aria-label="Movimentações">
+              @for (a of abas(); track a.chave) {
+                <button
+                  type="button"
+                  role="tab"
+                  class="pilula"
+                  [class.ativa]="tela().aba === a.chave"
+                  [attr.aria-selected]="tela().aba === a.chave"
+                  (click)="mudarAba(a.chave)"
+                >
+                  {{ a.rotulo }} · {{ a.n }}
+                </button>
+              }
+            </div>
+            <label class="busca">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                placeholder="Buscar por descrição, cliente, contrato ou NF"
+                aria-label="Buscar por descrição, cliente, contrato ou NF"
+                [value]="tela().busca"
+                (input)="buscar($any($event.target).value)"
+              />
+            </label>
+            <span class="apoio contagem">{{ contagem() }}</span>
+          </div>
+
+          <div class="rolagem">
+            <div role="table" aria-label="Movimentações" class="tabela">
+              <div role="row" class="linha cabecalho">
+                <button
+                  type="button"
+                  role="columnheader"
+                  class="coluna ordenavel"
+                  [class.ativa]="ordemAtiva('data')"
+                  (click)="ordenar('data')"
+                >
+                  Data<span class="seta" [class.visivel]="ordemAtiva('data')">{{
+                    seta('data')
+                  }}</span>
+                </button>
+                <span role="columnheader">Descrição</span>
+                <span role="columnheader">Tipo</span>
+                <span role="columnheader">Categoria</span>
+                <span role="columnheader">Contrato · cliente</span>
+                <span role="columnheader">Status</span>
+                <button
+                  type="button"
+                  role="columnheader"
+                  class="coluna ordenavel direita"
+                  [class.ativa]="ordemAtiva('valor')"
+                  (click)="ordenar('valor')"
+                >
+                  Valor<span class="seta" [class.visivel]="ordemAtiva('valor')">{{
+                    seta('valor')
+                  }}</span>
+                </button>
+              </div>
+              @for (l of linhas(); track l.id) {
+                <div role="row" class="linha" [attr.data-numero]="l.numero">
+                  <span role="cell"
+                    >{{ l.data }}<br /><span class="apoio">{{ l.diaDaSemana }}</span></span
+                  >
+                  <span role="cell" class="descricao"
+                    ><b>{{ l.descricao }}</b
+                    ><span class="apoio">{{ l.numero }}</span></span
+                  >
+                  <span role="cell" class="tipo" [class.receita]="l.receita">{{
+                    l.receita ? 'Receita' : 'Despesa'
+                  }}</span>
+                  <span role="cell">{{ l.categoria }}</span>
+                  <span role="cell" class="contexto" [class.sem-contrato]="l.semContrato">{{
+                    l.contexto
+                  }}</span>
+                  <span role="cell"
+                    ><span class="status" [attr.data-cor]="l.corDoStatus">{{
+                      l.status
+                    }}</span></span
+                  >
+                  <b role="cell" class="valor-da-linha" [class.receita]="l.receita">{{
+                    l.valor
+                  }}</b>
+                </div>
+              }
+            </div>
+          </div>
+          @if (linhas().length === 0) {
+            <div class="lista-vazia">
+              <div class="lista-vazia-texto">
+                {{
+                  temDados()
+                    ? 'Nenhuma movimentação com essa busca ou esses filtros'
+                    : 'Nenhuma movimentação em ' + rotuloDoIntervalo()
+                }}
+              </div>
+              <button type="button" class="botao-escuro" (click)="limparTudo()">
+                Limpar busca e filtros
+              </button>
+            </div>
+          }
+          <div class="rodape-da-lista">{{ rodape() }}</div>
+        </section>
+
+        <!-- AINDA NÃO EXISTE (RN-15) -->
+        <section class="ainda-nao-existe" aria-label="Ainda não existe no Movia">
+          <b>Ainda não existe no Movia</b>
+          <span>Contas bancárias e conciliação</span>
+          <span>Centro de custos</span>
+          <span>Parcelas e recorrências</span>
+          <span>Dados do rastreador (fase 2)</span>
+        </section>
+      }
+    }
+  </div>
+}

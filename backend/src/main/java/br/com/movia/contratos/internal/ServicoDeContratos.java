@@ -63,6 +63,17 @@ class ServicoDeContratos implements ContratosDaEmpresa {
 	}
 
 	@Override
+	public List<Cliente> clientes() {
+		return transacao.execute(s -> jdbc.sql("""
+				select id, nome, cnpj, cidade, contato_nome, contato_cargo, contato_telefone, contato_email
+				  from movia.cliente order by nome""")
+			.query((rs, i) -> new Cliente(rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("cnpj"),
+					rs.getString("cidade"), rs.getString("contato_nome"), rs.getString("contato_cargo"),
+					rs.getString("contato_telefone"), rs.getString("contato_email")))
+			.list());
+	}
+
+	@Override
 	public Optional<Contrato> buscar(UUID id) {
 		LocalDate hoje = LocalDate.now(relogio.withZone(FUSO));
 		return transacao.execute(s -> {

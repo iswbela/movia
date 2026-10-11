@@ -1,0 +1,432 @@
+// Caixa projetado (030b): medidas, cantos e cores do bloco #fin-caixa do design Financeiro.dc.html.
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.cartao {
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-secao);
+  padding: 22px 24px;
+  box-shadow: var(--mv-sombra-secao);
+  min-width: 0;
+}
+
+button {
+  font-family: inherit;
+}
+
+.apoio {
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+.cabeca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+}
+
+.selo-projecao {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--mv-caixa-projecao-fundo);
+  color: var(--mv-caixa-projecao-texto);
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.numero {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+
+  &.menor {
+    color: var(--mv-financeiro-laranja-texto);
+  }
+}
+
+// Gráfico (RN-7)
+.grafico {
+  margin-top: 14px;
+  padding-left: 64px;
+  position: relative;
+}
+
+.faixa {
+  display: flex;
+  gap: 3px;
+
+  > span {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    display: flex;
+  }
+}
+
+.feriados {
+  height: 22px;
+
+  > span {
+    justify-content: center;
+    font-weight: 700;
+    color: var(--mv-financeiro-laranja-texto);
+  }
+}
+
+.area {
+  position: relative;
+  height: 170px;
+}
+
+.linha-da-escala {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--mv-caixa-grade);
+
+  span {
+    position: absolute;
+    left: -64px;
+    top: -11px;
+    font-size: 14px;
+    color: var(--mv-lista-apoio);
+    white-space: nowrap;
+  }
+}
+
+.colunas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.coluna,
+.movimento {
+  all: unset;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  &[data-fundo='feriado'] {
+    background: var(--mv-caixa-feriado-fundo);
+  }
+
+  &[data-fundo='fim-de-semana'] {
+    background: var(--mv-caixa-fim-de-semana);
+  }
+}
+
+.coluna {
+  justify-content: flex-end;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-caixa-escolhido);
+    outline-offset: 1px;
+  }
+
+  .saldo {
+    display: block;
+    background: var(--mv-caixa-saldo);
+    border-radius: 4px 4px 0 0;
+  }
+
+  &.menor .saldo {
+    background: var(--mv-caixa-menor);
+  }
+
+  &.escolhida .saldo {
+    background: var(--mv-caixa-escolhido);
+  }
+}
+
+.movimentos {
+  height: 56px;
+  margin-top: 6px;
+  border-top: 1px solid var(--mv-caixa-grade);
+}
+
+.metade {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+
+  & + .metade {
+    justify-content: flex-start;
+  }
+}
+
+.entra,
+.sai {
+  display: block;
+}
+
+.entra {
+  background: var(--mv-caixa-entrada);
+  border-radius: 3px 3px 0 0;
+}
+
+.sai {
+  background: var(--mv-caixa-saida);
+  border-radius: 0 0 3px 3px;
+}
+
+.rotulo-entra,
+.rotulo-sai {
+  position: absolute;
+  left: 0;
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+.rotulo-entra {
+  bottom: 62px;
+}
+
+.rotulo-sai {
+  bottom: 30px;
+}
+
+.datas {
+  margin-top: 6px;
+
+  > span {
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.legenda {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--mv-lista-secundario);
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  .cor-saldo {
+    background: var(--mv-caixa-saldo);
+  }
+
+  .cor-menor {
+    background: var(--mv-caixa-menor);
+  }
+
+  .cor-entra {
+    background: var(--mv-caixa-entrada);
+  }
+
+  .cor-sai {
+    background: var(--mv-caixa-saida);
+  }
+
+  .cor-feriado {
+    background: var(--mv-caixa-feriado-fundo);
+    box-shadow: inset 0 0 0 1px var(--mv-caixa-feriado-borda);
+  }
+}
+
+// Caixa do dia (RN-8)
+.dia-escolhido {
+  background: var(--mv-caixa-dia-fundo);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-top: 12px;
+}
+
+.dia-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  .dia-rotulo {
+    font-size: 15px;
+  }
+
+  .dia-saldo {
+    margin-left: auto;
+    font-size: 16px;
+
+    &.menor {
+      color: var(--mv-financeiro-laranja-texto);
+    }
+  }
+}
+
+.lancamento {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 14px;
+  padding-top: 6px;
+
+  .valor {
+    color: var(--mv-lista-secundario);
+    text-align: right;
+    white-space: nowrap;
+
+    &.entrada {
+      color: var(--mv-financeiro-verde-texto);
+    }
+  }
+
+  .descricao {
+    min-width: 0;
+  }
+}
+
+.vazio {
+  padding-top: 4px;
+}
+
+// Simulação (RN-9) e regra (RN-10)
+.interruptor {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-caixa-escolhido);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+.trilho {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--mv-caixa-interruptor-desligado);
+
+  &.ligado {
+    background: var(--mv-caixa-escolhido);
+  }
+}
+
+.pino {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mv-cor-branco);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+
+  .ligado & {
+    left: 19px;
+  }
+}
+
+.regra {
+  margin-top: 8px;
+  text-wrap: pretty;
+}
+
+.sem-saldo {
+  margin: 14px 0 0;
+}
+
+// Estados
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bloco-esqueleto {
+  background: var(--mv-lista-esqueleto);
+  border-radius: 14px;
+  animation: pulsar 1.2s ease-in-out infinite;
+
+  &.numeros {
+    height: 56px;
+  }
+
+  &.grafico {
+    height: 270px;
+  }
+
+  &.dia {
+    height: 64px;
+  }
+}
+
+@keyframes pulsar {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bloco-esqueleto {
+    animation: none;
+  }
+}
+
+.erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.botao-escuro {
+  all: unset;
+  cursor: pointer;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+}

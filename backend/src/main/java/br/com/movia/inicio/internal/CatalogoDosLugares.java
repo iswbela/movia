@@ -80,7 +80,7 @@ final class CatalogoDosLugares {
 						new LinkDoTitulo("medições", "/financeiro/medicoes")),
 				new Lugar(PROXIMOS_30_DIAS, 6, "Próximos 30 dias", false, FINANCEIRO,
 						List.of(new BlocoEsperado(BLOCO_CONTAS, null, FINANCEIRO)),
-						new LinkDoTitulo("contas", "/financeiro/contas")));
+						new LinkDoTitulo("contas", "/financeiro")));
 	}
 
 	/** "Setembro" em outubro. */

@@ -1,0 +1,575 @@
+// Financeiro numa tela só (030a): medidas, cantos e sombras do design Financeiro.dc.html.
+
+:host {
+  display: block;
+  color: var(--mv-lista-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.financeiro {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1336px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+button {
+  font-family: inherit;
+}
+
+.apoio {
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.cabeca {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+// Cabeçalho (RN-6)
+.topo {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.titulos {
+  margin-right: auto;
+  min-width: 0;
+}
+
+.rotulo-da-tela {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mv-lista-apoio);
+}
+
+h1 {
+  margin: 2px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.hoje {
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+// Seções brancas
+.secao {
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-secao);
+  padding: 22px 24px;
+  box-shadow: var(--mv-sombra-secao);
+}
+
+.botao-escuro {
+  all: unset;
+  cursor: pointer;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+}
+
+.botao-claro {
+  all: unset;
+  cursor: pointer;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-texto);
+
+  &:hover {
+    background: var(--mv-lista-divisor);
+  }
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--mv-lista-ativo-texto);
+  outline-offset: 2px;
+}
+
+// Período e filtros (RN-7 e RN-8)
+.periodo {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--mv-casca-fundo);
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.faixa {
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-faixa);
+  padding: 10px 12px 10px 18px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  box-shadow: var(--mv-financeiro-sombra-faixa);
+}
+
+.faixa-titulo {
+  font-size: 15px;
+}
+
+.pilulas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  background: var(--mv-casca-fundo);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 2px;
+}
+
+.pilula {
+  all: unset;
+  cursor: pointer;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mv-lista-secundario);
+
+  &.ativa {
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+  }
+}
+
+.datas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--mv-lista-secundario);
+
+  input {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mv-lista-texto);
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--mv-lista-borda-chip);
+    background: var(--mv-cor-branco);
+  }
+}
+
+.intervalo {
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+.botao-filtros {
+  all: unset;
+  cursor: pointer;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-texto);
+
+  &.ligado {
+    background: var(--mv-lista-ativo-fundo);
+    color: var(--mv-lista-ativo-texto);
+  }
+
+  .contador {
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+    border-radius: 999px;
+    padding: 0 7px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+}
+
+.faixa-filtros {
+  padding: 12px 18px;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.selecao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mv-lista-secundario);
+  flex: 1 1 170px;
+  min-width: 0;
+
+  select {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mv-lista-texto);
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--mv-lista-borda-chip);
+    background: var(--mv-casca-fundo);
+  }
+}
+
+.limpar {
+  all: unset;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mv-lista-secundario);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 8px 4px;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.chip {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 5px 8px 5px 12px;
+  border-radius: 999px;
+  background: var(--mv-lista-ativo-fundo);
+  color: var(--mv-lista-ativo-texto);
+
+  &:hover {
+    background: var(--mv-lista-ativo-fundo-hover);
+  }
+
+  .tirar {
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 4px;
+  }
+}
+
+// Visão do período (RN-9)
+.cobertura {
+  margin-top: 4px;
+}
+
+.tres-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 24px;
+  margin-top: 16px;
+
+  .numero {
+    padding: 4px 0;
+  }
+
+  .rotulo {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mv-lista-secundario);
+  }
+
+  .valor {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .resultado.negativo {
+    color: var(--mv-financeiro-laranja-texto);
+  }
+}
+
+.graficos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 20px 40px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+.grafico {
+  min-width: 0;
+}
+
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.barra {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 92px 48px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  padding: 5px 8px;
+  margin: 0 -8px;
+  border-radius: 10px;
+
+  &:hover {
+    background: var(--mv-casca-fundo);
+  }
+
+  &.selecionada {
+    background: var(--mv-lista-divisor);
+  }
+
+  &.vazia {
+    opacity: 0.55;
+  }
+
+  .nome {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .trilho {
+    height: 10px;
+    background: var(--mv-lista-divisor);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .preenchido {
+    display: block;
+    height: 100%;
+    background: var(--mv-lista-grafite);
+    border-radius: 6px;
+  }
+
+  &.despesa .preenchido {
+    background: var(--mv-financeiro-barra-despesa);
+  }
+
+  .quanto {
+    text-align: right;
+  }
+
+  .pct {
+    text-align: right;
+    color: var(--mv-lista-apoio);
+  }
+}
+
+// Período vazio (RN-10)
+.aviso-vazio {
+  padding: 36px 24px;
+  text-align: center;
+
+  .aviso-titulo {
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .aviso-texto {
+    font-size: 15px;
+    color: var(--mv-lista-secundario);
+    margin: 6px auto 0;
+    max-width: 560px;
+    text-wrap: pretty;
+  }
+
+  .botao-escuro {
+    margin-top: 16px;
+  }
+}
+
+// Atenção (RN-11) e Caixa projetado
+.camada {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.atencao {
+  padding: 22px 24px 8px;
+}
+
+.cabeca-atencao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.selo-escuro {
+  font-size: 14px;
+  font-weight: 800;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+}
+
+.atencao > .apoio {
+  margin-top: 2px;
+}
+
+.itens {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+
+  .ponto {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-top: 7px;
+    background: var(--mv-financeiro-ponto-cinza);
+  }
+
+  &[data-cor='vermelho'] .ponto {
+    background: var(--mv-cor-marca);
+  }
+
+  &[data-cor='laranja'] .ponto {
+    background: var(--mv-financeiro-ponto-laranja);
+  }
+
+  .corpo {
+    min-width: 0;
+  }
+
+  .item-cabeca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .item-titulo {
+    font-size: 15px;
+  }
+
+  .selo-projecao {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--mv-caixa-projecao-fundo);
+    color: var(--mv-caixa-projecao-texto);
+  }
+
+  .corpo .apoio {
+    margin-top: 2px;
+    text-wrap: pretty;
+  }
+
+  .lado {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .item-valor {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .prazo {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mv-lista-apoio);
+  }
+
+  &[data-cor='vermelho'] .prazo {
+    color: var(--mv-financeiro-vencida-texto);
+  }
+
+  &[data-cor='laranja'] .prazo {
+    color: var(--mv-financeiro-laranja-texto);
+  }
+}
+
+.nada {
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--mv-lista-divisor);
+  font-size: 15px;
+  color: var(--mv-lista-secundario);
+}
+
+.em-breve {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.selo-em-breve {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--mv-lista-divisor);
+  color: var(--mv-lista-apoio);
+}
+
+.link-azul {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mv-lista-ativo-texto);
+  text-decoration: none;
+}
