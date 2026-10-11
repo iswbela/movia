@@ -1,7 +1,7 @@
 ---
 id: 034
 titulo: Registrar folgas, férias e afastamentos na ficha do motorista e vê-los na escala do dia
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [013b, 015a, 015b]
 telas: ["PROMPT-DESIGN A7 Motoristas (status 'escalado hoje, reserva, folga, férias')", "PROMPT-DESIGN A2 Escala do dia (painel de livres, 'quem pode substituir quem'; conflitos bloqueantes) e §11 'Motoristas fora da escala de hoje'", "docs/design/prototipo/Escala.dc.html (Livres agora, 'Fora hoje')", "ficha do motorista da 013a/011b (abas Resumo e Documentos, 'Histórico de alterações')"]
@@ -153,7 +153,41 @@ Massa `docs/design/dados-ficticios.json` (seeds do perfil local, D = 06/10/2026)
 - **Riscos:** os testes da 015a/015b com a massa não podem mudar (CA-5): os cenários novos rodam num banco próprio, com a massa reposta antes de cada teste. A sugestão do CA-3 depende da ordem dos conflitos (CF-2 às 06:05 leva Adriano Gomes).
 
 ## Notas do dev
-Branch: `demanda/034-motoristas-folgas-ferias-e-afastamentos`.
+Branch: `demanda/034-motoristas-folgas-ferias-e-afastamentos`. Migração **V48** (`V48__ausencias_registrar_editar_cancelar.sql`).
+
+**Como testar à mão** (perfil local, seed da IML):
+1. `diretor.lessa@exemplo.com.br` › Cadastros › Motoristas › Rafael Freitas: chip "Férias até 20/10/2026" no alto; aba **Ausências** (ou `?aba=ausencias`) com "Férias · 21/09/2026 a 20/10/2026 · 30 dias · Em curso".
+2. `julio.ramos@exemplo.com.br` › Thiago Santos › Ausências › "Registrar ausência" › Folga, início hoje (o fim se preenche): aparece o aviso das viagens 015 e 036. Salvar. A escala ganha o conflito "Thiago Santos está de folga…" com a sugestão de Anderson Rodrigues; "Aplicar sugestão nas 2 viagens" troca as duas com o motivo "Escala: motorista ausente".
+3. Na ficha, "Cancelar" pede o motivo; a folga fica riscada em "Ver anteriores" e o conflito some. O "Histórico de alterações" (aba Resumo) mostra "Registrou folga: …", "Alterou…" com uma linha por campo e "Cancelou…" com o motivo.
+4. `patricia.moura@exemplo.com.br` vê a aba sem botões; `edson.pires@` não abre motoristas.
+
+**Testes por CA:**
+- CA-1: `AusenciasComOSeedTest.ca1_…`; `ficha-do-motorista-034.spec.ts` (chip, `?aba=ausencias`, endereço); `aba-ausencias.spec.ts` (CA-1).
+- CA-2: `AusenciasComOSeedTest.ca2_…`; `painel-da-ausencia.spec.ts` (aviso e "Salvar"); `TextosDasAusenciasTest.rn12_…`; histórico em `ficha-do-motorista-034.spec.ts`.
+- CA-3: `AusenciasComOSeedTest.ca3_…`; `CalculoDosConflitosTest.ca3_034_…`, `rn10_034_…`; `CalculoDosCandidatosTest.ca3_034_…`, `rn11_034_…`.
+- CA-4: `AusenciasComOSeedTest.ca4_…`; `CalculoDosCandidatosTest.ca4_034_…`.
+- CA-5: `AusenciasComOSeedTest.ca5_…` e os testes da 015a/015b com a massa sem mudança (`EscalaComOSeedTest`, `TrocasNaEscalaComOSeedTest`).
+- CA-6: `AusenciasComOSeedTest.ca6_…` (3 testes); `painel-da-ausencia.spec.ts` (em curso); `modal-cancelar-ausencia.spec.ts`; `aba-ausencias.spec.ts` (anteriores sem ações).
+- CA-7: `AusenciasComOSeedTest.ca7_…`; `AusenciasApiTest.ca7_…` (desativado); `painel-da-ausencia.spec.ts` (mensagens na tela).
+- CA-8: `AusenciasComOSeedTest.ca8_…`; `painel-da-ausencia.spec.ts` (409 com o painel aberto).
+- CA-9: `AusenciasComOSeedTest.ca9_…`; `AusenciasApiTest.ca9_…` (perfil motorista); `aba-ausencias.spec.ts` e `ficha-do-motorista-034.spec.ts` (sem botões).
+- CA-10: `AusenciasApiTest.ca10_…`; `CatalogoRlsTest` (a tabela continua no catálogo).
+- CA-11: `aba-ausencias.spec.ts` (esqueleto, erro, sem conexão, "Tentar de novo"); `ficha-do-motorista-034.spec.ts` (o erro não derruba a ficha); `painel-da-ausencia.spec.ts` (falha ao salvar).
+- RN-16 (histórico na mesma transação): `AusenciaComFalhaNoHistoricoTest`.
+
+**Decisões:**
+- O módulo `motoristas` é o dono da `ausencia_motorista` e abre `motoristas.AusenciasDosMotoristas` (só as não canceladas). A `escala` deixou de ler a tabela por SQL. O aviso da RN-12 usa `ViagensDaEmpresa.doPeriodo` (`motoristas` → `viagens`, sem ciclo).
+- Motorista ausente que também não pode dirigir (documento ou problema avisado) fica com um conflito só, o da 015a/016b, que já cita as mesmas viagens. O conflito do ausente usa o id `motorista-<id>`, que também é o `assunto` no Início.
+- Textos [HIPÓTESE] não dados na demanda: "Escolha o tipo.", "Use até 200 caracteres.", "Informe uma data válida (dd/mm/aaaa).", "O motivo precisa ter pelo menos 3 caracteres." (motivo do cancelamento com 1 ou 2 letras), "Com a ausência em curso, só o fim e o motivo ou observação podem mudar.", "Ausência não encontrada." e, na sobreposição de um dia só, "folga em 06/10/2026".
+- O histórico grava a frase pronta em `detalhe.resumo` e os campos já formatados ("Folga", "20/10/2026"), para a ficha só montar as linhas. Registrar e editar são `alteracao`; cancelar é `cancelamento`, com o motivo.
+- Editar e cancelar uma ausência de motorista desativado continua permitido (RN-4 só fala de ausência nova).
+- Seed: na virada do dia, o seed das ausências apaga, só na IML, as registradas pela tela e as entradas delas no histórico dos motoristas, e volta as da massa ao original (como o seed das viagens, ADR-030). O gerador `scripts/gerar_seed_escala.py` foi atualizado.
+- Chip "cinza-azulado" com tokens novos (`--mv-ausencia-fundo` e `--mv-ausencia-texto`).
+
+**Débitos e limites:**
+- O CA-11 a 390 px foi coberto pela largura do painel (`min(620px, 100vw)`), da confirmação (`calc(100vw - 32px)`) e pelas regras de `max-width: 600px`. O teste de componente roda em jsdom, sem layout, então não mede a largura. Falta conferir num navegador (ponta a ponta ou à mão).
+- A V47 está reservada para a 016c: se ela entrar depois desta, o Flyway precisa aceitar a fora de ordem ou a 016c renumera.
+- O aviso da RN-12 lê as viagens do período inteiro da empresa (até 366 dias) e filtra pelo motorista. Serve para a massa; com muito volume, vale uma consulta por motorista na API das viagens.
 
 <!-- ===== Seções do QA ===== -->
 
