@@ -15,8 +15,8 @@ import br.com.movia.escala.VeiculosIndisponiveis.Motivo;
 /**
  * Os conflitos bloqueantes da escala de um dia (015a, RN-1 a RN-4), calculados na leitura e nunca
  * gravados. Só entram as viagens programadas ou em andamento. Um conflito por veículo indisponível,
- * por motorista que não pode dirigir e por par de viagens sobrepostas do mesmo veículo ou do mesmo
- * motorista. Sem banco: recebe tudo pronto.
+ * por motorista que não pode dirigir, por motorista ausente escalado em viagem programada (034, RN-10) e
+ * por par de viagens sobrepostas do mesmo veículo ou do mesmo motorista. Sem banco: recebe tudo pronto.
  */
 final class CalculoDosConflitos {
 
@@ -25,7 +25,7 @@ final class CalculoDosConflitos {
 	private static final int DIA_INTEIRO = 24 * 60;
 
 	enum Tipo {
-		VEICULO_INDISPONIVEL, MOTORISTA_NAO_PODE_DIRIGIR, SOBREPOSICAO
+		VEICULO_INDISPONIVEL, MOTORISTA_NAO_PODE_DIRIGIR, MOTORISTA_AUSENTE, SOBREPOSICAO
 	}
 
 	/**
@@ -111,6 +111,19 @@ final class CalculoDosConflitos {
 	 */
 	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir,
 			Map<UUID, Set<UUID>> afastados, Map<UUID, String> trechos) {
+		return calcular(viagens, indisponiveis, naoPodemDirigir, afastados, trechos, Map.of());
+	}
+
+	/**
+	 * Como {@link #calcular(List, Map, Set, Map, Map)}, com os motoristas ausentes no dia (034, RN-10): o
+	 * ausente escalado em viagem programada gera um conflito com as viagens programadas dele, na ordem da
+	 * saída ("Thiago Santos está de folga e está escalado em 2 viagens: 015 (07:05) e 036 (18:05)."). A
+	 * viagem em andamento não entra: se ele está dirigindo, veio trabalhar. Quem também não pode dirigir já
+	 * tem o conflito da 015a/016b, que cita as mesmas viagens: um conflito só por motorista.
+	 * @param ausentes motorista → o trecho da ausência ("de folga", "de férias", "em afastamento")
+	 */
+	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir,
+			Map<UUID, Set<UUID>> afastados, Map<UUID, String> trechos, Map<UUID, String> ausentes) {
 		List<Viagem> ativas = viagens.stream()
 			.filter(Viagem::ativa)
 			.filter(v -> v.saida() != null)
@@ -146,6 +159,19 @@ final class CalculoDosConflitos {
 				conflitos.add(new Conflito("motorista-" + motorista, Tipo.MOTORISTA_NAO_PODE_DIRIGIR,
 						"Bloqueante · motorista não pode dirigir", texto, citadas(citadas),
 						doMotorista.getFirst().inicio(), destaques(primeira.motorista(), quantas(citadas)),
+						"Está " + escalado));
+			}
+		});
+
+		porMotorista.forEach((motorista, doMotorista) -> {
+			String ausente = ausentes.get(motorista);
+			List<Viagem> programadas = doMotorista.stream().filter(v -> "programada".equals(v.status())).toList();
+			if (ausente != null && !naoPodemDirigir.contains(motorista) && !programadas.isEmpty()) {
+				Viagem primeira = programadas.getFirst();
+				String escalado = "escalado em " + quantas(programadas) + ": " + lista(programadas) + ".";
+				conflitos.add(new Conflito("motorista-" + motorista, Tipo.MOTORISTA_AUSENTE,
+						"Bloqueante · motorista ausente", primeira.motorista() + " está " + ausente + " e está " + escalado,
+						citadas(programadas), primeira.inicio(), destaques(primeira.motorista(), quantas(programadas)),
 						"Está " + escalado));
 			}
 		});

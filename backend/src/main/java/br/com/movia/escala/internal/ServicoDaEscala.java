@@ -23,6 +23,7 @@ import br.com.movia.escala.TrocasNaEscala;
 import br.com.movia.escala.VeiculosIndisponiveis.Motivo;
 import br.com.movia.escala.internal.CalculoDosConflitos.Conflito;
 import br.com.movia.linhas.LinhasDaEmpresa;
+import br.com.movia.motoristas.AusenciasDosMotoristas;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
 /**
@@ -73,7 +74,8 @@ class ServicoDaEscala {
 	}
 
 	/**
-	 * @param tipo {@code VEICULO_INDISPONIVEL}, {@code MOTORISTA_NAO_PODE_DIRIGIR} ou {@code SOBREPOSICAO}
+	 * @param tipo {@code VEICULO_INDISPONIVEL}, {@code MOTORISTA_NAO_PODE_DIRIGIR}, {@code MOTORISTA_AUSENTE}
+	 *        (034) ou {@code SOBREPOSICAO}
 	 * @param sugestao a sugestão do sistema (RN-6); nula quando não há viagem programada para trocar
 	 * @param afastar "Afastar após a chegada" (RN-8), quando o motorista que não pode dirigir está numa
 	 *        viagem em andamento; nulo nos outros casos
@@ -122,7 +124,10 @@ class ServicoDaEscala {
 	record MotoristaLivre(UUID id, String nome, boolean podeDirigir, String quando, String texto, String sugerido) {
 	}
 
-	/** @param texto "Folga", "Férias até 20/10/2026" */
+	/**
+	 * @param tipo {@code folga}, {@code ferias} ou {@code afastamento}
+	 * @param texto "Folga", "Férias até 20/10/2026", "Afastamento até 08/10/2026"
+	 */
 	record Ausente(UUID id, String nome, String tipo, LocalDate fim, String texto) {
 	}
 
@@ -155,8 +160,10 @@ class ServicoDaEscala {
 					v.status(), v.tipo(), v.veiculoId(), v.veiculo(),
 					v.veiculoId() == null ? null : tipos.get(v.veiculoId()), v.motoristaId(), v.motorista()))
 			.toList();
+		Map<UUID, String> ausentes = new HashMap<>();
+		lido.ausencias().forEach((m, a) -> ausentes.put(m, AusenciasDosMotoristas.Ausencia.naFrase(a.tipo())));
 		return CalculoDosConflitos.calcular(paraOCalculo, lido.motivos(), lido.quadro().naoPodemDirigir(),
-				lido.afastados(), lido.trechosDosMotoristas());
+				lido.afastados(), lido.trechosDosMotoristas(), ausentes);
 	}
 
 	EscalaDoDia montar(LocalDate dia, String agora) {
@@ -319,7 +326,7 @@ class ServicoDaEscala {
 				LeituraDoDia.Ausencia a = lido.ausencias().get(m.id());
 				return new Ausente(m.id(), m.nome(), a.tipo(), a.fim(), a.texto());
 			})
-			.sorted(Comparator.comparing((Ausente a) -> "ferias".equals(a.tipo())))
+			.sorted(Comparator.comparingInt((Ausente a) -> List.of("folga", "afastamento", "ferias").indexOf(a.tipo())))
 			.toList();
 		return new Livres(veiculos, motoristas, foraHoje,
 				(int) veiculos.stream().filter(VeiculoLivre::disponivel).count(),

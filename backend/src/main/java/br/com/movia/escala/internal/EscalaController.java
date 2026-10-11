@@ -125,6 +125,7 @@ class EscalaController {
 		return switch (tipo) {
 			case "VEICULO_INDISPONIVEL" -> TrocasNaEscala.MOTIVO_VEICULO_INDISPONIVEL;
 			case "MOTORISTA_NAO_PODE_DIRIGIR" -> TrocasNaEscala.MOTIVO_MOTORISTA_NAO_PODE_DIRIGIR;
+			case "MOTORISTA_AUSENTE" -> TrocasNaEscala.MOTIVO_MOTORISTA_AUSENTE;
 			case "SOBREPOSICAO" -> TrocasNaEscala.MOTIVO_SOBREPOSICAO;
 			default -> throw new RecusaNaViagem(422, "Conflito desconhecido.");
 		};

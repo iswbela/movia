@@ -171,13 +171,13 @@ describe('Ficha do motorista com documentos (demanda 011b)', () => {
     expect(selo.classList).not.toContain('vencido');
   });
 
-  it('CA-2: barra com Resumo e Documentos; selo "1" vermelho com o exame vencido', async () => {
+  it('CA-2: barra com Resumo e Documentos (e Ausências, 034); selo "1" vermelho com o exame vencido', async () => {
     await montar(ROGERIO);
     expect(
       Array.from(tela.querySelectorAll('.abas .aba')).map((b) =>
         b.textContent!.replace(/\s+/g, ' ').trim(),
       ),
-    ).toEqual(['Resumo', 'Documentos 1 fora de em dia']);
+    ).toEqual(['Resumo', 'Documentos 1 fora de em dia', 'Ausências']);
     expect(tela.querySelector('.abas .selo')!.classList).toContain('vencido');
   });
 

@@ -26,6 +26,11 @@ class ProblemaDosMotoristas extends RuntimeException {
 		return new ProblemaDosMotoristas(HttpStatus.UNPROCESSABLE_CONTENT, mensagem, Map.of());
 	}
 
+	/** 422 de um campo só (034): a mensagem é o título e também o erro do campo, para o painel marcá-lo. */
+	static ProblemaDosMotoristas invalido(String campo, String mensagem) {
+		return new ProblemaDosMotoristas(HttpStatus.UNPROCESSABLE_CONTENT, mensagem, Map.of(campo, mensagem));
+	}
+
 	static ProblemaDosMotoristas conflito(String mensagem) {
 		return new ProblemaDosMotoristas(HttpStatus.CONFLICT, mensagem, Map.of());
 	}
@@ -33,6 +38,11 @@ class ProblemaDosMotoristas extends RuntimeException {
 	/** Também para o id de outra empresa, sem revelar que ele existe. */
 	static ProblemaDosMotoristas naoEncontrado() {
 		return new ProblemaDosMotoristas(HttpStatus.NOT_FOUND, "Motorista não encontrado.", Map.of());
+	}
+
+	/** A ausência de outra empresa ou de outro motorista também cai aqui (034, CA-10). */
+	static ProblemaDosMotoristas ausenciaNaoEncontrada() {
+		return new ProblemaDosMotoristas(HttpStatus.NOT_FOUND, "Ausência não encontrada.", Map.of());
 	}
 
 	static ProblemaDosMotoristas campoDesconhecido() {

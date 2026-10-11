@@ -53,6 +53,8 @@ export interface DadosDaFicha {
   motivoDesativacao: string | null;
   versao: number;
   situacaoDocumental: SituacaoDocumental;
+  /** A folga, as férias ou o afastamento de hoje, para o chip do alto (034, RN-14); null sem ausência. */
+  ausenciaHoje?: { tipo: string; fim: string; texto: string } | null;
 }
 
 /**
@@ -277,6 +279,14 @@ const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> =
   admissao: { rotulo: 'Admissão', valor: (v) => textoDaData(v) },
 };
 
+/** Rótulos dos campos da ausência no histórico (034, RN-16); os valores já vêm formatados. */
+const CAMPOS_DA_AUSENCIA: Record<string, string> = {
+  tipo: 'Tipo',
+  inicio: 'Início',
+  fim: 'Fim',
+  observacao: 'Motivo ou observação',
+};
+
 /** "Sr. Lessa · 08/10/2026, 10:20". */
 export function quemEQuando(entrada: EntradaDoHistorico): string {
   return `${entrada.autorNome} · ${dataEHora(entrada.ocorridoEm)}`;
@@ -290,6 +300,19 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
   const documento = entrada.detalhe?.['documento'];
   if (documento) {
     return linhasDoDocumento(documento, entrada.alteracoes, entrada.detalhe);
+  }
+  // Folgas, férias e afastamentos (034, RN-16): a frase vem pronta no detalhe, com os campos alterados.
+  if (entrada.detalhe?.['acao']?.startsWith('ausencia_')) {
+    const linhas = [entrada.detalhe['resumo'] ?? 'Alterou uma ausência'];
+    for (const a of entrada.alteracoes) {
+      linhas.push(
+        `${CAMPOS_DA_AUSENCIA[a.campo] ?? a.campo}: ${a.antes || '—'} → ${a.depois || '—'}`,
+      );
+    }
+    if (entrada.motivo) {
+      linhas.push(`Motivo: ${entrada.motivo}`);
+    }
+    return linhas;
   }
   // Afastado após a chegada na Escala (015b, RN-8): a frase vem pronta no motivo.
   if (entrada.detalhe?.['acao'] === 'afastado_apos_a_chegada') {

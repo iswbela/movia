@@ -150,6 +150,17 @@ class CalculoDosCandidatosTest {
 			return CalculoDosCandidatos.sugestoes(quadro(), conflitos());
 		}
 
+		/** Os conflitos com os motoristas ausentes (034, RN-10): motorista → "de folga". */
+		Map<String, Sugestao> sugestoesComAusentes(Map<UUID, String> ausentes) {
+			Map<UUID, String> tipos = new HashMap<>();
+			veiculos.values().forEach(x -> tipos.put(x.id(), x.tipo()));
+			List<Conflito> conflitos = CalculoDosConflitos.calcular(viagens.stream()
+				.map(x -> new CalculoDosConflitos.Viagem(x.id(), x.numero(), x.saida(), x.chegada(), x.status(),
+						x.tipo(), x.veiculoId(), x.veiculo(), tipos.get(x.veiculoId()), x.motoristaId(), x.motorista()))
+				.toList(), indisponiveis, naoPodem, Map.of(), Map.of(), ausentes);
+			return CalculoDosCandidatos.sugestoes(quadro(), conflitos);
+		}
+
 	}
 
 	static Sugestao doTipo(Map<String, Sugestao> sugestoes, String tipo) {
@@ -391,6 +402,59 @@ class CalculoDosCandidatosTest {
 		assertThat(CalculoDosConflitos.calcular(semA042, massa.indisponiveis, massa.naoPodem,
 				Map.of(massa.m("Rogério Campos"), Set.of(massa.viagem("012").id()))))
 			.noneMatch(c -> c.tipo() == CalculoDosConflitos.Tipo.MOTORISTA_NAO_PODE_DIRIGIR);
+	}
+
+	@Test
+	void ca3_034_thiagoDeFolga_aSugestaoVaiParaOAndersonDepoisDoCf2_nasDuasViagens() {
+		Massa massa = new Massa();
+		UUID thiago = massa.m("Thiago Santos");
+		massa.ausencias.put(thiago, "Folga");
+
+		Map<String, Sugestao> s = massa.sugestoesComAusentes(Map.of(thiago, "de folga"));
+
+		assertThat(doTipo(s, "MOTORISTA_NAO_PODE_DIRIGIR").motorista().rotulo()).isEqualTo("Adriano Gomes");
+		Sugestao doThiago = doTipo(s, "MOTORISTA_AUSENTE");
+		assertThat(doThiago.texto()).isEqualTo(
+				"Nas viagens 015 (07:05) e 021 (12:35), escalar Anderson Rodrigues: pode dirigir e está livre nos 2 horários.");
+		assertThat(doThiago.viagens()).extracting(ViagemDoDia::numero).containsExactly("015", "021");
+		assertThat(doThiago.botao()).isEqualTo("Aplicar sugestão nas 2 viagens");
+		assertThat(doThiago.motivo()).isEqualTo("Escala: motorista ausente");
+		assertThat(doThiago.selo()).isEqualTo("Sugerido: substitui Thiago Santos");
+		// Quem foi sugerido num conflito não é sugerido em outro (015b, RN-6).
+		assertThat(doTipo(s, "SOBREPOSICAO").motorista().rotulo()).isNotIn("Adriano Gomes", "Anderson Rodrigues");
+	}
+
+	@Test
+	void rn11_034_umaViagem_aFrasePeloHorario_eSemCandidatoOAvisoDa015b() {
+		Massa massa = new Massa();
+		UUID thiago = massa.m("Thiago Santos");
+		massa.viagens.remove(massa.viagem("021"));
+		massa.ausencias.put(thiago, "Folga");
+
+		assertThat(doTipo(massa.sugestoesComAusentes(Map.of(thiago, "de folga")), "MOTORISTA_AUSENTE").texto())
+			.isEqualTo("Às 07:05, escalar Anderson Rodrigues: pode dirigir e está livre o dia todo.");
+
+		for (String nome : List.of("Ademir Pereira", "Adriano Gomes", "Anderson Rodrigues", "Bruno Carvalho",
+				"Hélio Prado", "Marcos Nogueira", "Paulo Barbosa", "Vinícius Lima")) {
+			massa.ausencias.put(massa.m(nome), "Afastamento até 08/10/2026");
+		}
+		Sugestao semCandidato = doTipo(massa.sugestoesComAusentes(Map.of(thiago, "de folga")), "MOTORISTA_AUSENTE");
+		assertThat(semCandidato.texto())
+			.isEqualTo("Nenhum motorista atende a todas as regras. Use 'Trocar' para escolher.");
+		assertThat(semCandidato.aplicavel()).isFalse();
+	}
+
+	@Test
+	void ca4_034_oAfastadoNaoPodeComOTextoDaAusencia() {
+		Massa massa = new Massa();
+		massa.ausencias.put(massa.m("Adriano Gomes"), "Afastamento até 08/10/2026");
+
+		List<Candidato> lista = CalculoDosCandidatos.motoristas(massa.quadro(), List.of(massa.viagem("042")));
+
+		assertThat(candidato(lista, "Adriano Gomes").grupo()).isEqualTo(Grupo.NAO_PODE);
+		assertThat(candidato(lista, "Adriano Gomes").motivo()).isEqualTo("Afastamento até 08/10/2026");
+		assertThat(lista.stream().filter(Candidato::sugerido).findFirst().orElseThrow().rotulo())
+			.isEqualTo("Anderson Rodrigues");
 	}
 
 }
