@@ -1,7 +1,7 @@
 ---
 id: 037a
 titulo: Deixar a lista de ônibus igual ao design atual, com a situação do dia, a linha padrão e os vencimentos
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [005, 006, 011a, 012, 014b, 015b, 016b, 024, 024b]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (lista: cabeçalho, contadores, busca, Filtros, chips, Visões salvas, filtros ativos, tabela, paginação e menu ⋯; no <script>: ST, SORD, OPTS, VIEWS, enrich, nextDoc, nextPlan, counters, cols, rows, popAt)"]
@@ -299,6 +299,11 @@ Usuários do seed: Sr. Lessa (diretor), Marcela Bastos (administrador), Patríci
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend (sem migração):** `GET /api/onibus` ganha, por ônibus, campos de leitura calculados na hora, num lugar só (`frota/internal/SituacaoDaLista`): `situacao` (RN-2), `viagemEmAndamento`, `linhaPadrao` (nula para a manutenção), `proximoVencimento`, `documentos` (o pior: vencido > sem data > vencendo > em dia), `manutencao` (preventiva vencida/próxima, consertos abertos) e `problemaEmAberto`; a passagem pela oficina ganha a `abertura`. A faixa de atenção da empresa vai no cabeçalho `X-Faixa-Atencao-Dias` da mesma resposta (a lista continua um vetor, sem quebrar quem já a usa).
+- **Consultas em lote nas APIs públicas** (uma por módulo, nunca uma por ônibus): `ViagensDaEmpresa.doDia` (já existe); `LinhasDaEmpresa.linhasDosVeiculos()` (escala padrão); `ContratosDaEmpresa.idadesMaximas()`; `DocumentosDosDonos.listarDeVarios()` e `faixas()`; `ManutencaoDaFrota.resumo()` (nova interface pública da manutenção); `ProblemasQueImpedemRodar.veiculosComProblemaEmAberto()`; `OnibusNaOficina.Passagem.abertura`.
+- **Frontend:** `frota/lista-de-onibus.*` reescrita no desenho do design (contadores, interruptor "Só com pendência", 7 filtros, Visões salvas, chip por valor, colunas Foto, Linha padrão e Próximo vencimento, menu de 220 px); `estado-da-lista.ts` guarda também a pendência; `documento.ts` (`notaDoParado` com "venceu há N dias"); novos tokens de cor em `styles.scss`. A manutenção não recebe a coluna, o filtro nem a visão de linha.
+- **Testes:** integração com o seed (relógio 06/10/2026 06:40) para CA-1 a CA-15 no backend; isolamento A/B (CA-16); testes de componente do Angular para a tela (CA-1 a CA-17); os testes antigos da lista (005, 006, 011a, 012, 019a, 024) mudam só onde a demanda manda.
+- **Riscos:** a 038 mexe numa linha do `lista-de-onibus.scss` (selo do botão Filtros); "Em viagem" depende do status gravado da viagem (sem relógio da demo, a lista real mostra 0 em viagem fora de 06/10/2026).
 ## Notas do dev
 Branch: `demanda/037a-onibus-lista-fiel-ao-design`.
 
