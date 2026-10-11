@@ -1,7 +1,7 @@
 ---
 id: 038
 titulo: Deixar a casca do sistema (menu lateral e topo) igual ao design atual
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [004, 016b]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (aside e header: logo, menu, grupo Cadastros em árvore, rodapé do menu; topo com busca, Avisar um problema, sino e usuário)", "docs/design/atual/Home v2.dc.html (mesma casca: grupo Cadastros fechado, seta do usuário)", "docs/design/atual/Alertas.dc.html (sino na própria tela de Alertas)"]
@@ -115,6 +115,14 @@ Usuários do seed local (004, 006, 007): Sr. Lessa (diretor), Marcela Bastos (ad
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+Só frontend, sem migração e sem mudança de API.
+
+- `frontend/src/styles.scss`: o vermelho do item atual do menu (`--mv-menu-ativo-texto`) passa a ser o da marca (#E11D2E, ADR-011 e RN-3); tokens novos para o topo: `--mv-avisar-fundo-hover` (#fbdcd7), `--mv-topo-botao-fundo` (#f5f6f8) e `--mv-topo-botao-icone` (#24221f).
+- `frontend/src/app/casca/casca.ts` e `casca.html`: a URL atual vira um sinal; o cabeçalho de grupo só fica em 600 e `#24221f` quando está aberto e contém a página atual (classe `com-atual`); ao navegar, ficam abertos só o grupo da página atual (CA-3: no Início, Cadastros aparece fechado); o sino ganha a classe `na-tela` em `/alertas`.
+- `frontend/src/app/casca/casca.scss`: espaço de 16 px no topo; "Avisar um problema" vermelho-claro, 700, `padding 11px 16px`; sino cinza com ícone escuro (vermelho-claro em Alertas); usuário com avatar 700, nome 700, seta `#8a8986` e `padding-left 8px`, sem fundo no hover.
+- `casca-celular.scss`: nada muda além do que vem das regras de cima (as cores valem também no celular, RN-10).
+- Testes: `casca.spec.ts` e `barra-inferior.spec.ts` ganham os testes da 038 (classes e estilos calculados).
+- Riscos: o token do item atual também é usado na Escala e na lista de ônibus (passam ao vermelho da marca, como as demandas 036 e 037a pedem); o botão da ficha do ônibus e do motorista fica com a 037b, que mexe no mesmo arquivo de estilo.
 ## Notas do dev
 Branch: `demanda/038-casca-fiel-ao-design`.
 
