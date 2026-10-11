@@ -3,6 +3,7 @@ package br.com.movia.contas;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -14,6 +15,9 @@ public interface ContasDaEmpresa {
 
 	/** As contas a receber e as a pagar, pelo vencimento e pelo número. */
 	List<Conta> todas();
+
+	/** O último saldo bancário informado até {@code dia}, inclusive (027, RN-3); vazio se nunca foi informado. */
+	Optional<BigDecimal> saldoAte(LocalDate dia);
 
 	enum Tipo {
 		RECEBER, PAGAR

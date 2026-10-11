@@ -118,6 +118,16 @@ class ServicoDoFinanceiro {
 		});
 	}
 
+	/** O caixa projetado de D a D + 30 (030b), numa transação com a empresa do contexto. */
+	CaixaProjetado.Caixa caixa(LocalDate hoje) {
+		return transacao.execute(s -> {
+			Map<UUID, String> nomes = contratos.clientes()
+				.stream()
+				.collect(Collectors.toMap(c -> c.id(), c -> c.nome(), (a, b) -> a));
+			return CaixaProjetado.projetar(hoje, contas.saldoAte(hoje), contas.todas(), nomes);
+		});
+	}
+
 	/**
 	 * RN-5: o contrato da medição ligada, se houver; senão o do cliente, se ele tiver um só. Conta a pagar não
 	 * tem contrato.

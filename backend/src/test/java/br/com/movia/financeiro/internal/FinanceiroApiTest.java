@@ -1,6 +1,7 @@
 package br.com.movia.financeiro.internal;
 
 import static br.com.movia.financeiro.internal.FinanceiroComOSeedTest.corpo;
+import static br.com.movia.financeiro.internal.FinanceiroComOSeedTest.numero;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
@@ -114,6 +115,45 @@ class FinanceiroApiTest extends TesteIntegrado {
 		assertThat(JsonPath.<List<String>>read(json, "$.contas[?(@.numero == 'CR-8001')].contrato"))
 			.containsExactly("CT-Beta");
 		assertThat(json).doesNotContain("Alfa", "CR-7001", "777777");
+	}
+
+	MockHttpServletResponse caixa(ClienteDaApi api) throws Exception {
+		return mvc.perform(api.comSessao(get("/api/financeiro/caixa"))).andReturn().getResponse();
+	}
+
+	void saldo(UUID empresa, String valor) {
+		DocumentosDeTeste.executarNoContexto(empresa,
+				"insert into movia.saldo_bancario (id, empresa_id, data, valor) values (?, ?, ?, ?::numeric)",
+				UUID.randomUUID(), empresa, LocalDate.now(FUSO), valor);
+	}
+
+	@Test
+	void caixa_ca10_motoristaTrafegoManutencaoEClienteRecebem403() throws Exception {
+		UUID empresa = empresa("Cliente Caixa", "CR-2", "1000.00");
+		saldo(empresa, "5000.00");
+		for (String perfil : List.of("motorista", "trafego", "manutencao", "cliente")) {
+			assertThat(caixa(entrarComo(empresa, perfil)).getStatus()).as(perfil).isEqualTo(403);
+		}
+		for (String perfil : List.of("administrador", "diretor", "administrativo")) {
+			assertThat(caixa(entrarComo(empresa, perfil)).getStatus()).as(perfil).isEqualTo(200);
+		}
+	}
+
+	@Test
+	void caixa_ca10_oCaixaDeBParteDoSaldoDeBESoTiraAContaDeB() throws Exception {
+		UUID a = empresa("Alfa Caixa", "CR-7101", "777777.00");
+		saldo(a, "900000.00");
+		UUID b = empresa("Beta Caixa", "CR-8101", "1234.50");
+		saldo(b, "1000.00");
+
+		String json = corpo(caixa(entrarComo(b, "diretor")));
+		assertThat(numero(JsonPath.read(json, "$.saldoHoje"))).isEqualByComparingTo("1000.00");
+		assertThat(JsonPath.<List<String>>read(json, "$.dias[*].lancamentos[*].numero"))
+			.containsExactly("CP-CR-8101");
+		assertThat(numero(JsonPath.read(json, "$.dias[30].saldo"))).isEqualByComparingTo("-234.50");
+		// A simulação é a conta a receber vencida de B.
+		assertThat((String) JsonPath.read(json, "$.simulacao.conta.numero")).isEqualTo("CR-8101");
+		assertThat(json).doesNotContain("Alfa", "CR-7101", "777777", "900000");
 	}
 
 	@Test

@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 import org.junit.jupiter.api.Test;
@@ -146,9 +149,152 @@ class FinanceiroComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(corpo,
 				"$.cartoes[?(@.chave == 'proximos-30-dias')].link.rota"))
 			.containsExactly("/financeiro");
+		// 030b: o saldo de hoje e o previsto abrem o Caixa projetado.
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[1].link"))
+			.containsExactly("/financeiro?ver=caixa");
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[2].link"))
+			.containsExactly("/financeiro?ver=caixa");
+	}
+
+	// --- 030b: caixa projetado ---
+
+	@Test
+	void caixa_ca1_ca2_saldoDePartidaSaldoDeCadaDiaEEm0511IgualAoSaldoPrevistoDoInicio() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		String json = corpo(caixa(diretor));
+		assertThat((String) JsonPath.read(json, "$.hoje")).isEqualTo("2026-10-06");
+		assertThat(numero(JsonPath.read(json, "$.saldoHoje"))).isEqualByComparingTo("248400");
+		List<Map<String, Object>> dias = JsonPath.read(json, "$.dias");
+		assertThat(dias).hasSize(31);
+		assertThat(dias.getFirst().get("data")).isEqualTo("2026-10-06");
+		assertThat(dias.getLast().get("data")).isEqualTo("2026-11-05");
+
+		// CA-2: os dias citados; os outros repetem o anterior.
+		Map<String, String> esperado = new LinkedHashMap<>();
+		esperado.put("2026-10-06", "248400");
+		esperado.put("2026-10-07", "90800");
+		esperado.put("2026-10-08", "31000");
+		esperado.put("2026-10-09", "26580");
+		esperado.put("2026-10-13", "282990");
+		esperado.put("2026-10-15", "357168");
+		esperado.put("2026-10-20", "347848");
+		esperado.put("2026-10-23", "345008");
+		esperado.put("2026-10-30", "331208");
+		esperado.put("2026-11-03", "355788");
+		BigDecimal anterior = null;
+		for (Map<String, Object> d : dias) {
+			BigDecimal saldo = inteiro(d.get("saldo"));
+			String citado = esperado.get((String) d.get("data"));
+			assertThat(saldo).as((String) d.get("data")).isEqualByComparingTo(citado != null ? new BigDecimal(citado) : anterior);
+			anterior = saldo;
+		}
+		BigDecimal menor = dias.stream().map(d -> numero(d.get("saldo"))).min(BigDecimal::compareTo).orElseThrow();
+		assertThat(inteiro(menor)).isEqualByComparingTo("26580");
+		assertThat(dias.stream().filter(d -> numero(d.get("saldo")).compareTo(menor) == 0).map(d -> d.get("data")))
+			.containsExactly("2026-10-09", "2026-10-10", "2026-10-11", "2026-10-12");
+
+		// CA-1: "Em 05/11" é o "saldo previsto" do cartão "Próximos 30 dias" do Início.
+		String inicio = corpo(diretor.inicio());
+		List<Object> previsto = JsonPath.read(inicio,
+				"$.cartoes[*].blocos[?(@.chave == 'contas')].detalhes[?(@.rotulo == 'saldo previsto')].valor");
+		assertThat(inteiro(dias.getLast().get("saldo"))).isEqualByComparingTo(numero(previsto.getFirst()));
+	}
+
+	@Test
+	void caixa_ca3_ca4_diaUtilEFeriado() throws Exception {
+		String json = corpo(caixa(entrar("diretor.lessa@exemplo.com.br")));
+		List<Map<String, Object>> dias = JsonPath.read(json, "$.dias");
+		assertThat(numeros(dias, "2026-10-13")).containsExactly("CR-1279", "CR-1283");
+		assertThat(numeros(dias, "2026-11-03")).contains("CR-1284");
+		assertThat(numeros(dias, "2026-10-09")).containsExactly("CP-0904", "CP-0905");
+		assertThat(numeros(dias, "2026-10-23")).contains("CP-0909");
+		for (String vazio : List.of("2026-10-10", "2026-10-11", "2026-10-12", "2026-10-25", "2026-10-31",
+				"2026-11-01", "2026-11-02")) {
+			assertThat(numeros(dias, vazio)).as(vazio).isEmpty();
+		}
+		assertThat(dia(dias, "2026-10-12")).containsEntry("feriado", "Feriado de N. Sra. Aparecida");
+		assertThat(dia(dias, "2026-11-02")).containsEntry("feriado", "Feriado de Finados");
+		assertThat(dia(dias, "2026-10-10")).containsEntry("fimDeSemana", true).containsEntry("feriado", null);
+		assertThat(dia(dias, "2026-10-09")).containsEntry("fimDeSemana", false);
+
+		// CA-4: a NF 1.279 com o cliente e o vencimento, deslocada; as contas a pagar deslocadas para trás (a massa
+		// escreve "(fictício)" na descrição da contabilidade, como na 030a).
+		Map<String, Object> nf1279 = lancamentos(dias, "2026-10-13").getFirst();
+		assertThat(nf1279).containsEntry("tipo", "receber")
+			.containsEntry("cliente", "Mineração Pedra Alta")
+			.containsEntry("vencimento", "2026-10-10")
+			.containsEntry("deslocada", true);
+		assertThat((String) nf1279.get("descricao")).startsWith("NF 1.279 — ");
+		assertThat(numero(nf1279.get("valor"))).isEqualByComparingTo("233730");
+		assertThat(lancamentos(dias, "2026-10-09")).extracting(l -> l.get("descricao") + " " + l.get("deslocada"))
+			.containsExactly("Rastreamento — mensalidade 18 veículos true", "Escritório de contabilidade (fictício) true");
+	}
+
+	@Test
+	void caixa_ca5_ca6_aSimulacaoEANf1282DaAtlasLogNoDia08() throws Exception {
+		String json = corpo(caixa(entrar("diretor.lessa@exemplo.com.br")));
+		assertThat((String) JsonPath.read(json, "$.simulacao.dia")).isEqualTo("2026-10-08");
+		Map<String, Object> conta = JsonPath.read(json, "$.simulacao.conta");
+		assertThat(conta).containsEntry("numero", "CR-1282")
+			.containsEntry("cliente", "Atlas Log — Centro de Distribuição")
+			.containsEntry("tipo", "receber")
+			.containsEntry("vencimento", "2026-09-30");
+		assertThat(numero(conta.get("valor"))).isEqualByComparingTo("24200");
+		// A vencida não entra em nenhum dia da projeção (RN-3).
+		assertThat(JsonPath.<List<String>>read(json, "$.dias[*].lancamentos[*].numero")).doesNotContain("CR-1282");
+		// CA-6: entram R$ 410.618 e saem R$ 303.230 na janela.
+		List<Map<String, Object>> dias = JsonPath.read(json, "$.dias");
+		assertThat(inteiro(dias.stream().map(d -> numero(d.get("entradas"))).reduce(BigDecimal.ZERO, BigDecimal::add)))
+			.isEqualByComparingTo("410618");
+		assertThat(inteiro(dias.stream().map(d -> numero(d.get("saidas"))).reduce(BigDecimal.ZERO, BigDecimal::add)))
+			.isEqualByComparingTo("303230");
+	}
+
+	@Test
+	void caixa_ca8_valeSerenoSemSaldo_semDiasNemSimulacao() throws Exception {
+		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
+		assertThat(equipe.escolher(UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000003")).getStatus())
+			.isEqualTo(200);
+		String json = corpo(caixa(equipe));
+		assertThat((Object) JsonPath.read(json, "$.saldoHoje")).isNull();
+		assertThat(JsonPath.<List<Object>>read(json, "$.dias")).isEmpty();
+		assertThat((Object) JsonPath.read(json, "$.simulacao")).isNull();
+	}
+
+	@Test
+	void caixa_ca10_trafegoManutencaoEClienteRecebem403_administrativoEAdministradorVeem() throws Exception {
+		for (String email : List.of("patricia.moura@exemplo.com.br", "marcela.bastos@exemplo.com.br")) {
+			assertThat(caixa(entrar(email)).getStatus()).as(email).isEqualTo(200);
+		}
+		for (String email : List.of("julio.ramos@exemplo.com.br", "edson.pires@exemplo.com.br",
+				"renata.duarte@exemplo.com.br")) {
+			assertThat(caixa(entrar(email)).getStatus()).as(email).isEqualTo(403);
+		}
 	}
 
 	// --- apoio ---
+
+	private MockHttpServletResponse caixa(ClienteDaApi api) throws Exception {
+		return mvc.perform(api.comSessao(get("/api/financeiro/caixa"))).andReturn().getResponse();
+	}
+
+	private static Map<String, Object> dia(List<Map<String, Object>> dias, String data) {
+		return dias.stream().filter(d -> data.equals(d.get("data"))).findFirst().orElseThrow();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> lancamentos(List<Map<String, Object>> dias, String data) {
+		return (List<Map<String, Object>>) dia(dias, data).get("lancamentos");
+	}
+
+	private static List<Object> numeros(List<Map<String, Object>> dias, String data) {
+		return lancamentos(dias, data).stream().map(l -> l.get("numero")).toList();
+	}
+
+	/** Em reais, sem os centavos (RN-5). */
+	private static BigDecimal inteiro(Object valor) {
+		return numero(valor).setScale(0, RoundingMode.HALF_UP);
+	}
 
 	private static Predicate<Map<String, Object>> tipo(String tipo) {
 		return c -> tipo.equals(c.get("tipo"));

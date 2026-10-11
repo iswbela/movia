@@ -1,9 +1,11 @@
 package br.com.movia.contas.internal;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -48,6 +50,16 @@ class TodasAsContas implements ContasDaEmpresa {
 			contas.sort(Comparator.comparing(Conta::vencimento).thenComparing(Conta::numero));
 			return contas;
 		});
+	}
+
+	@Override
+	public Optional<BigDecimal> saldoAte(LocalDate dia) {
+		return transacao.execute(s -> jdbc.sql("""
+				select valor from movia.saldo_bancario
+				 where data <= ? order by data desc limit 1""")
+			.param(dia)
+			.query(BigDecimal.class)
+			.optional());
 	}
 
 }
