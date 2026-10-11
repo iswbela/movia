@@ -92,6 +92,27 @@
   --mv-raio-secao: 20px;
   --mv-sombra-secao: 0 1px 2px rgba(20, 24, 40, 0.04);
 
+  /* Lista de ônibus (037a, design Cadastros-Onibus): situação do dia, contadores, foto e interruptor */
+  --mv-onibus-pronto-fundo: #eaf6ef;
+  --mv-onibus-pronto-texto: #1b6b33;
+  --mv-onibus-pronto-ponto: #2a9d4f;
+  --mv-onibus-viagem-fundo: #e8eefb;
+  --mv-onibus-viagem-texto: #2456a8;
+  --mv-onibus-viagem-ponto: #2f6fd6;
+  --mv-onibus-oficina-fundo: #fff0e3;
+  --mv-onibus-oficina-contador: #fff5ea;
+  --mv-onibus-oficina-texto: #a3470a;
+  --mv-onibus-oficina-ponto: #e0702a;
+  --mv-onibus-parado-fundo: #fdecea;
+  --mv-onibus-parado-texto: #b3261a;
+  --mv-onibus-foto-fundo: #eef0f3;
+  --mv-onibus-foto-icone: #9a9fa7;
+  --mv-onibus-valor: #4b4a48;
+  --mv-lista-interruptor-desligado: #d6d8dc;
+  --mv-lista-botao-hover: #f0f1f3;
+  --mv-lista-mais-hover: #eceef1;
+  --mv-sombra-menu-da-lista: 0 12px 32px rgba(20, 24, 40, 0.16);
+
   /* Documentos: situação de cada documento e "Parado (documento)" (design Cadastros-Onibus e Alertas, 011a) */
   --mv-documento-vencido-fundo: #fdecea;
   --mv-documento-vencido-texto: #b3261a;
