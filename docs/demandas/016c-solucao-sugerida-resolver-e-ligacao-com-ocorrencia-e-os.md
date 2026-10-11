@@ -1,7 +1,7 @@
 ---
 id: 016c
 titulo: Ver a solução sugerida para um problema, aplicá-la, dar o problema como resolvido e ligá-lo à ocorrência e ao conserto
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [016b, 015b, 024c, 023, 016a, 014a]
 telas: ["prompts-design.md A2 'Solução sugerida' (viagens afetadas, substituto com motivo, opções marcadas, 'Resolver agora' e 'Só registrar', cenários A, B e C)", "PROMPT-DESIGN A1 (quebra OC-0405 com 'Ver OS'), A2 (conflitos), A8 (detalhe da OS: 'vínculo com a ocorrência de origem'), A9 (Alertas), B3 (Ocorrências)", "docs/polimento.md: Início, item da quebra com 'Ver ordem de serviço' (023b)", "Mapa.html (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -242,7 +242,58 @@ Usuários do seed: `diretor.lessa@exemplo.com.br`, `julio.ramos@exemplo.com.br` 
 - **Tela:** a solução no fechamento do "Avisar um problema" ("Só registrar" e "Resolver agora") e num modal aberto pelo painel ("Ver solução sugerida"); "Dar como resolvido" e "Cancelar aviso" no painel; chip e linha "problema" em Alertas; links do aviso e da OS na ocorrência; origem com link na OS.
 - **Riscos:** números do seed que mudam de lado (016a, 017a, 019a, 023, 024); a transação única entre três módulos; o 016b em testes de componente que usavam o botão "Avisar".
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os`.
+Branch: `demanda/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os`. Migração **V47** (`V47__pendencia_ocorrencia_e_os.sql`; a V46 é da 012).
+
+**Como testar manualmente** (perfil local, seed da IML, D = hoje):
+1. Entre como `diretor.lessa@exemplo.com.br`. No Início, "Quebra · em tratamento" aparece uma vez só: "Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico." com "Ver ordem de serviço" (abre a OS-0241, cuja origem é o link "Ocorrência OC-0405 (quebra em viagem)"). O "Bloqueante · escala" do 1009 continua à parte.
+2. Alertas: o grupo Vencido ganha "Quebrou / não liga — ônibus 1009" com o chip "problema", "Em andamento · Júlio Ramos (tráfego)", "avisado às 05:29" e "Ver o aviso". O chip "problema" (logo depois de "documento") filtra.
+3. No painel do aviso (`/pendencias/<id>`): "Ocorrência OC-0405" e "Conserto OS-0241 · Em diagnóstico", histórico vazio. "Ver solução sugerida": 031, 034 e 051, "Usar o ônibus 1007 nas 3 viagens" com o motivo da 015b, as três opções marcadas com as prévias (Bruno, Vinícius e Sílvia) e "Conserto já aberto: OS-0241 (em diagnóstico).". "Resolver agora": "Feito: 3 viagens passaram para o 1007, motoristas e cliente avisados." e um "Abrir no WhatsApp" por mensagem; a Escala fica com 2 bloqueantes e as alterações já marcadas como enviadas; o aviso continua Em andamento.
+4. "Avisar um problema" › Pneu furado › micro 1014 › Não: "Nenhuma viagem afetada se resolvido até 12:05", "Trocar" desmarcada e o prazo às 12:05. "Só registrar" grava como na 016b. Com "Quebrou / não liga" no 1004, "Abrir o conserto na oficina" vem marcada e o "Resolver agora" abre a OS (origem "Aviso: quebrou / não liga", com o link).
+5. "Dar como resolvido" e "Cancelar aviso" no painel; o resolvido mostra "Resolvido por … · data: …" sem botões. Resolvendo o aviso do 1009, a OC-0405 passa a Resolvida e o item da quebra sai do Início; o 1009 continua na oficina pela OS-0241.
+
+**CAs e testes** (backend em `backend/src/test/java/br/com/movia/`, frontend em `frontend/src/app/`)
+| CA | Teste |
+|---|---|
+| CA-1 | `escala/internal/SolucaoSugeridaComOSeedTest.ca1_*`; `inicio/internal/InicioComOSeedTest.ca1_*` e `ca5_*`; `ocorrencias/internal/OcorrenciasComOSeedTest.ca7_*`; e2e `ocorrencias.spec.ts` (só leitura) |
+| CA-2 | `SolucaoSugeridaComOSeedTest.ca2_*`; `pendencias/solucao-016c.spec.ts` "CA-2" |
+| CA-3 | `SolucaoSugeridaComOSeedTest.ca3_*` (inclui os dois cliques: 409 e nada a mais); `solucao-016c.spec.ts` "CA-3" (modal e painel) |
+| CA-4 | `SolucaoSugeridaComOSeedTest.ca4_*` |
+| CA-5 | `SolucaoSugeridaComOSeedTest.ca5_*` (06:40 e 10:40); `solucao-016c.spec.ts` "CA-5" |
+| CA-6 | `SolucaoSugeridaComOSeedTest.ca6_*` |
+| CA-7 | `SolucaoSugeridaComOSeedTest.ca7_*`; `solucao-016c.spec.ts` "CA-7" |
+| CA-8 | `SolucaoSugeridaComOSeedTest.ca8_*`; `solucao-016c.spec.ts` "CA-8"; `pendencias/ligacoes-016c.spec.ts` "CA-8" |
+| CA-9 | `escala/internal/SolucaoComFalhaNaOsTest.ca9_*`; `solucao-016c.spec.ts` "CA-9" |
+| CA-10 | `SolucaoSugeridaComOSeedTest.ca10_*`; `solucao-016c.spec.ts` "CA-10" (modal e painel) |
+| CA-11 | `SolucaoSugeridaComOSeedTest.ca11_*` |
+| CA-12 | `SolucaoSugeridaComOSeedTest.ca12_*`; `solucao-016c.spec.ts` "CA-12" (três) |
+| CA-13 | `SolucaoSugeridaComOSeedTest.ca13_*`; `OcorrenciasComOSeedTest.ca3_*`; `ligacoes-016c.spec.ts` "CA-13" e "CA-8 e CA-13" |
+| CA-14 | `documentos/internal/AlertasComOSeedTest` e `manutencao/internal/PreventivasNosAlertasComOSeedTest` (números novos); `SolucaoSugeridaComOSeedTest.ca14_*`; `documentos/internal/OrdemDasFontesDeAlertasTest`; `ligacoes-016c.spec.ts` "CA-14" |
+| CA-15 | `SolucaoSugeridaComOSeedTest.ca15_*`; `solucao-016c.spec.ts` "CA-15" |
+| CA-16 | `escala/internal/SolucaoIsolamentoTest.ca16_*` (inclui a recusa do banco nas três ligações); `CatalogoRlsTest` sem mudança |
+| CA-17 | `solucao-016c.spec.ts` "CA-17" (quatro); `SolucaoSugeridaComOSeedTest.ca17_rn7_*` (API) |
+| CA-18 | `SolucaoSugeridaComOSeedTest.ca18_*`; `SeedDoDiaTest` (o seed novo entra nos seeds do dia); `solucao-016c.spec.ts` "CA-13 e CA-18"; o script gera o mesmo arquivo (conferido rodando duas vezes: mesmo hash) |
+
+**Decisões**
+- **Onde fica a solução:** o `escala` já dependia de `pendencias` e de `manutencao`, e o `pendencias` não pode depender do `escala` (ciclo). Por isso a "Solução sugerida" e o "Resolver agora" ficam em `escala.internal.SolucaoSugerida`, com as rotas `/api/solucao` (rascunho do modal), `/api/solucao/avisos/{id}` (painel) e `POST /api/solucao/aplicar`. O `pendencias` ganhou a API pública `AvisosDeProblema` (ler, avisar, trocar quem cuida e registrar a solução, na transação de quem chama) e `AvisosDasOcorrencias` (status e responsável derivados, para o módulo `ocorrencias`, que passa a depender de `pendencias`). O `pendencias` depende agora também de `documentos` (fonte de Alertas). O `ModulosTest` passa.
+- **Transação única:** aviso (ou troca de quem cuida) → trocas da 015b (uma ação por substituto, motivo "Aviso: quebrou / não liga" no histórico de cada viagem) → OS da 024c → marcar como enviadas as alterações das viagens trocadas (015c) → entrada "Solução aplicada: …" no aviso. Qualquer recusa ou falha desfaz tudo. Recusa da troca (409 ou 422) vira 409 "A escala mudou. A solução foi atualizada.", e a tela recalcula.
+- **"Avisar os motoristas":** marca como enviadas, pelo registro de envio da 015c, só as alterações pendentes das viagens trocadas (a conta da 015c é por viagem e campo); as de outras viagens continuam pendentes. A resposta traz o texto e o link `wa.me` de cada motorista e do contato do cliente, que a tela mostra no fim ("Abrir no WhatsApp"): o Movia não envia sozinho.
+- **Prévia antes da troca:** a mesma conta da 015c (`CalculoDoEnvio`), com as trocas propostas entrando como alterações pendentes e a viagem já com o substituto.
+- **Sem viagens afetadas (RN-2):** nenhuma opção aparece, nem o conserto, e só "Só registrar" (como no CA-6). O 1004 do CA-8 tem viagens hoje, então o conserto aparece.
+- **Substituto por viagem:** quando nenhum atende todas, o primeiro apto de cada viagem que não esteja escolhido para outra viagem no mesmo horário; se alguma viagem fica sem nenhum, "Trocar" fica indisponível para todas.
+- **Coluna `ocorrencia.os`:** sai na V47, depois de preencher `os_id` empresa por empresa. O seed das ocorrências grava a OS pelo id.
+- **Divergência no CA-13:** a massa liga também a OC-0402 à OS-0235 (`os_id` na massa e origem "ocorrência OC-0402 (avaria…)" na OS). Segui a RN-11 (preencher pelo texto): a OC-0402 aponta para a OS-0235, e 4 ocorrências ficam sem OS, não 5.
+- **Números de Alertas:** com as preventivas da 017a, o diretor vai de 4 · 2 · 4 · 0 (sino 10) para **5 · 2 · 4 · 0 (sino 11)** e a manutenção de 3 · 1 · 3 · 0 (sino 7) para **4 · 1 · 3 · 0 (sino 8)**; no grupo, documentos, preventivas e avisos, em ordem explícita (`@Order` com `FonteDeAlertas.ORDEM_PREVENTIVAS` e `ORDEM_PROBLEMAS`, ordenadas pelo painel), não pela injeção.
+- **Mensagem ao cliente [HIPÓTESE]:** viagens da mesma linha e do mesmo substituto numa frase só. No CA-4 (015 e 036, ambas da linha 401), sai "Olá, Diego. As viagens de hoje da linha 401 (07:05 e 18:05) saem no horário, com o motorista Adriano Gomes." (o CA traz a frase do design, que só tinha a 015).
+- **Status e responsável da ocorrência ligada:** aviso cancelado mantém os gravados na ocorrência; a ocorrência ligada não gera item próprio no Início em nenhum status do aviso.
+- **Textos [HIPÓTESE]:** "Use de 3 a 300 caracteres.", "Aviso cancelado.", "Seu perfil não abre OS.", "Conserto já aberto: OS-0241." (409), "Usar o motorista Adriano Gomes nas 2 viagens", "Folguista: pode dirigir e está livre o dia todo.", "Feito: conserto aberto (OS-0242).", origem da OS "aviso: quebrou / não liga", "Abrir a Escala" como link do "Troque pela Escala.".
+- **Constantes da RN-3** (2 horas, 30 minutos, pneu furado e abastecer) em `SolucaoSugerida`, prontas para virar configuração por empresa (P-1).
+- **Modal do painel:** o botão secundário é "Fechar" (o aviso já está gravado); "Resolver agora" troca quem cuida só se mudou, com a versão que o painel mostrava.
+
+**Débitos técnicos**
+- O seed do aviso volta ao estado da massa a cada dia, mas os avisos criados pela tela em dias anteriores continuam (podem deixar ônibus fora da escala no dia seguinte).
+- O "Desfazer" do design fica para a demanda futura (fora do escopo). Concluir a OS não resolve o aviso (P-4).
+- Sem ponta a ponta que grave: o "Resolver agora" muda a massa compartilhada; o e2e só confere o item da quebra no Início.
+- O texto da frase da ocorrência no Início está em dois lugares (`OcorrenciasNoInicio` e `PendenciasNoInicio`), porque o `ocorrencias` depende de `pendencias` e o contrário criaria ciclo.
 
 <!-- ===== Seções do QA ===== -->
 
