@@ -237,12 +237,12 @@ Usuários do seed: `diretor.lessa@exemplo.com.br`, `julio.ramos@exemplo.com.br` 
 - **`documentos`:** `FonteDeAlertas` ganha o perfil (a manutenção só vê avisos de ônibus) e a ordem explícita das fontes (`@Order` lido pelo painel): documentos, preventivas, avisos.
 - **`ocorrencias`:** status e responsável vindos do aviso ligado (RN-13), detalhe com o aviso e a OS por referência; a ocorrência ligada a aviso não gera item próprio no Início.
 - **`manutencao`:** o detalhe da OS ganha a origem ligada (ocorrência ou aviso) com o link (RN-14).
-- **Migração V47** (`V47__pendencia_ocorrencia_e_os.sql`): na `pendencia`, `ocorrencia_id` (única) e `os_id`, o encerramento (quem, quando, o texto) e a marca da solução aplicada; na `ocorrencia`, `os_id` preenchido pelo texto `os` da V23 (empresa por empresa, com o RLS) e a coluna de texto removida. Chaves estrangeiras compostas com `empresa_id` (o banco recusa ligar empresas diferentes). Reversível (comentário no fim).
+- **Migração V49** (`V49__pendencia_ocorrencia_e_os.sql`): na `pendencia`, `ocorrencia_id` (única) e `os_id`, o encerramento (quem, quando, o texto) e a marca da solução aplicada; na `ocorrencia`, `os_id` preenchido pelo texto `os` da V23 (empresa por empresa, com o RLS) e a coluna de texto removida. Chaves estrangeiras compostas com `empresa_id` (o banco recusa ligar empresas diferentes). Reversível (comentário no fim).
 - **Seed:** `scripts/gerar_seed_pendencias.py` gera `R__viagens_ficticias_pendencias.sql` com o aviso do 1009 (RN-12); o seed das ocorrências passa a gravar a OS por referência.
 - **Tela:** a solução no fechamento do "Avisar um problema" ("Só registrar" e "Resolver agora") e num modal aberto pelo painel ("Ver solução sugerida"); "Dar como resolvido" e "Cancelar aviso" no painel; chip e linha "problema" em Alertas; links do aviso e da OS na ocorrência; origem com link na OS.
 - **Riscos:** números do seed que mudam de lado (016a, 017a, 019a, 023, 024); a transação única entre três módulos; o 016b em testes de componente que usavam o botão "Avisar".
 ## Notas do dev
-Branch: `demanda/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os`. Migração **V47** (`V47__pendencia_ocorrencia_e_os.sql`; a V46 é da 012).
+Branch: `demanda/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os`. Migração **V49** (`V49__pendencia_ocorrencia_e_os.sql`; a V46 é da 012).
 
 **Como testar manualmente** (perfil local, seed da IML, D = hoje):
 1. Entre como `diretor.lessa@exemplo.com.br`. No Início, "Quebra · em tratamento" aparece uma vez só: "Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico." com "Ver ordem de serviço" (abre a OS-0241, cuja origem é o link "Ocorrência OC-0405 (quebra em viagem)"). O "Bloqueante · escala" do 1009 continua à parte.
@@ -280,7 +280,7 @@ Branch: `demanda/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os`. 
 - **Prévia antes da troca:** a mesma conta da 015c (`CalculoDoEnvio`), com as trocas propostas entrando como alterações pendentes e a viagem já com o substituto.
 - **Sem viagens afetadas (RN-2):** nenhuma opção aparece, nem o conserto, e só "Só registrar" (como no CA-6). O 1004 do CA-8 tem viagens hoje, então o conserto aparece.
 - **Substituto por viagem:** quando nenhum atende todas, o primeiro apto de cada viagem que não esteja escolhido para outra viagem no mesmo horário; se alguma viagem fica sem nenhum, "Trocar" fica indisponível para todas.
-- **Coluna `ocorrencia.os`:** sai na V47, depois de preencher `os_id` empresa por empresa. O seed das ocorrências grava a OS pelo id.
+- **Coluna `ocorrencia.os`:** sai na V49, depois de preencher `os_id` empresa por empresa. O seed das ocorrências grava a OS pelo id.
 - **Divergência no CA-13:** a massa liga também a OC-0402 à OS-0235 (`os_id` na massa e origem "ocorrência OC-0402 (avaria…)" na OS). Segui a RN-11 (preencher pelo texto): a OC-0402 aponta para a OS-0235, e 4 ocorrências ficam sem OS, não 5.
 - **Números de Alertas:** com as preventivas da 017a, o diretor vai de 4 · 2 · 4 · 0 (sino 10) para **5 · 2 · 4 · 0 (sino 11)** e a manutenção de 3 · 1 · 3 · 0 (sino 7) para **4 · 1 · 3 · 0 (sino 8)**; no grupo, documentos, preventivas e avisos, em ordem explícita (`@Order` com `FonteDeAlertas.ORDEM_PREVENTIVAS` e `ORDEM_PROBLEMAS`, ordenadas pelo painel), não pela injeção.
 - **Mensagem ao cliente [HIPÓTESE]:** viagens da mesma linha e do mesmo substituto numa frase só. No CA-4 (015 e 036, ambas da linha 401), sai "Olá, Diego. As viagens de hoje da linha 401 (07:05 e 18:05) saem no horário, com o motorista Adriano Gomes." (o CA traz a frase do design, que só tinha a 015).
