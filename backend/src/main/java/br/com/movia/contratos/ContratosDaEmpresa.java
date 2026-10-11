@@ -3,6 +3,7 @@ package br.com.movia.contratos;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +16,12 @@ public interface ContratosDaEmpresa {
 
 	/** Todos os contratos, por número. */
 	List<Resumo> listar();
+
+	/**
+	 * A idade máxima do veículo exigida por contrato (exigências, RN-5), pelo id do contrato; contrato
+	 * sem exigência de idade fica de fora. Para a lista de ônibus (037a, RN-12).
+	 */
+	Map<UUID, Integer> idadesMaximas();
 
 	/** O contrato com o cliente, a cobrança, o reajuste, as exigências e os turnos. */
 	Optional<Contrato> buscar(UUID id);

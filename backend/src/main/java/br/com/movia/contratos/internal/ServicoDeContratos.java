@@ -40,6 +40,18 @@ class ServicoDeContratos implements ContratosDaEmpresa {
 	}
 
 	@Override
+	public Map<UUID, Integer> idadesMaximas() {
+		return transacao.execute(s -> {
+			Map<UUID, Integer> idades = new LinkedHashMap<>();
+			jdbc.sql("select id, idade_maxima_veiculo_anos from movia.contrato where idade_maxima_veiculo_anos is not null")
+				.query(rs -> {
+					idades.put(rs.getObject("id", UUID.class), rs.getInt("idade_maxima_veiculo_anos"));
+				});
+			return idades;
+		});
+	}
+
+	@Override
 	public List<Resumo> listar() {
 		LocalDate hoje = LocalDate.now(relogio.withZone(FUSO));
 		return transacao.execute(s -> {
