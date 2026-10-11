@@ -4,6 +4,9 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { AvisosService } from '../compartilhado/avisos';
+import { ConfiguracaoDaImportacao, linhasComErro } from '../importacao/importacao';
+import { ModalDeImportacao, ResultadoDaImportacao } from '../importacao/modal-de-importacao';
+import { TEXTOS_DA_IMPORTACAO_DE_ONIBUS } from './importacao-de-onibus';
 import { ModalDesativar } from './modal-desativar';
 import { Onibus, OnibusService } from './onibus';
 import { DadosDoPainel, PainelDoOnibus, ResultadoDoPainel } from './painel-do-onibus';
@@ -71,6 +74,39 @@ export class AcoesDoOnibus {
       this.avisos.mostrar({ texto: `Não foi possível reativar o ${onibus.prefixo} agora. Tente de novo.` });
       return false;
     }
+  }
+
+  /**
+   * Modal "Importar planilha" (demanda 012). Depois de importar, o aviso "3 ônibus cadastrados pela
+   * planilha …" com "Ver importação", que reabre o modal com a importação aberta (RN-19).
+   * @param aoImportar chamado depois de cada importação, para a tela recarregar a lista
+   */
+  async importar(aoImportar: () => void, abrirImportacao?: string): Promise<boolean> {
+    const config: ConfiguracaoDaImportacao = {
+      oQue: 'onibus',
+      textos: TEXTOS_DA_IMPORTACAO_DE_ONIBUS,
+      abrirImportacao,
+    };
+    const ref = this.dialogo.open<ResultadoDaImportacao, ConfiguracaoDaImportacao>(ModalDeImportacao, {
+      data: config,
+      ariaLabelledBy: 'mv-titulo-importacao',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    const resultado = await firstValueFrom(ref.closed);
+    if (!resultado) {
+      return false;
+    }
+    const i = resultado.importada;
+    const fora =
+      i.comErro === 0
+        ? ''
+        : ` ${linhasComErro(i.comErro)} ${i.comErro === 1 ? 'ficou' : 'ficaram'} de fora.`;
+    this.avisos.mostrar({
+      texto: `${TEXTOS_DA_IMPORTACAO_DE_ONIBUS.cadastrados(i.cadastrados)} pela planilha ${i.arquivo}.${fora}`,
+      acao: { rotulo: 'Ver importação', executar: () => void this.importar(aoImportar, i.id) },
+    });
+    aoImportar();
+    return true;
   }
 
   private abrirPainel(dados: DadosDoPainel): Promise<ResultadoDoPainel | undefined> {

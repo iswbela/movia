@@ -1,0 +1,540 @@
+/* Modal "Importar planilha" (012), no padrão do painel da 011c e dos modais da lista, com Poppins e os tokens. */
+:host {
+  display: block;
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(980px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  background: var(--mv-cor-branco);
+  border-radius: 22px;
+  box-shadow: 0 24px 64px rgba(20, 24, 40, 0.2);
+  font-family: var(--mv-fonte);
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 28px 0;
+
+  h2 {
+    margin: 0;
+    font: 600 22px/1.25 var(--mv-fonte);
+    letter-spacing: -0.01em;
+    color: var(--mv-lista-texto);
+  }
+}
+
+.fechar {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-divisor);
+  }
+}
+
+/* Barra de passos, como a do painel da 011c (RN-7 de lá). */
+.passos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px 28px 0;
+}
+
+.passo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+  font: 700 14px/1.2 var(--mv-fonte);
+  text-align: left;
+  cursor: pointer;
+
+  .barra {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--mv-lista-divisor);
+  }
+
+  &.feito {
+    color: var(--mv-lista-texto);
+
+    .barra {
+      background: var(--mv-lista-grafite);
+    }
+  }
+}
+
+.corpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 28px 8px;
+}
+
+.apresentacao {
+  margin: 0 0 14px;
+  font: 400 15px/1.55 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+/* Área tracejada de arrastar (design §C.8; padrão da 011a). */
+.area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 20px;
+  border: 2px dashed var(--mv-lista-borda-caixa);
+  border-radius: 18px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-apoio);
+  text-align: center;
+
+  &.arrastando {
+    border-color: var(--mv-cor-marca);
+    background: var(--mv-cor-marca-suave);
+  }
+
+  &.com-erro {
+    border-color: var(--mv-erro-borda);
+  }
+}
+
+.convite,
+.lendo {
+  margin: 0;
+  font: 600 15px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.escolher {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-cor-marca);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dica,
+.apoio {
+  margin: 0;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.escondido {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.erro {
+  margin: 12px 0 0;
+  font: 600 14px/1.4 var(--mv-fonte);
+  color: var(--mv-aviso-campo);
+}
+
+.aviso {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-aviso-fundo);
+  color: var(--mv-aviso-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+.ultimas {
+  margin-top: 22px;
+
+  h3 {
+    margin: 0 0 8px;
+    font: 600 16px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+}
+
+.falha-das-ultimas {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-aviso-campo);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-cor-marca);
+  font: 600 14px/1.4 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.lista-de-importacoes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mv-lista-divisor);
+
+  > li {
+    border-bottom: 1px solid var(--mv-lista-divisor);
+  }
+}
+
+.importacao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-linha-hover);
+  }
+
+  .quem {
+    font: 600 14px/1.4 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+
+  .numeros {
+    font: 400 14px/1.4 var(--mv-fonte);
+    color: var(--mv-lista-secundario);
+  }
+}
+
+.detalhe {
+  padding: 4px 4px 12px;
+}
+
+.rotulo-do-detalhe {
+  margin: 8px 0 4px;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.cadastrados {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.erros-do-detalhe {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 4px 0;
+    font: 400 14px/1.4 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+
+  .num {
+    font-weight: 600;
+  }
+
+  .msg {
+    color: var(--mv-erro-texto);
+  }
+}
+
+.aba {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+select {
+  min-width: 220px;
+  padding: 9px 12px;
+  border: 1px solid var(--mv-lista-borda-caixa);
+  border-radius: 12px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 400 14px/1.3 var(--mv-fonte);
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  th,
+  td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--mv-lista-divisor);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    font-weight: 600;
+    color: var(--mv-lista-secundario);
+  }
+
+  tbody th {
+    font-weight: 600;
+  }
+}
+
+.ligacao {
+  .exemplos {
+    color: var(--mv-lista-secundario);
+  }
+
+  .ignorada th,
+  .ignorada .exemplos {
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.padroes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--mv-lista-divisor);
+  border-radius: 16px;
+
+  legend {
+    padding: 0 6px;
+    font: 600 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-secundario);
+  }
+}
+
+.padrao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rotulo-do-padrao {
+  min-width: 140px;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.opcao {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &.marcada {
+    background: var(--mv-lista-grafite);
+    box-shadow: none;
+    color: var(--mv-cor-branco);
+  }
+}
+
+/* Contadores no estilo dos chips da lista de ônibus (RN-17). */
+.contadores {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.contador {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &.com-erro {
+    background: var(--mv-erro-fundo);
+    box-shadow: inset 0 0 0 1px var(--mv-erro-borda);
+    color: var(--mv-erro-texto);
+
+    .ponto {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mv-erro-texto);
+    }
+  }
+
+  &.ativo {
+    box-shadow: inset 0 0 0 2px var(--mv-lista-grafite);
+  }
+}
+
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 14px/1.4 var(--mv-fonte);
+    color: var(--mv-documento-sem-data-texto);
+  }
+
+  li.atencao {
+    color: var(--mv-alerta-atencao-texto);
+  }
+
+  .icone {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--mv-documento-sem-data-fundo);
+    font-size: 14px;
+  }
+
+  li.atencao .icone {
+    background: var(--mv-alerta-atencao-fundo);
+  }
+}
+
+.conferencia {
+  margin-top: 14px;
+
+  .num {
+    font-weight: 600;
+  }
+
+  .mensagens {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+/* Situação com cor, ícone e texto (PROMPT-DEV §7.7). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 600 14px/1.2 var(--mv-fonte);
+  white-space: nowrap;
+
+  &.novo {
+    background: var(--mv-documento-em-dia-fundo);
+    color: var(--mv-documento-em-dia-texto);
+  }
+
+  &.ja {
+    background: var(--mv-situacao-desativado-fundo);
+    color: var(--mv-situacao-desativado-texto);
+  }
+
+  &.erro-chip {
+    background: var(--mv-erro-fundo);
+    color: var(--mv-erro-texto);
+  }
+}
+
+.rodape {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 28px 22px;
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+.notas {
+  flex: 1;
+  min-width: 260px;
+}
+
+.nota {
+  margin: 0;
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.secundario,
+.principal {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 15px/1 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.secundario {
+  background: var(--mv-lista-divisor);
+  color: var(--mv-lista-texto);
+}
+
+.principal {
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+
+  &:disabled {
+    background: var(--mv-lista-borda-caixa);
+    cursor: not-allowed;
+  }
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--mv-cor-marca);
+  outline-offset: 2px;
+}

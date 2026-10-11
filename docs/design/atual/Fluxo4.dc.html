@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="_ds/modernist-0c763493-1af7-46a8-bb6f-4b77e11b4b4b/styles.css"><script src="_ds/modernist-0c763493-1af7-46a8-bb6f-4b77e11b4b4b/_ds_bundle.js"></script><style>body{margin:0;background:transparent}a{color:var(--color-accent-700)}a:hover{color:var(--color-accent)}</style></helmet>
+<div style="width:1440px;height:900px;display:grid;grid-template-columns:216px 1fr;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);font-variant-numeric:tabular-nums;position:relative;overflow:hidden;border:1px solid var(--color-divider)">
+
+<!-- ===== SIDEBAR (gestão) / PORTAL ===== -->
+<aside style="border-right:2px solid var(--color-divider);display:flex;flex-direction:column;background:var(--color-surface)">
+  <sc-if value="{{ isGestao }}" hint-placeholder-val="{{ true }}">
+  <div style="padding:14px 16px;border-bottom:2px solid var(--color-divider)"><img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:30px;width:auto"></div>
+  <nav style="padding:8px 0;font-size:13px;display:flex;flex-direction:column">
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;border-left:4px solid transparent">Painel</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Operação</div>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Escala do dia</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Viagens</a>
+      <a href="Mapa.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Mapa</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Ocorrências</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Contratos</div>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Clientes e contratos</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Linhas e pontos</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Passageiros</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Frota</div>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Veículos</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Manutenção</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Multas</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;margin-top:6px;border-left:4px solid transparent">Motoristas</a>
+    <div style="padding:10px 16px 2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Financeiro</div>
+    <a href="#" onClick="{{ goLista }}" style="text-decoration:none;color:inherit;padding:7px 16px;font-weight:800;background:#fff;border-left:4px solid var(--color-accent)">Medições</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Contas</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Rentabilidade</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;margin-top:6px;border-left:4px solid transparent;display:flex;justify-content:space-between">Vencimentos e alertas <span style="background:var(--color-accent);color:#fff;font-size:11px;font-weight:800;padding:0 6px">18</span></a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:7px 16px;border-left:4px solid transparent">Configurações</a>
+  </nav>
+  </sc-if>
+  <sc-if value="{{ isPortal }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:14px 16px;border-bottom:2px solid var(--color-divider)"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)">Portal do cliente</div><div style="font-weight:800;font-size:15px;line-height:1.2;margin-top:2px">Mineração Pedra Alta</div></div>
+  <nav style="padding:8px 0;font-size:13px;display:flex;flex-direction:column">
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;font-weight:800;background:#fff;border-left:4px solid var(--color-accent)">Relatório do mês</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;border-left:4px solid transparent">Medições</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;border-left:4px solid transparent">Pontualidade</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;border-left:4px solid transparent">Ocorrências</a>
+    <a href="#" style="text-decoration:none;color:inherit;padding:9px 16px;border-left:4px solid transparent">Contrato CT-2024-007</a>
+  </nav>
+  <div style="padding:12px 16px;font-size:11px;color:var(--color-neutral-700);line-height:1.5">Transporte operado por<br><img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:22px;width:auto;margin-top:4px"></div>
+  </sc-if>
+  <div style="margin-top:auto;padding:14px 16px;border-top:2px solid var(--color-divider);display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;background:var(--color-accent);display:inline-block"></span><span style="font-family:var(--font-heading);font-weight:800;letter-spacing:.14em;font-size:12px">TRAJETO</span></div>
+</aside>
+
+<div style="display:flex;flex-direction:column;min-width:0;height:900px">
+  <header style="display:flex;align-items:center;gap:16px;padding:10px 24px;border-bottom:2px solid var(--color-divider);background:#fff">
+    <div style="font-family:var(--font-heading);font-weight:800;font-size:18px">{{ title }}</div>
+    <div style="font-size:12px;color:var(--color-neutral-700)">{{ subtitle }}</div>
+    <div style="margin-left:auto;font-size:13px;line-height:1.2;text-align:right"><b>{{ userName }}</b><br><span style="color:var(--color-neutral-700);font-size:11px">{{ userRole }}</span></div>
+  </header>
+
+  <!-- ========== A10 LISTA ========== -->
+  <sc-if value="{{ isLista }}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;overflow:auto;padding:20px 24px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div class="seg"><label class="seg-opt"><input type="radio" name="mes" readOnly="{{ true }}">Ago/2026</label><label class="seg-opt"><input type="radio" name="mes" checked="{{ true }}" readOnly="{{ true }}">Set/2026</label><label class="seg-opt"><input type="radio" name="mes" readOnly="{{ true }}">Out/2026</label></div>
+      <div style="font-size:13px;color:var(--color-neutral-700)">Total medido: <b style="color:var(--color-text)">R$ {{ totalMes }}</b> · 1 de 5 faturada</div>
+      <div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-secondary">Exportar Excel</button><button class="btn btn-secondary">Exportar PDF</button></div>
+    </div>
+    <table class="table" style="background:#fff">
+      <thead><tr><th>Contrato</th><th>Cliente</th><th style="text-align:right">Previstas</th><th style="text-align:right">Realizadas</th><th style="text-align:right">Não realiz.</th><th style="text-align:right">Extras</th><th style="text-align:right">Atrasos</th><th style="text-align:right">Pontualidade</th><th style="text-align:right">Valor</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr style="cursor:pointer" onClick="{{ goDetalhe }}"><td><b>CT-2024-007</b></td><td>Mineração Pedra Alta</td><td style="text-align:right">720</td><td style="text-align:right">716</td><td style="text-align:right;color:var(--color-accent-700);font-weight:600">4</td><td style="text-align:right">3</td><td style="text-align:right;color:var(--color-accent-700);font-weight:600">7</td><td style="text-align:right">99,0%</td><td style="text-align:right;font-weight:800">R$ {{ valorPA }}</td><td><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:{{ stBg }};color:{{ stFg }};font-weight:600">{{ stIcon }} {{ stLabel }}</span></td><td><button class="btn btn-ghost" onClick="{{ goDetalhe }}">Abrir →</button></td></tr>
+        <tr><td><b>CT-2025-002</b></td><td>Laticínios Vertente</td><td style="text-align:right">208</td><td style="text-align:right">207</td><td style="text-align:right">1</td><td style="text-align:right">2</td><td style="text-align:right">2</td><td style="text-align:right">99,0%</td><td style="text-align:right;font-weight:800">R$ 44.935,00</td><td><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:#dde9f9;color:#1a56b0;font-weight:600">▶ Enviada ao cliente</span></td><td><button class="btn btn-ghost">Abrir →</button></td></tr>
+        <tr><td><b>CT-2023-011</b></td><td>Metalúrgica Ferrovale</td><td style="text-align:right">252</td><td style="text-align:right">252</td><td style="text-align:right">0</td><td style="text-align:right">0</td><td style="text-align:right">3</td><td style="text-align:right">98,8%</td><td style="text-align:right;font-weight:800">R$ 85.680,00</td><td><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:#dff1e4;color:#1b6b33;font-weight:600">✓ Aprovada pelo cliente</span></td><td><button class="btn btn-ghost">Abrir →</button></td></tr>
+        <tr><td><b>CT-2025-009</b></td><td>Atlas Log — Centro de Distribuição</td><td style="text-align:right">84</td><td style="text-align:right">84</td><td style="text-align:right">0</td><td style="text-align:right">1</td><td style="text-align:right">0</td><td style="text-align:right">100,0%</td><td style="text-align:right;font-weight:800">R$ 24.580,00</td><td><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:#dff1e4;color:#1b6b33;font-weight:600">✓ Faturada · NF 1.284</span></td><td><button class="btn btn-ghost">Abrir →</button></td></tr>
+        <tr><td><b>CT-2026-001</b></td><td>Hospital Vida Plena</td><td style="text-align:right">120</td><td style="text-align:right">120</td><td style="text-align:right">0</td><td style="text-align:right">4</td><td style="text-align:right">1</td><td style="text-align:right">99,2%</td><td style="text-align:right;font-weight:800">R$ 22.320,00</td><td><span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:var(--color-neutral-200);color:var(--color-neutral-700);font-weight:600">○ Rascunho</span></td><td><button class="btn btn-ghost">Abrir →</button></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:18px;font-size:12px;color:var(--color-neutral-700);display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span>Ciclo:</span><span style="padding:2px 8px;background:var(--color-neutral-200)">○ Rascunho</span>→<span style="padding:2px 8px;background:#ffeeb8;color:#7a5600">◐ Em conferência</span>→<span style="padding:2px 8px;background:#dde9f9;color:#1a56b0">▶ Enviada ao cliente</span>→<span style="padding:2px 8px;background:#dff1e4;color:#1b6b33">✓ Aprovada</span>→<span style="padding:2px 8px;background:#dff1e4;color:#1b6b33">✓ Faturada (nº da NF)</span><span style="margin-left:8px">· "Contestada pelo cliente" volta para Em conferência · a medição nasce sozinha das viagens do mês</span>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ========== A10 DETALHE ========== -->
+  <sc-if value="{{ isDetalhe }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;display:grid;grid-template-columns:1fr 360px;min-height:0">
+    <div style="padding:20px 24px;min-width:0">
+      <div style="font-size:12px;color:var(--color-neutral-700)"><a href="#" onClick="{{ goLista }}">Medições</a> › Setembro/2026 › CT-2024-007</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+        <h3 style="margin:0">Mineração Pedra Alta — setembro/2026</h3>
+        <span style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 8px;background:{{ stBg }};color:{{ stFg }};font-weight:600">{{ stIcon }} {{ stLabel }}</span>
+        <span style="font-size:12px;color:var(--color-neutral-700)">versão {{ versao }}</span>
+      </div>
+      <div style="font-size:13px;color:var(--color-neutral-700);margin-top:2px">Fixo mensal por veículo · tolerância 10 min · glosa R$ 650,00 por viagem não realizada e R$ 150,00 por atraso · 30 dias de operação · 27.861 km em linha</div>
+
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid var(--color-divider);border-bottom:2px solid var(--color-divider);margin-top:14px">
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Previstas</div><div style="font-size:22px;font-weight:800;font-family:var(--font-heading)">720</div></div>
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Realizadas</div><div style="font-size:22px;font-weight:800;font-family:var(--font-heading)">716</div></div>
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Não realizadas</div><div style="font-size:22px;font-weight:800;font-family:var(--font-heading);color:var(--color-accent-700)">4</div></div>
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Extras</div><div style="font-size:22px;font-weight:800;font-family:var(--font-heading)">3</div></div>
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Atrasos &gt; 10 min</div><div style="font-size:22px;font-weight:800;font-family:var(--font-heading);color:var(--color-accent-700)">{{ atrasosCobrados }} <span style="font-size:12px;font-weight:400;color:var(--color-neutral-700)">de 7</span></div></div>
+      </div>
+
+      <div style="margin-top:18px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Itens do cálculo</div>
+      <table class="table" style="margin-top:6px;background:#fff">
+        <tbody>
+          <tr><td>Valor mensal — 4 veículos × R$ 58.500,00</td><td style="text-align:right">R$ 234.000,00</td></tr>
+          <tr><td>Viagens extras — 3 × R$ 890,00</td><td style="text-align:right">R$ 2.670,00</td></tr>
+          <tr><td>Glosa — 4 viagens não realizadas × R$ 650,00</td><td style="text-align:right;color:var(--color-accent-700)">− R$ 2.600,00</td></tr>
+          <tr><td>Glosa — {{ atrasosCobrados }} atrasos acima da tolerância × R$ 150,00 <sc-if value="{{ abonado }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;color:#1b6b33;font-weight:600">· 1 abonado</span></sc-if></td><td style="text-align:right;color:var(--color-accent-700)">− R$ {{ glosaAtraso }}</td></tr>
+          <tr style="font-weight:800;font-size:16px"><td style="border-bottom:2px solid var(--color-divider)">Total a faturar</td><td style="text-align:right;border-bottom:2px solid var(--color-divider)">R$ {{ total }}</td></tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:18px;display:flex;align-items:baseline;gap:10px"><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Viagens que geraram glosa</div><div style="font-size:12px;color:var(--color-neutral-700)">4 não realizadas · 7 atrasos · o abono é feito aqui, só nas marcadas como "pode ser abonada"</div></div>
+      <table class="table" style="margin-top:6px;background:#fff;font-size:13px">
+        <thead><tr><th>Data</th><th>Viagem</th><th>Linha / turno / sentido</th><th>Falha</th><th>Motivo</th><th style="text-align:right">Glosa</th><th></th></tr></thead>
+        <tbody>
+          <sc-for list="{{ falhas }}" as="f" hint-placeholder-count="5">
+          <tr style="background:{{ f.bg }}">
+            <td style="white-space:nowrap">{{ f.data }}</td>
+            <td><a href="#" onClick="{{ f.ver }}" style="white-space:nowrap">{{ f.id }}</a></td>
+            <td>{{ f.linha }}</td>
+            <td style="white-space:nowrap;color:{{ f.c }};font-weight:600">{{ f.falha }}</td>
+            <td>{{ f.motivo }} <sc-if value="{{ f.podeAbonar }}" hint-placeholder-val="{{ false }}"><span class="tag tag-neutral" style="margin-left:4px">pode ser abonada</span></sc-if></td>
+            <td style="text-align:right;white-space:nowrap;text-decoration:{{ f.deco }};color:{{ f.valC }}">{{ f.glosa }}</td>
+            <td style="white-space:nowrap"><sc-if value="{{ f.podeAbonar }}" hint-placeholder-val="{{ false }}"><button class="btn btn-secondary" style="font-size:12px;padding:4px 10px" onClick="{{ f.abonar }}">Abonar</button></sc-if><sc-if value="{{ f.jaAbonada }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:#1b6b33;font-weight:600">✓ abonada</span></sc-if></td>
+          </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+
+    <aside style="border-left:2px solid var(--color-divider);padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--color-bg)">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Próximo passo</div>
+      <sc-if value="{{ stepConf }}" hint-placeholder-val="{{ true }}"><button class="btn btn-primary" style="justify-content:flex-start" onClick="{{ openPdf }}">Gerar PDF para o cliente</button><button class="btn btn-secondary" style="justify-content:flex-start" disabled="{{ true }}">Enviar ao cliente</button></sc-if>
+      <sc-if value="{{ stepPdf }}" hint-placeholder-val="{{ false }}"><button class="btn btn-secondary" style="justify-content:flex-start" onClick="{{ openPdf }}">Ver PDF gerado</button><button class="btn btn-primary" style="justify-content:flex-start" onClick="{{ openEnviar }}">Enviar ao cliente</button></sc-if>
+      <sc-if value="{{ stepEnviada }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;line-height:1.5;background:#dde9f9;color:#1a56b0;padding:10px 12px">▶ Enviada em 06/10 às 06:4{{ minuto }} para Renata Duarte (e-mail + WhatsApp). Aguardando aprovação.</div><button class="btn btn-secondary" style="justify-content:flex-start" onClick="{{ goPortal }}">Abrir como a cliente vê (portal) →</button><button class="btn btn-secondary" style="justify-content:flex-start" onClick="{{ aprovarInterno }}">Marcar como aprovada</button></sc-if>
+      <sc-if value="{{ stepAprovada }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;line-height:1.5;background:#dff1e4;color:#1b6b33;padding:10px 12px">✓ Aprovada por Renata Duarte (portal) em 06/10.</div><button class="btn btn-primary" style="justify-content:flex-start" onClick="{{ openNf }}">Registrar nota fiscal</button></sc-if>
+      <sc-if value="{{ stepFaturada }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;line-height:1.5;background:#dff1e4;color:#1b6b33;padding:10px 12px">✓ Faturada — <b>NF 1.285</b> de R$ {{ total }}, vencimento 10/11/2026. Entrou em Contas a receber.</div><button class="btn btn-secondary" style="justify-content:flex-start" onClick="{{ goLista }}">Voltar à lista →</button></sc-if>
+
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;margin-top:10px">Histórico</div>
+      <sc-for list="{{ historico }}" as="h" hint-placeholder-count="2">
+        <div style="display:grid;grid-template-columns:70px 1fr;gap:8px;font-size:12px;line-height:1.4;padding:6px 0;border-bottom:1px solid var(--color-divider)"><span style="color:var(--color-neutral-700);white-space:nowrap">{{ h.q }}</span><span><b>{{ h.quem }}</b> — {{ h.oque }}</span></div>
+      </sc-for>
+      <div style="font-size:11px;color:var(--color-neutral-700);line-height:1.5;margin-top:auto">Alterar uma viagem de setembro depois de enviada pede confirmação e gera a versão {{ proxVersao }} desta medição.</div>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- ========== B5 PORTAL DO CLIENTE ========== -->
+  <sc-if value="{{ isPortal }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;overflow:auto;padding:20px 24px;display:grid;grid-template-columns:1fr 380px;gap:24px">
+    <div>
+      <h3 style="margin:0">Setembro/2026 — relatório do mês</h3>
+      <div style="font-size:13px;color:var(--color-neutral-700)">Contrato CT-2024-007 · linhas 101, 102, 103 e 104 · 4 veículos · todos os dias</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--color-divider);border-bottom:2px solid var(--color-divider);margin-top:14px">
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Viagens realizadas</div><div style="font-size:24px;font-weight:800;font-family:var(--font-heading)">716 <span style="font-size:12px;font-weight:400;color:var(--color-neutral-700)">de 720</span></div></div>
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Pontualidade</div><div style="font-size:24px;font-weight:800;font-family:var(--font-heading)">99,0%</div></div>
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Extras atendidas</div><div style="font-size:24px;font-weight:800;font-family:var(--font-heading)">3</div></div>
+        <div style="padding:10px 0"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-700)">Ocorrências</div><div style="font-size:24px;font-weight:800;font-family:var(--font-heading)">9</div></div>
+      </div>
+      <div style="margin-top:18px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Ocupação por linha</div>
+      <div style="display:grid;grid-template-columns:60px 1fr 60px;gap:6px 12px;font-size:13px;margin-top:8px;align-items:center">
+        <b>101</b><div style="height:10px;background:var(--color-neutral-200)"><div style="height:10px;width:91%;background:var(--color-text)"></div></div><span style="text-align:right">91%</span>
+        <b>102</b><div style="height:10px;background:var(--color-neutral-200)"><div style="height:10px;width:88%;background:var(--color-text)"></div></div><span style="text-align:right">88%</span>
+        <b>103</b><div style="height:10px;background:var(--color-neutral-200)"><div style="height:10px;width:84%;background:var(--color-text)"></div></div><span style="text-align:right">84%</span>
+        <b>104</b><div style="height:10px;background:var(--color-neutral-200)"><div style="height:10px;width:76%;background:var(--color-text)"></div></div><span style="text-align:right">76%</span>
+      </div>
+      <div style="margin-top:18px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Falhas do mês</div>
+      <table class="table" style="margin-top:6px;background:#fff;font-size:13px">
+        <thead><tr><th>Data</th><th>Linha</th><th>Falha</th><th>Motivo</th><th style="text-align:right">Desconto</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ falhas }}" as="f" hint-placeholder-count="4">
+          <tr><td>{{ f.data }}</td><td>{{ f.linhaCurta }}</td><td style="color:{{ f.c }};font-weight:600">{{ f.falha }}</td><td>{{ f.motivo }}</td><td style="text-align:right;text-decoration:{{ f.deco }};color:{{ f.valC }}">{{ f.glosa }}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+    <aside style="display:flex;flex-direction:column;gap:12px">
+      <div style="background:#fff;border:2px solid var(--color-divider);padding:16px">
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800">Medição de setembro</div>
+        <div style="font-size:28px;font-weight:800;font-family:var(--font-heading);margin-top:4px">R$ {{ total }}</div>
+        <div style="font-size:12px;color:var(--color-neutral-700)">Valor fixo R$ 234.000,00 + extras R$ 2.670,00 − descontos R$ {{ descontos }}</div>
+        <a href="#" style="font-size:13px;display:inline-block;margin-top:8px">Baixar PDF da medição</a>
+        <sc-if value="{{ portalPendente }}" hint-placeholder-val="{{ true }}">
+        <button class="btn btn-primary" style="width:100%;justify-content:flex-start;margin-top:14px" onClick="{{ openAprovar }}">Aprovar medição</button>
+        <button class="btn btn-secondary" style="width:100%;justify-content:flex-start;margin-top:8px">Contestar com comentário</button>
+        <div style="font-size:11px;color:var(--color-neutral-700);margin-top:8px;line-height:1.5">Ao aprovar, a Irmãos Lessa emite a nota fiscal com este valor. Uma contestação devolve a medição para conferência.</div>
+        </sc-if>
+        <sc-if value="{{ portalAprovada }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:14px;background:#dff1e4;color:#1b6b33;padding:10px 12px;font-size:13px;line-height:1.5">✓ Aprovada por você em 06/10/2026. A nota fiscal será emitida pela Irmãos Lessa.</div>
+        <button class="btn btn-secondary" style="width:100%;justify-content:flex-start;margin-top:8px" onClick="{{ goDetalhe }}">Voltar à gestão (Irmãos Lessa) →</button>
+        </sc-if>
+      </div>
+      <div style="font-size:12px;color:var(--color-neutral-700);line-height:1.5">Você vê apenas os contratos da Mineração Pedra Alta. Dúvidas: Patrícia Moura, administrativo — (31) 90000-0002.</div>
+    </aside>
+  </div>
+  </sc-if>
+</div>
+
+<!-- ===== MODAL ABONAR ===== -->
+<sc-if value="{{ mAbonar }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute">
+  <div class="dialog" style="width:520px">
+    <div class="dialog-title">Abonar glosa de R$ 150,00?</div>
+    <div class="dialog-body">30/09/2026 — V-20260930-043 — linha 104, turno C, ida — atraso de 26 min.<br><b>Impacto:</b> o total da medição passa de R$ 233.020,00 para <b>R$ 233.170,00</b>. Fica registrado quem abonou e por quê.</div>
+    <div class="field"><label>Justificativa (obrigatória)</label><textarea class="input" value="{{ just }}" onChange="{{ setJust }}" placeholder="Ex.: bloqueio na via autorizado pela Mineração Pedra Alta (e-mail de 30/09)"></textarea></div>
+    <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Cancelar</button><button class="btn btn-primary" disabled="{{ justVazia }}" onClick="{{ confirmarAbono }}">Abonar e recalcular</button></div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== MODAL PDF ===== -->
+<sc-if value="{{ mPdf }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute">
+  <div class="dialog" style="width:720px;max-height:820px">
+    <div class="dialog-title">Prévia — medição_set2026_pedra-alta.pdf</div>
+    <div style="background:#fff;border:1px solid var(--color-divider);padding:24px 28px;font-size:12px;line-height:1.5;overflow:auto;max-height:560px">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--color-text);padding-bottom:10px"><img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:28px;width:auto"><div style="text-align:right"><b>Medição de serviços — setembro/2026</b><br>Contrato CT-2024-007 · Mineração Pedra Alta</div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px"><div><b>720</b><br>previstas</div><div><b>716</b><br>realizadas</div><div><b>3</b><br>extras</div><div><b>99,0%</b><br>pontualidade</div></div>
+      <table class="table" style="margin-top:14px;font-size:12px"><tbody><tr><td>Valor mensal — 4 veículos × R$ 58.500,00</td><td style="text-align:right">R$ 234.000,00</td></tr><tr><td>Viagens extras — 3 × R$ 890,00</td><td style="text-align:right">R$ 2.670,00</td></tr><tr><td>Glosa — 4 viagens não realizadas</td><td style="text-align:right">− R$ 2.600,00</td></tr><tr><td>Glosa — {{ atrasosCobrados }} atrasos acima da tolerância (1 abonado)</td><td style="text-align:right">− R$ {{ glosaAtraso }}</td></tr><tr style="font-weight:800"><td>Total</td><td style="text-align:right">R$ {{ total }}</td></tr></tbody></table>
+      <div style="margin-top:14px;font-weight:800">Viagens com falha</div>
+      <div style="color:var(--color-neutral-700)">Tabela com as 11 viagens, motivo e desconto (igual à tela) · pontualidade por linha · assinatura digital Trajeto</div>
+    </div>
+    <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Fechar</button><button class="btn btn-primary" onClick="{{ pdfGerado }}">Salvar PDF</button></div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== MODAL ENVIAR ===== -->
+<sc-if value="{{ mEnviar }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute">
+  <div class="dialog" style="width:560px">
+    <div class="dialog-title">Enviar medição ao cliente?</div>
+    <div class="dialog-body">Para <b>Renata Duarte</b> (Analista de Facilities) — e-mail e WhatsApp, com o PDF anexo e o link do portal. Depois de enviada, qualquer alteração gera nova versão.</div>
+    <div style="background:#fff;border:1px solid var(--color-divider);padding:12px 14px;font-size:13px;line-height:1.5;font-family:ui-monospace,Menlo,monospace;white-space:pre-wrap">Olá, Renata. Segue a medição de *setembro/2026* do contrato CT-2024-007: *R$ {{ total }}* (716 de 720 viagens, 3 extras, pontualidade 99,0%).
+PDF em anexo. Para aprovar ou contestar: trajeto.app/p/pedra-alta/2026-09
+Irmãos Lessa — Patrícia Moura</div>
+    <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Voltar</button><button class="btn btn-primary" onClick="{{ enviada }}">Enviar</button></div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== MODAL APROVAR (portal) ===== -->
+<sc-if value="{{ mAprovar }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute">
+  <div class="dialog">
+    <div class="dialog-title">Aprovar a medição de setembro?</div>
+    <div class="dialog-body">Valor: <b>R$ {{ total }}</b>. A aprovação autoriza a emissão da nota fiscal e fica registrada em seu nome (Renata Duarte).</div>
+    <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Cancelar</button><button class="btn btn-primary" onClick="{{ aprovada }}">Aprovar</button></div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== MODAL NF ===== -->
+<sc-if value="{{ mNf }}" hint-placeholder-val="{{ false }}">
+<div class="dialog-backdrop" style="position:absolute">
+  <div class="dialog">
+    <div class="dialog-title">Registrar nota fiscal</div>
+    <div class="dialog-body">Medição aprovada de <b>R$ {{ total }}</b>. A próxima nota é a 1.285.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Número da NF</label><input class="input" value="1.285" readOnly="{{ true }}"></div>
+      <div class="field"><label>Vencimento</label><input class="input" value="10/11/2026" readOnly="{{ true }}"></div>
+      <div class="field" style="grid-column:1/-1"><label>Valor</label><input class="input" value="R$ {{ total }}" readOnly="{{ true }}"></div>
+    </div>
+    <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeModal }}">Cancelar</button><button class="btn btn-primary" onClick="{{ faturada }}">Registrar e marcar como faturada</button></div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:240px;bottom:20px;background:var(--color-text);color:#fff;padding:10px 14px;font-size:13px;box-shadow:var(--shadow-lg)">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { screen: 'lista', status: 'conferencia', abonado: false, pdf: false, modal: null, just: '', toast: '', hist: [], verViagem: '' };
+
+  falhasBase() {
+    return [
+      ['02/09/2026','V-20260902-028','103 · A · volta','não realizada','Via interditada pela polícia (manifestação)',650],
+      ['05/09/2026','V-20260905-006','104 · A · ida','não realizada','Pneu furado na saída da garagem',650],
+      ['08/09/2026','V-20260908-010','101 · C · volta','não realizada','Quebra do veículo sem reserva disponível a tempo',650],
+      ['09/09/2026','V-20260909-023','104 · B · ida','atraso 39 min','Chuva forte',150],
+      ['12/09/2026','V-20260912-029','103 · C · ida','atraso 23 min','Saída atrasada da garagem',150],
+      ['17/09/2026','V-20260917-009','104 · A · ida','não realizada','Motorista faltou sem aviso',650],
+      ['18/09/2026','V-20260918-040','101 · C · ida','atraso 22 min','Desvio por obra',150],
+      ['20/09/2026','V-20260920-005','101 · C · volta','atraso 29 min','Trânsito intenso',150],
+      ['24/09/2026','V-20260924-013','104 · C · volta','atraso 38 min','Acidente na via',150],
+      ['29/09/2026','V-20260929-048','103 · B · volta','atraso 23 min','Passageiro passou mal no trajeto',150],
+      ['30/09/2026','V-20260930-043','104 · C · ida','atraso 26 min','Bloqueio na via (obra) autorizado pelo cliente',150,true]
+    ];
+  }
+  brl(n) { return n.toLocaleString('pt-BR', { minimumFractionDigits: 2 }); }
+
+  renderVals() {
+    const s = this.state, set = (p) => () => this.setState(p);
+    const total = s.abonado ? 233170 : 233020;
+    const glosaAtraso = s.abonado ? 900 : 1050;
+    const statusMap = {
+      conferencia: ['◐', 'Em conferência', '#ffeeb8', '#7a5600'],
+      enviada: ['▶', 'Enviada ao cliente', '#dde9f9', '#1a56b0'],
+      aprovada: ['✓', 'Aprovada pelo cliente', '#dff1e4', '#1b6b33'],
+      faturada: ['✓', 'Faturada · NF 1.285', '#dff1e4', '#1b6b33']
+    };
+    const [stIcon, stLabel, stBg, stFg] = statusMap[s.status];
+    const falhas = this.falhasBase().map(([data, id, linha, falha, motivo, v, pode]) => {
+      const ab = pode && s.abonado;
+      return { data, id, linha: 'linha ' + linha, linhaCurta: linha.split(' · ')[0], falha, motivo, c: falha.startsWith('não') ? 'var(--color-accent-700)' : '#a3470a',
+        glosa: '− R$ ' + this.brl(v), deco: ab ? 'line-through' : 'none', valC: ab ? 'var(--color-neutral-600)' : 'var(--color-text)',
+        podeAbonar: !!pode && !s.abonado && s.status === 'conferencia', jaAbonada: !!ab, bg: pode ? '#fffbe8' : 'transparent',
+        ver: (e) => { e.preventDefault(); this.setState({ toast: 'Abre a viagem ' + id + ' (A4) numa aba — nesta rodada, volte por aqui.' }); setTimeout(() => this.setState({ toast: '' }), 3500); },
+        abonar: set({ modal: 'abonar' }) };
+    });
+    const h = (q, quem, oque) => ({ q, quem, oque });
+    const historico = [
+      ...s.hist,
+      h('01/10 00:05', 'Sistema', 'medição gerada a partir das 716 viagens realizadas, 4 não realizadas e 3 extras de setembro (versão 1)'),
+      h('02/10 09:12', 'Patrícia Moura', 'iniciou a conferência (Rascunho → Em conferência)')
+    ];
+    const versao = s.abonado ? 2 : 1;
+    const isGestao = s.screen !== 'portal', isPortal = s.screen === 'portal';
+    return {
+      title: isPortal ? 'Relatório do mês' : (s.screen === 'lista' ? 'Medições' : 'Medição · CT-2024-007'),
+      subtitle: isPortal ? 'Mineração Pedra Alta · setembro/2026' : 'Setembro/2026 · 5 contratos',
+      userName: isPortal ? 'Renata Duarte' : 'Patrícia Moura', userRole: isPortal ? 'Cliente · Mineração Pedra Alta' : 'Administrativo/financeiro',
+      isGestao, isPortal, isLista: s.screen === 'lista', isDetalhe: s.screen === 'detalhe',
+      goLista: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ screen: 'lista' }); },
+      goDetalhe: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ screen: 'detalhe' }); },
+      goPortal: set({ screen: 'portal' }),
+      totalMes: this.brl(total + 44935 + 85680 + 24580 + 22320), valorPA: this.brl(total), total: this.brl(total), glosaAtraso: this.brl(glosaAtraso), descontos: this.brl(2600 + glosaAtraso),
+      stIcon, stLabel, stBg, stFg, versao, proxVersao: versao + 1,
+      atrasosCobrados: s.abonado ? 6 : 7, abonado: s.abonado, falhas, historico,
+      stepConf: s.status === 'conferencia' && !s.pdf, stepPdf: s.status === 'conferencia' && s.pdf, stepEnviada: s.status === 'enviada', stepAprovada: s.status === 'aprovada', stepFaturada: s.status === 'faturada',
+      minuto: 3,
+      mAbonar: s.modal === 'abonar', mPdf: s.modal === 'pdf', mEnviar: s.modal === 'enviar', mAprovar: s.modal === 'aprovar', mNf: s.modal === 'nf',
+      openPdf: set({ modal: 'pdf' }), openEnviar: set({ modal: 'enviar' }), openAprovar: set({ modal: 'aprovar' }), openNf: set({ modal: 'nf' }), closeModal: set({ modal: null }),
+      just: s.just, setJust: (e) => this.setState({ just: e.target.value }), justVazia: s.just.trim().length < 5,
+      confirmarAbono: () => this.setState({ modal: null, abonado: true, hist: [h('06/10 06:41', 'Patrícia Moura', 'abonou a glosa de 30/09 (V-20260930-043): "' + s.just + '" · total R$ 233.020,00 → R$ 233.170,00 (versão 2)'), ...s.hist] }),
+      pdfGerado: () => this.setState({ modal: null, pdf: true, hist: [h('06/10 06:42', 'Patrícia Moura', 'gerou o PDF medicao_set2026_pedra-alta.pdf'), ...s.hist] }),
+      enviada: () => this.setState({ modal: null, status: 'enviada', hist: [h('06/10 06:43', 'Patrícia Moura', 'enviou ao cliente (Renata Duarte) por e-mail e WhatsApp'), ...s.hist] }),
+      aprovada: () => this.setState({ modal: null, status: 'aprovada', hist: [h('06/10 06:45', 'Renata Duarte (cliente)', 'aprovou a medição pelo portal'), ...s.hist] }),
+      aprovarInterno: () => this.setState({ status: 'aprovada', hist: [h('06/10 06:45', 'Patrícia Moura', 'marcou como aprovada (confirmação do cliente por e-mail)'), ...s.hist] }),
+      faturada: () => this.setState({ modal: null, status: 'faturada', hist: [h('06/10 06:46', 'Patrícia Moura', 'registrou a NF 1.285 — R$ ' + this.brl(total) + ', vencimento 10/11/2026'), ...s.hist] }),
+      portalPendente: s.status === 'enviada', portalAprovada: s.status === 'aprovada' || s.status === 'faturada',
+      toast: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>
