@@ -215,7 +215,7 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 		return transacao.execute(s -> {
 			Map<UUID, Passagem> naOficina = new LinkedHashMap<>();
 			jdbc.sql("""
-					select os.veiculo_id, os.id, os.numero, os.status, os.previsao
+					select os.veiculo_id, os.id, os.numero, os.status, os.previsao, os.tipo
 					  from movia.ordem_servico os
 					  join movia.veiculo ve on ve.id = os.veiculo_id
 					 where """ + NA_OFICINA + """
@@ -223,7 +223,7 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 					 order by os.abertura desc, os.numero desc""")
 				.query((rs, i) -> Map.entry(rs.getObject("veiculo_id", UUID.class),
 						new Passagem(rs.getObject("id", UUID.class), numero(rs.getInt("numero")), rs.getString("status"),
-								instante(rs, "previsao"))))
+								instante(rs, "previsao"), rs.getString("tipo"))))
 				.list()
 				.forEach(e -> naOficina.putIfAbsent(e.getKey(), e.getValue()));
 			return naOficina;

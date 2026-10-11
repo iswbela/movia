@@ -77,10 +77,11 @@ class LeituraDoDia {
 	 * @param ausencias motorista → ausência em D
 	 * @param trechosDosMotoristas motorista que não vai dirigir por um problema avisado → o trecho do texto do
 	 *        conflito ("não vai dirigir (faltou, avisado às 06:42)", 016b RN-12); o do documento vence
+	 * @param resumosDosMotoristas os mesmos motoristas → o fim do resumo do conflito no Início ("faltou", 031)
 	 */
 	record Lido(Quadro quadro, List<ViagensDaEmpresa.Resumo> resumos, Map<UUID, Motivo> motivos,
 			Map<UUID, Ausencia> ausencias, List<Alteracao> alteracoes, UltimoEnvio ultimoEnvio,
-			Map<UUID, String> trechosDosMotoristas) {
+			Map<UUID, String> trechosDosMotoristas, Map<UUID, String> resumosDosMotoristas) {
 
 		/** Motorista → viagens em que ele foi afastado após a chegada (RN-8); o desfeito não conta (015c). */
 		Map<UUID, Set<UUID>> afastados() {
@@ -151,10 +152,12 @@ class LeituraDoDia {
 		// Problema avisado (016b, RN-12): só quem não está parado por documento; o texto do documento vence.
 		Map<UUID, String> rotulosDosMotoristas = new HashMap<>();
 		Map<UUID, String> trechosDosMotoristas = new HashMap<>();
+		Map<UUID, String> resumosDosMotoristas = new HashMap<>();
 		problemas.motoristas(doMotorista, dia).forEach((m, motivo) -> {
 			if (naoPodem.add(m)) {
 				rotulosDosMotoristas.put(m, motivo.rotulo());
 				trechosDosMotoristas.put(m, motivo.trecho());
+				resumosDosMotoristas.put(m, motivo.resumo());
 			}
 		});
 
@@ -196,7 +199,8 @@ class LeituraDoDia {
 		ausencias.forEach((m, a) -> textos.put(m, a.texto()));
 		Quadro quadro = new Quadro(dia, doQuadro, frota, rotulos, motoristas, naoPodem, textos, exigencias,
 				rotulosDosMotoristas);
-		return new Lido(quadro, doDia, motivos, ausencias, alteracoes, ultimoEnvio, trechosDosMotoristas);
+		return new Lido(quadro, doDia, motivos, ausencias, alteracoes, ultimoEnvio, trechosDosMotoristas,
+				resumosDosMotoristas);
 	}
 
 	/** As alterações de D na ordem de gravação (015b e 015c). */

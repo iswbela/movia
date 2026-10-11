@@ -24,8 +24,9 @@ public interface OnibusNaOficina {
 	 * @param status gravado: {@code aberta}, {@code em_diagnostico}, {@code aguardando_peca} ou
 	 *        {@code em_execucao}
 	 * @param previsao previsão de saída; nula se a OS não tem
+	 * @param tipo {@code corretiva} ou {@code preventiva}: "oficina" ou "revisão" no Início (031, RN-8)
 	 */
-	record Passagem(UUID os, String numero, String status, Instant previsao) {
+	record Passagem(UUID os, String numero, String status, Instant previsao, String tipo) {
 	}
 
 }

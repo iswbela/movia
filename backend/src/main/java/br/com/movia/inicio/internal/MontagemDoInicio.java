@@ -30,7 +30,7 @@ import br.com.movia.inicio.ContribuicaoDoInicio.Severidade;
 import br.com.movia.inicio.LugaresDoInicio;
 
 /**
- * Monta o Início para o perfil da sessão (RN-1 a RN-3 da 019a): pede a cada módulo a sua
+ * Monta o Início para o perfil da sessão (RN-1 a RN-3 da 019a; lugares do Home v2, 031): pede a cada módulo a sua
  * contribuição, encaixa os blocos nos lugares do catálogo, marca "em breve" o que não tem dono e
  * tira o que o perfil não vê.
  */
@@ -47,9 +47,9 @@ class MontagemDoInicio {
 	}
 
 	/**
-	 * @param separado cada bloco num cartão próprio
-	 * @param itens só em "Precisa de você agora"
-	 * @param link o link no título ("ver todos", "medições", "contas"); nulo quando não tem
+	 * @param separado cada bloco num quadro próprio (Agora na operação)
+	 * @param itens só em "Precisa de você agora" (o cartão "Precisa de atenção" e as Notificações)
+	 * @param link para onde o cartão leva, quando não vem do bloco ("Precisa de atenção"); nulo quando não tem
 	 */
 	record Cartao(String chave, int ordem, String titulo, boolean separado, List<BlocoDoCartao> blocos,
 			List<ItemDoCartao> itens, CatalogoDosLugares.LinkDoTitulo link) {
@@ -76,13 +76,16 @@ class MontagemDoInicio {
 
 	}
 
-	/** @param destaques os trechos do texto em negrito */
+	/**
+	 * @param destaques os trechos do texto em negrito
+	 * @param resumo a frase curta do item (031, RN-6)
+	 */
 	record ItemDoCartao(String rotulo, String texto, Severidade severidade, String acao, String rota,
-			List<String> destaques) {
+			List<String> destaques, String resumo) {
 
 		static ItemDoCartao de(Item i) {
-			return new ItemDoCartao(i.rotulo(), i.texto(), i.severidade(), i.acao(), i.rota(),
-					i.destaques());
+			return new ItemDoCartao(i.rotulo(), i.texto(), i.severidade(), i.acao(), i.rota(), i.destaques(),
+					i.resumo());
 		}
 
 	}
@@ -117,7 +120,7 @@ class MontagemDoInicio {
 		List<Item> juntos = juntarPorAssunto(itens);
 
 		List<Cartao> cartoes = new ArrayList<>();
-		for (CatalogoDosLugares.Lugar lugar : CatalogoDosLugares.lugares(hoje)) {
+		for (CatalogoDosLugares.Lugar lugar : CatalogoDosLugares.lugares(perfil)) {
 			if (!lugar.perfis().contains(perfil)) {
 				continue;
 			}
@@ -148,7 +151,7 @@ class MontagemDoInicio {
 
 	/**
 	 * Itens do mesmo assunto (o mesmo ônibus, o mesmo motorista) viram um cartão só, no lugar do primeiro
-	 * deles na ordem: o rótulo, a severidade e o {@code desde} do primeiro; o texto do primeiro seguido da
+	 * deles na ordem: o rótulo, o resumo, a severidade e o {@code desde} do primeiro; o texto do primeiro seguido da
 	 * continuação dos outros; os destaques de todos; a ação do mais recente, que é o problema de agora (ex.:
 	 * o documento venceu ontem e a escala de hoje leva à escala). Recebe os itens já ordenados.
 	 */
@@ -192,7 +195,7 @@ class MontagemDoInicio {
 		}
 		return new Item(primeiro.rotulo(), texto.toString(), primeiro.severidade(), maisRecente.acao(),
 				maisRecente.rota(), primeiro.desde(), primeiro.perfis(), List.copyOf(destaques), primeiro.assunto(),
-				null);
+				null, primeiro.resumo());
 	}
 
 }

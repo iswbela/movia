@@ -196,7 +196,7 @@ class AcoesNaMedicao {
 			String dia = viagem.map(ViagensDaEmpresa.Resumo::data).map(DIA_E_MES::format).orElse("—");
 			String codigo = viagem.map(ViagensDaEmpresa.Resumo::codigo).orElse("viagem");
 			evento(m, "abonou a glosa de " + dia + " (" + codigo + "): \"" + justificativa + "\" · total "
-					+ MedicoesNoInicio.reais(m.valor()) + " → " + MedicoesNoInicio.reais(total) + " (versão " + versao + ")");
+					+ Reais.formatar(m.valor()) + " → " + Reais.formatar(total) + " (versão " + versao + ")");
 			registro.registrar(ENTIDADE, id, Operacao.ALTERACAO,
 					List.of(alteracao("valorTotal", texto(m.valor()), texto(total)),
 							alteracao("versao", String.valueOf(m.versao()), String.valueOf(versao))),
@@ -374,7 +374,7 @@ class AcoesNaMedicao {
 				.update();
 			contas.lancarDaMedicao(new ContasAReceber.ContaDaMedicao(id, conta, cliente,
 					notaFiscal + " — medição " + mesAbreviado(m.competencia()), m.valor(), vencimento));
-			evento(m, "registrou a " + notaFiscal + " — " + MedicoesNoInicio.reais(m.valor()) + ", vencimento "
+			evento(m, "registrou a " + notaFiscal + " — " + Reais.formatar(m.valor()) + ", vencimento "
 					+ DATA_BR.format(vencimento) + " · Aprovada pelo cliente → Faturada");
 			registro.registrar(ENTIDADE, id, Operacao.ALTERACAO,
 					List.of(alteracao("status", m.status(), FATURADA), alteracao("notaFiscal", null, notaFiscal),
