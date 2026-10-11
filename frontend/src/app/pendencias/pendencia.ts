@@ -121,6 +121,31 @@ export interface Responsavel {
 
 export type StatusDaPendencia = 'aberta' | 'em_andamento' | 'resolvida' | 'cancelada';
 
+/** A ocorrência ligada ao aviso (016c, RN-11 e RN-14). */
+export interface OcorrenciaLigada {
+  id: string;
+  /** "OC-0405". */
+  numero: string;
+  tipo: string;
+}
+
+/** O conserto (OS) ligado ao aviso (016c, RN-5 e RN-14). */
+export interface ConsertoLigado {
+  id: string;
+  /** "OS-0241". */
+  numero: string;
+  /** O código gravado ("em_diagnostico"). */
+  status: string;
+}
+
+/** Quem deu como resolvido ou cancelou (016c, RN-10). */
+export interface Encerramento {
+  por: string;
+  em: string;
+  /** "O que foi feito?" ou o motivo do cancelamento. */
+  texto: string;
+}
+
 export interface Pendencia {
   id: string;
   tipo: 'problema' | 'prazo';
@@ -138,6 +163,17 @@ export interface Pendencia {
   avisadaEm: string;
   versao: number;
   podeAssumir: boolean;
+  /** 016c: as ligações, o encerramento e se o "Resolver agora" já foi aplicado. */
+  ocorrencia?: OcorrenciaLigada | null;
+  os?: ConsertoLigado | null;
+  encerramento?: Encerramento | null;
+  solucaoAplicada?: boolean;
+}
+
+/** "Dar como resolvido" (016c, RN-8): o aviso e a mensagem. */
+export interface Resolvida {
+  pendencia: Pendencia;
+  mensagem: string;
 }
 
 /** Quem cuida, como a tela escolheu: "Eu", um papel ou uma pessoa com o papel. */
@@ -168,6 +204,8 @@ export interface EntradaDoHistorico {
   autorNome: string;
   operacao: string;
   alteracoes: AlteracaoDoHistorico[];
+  /** O motivo do cancelamento (016c, RN-9). */
+  motivo?: string | null;
 }
 
 export interface PaginaDoHistorico {
@@ -218,6 +256,16 @@ export class PendenciasService {
       versao: p.versao,
       ...escolha,
     });
+  }
+
+  /** "Dar como resolvido" (016c, RN-8). */
+  resolver(id: string, texto: string): Observable<Resolvida> {
+    return this.http.post<Resolvida>(`/api/pendencias/${id}/resolver`, { texto });
+  }
+
+  /** "Cancelar aviso" (016c, RN-9). */
+  cancelar(id: string, motivo: string): Observable<Pendencia> {
+    return this.http.post<Pendencia>(`/api/pendencias/${id}/cancelar`, { motivo });
   }
 
   historico(id: string): Observable<PaginaDoHistorico> {
@@ -351,7 +399,7 @@ export function linhasDoHistorico(e: EntradaDoHistorico, tipo: TipoDoAlvo, agora
     return [partes.join(' · ')];
   }
   const status = (s: string | null) => (s ? (ROTULO_DO_STATUS[s as StatusDaPendencia] ?? s) : '—');
-  return e.alteracoes.flatMap((a) => {
+  const linhas = e.alteracoes.flatMap((a) => {
     switch (a.campo) {
       case 'responsavel':
         return [`Responsável: ${a.antes ?? '—'} → ${a.depois ?? '—'}`];
@@ -359,8 +407,18 @@ export function linhasDoHistorico(e: EntradaDoHistorico, tipo: TipoDoAlvo, agora
         return [`Prazo: ${diaEHora(a.antes, agora)} → ${diaEHora(a.depois, agora)}`];
       case 'status':
         return [`Status: ${status(a.antes)} → ${status(a.depois)}`];
+      // 016c, RN-18: a solução aplicada já vem escrita; o que foi feito ao dar como resolvido.
+      case 'solucao':
+        return a.depois ? [a.depois] : [];
+      case 'resolucao':
+        return [`O que foi feito: ${a.depois ?? '—'}`];
       default:
         return [];
     }
   });
+  if (e.operacao === 'cancelamento' && e.motivo) {
+    linhas.push(`Motivo: ${e.motivo}`);
+  }
+  return linhas;
 }
+

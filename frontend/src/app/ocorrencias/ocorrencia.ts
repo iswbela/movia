@@ -45,8 +45,14 @@ export interface Ocorrencia {
   /** Nulos para a manutenção (RN-4). */
   motoristaId: string | null;
   motorista: string | null;
-  /** "OS-0241", em texto nesta fase. */
+  /** "OS-0241", pela referência à OS (016c, RN-11); nulo sem OS. */
   os: string | null;
+  /** Para o link do detalhe da OS (016c, RN-13). */
+  osId?: string | null;
+  /** O status gravado da OS ("em_diagnostico"). */
+  osStatus?: string | null;
+  /** O aviso ligado (016c, RN-13): "Em andamento · Júlio Ramos (tráfego)", com o link. */
+  aviso?: { id: string; texto: string } | null;
   registradaPor: string;
   historico: EventoDaOcorrencia[];
 }
