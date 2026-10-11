@@ -116,8 +116,21 @@
       </div>
     }
 
+    @case ('feito') {
+      @if (aplicada(); as r) {
+        <mv-solucao-aplicada [aplicada]="r" />
+      }
+    }
+
     @case ('fechamento') {
       <p class="resumo">{{ resumo() }}</p>
+      <mv-solucao-sugerida
+        [estado]="estadoDaSolucao()"
+        [solucao]="solucao()"
+        [escolhas]="escolhas()"
+        (mudou)="mudouAsEscolhas($event)"
+        (tentarDeNovo)="carregarSolucao()"
+      />
       @if (categoria()?.codigo === 'motorista_faltou') {
         <div class="campo largo">
           <label for="mv-observacao">Observação (opcional)</label>
@@ -129,12 +142,14 @@
           ></textarea>
         </div>
       }
-      @if (escolha(); as inicial) {
-        <mv-escolha-do-responsavel
-          [inicial]="inicial"
-          [erros]="erros()"
-          (mudou)="mudouAEscolha($event)"
-        />
+      @for (v of [versaoDaEscolha()]; track v) {
+        @if (escolha(); as inicial) {
+          <mv-escolha-do-responsavel
+            [inicial]="inicial"
+            [erros]="erros()"
+            (mudou)="mudouAEscolha($event)"
+          />
+        }
       }
       @if (repetido(); as r) {
         <p class="repetido" role="status">
@@ -149,13 +164,33 @@
   }
 
   <div class="acoes">
-    @if (passo() !== 'categoria') {
-      <button type="button" class="secundario" (click)="voltar()">Voltar</button>
-    }
-    @if (passo() === 'fechamento') {
-      <button type="button" class="principal" [disabled]="enviando()" (click)="avisar()">
-        {{ enviando() ? 'Avisando…' : 'Avisar' }}
-      </button>
+    @if (passo() === 'feito') {
+      <button type="button" class="secundario" (click)="terminar(false)">Fechar</button>
+      <button type="button" class="principal" (click)="terminar(true)">Ver o aviso</button>
+    } @else {
+      @if (passo() !== 'categoria') {
+        <button type="button" class="secundario" (click)="voltar()">Voltar</button>
+      }
+      @if (passo() === 'fechamento') {
+        <button
+          type="button"
+          [class]="podeResolver() ? 'secundario' : 'principal'"
+          [disabled]="enviando()"
+          (click)="avisar()"
+        >
+          Só registrar
+        </button>
+        @if (podeResolver()) {
+          <button
+            type="button"
+            class="principal"
+            [disabled]="enviando() || !algoMarcado()"
+            (click)="resolverAgora()"
+          >
+            {{ enviando() ? 'Aplicando…' : 'Resolver agora' }}
+          </button>
+        }
+      }
     }
   </div>
 </div>

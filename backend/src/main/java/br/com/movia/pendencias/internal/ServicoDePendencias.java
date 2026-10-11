@@ -11,6 +11,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,12 +25,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.movia.auditoria.Auditoria;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.empresas.UsuarioLogado;
+import br.com.movia.pendencias.AvisosDasOcorrencias;
+import br.com.movia.pendencias.AvisosDeProblema;
 import br.com.movia.pendencias.ProblemasQueImpedemRodar;
 
 /**
@@ -40,9 +44,13 @@ import br.com.movia.pendencias.ProblemasQueImpedemRodar;
  * {@link RegistroDeHistorico} (ADR-019), na mesma transação: falhou um, nada é gravado (CA-17).
  *
  * <p>A manutenção só vê e só avisa pendências de ônibus: a de motorista responde 404 para ela (RN-15).
+ *
+ * <p>Demanda 016c: dar como resolvida e cancelar (RN-8 a RN-10), a ligação com a ocorrência e a OS
+ * (RN-11 a RN-15) e a API pública para a "Solução sugerida" ({@link AvisosDeProblema}) e para as
+ * Ocorrências ({@link AvisosDasOcorrencias}).
  */
 @Service
-class ServicoDePendencias implements ProblemasQueImpedemRodar {
+class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema, AvisosDasOcorrencias {
 
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 	/** Entidade da pendência no histórico (003). */
@@ -62,6 +70,10 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar {
 	static final String PRAZO_INVALIDO = "Informe o dia e a hora do prazo.";
 	static final String ESCOLHA_QUEM_CUIDA = "Escolha quem cuida.";
 	static final String PESSOA_SEM_O_PAPEL = "Escolha uma pessoa da equipe com esse papel.";
+	static final String CONTE_O_QUE_FOI_FEITO = "Conte o que foi feito.";
+	static final String DE_3_A_300 = "Use de 3 a 300 caracteres.";
+	static final int ENCERRAMENTO_MINIMO = 3;
+	static final int ENCERRAMENTO_MAXIMO = 300;
 
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -97,7 +109,34 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar {
 	 */
 	record Pendencia(UUID id, String tipo, String origem, String categoria, String nomeDaCategoria, Alvo alvo,
 			boolean impedeRodar, String observacao, Responsavel responsavel, Instant prazo, String status,
-			String avisadaPor, Instant avisadaEm, int versao, boolean podeAssumir) {
+			String avisadaPor, Instant avisadaEm, int versao, boolean podeAssumir, OcorrenciaLigada ocorrencia,
+			Conserto os, Encerramento encerramento, boolean solucaoAplicada) {
+
+		boolean aberta() {
+			return "aberta".equals(status) || "em_andamento".equals(status);
+		}
+
+	}
+
+	/**
+	 * A ocorrência ligada (016c, RN-11 e RN-14).
+	 * @param numero "OC-0405"
+	 * @param tipo {@code quebra}, {@code acidente}, …
+	 * @param linha código da linha da viagem da ocorrência; nulo sem viagem
+	 * @param prefixo o ônibus da ocorrência; nulo sem ônibus
+	 */
+	record OcorrenciaLigada(UUID id, String numero, String tipo, Instant dataHora, String linha, String prefixo) {
+	}
+
+	/**
+	 * Quem deu como resolvida ou cancelou, quando e o texto (016c, RN-10).
+	 * @param texto "O que foi feito?" na resolvida; o motivo na cancelada
+	 */
+	record Encerramento(String por, Instant em, String texto) {
+	}
+
+	/** "Dar como resolvido": o aviso e a mensagem da RN-8. */
+	record Resolvida(Pendencia pendencia, String mensagem) {
 	}
 
 	/**
@@ -282,6 +321,157 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar {
 		});
 	}
 
+	// --- Resolver e cancelar (016c, RN-8 a RN-10) ---
+
+	/**
+	 * "Dar como resolvido" (RN-8): Resolvida, com quem, quando e o que foi feito; o aviso deixa de impedir
+	 * rodar. Com a OS ligada ainda em andamento, a mensagem lembra que o ônibus continua na oficina.
+	 */
+	Resolvida resolver(UUID id, String informado) {
+		UsuarioLogado quem = sessao();
+		String texto = informado == null || informado.isBlank() ? null : informado.strip();
+		if (texto == null) {
+			throw ProblemaDasPendencias.camposInvalidos(Map.of("texto", CONTE_O_QUE_FOI_FEITO));
+		}
+		return transacao.execute(s -> {
+			Lida lida = travar(id, quem);
+			if (texto.length() < ENCERRAMENTO_MINIMO || texto.length() > ENCERRAMENTO_MAXIMO) {
+				throw ProblemaDasPendencias.camposInvalidos(Map.of("texto", DE_3_A_300));
+			}
+			Pendencia atual = lida.pendencia();
+			encerrar(atual, "resolvida", texto, quem);
+			registro.registrar(ENTIDADE, atual.id(), Operacao.ALTERACAO,
+					List.of(alteracao("status", atual.status(), "resolvida"), alteracao("resolucao", null, texto)),
+					Map.of("categoria", atual.categoria(), "acao", "resolvida"));
+			Pendencia nova = ler(id, quem).pendencia();
+			Conserto os = nova.os();
+			String mensagem = os != null && os.emAndamento() && !nova.alvo().motorista()
+					? "Aviso resolvido. O " + nova.alvo().rotulo() + " continua na oficina até a " + os.numero()
+							+ " ser concluída."
+					: "Aviso resolvido.";
+			return new Resolvida(nova, mensagem);
+		});
+	}
+
+	/**
+	 * "Cancelar aviso" (RN-9): Cancelada, com o motivo (obrigatório, pelo mecanismo da 003). Trocas e OS já
+	 * feitas pelo "Resolver agora" continuam valendo.
+	 */
+	Pendencia cancelar(UUID id, String informado) {
+		UsuarioLogado quem = sessao();
+		String motivo = Auditoria.exigirMotivo(informado);
+		return transacao.execute(s -> {
+			Lida lida = travar(id, quem);
+			if (motivo.length() < ENCERRAMENTO_MINIMO || motivo.length() > ENCERRAMENTO_MAXIMO) {
+				throw ProblemaDasPendencias.camposInvalidos(Map.of("motivo", DE_3_A_300));
+			}
+			Pendencia atual = lida.pendencia();
+			encerrar(atual, "cancelada", motivo, quem);
+			registro.registrar(ENTIDADE, atual.id(), Operacao.CANCELAMENTO,
+					List.of(alteracao("status", atual.status(), "cancelada")),
+					Map.of("categoria", atual.categoria(), "acao", "cancelada"), motivo);
+			return ler(id, quem).pendencia();
+		});
+	}
+
+	private void encerrar(Pendencia atual, String status, String texto, UsuarioLogado quem) {
+		jdbc.sql("""
+				update movia.pendencia
+				   set status = ?, encerrada_por = ?, encerrada_por_nome = ?, encerrada_em = ?, encerramento = ?,
+				       versao = versao + 1
+				 where id = ?""")
+			.param(status)
+			.param(quem.usuarioId())
+			.param(quem.nome())
+			.param(offset(relogio.instant()))
+			.param(texto)
+			.param(atual.id())
+			.update();
+	}
+
+	// --- API pública para a solução sugerida (016c) ---
+
+	@Override
+	public AvisosDeProblema.Aviso aviso(UUID id) {
+		UsuarioLogado quem = sessao();
+		return transacao.execute(s -> avisoPublico(ler(id, quem).pendencia()));
+	}
+
+	@Override
+	public UUID avisar(NovoAviso n) {
+		return avisar(new Aviso(n.categoria(), n.veiculoId(), n.motoristaId(), n.impedeRodar(), n.observacao(),
+				n.papel(), n.pessoaId(), n.eu(), n.prazo())).id();
+	}
+
+	@Override
+	public void trocarQuemCuida(UUID id, QuemCuida q) {
+		trocar(id, new Troca(q.versao(), q.papel(), q.pessoaId(), q.eu(), q.prazo()));
+	}
+
+	@Override
+	public void registrarSolucao(UUID id, UUID os, String texto) {
+		UsuarioLogado quem = sessao();
+		transacao.executeWithoutResult(s -> {
+			Pendencia atual = travar(id, quem).pendencia();
+			jdbc.sql("""
+					update movia.pendencia
+					   set os_id = coalesce(?, os_id), solucao_aplicada_em = ?, versao = versao + 1
+					 where id = ?""")
+				.param(os)
+				.param(offset(relogio.instant()))
+				.param(id)
+				.update();
+			registro.registrar(ENTIDADE, id, Operacao.ALTERACAO, List.of(alteracao("solucao", null, texto)),
+					Map.of("categoria", atual.categoria(), "acao", "solucao_aplicada"));
+		});
+	}
+
+	private static AvisosDeProblema.Aviso avisoPublico(Pendencia p) {
+		String minusculo = Categoria.doCodigo(p.categoria()).map(c -> c.minusculo).orElse(p.categoria());
+		return new AvisosDeProblema.Aviso(p.id(), p.categoria(), p.nomeDaCategoria(), minusculo,
+				p.alvo().motorista() ? null : p.alvo().id(), p.alvo().motorista() ? p.alvo().id() : null,
+				p.alvo().rotulo(), p.alvo().prefixo(), p.impedeRodar(), p.observacao(), p.status(), p.versao(),
+				p.os());
+	}
+
+	// --- Ocorrências ligadas (016c, RN-13) ---
+
+	@Override
+	public Map<UUID, AvisoDaOcorrencia> porOcorrencia() {
+		return transacao.execute(s -> {
+			Map<UUID, AvisoDaOcorrencia> avisos = new HashMap<>();
+			jdbc.sql(CONSULTA + " where p.ocorrencia_id is not null")
+				.query((rs, i) -> lida(rs, null).pendencia())
+				.list()
+				.forEach(p -> avisos.put(p.ocorrencia().id(), avisoDaOcorrencia(p)));
+			return avisos;
+		});
+	}
+
+	/** "Em andamento · Júlio Ramos (tráfego)"; a ocorrência fica "Em tratamento" (RN-13). */
+	static AvisoDaOcorrencia avisoDaOcorrencia(Pendencia p) {
+		String responsavel = Papel.comPerfil(p.responsavel().papel(), p.responsavel().pessoa());
+		String status = switch (p.status()) {
+			case "aberta" -> "aberta";
+			case "em_andamento" -> "em_tratamento";
+			case "resolvida" -> "resolvida";
+			default -> null;
+		};
+		return new AvisoDaOcorrencia(p.id(), status, status == null ? null : responsavel,
+				nomeDoStatus(p.status()) + " · " + responsavel);
+	}
+
+	/** "Aberta", "Em andamento", "Resolvida", "Cancelada". */
+	static String nomeDoStatus(String status) {
+		return switch (status) {
+			case "aberta" -> "Aberta";
+			case "em_andamento" -> "Em andamento";
+			case "resolvida" -> "Resolvida";
+			case "cancelada" -> "Cancelada";
+			default -> status;
+		};
+	}
+
 	// --- Apoio do modal ---
 
 	/**
@@ -404,10 +594,18 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar {
 			select p.id, p.tipo, p.origem, p.categoria, p.veiculo_id, p.motorista_id, p.impede_rodar, p.observacao,
 			       p.responsavel_papel, p.responsavel_id, p.responsavel_nome, p.prazo, p.status, p.avisada_por_nome,
 			       p.avisada_em, p.versao, ve.prefixo, ve.tipo as tipo_do_veiculo, ve.ativo as veiculo_ativo,
-			       mo.nome as motorista_nome, mo.ativo as motorista_ativo
+			       mo.nome as motorista_nome, mo.ativo as motorista_ativo, p.ocorrencia_id, oc.numero as oc_numero,
+			       oc.tipo as oc_tipo, oc.data_hora as oc_data_hora, ocl.codigo as oc_linha, ocv.prefixo as oc_prefixo,
+			       p.os_id, os.numero as os_numero, os.status as os_status, p.encerrada_por_nome, p.encerrada_em,
+			       p.encerramento, p.solucao_aplicada_em
 			  from movia.pendencia p
 			  left join movia.veiculo ve on ve.id = p.veiculo_id
 			  left join movia.motorista mo on mo.id = p.motorista_id
+			  left join movia.ocorrencia oc on oc.id = p.ocorrencia_id
+			  left join movia.viagem ocvi on ocvi.id = oc.viagem_id
+			  left join movia.linha ocl on ocl.id = ocvi.linha_id
+			  left join movia.veiculo ocv on ocv.id = oc.veiculo_id
+			  left join movia.ordem_servico os on os.id = p.os_id
 			""";
 
 	/** A pendência que a sessão vê; 404 para a de outra empresa e, na manutenção, a de motorista. */
@@ -427,10 +625,33 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar {
 			.query((rs, i) -> lida(rs, quem))
 			.optional()
 			.orElseThrow(ProblemaDasPendencias::naoEncontrada);
+		recusarEncerrada(lida.pendencia());
 		if (versao == null || versao != lida.pendencia().versao()) {
 			throw ProblemaDasPendencias.alteradaPorOutraPessoa();
 		}
 		return lida;
+	}
+
+	/** Trava a pendência sem conferir a versão (resolver, cancelar e registrar a solução). */
+	private Lida travar(UUID id, UsuarioLogado quem) {
+		Lida lida = jdbc.sql(CONSULTA + " where p.id = ?" + (manutencao(quem) ? " and p.motorista_id is null" : "")
+				+ " for update of p")
+			.param(id)
+			.query((rs, i) -> lida(rs, quem))
+			.optional()
+			.orElseThrow(ProblemaDasPendencias::naoEncontrada);
+		recusarEncerrada(lida.pendencia());
+		return lida;
+	}
+
+	/** RN-10: o aviso resolvido ou cancelado não muda mais. */
+	private static void recusarEncerrada(Pendencia p) {
+		if ("resolvida".equals(p.status())) {
+			throw ProblemaDasPendencias.encerrada("Este aviso já foi resolvido.");
+		}
+		if ("cancelada".equals(p.status())) {
+			throw ProblemaDasPendencias.encerrada("Este aviso já foi cancelado.");
+		}
 	}
 
 	private Lida lida(ResultSet rs, UsuarioLogado quem) throws SQLException {
@@ -446,11 +667,22 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar {
 		String status = rs.getString("status");
 		String categoria = rs.getString("categoria");
 		boolean jaEhDele = quem != null && "em_andamento".equals(status) && quem.usuarioId().equals(responsavelId);
+		UUID ocorrencia = rs.getObject("ocorrencia_id", UUID.class);
+		OcorrenciaLigada oc = ocorrencia == null ? null
+				: new OcorrenciaLigada(ocorrencia, rs.getString("oc_numero"), rs.getString("oc_tipo"),
+						instante(rs, "oc_data_hora"), rs.getString("oc_linha"), rs.getString("oc_prefixo"));
+		UUID osId = rs.getObject("os_id", UUID.class);
+		Conserto os = osId == null ? null
+				: new Conserto(osId, numeroDaOs(rs.getInt("os_numero")), rs.getString("os_status"));
+		Instant encerradaEm = instante(rs, "encerrada_em");
+		Encerramento encerramento = encerradaEm == null ? null
+				: new Encerramento(rs.getString("encerrada_por_nome"), encerradaEm, rs.getString("encerramento"));
 		Pendencia p = new Pendencia(rs.getObject("id", UUID.class), rs.getString("tipo"), rs.getString("origem"),
 				categoria, Categoria.doCodigo(categoria).map(c -> c.nome).orElse(categoria), alvo,
 				rs.getBoolean("impede_rodar"), rs.getString("observacao"),
 				new Responsavel(papel, responsavelId, pessoa, Papel.rotulo(papel, pessoa)), instante(rs, "prazo"), status,
-				rs.getString("avisada_por_nome"), instante(rs, "avisada_em"), rs.getInt("versao"), !jaEhDele);
+				rs.getString("avisada_por_nome"), instante(rs, "avisada_em"), rs.getInt("versao"), !jaEhDele, oc, os,
+				encerramento, rs.getObject("solucao_aplicada_em") != null);
 		return new Lida(p, responsavelId);
 	}
 
@@ -634,6 +866,11 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar {
 			.param(id)
 			.query((rs, i) -> new Alvo("motorista", id, rs.getString("nome"), null, null, rs.getBoolean("ativo")))
 			.optional();
+	}
+
+	/** 241 vira "OS-0241" (024). */
+	static String numeroDaOs(int numero) {
+		return String.format("OS-%04d", numero);
 	}
 
 	private static Alteracao alteracao(String campo, String antes, String depois) {

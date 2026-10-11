@@ -23,6 +23,10 @@ test('023 CA-7, CA-1 e CA-3: do Início às abertas, e o painel da OC-0405 com o
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   const quebra = page.locator('.precisa .item', { hasText: 'Quebra · em tratamento' });
   await expect(quebra).toContainText('Ônibus 1009 quebrou na linha 302 às 05:28.');
+  // 016c, CA-1: a quebra ligada ao aviso e à OS-0241 aparece uma vez só, com o conserto.
+  await expect(quebra).toHaveCount(1);
+  await expect(quebra).toContainText('Conserto: OS-0241, em diagnóstico.');
+  await expect(quebra).toContainText('Ver ordem de serviço');
 
   await page.getByRole('link', { name: '3 ocorrências abertas' }).click();
   await expect(page).toHaveURL(/\/ocorrencias\?status=aberta(,|%2C)em_tratamento$/);

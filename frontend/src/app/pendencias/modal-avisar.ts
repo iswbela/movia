@@ -13,7 +13,6 @@ import {
   Escolha,
   FALHA_AO_AVISAR,
   OpcaoDeAlvo,
-  Pendencia,
   PendenciasService,
   Repetido,
   aceita,
@@ -22,29 +21,57 @@ import {
   responsavelPadrao,
   resumoDoAviso,
 } from './pendencia';
+import {
+  Aplicada,
+  Escolhas,
+  NADA_MARCADO,
+  Solucao,
+  SolucaoService,
+  escolhasIniciais,
+  falhaAoAplicar,
+  temOpcao,
+  viagensDoPedido,
+} from './solucao';
+import { SolucaoAplicada } from './solucao-aplicada';
+import { SolucaoSugerida } from './solucao-sugerida';
 
 /** De onde o modal foi aberto: do topo (sem alvo) ou da ficha, com o ônibus ou o motorista. */
 export interface DadosDoAviso {
   alvo?: Alvo;
 }
 
-type Passo = 'categoria' | 'alvo' | 'roda' | 'fechamento';
+/**
+ * Como o modal fecha com o aviso gravado: o id e a mensagem ("Aviso registrado." ou "Feito: …").
+ * `mostrado`: a mensagem já apareceu no modal (o fim do "Resolver agora").
+ */
+export interface FimDoAviso {
+  id: string;
+  mensagem: string;
+  mostrado?: boolean;
+}
+
+type Passo = 'categoria' | 'alvo' | 'roda' | 'fechamento' | 'feito';
 
 /**
  * "Avisar um problema" (016b, RN-3 a RN-8): o que aconteceu, com qual ônibus ou motorista (pulado
  * quando vem da ficha), se dá para rodar e o fechamento "Quem cuida?", com o prazo e o aviso repetido.
- * "Voltar" mantém o que já foi escolhido. Fecha com a pendência gravada.
+ * "Voltar" mantém o que já foi escolhido. Fecha com o aviso gravado.
+ *
+ * 016c: o fechamento vira a "Solução sugerida" (RN-1), com "Quem cuida?" e o prazo embaixo, "Só
+ * registrar" (o aviso como na 016b) e "Resolver agora" (tudo numa transação, RN-6). Enquanto a solução
+ * carrega ou se ela falha, "Só registrar" continua funcionando (CA-17).
  */
 @Component({
   selector: 'mv-modal-avisar',
-  imports: [EscolhaDoResponsavel],
+  imports: [EscolhaDoResponsavel, SolucaoSugerida, SolucaoAplicada],
   templateUrl: './modal-avisar.html',
   styleUrl: './modal-avisar.scss',
 })
 export class ModalAvisar {
   protected readonly dados = inject<DadosDoAviso>(DIALOG_DATA, { optional: true }) ?? {};
-  protected readonly dialogo = inject<DialogRef<Pendencia>>(DialogRef);
+  protected readonly dialogo = inject<DialogRef<FimDoAviso>>(DialogRef);
   private readonly servico = inject(PendenciasService);
+  private readonly solucoes = inject(SolucaoService);
   private readonly router = inject(Router);
   private readonly perfil = inject(SessaoService).sessao()?.perfil?.codigo;
 
@@ -66,6 +93,23 @@ export class ModalAvisar {
   protected readonly erros = signal<Record<string, string>>({});
   protected readonly falha = signal<string | null>(null);
   protected readonly enviando = signal(false);
+
+  // 016c: a solução sugerida.
+  protected readonly estadoDaSolucao = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly solucao = signal<Solucao | null>(null);
+  protected readonly escolhas = signal<Escolhas>(NADA_MARCADO);
+  /** Recria o "Quem cuida?" quando a solução preenche o prazo (RN-3). */
+  protected readonly versaoDaEscolha = signal(0);
+  protected readonly aplicada = signal<Aplicada | null>(null);
+  /** "Resolver agora" aparece quando a solução tem alguma opção que o perfil pode marcar (RN-17). */
+  protected readonly podeResolver = computed(() => {
+    const s = this.solucao();
+    return this.estadoDaSolucao() === 'pronto' && !!s && temOpcao(s);
+  });
+  protected readonly algoMarcado = computed(() => {
+    const e = this.escolhas();
+    return e.trocar || e.abrirConserto;
+  });
 
   /** Passo 1: sem "Motorista faltou" para a manutenção (RN-15); da ficha, só o que aceita o alvo (CA-3). */
   protected readonly categorias = computed(() =>
@@ -112,8 +156,10 @@ export class ModalAvisar {
         return 'Com qual ônibus ou motorista?';
       case 'roda':
         return this.pergunta();
+      case 'feito':
+        return 'Solução aplicada';
       default:
-        return 'Quem cuida?';
+        return 'Solução sugerida';
     }
   });
 
@@ -197,7 +243,104 @@ export class ModalAvisar {
     this.escolha.set(e);
   }
 
-  /** "Avisar": um envio por vez, para dois cliques gravarem uma pendência só (CA-1). */
+  protected mudouAsEscolhas(e: Escolhas): void {
+    this.escolhas.set(e);
+  }
+
+  /** A solução do aviso ainda não gravado (RN-1 a RN-5). */
+  protected carregarSolucao(): void {
+    const c = this.categoria();
+    const a = this.alvo();
+    if (!c || !a) {
+      return;
+    }
+    this.estadoDaSolucao.set('carregando');
+    this.solucoes.doRascunho(c.codigo, a, !!this.impedeRodar()).subscribe({
+      next: (s) => {
+        this.solucao.set(s);
+        this.escolhas.set(escolhasIniciais(s));
+        const escolha = this.escolha();
+        if (s.prazoSugerido && escolha && !escolha.prazo) {
+          this.escolha.set({ ...escolha, prazo: s.prazoSugerido });
+          this.versaoDaEscolha.update((v) => v + 1);
+        }
+        this.estadoDaSolucao.set('pronto');
+      },
+      error: () => {
+        this.solucao.set(null);
+        this.escolhas.set(NADA_MARCADO);
+        this.estadoDaSolucao.set('erro');
+      },
+    });
+  }
+
+  /**
+   * "Resolver agora" (RN-6): grava o aviso e faz o que está marcado, numa transação. Um envio por vez:
+   * dois cliques fazem as trocas uma vez só (CA-3). Escala mudada: a solução é recalculada (RN-7).
+   */
+  protected resolverAgora(): void {
+    const c = this.categoria();
+    const a = this.alvo();
+    const escolha = this.escolha();
+    const s = this.solucao();
+    if (!c || !a || !escolha || !s || this.enviando()) {
+      return;
+    }
+    this.enviando.set(true);
+    this.falha.set(null);
+    this.erros.set({});
+    const observacao = this.observacao().trim();
+    const escolhas = this.escolhas();
+    this.solucoes
+      .aplicar({
+        aviso: {
+          categoria: c.codigo,
+          veiculoId: a.tipo === 'veiculo' ? a.id : null,
+          motoristaId: a.tipo === 'motorista' ? a.id : null,
+          impedeRodar: this.impedeRodar(),
+          observacao: observacao || null,
+          ...escolha,
+        },
+        ...escolhas,
+        viagens: escolhas.trocar ? viagensDoPedido(s) : [],
+      })
+      .subscribe({
+        next: (r) => {
+          this.enviando.set(false);
+          if (r.motoristas.length + r.clientes.length > 0) {
+            this.aplicada.set(r);
+            this.passo.set('feito');
+          } else {
+            this.dialogo.close({ id: r.pendencia, mensagem: r.mensagem });
+          }
+        },
+        error: (e: HttpErrorResponse) => {
+          this.enviando.set(false);
+          const problema = problemaDaApi(e);
+          if (e.status === 422 && problema.erros) {
+            this.erros.set(problema.erros);
+          }
+          this.falha.set(falhaAoAplicar(e));
+          if (e.status === 409) {
+            this.carregarSolucao();
+          }
+        },
+      });
+  }
+
+  /** O fim do "Resolver agora": "Ver o aviso" ou "Fechar". */
+  protected terminar(verOAviso: boolean): void {
+    const r = this.aplicada();
+    if (!r) {
+      return;
+    }
+    this.dialogo.close({ id: r.pendencia, mensagem: r.mensagem, mostrado: true });
+    if (verOAviso) {
+      void this.router.navigate(['/pendencias', r.pendencia]);
+    }
+  }
+
+  /** "Só registrar" (o "Avisar" da 016b): um envio por vez, para dois cliques gravarem um aviso só (CA-1). */
   protected avisar(): void {
     const c = this.categoria();
     const a = this.alvo();
@@ -219,7 +362,7 @@ export class ModalAvisar {
         ...escolha,
       })
       .subscribe({
-        next: (p) => this.dialogo.close(p),
+        next: (p) => this.dialogo.close({ id: p.id, mensagem: 'Aviso registrado.' }),
         error: (e: HttpErrorResponse) => {
           this.enviando.set(false);
           const problema = problemaDaApi(e);
@@ -268,6 +411,7 @@ export class ModalAvisar {
       );
     }
     this.passo.set('fechamento');
+    this.carregarSolucao();
     this.servico.repetido(c.codigo, a).subscribe({
       next: (r) => this.repetido.set(r),
       error: () => this.repetido.set(null),

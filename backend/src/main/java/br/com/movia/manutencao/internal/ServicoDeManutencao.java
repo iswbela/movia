@@ -65,19 +65,21 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 	 * @param itensDoPlano itens do plano ligados à OS (024b RN-10); só no detalhe, nulo nas listas
 	 * @param oficinaTipo {@code propria} ou {@code terceirizada}, para preencher a edição (024c RN-6)
 	 * @param oficinaNome nome da oficina terceirizada; nulo na própria
+	 * @param origemLigada a ocorrência ou o aviso que aponta para a OS, com o link (016c, RN-14); só no
+	 *        detalhe, nulo nas listas e sem ligação
 	 */
 	record OrdemDeServico(UUID id, String numero, UUID veiculoId, String veiculo, String tipo, String status,
 			String origem, String descricao, String oficina, String responsavel, Instant abertura, Instant previsao,
 			Instant conclusao, boolean impedeRodar, boolean retrabalho, String observacao, String motivoCancelamento,
 			boolean deixaNaOficina, Long paradoHoras, BigDecimal custoPecas, BigDecimal custoMaoObra,
 			Integer kmConclusao, Instant reabertaEm, Integer kmAtual, int versao, List<ItemDoPlano> itensDoPlano,
-			String oficinaTipo, String oficinaNome) {
+			String oficinaTipo, String oficinaNome, OrigemLigada origemLigada) {
 
-		OrdemDeServico comItens(List<ItemDoPlano> itens) {
+		OrdemDeServico comItens(List<ItemDoPlano> itens, OrigemLigada ligada) {
 			return new OrdemDeServico(id, numero, veiculoId, veiculo, tipo, status, origem, descricao, oficina,
 					responsavel, abertura, previsao, conclusao, impedeRodar, retrabalho, observacao, motivoCancelamento,
 					deixaNaOficina, paradoHoras, custoPecas, custoMaoObra, kmConclusao, reabertaEm, kmAtual, versao,
-					itens, oficinaTipo, oficinaNome);
+					itens, oficinaTipo, oficinaNome, ligada);
 		}
 
 	}
@@ -96,6 +98,14 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 
 	/** @param numero "OS-0240" */
 	record OsDoItem(UUID id, String numero) {
+	}
+
+	/**
+	 * Quem aponta para a OS (016c, RN-14).
+	 * @param tipo {@code ocorrencia} ({@code /ocorrencias/<id>}) ou {@code aviso} ({@code /pendencias/<id>})
+	 * @param texto "Ocorrência OC-0405 (quebra em viagem)" ou "Aviso: quebrou / não liga"
+	 */
+	record OrigemLigada(String tipo, UUID id, String texto) {
 	}
 
 	/** A aba Manutenção da ficha do ônibus: as OS, da mais recente para a mais antiga, e o plano. */
@@ -129,7 +139,38 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 		return transacao.execute(s -> jdbc.sql(CONSULTA_OS + "where os.id = ?").param(id)
 			.query((rs, i) -> ordem(rs, agora))
 			.optional()
-			.map(os -> os.comItens(itensDaOs(os))));
+			.map(os -> os.comItens(itensDaOs(os), origemLigada(os))));
+	}
+
+	/**
+	 * RN-14 da 016c: a ocorrência que aponta para a OS ou, sem ela, o aviso. O texto é a origem gravada
+	 * quando ela já fala da ocorrência ("ocorrência OC-0405 (quebra em viagem)") ou do aviso ("aviso: quebrou
+	 * / não liga", a origem da OS aberta pelo "Resolver agora"); senão, "Ocorrência OC-0405" ou "Aviso".
+	 */
+	private OrigemLigada origemLigada(OrdemDeServico os) {
+		String origem = os.origem() == null ? "" : os.origem();
+		Optional<OrigemLigada> ocorrencia = jdbc.sql("""
+				select id, numero from movia.ocorrencia where os_id = ? order by data_hora, numero limit 1""")
+			.param(os.id())
+			.query((rs, i) -> {
+				String numero = rs.getString("numero");
+				String texto = origem.startsWith("ocorrência " + numero) ? maiuscula(origem) : "Ocorrência " + numero;
+				return new OrigemLigada("ocorrencia", rs.getObject("id", UUID.class), texto);
+			})
+			.optional();
+		if (ocorrencia.isPresent()) {
+			return ocorrencia.get();
+		}
+		return jdbc.sql("select id from movia.pendencia where os_id = ? order by avisada_em limit 1")
+			.param(os.id())
+			.query((rs, i) -> new OrigemLigada("aviso", rs.getObject("id", UUID.class),
+					origem.startsWith("aviso") ? maiuscula(origem) : "Aviso"))
+			.optional()
+			.orElse(null);
+	}
+
+	private static String maiuscula(String texto) {
+		return texto.isEmpty() ? texto : Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
 	}
 
 	/** Os itens do plano ligados à OS, com o calculado na leitura, na ordem do plano. */
@@ -317,7 +358,7 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 						: null,
 				rs.getBigDecimal("custo_pecas"), rs.getBigDecimal("custo_mao_obra"), inteiro(rs, "km_conclusao"),
 				instante(rs, "reaberta_em"), inteiro(rs, "km_atual"), rs.getInt("versao"), null,
-				rs.getString("oficina_tipo"), rs.getString("oficina_nome"));
+				rs.getString("oficina_tipo"), rs.getString("oficina_nome"), null);
 	}
 
 	/** 241 vira "OS-0241". */
