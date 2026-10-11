@@ -2,7 +2,7 @@
 
 Cópia das telas do projeto do sistema no editor de design, baixada em 10/10/2026. **É a referência visual do produto (ADR-011)** e substitui `../prototipo/`, que tem versões antigas.
 
-- As páginas `.dc.html` dependem de `support.js` (e algumas de `image-slot.js`). Abra no navegador a partir desta pasta.
+- As páginas `.dc.html` dependem de `support.js`. O `image-slot.js` (espaços de imagem do Início e da ficha do ônibus) ficou de fora; sem ele, essas imagens não aparecem. Abra no navegador a partir desta pasta.
 - As imagens `assets/lessa.png` e `assets/onibus-lessa.png` não vieram: o download corta arquivos acima de 256 KB. Exporte-as do editor de design para `assets/` se precisar delas.
 - **Tipografia e cor:** o design usa Manrope e vermelhos próximos de #e23a2b; no produto valem **Poppins** e a paleta da marca Movia (#E11D2E, hover #C8152A), pela ADR-011. Layout, estrutura, espaçamentos, cantos, sombras e textos vêm do design.
 - Os nomes "Trajeto" e "Reiniciar demo" que aparecem nas páginas são do protótipo; no produto o nome é Movia e não há demo para reiniciar.
