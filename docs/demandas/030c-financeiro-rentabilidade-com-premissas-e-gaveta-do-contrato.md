@@ -1,7 +1,7 @@
 ---
 id: 030c
 titulo: Ver se os contratos parecem rentáveis, simular as premissas de custo e abrir a gaveta do contrato
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [030a, 028, 026]
 telas: ["Financeiro.dc.html, seção \"Os contratos parecem rentáveis?\" (#fin-rent) com Premissas", "Financeiro.dc.html, gaveta do contrato (dw.isCtr)", "Financeiro.dc.html, item de atenção \"… parece dar prejuízo\""]
@@ -210,6 +210,13 @@ Dados: seed local da IML, D = 06/10/2026, diretor, salvo indicação.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V52** (`V52__rentabilidade_frota_e_premissas.sql`): `movia.rentabilidade_frota` (contrato, competência, tipo `onibus`/`micro`/`van`, quantidade e km; uma linha por tipo) e `movia.rentabilidade_premissa` (uma linha por empresa e competência, com as 11 premissas de referência). As duas com `empresa_id`, RLS forçado, política por `movia.empresa_atual()` e índice começando por `empresa_id`; entram no `CatalogoRlsTest`. Reversível (comentário "Para desfazer").
+- **Seed:** `scripts/gerar_seed_rentabilidade.py` passa a gerar também a frota da RN-1 (do design, `CTR.fleet`, conferida contra o `km_total_estimado` da massa) e as premissas de setembro (`P0`), no mesmo `R__viagens_ficticias_rentabilidade.sql`, na competência do mês anterior a D.
+- **Backend, módulo `rentabilidade`:** a API da 028 muda para a 030c. `GET /api/rentabilidade` devolve a última competência com custos, quantos meses têm custo, as premissas de referência e, por contrato (da maior receita para a menor), o cliente, o modelo de cobrança, a medição e a receita, os 4 custos gravados, os motoristas alocados e a frota por tipo. `GET /api/rentabilidade/contratos/{id}` devolve a gaveta: contrato (objeto, vigência, reajuste, cobrança, tolerância, contato) e a operação da competência (medição, números, km em linha e as falhas com a linha e o turno). 404 para contrato de outra empresa. Mesmos perfis da 030a (403 para os outros). Nada é gravado.
+- **API pública nova, só leitura:** `MedicoesDaEmpresa.doContrato(contrato, competência)` com o km em linha e as falhas (código, data, linha e nome, turno, sentido, tipo, atraso, motivo, glosa).
+- **Frontend:** `financeiro/rentabilidade.ts` (a conta da RN-3 pela razão, leitura, formatação, leitura das premissas digitadas, "Como cobra", item de atenção), componentes `secao-de-rentabilidade.*` (tabela e premissas) e `gaveta-do-contrato.*`, com folhas de estilo próprias e tokens `--mv-estimativa-*`. As premissas digitadas ficam num sinal da tela (só na tela, RN-7); o item de prejuízo entra no fim da atenção. A chamada da rentabilidade é à parte: se falhar, o resto da tela continua.
+- **Tela antiga sai:** `app/rentabilidade/` e o e2e dela; `/financeiro/rentabilidade` redireciona para `/financeiro?ver=rentabilidade`, que rola até a seção.
+- **Riscos:** arredondamento dos números do CA-2 (conta em ponto flutuante, arredondada só na exibição, como o design); conflito com a 030d na tela do Financeiro.
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030c-financeiro-rentabilidade-com-premissas-e-gaveta-do-contrato`.
 
