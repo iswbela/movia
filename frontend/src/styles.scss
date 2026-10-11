@@ -61,8 +61,9 @@
   --mv-menu-grupo: #24221f;
   --mv-menu-hover: #f5f6f8;
   --mv-menu-ativo-fundo: #fdecea;
-  /* 038 RN-3: o vermelho do item atual do design (#c6281a) vira o da marca (ADR-011). */
-  --mv-menu-ativo-texto: var(--mv-cor-marca);
+  /* 038 RN-3: texto vermelho sobre o fundo vermelho-claro (#fdecea) usa o tom de hover da marca
+     (#C8152A, 5,1:1, WCAG AA); o #E11D2E (4,1:1) fica para fundos com texto branco (ADR-011). */
+  --mv-menu-ativo-texto: var(--mv-cor-marca-hover);
   --mv-menu-arvore: #dcdee2;
   --mv-menu-seta: #8a8986;
   --mv-avatar-fundo: #24221f;

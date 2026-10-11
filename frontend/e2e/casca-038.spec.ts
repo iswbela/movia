@@ -7,7 +7,8 @@ const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
 /** Cores do design (038), como o navegador as devolve. */
 const VERMELHO_CLARO = 'rgb(253, 236, 234)';
-const VERMELHO_DA_MARCA = 'rgb(225, 29, 46)';
+// Texto vermelho sobre o vermelho-claro: o tom de hover da marca, #C8152A (contraste AA).
+const VERMELHO_DO_TEXTO = 'rgb(200, 21, 42)';
 const CINZA_DO_TOPO = 'rgb(245, 246, 248)';
 const GRAFITE = 'rgb(36, 34, 31)';
 const TEXTO_DO_MENU = 'rgb(75, 74, 72)';
@@ -52,9 +53,9 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     // CA-1: pílula vermelho-clara, texto e ícone vermelhos, 700, 44 px; 16 px entre os itens.
     await expect(avisar).toHaveText('Avisar um problema');
     expect(await estilo(avisar, 'background-color')).toBe(VERMELHO_CLARO);
-    expect(await estilo(avisar, 'color')).toBe(VERMELHO_DA_MARCA);
+    expect(await estilo(avisar, 'color')).toBe(VERMELHO_DO_TEXTO);
     expect(await estilo(avisar, 'font-weight')).toBe('700');
-    expect(await estilo(avisar.locator('svg'), 'color')).toBe(VERMELHO_DA_MARCA);
+    expect(await estilo(avisar.locator('svg'), 'color')).toBe(VERMELHO_DO_TEXTO);
     const [a, s, u] = await Promise.all([avisar, sino, usuario].map((l) => l.boundingBox()));
     expect(a!.height).toBe(44);
     expect(Math.round(s!.x - (a!.x + a!.width))).toBe(16);
@@ -179,7 +180,7 @@ test.describe('038 CA-9: celular', () => {
     await expect(page.getByRole('navigation', { name: 'Menu do celular' })).toBeVisible();
     const avisar = page.locator('header .avisar');
     expect(await estilo(avisar, 'background-color')).toBe(VERMELHO_CLARO);
-    expect(await estilo(avisar, 'color')).toBe(VERMELHO_DA_MARCA);
+    expect(await estilo(avisar, 'color')).toBe(VERMELHO_DO_TEXTO);
     expect(await estilo(page.locator('header .sino'), 'background-color')).toBe(CINZA_DO_TOPO);
 
     await page.getByRole('button', { name: 'Mais' }).click();
