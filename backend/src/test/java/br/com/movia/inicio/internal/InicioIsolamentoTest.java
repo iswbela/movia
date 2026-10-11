@@ -22,10 +22,11 @@ import br.com.movia.teste.DocumentosDeTeste;
 import br.com.movia.teste.TesteIntegrado;
 
 /**
- * Isolamento do Início (019a CA-6; 031 CA-12 e CA-13): a empresa A tem um ônibus parado por documento, um
- * motorista que não pode dirigir, uma viagem concluída hoje com atraso e um motorista livre; um usuário de B
- * chama {@code GET /api/inicio} e não vê nenhum número, resumo, prefixo ou nome de A. O isolamento vem do
- * banco (RLS), com o contexto da sessão. O motorista (perfil) recebe 403.
+ * Isolamento do Início (019a CA-6; 031 CA-12 e CA-13; 031b CA-4): a empresa A tem um ônibus parado por
+ * documento, um motorista que não pode dirigir, uma viagem concluída hoje com atraso, uma ocorrência e uma OS de
+ * hoje e um motorista livre; um usuário de B chama {@code GET /api/inicio} e não vê nenhum número, resumo,
+ * prefixo, nome ou linha do diário de A. O isolamento vem do banco (RLS), com o contexto da sessão. O motorista
+ * (perfil) recebe 403.
  */
 @AutoConfigureMockMvc
 class InicioIsolamentoTest extends TesteIntegrado {
@@ -62,6 +63,7 @@ class InicioIsolamentoTest extends TesteIntegrado {
 				motorista, a, livre, a);
 		documento(a, "motorista", motorista, "Exame toxicológico", vencida);
 		viagemConcluidaComAtraso(a, outro, livre);
+		ocorrenciaEOsDeHoje(a, outro);
 
 		UUID diretorA = BancoComoDono.criarUsuario("Diretor A", "diretor.a.031@exemplo.com.br", SENHA, true);
 		BancoComoDono.vincular(a, diretorA, "diretor", true);
@@ -81,6 +83,9 @@ class InicioIsolamentoTest extends TesteIntegrado {
 			.containsExactly(1);
 		assertThat(JsonPath.<List<Integer>>read(deA, "$.cartoes[*].blocos[?(@.chave == 'parados')].principal.valor"))
 			.containsExactly(1);
+		// 031b CA-4: o diário de A tem a viagem atrasada, a OS e a ocorrência de hoje.
+		assertThat(JsonPath.<List<String>>read(deA, "$.cartoes[*].blocos[?(@.chave == 'diario')].diario[*].destaque"))
+			.containsExactly("Linha 901", "Conserto do 9702", "Passageiro");
 
 		// Na B, nada da A: números zerados, sem notificações e sem nomes nem prefixos.
 		String deB = corpo(inicio("diretor.b.031@exemplo.com.br"));
@@ -91,6 +96,8 @@ class InicioIsolamentoTest extends TesteIntegrado {
 		assertThat(JsonPath.<List<Integer>>read(deB, "$.cartoes[*].blocos[*].principal.apoio.valor")).containsOnly(0);
 		assertThat(JsonPath.<List<Integer>>read(deB, "$.cartoes[*].blocos[*].detalhes[*].valor")).containsOnly(0);
 		assertThat(JsonPath.<String>read(deB, "$.empresa.nome")).isEqualTo("Viação Beta Isolada");
+		assertThat(JsonPath.<List<Object>>read(deB, "$.cartoes[*].blocos[?(@.chave == 'diario')].diario[*]")).isEmpty();
+		assertThat(deB).doesNotContain("Linha 901", "Passageiro", "Conserto");
 	}
 
 	@Test
@@ -113,7 +120,10 @@ class InicioIsolamentoTest extends TesteIntegrado {
 		return r.getContentAsString(StandardCharsets.UTF_8);
 	}
 
-	/** Um contrato com tolerância de 10 min, uma linha e a viagem 007 de hoje, concluída com 41 min de atraso. */
+	/**
+	 * Um contrato com tolerância de 10 min, uma linha e a viagem 007 de hoje, concluída com 41 min de atraso
+	 * (chegada às 06:31, prevista às 05:50).
+	 */
 	private static void viagemConcluidaComAtraso(UUID empresa, UUID veiculo, UUID motorista) {
 		UUID cliente = UUID.randomUUID();
 		UUID contrato = UUID.randomUUID();
@@ -136,11 +146,29 @@ class InicioIsolamentoTest extends TesteIntegrado {
 				linha, empresa, contrato);
 		DocumentosDeTeste.executarNoContexto(empresa, """
 				insert into movia.viagem (id, empresa_id, data, numero, contrato_id, linha_id, turno_id, sentido, status,
-				    saida_prevista, saida_real, veiculo_id, motorista_id, passageiros_previstos, passageiros_embarcados,
-				    km_previsto, atraso_min)
+				    saida_prevista, saida_real, chegada_prevista, chegada_real, veiculo_id, motorista_id,
+				    passageiros_previstos, passageiros_embarcados, km_previsto, atraso_min)
 				values (?, ?, ?, 7, ?, ?, ?, 'ida', 'concluida', (?::date + time '05:10') at time zone 'America/Sao_Paulo',
-				    (?::date + time '05:10') at time zone 'America/Sao_Paulo', ?, ?, 36, 32, 22, 41)""",
-				UUID.randomUUID(), empresa, hoje, contrato, linha, turno, hoje, hoje, veiculo, motorista);
+				    (?::date + time '05:10') at time zone 'America/Sao_Paulo',
+				    (?::date + time '05:50') at time zone 'America/Sao_Paulo',
+				    (?::date + time '06:31') at time zone 'America/Sao_Paulo', ?, ?, 36, 32, 22, 41)""",
+				UUID.randomUUID(), empresa, hoje, contrato, linha, turno, hoje, hoje, hoje, hoje, veiculo, motorista);
+	}
+
+	/** Uma ocorrência de passageiro às 04:31 e uma OS corretiva aberta às 05:40, hoje (031b CA-4). */
+	private static void ocorrenciaEOsDeHoje(UUID empresa, UUID veiculo) {
+		LocalDate hoje = LocalDate.now(FUSO);
+		DocumentosDeTeste.executarNoContexto(empresa, """
+				insert into movia.ocorrencia (id, empresa_id, numero, data_hora, tipo, gravidade, status, descricao,
+				    registrada_por)
+				values (?, ?, 'OC-9001', (?::date + time '04:31') at time zone 'America/Sao_Paulo', 'passageiro', 'baixa',
+				    'aberta', 'Passageiro exclusivo da Alfa', 'tráfego')""", UUID.randomUUID(), empresa, hoje);
+		DocumentosDeTeste.executarNoContexto(empresa, """
+				insert into movia.ordem_servico (id, empresa_id, numero, veiculo_id, tipo, status, origem, descricao,
+				    oficina_tipo, abertura)
+				values (?, ?, 9001, ?, 'corretiva', 'aberta', 'teste', 'Conserto exclusivo da Alfa', 'propria',
+				    (?::date + time '05:40') at time zone 'America/Sao_Paulo')""", UUID.randomUUID(), empresa, veiculo,
+				hoje);
 	}
 
 	private static void documento(UUID empresa, String donoTipo, UUID dono, String tipo, LocalDate validade) {

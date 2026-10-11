@@ -45,7 +45,10 @@ test('031 CA-1 a CA-6: o diretor vê o Home v2, as notificações levam à açã
     'Diário de hoje',
   ]);
   await expect(page.locator('.quadro')).toHaveCount(4);
-  await expect(page.locator('.cabeca-do-diario')).toContainText('Em breve');
+  // 031b: o "Diário de hoje" com as linhas do dia ("Hoje, HH:MM") ou "Nada registrado hoje.".
+  await expect(page.locator('.cabeca-do-diario')).not.toContainText('Em breve');
+  await expect(page.locator('.linha-do-diario, .nada-no-diario').first()).toBeVisible();
+  await expect(page.locator('.hora-do-diario').first()).toHaveText(/^Hoje, \d{2}:\d{2}$/);
   await expect(page.locator('.pagina')).not.toContainText('atualiza sozinho');
 
   // CA-2: o número de "Precisa de atenção" é o de notificações.

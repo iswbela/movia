@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import br.com.movia.empresas.Perfil;
 
@@ -33,10 +34,72 @@ public interface ContribuicaoDoInicio {
 	record PedidoDoInicio(Perfil perfil, LocalDate hoje) {
 	}
 
-	/** Os blocos dos cartões e os itens de "Precisa de você agora" de um módulo. */
-	record Contribuicao(List<Bloco> blocos, List<Item> precisaDeVoce) {
+	/**
+	 * Os blocos dos cartões, os itens de "Precisa de você agora" e os fatos do "Diário de hoje" de um módulo.
+	 * @param diario os fatos de hoje do módulo (031b); o {@code inicio} junta os de todos os módulos no bloco
+	 *        {@link LugaresDoInicio#BLOCO_DIARIO}
+	 */
+	record Contribuicao(List<Bloco> blocos, List<Item> precisaDeVoce, List<Fato> diario) {
 
-		public static final Contribuicao VAZIA = new Contribuicao(List.of(), List.of());
+		public static final Contribuicao VAZIA = new Contribuicao(List.of(), List.of(), List.of());
+
+		public Contribuicao {
+			diario = diario == null ? List.of() : List.copyOf(diario);
+		}
+
+		/** Sem fatos no diário, o caso de antes da 031b. */
+		public Contribuicao(List<Bloco> blocos, List<Item> precisaDeVoce) {
+			this(blocos, precisaDeVoce, List.of());
+		}
+
+	}
+
+	/**
+	 * De onde vem um fato do "Diário de hoje" (031b, RN-2): dá o ícone e a cor do ícone na tela e desempata
+	 * os fatos da mesma hora, nesta ordem.
+	 */
+	enum TipoDoFato {
+
+		/** Viagem concluída hoje acima da tolerância: relógio, laranja. */
+		ATRASO,
+		/** OS aberta hoje: chave, azul. */
+		CONSERTO,
+		/** Quebra ou acidente registrado hoje: alerta, vermelho. */
+		QUEBRA,
+		/** Outra ocorrência registrada hoje: pessoa, cinza. */
+		OCORRENCIA,
+		/** Problema avisado hoje: alerta, vermelho. */
+		AVISO,
+		/** Troca na escala de hoje: setas, verde. */
+		TROCA
+
+	}
+
+	/**
+	 * Um fato do "Diário de hoje" (031b): "<b>Linha 302</b> chegou 41 min atrasada · Atraso · Hoje, 06:31".
+	 * Nada é gravado: o módulo lê o que já tem.
+	 * @param quando dia e hora do fato no horário de Brasília; o {@code inicio} só mostra os de hoje
+	 * @param destaque o começo da frase, em negrito ("Linha 302", "Conserto do 1009")
+	 * @param texto o resto da frase, em cinza, sem texto livre ("chegou 41 min atrasada")
+	 * @param selo "Atraso", "Em andamento", "Resolvido", …
+	 * @param corDoSelo laranja ({@code CRITICO}), azul ({@code INFORMATIVO}), verde ({@code POSITIVO}),
+	 *        vermelho ({@code BLOQUEANTE}) ou cinza ({@code NEUTRO})
+	 * @param perfis perfis que veem o fato
+	 * @param assunto o mesmo fato visto por dois módulos ({@code viagem-<id>}, {@code ocorrencia-<id>}): fica só
+	 *        o do tipo que vem antes em {@link TipoDoFato}. Nulo quando o fato não se repete
+	 */
+	record Fato(TipoDoFato tipo, LocalDateTime quando, String destaque, String texto, String selo,
+			Severidade corDoSelo, Set<Perfil> perfis, String assunto) {
+
+		/** O atraso da viagem e a ocorrência de atraso ligada a ela. */
+		public static String daViagem(UUID viagem) {
+			return "viagem-" + viagem;
+		}
+
+		/** A ocorrência e o aviso ligado a ela (016c). */
+		public static String daOcorrencia(UUID ocorrencia) {
+			return "ocorrencia-" + ocorrencia;
+		}
 
 	}
 

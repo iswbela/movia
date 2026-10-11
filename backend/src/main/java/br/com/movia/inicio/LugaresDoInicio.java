@@ -24,7 +24,10 @@ public final class LugaresDoInicio {
 	 * e {@link #BLOCO_RESERVA} (sem a manutenção).
 	 */
 	public static final String AGORA_NA_OPERACAO = "agora-na-operacao";
-	/** 5: bloco {@link #BLOCO_DIARIO}; ainda sem dono, sai "em breve" (031b). */
+	/**
+	 * 5: bloco {@link #BLOCO_DIARIO}, montado pelo {@code inicio} com os fatos de todos os módulos
+	 * ({@code Contribuicao.diario}, 031b).
+	 */
 	public static final String DIARIO_DE_HOJE = "diario-de-hoje";
 
 	public static final String BLOCO_VIAGENS = "viagens";

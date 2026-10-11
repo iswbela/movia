@@ -132,6 +132,17 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 			.list());
 	}
 
+	/** As OS abertas no dia (horário de Brasília), pela abertura, para o "Diário de hoje" (031b). */
+	List<OrdemDeServico> abertasNoDia(LocalDate dia) {
+		Instant agora = relogio.instant();
+		return transacao.execute(s -> jdbc.sql(CONSULTA_OS + """
+				where (os.abertura at time zone 'America/Sao_Paulo')::date = ?
+				order by os.abertura, os.numero""")
+			.param(dia)
+			.query((rs, i) -> ordem(rs, agora))
+			.list());
+	}
+
 	/** O detalhe, com os itens do plano ligados à OS (024b RN-14). */
 	Optional<OrdemDeServico> buscar(UUID id) {
 		Instant agora = relogio.instant();
