@@ -43,7 +43,7 @@
           <h2 id="titulo-da-pendencia">{{ titulo() }}</h2>
           <div class="selos">
             <span class="selo-da-pendencia" [class]="'selo-da-pendencia ' + p.status">
-              <span aria-hidden="true">{{ p.status === 'em_andamento' ? '▶' : '●' }}</span>
+              <span aria-hidden="true">{{ p.status === 'em_andamento' ? '▶' : p.status === 'resolvida' ? '✓' : p.status === 'cancelada' ? '×' : '●' }}</span>
               {{ rotuloDoStatus[p.status] }}
             </span>
             <span
@@ -55,26 +55,54 @@
               {{ roda() }}
             </span>
           </div>
-          <div class="acoes-da-pendencia">
-            <button
-              type="button"
-              class="botao-da-pendencia"
-              [disabled]="mudando()"
-              (click)="trocar()"
-            >
-              Trocar responsável
-            </button>
-            @if (p.podeAssumir) {
+          @if (aberta()) {
+            <div class="acoes-da-pendencia">
               <button
                 type="button"
                 class="botao-da-pendencia principal"
                 [disabled]="mudando()"
-                (click)="assumir()"
+                (click)="verSolucao()"
               >
-                Assumir
+                Ver solução sugerida
               </button>
-            }
-          </div>
+              <button
+                type="button"
+                class="botao-da-pendencia"
+                [disabled]="mudando()"
+                (click)="trocar()"
+              >
+                Trocar responsável
+              </button>
+              @if (p.podeAssumir) {
+                <button
+                  type="button"
+                  class="botao-da-pendencia"
+                  [disabled]="mudando()"
+                  (click)="assumir()"
+                >
+                  Assumir
+                </button>
+              }
+              <button
+                type="button"
+                class="botao-da-pendencia"
+                [disabled]="mudando()"
+                (click)="encerrar('resolver')"
+              >
+                Dar como resolvido
+              </button>
+              <button
+                type="button"
+                class="botao-da-pendencia"
+                [disabled]="mudando()"
+                (click)="encerrar('cancelar')"
+              >
+                Cancelar aviso
+              </button>
+            </div>
+          } @else if (encerramento(); as texto) {
+            <p class="encerramento">{{ texto }}</p>
+          }
           @if (mensagem(); as aviso) {
             <p class="recusa" role="alert">{{ aviso }}</p>
           }
@@ -103,6 +131,32 @@
             </div>
           </dl>
         </section>
+
+        @if (p.ocorrencia || p.os) {
+          <section class="ligacoes">
+            <h3>Ligações</h3>
+            <dl>
+              @if (p.ocorrencia; as oc) {
+                <div>
+                  <dt>Ocorrência</dt>
+                  <dd>
+                    <a [routerLink]="['/ocorrencias', oc.id]">Ocorrência {{ oc.numero }}</a>
+                  </dd>
+                </div>
+              }
+              @if (p.os; as os) {
+                <div>
+                  <dt>Conserto</dt>
+                  <dd>
+                    <a [routerLink]="['/manutencao/os', os.id]"
+                      >Conserto {{ os.numero }} · {{ statusDaOs(os.status) }}</a
+                    >
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
 
         <section>
           <h3>Quem cuida</h3>

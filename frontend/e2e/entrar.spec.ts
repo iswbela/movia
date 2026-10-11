@@ -142,7 +142,8 @@ test('004 CA-12: em 1280 px não há rolagem lateral e o menu fica visível ao r
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const menu = await page.locator('aside').boundingBox();
-  expect(menu?.y).toBe(0);
+  // Menos de 1 px: o navegador arredonda a rolagem em meio pixel.
+  expect(Math.abs(menu?.y ?? 99)).toBeLessThan(1);
   await sair(page);
 });
 

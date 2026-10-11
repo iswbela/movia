@@ -80,7 +80,8 @@ class PreventivasNosAlertasComOSeedTest {
 		total(diretor);
 		diretor.inicio();
 		assertThat(historico()).as("abrir Alertas, o sino e o Início não grava histórico").isEqualTo(historicoAntes);
-		assertThat(resumo(antes)).containsExactly(4L, 2L, 4L, 0L);
+		// Com o aviso do 1009 (016c) em Vencido.
+		assertThat(resumo(antes)).containsExactly(5L, 2L, 4L, 0L);
 
 		MockHttpServletResponse concluida = mvc
 			.perform(edson.comSessao(post("/api/manutencao/os/" + idDa(edson, "OS-0238") + "/concluir"))
@@ -96,12 +97,12 @@ class PreventivasNosAlertasComOSeedTest {
 			.containsExactly("Alinhamento e balanceamento — ônibus 1003",
 					"Troca de óleo do motor e filtros — ônibus 1005");
 		assertThat(depois).doesNotContain("micro 1015");
-		assertThat(resumo(depois)).containsExactly(3L, 2L, 4L, 0L);
-		assertThat(total(diretor)).isEqualTo(9);
+		assertThat(resumo(depois)).containsExactly(4L, 2L, 4L, 0L);
+		assertThat(total(diretor)).isEqualTo(10);
 		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
 		assertThat(JsonPath.<List<Integer>>read(inicio,
 				"$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*].valor"))
-			.containsExactly(3, 2, 4);
+			.containsExactly(4, 2, 4);
 	}
 
 	// --- apoio ---

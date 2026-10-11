@@ -95,3 +95,23 @@ dl .largo {
     font-weight: 600;
   }
 }
+
+// 016c: resolvida e cancelada (RN-10), e quem encerrou.
+.selo-da-pendencia.resolvida {
+  background: var(--mv-lista-ativo-fundo);
+  color: var(--mv-lista-ativo-texto);
+}
+
+.selo-da-pendencia.cancelada {
+  background: var(--mv-situacao-desativado-fundo);
+  color: var(--mv-situacao-desativado-texto);
+}
+
+.encerramento {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-aviso-fundo);
+  color: var(--mv-aviso-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}

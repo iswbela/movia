@@ -108,6 +108,28 @@ const THIAGO: Pendencia = {
   prazo: null,
 };
 
+/** A solução sem viagens afetadas: só "Só registrar" (016c, RN-2). */
+const SEM_OPCAO = { mostrar: false, disponivel: false, marcada: false };
+const SOLUCAO_VAZIA = {
+  campo: 'veiculo',
+  afetadas: [],
+  emAndamento: [],
+  avisos: [],
+  nenhuma: 'Nenhuma viagem de hoje é afetada.',
+  consertoRapido: null,
+  prazoSugerido: null,
+  substituto: null,
+  motivo: null,
+  semSubstituto: null,
+  trocar: SEM_OPCAO,
+  avisarMotoristas: SEM_OPCAO,
+  avisarCliente: SEM_OPCAO,
+  abrirConserto: SEM_OPCAO,
+  mensagensAosMotoristas: [],
+  mensagensAoCliente: [],
+  consertoAberto: null,
+};
+
 const AVISO: EntradaDoHistorico = {
   ocorridoEm: '2026-10-06T09:40:00Z',
   autorNome: 'Sr. Lessa',
@@ -197,7 +219,7 @@ describe('Textos da pendência (016b)', () => {
   });
 });
 
-describe('"Avisar um problema" (016b)', () => {
+describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
   let fixture: ComponentFixture<ModalAvisar>;
   let http: HttpTestingController;
   let tela: HTMLElement;
@@ -270,10 +292,16 @@ describe('"Avisar um problema" (016b)', () => {
     await atualizar();
   }
 
+  /** Sem aviso repetido e com a solução sem viagens afetadas (016c): só "Só registrar". */
   function semRepetido() {
     http
       .expectOne((r) => r.url === '/api/pendencias/repetido')
       .flush(null, { status: 204, statusText: 'No Content' });
+    semSolucao();
+  }
+
+  function semSolucao() {
+    http.expectOne((r) => r.url === '/api/solucao').flush(SOLUCAO_VAZIA);
   }
 
   const marcado = () => limpo(tela.querySelector('.opcao[aria-checked="true"]'));
@@ -312,8 +340,8 @@ describe('"Avisar um problema" (016b)', () => {
     expect(tela.querySelector<HTMLInputElement>('#mv-prazo-dia')!.value).toBe('2026-10-06');
     await digitar('#mv-prazo-hora', '12:15');
 
-    botao('Avisar').click();
-    botao('Avisar')?.click();
+    botao('Só registrar').click();
+    botao('Só registrar')?.click();
     await atualizar();
     const pedido = http.expectOne((r) => r.method === 'POST' && r.url === '/api/pendencias');
     expect(pedido.request.body).toEqual({
@@ -328,7 +356,7 @@ describe('"Avisar um problema" (016b)', () => {
       prazo: '2026-10-06T12:15',
     });
     pedido.flush(PNEU);
-    expect(fechar).toHaveBeenCalledWith(PNEU);
+    expect(fechar).toHaveBeenCalledWith({ id: 'p1', mensagem: 'Aviso registrado.' });
   });
 
   it('CA-2: motorista faltou só lista motoristas, sem a pergunta, com Tráfego; acidente em dois grupos; outro com Eu', async () => {
@@ -340,7 +368,8 @@ describe('"Avisar um problema" (016b)', () => {
     await clicarNoAlvo('Thiago Santos');
     semRepetido();
     await atualizar();
-    expect(limpo(tela.querySelector('h2'))).toBe('Quem cuida?');
+    expect(limpo(tela.querySelector('h2'))).toBe('Solução sugerida');
+    expect(limpo(tela.querySelector('legend'))).toBe('Quem cuida?');
     expect(limpo(tela.querySelector('.resumo'))).toBe(
       'Thiago Santos · Motorista faltou · Não vai dirigir',
     );
@@ -389,6 +418,7 @@ describe('"Avisar um problema" (016b)', () => {
     const repetido = http.expectOne((r) => r.url === '/api/pendencias/repetido');
     expect(repetido.request.params.get('categoria')).toBe('pneu_furado');
     expect(repetido.request.params.get('veiculoId')).toBe('v1014');
+    semSolucao();
     repetido.flush({
       id: 'p1',
       texto: 'Já existe um aviso aberto: pneu furado no micro 1014, às 06:40, com a Oficina.',
@@ -397,7 +427,7 @@ describe('"Avisar um problema" (016b)', () => {
     expect(limpo(tela.querySelector('.repetido'))).toBe(
       'Já existe um aviso aberto: pneu furado no micro 1014, às 06:40, com a Oficina. Ver o aviso',
     );
-    expect(botao('Avisar').disabled).toBe(false);
+    expect(botao('Só registrar').disabled).toBe(false);
   });
 
   it('CA-14: a manutenção não tem "Motorista faltou"', async () => {
@@ -412,7 +442,7 @@ describe('"Avisar um problema" (016b)', () => {
     await clicar('Não');
     semRepetido();
     await atualizar();
-    await clicar('Avisar');
+    await clicar('Só registrar');
     http
       .expectOne((r) => r.method === 'POST' && r.url === '/api/pendencias')
       .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
@@ -443,7 +473,7 @@ describe('"Avisar um problema" (016b)', () => {
     semRepetido();
     await atualizar();
     await digitar('#mv-prazo-hora', '06:00');
-    await clicar('Avisar');
+    await clicar('Só registrar');
     http
       .expectOne((r) => r.method === 'POST' && r.url === '/api/pendencias')
       .flush(

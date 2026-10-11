@@ -1,0 +1,197 @@
+// "Solução sugerida" (016c): no fechamento do "Avisar um problema" e no modal do painel do aviso.
+:host {
+  display: block;
+}
+
+.solucao {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 16px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 400 15px/1.45 var(--mv-fonte);
+}
+
+.titulo-da-solucao {
+  margin: 0 0 8px;
+  font: 700 16px/1.3 var(--mv-fonte);
+}
+
+h4 {
+  margin: 12px 0 6px;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+p {
+  margin: 8px 0 0;
+}
+
+.esqueleto {
+  display: block;
+  height: 36px;
+  margin: 8px 0;
+  border-radius: 10px;
+  background: var(--mv-lista-esqueleto);
+}
+
+.falha-da-solucao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--mv-erro-texto);
+
+  p {
+    margin: 0;
+  }
+}
+
+.secundario {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--mv-lista-borda-caixa);
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.aviso-do-contrato {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mv-alerta-atencao-fundo);
+  color: var(--mv-alerta-atencao-texto);
+  font-weight: 600;
+}
+
+.nenhuma,
+.conserto-rapido {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mv-aviso-fundo);
+  color: var(--mv-aviso-texto);
+  font-weight: 600;
+}
+
+.afetadas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--mv-lista-divisor);
+  }
+
+  .numero {
+    font-weight: 700;
+  }
+
+  .onde {
+    color: var(--mv-lista-secundario);
+  }
+
+  .por-viagem {
+    color: var(--mv-lista-ativo-texto);
+    font-weight: 600;
+  }
+}
+
+.em-andamento {
+  color: var(--mv-lista-apoio);
+}
+
+.substituto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--mv-lista-ativo-fundo);
+  color: var(--mv-lista-ativo-texto);
+
+  .motivo {
+    color: var(--mv-lista-secundario);
+    font-size: 14px;
+  }
+}
+
+.sem-substituto {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mv-alerta-critico-fundo);
+  color: var(--mv-alerta-critico-texto);
+  font-weight: 600;
+}
+
+.opcoes-da-solucao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.opcao-da-solucao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-weight: 600;
+  cursor: pointer;
+
+  input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--mv-lista-grafite);
+  }
+
+  &.indisponivel {
+    color: var(--mv-lista-desabilitado);
+    cursor: default;
+  }
+}
+
+.previas {
+  margin: 0 0 6px 30px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--mv-casca-fundo);
+    font-size: 14px;
+  }
+
+  .para {
+    font-weight: 700;
+  }
+
+  .linha-da-previa {
+    color: var(--mv-lista-secundario);
+    white-space: pre-wrap;
+  }
+}
+
+.conserto-aberto {
+  font-weight: 600;
+
+  a {
+    margin-left: 6px;
+    color: var(--mv-lista-ativo-texto);
+  }
+}
+
+a {
+  color: var(--mv-lista-ativo-texto);
+  font-weight: 600;
+}
