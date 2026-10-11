@@ -11,6 +11,7 @@
 #   scripts/verificar.sh            # tudo
 #   scripts/verificar.sh --sem-e2e  # só 1 a 3
 #   scripts/verificar.sh --so-e2e   # só o 4
+#   scripts/verificar.sh --so-e2e e2e/escala.spec.ts   # só o 4, com estes arquivos
 #
 # Portas próprias (padrão abaixo) para rodar ao lado do ambiente do README; troque pelas variáveis
 # VERIFICAR_PORTA_BANCO, VERIFICAR_PORTA_MINIO, VERIFICAR_PORTA_BACKEND e VERIFICAR_PORTA_FRONT.
@@ -25,6 +26,7 @@ SEM_E2E=0
 SO_E2E=0
 [ "${1:-}" = "--sem-e2e" ] && SEM_E2E=1
 [ "${1:-}" = "--so-e2e" ] && SO_E2E=1
+[ "$SO_E2E" = 1 ] && shift
 
 PORTA_BANCO="${VERIFICAR_PORTA_BANCO:-5460}"
 PORTA_MINIO="${VERIFICAR_PORTA_MINIO:-9060}"
@@ -103,7 +105,7 @@ if ! curl -sf "http://localhost:${PORTA_BACKEND}/actuator/health" >/dev/null; th
 fi
 
 printf '{ "/api": { "target": "http://localhost:%s", "secure": false } }\n' "$PORTA_BACKEND" > "$TEMP/proxy.json"
-(cd frontend && MOVIA_E2E_PORTA_FRONT="$PORTA_FRONT" MOVIA_E2E_PROXY="$TEMP/proxy.json" npx playwright test --retries=1) || {
+(cd frontend && MOVIA_E2E_PORTA_FRONT="$PORTA_FRONT" MOVIA_E2E_PROXY="$TEMP/proxy.json" npx playwright test --retries=1 "$@") || {
   echo "ERRO: ponta a ponta falhou. Fim do log do backend:"; tail -40 "$TEMP/backend.log"; exit 1; }
 
 etapa "Tudo verde"
