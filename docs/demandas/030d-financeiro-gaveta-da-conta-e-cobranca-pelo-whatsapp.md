@@ -1,7 +1,7 @@
 ---
 id: 030d
 titulo: Abrir uma conta para ver de onde ela vem e cobrar a nota vencida pelo WhatsApp, com prévia e registro do envio
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [030a, 030b, 030c]
 telas: ["Financeiro.dc.html, gaveta da conta (dw.isMov, \"De onde vem\")", "Financeiro.dc.html, modal \"Cobrar a NF 1.282 do Diego?\" e o aviso", "Financeiro.dc.html, item de atenção da NF vencida (antes e depois da cobrança)"]
@@ -172,7 +172,58 @@ Dados: seed local da IML (com 030a, 030b e 030c), D = 06/10/2026, relógio do te
 - **Aba do WhatsApp:** aberta em branco no clique (para o navegador não bloquear) e só levada ao `wa.me` depois do registro; se o registro falha, a aba se fecha.
 - **Riscos:** bloqueio de pop-up; conflito com a 030c na tela do Financeiro (a branch sai dela).
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030d-financeiro-gaveta-da-conta-e-cobranca-pelo-whatsapp`.
+Branch: `demanda/030d-financeiro-gaveta-e-cobranca` (feita a partir da 030c, PR #70, já na `main`; a `origin/main` foi mesclada). Migração **V53** (`V53__cobranca_da_conta.sql`).
+
+**Como testar manualmente:** subir o ambiente local com o seed (D = hoje), entrar como `diretor.lessa@exemplo.com.br` e abrir "Financeiro". O primeiro item da atenção é "NF 1.282 da Atlas Log está vencida", com o botão escuro "Cobrar o Diego". Ele abre o modal: o tom (Cordial ou Direto) troca a prévia; Esc e "Voltar" fecham sem gravar. "Aprovar e enviar" registra a cobrança, abre o WhatsApp numa aba nova com a mensagem e mostra o aviso "✓ Cobrança enviada…". O item passa a "segue vencida", com "Ver a nota". Em "Este ano", clicar numa linha das Movimentações abre a gaveta da conta ("De onde vem"). "Abrir o contrato →" abre a gaveta do contrato com "‹ Voltar". Na gaveta do contrato, as notas abrem a gaveta da conta. Com `julio.ramos@exemplo.com.br` (tráfego), a tela mostra "Acesso não autorizado" e a API responde 403.
+
+**Testes por CA:**
+- CA-1: `cobranca.spec.ts` "CA-1: o cabeçalho e o "De onde vem" da NF 1.282" (regras) e "CA-1: a gaveta da NF 1.282 (Este ano), "Abrir o contrato →" com "‹ Voltar"…" (tela); `CobrancaComOSeedTest.ca1_aGavetaDaNf1282_…`.
+- CA-2: `cobranca.spec.ts` "CA-2: a NF 1.279 deslocada, a NF 1.284 com a medição…" (regras) e "CA-2: a NF 1.279 com a faixa azul…; a NF 1.283 pela gaveta do contrato" (tela); `CobrancaComOSeedTest.ca2_nf1284ComAMedicaoDeSetembro_nf1276DeJulho_eACp0906SemContrato`.
+- CA-3: `cobranca.spec.ts` "CA-3 e RN-6: o título, o texto e as duas mensagens exatas", "RN-6: a saudação segue a hora…" e "CA-3: "Cobrar o Diego" abre o modal…; Esc e "Voltar" fecham sem gravar" (o `http.verify()` falha com qualquer chamada além das esperadas).
+- CA-4: `cobranca.spec.ts` "CA-4: "Aprovar e enviar" registra, abre o WhatsApp…", "CA-4: recarregar a página mantém…", "CA-4 e RN-7: o link do WhatsApp…" e "CA-4 e RN-10: cobrada hoje…"; `CobrancaComOSeedTest.ca4_ca7_aCobrancaCordialFicaRegistradaNaNota_eNoHistoricoSemOTexto`.
+- CA-5: `CobrancaComOSeedTest.ca5_segundaCobrancaNoMesmoDia_eANf1279NaoVencida_respondem409_semRegistroNemHistorico`; `CobrancaDaContaApiTest.ca5_cliqueDuplo_duasChamadasJuntasGravamUmaCobrancaSo` e `ca5_naoVencida_tomInvalido_eTextoVazio_saoRecusados_semGravar`; `cobranca.spec.ts` "CA-5: clique duplo faz uma chamada só…; falha mantém o modal…".
+- CA-6: `cobranca.spec.ts` "CA-6: no outro dia, a prévia direta diz…", "CA-6: no outro dia, o item volta a…" e "CA-6: no outro dia, o item e a gaveta mostram a última cobrança…"; `CobrancaComOSeedTest.ca6_noOutroDia_aUltimaCobrancaContinua_eDaParaCobrarDeNovo`.
+- CA-7: `CobrancaComOSeedTest.ca4_ca7_…` (uma linha no histórico, Sr. Lessa, CR-1282, Diego Furtado, cordial, sem o texto).
+- CA-8: `CobrancaDaContaApiTest.ca8_administradorDiretorEAdministrativoAbremAGavetaECobram` e `ca8_motoristaTrafegoManutencaoEClienteRecebem403NaGavetaENaCobranca_eNadaEGravado`; `CobrancaComOSeedTest.ca8_…` (Patrícia e Marcela abrem a gaveta; Júlio, Edson e Renata recebem 403); `cobranca.spec.ts` "CA-8: a assinatura…" ("Patrícia Moura — Irmãos Lessa").
+- CA-9: `CobrancaDaContaApiTest.ca9_aGavetaEACobrancaDeUmaContaDeOutraEmpresaRespondem404_eACobrancaDeBFicaSoEmB`; `CatalogoRlsTest` com `conta_cobranca`.
+- CA-10: `CobrancaDaContaApiTest.ca10_clienteSemTelefone_aCobrancaERecusada_eNadaEGravado`; `cobranca.spec.ts` "CA-10: cliente sem telefone…"; `CobrancaComOSeedTest.ca10_oSeedReaplicadoApagaACobrancaEALinhaDoHistorico`.
+- CA-11: `docs/qa/capturas/030d/`, em 1440 px: `design.png` e `app.png` (a tela inteira), `design-gaveta.png` e `app-gaveta.png` (a gaveta da NF 1.282), `design-modal.png` e `app-modal.png` (o modal no tom cordial). O app foi capturado com respostas falsas iguais à massa.
+- Estados da gaveta (esqueleto, erro e "Tentar de novo"): `cobranca.spec.ts` "Estados: …".
+
+**Decisões:**
+- **Aba do WhatsApp (nota do analista):** a aba é aberta em branco no clique de "Aprovar e enviar", para o navegador não bloquear. Só depois do registro ela vai para o `wa.me`. Se o registro falha, a aba se fecha e o modal mostra o erro. Se o navegador não devolve a aba, o link abre depois do registro (`noopener`).
+- **Texto da mensagem:** a tela monta a prévia e envia o tom e o texto. O registro guarda exatamente o texto aberto no WhatsApp. O servidor valida o tom (cordial ou direto) e o texto (1 a 2.000 caracteres), e pega o contato e o telefone do cadastro, não da tela.
+- **Saudação e "amanhã":** usam o dia e a hora da leitura do painel (o relógio do servidor, em São Paulo).
+- **Uma cobrança por dia:** o índice único (empresa, conta, dia) garante isso também no clique duplo. A chamada perdedora responde 409 "Esta nota já foi cobrada hoje.".
+- **Sem telefone:** a API responde 409 "O contato deste cliente não tem telefone." [HIPÓTESE no texto]. No item de atenção, o botão fica "Ver a nota", que abre a gaveta [HIPÓTESE].
+- **Histórico:** a entidade é `conta_cobranca` e o detalhe guarda a ação, a conta, o contato e o tom. A hora da linha do histórico é a do servidor (003), como nas outras ações. A hora da cobrança vem do relógio da aplicação.
+- **"De onde vem":**
+  - vem de `GET /api/financeiro/contas/{id}`;
+  - o cabeçalho e "Valores do contrato" (em aberto e recebido do cliente, pela regra dos 30 dias da 030a) são montados na tela, a partir do painel;
+  - "Os registros de viagens começam em …" usa o dia da viagem mais antiga (`ViagensDaEmpresa.primeiroDia()`, API nova, só leitura);
+  - sem viagem nenhuma, ou com viagens no mês mas sem medição, os textos são [HIPÓTESE];
+  - sem medição no mês anterior: "<Mês>: sem medição no Movia" [HIPÓTESE];
+  - "2 extras" no plural [HIPÓTESE].
+- **Faixa azul:** sai do caixa projetado (030b): o dia em que a conta entra ou sai, e o motivo pelos dias pulados. Se o caixa falhou, a faixa não aparece.
+- **"Abrir o contrato →" e "Ver as viagens →":** só aparecem se a rentabilidade (030c) carregou aquele contrato, porque a gaveta do contrato depende dela.
+- **Esc:** passou da gaveta do contrato para a tela, que fecha primeiro o modal e depois as gavetas.
+- **Seed (RN-14):** `scripts/gerar_seed_contas.py` apaga todas as cobranças da IML, e as linhas delas no histórico, ao reaplicar.
+- **Tokens novos:** `--mv-whatsapp-*`, `--mv-nota-faixa-*`, `--mv-modal-veu`, `--mv-gaveta-linha-do-tempo`, `--mv-gaveta-ponto`, `--mv-gaveta-botao-hover`, `--mv-botao-escuro-hover` e `--mv-aviso-sombra`.
+
+**Diferenças em relação ao design que sobraram:**
+- Aceitas pela demanda e pelas anteriores:
+  - assinatura "Sr. Lessa" (no design, "Ronaldo");
+  - "PDF" em cinza, com o aviso, no lugar de "NF-1282-AtlasLog.pdf";
+  - o aviso da RN-4 na despesa;
+  - "Movia" no lugar de "Trajeto";
+  - os nomes completos dos clientes e "(fictício)" nas descrições (030a);
+  - a casca (038).
+- **Fora da lista (Poppins):** o texto do modal e a vigência na gaveta quebram em pontos diferentes, porque a fonte é mais larga. A disposição, os textos e os números são os mesmos.
+
+**Débitos:**
+- Os e2e de Playwright não foram rodados (como pedido) e nenhum novo foi escrito para a cobrança.
+- O sumiço do aviso depois de 4,2 s não tem teste automatizado.
+- Se só o seed das medições for reaplicado (sem o das contas), ele tenta apagar uma conta lançada por medição que tenha cobrança e falha na chave estrangeira. Hoje os dois seeds mudam juntos, com o D.
 
 <!-- ===== Seções do QA ===== -->
 
