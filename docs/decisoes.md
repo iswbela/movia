@@ -64,6 +64,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Decisão (07/10/2026):** o design é a referência visual e vale sobre qualquer diretriz em texto (inclusive HANDOFF §8). São dois projetos no editor de design: o do **sistema** (todas as telas, ex.: Mapa) e o do **login** (login, carregamento e seleção de empresa).
 - **Tipografia:** **Poppins** no produto inteiro (substitui a Manrope do protótipo antigo).
 - **Paleta da marca:** vermelho principal #E11D2E (hover #C8152A), escuro #1F2937, cinza #E5E7EB, branco #FFFFFF. Os demais valores (texto, bordas, estados) saem do design e viram tokens CSS.
+- **Contraste (11/10/2026, demanda 038):** texto vermelho sobre fundo vermelho-claro (#fdecea), como o item atual do menu e "Avisar um problema", usa **#C8152A** (5,1:1, WCAG AA), e não #E11D2E (4,1:1). O #E11D2E continua nos fundos, botões e selos com texto branco.
 - **Consequências:** os protótipos exportados em `docs/design/prototipo/` são versões antigas; em divergência, vale o design atual.
 
 ## ADR-012 — Seleção de empresa após o login

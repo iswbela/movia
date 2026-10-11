@@ -1,7 +1,7 @@
 ---
 id: 038
 titulo: Deixar a casca do sistema (menu lateral e topo) igual ao design atual
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [004, 016b]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (aside e header: logo, menu, grupo Cadastros em árvore, rodapé do menu; topo com busca, Avisar um problema, sino e usuário)", "docs/design/atual/Home v2.dc.html (mesma casca: grupo Cadastros fechado, seta do usuário)", "docs/design/atual/Alertas.dc.html (sino na própria tela de Alertas)"]
@@ -115,8 +115,49 @@ Usuários do seed local (004, 006, 007): Sr. Lessa (diretor), Marcela Bastos (ad
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+Só frontend, sem migração e sem mudança de API.
+
+- `frontend/src/styles.scss`: o vermelho do item atual do menu (`--mv-menu-ativo-texto`) passa a ser o da marca (#E11D2E, ADR-011 e RN-3); tokens novos para o topo: `--mv-avisar-fundo-hover` (#fbdcd7), `--mv-topo-botao-fundo` (#f5f6f8) e `--mv-topo-botao-icone` (#24221f).
+- `frontend/src/app/casca/casca.ts` e `casca.html`: a URL atual vira um sinal; o cabeçalho de grupo só fica em 600 e `#24221f` quando está aberto e contém a página atual (classe `com-atual`); ao navegar, ficam abertos só o grupo da página atual (CA-3: no Início, Cadastros aparece fechado); o sino ganha a classe `na-tela` em `/alertas`.
+- `frontend/src/app/casca/casca.scss`: espaço de 16 px no topo; "Avisar um problema" vermelho-claro, 700, `padding 11px 16px`; sino cinza com ícone escuro (vermelho-claro em Alertas); usuário com avatar 700, nome 700, seta `#8a8986` e `padding-left 8px`, sem fundo no hover.
+- `casca-celular.scss`: nada muda além do que vem das regras de cima (as cores valem também no celular, RN-10).
+- Testes: `casca.spec.ts` e `barra-inferior.spec.ts` ganham os testes da 038 (classes e estilos calculados).
+- Riscos: o token do item atual também é usado na Escala e na lista de ônibus (passam ao vermelho da marca, como as demandas 036 e 037a pedem); o botão da ficha do ônibus e do motorista fica com a 037b, que mexe no mesmo arquivo de estilo.
 ## Notas do dev
-Branch: `demanda/038-casca-fiel-ao-design`.
+Branch: `demanda/038-casca-fiel-ao-design`. Só frontend; sem migração e sem mudança de API.
+
+**Como testar à mão:** entre como `diretor.lessa@exemplo.com.br` em 1440 px. No Início: topo com "Avisar um problema" (pílula vermelho-clara), sino cinza e "SL · Sr. Lessa · Diretor" com a seta cinza; Cadastros fechado, em 400. Abra Cadastros › Ônibus: o grupo fica aberto, em 600 e grafite, e "Ônibus" destacado. Abra Alertas: o sino fica vermelho-claro. Volte ao Início: Cadastros fecha. Em 375 px: barra inferior e "Mais" como antes, com as mesmas cores no ícone de "Avisar um problema" e no sino.
+
+**Testes por critério:**
+| CA | Unitário (`frontend/src/app/casca/casca.spec.ts`, bloco "038") | Ponta a ponta (`frontend/e2e/casca-038.spec.ts`) |
+|---|---|---|
+| CA-1 | "CA-1: o topo tem…" e "CA-1: clicar em…" | "CA-1, CA-2, CA-3, CA-4 e CA-7…" (cores, 700, 44 px, 16 px entre os itens, abre o modal) |
+| CA-2 | "CA-2: o sino fica cinza…" | mesmo teste (cores em Início, Ônibus e Alertas) |
+| CA-3 | "CA-3: em Cadastros › Ônibus…" | mesmo teste (400/600, cor, Enter no cabeçalho) |
+| CA-4 | "CA-4: o diretor…" e "CA-4: a administradora…" | "CA-4: a administradora…" (com "Sair") e o teste do diretor |
+| CA-5 | "CA-5: sem logo…" | — |
+| CA-6 | "CA-6: os itens do tráfego…" e "CA-6: o cliente…" | "038 CA-6: tráfego e manutenção…" |
+| CA-7 | "CA-7: nada de demonstração…" | teste do diretor |
+| CA-8 | "CA-8: na ordem do documento…" | "038 CA-8: 1280×800 e teclado" |
+| CA-9 | — | "038 CA-9: celular" |
+| CA-10 | — | capturas em `docs/qa/capturas/038/` |
+
+Os 5 testes de ponta a ponta passaram localmente, com banco descartável e backend no perfil local. Frontend: lint ok, 743 testes ok e build ok. O aviso de orçamento do `escala.scss` já existia.
+
+**Decisões:**
+- **Logo (RN-1 e CA-5):** a 035 ainda não está na `main` e `assets/lessa.png` não está no repositório. Por isso o alto do menu continua com o selo "IML" e "Irmãos Lessa" (diferença aceita no CA-10). O caso "só o logo, 36 px" fica para quando a 035 entrar, e é ela quem leva o campo do logo para a sessão.
+- **Vermelho do item atual e contraste (ajuste da coordenação, 11/10/2026):** o texto vermelho sobre o vermelho-claro #fdecea (o item atual do menu, os subitens e a Escala, que usam `--mv-menu-ativo-texto`, e o texto e o ícone de "Avisar um problema", em `--mv-avisar-texto`) usa **#C8152A**, o tom de hover da marca, com contraste de 5,1:1 (WCAG AA). O #E11D2E daria 4,2:1 e fica só nos fundos com texto branco. Por isso, o selo do botão Filtros da lista de ônibus, que usava o token do menu como fundo, passou a `--mv-cor-marca`: é uma linha em `frota/lista-de-onibus.scss`, arquivo da 037a. A nota foi registrada na ADR-011 (`docs/decisoes.md`).
+- **Grupos ao navegar (CA-3):** ao abrir uma página, fica aberto só o grupo que a contém. Antes, um grupo aberto à mão continuava aberto nas outras páginas. Os testes de ponta a ponta que abrem Cadastros a partir do Início não mudam.
+- **Altura das linhas do menu:** a altura de linha passou a 1,5, como no design: os itens vão de 47,5 px a 50,5 px de passo, e os subitens de 38 px a 41 px. Isso deixa Início, Operação e Cadastros na mesma altura das capturas do design.
+- **Usuário:** sem fundo no hover, como no design; foco visível pelo contorno vermelho, como antes. O perfil fica abaixo do nome, em `#6b6966`.
+- Tokens novos em `styles.scss`: `--mv-avisar-fundo`, `--mv-avisar-texto`, `--mv-avisar-fundo-hover` (#fbdcd7), `--mv-topo-botao-fundo` (#f5f6f8) e `--mv-topo-botao-icone` (#24221f).
+
+**Diferenças que sobraram em relação ao design (todas aceitas no CA-10):** Poppins e o vermelho da marca; sem "Buscar no sistema…"; marca Movia no pé do menu; selo e nome da empresa no lugar do logo; Operação e Financeiro como grupos com seta, além de Manutenção e Usuários em Cadastros; perfil abaixo do nome. O número ao lado de "Alertas" no menu é da 033a e não entra aqui.
+
+**Pendências e débitos:**
+- O botão "Avisar um problema" da ficha do ônibus e da ficha do motorista (RN-6) **não mudou** nesta entrega. Os dois usam `frota/ficha-do-onibus.scss`, que é da 037b, em paralelo. A 037b pode usar os tokens `--mv-avisar-*` e copiar o desenho de `.avisar` em `casca.scss`.
+- Quando a 035 entrar, ela deve mostrar no alto do menu só a imagem do logo, com 36 px de altura e `alt` igual ao nome da empresa, e cobrir o segundo caso do CA-5.
+- A 030a, que transforma o Financeiro em item único, não conflita com esta demanda: o teste de CA-6 só cobre tráfego e manutenção, que não veem o Financeiro.
 
 <!-- ===== Seções do QA ===== -->
 
