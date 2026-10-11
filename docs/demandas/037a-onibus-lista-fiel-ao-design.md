@@ -1,7 +1,7 @@
 ---
 id: 037a
 titulo: Deixar a lista de ônibus igual ao design atual, com a situação do dia, a linha padrão e os vencimentos
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [005, 006, 011a, 012, 014b, 015b, 016b, 024, 024b]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (lista: cabeçalho, contadores, busca, Filtros, chips, Visões salvas, filtros ativos, tabela, paginação e menu ⋯; no <script>: ST, SORD, OPTS, VIEWS, enrich, nextDoc, nextPlan, counters, cols, rows, popAt)"]
@@ -305,7 +305,36 @@ Usuários do seed: Sr. Lessa (diretor), Marcela Bastos (administrador), Patríci
 - **Testes:** integração com o seed (relógio 06/10/2026 06:40) para CA-1 a CA-15 no backend; isolamento A/B (CA-16); testes de componente do Angular para a tela (CA-1 a CA-17); os testes antigos da lista (005, 006, 011a, 012, 019a, 024) mudam só onde a demanda manda.
 - **Riscos:** a 038 mexe numa linha do `lista-de-onibus.scss` (selo do botão Filtros); "Em viagem" depende do status gravado da viagem (sem relógio da demo, a lista real mostra 0 em viagem fora de 06/10/2026).
 ## Notas do dev
-Branch: `demanda/037a-onibus-lista-fiel-ao-design`.
+Branch: `demanda/037a-onibus-lista-fiel-ao-design`. Sem migração.
+
+**Como testar manualmente**
+1. Suba o ambiente local com o seed e entre como `diretor.lessa@exemplo.com.br`. Abra Cadastros › Ônibus.
+2. Confira os cinco contadores, os chips de situação com as notas, as colunas Foto, Linha padrão e Próximo vencimento, e a Próxima preventiva sem o "Próxima ·".
+3. Clique em "4 em viagem agora" e depois em "N ônibus". Abra "Filtros" e confira os sete chips, os menus com contagem e as três visões salvas. Ligue "Só com pendência". Remova chips pelo "×" e use "Limpar filtros".
+4. Entre como `edson.pires@exemplo.com.br` (manutenção): sem a coluna Linha padrão, sem o filtro Cliente / linha e sem "Reservas livres". Entre como `marcela.bastos@exemplo.com.br` e abra o "⋯".
+5. "Em viagem" usa o status gravado da viagem de hoje. O seed grava as viagens no dia da subida (placeholder `diaDaMassa`), então os quatro em viagem aparecem em qualquer dia. As notas "venceu há N dias" e "desde" usam o relógio real.
+
+**Decisões**
+- **Um lugar decide a situação:** `frota/internal/SituacaoDaLista` calcula, na leitura, a situação do dia (RN-2), a viagem em andamento, a linha padrão, o próximo vencimento, o pior documento, a manutenção e o problema em aberto. A tela só mostra o que a API manda.
+- **Leitura em lote, pelas APIs públicas:** cada módulo é lido uma vez para a frota inteira. Métodos novos: `LinhasDaEmpresa.linhasDosVeiculos()`, `ContratosDaEmpresa.idadesMaximas()`, `DocumentosDosDonos.listarDeVarios()` e `faixas()`, `ProblemasQueImpedemRodar.veiculosComProblemaEmAberto()` e a interface nova `manutencao.ManutencaoDaFrota` (preventiva vencida e próxima, consertos abertos). `OnibusNaOficina.Passagem` ganhou a `abertura`, para a nota "desde".
+- **Faixa de atenção:** vai no cabeçalho `X-Faixa-Atencao-Dias` da própria `GET /api/onibus`. Assim a lista continua um vetor, e quem já a usa (painel de nova OS, testes) não muda. Sem o cabeçalho, a tela usa 30.
+- **Manutenção (P-1, proposta adotada):** a API não manda `linhaPadrao` nem `viagemEmAndamento` para ela. A tela esconde a coluna, o filtro e a visão, e a idade fica sempre cinza. A situação "Em viagem" continua, porque é calculada no servidor.
+- **"Sem data" (P-2, proposta adotada):** é a quarta opção de Documentos. Vale para os tipos ativos do ônibus, como a aba Documentos da ficha (RN-13).
+- **Opções de Cliente / linha:** saem dos clientes das linhas padrão da frota, com a faixa de códigos de todas as linhas do cliente (vinda da API). Um cliente sem nenhum ônibus na escala padrão não aparece como opção. Com o seed, os cinco aparecem.
+- **Nota do parado:** a lista de motoristas continua com "venceu em dd/mm". A lista de ônibus usa a função nova `notaDoParadoHaDias` ("venceu há N dias").
+- **Tabela em grade:** cada linha é um grid com as larguras do design, sem a coluna de seleção, e os elementos `table`/`tr`/`td` levam os papéis explícitos. A Situação tem 184 px, e não 168: com a Poppins, o chip "Parado (documento)" não cabe em 168. A largura mínima é a soma das colunas (1.368 px; 1.260 px sem a Linha padrão), porque os 1.290 px do arquivo não cabem as colunas dele, e a linha passava da tabela na rolagem lateral.
+- **Tokens novos** em `styles.scss` (`--mv-onibus-*`, `--mv-lista-interruptor-desligado`, `--mv-lista-botao-hover`, `--mv-lista-mais-hover`, `--mv-sombra-menu-da-lista`). O selo de Filtros, o ponto do contador de parados e "Limpar filtros" usam `--mv-cor-marca` (#E11D2E, hover #C8152A).
+- **Testes antigos que mudaram, como a demanda manda:** 005 (CA-3, CA-4, CA-5, CA-7, CA-14, CA-17), 006 (CA-1), 011a (CA-11, CA-12 e as regras da nota), polimento da 024 (oficina e preventiva) e 019a (fixture). Os ponta a ponta que conferiam "na frota", "4 micros", "venceu em 30/09" e "Na frota" na lista (`e2e/onibus*.spec.ts`, `e2e/documentos-onibus.spec.ts` e os dois da 011a em `e2e-qa`) passaram a conferir os textos novos. Não rodei os ponta a ponta.
+
+**Comparação visual (CA-18)** — `docs/qa/capturas/037a/design.png` e `app.png`, em 1440 px, com os filtros abertos e o menu Situação aberto (respostas falsas tiradas da API com o seed, relógio em 06/10/2026 06:40). Além das diferenças aceitas, sobram:
+- "Importar planilha" e "Novo ônibus" não aparecem na captura do app porque ela foi tirada como diretor (só a admin vê os dois, 006 RN-5).
+- Com a Poppins, mais larga, os títulos "Linha padrão" e "Próxima preventiva" quebram em duas linhas, e a Situação tem 16 px a mais (ver acima).
+- O campo de busca do menu do chip tem o contorno de foco no vermelho da marca, e não grafite. É o componente comum de filtros (005), que esta demanda não muda.
+- A casca (menu e topo) segue a de hoje, até a 038.
+
+**Débitos**
+- Cliente sem ônibus na escala padrão não vira opção do filtro Cliente / linha (ver Decisões).
+- Os códigos de linha são comparados como texto ("101" < "99"). Vale para o seed, que só tem códigos de três dígitos.
 
 <!-- ===== Seções do QA ===== -->
 
