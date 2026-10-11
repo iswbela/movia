@@ -1,12 +1,12 @@
 ---
 id: 030c
 titulo: Ver se os contratos parecem rentáveis, simular as premissas de custo e abrir a gaveta do contrato
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [030a, 028, 026]
 telas: ["Financeiro.dc.html, seção \"Os contratos parecem rentáveis?\" (#fin-rent) com Premissas", "Financeiro.dc.html, gaveta do contrato (dw.isCtr)", "Financeiro.dc.html, item de atenção \"… parece dar prejuízo\""]
 perfis: [administrador, diretor, administrativo]
-migracao: próxima livre na main no momento do PR (a maior hoje é a V46)
+migracao: V52
 criada_em: 2026-10-10
 ---
 
@@ -218,7 +218,44 @@ Dados: seed local da IML, D = 06/10/2026, diretor, salvo indicação.
 - **Tela antiga sai:** `app/rentabilidade/` e o e2e dela; `/financeiro/rentabilidade` redireciona para `/financeiro?ver=rentabilidade`, que rola até a seção.
 - **Riscos:** arredondamento dos números do CA-2 (conta em ponto flutuante, arredondada só na exibição, como o design); conflito com a 030d na tela do Financeiro.
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030c-financeiro-rentabilidade-com-premissas-e-gaveta-do-contrato`.
+Branch: `demanda/030c-financeiro-rentabilidade` (feita a partir da 030b, PR #67, que depende do #66). Migração **V52** (`V52__rentabilidade_frota_e_premissas.sql`).
+
+**Como testar manualmente:** subir o ambiente local com o seed (D = hoje), entrar como `diretor.lessa@exemplo.com.br` e abrir "Financeiro". A seção "Os contratos parecem rentáveis?" mostra as 5 linhas, da maior receita para a menor, o total e o painel de premissas aberto. Mudar "Por motorista" para 6.000 muda a tabela, o total ("com as premissas de setembro: ≈ 7,4%") e o item "Hospital Vida Plena parece dar prejuízo" da atenção, sem clicar em nada; "Voltar às premissas de setembro" e recarregar a página voltam tudo. "abc", "0" ou vazio deixam a borda vermelha e não mudam a conta. Clicar numa linha (ou em "Ver o contrato" na atenção) abre a gaveta: cobrança, operação de setembro com "Abrir medição →", "Quanto deixa", notas do cliente e as viagens com falha (uma aberta por vez, com o link para a página Viagens); Esc, "×" ou clique fora fecham. `/financeiro/rentabilidade` abre `/financeiro?ver=rentabilidade`, rolando até a seção. Com `julio.ramos@exemplo.com.br` (tráfego), "Acesso não autorizado".
+
+**Testes por CA:**
+- CA-1: `rentabilidade.spec.ts` "CA-1 e RN-3: com as premissas de referência…" (conta) e "CA-1: título, selo, botão, subtítulo, legenda, as 5 linhas na ordem e o total" (tela); `RentabilidadeComOSeedTest.ca1_setembroOUnicoMesComOs5ContratosDaMaiorReceitaParaAMenor`.
+- CA-2: `rentabilidade.spec.ts` "CA-2: "Por motorista" em 6.000 refaz todos os contratos…" (conta) e "CA-2: o painel aberto com os 11 campos…" (borda roxa, tabela, total, "Voltar" e recarregar).
+- CA-3: `rentabilidade.spec.ts` "CA-3 e RN-6: "abc", "0", vazio…" (conta e leitura dos números) e "CA-3: "abc", "0" e vazio no preço do litro…" (borda vermelha, números do CA-1, "Esconder premissas").
+- CA-4: `rentabilidade.spec.ts` (o `http.verify()` de cada teste falha com qualquer chamada além das leituras; nenhuma grava); `RentabilidadeComOSeedTest.ca4_lerARentabilidadeEAGavetaNaoGravaNada` (histórico e tabelas sem linha nova). A API não tem rota que grave; o "CA-2… recarregar" mostra as de referência de novo.
+- CA-5: `rentabilidade.spec.ts` "CA-5 e RN-8: um item por contrato com margem negativa…" e "CA-5: a atenção sobe para 5…" (selo 5, texto, 6.000 e "Ver o contrato" abrindo a gaveta do CT-2026-001).
+- CA-6: `rentabilidade.spec.ts` "CA-6: a gaveta do Hospital Vida Plena…" e "CA-6: o "×" e o clique fora também fecham"; `RentabilidadeComOSeedTest.ca6_gavetaDoHospitalVidaPlena`.
+- CA-7: `rentabilidade.spec.ts` "CA-7: a gaveta da Pedra Alta…" e "CA-7: a gaveta da Atlas Log…", e "RN-10, CA-6 e CA-7: "Como cobra" por modelo"; `RentabilidadeComOSeedTest.ca7_gavetasDaPedraAltaEDaAtlasLog` (inclui o detalhe da medição e a viagem pelo link).
+- CA-8: `rentabilidade.spec.ts` "CA-8: /financeiro/rentabilidade abre /financeiro na seção…" (com a rota de verdade do `app.routes.ts`); `financeiro.spec.ts` "CA-9: o Caixa projetado (030b) e a Rentabilidade (030c) no lugar do "Em breve"…".
+- CA-9: `RentabilidadeApiTest.ca9_motoristaTrafegoManutencaoEClienteRecebem403NaRentabilidadeENaGaveta_osOutrosVeem`; `RentabilidadeComOSeedTest.ca9_administrativoVe_trafegoManutencaoEClienteRecebem403`; `rentabilidade.spec.ts` "CA-9: tráfego, manutenção e cliente veem "Acesso não autorizado"…".
+- CA-10: `RentabilidadeApiTest.ca10_bVeSoOContratoDeBComAsPremissasDeB_eAGavetaDeUmContratoDeAResponde404` e `ca10_frotaEPremissasDeOutraEmpresaNaoSeGravamNemSeLeem`; `CatalogoRlsTest` com `rentabilidade_frota` e `rentabilidade_premissa`.
+- CA-11: `RentabilidadeComOSeedTest.ca11_seedComAFrotaDaRn1NosCincoContratosEAsOnzePremissasDeSetembro`; `RentabilidadeApiTest.ca11_empresaSemCustos_…`; `rentabilidade.spec.ts` "CA-11: esqueleto… erro… "Nenhum custo estimado ainda."" e "CA-11: a gaveta mostra o esqueleto e o erro…". O script gera o mesmo arquivo de novo (conferido com md5 em duas rodadas).
+- CA-12: `docs/qa/capturas/030c/design.png` e `app.png` (seção com as premissas abertas) e `design-gaveta.png` e `app-gaveta.png` (gaveta do CT-2024-007), em 1440 px; o app com respostas falsas iguais à massa e a faixa do período sem o "fixo" para não cobrir a seção.
+- E2E (não rodado, como pedido): `e2e/rentabilidade.spec.ts` foi reescrito para a 030c; em `e2e/celular.spec.ts`, `/financeiro/rentabilidade` saiu da lista.
+
+**Decisões:**
+- Estrutura (RN-1): duas tabelas novas. `rentabilidade_frota` (uma linha por contrato, competência e tipo de veículo) e `rentabilidade_premissa` (uma linha por empresa e competência, com as 11 premissas em colunas). A frota e as premissas vêm do design (`CTR.fleet` e `P0`), escritas no `scripts/gerar_seed_rentabilidade.py`, que confere a soma dos km com o `km_total_estimado` da massa e para se não bater.
+- A API da 028 muda para a 030c: `GET /api/rentabilidade` (sem o parâmetro `competencia`: a última com custos, RN-2) entrega as premissas de referência e, por contrato, os 4 custos gravados, os motoristas alocados e a frota; `GET /api/rentabilidade/contratos/{id}` entrega a gaveta. A conta da RN-3 roda na tela (`rentabilidade.ts`), em ponto flutuante e arredondada só na exibição, como no design. Sem base de referência para um custo (sem frota ou sem motorista), fica o custo gravado.
+- API pública nova, só leitura: `MedicoesDaEmpresa.doContrato(contrato, competência)`, com o km em linha e as falhas (com o nome da linha e se a glosa foi abonada).
+- As premissas digitadas ficam num sinal da tela do Financeiro: a seção e o item de atenção usam as mesmas. Nada vai para o servidor nem para o navegador (RN-7).
+- Total "Todos os contratos": soma só os contratos com medição [HIPÓTESE]; contrato com custo e sem medição aparece com "—" e "sem medição" [HIPÓTESE]. Sem premissas de referência gravadas, a tabela mostra os custos gravados e o painel não aparece [HIPÓTESE].
+- "Como cobra" (RN-10): o trecho do desconto entra em qualquer modelo com glosa maior que zero; com valor por tipo, "Ônibus" entra antes de micro e van quando o contrato tem os três [HIPÓTESE].
+- Notas do cliente: as em aberto pelo vencimento e depois as quitadas, da mais recente (fica igual ao design na Pedra Alta e na Atlas Log). Sem nota: "Nenhuma nota deste cliente." [HIPÓTESE].
+- Falha abonada mostra o desconto com "· abonado" (a medição já guarda o abono, 026b).
+- Sem medição na competência, a operação mostra "sem medição neste mês" e as viagens, "Sem medição em setembro." [HIPÓTESE].
+- Plural no texto da frota: "2 micros", "2 vans" (o design escreve "2 micro").
+- Cores: tokens novos `--mv-estimativa-*` (roxo #5b3fa0, fundo #f1ecfa, painel #f9f8fc, borda #ebe5f6, sublinhado #a993d6) e `--mv-gaveta-*`; a borda vermelha do campo inválido usa o vermelho da marca (ADR-011). Estilos em arquivos próprios (`secao-de-rentabilidade.scss`, `gaveta-do-contrato.scss`).
+- A massa de teste da 030c ficou em `rentabilidade-de-teste.ts`, ao lado da `financeiro-de-teste.ts` (clientes e contas).
+
+**Diferenças em relação ao design que sobraram:**
+- Aceitas pela demanda: ordem das linhas (Ferrovale antes de Vertente) e "−" nos negativos; "Abrir medição →" em todos os contratos com medição; Atlas Log com "faturada · NF 1.284" e sem os prefixos dos veículos; Ferrovale sem "(aditivo nº 2)"; "100,0%"; viagens com os mesmos fatos para todas, com o link para Viagens; item de atenção sem "escala 12x36"; nomes da 030a ("Mineração Pedra Alta", "Hospital Vida Plena").
+- **Fora da lista (Poppins):** na gaveta, o selo da leitura ("margem apertada (estimativa)") desce para a linha de baixo do valor, porque o texto em Poppins é mais largo que os 548 px disponíveis; e "Como cobra" quebra em pontos diferentes.
+
+**Débitos:** os e2e de Playwright não foram rodados. A branch ainda não tem a `origin/main` (o merge fica para depois do #66 e do #67, como combinado); hoje o merge daria conflito só em `frontend/src/app/casca/casca.spec.ts` (030a contra 038), que é resolvido no #66. A frota e as premissas reais dependem da P-3.
 
 <!-- ===== Seções do QA ===== -->
 
