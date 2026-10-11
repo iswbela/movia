@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { Sessao, SessaoService } from '../nucleo/sessao';
+import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { Casca } from './casca';
 import { iniciais, menuDoPerfil } from './menu';
 
@@ -35,7 +36,11 @@ describe('Casca do sistema', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'inicio', component: InicioFalso }]),
+        provideRouter([
+          { path: 'inicio', component: InicioFalso },
+          { path: 'alertas', component: InicioFalso },
+          { path: 'cadastros/onibus', component: InicioFalso },
+        ]),
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -357,5 +362,161 @@ describe('Casca do sistema', () => {
     expect(iniciais('Equipe Movia')).toBe('EM');
     expect(iniciais('Patrícia Moura')).toBe('PM');
     expect(iniciais('Renata')).toBe('R');
+  });
+
+  describe('038: casca fiel ao design', () => {
+    const topo = () => tela.querySelector<HTMLElement>('.topo')!;
+    const grupo = (rotulo: string) => item(rotulo) as HTMLButtonElement;
+    async function irPara(url: string) {
+      await router.navigateByUrl(url);
+      await atualizar();
+    }
+
+    it('CA-1: o topo tem "Avisar um problema" (com o ícone de alerta), o sino e o usuário, nesta ordem, sem a busca', async () => {
+      await montar(DIRETOR);
+      const filhos = Array.from(topo().children).filter((e) => !e.classList.contains('topo-empresa'));
+      const tipo = (e: Element) => ['avisar', 'sino', 'usuario'].find((c) => e.classList.contains(c));
+      expect(filhos.map(tipo)).toEqual(['avisar', 'sino', 'usuario']);
+      const avisar = topo().querySelector<HTMLButtonElement>('button.avisar')!;
+      expect(avisar.textContent!.trim()).toBe('Avisar um problema');
+      expect(avisar.querySelector('svg')).not.toBeNull();
+      expect(topo().textContent).not.toContain('Buscar no sistema');
+      expect(topo().querySelector('input')).toBeNull();
+    });
+
+    it('CA-1: clicar em "Avisar um problema" abre o "Avisar um problema" da 016b', async () => {
+      await montar(DIRETOR);
+      const abrir = vi.spyOn(TestBed.inject(AvisarUmProblema), 'abrir').mockResolvedValue(null);
+      topo().querySelector<HTMLButtonElement>('button.avisar')!.click();
+      expect(abrir).toHaveBeenCalledWith();
+    });
+
+    it('CA-2: o sino fica cinza fora de Alertas e vermelho-claro na tela de Alertas, com o mesmo selo', async () => {
+      await montar(DIRETOR);
+      http.expectOne('/api/alertas/total').flush({ total: 7 });
+      await atualizar();
+      const sino = () => tela.querySelector<HTMLAnchorElement>('.sino')!;
+      expect(sino().classList).not.toContain('na-tela');
+
+      await irPara('/cadastros/onibus');
+      http.expectOne('/api/alertas/total').flush({ total: 7 });
+      await atualizar();
+      expect(sino().classList).not.toContain('na-tela');
+
+      await irPara('/alertas');
+      http.expectOne('/api/alertas/total').flush({ total: 7 });
+      await atualizar();
+      expect(sino().classList).toContain('na-tela');
+      expect(sino().querySelector('.selo-do-sino')!.textContent).toBe('7');
+      expect(sino().getAttribute('aria-label')).toBe('Alertas: 7');
+    });
+
+    it('CA-3: em Cadastros › Ônibus o grupo abre em destaque; no Início fecha e, aberto pelo teclado, não fica em destaque', async () => {
+      await montar(DIRETOR);
+      await irPara('/cadastros/onibus');
+      expect(grupo('Cadastros').getAttribute('aria-expanded')).toBe('true');
+      expect(grupo('Cadastros').classList).toContain('com-atual');
+      expect(item('Ônibus').getAttribute('aria-current')).toBe('page');
+      // Os outros grupos, fechados, ficam como itens comuns.
+      expect(grupo('Operação').classList).not.toContain('com-atual');
+
+      await irPara('/inicio');
+      expect(grupo('Cadastros').getAttribute('aria-expanded')).toBe('false');
+      expect(grupo('Cadastros').classList).not.toContain('com-atual');
+
+      // O cabeçalho é um botão: Enter e Espaço disparam o clique.
+      expect(grupo('Cadastros').tagName).toBe('BUTTON');
+      grupo('Cadastros').focus();
+      grupo('Cadastros').click();
+      await atualizar();
+      expect(grupo('Cadastros').getAttribute('aria-expanded')).toBe('true');
+      expect(grupo('Cadastros').classList).not.toContain('com-atual');
+    });
+
+    it('CA-4: o diretor vê "SL", "Sr. Lessa", "Diretor" e a seta; o menu tem a empresa e "Sair"', async () => {
+      await montar(DIRETOR);
+      const usuario = topo().querySelector<HTMLButtonElement>('.usuario')!;
+      expect(usuario.querySelector('.avatar')!.textContent).toBe('SL');
+      expect(usuario.querySelector('.usuario-nome')!.textContent).toBe('Sr. Lessa');
+      expect(usuario.querySelector('.usuario-perfil')!.textContent).toBe('Diretor');
+      expect(usuario.querySelector('svg.usuario-seta')).not.toBeNull();
+      usuario.click();
+      await atualizar();
+      expect(document.querySelector('.menu-empresa')!.textContent).toContain('IML · Irmãos Lessa');
+      expect(document.querySelector('.menu-sair')!.textContent).toBe('Sair');
+    });
+
+    it('CA-4: a administradora vê "MB", "Marcela Bastos" e "Admin da empresa"', async () => {
+      await montar(sessao('Marcela Bastos', 'administrador', 'Admin da empresa'));
+      expect(tela.querySelector('.avatar')!.textContent).toBe('MB');
+      expect(tela.querySelector('.usuario-nome')!.textContent).toBe('Marcela Bastos');
+      expect(tela.querySelector('.usuario-perfil')!.textContent).toBe('Admin da empresa');
+    });
+
+    it('CA-5: sem logo, o alto do menu mostra o selo "IML" e "Irmãos Lessa"', async () => {
+      await montar(DIRETOR);
+      const empresa = tela.querySelector('.lateral .empresa')!;
+      expect(empresa.querySelector('.selo')!.textContent).toBe('IML');
+      expect(empresa.textContent).toContain('Irmãos Lessa');
+      expect(empresa.querySelector('img')).toBeNull();
+    });
+
+    it('CA-6: os itens do tráfego e da manutenção são os de antes', () => {
+      const arvore = (perfil: string) =>
+        menuDoPerfil(perfil).map((i) =>
+          i.filhos ? `${i.rotulo} [${i.filhos.map((f) => f.rotulo).join(', ')}]` : i.rotulo,
+        );
+      expect(arvore('trafego')).toEqual([
+        'Início',
+        'Operação [Escala do dia, Ocorrências]',
+        'Viagens',
+        'Mapa',
+        'Alertas',
+        'Cadastros [Ônibus, Manutenção, Motoristas, Clientes e linhas]',
+        'Relatórios',
+        'Configurações',
+      ]);
+      expect(arvore('manutencao')).toEqual([
+        'Início',
+        'Operação [Ocorrências]',
+        'Alertas',
+        'Cadastros [Ônibus, Manutenção]',
+        'Configurações',
+      ]);
+    });
+
+    it('CA-6: o cliente continua com "Acesso não autorizado", sem a casca', async () => {
+      await montar(sessao('Renata Duarte', 'cliente', 'Cliente', false));
+      expect(tela.querySelector('.casca')).toBeNull();
+      expect(tela.querySelector('.topo')).toBeNull();
+      expect(tela.querySelector('h1')!.textContent).toBe('Acesso não autorizado');
+    });
+
+    it('CA-7: nada de demonstração, ajuda nem busca', async () => {
+      await montar(DIRETOR);
+      for (const texto of [
+        'Reiniciar demo',
+        'Relógio da demo',
+        'dados de exemplo',
+        'Precisa de ajuda?',
+        'Buscar no sistema',
+      ]) {
+        expect(tela.textContent).not.toContain(texto);
+      }
+    });
+
+    it('CA-8: na ordem do documento (a do Tab), o menu vem antes de "Avisar um problema", do sino e do usuário', async () => {
+      await montar(DIRETOR);
+      const focaveis = Array.from(
+        tela.querySelectorAll<HTMLElement>(
+          '.lateral a[href], .lateral button, .lateral [tabindex="0"], .topo button, .topo a[href]',
+        ),
+      );
+      const indice = (seletor: string) => focaveis.indexOf(tela.querySelector<HTMLElement>(seletor)!);
+      const doMenu = focaveis.filter((e) => e.closest('.lateral')).map((e) => focaveis.indexOf(e));
+      expect(Math.max(...doMenu)).toBeLessThan(indice('.topo .avisar'));
+      expect(indice('.topo .avisar')).toBeLessThan(indice('.topo .sino'));
+      expect(indice('.topo .sino')).toBeLessThan(indice('.topo .usuario'));
+    });
   });
 });

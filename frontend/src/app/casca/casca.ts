@@ -71,12 +71,17 @@ export class Casca implements OnInit {
   private readonly botaoMais = viewChild<ElementRef<HTMLButtonElement>>('botaoMais');
   /** Grupos abertos, pelo rótulo. */
   protected readonly abertos = signal<ReadonlySet<string>>(new Set());
+  /** URL da página aberta, para o cabeçalho do grupo e o sino (038 RN-3 e RN-7). */
+  private readonly urlAtual = signal('');
+  /** Na tela de Alertas, o sino fica vermelho-claro (038 RN-7). */
+  protected readonly naTelaDeAlertas = computed(() => this.urlAtual().startsWith('/alertas'));
   /** Total de alertas do sino (016a); nulo enquanto não chega ou se a consulta falhar (sem selo). */
   protected readonly totalDeAlertas = signal<number | null>(null);
   /** Uma contagem do sino por vez: o clique no menu e a navegação que ele causa pedem juntos. */
   private contando = false;
 
   ngOnInit(): void {
+    this.urlAtual.set(this.router.url);
     this.abrirGrupoDaPaginaAtual();
     this.marcarMais();
     if (this.router.navigated) {
@@ -87,6 +92,7 @@ export class Casca implements OnInit {
     const navegacao = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => {
+        this.urlAtual.set(this.router.url);
         this.abrirGrupoDaPaginaAtual();
         this.marcarMais();
         this.maisAberto.set(false);
@@ -106,6 +112,14 @@ export class Casca implements OnInit {
 
   protected aberto(item: ItemDoMenu): boolean {
     return this.abertos().has(item.rotulo);
+  }
+
+  /**
+   * Cabeçalho do grupo em destaque (600, escuro) só quando está aberto com a página atual dentro;
+   * fechado, ou aberto sem ela, fica como os outros itens (038 RN-3).
+   */
+  protected comPaginaAtual(item: ItemDoMenu): boolean {
+    return this.aberto(item) && contemAUrl(item, this.urlAtual());
   }
 
   protected alternar(item: ItemDoMenu): void {
@@ -167,13 +181,18 @@ export class Casca implements OnInit {
     this.maisAtual.set(!this.barra().some((item) => item.rota && url.startsWith(item.rota)));
   }
 
+  /**
+   * Ao abrir uma página, fica aberto só o grupo que a contém: no Início, Cadastros aparece fechado,
+   * como no design (038 CA-3). Na abertura da casca, os grupos abertos pelo usuário continuam.
+   */
   private abrirGrupoDaPaginaAtual(): void {
     const url = this.router.url;
-    const grupo = this.menu().find((item) =>
-      item.filhos?.some((f) => f.rota && url.startsWith(f.rota)),
-    );
-    if (grupo && !this.abertos().has(grupo.rotulo)) {
-      this.abertos.set(new Set([...this.abertos(), grupo.rotulo]));
-    }
+    const grupo = this.menu().find((item) => contemAUrl(item, url));
+    this.abertos.set(new Set(grupo ? [grupo.rotulo] : []));
   }
+}
+
+/** O grupo tem um subitem com a página aberta. */
+function contemAUrl(item: ItemDoMenu, url: string): boolean {
+  return !!item.filhos?.some((f) => f.rota && url.startsWith(f.rota));
 }
