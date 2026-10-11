@@ -27,6 +27,7 @@ import br.com.movia.escala.internal.CalculoDosCandidatos.MotoristaDaEmpresa;
 import br.com.movia.escala.internal.CalculoDosCandidatos.Quadro;
 import br.com.movia.escala.internal.CalculoDosCandidatos.VeiculoDaFrota;
 import br.com.movia.escala.internal.CalculoDosCandidatos.ViagemDoDia;
+import br.com.movia.motoristas.AusenciasDosMotoristas;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
 /**
@@ -34,16 +35,19 @@ import br.com.movia.viagens.ViagensDaEmpresa;
  * contexto (o RLS isola as empresas): as viagens pela {@link ViagensDaEmpresa}, os veículos que não podem
  * rodar por cada {@link VeiculosIndisponiveis}, o "Pode dirigir" pela {@link DocumentosDosDonos} e pelo
  * problema avisado ({@link ProblemaAvisado}, 016b), as
- * exigências pela {@link ContratosDaEmpresa} e, por consulta de leitura, veículos, motoristas, ausências e
- * as alterações do dia.
+ * exigências pela {@link ContratosDaEmpresa}, as ausências não canceladas pela {@link AusenciasDosMotoristas}
+ * (034) e, por consulta de leitura, veículos, motoristas e as alterações do dia.
  */
 @Component
 class LeituraDoDia {
 
-	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
-	/** Uma ausência em D (015a, RN-7). @param texto "Folga", "Férias até 20/10/2026" */
+	/**
+	 * Uma ausência em D (015a, RN-7; 034, RN-9).
+	 * @param tipo {@code folga}, {@code ferias} ou {@code afastamento}
+	 * @param texto "Folga", "Férias até 20/10/2026", "Afastamento até 08/10/2026"
+	 */
 	record Ausencia(UUID motoristaId, String tipo, LocalDate fim, String texto) {
 	}
 
@@ -94,15 +98,18 @@ class LeituraDoDia {
 	private final DocumentosDosDonos documentos;
 	private final List<VeiculosIndisponiveis> indisponibilidades;
 	private final ProblemaAvisado problemas;
+	private final AusenciasDosMotoristas ausenciasDosMotoristas;
 
 	LeituraDoDia(JdbcClient jdbc, ViagensDaEmpresa viagens, ContratosDaEmpresa contratos,
-			DocumentosDosDonos documentos, List<VeiculosIndisponiveis> indisponibilidades, ProblemaAvisado problemas) {
+			DocumentosDosDonos documentos, List<VeiculosIndisponiveis> indisponibilidades, ProblemaAvisado problemas,
+			AusenciasDosMotoristas ausenciasDosMotoristas) {
 		this.jdbc = jdbc;
 		this.viagens = viagens;
 		this.contratos = contratos;
 		this.documentos = documentos;
 		this.indisponibilidades = indisponibilidades;
 		this.problemas = problemas;
+		this.ausenciasDosMotoristas = ausenciasDosMotoristas;
 	}
 
 	Lido ler(LocalDate dia) {
@@ -151,21 +158,10 @@ class LeituraDoDia {
 			}
 		});
 
+		// As canceladas não contam (034, RN-9).
 		Map<UUID, Ausencia> ausencias = new LinkedHashMap<>();
-		jdbc.sql("""
-				select motorista_id, tipo, fim from movia.ausencia_motorista
-				 where inicio <= ? and fim >= ? order by inicio""")
-			.param(dia)
-			.param(dia)
-			.query((rs, i) -> {
-				String tipo = rs.getString("tipo");
-				LocalDate fim = rs.getObject("fim", LocalDate.class);
-				String nome = "ferias".equals(tipo) ? "Férias" : "Folga";
-				return new Ausencia(rs.getObject("motorista_id", UUID.class), tipo, fim,
-						fim.equals(dia) ? nome : nome + " até " + fim.format(DATA));
-			})
-			.list()
-			.forEach(a -> ausencias.putIfAbsent(a.motoristaId(), a));
+		ausenciasDosMotoristas.naData(dia)
+			.forEach((m, a) -> ausencias.put(m, new Ausencia(m, a.tipo(), a.fim(), a.textoNoDia(dia))));
 
 		Map<UUID, Exigencia> exigencias = new HashMap<>();
 		doDia.stream()

@@ -46,7 +46,11 @@ export interface GrupoDaEscala {
   linhas: FileiraDaEscala[];
 }
 
-export type TipoDoConflito = 'VEICULO_INDISPONIVEL' | 'MOTORISTA_NAO_PODE_DIRIGIR' | 'SOBREPOSICAO';
+export type TipoDoConflito =
+  | 'VEICULO_INDISPONIVEL'
+  | 'MOTORISTA_NAO_PODE_DIRIGIR'
+  | 'MOTORISTA_AUSENTE'
+  | 'SOBREPOSICAO';
 
 /** Quem entra na troca: o veículo (com o tipo) ou o motorista (tipo nulo). */
 export interface Escolhido {
@@ -122,7 +126,7 @@ export interface MotoristaLivre {
 export interface Ausente {
   id: string;
   nome: string;
-  tipo: 'folga' | 'ferias';
+  tipo: 'folga' | 'ferias' | 'afastamento';
   fim: string;
   /** "Folga", "Férias até 20/10/2026". */
   texto: string;
