@@ -16,7 +16,9 @@ import { data } from '../frota/onibus';
 import { SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
+import { AbaAusencias } from './aba-ausencias';
 import { AcoesDoMotorista } from './acoes-do-motorista';
+import { podeAlterarAusencias } from './ausencia';
 import {
   CampoSensivel,
   DadosDaFicha,
@@ -47,7 +49,7 @@ const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
  */
 @Component({
   selector: 'mv-ficha-do-motorista',
-  imports: [SemPermissao, CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos],
+  imports: [SemPermissao, CdkMenuTrigger, CdkMenu, CdkMenuItem, AbaDocumentos, AbaAusencias],
   templateUrl: './ficha-do-motorista.html',
   // Mesmos estilos da ficha do ônibus, mais os desta tela.
   styleUrls: ['../frota/ficha-do-onibus.scss', './ficha-do-motorista.scss'],
@@ -85,7 +87,13 @@ export class FichaDoMotorista implements OnInit {
 
   protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
   protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
-  protected readonly abaAtual = computed(() => (this.aba() === 'documentos' ? 'documentos' : 'resumo'));
+  protected readonly abaAtual = computed(() =>
+    this.aba() === 'documentos' || this.aba() === 'ausencias' ? this.aba()! : 'resumo',
+  );
+  /** Registrar, editar e cancelar ausências (034, RN-15): administrador, diretor e tráfego. */
+  protected readonly podeAlterarAusencias = computed(() =>
+    podeAlterarAusencias(this.sessaoService.sessao()?.perfil?.codigo),
+  );
   protected readonly donoDosDocumentos = computed(() => {
     const m = this.motorista();
     return m ? donoMotorista(m.id, m.nome) : null;
@@ -198,9 +206,9 @@ export class FichaDoMotorista implements OnInit {
     });
   }
 
-  protected irPara(aba: 'resumo' | 'documentos'): void {
+  protected irPara(aba: 'resumo' | 'documentos' | 'ausencias'): void {
     void this.router.navigate(['/cadastros/motoristas', this.id], {
-      queryParams: aba === 'documentos' ? { aba } : {},
+      queryParams: aba === 'resumo' ? {} : { aba },
     });
   }
 

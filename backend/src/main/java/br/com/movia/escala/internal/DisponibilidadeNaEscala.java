@@ -25,6 +25,7 @@ import br.com.movia.escala.internal.CalculoDosCandidatos.Quadro;
 import br.com.movia.escala.internal.CalculoDosCandidatos.VeiculoDaFrota;
 import br.com.movia.escala.internal.CalculoDosCandidatos.ViagemDoDia;
 import br.com.movia.linhas.LinhasDaEmpresa;
+import br.com.movia.motoristas.AusenciasDosMotoristas;
 import br.com.movia.viagens.DisponibilidadeParaViagens;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
@@ -137,7 +138,7 @@ class DisponibilidadeNaEscala implements DisponibilidadeParaViagens {
 				impedimento = documentoVencido(docs.get(m.id()), "não pode dirigir");
 			}
 			else if (lido.ausencias().containsKey(m.id())) {
-				String de = "ferias".equals(lido.ausencias().get(m.id()).tipo()) ? "de férias" : "de folga";
+				String de = AusenciasDosMotoristas.Ausencia.naFrase(lido.ausencias().get(m.id()).tipo());
 				impedimento = new String[] { de, "está " + de };
 			}
 			if (impedimento == null) {

@@ -27,7 +27,7 @@ import br.com.movia.pendencias.internal.ServicoDePendencias.Troca;
 /**
  * "Avisar um problema" e o painel da pendência (demanda 016b). Os 5 perfis da gestão avisam, leem,
  * trocam o responsável e assumem; a manutenção, só nas pendências de ônibus (RN-15). Motorista e
- * cliente recebem 403.
+ * cliente recebem 403. Na 016c, dar como resolvido e cancelar (RN-8 e RN-9), com as mesmas regras de perfil.
  */
 @RestController
 @RequestMapping("/api/pendencias")
@@ -38,8 +38,17 @@ class PendenciasController {
 	record Versao(Integer versao) {
 	}
 
+	/** @param motivo o motivo do cancelamento (016c, RN-9); nulo nas outras */
 	record EntradaDoHistorico(Instant ocorridoEm, String autorNome, String operacao,
-			List<HistoricoDeRegistros.Alteracao> alteracoes) {
+			List<HistoricoDeRegistros.Alteracao> alteracoes, String motivo) {
+	}
+
+	/** "O que foi feito?" (016c, RN-8). */
+	record Resolucao(String texto) {
+	}
+
+	/** O motivo do cancelamento (016c, RN-9). */
+	record Cancelamento(String motivo) {
 	}
 
 	record PaginaDoHistorico(List<EntradaDoHistorico> itens, int pagina, long total, boolean temMais) {
@@ -72,13 +81,26 @@ class PendenciasController {
 		return servico.trocar(id, troca);
 	}
 
+	/** "Dar como resolvido" (016c, RN-8). */
+	@PostMapping("/{id}/resolver")
+	ServicoDePendencias.Resolvida resolver(@PathVariable UUID id, @RequestBody Resolucao resolucao) {
+		return servico.resolver(id, resolucao.texto());
+	}
+
+	/** "Cancelar aviso" (016c, RN-9). */
+	@PostMapping("/{id}/cancelar")
+	Pendencia cancelar(@PathVariable UUID id, @RequestBody Cancelamento cancelamento) {
+		return servico.cancelar(id, cancelamento.motivo());
+	}
+
 	@GetMapping("/{id}/historico")
 	PaginaDoHistorico historico(@PathVariable UUID id, @RequestParam(defaultValue = "0") int pagina,
 			@RequestParam(defaultValue = "20") int tamanho) {
 		HistoricoDeRegistros.Pagina p = servico.historico(id, Math.max(pagina, 0), Math.clamp(tamanho, 1, 50));
 		List<EntradaDoHistorico> itens = p.itens()
 			.stream()
-			.map(e -> new EntradaDoHistorico(e.ocorridoEm(), e.autorNome(), e.operacao().codigo(), e.alteracoes()))
+			.map(e -> new EntradaDoHistorico(e.ocorridoEm(), e.autorNome(), e.operacao().codigo(), e.alteracoes(),
+					e.motivo()))
 			.toList();
 		return new PaginaDoHistorico(itens, p.pagina(), p.total(), (long) (p.pagina() + 1) * p.tamanho() < p.total());
 	}

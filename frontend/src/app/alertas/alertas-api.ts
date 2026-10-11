@@ -9,21 +9,27 @@ export type SeveridadeDoAlerta = 'vencido' | 'critico' | 'atencao' | 'planejamen
 
 export const SEVERIDADES: readonly SeveridadeDoAlerta[] = ['vencido', 'critico', 'atencao', 'planejamento'];
 
-/** Um alerta de documento (016a) ou de preventiva (017a), calculado na hora pelo backend. */
+/** Um alerta de documento (016a), de preventiva (017a) ou um aviso de problema (016c), calculado na hora. */
 export interface Alerta {
   severidade: SeveridadeDoAlerta;
-  categoria: 'documento' | 'preventiva';
+  categoria: 'documento' | 'preventiva' | 'problema';
   /** "Licença de fretamento — ônibus 1011", "Alinhamento e balanceamento — ônibus 1003". */
   texto: string;
-  /** "vencido há 6 dias", "vence em 9 dias", "sem data — completar", "vencida há 1.200 km". */
+  /**
+   * "vencido há 6 dias", "vence em 9 dias", "sem data — completar", "vencida há 1.200 km"; no aviso,
+   * "Em andamento · Júlio Ramos (tráfego)".
+   */
   prazo: string;
   /** aaaa-mm-dd embaixo do prazo (a validade; na preventiva, o próximo); nulo em "sem data". */
   validade: string | null;
-  /** O texto embaixo do prazo quando não há data: "por km" na preventiva só por km. */
+  /** O texto embaixo do prazo quando não há data: "por km" na preventiva só por km; "avisado às 05:29". */
   complemento?: string | null;
   donoTipo: 'veiculo' | 'motorista';
   donoId: string;
-  /** Na preventiva, o item do plano com a OS aberta (024c), para os atalhos; nulo no documento. */
+  /**
+   * Na preventiva, o item do plano com a OS aberta (024c), para os atalhos; nulo no documento. No aviso,
+   * `{ pendencia }` (016c): leia com {@link idDoAviso}.
+   */
   detalhe?: ItemDoPlano | null;
 }
 
@@ -55,6 +61,15 @@ export function dataBrasileira(iso: string | null): string {
   }
   const [ano, mes, dia] = iso.split('-');
   return `${dia}/${mes}/${ano}`;
+}
+
+/** O id do aviso de uma linha "problema", para "Ver o aviso" (016c, RN-16); nulo nas outras. */
+export function idDoAviso(a: Alerta): string | null {
+  if (a.categoria !== 'problema') {
+    return null;
+  }
+  const detalhe = a.detalhe as unknown as { pendencia?: string } | null | undefined;
+  return detalhe?.pendencia ?? null;
 }
 
 /** Ficha do dono na aba Documentos (011a, RN-13; 011b, RN-5). */

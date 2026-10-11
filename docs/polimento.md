@@ -31,7 +31,6 @@ A rodada de polimento de 10/10/2026 (PRs #33 a #38: Operação, Escala/Manutenç
 
 | Tela | O que falta | Depende de |
 |---|---|---|
-| Início | Item da quebra com "Ver ordem de serviço" e resumo do texto: a ocorrência não está ligada à OS | 023b |
 | Escala | "Trocar" e "Aplicar sugestão" | 015b |
 | Escala | "Livres agora" do design conta quem está entre duas viagens; a 015a segue a RN-5 (sem viagem no dia) | 015b |
 | Medições | Frase "a medição nasce sozinha das viagens do mês" na legenda do ciclo e o aviso "alterar uma viagem depois de enviada gera a versão N" no Próximo passo | demanda futura: gerar a medição a partir das viagens |

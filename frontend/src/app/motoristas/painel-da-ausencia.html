@@ -1,0 +1,106 @@
+<form class="painel" (submit)="$event.preventDefault(); salvar()" novalidate>
+  <header class="cabecalho">
+    <div>
+      <h2 id="mv-titulo-ausencia">{{ titulo }}</h2>
+      <p class="quem">{{ motorista.nome }}</p>
+    </div>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <div class="corpo">
+    <fieldset class="escolha">
+      <legend>Tipo</legend>
+      <div class="opcoes">
+        @for (t of tipos; track t.valor) {
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="tipo() === t.valor"
+            [attr.aria-pressed]="tipo() === t.valor"
+            [disabled]="emCurso && tipo() !== t.valor"
+            (click)="escolherTipo(t.valor)"
+          >
+            {{ t.rotulo }}
+          </button>
+        }
+      </div>
+      @if (erroDe('tipo'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </fieldset>
+
+    <div class="grade">
+      <label class="campo">
+        Início
+        <input
+          inputmode="numeric"
+          placeholder="dd/mm/aaaa"
+          [class.so-leitura]="emCurso"
+          [readOnly]="emCurso"
+          [value]="inicio()"
+          [attr.aria-invalid]="!!erroDe('inicio')"
+          (input)="digitou('inicio', $any($event.target).value)"
+          (blur)="saiu('inicio')"
+        />
+        @if (erroDe('inicio'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Fim
+        <input
+          inputmode="numeric"
+          placeholder="dd/mm/aaaa"
+          [value]="fim()"
+          [attr.aria-invalid]="!!erroDe('fim')"
+          (input)="digitou('fim', $any($event.target).value)"
+          (blur)="saiu('fim')"
+        />
+        @if (erroDe('fim'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+    @if (emCurso) {
+      <span class="dica">Com a ausência em curso, só o fim e o motivo ou observação podem mudar.</span>
+    }
+
+    <label class="campo">
+      Motivo ou observação
+      <textarea
+        rows="3"
+        maxlength="200"
+        [value]="observacao()"
+        [attr.aria-invalid]="!!erroDe('observacao')"
+        (input)="digitou('observacao', $any($event.target).value)"
+        (blur)="saiu('observacao')"
+      ></textarea>
+      <span class="dica">Não escreva diagnóstico nem informação de saúde.</span>
+      @if (erroDe('observacao'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+
+    @if (aviso(); as texto) {
+      <p class="viagens" role="status"><span aria-hidden="true">!</span>{{ texto }}</p>
+    }
+  </div>
+
+  <footer class="rodape">
+    <span class="aviso" role="status">
+      @if (falha(); as mensagem) {
+        {{ mensagem }}
+      } @else if (tentouSalvar() && temErro()) {
+        Corrija os campos marcados para continuar.
+      }
+    </span>
+    <button type="button" class="secundario" [disabled]="salvando()" (click)="cancelar()">Cancelar</button>
+    <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+      @if (salvando()) {
+        Salvando…
+      } @else {
+        Salvar
+      }
+    </button>
+  </footer>
+</form>

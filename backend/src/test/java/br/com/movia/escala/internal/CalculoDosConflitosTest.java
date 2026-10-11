@@ -208,4 +208,47 @@ class CalculoDosConflitosTest {
 					"Rogério Campos não pode dirigir e está escalado em 1 viagem: 042 (21:05).");
 	}
 
+	@Test
+	void ca3_034_motoristaAusenteEscalado_soAsProgramadasNaOrdemDaSaida_eOAssuntoDoMotorista() {
+		UUID thiago = UUID.randomUUID();
+		List<Viagem> viagens = List.of(onibus("036", "18:05", "18:45", "programada", V1017, "1012", thiago, "Thiago Santos"),
+				onibus("015", "07:05", "07:40", "programada", V1017, "1012", thiago, "Thiago Santos"),
+				onibus("009", "05:30", "06:10", "concluida", V1017, "1012", thiago, "Thiago Santos"),
+				onibus("011", "06:15", "06:50", "cancelada", V1017, "1012", thiago, "Thiago Santos"));
+
+		List<Conflito> conflitos = CalculoDosConflitos.calcular(viagens, Map.of(), Set.of(), Map.of(), Map.of(),
+				Map.of(thiago, "de folga"));
+
+		assertThat(conflitos).singleElement().satisfies(c -> {
+			assertThat(c.tipo()).isEqualTo(Tipo.MOTORISTA_AUSENTE);
+			assertThat(c.id()).isEqualTo("motorista-" + thiago);
+			assertThat(c.rotulo()).isEqualTo("Bloqueante · motorista ausente");
+			assertThat(c.texto())
+				.isEqualTo("Thiago Santos está de folga e está escalado em 2 viagens: 015 (07:05) e 036 (18:05).");
+			assertThat(c.viagens()).extracting(CalculoDosConflitos.Citada::numero).containsExactly("015", "036");
+			assertThat(c.destaques()).containsExactly("Thiago Santos", "2 viagens");
+			assertThat(c.continuacao()).isEqualTo("Está escalado em 2 viagens: 015 (07:05) e 036 (18:05).");
+		});
+	}
+
+	@Test
+	void rn10_034_feriasEAfastamento_aEmAndamentoNaoEntra_eQuemNaoPodeDirigirFicaComUmConflitoSo() {
+		UUID dirigindo = UUID.randomUUID();
+		UUID emFerias = UUID.randomUUID();
+		UUID afastado = UUID.randomUUID();
+		List<Viagem> viagens = List.of(
+				onibus("010", "06:05", "07:20", "em_andamento", V1003, "1001", dirigindo, "Ademir Pereira"),
+				onibus("020", "13:20", "14:00", "programada", V1009, "1004", emFerias, "Bruno Carvalho"),
+				onibus("042", "21:05", "21:50", "programada", V1016, "1003", ROGERIO, "Rogério Campos"),
+				onibus("043", "21:20", "21:50", "programada", V1017, "1005", afastado, "Marcos Nogueira"));
+
+		List<Conflito> conflitos = CalculoDosConflitos.calcular(viagens, Map.of(), Set.of(ROGERIO), Map.of(), Map.of(),
+				Map.of(dirigindo, "de folga", emFerias, "de férias", ROGERIO, "de folga", afastado, "em afastamento"));
+
+		assertThat(conflitos).extracting(Conflito::texto)
+			.containsExactly("Bruno Carvalho está de férias e está escalado em 1 viagem: 020 (13:20).",
+					"Rogério Campos não pode dirigir e está escalado em 1 viagem: 042 (21:05).",
+					"Marcos Nogueira está em afastamento e está escalado em 1 viagem: 043 (21:20).");
+	}
+
 }

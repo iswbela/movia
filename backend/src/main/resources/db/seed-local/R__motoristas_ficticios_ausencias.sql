@@ -4,6 +4,13 @@
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 
+-- Na virada do dia a demonstração recomeça (ADR-030, demanda 034): as ausências registradas na tela
+-- saem, com as entradas delas no histórico dos motoristas, e as da massa voltam ao original.
+DELETE FROM movia.historico
+ WHERE entidade = 'motorista'
+   AND detalhe->>'acao' IN ('ausencia_registrada', 'ausencia_alterada', 'ausencia_cancelada');
+DELETE FROM movia.ausencia_motorista WHERE registrada_por_nome IS NOT NULL;
+
 INSERT INTO movia.ausencia_motorista (id, empresa_id, motorista_id, tipo, inicio, fim, observacao)
 SELECT a.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', a.motorista_id, a.tipo, dia.d + a.inicio, dia.d + a.fim, a.observacao
   FROM (SELECT '${diaDaMassa}'::date AS d) dia
@@ -14,4 +21,5 @@ SELECT a.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', a.motorista_id, a.tipo, dia
   ) AS a (id, motorista_id, tipo, inicio, fim, observacao)
 ON CONFLICT (id) DO UPDATE SET
     motorista_id = EXCLUDED.motorista_id, tipo = EXCLUDED.tipo, inicio = EXCLUDED.inicio,
-    fim = EXCLUDED.fim, observacao = EXCLUDED.observacao;
+    fim = EXCLUDED.fim, observacao = EXCLUDED.observacao, versao = 0, cancelada_em = NULL,
+    cancelada_por_id = NULL, cancelada_por_nome = NULL, motivo_cancelamento = NULL;

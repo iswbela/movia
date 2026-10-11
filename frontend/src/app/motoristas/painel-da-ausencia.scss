@@ -1,0 +1,54 @@
+/* Painel da ausência (034): o que muda sobre os estilos do painel do ônibus. */
+.quem {
+  margin: 2px 0 0;
+  font: 500 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.campo textarea {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 12px;
+  background: var(--mv-casca-fundo);
+  font: 500 15px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+  resize: vertical;
+  outline: none;
+
+  &:focus {
+    border-color: var(--mv-cor-marca);
+    box-shadow: 0 0 0 4px var(--mv-cor-marca-halo);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--mv-aviso-campo);
+  }
+}
+
+.opcao:disabled {
+  color: var(--mv-lista-desabilitado);
+  cursor: not-allowed;
+}
+
+/* Aviso das viagens no período (RN-12): âmbar, com ícone e texto. */
+.viagens {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--mv-documento-atencao-fundo);
+  color: var(--mv-documento-atencao-texto);
+  font: 600 14px/1.45 var(--mv-fonte);
+
+  span {
+    font-weight: 800;
+  }
+}
+
+@media (max-width: 600px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

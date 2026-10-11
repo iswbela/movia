@@ -94,7 +94,15 @@
             </div>
             <div>
               <dt>OS</dt>
-              <dd>{{ o.os ?? '—' }}</dd>
+              <dd class="os">
+                @if (o.osId) {
+                  <a [routerLink]="['/manutencao/os', o.osId]"
+                    >{{ o.os }} · {{ statusDaOs(o.osStatus) }}</a
+                  >
+                } @else {
+                  {{ o.os ?? '—' }}
+                }
+              </dd>
             </div>
           </dl>
         </section>
@@ -110,6 +118,14 @@
               <dt>Responsável</dt>
               <dd>{{ r.responsavel ?? '—' }}</dd>
             </div>
+            @if (o.aviso; as aviso) {
+              <div class="largo">
+                <dt>Aviso</dt>
+                <dd class="aviso">
+                  <a [routerLink]="['/pendencias', aviso.id]">{{ aviso.texto }}</a>
+                </dd>
+              </div>
+            }
           </dl>
         </section>
 
