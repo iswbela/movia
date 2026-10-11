@@ -87,6 +87,13 @@ export const routes: Routes = [
         ],
       },
       {
+        // Financeiro numa tela só (030a): período, filtros, aba, busca e ordem no endereço.
+        path: 'financeiro',
+        title: 'Financeiro · Movia',
+        loadComponent: () =>
+          import('./financeiro/tela-do-financeiro').then((m) => m.TelaDoFinanceiro),
+      },
+      {
         // Medições só para ver (026): a lista do mês e o detalhe em página.
         path: 'financeiro/medicoes',
         title: 'Medições · Movia',

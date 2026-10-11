@@ -81,16 +81,13 @@ export const MENU: readonly ItemDoMenu[] = [
       { rotulo: 'Usuários', rota: '/cadastros/usuarios', perfis: ['administrador'] },
     ],
   },
-  // Financeiro na ordem do PROMPT-DESIGN §6: Medições (026) · Contas (027) · Rentabilidade (028).
+  // Financeiro numa tela só, sem submenu (030a, RN-1). Medições, Contas e Rentabilidade saem do menu e
+  // continuam abertas por links; com elas abertas, o item fica marcado (mesmo começo de rota).
   {
     rotulo: 'Financeiro',
     icone: 'financeiro',
+    rota: '/financeiro',
     perfis: ['administrador', 'diretor', 'administrativo'],
-    filhos: [
-      { rotulo: 'Medições', rota: '/financeiro/medicoes' },
-      { rotulo: 'Contas', rota: '/financeiro/contas' },
-      { rotulo: 'Rentabilidade', rota: '/financeiro/rentabilidade' },
-    ],
   },
   // Relatório do mês por cliente (029): operação, sem valores; a manutenção não vê (RN-4).
   {

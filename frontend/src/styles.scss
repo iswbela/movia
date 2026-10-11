@@ -142,6 +142,22 @@
   --mv-relatorio-atraso: #f0a86a;
   --mv-relatorio-nao-realizada: #e23a2b;
 
+  /* Financeiro (030a, design Financeiro): cores de estado do design; o vermelho de destaque é o da marca. */
+  --mv-financeiro-vencida-fundo: #fdecea;
+  --mv-financeiro-vencida-texto: #b3261a;
+  --mv-financeiro-laranja-fundo: #fff0e3;
+  --mv-financeiro-laranja-texto: #a3470a;
+  --mv-financeiro-verde-fundo: #eaf6ef;
+  --mv-financeiro-verde-texto: #1b6b33;
+  --mv-financeiro-ponto-laranja: #e0702a;
+  --mv-financeiro-ponto-cinza: #8a8986;
+  --mv-financeiro-barra-despesa: #8a8986;
+  --mv-financeiro-quadro-fundo: #f9f9fa;
+  --mv-financeiro-borda-hover: #d6d8dc;
+  --mv-financeiro-borda-tracejada: #dcdee2;
+  --mv-financeiro-sombra-faixa: 0 1px 2px rgba(20, 24, 40, 0.06);
+  --mv-raio-faixa: 18px;
+
   /* Mapa (025): uma cor por contrato, na ordem dos contratos, sem o azul dos veículos em viagem.
      O Leaflet desenha com atributos SVG: a tela lê estes valores com getComputedStyle. */
   --mv-mapa-contrato-1: #e11d2e;
