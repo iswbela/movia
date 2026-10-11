@@ -139,3 +139,5 @@ Branch: `demanda/035-configuracoes-da-empresa`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+> **Nota da coordenação (10/10/2026):** com o logo cadastrado, o alto do menu mostra **só o logo, com 36 px de altura**, como no design atual e na 038 (RN-1). Sem logo, continua o selo com o código e o nome.
