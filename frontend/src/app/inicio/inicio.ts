@@ -6,47 +6,49 @@ import { Router, RouterLink } from '@angular/router';
 import { SemPermissao } from '../casca/sem-permissao';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
-import { LinhaDoTempo } from './cartoes/linha-do-tempo';
-import { MiniMapa } from './cartoes/mapa';
+import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
+import { podeAvisar } from '../pendencias/pendencia';
+import { FOTO_DO_INICIO } from './foto-do-inicio';
 import {
   Bloco,
-  Cartao,
   InicioService,
-  LinkDoTitulo,
+  ItemPrecisaDeVoce,
   Numero,
   PainelDoInicio,
-  Trecho,
+  comMaiuscula,
   linhaDaData,
   rotaDoLink,
+  rotuloDosPontos,
   saudacao,
   textoDoNumero,
-  trechosDaFrase,
   valorDoNumero,
 } from './inicio-api';
 
-/** De quanto em quanto tempo o Início se atualiza sozinho ("atualiza sozinho", design A1). */
+/** De quanto em quanto tempo o Início se atualiza sozinho (polimento do Início, ADR-027). */
 export const ATUALIZACAO_AUTOMATICA_MS = 60_000;
 
-/** Um cartão na tela: o lugar inteiro ou, em lugar "separado", um bloco dele (Frota, Motoristas). */
-interface CartaoNaTela {
-  chave: string;
-  titulo: string;
-  blocos: Bloco[];
-  /** Vários blocos no mesmo cartão (Alertas e ocorrências): o "em breve" vira chip com o título. */
-  composto: boolean;
-  link: LinkDoTitulo | null;
+/** Um atalho rápido (031, RN-13). */
+interface Atalho {
+  chave: 'avisar' | 'trocar' | 'abastecimento' | 'whatsapp';
+  texto: string;
+  /** Sem destino: esmaecido, com "Em breve". */
+  emBreve: boolean;
 }
 
+/** Quem troca ônibus ou motorista na escala (015b). */
+const TROCAM = ['administrador', 'diretor', 'trafego'];
+/** Quem vê os motoristas (013a, RN-11): o atalho do WhatsApp manda a escala com os nomes. */
+const VEEM_MOTORISTAS = ['administrador', 'diretor', 'administrativo', 'trafego'];
+
 /**
- * Início (Home) do A1, só para ver (demanda 019a): saudação, "Precisa de você agora" e os cartões
- * que o perfil vê, desenhados a partir de `GET /api/inicio`. O que ainda não tem dado aparece "Em
- * breve", sem número. Cada número com lista leva à lista já filtrada. Os cartões Viagens de hoje,
- * Em viagem agora, do mês anterior e dos próximos 30 dias têm a disposição do design; os outros são
- * genéricos. A tela se atualiza sozinha a cada minuto, sem o esqueleto.
+ * Início da gestão no desenho do Home v2 (demanda 031): a foto com a saudação e a linha-resumo, os 4
+ * cartões, "Agora na operação", "Diário de hoje" (em breve, 031b), as Notificações e os Atalhos rápidos,
+ * desenhados a partir de `GET /api/inicio`. Cada perfil vê só o que a resposta traz. A tela se atualiza
+ * sozinha a cada minuto, sem o esqueleto e só com a aba visível.
  */
 @Component({
   selector: 'mv-inicio',
-  imports: [RouterLink, NgTemplateOutlet, SemPermissao, LinhaDoTempo, MiniMapa],
+  imports: [RouterLink, NgTemplateOutlet, SemPermissao],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
 })
@@ -57,32 +59,82 @@ export class Inicio implements OnInit {
   private readonly relogio = inject(Relogio);
   private readonly documento = inject(DOCUMENT);
   private readonly destruir = inject(DestroyRef);
+  private readonly avisarUmProblema = inject(AvisarUmProblema);
+
+  protected readonly foto = inject(FOTO_DO_INICIO);
+  /** A foto não carregou: fica o fundo neutro do design (RN-2). */
+  protected readonly fotoFalhou = signal(false);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>(
     'carregando',
   );
   protected readonly painel = signal<PainelDoInicio | null>(null);
-  protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
+  protected readonly esqueletos = [1, 2, 3, 4];
 
+  private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo ?? '');
+
+  /** "Bom dia, Sr. Lessa." ou, sem nome, "Bom dia." (RN-3). */
   protected readonly titulo = computed(() => {
     const nome = this.sessaoService.sessao()?.usuario.nome;
     const hora = saudacao(this.painel()?.atualizadoEm ?? this.relogio.agora().toISOString());
-    return nome ? `${hora}, ${nome}` : hora;
+    return nome ? `${hora}, ${nome}.` : `${hora}.`;
   });
+  /** "Terça-feira, 06 de outubro · 06:40". */
   protected readonly data = computed(() => {
     const p = this.painel();
-    return p ? `${linhaDaData(p.atualizadoEm)} · atualiza sozinho` : '';
+    return p ? linhaDaData(p.atualizadoEm) : '';
   });
-  protected readonly itens = computed(
-    () => this.painel()?.cartoes.find((c) => c.chave === 'precisa-de-voce')?.itens ?? [],
+
+  private readonly precisa = computed(() =>
+    this.painel()?.cartoes.find((c) => c.chave === 'precisa-de-voce'),
   );
-  protected readonly cartoes = computed<CartaoNaTela[]>(() =>
-    (this.painel()?.cartoes ?? []).filter((c) => c.chave !== 'precisa-de-voce').flatMap(naTela),
+  protected readonly itens = computed<ItemPrecisaDeVoce[]>(() => this.precisa()?.itens ?? []);
+  protected readonly pontos = computed(() => rotuloDosPontos(this.itens().length));
+  /** Os resumos, na ordem dos itens, separados por " · " (RN-5). */
+  protected readonly resumos = computed(() =>
+    this.itens().length === 0
+      ? 'Nada precisa de atenção'
+      : this.itens()
+          .map((i) => i.resumo ?? i.rotulo)
+          .join(' · '),
   );
-  /** Sem o cartão Motoristas (manutenção), Alertas ocupa o espaço dele na linha da Frota. */
-  protected readonly semMotoristas = computed(() => {
-    const chaves = this.cartoes().map((c) => c.chave);
-    return chaves.includes('frota') && !chaves.includes('motoristas');
+  /** "/escala" ou, para a manutenção, a âncora das Notificações. */
+  protected readonly destinoDaAtencao = computed(() => this.precisa()?.link?.rota ?? null);
+
+  protected readonly viagens = computed(() => this.bloco('viagens'));
+  protected readonly frota = computed(() => this.bloco('frota'));
+  protected readonly vencimentos = computed(() => this.bloco('vencimentos'));
+  /** "53 viagens hoje · 15 de 18 ônibus prontos", depois dos pontos (RN-4). */
+  protected readonly restoDoResumo = computed(() =>
+    [this.viagens()?.principal?.apoio, this.frota()?.principal?.apoio]
+      .filter((n): n is Numero => !!n)
+      .map((n) => textoDoNumero(n))
+      .join(' · '),
+  );
+  protected readonly quadros = computed<Bloco[]>(
+    () =>
+      this.painel()
+        ?.cartoes.find((c) => c.chave === 'agora-na-operacao')
+        ?.blocos.filter((b) => !b.emBreve && b.principal) ?? [],
+  );
+  protected readonly diario = computed(
+    () => this.painel()?.cartoes.find((c) => c.chave === 'diario-de-hoje') ?? null,
+  );
+
+  protected readonly atalhos = computed<Atalho[]>(() => {
+    const perfil = this.perfil();
+    const atalhos: Atalho[] = [];
+    if (podeAvisar(perfil)) {
+      atalhos.push({ chave: 'avisar', texto: 'Avisar um problema', emBreve: false });
+    }
+    if (TROCAM.includes(perfil)) {
+      atalhos.push({ chave: 'trocar', texto: 'Trocar ônibus ou motorista', emBreve: false });
+    }
+    atalhos.push({ chave: 'abastecimento', texto: 'Lançar abastecimento', emBreve: true });
+    if (VEEM_MOTORISTAS.includes(perfil)) {
+      atalhos.push({ chave: 'whatsapp', texto: 'Mandar a escala no WhatsApp', emBreve: true });
+    }
+    return atalhos;
   });
 
   ngOnInit(): void {
@@ -106,7 +158,7 @@ export class Inicio implements OnInit {
 
   /**
    * Atualização periódica, sem esqueleto: só com a tela pronta e a aba visível. Se falhar, a tela fica
-   * como estava ("atualizado às" segue com a hora da última resposta).
+   * como estava (a hora do topo segue a da última resposta).
    */
   private atualizarSozinho(): void {
     if (this.estado() !== 'pronto' || this.documento.visibilityState === 'hidden') {
@@ -118,53 +170,54 @@ export class Inicio implements OnInit {
     });
   }
 
-  protected texto(n: Numero): string {
-    return textoDoNumero(n);
+  private bloco(chave: string): Bloco | null {
+    for (const c of this.painel()?.cartoes ?? []) {
+      const b = c.blocos.find((x) => x.chave === chave && !x.emBreve);
+      if (b) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  /** "4 em andamento · 2 chegaram atrasadas": os detalhes do bloco, na ordem. */
+  protected descricao(b: Bloco): string {
+    return b.detalhes.map((n) => textoDoNumero(n)).join(' · ');
   }
 
   protected valor(n: Numero): string {
     return valorDoNumero(n);
   }
 
-  /** "a receber" vira "A receber" (rótulo dos quadros dos próximos 30 dias). */
-  protected rotuloDoQuadro(n: Numero): string {
-    return n.rotulo.charAt(0).toUpperCase() + n.rotulo.slice(1);
-  }
-
-  protected trechos(texto: string, destaques: readonly string[] | undefined): Trecho[] {
-    return trechosDaFrase(texto, destaques ?? []);
-  }
-
-  protected segmentos(total: number, cheios: number): boolean[] {
-    return Array.from({ length: total }, (_, i) => i < cheios);
-  }
-
   protected rota(link: string): { caminho: string; parametros: Record<string, string> } {
     return rotaDoLink(link);
+  }
+
+  protected ancora(link: string | null): boolean {
+    return !!link && link.startsWith('#');
+  }
+
+  protected maiuscula(texto: string): string {
+    return comMaiuscula(texto);
+  }
+
+  /** "Ver documentos: Ônibus 1011 está parado…" (RN-10). */
+  protected nomeDaNotificacao(item: ItemPrecisaDeVoce): string {
+    return `${item.acao}: ${item.texto}`;
+  }
+
+  /** Rola até uma seção da própria página ("#atencao", "#notificacoes"), sem sair da rota. */
+  protected rolarPara(evento: Event, ancora: string): void {
+    evento.preventDefault();
+    const alvo = this.documento.getElementById(ancora.replace(/^#/, ''));
+    alvo?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }
+
+  protected avisar(): void {
+    void this.avisarUmProblema.abrir();
   }
 
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
   }
-}
-
-function naTela(c: Cartao): CartaoNaTela[] {
-  if (c.separado) {
-    return c.blocos.map((b) => ({
-      chave: b.chave,
-      titulo: b.titulo ?? c.titulo,
-      blocos: [b],
-      composto: false,
-      link: null,
-    }));
-  }
-  return [
-    {
-      chave: c.chave,
-      titulo: c.titulo,
-      blocos: c.blocos,
-      composto: c.blocos.length > 1,
-      link: c.link ?? null,
-    },
-  ];
 }

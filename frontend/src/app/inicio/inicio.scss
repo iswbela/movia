@@ -1,555 +1,519 @@
-// Início do A1 (design Painel v2): cartões brancos com cantos de 20px, números grandes e chips por
-// severidade (cor + ponto + texto).
+// Início no desenho do Home v2 (031): a foto com o degradê, os 4 cartões brancos, o quadro de "Agora na
+// operação" e as duas caixas da direita. Medidas, cantos e sombras do design; Poppins e o vermelho da
+// marca (ADR-011).
 
 :host {
   display: block;
 }
 
-.pagina {
+.pagina,
+.esqueleto-do-inicio {
   display: flex;
-  flex-direction: column;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  max-width: 1336px;
+  font-size: 15px;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
   color: var(--mv-lista-texto);
 }
 
-.saudacao {
-  h1 {
-    margin: 0;
-    font: 700 30px/1.15 var(--mv-fonte);
-    letter-spacing: -0.02em;
-  }
+.esqueleto-do-inicio {
+  flex: 1 1 100%;
+}
 
-  .data {
-    margin: 6px 0 0;
-    font-size: 15px;
-    color: var(--mv-lista-apoio);
-  }
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
 }
 
-.titulo-da-secao {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  margin-bottom: 14px;
+// --- Topo ---
 
-  .quantos {
-    font-size: 15px;
-    color: var(--mv-lista-apoio);
+.hero {
+  flex: 1 1 100%;
+  position: relative;
+  min-height: 260px;
+  border-radius: var(--mv-raio-secao);
+  overflow: hidden;
+  background: var(--mv-inicio-hero-fundo);
+
+  .foto {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 28% 62%;
+    transform: scaleX(-1);
+  }
+
+  .degrade {
+    position: absolute;
+    inset: 0;
+    background: var(--mv-inicio-hero-degrade);
+    pointer-events: none;
   }
 }
 
-// 4 colunas fixas, como no design; o quinto item vai para a linha de baixo.
-.itens {
+.texto-do-hero {
+  position: relative;
+  padding: 44px 40px;
+  max-width: 520px;
+
+  .data {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mv-lista-apoio);
+  }
+
+  h1 {
+    margin: 6px 0 0;
+    font: 800 36px/1.15 var(--mv-fonte);
+    letter-spacing: -0.02em;
+    color: var(--mv-lista-texto);
+  }
+
+  .resumo {
+    margin: 10px 0 0;
+    font-size: 17px;
+    color: var(--mv-lista-secundario);
+    text-wrap: pretty;
+  }
+
+  .pontos {
+    font-weight: 700;
+    color: var(--mv-cor-marca);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+
+    &:hover {
+      color: var(--mv-cor-marca-hover);
+    }
+  }
+}
+
+// --- Coluna central ---
+
+.centro {
+  flex: 1 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cartoes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
 }
 
-@media (max-width: 1100px) {
-  .itens {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 22px 22px 20px;
-  background: var(--mv-cor-branco);
-  border-radius: 18px;
-  box-shadow:
-    0 1px 2px rgba(45, 43, 43, 0.05),
-    0 8px 24px rgba(45, 43, 43, 0.05);
-
-  .frase {
-    flex: 1;
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.45;
-
-    b {
-      font-weight: 700;
-    }
-  }
-
-  .acao {
-    padding: 12px 18px;
-    border-radius: 12px;
-    background: #f3f1f0;
-    color: #2a2826;
-    font-weight: 700;
-    font-size: 15px;
-    text-align: center;
-    text-decoration: none;
-
-    &:hover {
-      background: #e9e6e5;
-    }
-
-    // O primeiro item (o mais urgente) tem o botão vermelho do design.
-    &.primeira {
-      background: #ec3013;
-      color: var(--mv-cor-branco);
-
-      &:hover {
-        background: #dd2b0f;
-      }
-    }
-  }
-}
-
-.selo {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-// Grade de 12 colunas, na disposição do design: viagens e mapa; frota, motoristas e alertas; mês
-// anterior e próximos 30 dias.
-.grade {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 20px;
-
-  > .cartao {
-    grid-column: span 6;
-  }
-
-  > [data-chave='frota'],
-  > [data-chave='motoristas'] {
-    grid-column: span 3;
-  }
-
-  > [data-chave='mes-anterior'] {
-    grid-column: span 4;
-  }
-
-  > [data-chave='proximos-30-dias'] {
-    grid-column: span 8;
-  }
-
-  // Sem o cartão Motoristas (manutenção), Alertas ocupa o lugar dele.
-  &.sem-motoristas > [data-chave='alertas-e-ocorrencias'] {
-    grid-column: span 9;
-  }
-}
-
-@media (max-width: 1100px) {
-  .grade > .cartao,
-  .grade > [data-chave] {
-    grid-column: span 12;
-  }
-}
-
 .cartao {
+  scroll-margin-top: 24px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 26px 28px;
+  padding: 22px;
   background: var(--mv-cor-branco);
-  border-radius: 20px;
-  box-shadow:
-    0 1px 2px rgba(45, 43, 43, 0.05),
-    0 8px 24px rgba(45, 43, 43, 0.05);
+  border-radius: 18px;
+  box-shadow: var(--mv-sombra-secao);
+  color: var(--mv-lista-texto);
+  text-decoration: none;
+  transition: box-shadow 0.15s;
 }
 
-// Título do cartão com o que fica à direita: link ("ver todos"), número (Viagens de hoje) ou legenda.
+a.cartao:hover {
+  color: var(--mv-lista-texto);
+  box-shadow: var(--mv-inicio-sombra-cartao-hover);
+}
+
+a.cartao:focus-visible,
+.notificacao:focus-visible,
+.atalho:focus-visible,
+.pontos:focus-visible {
+  outline: 2px solid var(--mv-cor-marca);
+  outline-offset: 2px;
+}
+
+.icone {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+
+  &.atencao {
+    background: var(--mv-inicio-atencao-fundo);
+    color: var(--mv-cor-marca);
+  }
+
+  &.viagens {
+    background: var(--mv-inicio-viagens-fundo);
+    color: var(--mv-inicio-viagens-icone);
+  }
+
+  &.frota {
+    background: var(--mv-inicio-frota-fundo);
+    color: var(--mv-inicio-frota-icone);
+  }
+
+  &.vencimentos {
+    background: var(--mv-inicio-vencimentos-fundo);
+    color: var(--mv-inicio-vencimentos-icone);
+  }
+}
+
 .cabeca {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-}
+  align-items: center;
+  gap: 8px;
 
-.link-do-titulo {
-  font-size: 14px;
-  font-weight: 600;
-  color: #ae1800;
-  text-decoration: none;
+  .titulo {
+    font-size: 17px;
+    font-weight: 700;
+  }
 
-  &:hover {
-    text-decoration: underline;
+  .seta {
+    color: var(--mv-menu-seta);
   }
 }
 
-.numero-do-titulo {
-  font-size: 36px;
-  font-weight: 700;
+.numero {
+  margin-top: -6px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
   letter-spacing: -0.02em;
-  line-height: 1;
-  color: inherit;
-  text-decoration: none;
-}
 
-a.numero-do-titulo:hover {
-  color: #ae1800;
-}
-
-.legenda-do-titulo {
-  font-size: 13px;
-  color: #9b9797;
-}
-
-// Em viagem agora: o mini mapa à esquerda e as linhas, com a barra do trajeto, à direita.
-.em-viagem {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 20px;
-  flex: 1;
-  margin-top: 4px;
-
-  mv-mini-mapa {
-    margin-top: 0;
+  &.vermelho {
+    color: var(--mv-cor-marca);
   }
 
-  .nenhum {
-    align-self: center;
-    margin: 0;
-    font-size: 14px;
+  .de {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
     color: var(--mv-lista-apoio);
   }
 }
 
-.trajetos {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  .linha-do-trajeto {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 14px;
-  }
-
-  .complemento {
-    flex: none;
-    color: #7d7979;
-  }
-
-  .trilho {
-    height: 8px;
-    margin-top: 6px;
-    border-radius: 999px;
-    background: #f0eeed;
-  }
-
-  .feito {
-    display: block;
-    height: 8px;
-    border-radius: 999px;
-    background: #2f6fd6;
-  }
-}
-
-// Mês anterior: dois números grandes lado a lado e a faixa das medições faturadas.
-.numeros-grandes {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 20px;
-  align-items: end;
-
-  > :not(:first-child) {
-    text-align: right;
-  }
-}
-
-.grande {
-  display: flex;
-  flex-direction: column;
-  color: inherit;
-  text-decoration: none;
-
-  .valor {
-    font-size: 32px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-
-  .rotulo {
-    margin-top: 4px;
-    font-size: 14px;
-    color: #7d7979;
-  }
-}
-
-a.grande:hover .rotulo {
-  text-decoration: underline;
-}
-
-.faixa {
-  display: flex;
-  gap: 4px;
-  height: 10px;
-  margin-top: 4px;
-
-  .segmento {
-    flex: 1;
-    border-radius: 999px;
-    background: #eceae9;
-
-    &.cheio {
-      background: #2a9d4f;
-    }
-  }
-}
-
-.legenda-da-faixa {
-  margin-top: -6px;
+.descricao {
+  margin-top: -8px;
   font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
+  color: var(--mv-lista-apoio);
 }
 
-a.legenda-da-faixa:hover {
-  text-decoration: underline;
+.quadro-branco {
+  padding: 26px 28px;
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-secao);
+  box-shadow: var(--mv-sombra-secao);
+
+  h2 {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  > h2 {
+    margin-bottom: 16px;
+  }
 }
 
-// Próximos 30 dias: 4 quadros com o rótulo, o valor grande e o apoio.
 .quadros {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 14px;
 }
 
 .quadro {
   display: flex;
   flex-direction: column;
-  padding: 16px 18px;
-  border-radius: 14px;
+  align-items: flex-start;
+  padding: 18px 20px;
+  border-radius: 16px;
 
-  &.sev-NEUTRO {
-    background: #f6f5f4;
-    color: var(--mv-lista-grafite);
+  &.em-viagem {
+    background: var(--mv-inicio-quadro-em-viagem);
 
-    .rotulo {
-      color: #7d7979;
+    .icone-do-quadro {
+      color: var(--mv-inicio-viagens-icone);
     }
   }
 
-  .rotulo {
-    font-size: 14px;
-  }
+  &.atrasadas {
+    background: var(--mv-inicio-quadro-atrasadas);
 
-  .valor {
-    margin-top: 4px;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  a.valor:hover {
-    text-decoration: underline;
-  }
-
-  .apoio {
-    margin-top: 2px;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-
-    &.sev-POSITIVO {
-      font-weight: 400;
+    .icone-do-quadro {
+      color: var(--mv-inicio-frota-icone);
     }
   }
 
-  a.apoio:hover {
-    text-decoration: underline;
+  &.parados {
+    background: var(--mv-inicio-quadro-parados);
+
+    .icone-do-quadro {
+      color: var(--mv-cor-marca);
+    }
+  }
+
+  &.reserva {
+    background: var(--mv-inicio-quadro-reserva);
+
+    .icone-do-quadro {
+      color: var(--mv-inicio-reserva-icone);
+    }
   }
 }
 
-.principal {
+.icone-do-quadro {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--mv-cor-branco);
+  display: grid;
+  place-items: center;
+}
+
+.numero-do-quadro {
+  margin-top: 12px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.rotulo-do-quadro {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--mv-lista-apoio);
+}
+
+.cabeca-do-diario {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  color: inherit;
-  text-decoration: none;
-
-  .valor {
-    font-size: 40px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1;
-  }
-
-  .rotulo {
-    font-size: 16px;
-    color: var(--mv-lista-apoio);
-  }
+  gap: 12px;
+  margin-top: 30px;
 }
 
-a.principal:hover .rotulo {
-  text-decoration: underline;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 13px;
+.em-breve {
+  align-self: center;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-size: 14px;
+  background: var(--mv-em-breve-fundo);
+  color: var(--mv-em-breve-texto);
+  font-size: 12px;
   font-weight: 600;
-  text-decoration: none;
+  white-space: nowrap;
 }
 
-a.chip:hover {
-  text-decoration: underline;
+// --- Coluna da direita ---
+
+.direita {
+  flex: 1 1 320px;
+  max-width: 380px;
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.em-breve-cartao {
-  margin: 0;
+.caixa {
+  scroll-margin-top: 24px;
+  padding: 24px;
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-secao);
+  box-shadow: var(--mv-sombra-secao);
+
+  h2 {
+    flex: 1;
+    font-size: 18px;
+    font-weight: 800;
+  }
 }
 
-.chip.em-breve {
-  background: #f0eeed;
-  color: #605d5d;
-  font-weight: 500;
+.cabeca-da-caixa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+
+  &.atalhos {
+    gap: 10px;
+    margin-bottom: 6px;
+  }
 }
 
-.lista {
+.icone-da-caixa {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--mv-inicio-notificacoes-fundo);
+  color: var(--mv-inicio-reserva-icone);
+  display: grid;
+  place-items: center;
+}
+
+.tem-notificacao {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mv-cor-marca);
+}
+
+.raio {
+  display: flex;
+  color: var(--mv-inicio-frota-icone);
+
+  svg {
+    stroke-width: 2;
+  }
+}
+
+.notificacoes,
+.atalhos-rapidos {
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 15px;
 
-  li {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    padding: 11px 0;
-    border-bottom: 1px solid #f0eeed;
+  li:not(:last-child) {
+    border-bottom: 1px solid var(--mv-lista-divisor);
+  }
+}
 
-    &:last-child {
-      border-bottom: none;
+.notificacao {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 0 12px;
+  align-items: start;
+  padding: 12px 0;
+  font-size: 14px;
+  color: var(--mv-lista-texto);
+  text-decoration: none;
+
+  &:hover b {
+    text-decoration: underline;
+  }
+
+  .texto-da-notificacao {
+    text-wrap: pretty;
+  }
+
+  .frase {
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.bolinha {
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--mv-menu-seta);
+
+  &.sev-BLOQUEANTE {
+    background: var(--mv-cor-marca);
+  }
+
+  &.sev-CRITICO {
+    background: var(--mv-alerta-critico);
+  }
+
+  &.sev-ATENCAO {
+    background: var(--mv-alerta-atencao);
+  }
+}
+
+.nenhuma {
+  margin: 0;
+  padding: 12px 0 0;
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+.atalho {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mv-lista-texto);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--mv-cor-marca-hover);
+  }
+
+  &.indisponivel {
+    opacity: 0.5;
+    cursor: default;
+
+    &:hover {
+      color: var(--mv-lista-texto);
     }
   }
 
-  .texto {
+  .texto-do-atalho {
     flex: 1;
   }
 
-  .complemento {
-    font-weight: 600;
-    background: none;
+  .chevron {
+    color: var(--mv-lista-desabilitado);
   }
 }
 
-.ponto {
-  width: 8px;
-  height: 8px;
+.icone-do-atalho {
+  width: 36px;
+  height: 36px;
   flex: none;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--mv-inicio-atalho-fundo);
+  color: var(--mv-lista-secundario);
+  display: grid;
+  place-items: center;
 }
 
-.lista .ponto {
-  width: 10px;
-  height: 10px;
-}
-
-// Severidades (design Painel v2 e Alertas).
-.sev-BLOQUEANTE {
-  background: #ffe5df;
-  color: #ae1800;
-}
-
-.sev-CRITICO {
-  background: #ffe8d6;
-  color: #a3470a;
-}
-
-.sev-ATENCAO {
-  background: #fff1c7;
-  color: #7a5600;
-}
-
-.sev-NEUTRO {
-  background: #f0eeed;
-  color: #605d5d;
-}
-
-.sev-POSITIVO {
-  background: #e3f3e8;
-  color: #1b6b33;
-}
-
-.sev-INFORMATIVO {
-  background: var(--mv-viagem-em-andamento-fundo);
-  color: var(--mv-viagem-em-andamento-texto);
-}
-
-.lista .ponto.sev-BLOQUEANTE {
-  background: #ec3013;
-}
-
-.lista .ponto.sev-CRITICO {
-  background: #e0702a;
-}
-
-.lista .ponto.sev-ATENCAO {
-  background: #d9a300;
-}
-
-.lista .complemento,
-.legenda-da-faixa,
-.quadro .apoio {
-  background: none;
-}
+// --- Estados ---
 
 .erro {
+  flex: 1 1 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
-  padding: 26px 28px;
-  background: var(--mv-erro-fundo);
-  border: 1px solid var(--mv-erro-borda);
-  border-radius: 20px;
-  color: var(--mv-erro-texto);
+  padding: 24px;
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-secao);
+  box-shadow: var(--mv-sombra-secao);
 
   p {
     margin: 0;
-    font-size: 16px;
   }
 }
 
 .botao {
   padding: 10px 18px;
-  border: none;
-  border-radius: var(--mv-raio);
+  border: 0;
+  border-radius: 999px;
   background: var(--mv-cor-marca);
   color: var(--mv-cor-branco);
-  font: 600 15px var(--mv-fonte);
+  font: 600 14px var(--mv-fonte);
   cursor: pointer;
 
   &:hover {
@@ -558,128 +522,72 @@ a.chip:hover {
 }
 
 .esqueleto {
-  min-height: 150px;
+  &.hero {
+    background: var(--mv-lista-esqueleto);
+  }
+
+  &.cartao,
+  &.quadro-branco,
+  &.caixa {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  &.alta {
+    min-height: 220px;
+  }
 
   .barra {
     display: block;
     height: 14px;
-    width: 70%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #f0eeed 0%, #f7f6f5 50%, #f0eeed 100%);
-    background-size: 200% 100%;
-    animation: brilho 1.4s ease-in-out infinite;
-  }
+    width: 80%;
+    border-radius: 7px;
+    background: var(--mv-lista-esqueleto);
 
-  .curta {
-    width: 40%;
-  }
+    &.icone {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+    }
 
-  .grande {
-    height: 36px;
-    width: 55%;
-  }
-}
+    &.curta {
+      width: 45%;
+    }
 
-@keyframes brilho {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .esqueleto .barra {
-    animation: none;
-  }
-}
-
-// Bolinha dos chips de Viagens de hoje, na cor do design.
-.chip {
-  &.sev-POSITIVO .ponto {
-    background: #2a9d4f;
-  }
-
-  &.sev-INFORMATIVO .ponto {
-    background: #2f6fd6;
-  }
-
-  &.sev-NEUTRO .ponto {
-    background: #9b9797;
-  }
-
-  &.sev-BLOQUEANTE .ponto {
-    background: #ec3013;
-  }
-}
-
-// Celular (até 768 px, A1 no celular 390): uma coluna, cartões mais justos e o mini mapa embaixo
-// das linhas em viagem.
-@media (max-width: 768px) {
-  .pagina {
-    gap: 20px;
-  }
-
-  .saudacao h1 {
-    font-size: 24px;
-  }
-
-  .saudacao .data {
-    font-size: 14px;
-  }
-
-  .itens {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .item {
-    padding: 18px;
-  }
-
-  .grade {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .grade > .cartao,
-  .grade > [data-chave],
-  .grade.sem-motoristas > [data-chave='alertas-e-ocorrencias'] {
-    grid-column: auto;
-  }
-
-  .cartao {
-    padding: 20px;
-    min-width: 0;
-  }
-
-  .em-viagem {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .numeros-grandes .valor,
-  .grande .valor {
-    font-size: 26px;
-  }
-
-  .quadros {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .quadro {
-    padding: 14px;
-    min-width: 0;
-
-    .valor {
-      font-size: 18px;
-      white-space: normal;
-      overflow-wrap: anywhere;
+    &.grande {
+      height: 30px;
+      width: 35%;
     }
   }
 
-  .principal .valor {
-    font-size: 34px;
+  .barra-quadro {
+    min-height: 110px;
+    background: var(--mv-lista-esqueleto);
+  }
+}
+
+// O design não tem versão de celular: em telas estreitas, uma coluna, sem rolagem lateral (CA-15).
+@media (max-width: 720px) {
+  .direita {
+    flex-basis: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .texto-do-hero {
+    padding: 32px 24px;
+
+    h1 {
+      font-size: 30px;
+    }
+  }
+
+  .quadro-branco {
+    padding: 22px 20px;
+  }
+
+  .quadros {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
 }

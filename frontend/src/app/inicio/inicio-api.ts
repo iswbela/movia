@@ -5,8 +5,8 @@ import { Observable } from 'rxjs';
 import { SessaoService } from '../nucleo/sessao';
 
 /**
- * Resposta de `GET /api/inicio` (demanda 019a, ADR-027). A tela desenha tudo de forma genérica:
- * cada módulo acende o seu bloco no backend, e o bloco sem dono vem "em breve", sem número.
+ * Resposta de `GET /api/inicio` (demanda 019a, ADR-027; lugares do Home v2 desde a 031). Cada módulo
+ * acende o seu bloco no backend, e o bloco sem dono vem "em breve", sem número.
  */
 export type Severidade =
   'BLOQUEANTE' | 'CRITICO' | 'ATENCAO' | 'NEUTRO' | 'POSITIVO' | 'INFORMATIVO';
@@ -18,22 +18,7 @@ export interface Marca {
   texto: string;
 }
 
-/** Um marcador do mini mapa (025): o prefixo do veículo na posição estimada. */
-export interface Marcador {
-  rotulo: string;
-  latitude: number;
-  longitude: number;
-  percentual: number;
-}
-
-/** Mini mapa de um bloco (Em viagem agora, 025). */
-export interface MiniMapa {
-  /** "posição estimada às 06:40". */
-  legenda: string;
-  marcadores: Marcador[];
-}
-
-/** "{valor} {rotulo}": "17 de 18 aptos", "1 parado por documento". */
+/** "{valor} {rotulo}": "15 de 18 prontos", "4 em andamento". */
 export interface Numero {
   valor: number;
   rotulo: string;
@@ -70,14 +55,6 @@ export interface LinhaDoBloco {
   percentual?: number | null;
 }
 
-/** Faixa de segmentos iguais, os primeiros cheios ("1 de 5 medições faturadas"). */
-export interface Faixa {
-  total: number;
-  cheios: number;
-  /** O número escrito embaixo da faixa ("Só 1 de 5 medições foi faturada"). */
-  legenda: Numero;
-}
-
 export interface Bloco {
   chave: string;
   titulo: string | null;
@@ -85,12 +62,6 @@ export interface Bloco {
   principal: Numero | null;
   detalhes: Numero[];
   lista: LinhaDoBloco[];
-  /** Faixa do dia (Viagens de hoje, 018a); null quando o bloco não tem. */
-  linhaDoTempo?: Marca[] | null;
-  /** Mini mapa (Em viagem agora, 025); null quando o bloco não tem. */
-  mapa?: MiniMapa | null;
-  /** Faixa de segmentos (Setembro); null quando o bloco não tem. */
-  faixa?: Faixa | null;
 }
 
 export interface ItemPrecisaDeVoce {
@@ -103,9 +74,11 @@ export interface ItemPrecisaDeVoce {
   rota: string;
   /** Trechos do texto em negrito (nomes, prefixos). */
   destaques?: string[];
+  /** Frase curta em minúsculas ("1011 parado por documento"), 031 RN-6. */
+  resumo?: string | null;
 }
 
-/** O link no título do cartão ("ver todos", "medições", "contas"). */
+/** Para onde o cartão leva ("Precisa de atenção": `/escala` ou `#notificacoes`). */
 export interface LinkDoTitulo {
   texto: string;
   rota: string;
@@ -115,10 +88,10 @@ export interface Cartao {
   chave: string;
   ordem: number;
   titulo: string;
-  /** Cada bloco num cartão próprio (Frota e Motoristas). */
+  /** Cada bloco num quadro próprio (Agora na operação). */
   separado: boolean;
   blocos: Bloco[];
-  /** Só em "Precisa de você agora". */
+  /** Só em "Precisa de você agora": o cartão "Precisa de atenção" e as Notificações. */
   itens: ItemPrecisaDeVoce[];
   link?: LinkDoTitulo | null;
 }
@@ -172,46 +145,29 @@ export function saudacao(iso: string): string {
   return hora < 4 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-/** Um pedaço da frase de um item, em negrito ou não. */
-export interface Trecho {
-  texto: string;
-  negrito: boolean;
-}
-
-/**
- * Separa a frase nos trechos em negrito: cada destaque, onde aparecer como palavra inteira ("1009", e
- * não o "1009" de "10090"). Sem destaques, a frase inteira.
- */
-export function trechosDaFrase(texto: string, destaques: readonly string[] = []): Trecho[] {
-  const validos = [...new Set(destaques.filter((d) => d.trim() !== ''))].sort(
-    (a, b) => b.length - a.length,
-  );
-  if (validos.length === 0) {
-    return [{ texto, negrito: false }];
-  }
-  const escapados = validos.map((d) => d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const padrao = new RegExp(`(?<![\\p{L}\\p{N}])(${escapados.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
-  const trechos: Trecho[] = [];
-  let inicio = 0;
-  for (const achado of texto.matchAll(padrao)) {
-    const posicao = achado.index;
-    if (posicao > inicio) {
-      trechos.push({ texto: texto.slice(inicio, posicao), negrito: false });
-    }
-    trechos.push({ texto: achado[0], negrito: true });
-    inicio = posicao + achado[0].length;
-  }
-  if (inicio < texto.length) {
-    trechos.push({ texto: texto.slice(inicio), negrito: false });
-  }
-  return trechos;
-}
-
-/** "Terça-feira, 06/10/2026 · atualizado às 06:40". */
+/** "Terça-feira, 06 de outubro · 06:40": a data e a hora da resposta, sem o ano (031, RN-3). */
 export function linhaDaData(iso: string): string {
   const p = partes(iso);
-  const dia = p['weekday'].charAt(0).toUpperCase() + p['weekday'].slice(1);
-  return `${dia}, ${p['day']}/${p['month']}/${p['year']} · atualizado às ${p['hour']}:${p['minute']}`;
+  const semana = p['weekday'].charAt(0).toUpperCase() + p['weekday'].slice(1);
+  const mes = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, month: 'long' }).format(
+    new Date(iso),
+  );
+  return `${semana}, ${p['day']} de ${mes} · ${p['hour']}:${p['minute']}`;
+}
+
+/** "Nada precisa de atenção", "1 ponto precisa de atenção", "5 pontos precisam de atenção" (RN-4). */
+export function rotuloDosPontos(quantos: number): string {
+  if (quantos === 0) {
+    return 'Nada precisa de atenção';
+  }
+  return quantos === 1
+    ? '1 ponto precisa de atenção'
+    : `${quantos.toLocaleString('pt-BR')} pontos precisam de atenção`;
+}
+
+/** "Viagem extra em conflito": o resumo com a primeira letra maiúscula (RN-10). */
+export function comMaiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 /** Separa "/cadastros/onibus?situacao=parado" em rota e parâmetros, para o routerLink. */
