@@ -59,3 +59,9 @@
   background: var(--mv-documento-em-dia-fundo);
   color: var(--mv-documento-em-dia-texto);
 }
+
+/* Folga, férias ou afastamento hoje (034, RN-14): cinza-azulado, com ícone e texto. */
+.situacao.ausente {
+  background: var(--mv-ausencia-fundo);
+  color: var(--mv-ausencia-texto);
+}

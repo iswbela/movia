@@ -60,6 +60,9 @@
             } @else {
               <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
             }
+            @if (m.ausenciaHoje; as ausencia) {
+              <span class="situacao ausente"><span aria-hidden="true">◐</span>{{ ausencia.texto }}</span>
+            }
           </div>
 
           <div class="acoes">
@@ -86,6 +89,15 @@
                     {{ selo().quantidade }}<span class="mv-somente-leitor"> fora de em dia</span>
                   </span>
                 }
+              </button>
+              <button
+                type="button"
+                class="aba"
+                [class.atual]="abaAtual() === 'ausencias'"
+                [attr.aria-current]="abaAtual() === 'ausencias' ? 'page' : null"
+                (click)="irPara('ausencias')"
+              >
+                Ausências
               </button>
             </nav>
             @if (podeAdministrar() && m.ativo) {
@@ -129,6 +141,14 @@
                 [aba]="abaDeDocumentos()"
                 (tentarDeNovo)="carregarDocumentos()"
                 (registrado)="aoRegistrar()"
+              />
+            </section>
+          } @else if (abaAtual() === 'ausencias') {
+            <section class="cartao principal" aria-label="Ausências">
+              <mv-aba-ausencias
+                [motorista]="{ id: m.id, nome: m.nome, ativo: m.ativo }"
+                [podeAlterar]="podeAlterarAusencias()"
+                (alterado)="carregar()"
               />
             </section>
           } @else {

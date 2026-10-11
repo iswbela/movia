@@ -1,0 +1,88 @@
+<div class="topo-da-aba">
+  <h2>Folgas, férias e afastamentos</h2>
+  @if (podeAlterar() && motorista().ativo && estado() === 'pronto') {
+    <button type="button" class="registrar" (click)="registrar()">Registrar ausência</button>
+  }
+</div>
+
+@switch (estado()) {
+  @case ('carregando') {
+    <div class="esqueleto" aria-busy="true" aria-label="Carregando as ausências">
+      <span class="barra"></span><span class="barra"></span><span class="barra curta"></span>
+    </div>
+  }
+  @case ('erro') {
+    <div class="estado" role="alert">
+      <span>Não foi possível carregar as ausências.</span>
+      <button type="button" class="link" (click)="carregar()">Tentar de novo</button>
+    </div>
+  }
+  @default {
+    @if (ausencias().length === 0) {
+      <p class="vazio">Nenhuma folga, férias ou afastamento registrado.</p>
+    } @else {
+      <section aria-labelledby="mv-ausencias-atuais">
+        <h3 id="mv-ausencias-atuais">Em curso e marcadas</h3>
+        @if (atuais().length === 0) {
+          <p class="vazio">Nenhuma ausência em curso ou marcada.</p>
+        }
+        <ul class="ausencias">
+          @for (a of atuais(); track a.id) {
+            <ng-container *ngTemplateOutlet="linha; context: { $implicit: a }" />
+          }
+        </ul>
+      </section>
+
+      @if (anteriores().length > 0) {
+        <section aria-label="Anteriores">
+          <button
+            type="button"
+            class="ver-anteriores"
+            [attr.aria-expanded]="abertas()"
+            (click)="abertas.set(!abertas())"
+          >
+            {{ abertas() ? 'Ocultar anteriores' : 'Ver anteriores (' + anteriores().length + ')' }}
+          </button>
+          @if (abertas()) {
+            <h3>Anteriores</h3>
+            <ul class="ausencias">
+              @for (a of anterioresVisiveis(); track a.id) {
+                <ng-container *ngTemplateOutlet="linha; context: { $implicit: a }" />
+              }
+            </ul>
+            @if (anterioresVisiveis().length < anteriores().length) {
+              <button type="button" class="ver-anteriores" (click)="verMaisAnteriores()">
+                Ver mais anteriores
+              </button>
+            }
+          }
+        </section>
+      }
+    }
+  }
+}
+
+<ng-template #linha let-a>
+  <li class="ausencia" [class.cancelada]="a.situacao === 'CANCELADA'">
+    <div class="cabeca">
+      <span [class]="'chip ' + a.tipo">{{ a.rotulo }}</span>{{ ' · ' }}<span class="periodo">{{
+        periodo(a)
+      }}</span>{{ ' · ' }}<span class="situacao-da-ausencia">{{ situacao(a) }}</span>
+    </div>
+    @if (a.observacao) {
+      <p class="observacao">{{ a.observacao }}</p>
+    }
+    @if (nota(a); as texto) {
+      <p class="nota">{{ texto }}</p>
+    }
+    <p class="registro">
+      Registrada por {{ a.registradaPor }}@if (a.registradaEm) { em {{ textoDaData(a.registradaEm) }}}
+    </p>
+    @if (podeAlterar() && alteravel(a)) {
+      <div class="acoes-da-ausencia">
+        <button type="button" class="link" (click)="editar(a)">Editar</button>
+        <button type="button" class="link" (click)="cancelar(a)">Cancelar</button>
+      </div>
+    }
+  </li>
+</ng-template>
