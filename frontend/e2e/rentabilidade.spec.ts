@@ -42,7 +42,8 @@ test('030c CA-1, CA-2, CA-6 e CA-8: o endereço antigo abre a seção; a premiss
   await vidaPlena.click();
   const gaveta = page.getByRole('dialog', { name: 'Hospital Vida Plena' });
   await expect(gaveta).toContainText('R$ 180 por viagem (extra também R$ 180)');
-  await expect(gaveta).toContainText('V-20260919-025');
+  // A data acompanha o dia da massa (ADR-030): confere só o número da viagem.
+  await expect(gaveta).toContainText(/V-d{8}-025/);
   await page.keyboard.press('Escape');
   await expect(gaveta).toBeHidden();
 });
