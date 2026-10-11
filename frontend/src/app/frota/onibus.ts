@@ -297,8 +297,11 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
     return linhasDoDocumento(documento, entrada.alteracoes, entrada.detalhe);
   }
   switch (entrada.operacao) {
-    case 'criacao':
-      return ['Cadastrou o ônibus'];
+    case 'criacao': {
+      // Cadastrado pela importação da planilha (demanda 012, RN-22).
+      const planilha = entrada.detalhe?.['planilha'];
+      return [planilha ? `Cadastrou o ônibus pela importação da planilha ${planilha}` : 'Cadastrou o ônibus'];
+    }
     case 'desativacao':
       return [`Desativou o ônibus (${(entrada.motivo ?? '').toLowerCase()})`];
     case 'reativacao':

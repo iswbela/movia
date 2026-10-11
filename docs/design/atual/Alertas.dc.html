@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>body{margin:0;background:#f5f6f8}a{color:#24221f;text-decoration:none}a:hover{color:#ae1800}summary::-webkit-details-marker{display:none}details[open]>summary [data-chev]{transform:rotate(90deg)}</style></helmet>
+<div style="display:flex;min-height:100vh;background:#f5f6f8;color:#24221f;font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;position:relative">
+
+  <aside style="width:224px;flex:none;background:#fff;border-right:1px solid #ebedf0;display:flex;flex-direction:column;padding:24px 16px;position:sticky;top:0;height:100vh;box-sizing:border-box">
+    <img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:36px;width:auto;align-self:flex-start;margin:0 8px 28px">
+    <nav style="display:flex;flex-direction:column;gap:4px;font-size:15px">
+      <a href="Home v2.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>Início</a>
+      <a href="Escala.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Operação</a>
+      <a href="Viagens.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"></path><circle cx="7" cy="18" r="2"></circle><path d="M9 18h5"></path><circle cx="16" cy="18" r="2"></circle></svg>Viagens</a>
+      <a href="Mapa.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Mapa</a>
+      <a href="Alertas.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#fdecea;color:#c6281a;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><span style="flex:1">Alertas</span><span style="background:#e23a2b;color:#fff;font-size:11px;font-weight:800;min-width:22px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;box-sizing:border-box">{{ total }}</span></a>
+      <details style="display:block">
+        <summary style="list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48;cursor:pointer" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span style="flex:1">Cadastros</span><svg data-chev="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s;color:#8a8986"><path d="m9 6 6 6-6 6"></path></svg></summary>
+        <div style="display:flex;flex-direction:column;padding:2px 0 6px">
+          <a href="Cadastros-Onibus.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;bottom:0;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Ônibus</span></a>
+          <a href="Cadastros-Motoristas.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;bottom:0;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Motoristas</span></a>
+          <a href="Cadastros-Clientes.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;height:50%;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Clientes e linhas</span></a>
+        </div>
+      </details>
+      <a href="Financeiro.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18M15 15h2"></path></svg>Financeiro</a>
+      <div style="height:1px;background:#ebedf0;margin:14px 10px"></div>
+      <a href="Relatorios.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Relatórios</a>
+      <a aria-disabled="true" title="Tela ainda não desenhada" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48;cursor:default;opacity:.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Configurações</a>
+    </nav>
+    <div style="margin-top:auto;display:flex;align-items:center;gap:12px;padding:8px 10px;color:#6b6966;font-size:13px;line-height:1.35"><span style="width:28px;height:28px;border-radius:50%;border:1.5px solid #d6d8dc;display:grid;place-items:center;flex:none;font-weight:700">?</span><span><b style="color:#24221f">Precisa de ajuda?</b><br>Fale com o suporte</span></div>
+    <button onClick="{{ resetDemo }}" title="Apaga as mudanças feitas na demo (Home, Escala e Alertas)" style="all:unset;cursor:pointer;align-self:flex-start;margin:6px 10px 0;font-size:12px;color:#8a8986;text-decoration:underline;text-underline-offset:2px" style-hover="color:#24221f">Reiniciar demo</button>
+  </aside>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;gap:16px;padding:16px 32px;background:#fff;border-bottom:1px solid #ebedf0">
+      <div style="margin-left:auto;display:flex;align-items:center;gap:12px;width:min(400px,100%);min-width:0;background:#f5f6f8;border-radius:999px;padding:11px 18px;font-size:14px;color:#8a8986;white-space:nowrap;overflow:hidden"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Buscar no sistema…</div>
+      <button onClick="{{ openAvisar }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#fdecea;color:#b3261a;font-weight:700;font-size:14px;padding:11px 16px;border-radius:999px;white-space:nowrap;flex:none" style-hover="background:#fbdcd7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>Avisar um problema</button>
+      <div style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;background:#fdecea;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c6281a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position:absolute;top:-3px;right:-3px;background:#e23a2b;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center">{{ total }}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding-left:8px;flex:none"><span style="width:40px;height:40px;border-radius:50%;background:#24221f;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px">RL</span><div style="font-size:14px;line-height:1.3;white-space:nowrap"><b>Ronaldo Lessa</b></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8986" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></div>
+    </header>
+
+    <main style="padding:24px 32px 40px;display:flex;flex-direction:column;gap:20px;max-width:1400px;width:100%;box-sizing:border-box">
+
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="margin-right:auto">
+          <div style="font-size:13px;font-weight:600;color:#8a8986">Vencimentos e alertas · versão 1a · <a href="Alertas 1b.dc.html" style="color:#2f6fd6">ver 1b (tabela)</a></div>
+          <h1 style="margin:2px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;font-family:Manrope,system-ui,sans-serif">O que vence e o que precisa de atenção</h1>
+        </div>
+        <button style="all:unset;cursor:pointer;background:#fff;color:#24221f;font-weight:600;font-size:14px;padding:11px 18px;border-radius:999px;box-shadow:0 1px 2px rgba(20,24,40,.04)" style-hover="background:#f0f1f3" onClick="{{ openConfig }}">Configurar avisos</button>
+        <button style="all:unset;cursor:pointer;background:#fff;color:#24221f;font-weight:600;font-size:14px;padding:11px 18px;border-radius:999px;box-shadow:0 1px 2px rgba(20,24,40,.04)" style-hover="background:#f0f1f3">Exportar</button>
+      </div>
+
+      <!-- resumo por severidade -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+        <sc-for list="{{ resumo }}" as="r" hint-placeholder-count="4">
+          <button onClick="{{ r.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;background:{{ r.bg }};border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;box-shadow:{{ r.shadow }}"><span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:{{ r.fg }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ r.dot }}"></span>{{ r.label }}</span><span style="font-size:30px;font-weight:800;line-height:1.1">{{ r.n }}</span><span style="font-size:13px;color:#6b6966">{{ r.sub }}</span></button>
+        </sc-for>
+      </div>
+
+      <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+        <section style="flex:1 1 720px;min-width:0;display:flex;flex-direction:column;gap:16px">
+          <!-- filtros -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span style="font-size:13px;color:#8a8986;margin-right:4px">Categoria</span>
+            <sc-for list="{{ cats }}" as="c" hint-placeholder-count="0"><button onClick="{{ c.on }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button></sc-for>
+          </div>
+
+          <sc-for list="{{ grupos }}" as="g" hint-placeholder-count="2">
+            <div style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);overflow:hidden">
+              <div style="display:flex;align-items:center;gap:10px;padding:18px 24px 10px"><span style="width:10px;height:10px;border-radius:50%;background:{{ g.dot }}"></span><h2 style="margin:0;font-size:17px;font-weight:800">{{ g.label }}</h2><span style="font-size:13px;color:#8a8986">{{ g.count }}</span></div>
+              <sc-for list="{{ g.items }}" as="a" hint-placeholder-count="2">
+                <div style="display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px 24px;border-top:1px solid #f0f1f3;background:{{ a.bg }}">
+                  <div style="flex:1 1 320px;min-width:0;display:flex;gap:16px;align-items:center">
+                    <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:1.4">{{ a.texto }}</div><sc-if value="{{ a.hasDetalhe }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#6b6966;margin-top:2px;text-wrap:pretty">{{ a.detalhe }}</div></sc-if><div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#f0f1f3;color:#6b6966">{{ a.cat }}</span><sc-if value="{{ a.hasStatus }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:{{ a.statusBg }};color:{{ a.statusFg }}">{{ a.statusLabel }}</span></sc-if></div></div>
+                    <div style="font-size:14px;line-height:1.35;white-space:nowrap;text-align:right"><div style="font-weight:700;color:{{ g.fg }}">{{ a.dias }}</div><div style="font-size:13px;color:#8a8986">{{ a.vence }}</div></div>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <sc-if value="{{ a.primary }}" hint-placeholder-val="{{ false }}"><a href="{{ a.href }}" style="background:#24221f;color:#fff;font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;white-space:nowrap">{{ a.primary }}</a></sc-if>
+                    <sc-if value="{{ a.canResolver }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.resolver }}" style="all:unset;cursor:pointer;background:#24221f;color:#fff;font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;white-space:nowrap" style-hover="background:#000">Ver solução sugerida</button></sc-if>
+                    <sc-if value="{{ a.canConcluir }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.concluir }}" style="all:unset;cursor:pointer;background:#f0f1f3;color:#24221f;font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;white-space:nowrap" style-hover="background:#e6e8ec">Concluir</button></sc-if>
+                    <sc-if value="{{ a.isAlerta }}" hint-placeholder-val="{{ true }}"><button onClick="{{ a.marcar }}" title="Marcar como em andamento" style="all:unset;cursor:pointer;background:#f0f1f3;color:#24221f;font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;white-space:nowrap" style-hover="background:#e6e8ec">{{ a.marcarLabel }}</button>
+                    <button onClick="{{ a.anexar }}" style="all:unset;cursor:pointer;background:#f0f1f3;color:#24221f;font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;white-space:nowrap" style-hover="background:#e6e8ec">Anexar</button>
+                    <button onClick="{{ a.adiar }}" title="Adiar lembrete" style="all:unset;cursor:pointer;color:#8a8986;font-weight:600;font-size:13px;padding:9px 10px;border-radius:999px" style-hover="background:#f0f1f3">Adiar</button></sc-if>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-if value="{{ vazio }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#fff;border-radius:20px;padding:40px;text-align:center;color:#6b6966;box-shadow:0 1px 2px rgba(20,24,40,.04)">Nenhum alerta nesta categoria. <button style="all:unset;cursor:pointer;font-weight:700;color:#c6281a;text-decoration:underline" onClick="{{ limpar }}">Limpar filtros</button></div>
+          </sc-if>
+        </section>
+
+        <aside style="flex:1 1 300px;max-width:360px;min-width:280px;display:flex;flex-direction:column;gap:16px">
+          <section style="background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(20,24,40,.04);font-size:14px;line-height:1.55">
+            <h2 style="margin:0 0 12px;font-size:17px;font-weight:800">Como funciona</h2>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#24221f;flex:none;margin-top:7px"></span><span><b>Problema</b> — avisado hoje pela equipe em "Avisar um problema"; fica aqui até ser concluído.</span></div>
+              <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#e23a2b;flex:none;margin-top:7px"></span><span><b>Vencido</b> — veículo ou motorista não entra em nova viagem; as já escaladas viram alerta na escala.</span></div>
+              <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#e0702a;flex:none;margin-top:7px"></span><span><b>Crítico</b> — vence em até 15 dias.</span></div>
+              <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#d9a300;flex:none;margin-top:7px"></span><span><b>Atenção</b> — até 30 dias, preventiva próxima ou jornada acima do limite.</span></div>
+              <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#7a95a8;flex:none;margin-top:7px"></span><span><b>Planejamento</b> — mais de 30 dias ou sem data: renovação de contrato, idade de veículo, consumo.</span></div>
+            </div>
+            <div style="margin-top:14px;color:#6b6966">Anexar o documento renovado atualiza a validade e encerra o alerta. Os prazos são configuráveis.</div>
+          </section>
+          <section style="background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(20,24,40,.04)">
+            <h2 style="margin:0 0 10px;font-size:17px;font-weight:800">Quem recebe os avisos</h2>
+            <div style="display:flex;flex-direction:column;font-size:14px">
+              <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f1f3"><span>Ronaldo Lessa</span><span style="color:#8a8986">sistema · e-mail · WhatsApp</span></div>
+              <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f1f3"><span>Júlio Ramos (tráfego)</span><span style="color:#8a8986">sistema</span></div>
+              <div style="display:flex;justify-content:space-between;padding:10px 0"><span>Edson Pires (manutenção)</span><span style="color:#8a8986">sistema · só frota</span></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{ mConfig }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:50;padding:24px">
+    <div style="background:#fff;border-radius:22px;padding:28px 30px;width:min(520px,100%);box-shadow:0 24px 64px rgba(20,24,40,.2)">
+      <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">Configurar avisos</h3>
+      <div style="font-size:14px;color:#6b6966;margin-top:6px">Com quanta antecedência cada faixa começa a avisar.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px">
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#6b6966">Crítico a partir de<input value="15 dias" readOnly="{{ true }}" style="font:inherit;font-size:16px;font-weight:600;color:#24221f;padding:12px 14px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#6b6966">Atenção a partir de<input value="30 dias" readOnly="{{ true }}" style="font:inherit;font-size:16px;font-weight:600;color:#24221f;padding:12px 14px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+      </div>
+      <div style="margin-top:16px;font-size:13px;font-weight:600;color:#6b6966">Canais</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#24221f;color:#fff">Sistema</span><span style="font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#24221f;color:#fff">E-mail</span><span style="font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:#24221f;color:#fff">WhatsApp</span></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" onClick="{{ closeModal }}">Cancelar</button><button style="all:unset;cursor:pointer;background:#e23a2b;color:#fff;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px" style-hover="background:#c6281a" onClick="{{ closeModal }}">Salvar</button></div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ mAnexar }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:50;padding:24px">
+    <div style="background:#fff;border-radius:22px;padding:28px 30px;width:min(520px,100%);box-shadow:0 24px 64px rgba(20,24,40,.2)">
+      <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">Anexar documento renovado</h3>
+      <div style="font-size:14px;color:#6b6966;margin-top:6px">{{ anexarTexto }}</div>
+      <div style="margin-top:16px;border:2px dashed #dcdee2;border-radius:16px;padding:28px;text-align:center;color:#6b6966;font-size:14px">Arraste o PDF ou a foto aqui, ou <b style="color:#24221f">escolha um arquivo</b></div>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#6b6966;margin-top:14px">Nova validade<input value="{{ novaValidade }}" onChange="{{ setValidade }}" placeholder="dd/mm/aaaa" style="font:inherit;font-size:16px;font-weight:600;color:#24221f;padding:12px 14px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" onClick="{{ closeModal }}">Cancelar</button><button style="all:unset;cursor:pointer;background:#e23a2b;color:#fff;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px" style-hover="background:#c6281a" onClick="{{ confirmAnexar }}">Salvar e encerrar alerta</button></div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#24221f;color:#fff;padding:14px 20px;border-radius:999px;font-size:14px;box-shadow:0 12px 32px rgba(20,24,40,.25);display:flex;gap:16px;align-items:center;z-index:60"><span>{{ toast }}</span><sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button style="all:unset;cursor:pointer;color:#ff9783;font-weight:700" onClick="{{ undo }}">Desfazer</button></sc-if></div>
+  </sc-if>
+  <dc-import name="AvisarProblema" hint-size="0px,0px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { sev: 'todas', cat: 'todas', modal: null, toast: '', lastUndo: null, anexando: null, novaValidade: '' };
+  componentDidMount() { this._h = () => this.forceUpdate(); window.addEventListener('trajeto-demo', this._h); window.addEventListener('storage', this._h); }
+  componentWillUnmount() { window.removeEventListener('trajeto-demo', this._h); window.removeEventListener('storage', this._h); }
+  raw() { try { return JSON.parse(localStorage.getItem('trajeto-demo') || '{}') || {}; } catch (e) { return {}; } }
+  save(patch) { try { localStorage.setItem('trajeto-demo', JSON.stringify({ ...this.raw(), ...patch })); } catch (e) {} window.dispatchEvent(new Event('trajeto-demo')); }
+  join(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; }
+  bell(d) { const al = d.alertas || {}; return 18 - Object.keys({ ...(al.resolvidos || {}), ...(al.adiados || {}) }).length + (d.problemas || []).filter(p => p.status !== 'resolvido').length; }
+
+  al() { const a = this.raw().alertas || {}; return { andamento: a.andamento || {}, resolvidos: a.resolvidos || {}, adiados: a.adiados || {} }; }
+  saveAl(patch) { this.save({ alertas: { ...this.al(), ...patch } }); }
+
+  alertas() {
+    return [
+      ['vencido','Licença/vistoria de fretamento — ônibus 1011','documento','30/09/2026','venceu há 6 dias','Ver veículo','#'],
+      ['vencido','Exame toxicológico — Rogério Campos','documento','05/10/2026','venceu ontem','Ver motorista','#'],
+      ['vencido','Alinhamento e balanceamento — ônibus 1003','preventiva','por km','vencida há 1.200 km','Gerar OS','#'],
+      ['vencido','Revisão de freios — micro 1015','preventiva','por km','vencida há 150 km','Ver OS-0238','#'],
+      ['critico','Indicar condutor da multa MUL-030 — micro 1013','multa','09/10/2026','3 dias','Indicar','#'],
+      ['critico','Seguro APP/RC — ônibus 1003','documento','15/10/2026','9 dias','',''],
+      ['critico','Certidão de regularidade do FGTS (CRF) — empresa','documento','18/10/2026','12 dias','',''],
+      ['critico','CNH — Sabrina Silva','documento','20/10/2026','14 dias','',''],
+      ['critico','Indicar condutor da multa MUL-031 — ônibus 1004','multa','20/10/2026','14 dias','Indicar','#'],
+      ['atencao','Aferição do cronotacógrafo — ônibus 1006','documento','28/10/2026','22 dias','',''],
+      ['atencao','CRLV (licenciamento 2026) — micro 1014','documento','31/10/2026','25 dias','',''],
+      ['atencao','Reajuste anual (IPCA) do contrato da Atlas Log','contrato','01/11/2026','26 dias','Ver contrato','#'],
+      ['atencao','Curso de transporte coletivo — Thiago Santos','documento','03/11/2026','28 dias','',''],
+      ['atencao','Troca de óleo e filtros — ônibus 1005','preventiva','por km','faltam 420 km','Ver OS-0240','#'],
+      ['atencao','Jornada de Paulo Barbosa: 47 h na semana (limite 44 h)','jornada','esta semana','acima do limite','Ver escala','Escala.dc.html'],
+      ['aviso','Contrato da Laticínios Vertente vence — iniciar renovação','contrato','31/12/2026','86 dias','',''],
+      ['aviso','Ônibus 1002 atinge a idade máxima do contrato da Pedra Alta (8 anos)','frota','31/12/2026','86 dias','',''],
+      ['aviso','Consumo do ônibus 1004 caiu 18% em 30 dias (2,13 km/l; referência 2,6)','consumo','sem data','acompanhar','','']
+    ];
+  }
+
+  renderVals() {
+    const s = this.state, d = this.raw(), A = this.al(), P = d.problemas || [], set = (p) => () => this.setState(p);
+    const sev = {
+      problema: ['Problemas de hoje', '#24221f', '#24221f', '#f0f1f3', 'avisados hoje'],
+      vencido: ['Vencido', '#e23a2b', '#c6281a', '#fdecea', 'bloqueia nova viagem'],
+      critico: ['Crítico', '#e0702a', '#a3470a', '#fff5ea', 'até 15 dias'],
+      atencao: ['Atenção', '#d9a300', '#7a5600', '#fff8e1', 'até 30 dias'],
+      aviso: ['Planejamento', '#7a95a8', '#4a6274', '#eceff3', 'mais de 30 dias ou sem data']
+    };
+    const all = this.alertas().filter(a => !A.resolvidos[a[1]] && !A.adiados[a[1]]);
+    const abertos = P.filter(p => p.status !== 'resolvido');
+    const total = all.length + abertos.length;
+    const keys = Object.keys(sev).filter(k => k !== 'problema' || P.length > 0);
+    const resumo = keys.map(k => {
+      const n = k === 'problema' ? abertos.length : all.filter(a => a[0] === k).length, act = s.sev === k;
+      return { label: sev[k][0], n, sub: sev[k][4], dot: sev[k][1], fg: sev[k][2], bg: act ? sev[k][3] : '#fff', shadow: act ? 'inset 0 0 0 2px ' + sev[k][1] : '0 1px 2px rgba(20,24,40,.04)', on: set({ sev: act ? 'todas' : k }) };
+    });
+    const catsList = ['todas', 'problema', 'documento', 'preventiva', 'jornada', 'contrato', 'frota', 'consumo', 'multa'];
+    const cats = catsList.map(c => ({ label: c === 'todas' ? 'Todas' : c, on: set({ cat: c }), bg: s.cat === c ? '#24221f' : '#fff', fg: s.cat === c ? '#fff' : '#4b4a48' }));
+    const ST = { andamento: (p) => ['Em andamento · ' + p.respNome, '#e8eefb', '#2456a8'], registrado: () => ['Registrado · aguardando decisão', '#fdecea', '#b3261a'], resolvido: () => ['Resolvido', '#eaf6ef', '#1b6b33'] };
+    const cap = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : '', low = (t) => t ? t.charAt(0).toLowerCase() + t.slice(1) : '';
+    const probItems = P.slice().sort((x, y) => y.time.localeCompare(x.time)).map(p => {
+      const [lbl, sb, sf] = ST[p.status](p), n = p.tripsN || 0;
+      return { texto: p.titulo, cat: 'problema', vence: 'avisado às ' + p.time,
+        dias: p.status === 'andamento' ? 'até ' + p.prazo : p.status === 'resolvido' ? 'resolvido' : (n ? n + (n > 1 ? ' viagens afetadas' : ' viagem afetada') : 'sem viagem afetada'),
+        primary: p.status === 'registrado' ? '' : 'Ver na escala', href: 'Escala.dc.html', bg: '#fff',
+        hasStatus: true, statusLabel: lbl, statusBg: sb, statusFg: sf,
+        hasDetalhe: true, detalhe: cap(p.acao) + '.' + (p.status === 'andamento' && p.pendencia ? ' Pendência: ' + low(p.pendencia) + '.' : ''),
+        isAlerta: false, canResolver: p.status === 'registrado', canConcluir: p.status === 'andamento',
+        resolver: () => window.dispatchEvent(new CustomEvent('trajeto-avisar', { detail: { resume: p.id } })),
+        concluir: () => { this.save({ problemas: (this.raw().problemas || []).map(x => x.id === p.id ? { ...x, status: 'resolvido' } : x) }); this.setState({ toast: '✓ Problema concluído: ' + p.titulo, lastUndo: { tipo: 'problema', prev: p } }); } };
+    });
+    const grupos = keys.filter(k => s.sev === 'todas' || s.sev === k).map(k => {
+      let items;
+      if (k === 'problema') items = (s.cat === 'todas' || s.cat === 'problema') ? probItems : [];
+      else items = all.filter(a => a[0] === k && (s.cat === 'todas' || a[2] === s.cat)).map(a => {
+        const key = a[1], and = !!A.andamento[key];
+        return { texto: a[1], cat: a[2], vence: a[3], dias: a[4], primary: a[5], href: a[6] || '#', bg: and ? '#fbfbfc' : '#fff',
+          hasStatus: and, statusLabel: 'em andamento · Ronaldo Lessa', statusBg: '#e8eefb', statusFg: '#2456a8', hasDetalhe: false, detalhe: '',
+          isAlerta: true, canResolver: false, canConcluir: false,
+          marcarLabel: and ? 'Em andamento ✓' : 'Em andamento',
+          marcar: () => this.saveAl({ andamento: { ...this.al().andamento, [key]: !and } }),
+          anexar: () => this.setState({ modal: 'anexar', anexando: key, novaValidade: '' }),
+          adiar: () => { this.saveAl({ adiados: { ...this.al().adiados, [key]: true } }); this.setState({ toast: 'Lembrete adiado por 7 dias: ' + key, lastUndo: { tipo: 'adiar', key } }); } };
+      });
+      const word = k === 'problema' ? (items.length === 1 ? ' problema' : ' problemas') : (items.length === 1 ? ' alerta' : ' alertas');
+      return { label: sev[k][0], dot: sev[k][1], fg: sev[k][2], count: items.length + word, items };
+    }).filter(g => g.items.length);
+    return {
+      total, resumo, cats, grupos, vazio: grupos.length === 0, limpar: set({ sev: 'todas', cat: 'todas' }),
+      mConfig: s.modal === 'config', mAnexar: s.modal === 'anexar', openConfig: set({ modal: 'config' }), closeModal: set({ modal: null }),
+      anexarTexto: s.anexando || '', novaValidade: s.novaValidade, setValidade: (e) => this.setState({ novaValidade: e.target.value }),
+      confirmAnexar: () => { this.saveAl({ resolvidos: { ...this.al().resolvidos, [s.anexando]: true } }); this.setState({ modal: null, toast: '✓ Documento anexado e validade atualizada. Alerta encerrado.', lastUndo: { tipo: 'anexar', key: s.anexando } }); },
+      toast: s.toast, canUndo: !!s.lastUndo,
+      undo: () => {
+        const u = s.lastUndo; if (!u) return;
+        if (u.tipo === 'problema') this.save({ problemas: (this.raw().problemas || []).map(x => x.id === u.prev.id ? u.prev : x) });
+        else { const field = u.tipo === 'adiar' ? 'adiados' : 'resolvidos', o = { ...this.al()[field] }; delete o[u.key]; this.saveAl({ [field]: o }); }
+        this.setState({ toast: '', lastUndo: null });
+      },
+      openAvisar: () => window.dispatchEvent(new CustomEvent('trajeto-avisar')),
+      resetDemo: () => { try { localStorage.removeItem('trajeto-demo'); } catch (e) {} this.setState({ sev: 'todas', cat: 'todas', modal: null, toast: '', lastUndo: null }); window.dispatchEvent(new Event('trajeto-demo')); }
+    };
+  }
+}
+</script>
+</body>
+</html>

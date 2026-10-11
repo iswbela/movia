@@ -39,7 +39,7 @@ public final class TextosDosDocumentos {
 	}
 
 	/** "a, b e c". */
-	static String emLista(List<String> itens) {
+	public static String emLista(List<String> itens) {
 		if (itens.size() <= 1) {
 			return String.join("", itens);
 		}
