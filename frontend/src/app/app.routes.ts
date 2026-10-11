@@ -1,5 +1,7 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
+import { deContasParaFinanceiro } from './financeiro/contas-antigas';
 import { exigeEmpresa } from './nucleo/guardas';
 
 export const routes: Routes = [
@@ -106,10 +108,12 @@ export const routes: Routes = [
           import('./medicoes/detalhe-da-medicao').then((m) => m.DetalheDaMedicao),
       },
       {
-        // Contas a pagar e a receber só para ver (027): aba e filtros no endereço.
+        // A tela antiga de Contas (027) saiu na 030b: o endereço abre o Financeiro no estado equivalente.
         path: 'financeiro/contas',
-        title: 'Contas · Movia',
-        loadComponent: () => import('./contas/tela-de-contas').then((m) => m.TelaDeContas),
+        redirectTo: ({ queryParams }) =>
+          inject(Router).createUrlTree(['/financeiro'], {
+            queryParams: deContasParaFinanceiro(queryParams),
+          }),
       },
       {
         // Rentabilidade por contrato só para ver (028).

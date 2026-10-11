@@ -243,7 +243,12 @@
                 <div class="item" [attr.data-cor]="i.cor">
                   <span class="ponto" aria-hidden="true"></span>
                   <div class="corpo">
-                    <b class="item-titulo">{{ i.titulo }}</b>
+                    <div class="item-cabeca">
+                      <b class="item-titulo">{{ i.titulo }}</b>
+                      @if (i.projecao) {
+                        <span class="selo-projecao">projeção</span>
+                      }
+                    </div>
                     <div class="apoio">{{ i.contexto }}</div>
                     <button type="button" class="botao-claro" (click)="abrirItem(i)">
                       {{ i.acao }}
@@ -260,10 +265,12 @@
             </div>
           </section>
 
-          <section id="fin-caixa" class="secao em-breve" aria-labelledby="titulo-caixa">
-            <h2 id="titulo-caixa">Caixa projetado</h2>
-            <span class="selo-em-breve">Em breve</span>
-          </section>
+          <mv-cartao-do-caixa
+            [caixa]="caixa()"
+            [estado]="estadoDoCaixa()"
+            [(dia)]="diaDoCaixa"
+            (tentarDeNovo)="carregarCaixa()"
+          />
         </div>
 
         <!-- RENTABILIDADE (030c) -->

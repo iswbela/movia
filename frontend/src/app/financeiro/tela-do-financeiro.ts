@@ -5,6 +5,8 @@ import { map } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
 import { SessaoService } from '../nucleo/sessao';
+import { Caixa, comOItemDoCaixa, itemDoCaixa } from './caixa';
+import { CartaoDoCaixa } from './cartao-do-caixa';
 import {
   Barra,
   CampoDaOrdem,
@@ -44,12 +46,13 @@ import {
 /**
  * O Financeiro numa tela só, "Como está o dinheiro" (demanda 030a; design `Financeiro.dc.html`): período,
  * filtros, Visão do período, O que precisa de atenção, posição das contas de hoje e Movimentações. Uma
- * chamada traz tudo; período, filtros, aba, busca e ordem ficam no endereço (RN-2) e são contados aqui.
- * Caixa projetado (030b) e rentabilidade (030c) aparecem como "Em breve".
+ * chamada traz as contas; período, filtros, aba, busca e ordem ficam no endereço (RN-2) e são contados aqui.
+ * O Caixa projetado (030b) vem numa chamada à parte: se ela falhar, o resto da tela continua; `?ver=caixa`
+ * (os links de saldo do Início) rola até ele. A rentabilidade (030c) aparece como "Em breve".
  */
 @Component({
   selector: 'mv-tela-do-financeiro',
-  imports: [RouterLink, SemPermissao],
+  imports: [RouterLink, SemPermissao, CartaoDoCaixa],
   templateUrl: './tela-do-financeiro.html',
   styleUrls: ['./tela-do-financeiro.scss', './lista-do-financeiro.scss'],
 })
@@ -65,6 +68,9 @@ export class TelaDoFinanceiro implements OnInit {
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly painel = signal<PainelDoFinanceiro | null>(null);
   protected readonly filtrosAbertos = signal(false);
+  protected readonly caixa = signal<Caixa | null>(null);
+  protected readonly estadoDoCaixa = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly diaDoCaixa = signal<string | null>(null);
 
   protected readonly tela = toSignal(this.rota.queryParamMap.pipe(map(lerEstado)), {
     initialValue: lerEstado(this.rota.snapshot.queryParamMap),
@@ -123,7 +129,7 @@ export class TelaDoFinanceiro implements OnInit {
 
   protected readonly atencao = computed(() => {
     const p = this.painel();
-    return p ? itensDeAtencao(p) : [];
+    return p ? comOItemDoCaixa(itensDeAtencao(p), itemDoCaixa(this.caixa())) : [];
   });
   protected readonly posicao = computed(() => {
     const p = this.painel();
@@ -173,7 +179,19 @@ export class TelaDoFinanceiro implements OnInit {
   ngOnInit(): void {
     if (this.permitido()) {
       this.carregar();
+      this.carregarCaixa();
     }
+  }
+
+  protected carregarCaixa(): void {
+    this.estadoDoCaixa.set('carregando');
+    this.servico.caixa().subscribe({
+      next: (c) => {
+        this.caixa.set(c);
+        this.estadoDoCaixa.set('pronto');
+      },
+      error: () => this.estadoDoCaixa.set('erro'),
+    });
   }
 
   protected carregar(): void {
@@ -182,6 +200,9 @@ export class TelaDoFinanceiro implements OnInit {
       next: (p) => {
         this.painel.set(p);
         this.estado.set('pronto');
+        if (this.rota.snapshot.queryParamMap.get('ver') === 'caixa') {
+          setTimeout(() => this.rolarAte('fin-caixa'));
+        }
       },
       error: () => this.estado.set('erro'),
     });
@@ -266,6 +287,11 @@ export class TelaDoFinanceiro implements OnInit {
   }
 
   private irPara(destino: DestinoDoItem): void {
+    if (destino.tipo === 'caixa') {
+      this.diaDoCaixa.set(destino.dia);
+      this.rolarAte('fin-caixa');
+      return;
+    }
     if (destino.tipo === 'medicoes') {
       void this.router.navigate(['/financeiro/medicoes'], {
         queryParams: { competencia: destino.competencia },
@@ -282,13 +308,13 @@ export class TelaDoFinanceiro implements OnInit {
         },
         replaceUrl: true,
       })
-      .then(() => this.rolarAteALista());
+      .then(() => this.rolarAte('fin-contas'));
   }
 
-  private rolarAteALista(): void {
-    const lista = document.getElementById('fin-contas');
-    if (lista && typeof lista.scrollIntoView === 'function') {
-      lista.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  private rolarAte(id: string): void {
+    const secao = document.getElementById(id);
+    if (secao && typeof secao.scrollIntoView === 'function') {
+      secao.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 

@@ -493,8 +493,24 @@ a:focus-visible {
     min-width: 0;
   }
 
+  .item-cabeca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
   .item-titulo {
     font-size: 15px;
+  }
+
+  .selo-projecao {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--mv-caixa-projecao-fundo);
+    color: var(--mv-caixa-projecao-texto);
   }
 
   .corpo .apoio {

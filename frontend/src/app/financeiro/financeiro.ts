@@ -4,6 +4,7 @@ import { ParamMap } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { normalizar } from '../compartilhado/texto';
+import type { Caixa } from './caixa';
 
 // ---------------------------------------------------------------------------------------------------------
 // API (GET /api/financeiro)
@@ -77,6 +78,11 @@ export class FinanceiroService {
 
   consultar(): Observable<PainelDoFinanceiro> {
     return this.http.get<PainelDoFinanceiro>('/api/financeiro');
+  }
+
+  /** O caixa projetado dos próximos 30 dias (030b), à parte: se falhar, o resto da tela continua. */
+  caixa(): Observable<Caixa> {
+    return this.http.get<Caixa>('/api/financeiro/caixa');
   }
 }
 
@@ -658,10 +664,13 @@ export function avisoDoPeriodoVazio(
 /** O destino do botão de um item. */
 export type DestinoDoItem =
   | { tipo: 'lista'; aba: Aba; periodo: Periodo; status: '' | Situacao }
-  | { tipo: 'medicoes'; competencia: string };
+  | { tipo: 'medicoes'; competencia: string }
+  | { tipo: 'caixa'; dia: string };
 
 export interface ItemDeAtencao {
   cor: 'vermelho' | 'laranja' | 'cinza';
+  /** Com o selo azul "projeção" (030b). */
+  projecao?: boolean;
   titulo: string;
   contexto: string;
   valor: string;

@@ -7,7 +7,6 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { SessaoService } from '../nucleo/sessao';
 import {
-  ContaDoFinanceiro,
   EstadoDaTela,
   PainelDoFinanceiro,
   Periodo,
@@ -27,155 +26,8 @@ import {
   textoDeHoje,
   visao,
 } from './financeiro';
+import { HOJE, PAINEL, cp, cr } from './financeiro-de-teste';
 import { TelaDoFinanceiro } from './tela-do-financeiro';
-
-const HOJE = '2026-10-06';
-
-function cr(
-  numero: string,
-  cliente: string,
-  contrato: string | null,
-  descricao: string,
-  valor: number,
-  vencimento: string,
-  quitadaEm: string | null = null,
-  competenciaDaMedicao: string | null = null,
-): ContaDoFinanceiro {
-  return {
-    id: numero,
-    tipo: 'receber',
-    numero,
-    descricao,
-    categoria: 'Medição',
-    clienteId: cliente,
-    contrato,
-    competenciaDaMedicao,
-    valor,
-    vencimento,
-    quitadaEm,
-  };
-}
-
-function cp(
-  numero: string,
-  descricao: string,
-  categoria: string,
-  valor: number,
-  vencimento: string,
-  quitadaEm: string | null = null,
-): ContaDoFinanceiro {
-  return {
-    id: numero,
-    tipo: 'pagar',
-    numero,
-    descricao,
-    categoria,
-    clienteId: null,
-    contrato: null,
-    competenciaDaMedicao: null,
-    valor,
-    vencimento,
-    quitadaEm,
-  };
-}
-
-/** A massa da IML com D = 06/10/2026 (026, 026c e 027), como a API devolve. */
-const PAINEL: PainelDoFinanceiro = {
-  hoje: HOJE,
-  hora: '06:40',
-  clientes: [
-    {
-      id: 'at',
-      nome: 'Atlas Log — Centro de Distribuição',
-      contatoNome: 'Diego Furtado',
-      contatoCargo: 'Gerente Administrativo',
-    },
-    { id: 'vp', nome: 'Hospital Vida Plena', contatoNome: 'Enf. Cláudia Reis', contatoCargo: null },
-    { id: 've', nome: 'Laticínios Vertente', contatoNome: null, contatoCargo: null },
-    { id: 'fe', nome: 'Metalúrgica Ferrovale', contatoNome: null, contatoCargo: null },
-    { id: 'pa', nome: 'Mineração Pedra Alta', contatoNome: 'Renata Duarte', contatoCargo: null },
-  ],
-  contratos: [
-    { id: 'c1', numero: 'CT-2023-011', clienteId: 'fe' },
-    { id: 'c2', numero: 'CT-2024-007', clienteId: 'pa' },
-    { id: 'c3', numero: 'CT-2025-002', clienteId: 've' },
-    { id: 'c4', numero: 'CT-2025-009', clienteId: 'at' },
-    { id: 'c5', numero: 'CT-2026-001', clienteId: 'vp' },
-  ],
-  contas: [
-    cr(
-      'CR-1276',
-      'pa',
-      'CT-2024-007',
-      'NF 1.276 — medição jul/2026',
-      236460,
-      '2026-09-10',
-      '2026-09-10',
-    ),
-    cp(
-      'CP-0895',
-      'Distribuidora de diesel (fictícia)',
-      'Combustível',
-      61950,
-      '2026-09-23',
-      '2026-09-23',
-    ),
-    cr('CR-1282', 'at', 'CT-2025-009', 'NF 1.282 — medição ago/2026', 24200, '2026-09-30'),
-    cp(
-      'CP-0901',
-      'Folha de pagamento — setembro (31 motoristas + 7 escritório/oficina)',
-      'Pessoal',
-      143900,
-      '2026-10-07',
-    ),
-    cp('CP-0902', 'FGTS — setembro', 'Encargos', 13700, '2026-10-07'),
-    cp('CP-0903', 'Distribuidora de diesel (fictícia)', 'Combustível', 59800, '2026-10-08'),
-    cp('CP-0904', 'Rastreamento — mensalidade 18 veículos', 'Frota', 1620, '2026-10-10'),
-    cp('CP-0905', 'Escritório de contabilidade (fictício)', 'Administrativo', 2800, '2026-10-10'),
-    cr('CR-1279', 'pa', 'CT-2024-007', 'NF 1.279 — medição ago/2026', 233730, '2026-10-10'),
-    cr('CR-1283', 'vp', 'CT-2026-001', 'NF 1.283 — medição ago/2026', 22680, '2026-10-12'),
-    cr('CR-1280', 'fe', 'CT-2023-011', 'NF 1.280 — medição ago/2026', 84048, '2026-10-15'),
-    cp('CP-0906', 'Financiamento ônibus 1010 — parcela 14/48', 'Frota', 9870, '2026-10-15'),
-    cr('CR-1281', 've', 'CT-2025-002', 'NF 1.281 — medição ago/2026', 45580, '2026-10-20'),
-    cp('CP-0907', 'INSS — setembro', 'Encargos', 42600, '2026-10-20'),
-    cp('CP-0908', 'Seguro da frota — parcela 7/12', 'Frota', 12300, '2026-10-20'),
-    cp(
-      'CP-0909',
-      'Oficina Diesel Forte (fictícia) — OS-0231 e OS-0236',
-      'Manutenção',
-      2840,
-      '2026-10-25',
-    ),
-    cp('CP-0910', 'Pneus — 6 unidades (fictício)', 'Manutenção', 13800, '2026-10-30'),
-    cr(
-      'CR-1284',
-      'at',
-      'CT-2025-009',
-      'NF 1.284 — medição set/2026',
-      24580,
-      '2026-10-31',
-      null,
-      '2026-09',
-    ),
-  ],
-  competenciaAnterior: '2026-09',
-  medicoesNaoEnviadas: [
-    {
-      id: 'm1',
-      contrato: 'CT-2024-007',
-      cliente: 'Mineração Pedra Alta',
-      status: 'em_conferencia',
-      valor: 233020,
-    },
-    {
-      id: 'm2',
-      contrato: 'CT-2026-001',
-      cliente: 'Hospital Vida Plena',
-      status: 'rascunho',
-      valor: 22320,
-    },
-  ],
-};
 
 const VAZIO: PainelDoFinanceiro = {
   hoje: HOJE,
@@ -617,7 +469,11 @@ describe('Financeiro: a tela (030a)', () => {
     );
   const chips = () => Array.from(tela.querySelectorAll('.chip')).map(texto);
 
-  afterEach(() => http.verify());
+  // O caixa projetado (030b) tem a sua chamada e os seus testes (caixa.spec.ts).
+  afterEach(() => {
+    http.match('/api/financeiro/caixa');
+    http.verify();
+  });
 
   it('CA-1: cabeçalho, "Hoje" e Este mês marcado com o intervalo', async () => {
     await carregado();
@@ -931,10 +787,10 @@ describe('Financeiro: a tela (030a)', () => {
     expect(texto(tela.querySelector('.abas .pilula.ativa'))).toBe('A pagar · 10');
   });
 
-  it('CA-9: Caixa e Rentabilidade "Em breve", o link da rentabilidade, o rodapé e nada de "Trajeto"', async () => {
+  it('CA-9: Rentabilidade "Em breve" (o Caixa projetado veio na 030b), o link da rentabilidade, o rodapé e nada de "Trajeto"', async () => {
     await carregado();
     const caixa = tela.querySelector('#fin-caixa')!;
-    expect(folhas(caixa)).toBe('Caixa projetado Em breve');
+    expect(folhas(caixa)).toBe('Caixa projetado projeção');
     const rent = tela.querySelector('#fin-rent')!;
     expect(folhas(rent)).toBe(
       'Os contratos parecem rentáveis? Em breve Ver a rentabilidade de setembro →',
@@ -970,6 +826,7 @@ describe('Financeiro: a tela (030a)', () => {
     expect(tela.querySelector('mv-sem-permissao')).not.toBeNull();
     expect(tela.textContent).toContain('Acesso não autorizado');
     http.expectNone('/api/financeiro');
+    http.expectNone('/api/financeiro/caixa');
   });
 
   it('CA-10: o administrativo vê a tela', async () => {
