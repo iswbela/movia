@@ -44,9 +44,11 @@ class OcorrenciasNoInicio implements ContribuicaoDoInicio {
 						Severidade.NEUTRO, LISTA_DAS_ABERTAS)),
 				List.of(), LugaresDoInicio.GESTAO);
 
+		// 016c, RN-15: a ocorrência ligada a um aviso não gera item próprio; o item vem do aviso.
+		java.util.Set<java.util.UUID> comAviso = servico.comAviso();
 		List<Item> itens = new ArrayList<>();
 		for (Resumo o : abertas) {
-			if ("quebra".equals(o.tipo()) || "acidente".equals(o.tipo())) {
+			if (("quebra".equals(o.tipo()) || "acidente".equals(o.tipo())) && !comAviso.contains(o.id())) {
 				itens.add(new Item(rotulo(o), texto(o, pedido.hoje()), Severidade.CRITICO, "Ver ocorrência",
 						"/ocorrencias/" + o.id(), o.data(), LugaresDoInicio.GESTAO,
 						o.veiculo() == null ? List.of() : List.of(o.veiculo()), null));

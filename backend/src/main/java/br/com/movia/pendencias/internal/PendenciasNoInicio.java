@@ -1,24 +1,36 @@
 package br.com.movia.pendencias.internal;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
+import br.com.movia.pendencias.AvisosDeProblema.Conserto;
+import br.com.movia.pendencias.internal.ServicoDePendencias.OcorrenciaLigada;
 import br.com.movia.pendencias.internal.ServicoDePendencias.Pendencia;
 
 /**
  * As pendências abertas no Início (016b, RN-14; ADR-027): um item em "Precisa de você agora" por
  * pendência que o perfil vê, laranja ({@code CRITICO}) quando impede rodar e amarelo ({@code ATENCAO})
- * quando roda, com "Ver o aviso". Sem assunto: não se junta ao conflito da escala do mesmo ônibus nesta
- * demanda. Nenhum bloco novo nos cartões.
+ * quando roda, com "Ver o aviso". Sem assunto: não se junta ao conflito da escala do mesmo ônibus. Nenhum
+ * bloco novo nos cartões.
+ *
+ * <p>016c, RN-15: o aviso ligado a uma quebra ou a um acidente (023) usa o rótulo e a frase da ocorrência
+ * ("Quebra · em tratamento", "Ônibus 1009 quebrou na linha 302 às 05:28."), sempre laranja; a ocorrência
+ * ligada não gera item próprio, então a quebra aparece uma vez só. Com a OS ligada, a frase ganha
+ * "Conserto: OS-0241, em diagnóstico." e a ação passa a "Ver ordem de serviço".
  */
 @Component
 class PendenciasNoInicio implements ContribuicaoDoInicio {
 
 	static final String ACAO = "Ver o aviso";
+	static final String VER_OS = "Ver ordem de serviço";
+	private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
+	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
 	private final ServicoDePendencias servico;
 
@@ -31,29 +43,90 @@ class PendenciasNoInicio implements ContribuicaoDoInicio {
 		if (!LugaresDoInicio.GESTAO.contains(pedido.perfil())) {
 			return Contribuicao.VAZIA;
 		}
-		List<Item> itens = servico.abertas(pedido.perfil()).stream().map(this::item).toList();
+		List<Item> itens = servico.abertas(pedido.perfil()).stream().map(p -> item(p, pedido.hoje())).toList();
 		return new Contribuicao(List.of(), itens);
 	}
 
-	private Item item(Pendencia p) {
+	private Item item(Pendencia p, LocalDate hoje) {
 		Categoria c = Categoria.doCodigo(p.categoria()).orElseThrow();
+		OcorrenciaLigada oc = p.ocorrencia();
+		boolean daOcorrencia = oc != null && ("quebra".equals(oc.tipo()) || "acidente".equals(oc.tipo()));
+		String rotulo;
 		String texto;
 		String destaque;
-		if (p.alvo().motorista()) {
-			destaque = p.alvo().rotulo();
-			String dirige = c == Categoria.MOTORISTA_FALTOU ? "" : p.impedeRodar() ? ", não vai dirigir" : ", pode dirigir";
-			texto = p.alvo().rotulo() + " " + c.fraseDoMotorista + dirige + ".";
+		Severidade severidade;
+		LocalDateTime desde;
+		if (daOcorrencia) {
+			rotulo = rotuloDaOcorrencia(oc, p.status());
+			texto = textoDaOcorrencia(oc, hoje);
+			destaque = oc.prefixo() != null ? oc.prefixo() : p.alvo().prefixo();
+			severidade = Severidade.CRITICO;
+			desde = LocalDateTime.ofInstant(oc.dataHora(), ServicoDePendencias.FUSO);
 		}
 		else {
-			destaque = p.alvo().prefixo();
-			String tipo = p.alvo().rotulo().substring(0, 1).toUpperCase() + p.alvo().rotulo().substring(1);
-			texto = tipo + " " + c.fraseDoVeiculo + (p.impedeRodar() ? ", não roda." : ", roda.");
+			rotulo = "Problema · " + c.minusculo;
+			if (p.alvo().motorista()) {
+				destaque = p.alvo().rotulo();
+				String dirige = c == Categoria.MOTORISTA_FALTOU ? "" : p.impedeRodar() ? ", não vai dirigir" : ", pode dirigir";
+				texto = p.alvo().rotulo() + " " + c.fraseDoMotorista + dirige + ".";
+			}
+			else {
+				destaque = p.alvo().prefixo();
+				String tipo = p.alvo().rotulo().substring(0, 1).toUpperCase() + p.alvo().rotulo().substring(1);
+				texto = tipo + " " + c.fraseDoVeiculo + (p.impedeRodar() ? ", não roda." : ", roda.");
+			}
+			texto += " Quem cuida: " + p.responsavel().rotulo() + servico.ate(p.prazo()) + ".";
+			severidade = p.impedeRodar() ? Severidade.CRITICO : Severidade.ATENCAO;
+			desde = LocalDateTime.ofInstant(p.avisadaEm(), ServicoDePendencias.FUSO);
 		}
-		texto += " Quem cuida: " + p.responsavel().rotulo() + servico.ate(p.prazo()) + ".";
-		return new Item("Problema · " + c.minusculo, texto, p.impedeRodar() ? Severidade.CRITICO : Severidade.ATENCAO,
-				ACAO, "/pendencias/" + p.id(), LocalDateTime.ofInstant(p.avisadaEm(), ServicoDePendencias.FUSO),
-				p.alvo().motorista() ? LugaresDoInicio.SEM_MANUTENCAO : LugaresDoInicio.GESTAO, List.of(destaque), null,
-				null);
+		Conserto os = p.os();
+		String acao = ACAO;
+		String rota = "/pendencias/" + p.id();
+		if (os != null) {
+			texto += " Conserto: " + os.numero() + ", " + nomeDoStatusDaOs(os.status()) + ".";
+			acao = VER_OS;
+			rota = "/manutencao/os/" + os.id();
+		}
+		return new Item(rotulo, texto, severidade, acao, rota, desde,
+				p.alvo().motorista() ? LugaresDoInicio.SEM_MANUTENCAO : LugaresDoInicio.GESTAO,
+				destaque == null ? List.of() : List.of(destaque), null, null);
+	}
+
+	/** "Quebra · em tratamento", "Acidente · aberta" (023), com o status do aviso (RN-13). */
+	static String rotuloDaOcorrencia(OcorrenciaLigada oc, String status) {
+		String tipo = "quebra".equals(oc.tipo()) ? "Quebra" : "Acidente";
+		return tipo + " · " + ("em_andamento".equals(status) ? "em tratamento" : "aberta");
+	}
+
+	/**
+	 * A frase da ocorrência (023, a mesma do {@code OcorrenciasNoInicio}): "Ônibus 1009 quebrou na linha 302
+	 * às 05:28."; sem linha, sem o trecho "na linha"; de outro dia, com a data ("em 05/10 às 22:41").
+	 */
+	static String textoDaOcorrencia(OcorrenciaLigada oc, LocalDate hoje) {
+		LocalDateTime quando = LocalDateTime.ofInstant(oc.dataHora(), ServicoDePendencias.FUSO);
+		StringBuilder t = new StringBuilder();
+		t.append(oc.prefixo() != null ? "Ônibus " + oc.prefixo() : "Um ônibus");
+		t.append("quebra".equals(oc.tipo()) ? " quebrou" : " se envolveu num acidente");
+		if (oc.linha() != null) {
+			t.append(" na linha ").append(oc.linha());
+		}
+		if (!quando.toLocalDate().equals(hoje)) {
+			t.append(" em ").append(quando.format(DIA));
+		}
+		return t.append(" às ").append(quando.format(HORA)).append('.').toString();
+	}
+
+	/** "em diagnóstico", "aguardando peça" (024), no meio da frase. */
+	static String nomeDoStatusDaOs(String status) {
+		return switch (status) {
+			case "aberta" -> "aberta";
+			case "em_diagnostico" -> "em diagnóstico";
+			case "aguardando_peca" -> "aguardando peça";
+			case "em_execucao" -> "em execução";
+			case "concluida" -> "concluída";
+			case "cancelada" -> "cancelada";
+			default -> status;
+		};
 	}
 
 }

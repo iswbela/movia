@@ -61,7 +61,7 @@ nav {
   border-radius: var(--mv-raio-menu);
   background: transparent;
   color: var(--mv-menu-texto);
-  font: 400 15px/1.3 var(--mv-fonte);
+  font: 400 15px/1.5 var(--mv-fonte);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -83,7 +83,8 @@ nav {
   flex: 1;
 }
 
-.grupo {
+/* Cabeçalho de grupo: como os outros itens; em destaque só aberto com a página atual (038 RN-3). */
+.grupo.com-atual {
   color: var(--mv-menu-grupo);
   font-weight: 600;
 }
@@ -137,7 +138,7 @@ nav {
   display: block;
   padding: 8px 12px;
   border-radius: 10px;
-  font: 400 14px/1.3 var(--mv-fonte);
+  font: 400 14px/1.5 var(--mv-fonte);
   color: var(--mv-menu-texto);
   text-decoration: none;
 
@@ -222,25 +223,32 @@ nav {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 16px;
   padding: 16px 32px;
   background: var(--mv-cor-branco);
   border-bottom: 1px solid var(--mv-casca-borda);
 }
 
-// "Avisar um problema" (016b, RN-18), à esquerda do sino.
+// "Avisar um problema" (016b, RN-18), à esquerda do sino: pílula vermelho-clara (038 RN-6).
 .avisar {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  box-sizing: border-box;
   height: 44px;
-  padding: 0 16px;
+  padding: 11px 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--mv-lista-grafite);
-  color: var(--mv-cor-branco);
-  font: 600 14px/1 var(--mv-fonte);
+  background: var(--mv-avisar-fundo);
+  color: var(--mv-avisar-texto);
+  font: 700 14px/1 var(--mv-fonte);
+  white-space: nowrap;
   cursor: pointer;
+
+  &:hover {
+    background: var(--mv-avisar-fundo-hover);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--mv-cor-marca);
@@ -248,16 +256,21 @@ nav {
   }
 }
 
-/* Sino dos alertas (design Alertas, 016a). */
+/* Sino dos alertas (016a): cinza com o ícone escuro; vermelho-claro na tela de Alertas (038 RN-7). */
 .sino {
   position: relative;
+  flex: none;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--mv-alerta-vencido-fundo);
-  color: var(--mv-alerta-vencido-texto);
+  background: var(--mv-topo-botao-fundo);
+  color: var(--mv-topo-botao-icone);
+
+  &.na-tela {
+    background: var(--mv-alerta-vencido-fundo);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--mv-cor-marca);
@@ -280,20 +293,23 @@ nav {
   font: 800 11px/1 var(--mv-fonte);
 }
 
+/* Usuário (038 RN-8): avatar grafite, nome em negrito, perfil abaixo e a seta cinza. */
 .usuario {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 8px 2px 2px;
+  padding: 0 0 0 8px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--mv-texto);
+  color: var(--mv-lista-texto);
   cursor: pointer;
+}
 
-  &:hover {
-    background: var(--mv-menu-hover);
-  }
+.usuario-seta {
+  flex: none;
+  color: var(--mv-menu-seta);
 }
 
 .avatar {
@@ -305,7 +321,7 @@ nav {
   color: var(--mv-cor-branco);
   display: grid;
   place-items: center;
-  font: 600 14px/1 var(--mv-fonte);
+  font: 700 14px/1 var(--mv-fonte);
 }
 
 .usuario-texto {
@@ -317,12 +333,12 @@ nav {
 }
 
 .usuario-nome {
-  font: 600 14px/1.3 var(--mv-fonte);
+  font: 700 14px/1.3 var(--mv-fonte);
 }
 
 .usuario-perfil {
   font: 400 14px/1.3 var(--mv-fonte);
-  color: var(--mv-texto-apoio);
+  color: var(--mv-lista-apoio);
 }
 
 .conteudo {

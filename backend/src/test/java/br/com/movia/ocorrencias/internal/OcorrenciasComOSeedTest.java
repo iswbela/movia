@@ -109,6 +109,10 @@ class OcorrenciasComOSeedTest {
 		assertThat((String) JsonPath.read(json, "$.motorista")).isEqualTo("Vinícius Lima");
 		assertThat((String) JsonPath.read(json, "$.motoristaId")).isNotNull();
 		assertThat((String) JsonPath.read(json, "$.os")).isEqualTo("OS-0241");
+		// 016c, CA-13: a OS vira link (o id pela referência) e o aviso ligado aparece com o link.
+		assertThat((String) JsonPath.read(json, "$.osId")).isNotNull();
+		assertThat((String) JsonPath.read(json, "$.osStatus")).isEqualTo("em_diagnostico");
+		assertThat((String) JsonPath.read(json, "$.aviso.texto")).isEqualTo("Em andamento · Júlio Ramos (tráfego)");
 		assertThat((String) JsonPath.read(json, "$.registradaPor")).isEqualTo("motorista (app)");
 		assertThat(JsonPath.<List<String>>read(json, "$.historico[*].hora")).containsExactly("05:29", "05:33",
 				"05:40", "06:05");
@@ -169,18 +173,21 @@ class OcorrenciasComOSeedTest {
 			.containsExactly("/ocorrencias?status=aberta,em_tratamento");
 		List<Map<String, Object>> quebras = JsonPath.read(corpo,
 				"$.cartoes[0].itens[?(@.rotulo == 'Quebra · em tratamento')]");
+		// 016c, RN-15: a OC-0405 está ligada ao aviso do 1009 e à OS-0241; a quebra aparece uma vez só, pelo
+		// aviso, com o conserto e "Ver ordem de serviço".
 		assertThat(quebras).hasSize(1);
-		assertThat(quebras.getFirst()).containsEntry("texto", "Ônibus 1009 quebrou na linha 302 às 05:28.")
+		assertThat(quebras.getFirst())
+			.containsEntry("texto", "Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.")
 			.containsEntry("severidade", "CRITICO")
-			.containsEntry("acao", "Ver ocorrência");
-		assertThat((String) quebras.getFirst().get("rota")).matches("/ocorrencias/[0-9a-f-]{36}");
+			.containsEntry("acao", "Ver ordem de serviço");
+		assertThat((String) quebras.getFirst().get("rota")).matches("/manutencao/os/[0-9a-f-]{36}");
 
 		String manutencao = corpo(entrar("edson.pires@exemplo.com.br").inicio());
 		assertThat(JsonPath.<List<Integer>>read(manutencao, bloco + ".detalhes[*].valor")).containsExactly(1);
 		assertThat(JsonPath.<List<String>>read(manutencao, bloco + ".detalhes[*].rotulo"))
 			.containsExactly("ocorrência aberta");
 		assertThat(JsonPath.<List<String>>read(manutencao, "$.cartoes[0].itens[*].texto"))
-			.contains("Ônibus 1009 quebrou na linha 302 às 05:28.");
+			.contains("Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.");
 
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);

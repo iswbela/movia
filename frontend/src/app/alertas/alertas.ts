@@ -13,6 +13,7 @@ import {
   SEVERIDADES,
   SeveridadeDoAlerta,
   dataBrasileira,
+  idDoAviso,
   rotaDoDono,
 } from './alertas-api';
 
@@ -24,12 +25,13 @@ const ROTULOS: Record<SeveridadeDoAlerta, string> = {
 };
 
 /**
- * Categorias do design. "documento" (016a) e "preventiva" (017a) existem; as outras ficam "Em breve"
- * (004, RN-2).
+ * Categorias do design. "documento" (016a), "problema" (016c, logo depois de documento) e "preventiva"
+ * (017a) existem; as outras ficam "Em breve" (004, RN-2).
  */
 const CATEGORIAS = [
   { valor: 'todas', rotulo: 'Todas', disponivel: true },
   { valor: 'documento', rotulo: 'documento', disponivel: true },
+  { valor: 'problema', rotulo: 'problema', disponivel: true },
   { valor: 'preventiva', rotulo: 'preventiva', disponivel: true },
   { valor: 'jornada', rotulo: 'jornada', disponivel: false },
   { valor: 'contrato', rotulo: 'contrato', disponivel: false },
@@ -65,6 +67,7 @@ export class Alertas implements OnInit {
   protected readonly categorias = CATEGORIAS;
   protected readonly dataBrasileira = dataBrasileira;
   protected readonly rotaDoDono = rotaDoDono;
+  protected readonly idDoAviso = idDoAviso;
   /** Administrador, diretor e manutenção abrem OS: "Gerar OS" na preventiva sem OS (024c RN-11). */
   protected readonly podeAbrirOs = computed(() =>
     podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),

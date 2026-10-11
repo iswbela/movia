@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 import org.springframework.stereotype.Component;
 
 import br.com.movia.documentos.DonoTipo;
@@ -70,7 +71,15 @@ class PainelDeAlertas {
 	PainelDeAlertas(ServicoDeDocumentos documentos, List<DonosComDocumentos> donos, List<FonteDeAlertas> fontes) {
 		this.documentos = documentos;
 		this.donos = donos;
-		this.fontes = fontes;
+		// A ordem das fontes não depende da ordem de injeção (016c): documentos, preventivas, avisos.
+		List<FonteDeAlertas> ordenadas = new ArrayList<>(fontes);
+		AnnotationAwareOrderComparator.sort(ordenadas);
+		this.fontes = List.copyOf(ordenadas);
+	}
+
+	/** As fontes na ordem em que entram nos grupos. */
+	List<FonteDeAlertas> fontes() {
+		return fontes;
 	}
 
 	/**
@@ -99,7 +108,7 @@ class PainelDeAlertas {
 			.thenComparing(AlertaDoDono::texto));
 		List<AlertaDeFonte> outros = new ArrayList<>();
 		for (FonteDeAlertas f : fontes) {
-			f.alertas(hoje).forEach(a -> outros.add(new AlertaDeFonte(f.categoria(), a)));
+			f.alertas(perfil, hoje).forEach(a -> outros.add(new AlertaDeFonte(f.categoria(), a)));
 		}
 		return new Painel(List.copyOf(todos), List.copyOf(outros), critico, atencao);
 	}
