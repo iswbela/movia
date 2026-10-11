@@ -157,7 +157,10 @@ class MotoristasApiTest extends TesteIntegrado {
 	}
 
 	@Test
-	/** Com a 011b, a ficha passa a trazer o estado calculado pelos documentos (situacaoDocumental). */
+	/**
+	 * Com a 011b, a ficha passa a trazer o estado calculado pelos documentos (situacaoDocumental); com a 034,
+	 * a ausência de hoje para o chip (ausenciaHoje).
+	 */
 	void ca13_fichaTrazCpfECnhMascaradosEOEstadoCalculado() throws Exception {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID rogerio = criarRogerio(empresa);
@@ -167,7 +170,7 @@ class MotoristasApiTest extends TesteIntegrado {
 		String json = r.getContentAsString();
 		assertThat(JsonPath.<Map<String, Object>>read(json, "$")).containsOnlyKeys("id", "nome", "cpfMascarado",
 				"telefone", "cnhNumeroMascarado", "cnhCategoria", "admissao", "ativo", "desativadoEm",
-				"motivoDesativacao", "versao", "situacaoDocumental");
+				"motivoDesativacao", "versao", "situacaoDocumental", "ausenciaHoje");
 		assertThat((String) JsonPath.read(json, "$.cpfMascarado")).isEqualTo("***.339.907-**");
 		assertThat((String) JsonPath.read(json, "$.cnhNumeroMascarado")).isEqualTo("*******4535");
 		assertThat(json).doesNotContain(CPF, "009.339.907-31", CNH);

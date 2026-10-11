@@ -61,16 +61,22 @@ class MotoristasController {
 
 	}
 
-	/** Ficha: CPF e CNH só mascarados (013a, RN-5); estado calculado pelos documentos (011b, RN-2). */
+	/**
+	 * Ficha: CPF e CNH só mascarados (013a, RN-5); estado calculado pelos documentos (011b, RN-2).
+	 * @param ausenciaHoje a folga, as férias ou o afastamento de hoje, para o chip do alto (034, RN-14); nulo
+	 *        sem ausência hoje
+	 */
 	record Ficha(UUID id, String nome, String cpfMascarado, String telefone, String cnhNumeroMascarado,
 			String cnhCategoria, LocalDate admissao, boolean ativo, Instant desativadoEm, String motivoDesativacao,
-			int versao, DocumentosDosDonos.SituacaoDocumental situacaoDocumental) {
+			int versao, DocumentosDosDonos.SituacaoDocumental situacaoDocumental,
+			ServicoDeAusencias.DeHoje ausenciaHoje) {
 
-		static Ficha de(Motorista m, DocumentosDosDonos.SituacaoDocumental situacao) {
+		static Ficha de(Motorista m, DocumentosDosDonos.SituacaoDocumental situacao,
+				ServicoDeAusencias.DeHoje ausenciaHoje) {
 			return new Ficha(m.getId(), m.getNome(), Motorista.mascararCpf(m.getCpf()), m.getTelefone(),
 					Motorista.mascararCnh(m.getCnhNumero()), m.getCnhCategoria(), m.getAdmissao(), m.isAtivo(),
 					m.getDesativadoEm(), ServicoDeMotoristas.rotuloDoMotivo(m.getMotivoDesativacao()), m.getVersao(),
-					situacao);
+					situacao, ausenciaHoje);
 		}
 
 	}
@@ -121,10 +127,12 @@ class MotoristasController {
 
 	private final ServicoDeMotoristas servico;
 	private final DocumentosDosDonos documentos;
+	private final ServicoDeAusencias ausencias;
 
-	MotoristasController(ServicoDeMotoristas servico, DocumentosDosDonos documentos) {
+	MotoristasController(ServicoDeMotoristas servico, DocumentosDosDonos documentos, ServicoDeAusencias ausencias) {
 		this.servico = servico;
 		this.documentos = documentos;
+		this.ausencias = ausencias;
 	}
 
 	/** A situação de todos sai numa consulta só, e não uma por motorista. */
@@ -213,7 +221,8 @@ class MotoristasController {
 	}
 
 	private Ficha comSituacao(Motorista m) {
-		return Ficha.de(m, documentos.situacao(DonoTipo.MOTORISTA, m.getId(), documentos.hoje()));
+		return Ficha.de(m, documentos.situacao(DonoTipo.MOTORISTA, m.getId(), documentos.hoje()),
+				m.isAtivo() ? ausencias.deHoje(m.getId()) : null);
 	}
 
 	/** Junta cada linha ao arquivo enviado na parte {@code arquivo.<tipoId>}, se houver. */

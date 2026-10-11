@@ -19,6 +19,8 @@ public interface TrocasNaEscala {
 	String MOTIVO_VEICULO_INDISPONIVEL = "Escala: veículo indisponível";
 	String MOTIVO_MOTORISTA_NAO_PODE_DIRIGIR = "Escala: motorista não pode dirigir";
 	String MOTIVO_SOBREPOSICAO = "Escala: sobreposição de horário";
+	/** O motorista ausente escalado (034, RN-11). */
+	String MOTIVO_MOTORISTA_AUSENTE = "Escala: motorista ausente";
 
 	enum Campo {
 		VEICULO, MOTORISTA
