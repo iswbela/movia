@@ -164,10 +164,8 @@ class AcoesNaMedicaoComOSeedTest {
 		int atrasos = lista.stream().mapToInt(m -> (Integer) m.get("atrasos")).sum();
 		assertThat(ServicoDeMedicoes.pontualidade(realizadas, atrasos)).isEqualByComparingTo("99.1");
 
-		String inicio = ler(patricia, "/api/inicio");
-		assertThat(JsonPath.<List<String>>read(inicio, BLOCO + ".principal.valorFormatado"))
-			.containsExactly("R$ 410.685,00");
-		assertThat(JsonPath.<List<String>>read(inicio, BLOCO + ".detalhes[*].valorFormatado")).containsExactly("99,1%");
+		// O valor medido e a pontualidade saíram do Início (031): ficam no Financeiro e nos Relatórios.
+		assertThat(JsonPath.<List<Object>>read(ler(patricia, "/api/inicio"), BLOCO)).isEmpty();
 
 		List<Map<String, Object>> rentabilidade = JsonPath.read(ler(patricia, "/api/rentabilidade"), "$.contratos");
 		Map<String, Object> ct007 = linha(rentabilidade, "CT-2024-007");

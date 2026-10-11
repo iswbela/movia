@@ -236,7 +236,7 @@ class SolucaoSugeridaComOSeedTest {
 		assertThat(alteracoesDoHistorico(DIRETOR, AVISO_DO_1009)).contains(
 				"solucao: null → Solução aplicada: viagens 031, 034 e 051 passaram para o ônibus 1007 · motoristas avisados · cliente avisado");
 		// O 1009 continua na oficina pela OS-0241.
-		assertThat(numerosDaFrota()).contains("2 na oficina");
+		assertThat(numerosDaFrota()).anySatisfy(t -> assertThat(t).contains("1009 (oficina)"));
 
 		// Dois cliques: o segundo pedido acha a escala mudada e nada muda.
 		MockHttpServletResponse segundo = postar(DIRETOR, "/api/solucao/aplicar", pedido);
@@ -383,8 +383,9 @@ class SolucaoSugeridaComOSeedTest {
 		assertThat(JsonPath.<String>read(aviso, "$.os.status")).isEqualTo("aberta");
 		assertThat(alteracoesDoHistorico(DIRETOR, pendencia))
 			.contains("solucao: null → Solução aplicada: conserto aberto: OS-0242");
-		// O 1004 entra uma vez em "na oficina", pela OS e pelo aviso.
-		assertThat(numerosDaFrota()).containsExactly("14 de 18 aptos", "3 na oficina", "1 parado por documento");
+		// O 1004 entra uma vez nos parados, pela OS (oficina) e não pelo aviso (031, RN-8).
+		assertThat(numerosDaFrota()).containsExactly("14 de 18 prontos",
+				"4 parados: 1004 (oficina), 1009 (oficina), 1015 (revisão), 1011 (documento vencido)");
 	}
 
 	// --- Resolver e cancelar ---
@@ -422,7 +423,7 @@ class SolucaoSugeridaComOSeedTest {
 		assertThat(JsonPath.<Integer>read(ler(DIRETOR, "/api/alertas/total"), "$.total")).isEqualTo(10);
 		assertThat(ler(DIRETOR, "/api/alertas")).doesNotContain("\"problema\"");
 		// O 1009 continua na oficina pela OS-0241, e o CF-1 continua.
-		assertThat(numerosDaFrota()).contains("2 na oficina");
+		assertThat(numerosDaFrota()).anySatisfy(t -> assertThat(t).contains("1009 (oficina)"));
 		assertThat(JsonPath.<List<String>>read(ler(DIRETOR, "/api/escala"), "$.conflitos[*].tipo"))
 			.contains("VEICULO_INDISPONIVEL");
 
@@ -442,7 +443,8 @@ class SolucaoSugeridaComOSeedTest {
 	@Test
 	void ca11_resolverOAvisoDo1014_liberaOOnibus() throws Exception {
 		String id = avisarPneuFuradoNo1014();
-		assertThat(numerosDaFrota()).containsExactly("14 de 18 aptos", "3 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("14 de 18 prontos",
+				"4 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido), 1014 (não roda)");
 
 		MockHttpServletResponse r = postar(DIRETOR, "/api/pendencias/" + id + "/resolver",
 				"{\"texto\": \"Pneu trocado na garagem às 09:40.\"}");
@@ -450,7 +452,8 @@ class SolucaoSugeridaComOSeedTest {
 		assertThat(JsonPath.<String>read(corpo(r), "$.mensagem")).isEqualTo("Aviso resolvido.");
 		assertThat(ler(DIRETOR, "/api/escala")).doesNotContain("Micro 1014 não roda");
 		assertThat(JsonPath.<Object>read(ler(DIRETOR, "/api/onibus/" + veiculo("1014")), "$.problema")).isNull();
-		assertThat(numerosDaFrota()).containsExactly("15 de 18 aptos", "2 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("15 de 18 prontos",
+				"3 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido)");
 	}
 
 	@Test
@@ -465,7 +468,8 @@ class SolucaoSugeridaComOSeedTest {
 				"{\"motivo\": \"Avisei no ônibus errado.\"}");
 		assertThat(r.getStatus()).as(corpo(r)).isEqualTo(200);
 		assertThat(JsonPath.<String>read(corpo(r), "$.status")).isEqualTo("cancelada");
-		assertThat(numerosDaFrota()).containsExactly("15 de 18 aptos", "2 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("15 de 18 prontos",
+				"3 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido)");
 		List<Map<String, Object>> historico = historico(DIRETOR, id);
 		assertThat(historico.getFirst()).containsEntry("operacao", "cancelamento")
 			.containsEntry("motivo", "Avisei no ônibus errado.");
@@ -642,7 +646,8 @@ class SolucaoSugeridaComOSeedTest {
 		assertThat(JsonPath.<String>read(aviso, "$.os.status")).isEqualTo("em_diagnostico");
 		assertThat(historico(DIRETOR, AVISO_DO_1009)).isEmpty();
 		assertThat(JsonPath.<Integer>read(ler(DIRETOR, "/api/escala"), "$.resumo.bloqueantes")).isEqualTo(3);
-		assertThat(numerosDaFrota()).containsExactly("15 de 18 aptos", "2 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("15 de 18 prontos",
+				"3 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido)");
 	}
 
 	// --- apoio ---
@@ -715,7 +720,7 @@ class SolucaoSugeridaComOSeedTest {
 			.toList();
 	}
 
-	/** "15 de 18 aptos", "2 na oficina", "1 parado por documento". */
+	/** "15 de 18 prontos" e os parados com o motivo (031, RN-8). */
 	private List<String> numerosDaFrota() throws Exception {
 		String inicio = corpo(sessao(DIRETOR).inicio());
 		List<Map<String, Object>> frota = JsonPath.read(inicio, FROTA);
@@ -726,7 +731,8 @@ class SolucaoSugeridaComOSeedTest {
 		List<Map<String, Object>> detalhes = (List<Map<String, Object>>) bloco.get("detalhes");
 		List<String> numeros = new ArrayList<>();
 		numeros.add(principal.get("valor") + " " + principal.get("rotulo"));
-		detalhes.forEach(d -> numeros.add(d.get("valor") + " " + d.get("rotulo")));
+		detalhes.forEach(d -> numeros.add("".equals(d.get("valorFormatado")) ? (String) d.get("rotulo")
+				: d.get("valor") + " " + d.get("rotulo")));
 		return numeros;
 	}
 

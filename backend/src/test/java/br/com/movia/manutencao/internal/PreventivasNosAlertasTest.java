@@ -96,9 +96,12 @@ class PreventivasNosAlertasTest extends TesteIntegrado {
 		assertThat(deB).doesNotContain("9841", onibusA.toString(), itemA.toString(), "de A", "Alfa");
 		assertThat(total(diretorB)).isEqualTo(1);
 		String inicio = diretorB.inicio().getContentAsString(StandardCharsets.UTF_8);
+		// 031, RN-9: o cartão "Vencimentos" de B conta só a preventiva vencida de B.
+		assertThat(JsonPath.<List<Integer>>read(inicio, "$.cartoes[*].blocos[?(@.chave == 'vencimentos')].principal.valor"))
+			.containsExactly(1);
 		assertThat(JsonPath.<List<Integer>>read(inicio,
-				"$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*].valor"))
-			.containsExactly(1, 0, 0);
+				"$.cartoes[*].blocos[?(@.chave == 'vencimentos')].detalhes[*].valor"))
+			.containsExactly(0);
 
 		// No contexto de B, a manutenção só lê as linhas de B (RLS).
 		List<FonteDeAlertas.Alerta> lidos = EmpresaContexto.executarComo(b, () -> preventivas.alertas(HOJE));

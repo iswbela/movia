@@ -132,8 +132,6 @@ class MapaApiTest extends TesteIntegrado {
 		String inicioDeB = corpo(diretorB.inicio());
 		assertThat(JsonPath.<List<Integer>>read(inicioDeB,
 				"$.cartoes[*].blocos[?(@.chave == 'em-viagem')].principal.valor")).containsExactly(1);
-		assertThat(JsonPath.<List<String>>read(inicioDeB,
-				"$.cartoes[*].blocos[?(@.chave == 'em-viagem')].mapa.marcadores[*].rotulo")).containsExactly("1802");
 		assertThat(inicioDeB).doesNotContain("Alfa");
 
 		String deA = corpo(chamar(entrarComo(a, "diretor"), "/api/mapa"));

@@ -251,4 +251,50 @@ class CalculoDosConflitosTest {
 					"Marcos Nogueira está em afastamento e está escalado em 1 viagem: 043 (21:20).");
 	}
 
+	@Test
+	void rn6_031_resumoDeCadaConflitoParaOInicio() {
+		// Veículo: pela causa do conflito, com a van no feminino.
+		Viagem v031 = onibus("031", "14:10", "14:50", "programada", V1009, "1009", BRUNO, "Bruno");
+		assertThat(CalculoDosConflitos.calcular(List.of(v031), Map.of(V1009, NaOficina.NA_OFICINA), Set.of())
+			.getFirst()
+			.resumo()).isEqualTo("1009 escalado e na oficina");
+		Viagem v015 = onibus("015", "07:05", "07:40", "programada", V1003, "1011", HELIO, "Hélio");
+		assertThat(CalculoDosConflitos.calcular(List.of(v015), Map.of(V1003, ParadoPorDocumento.PARADO), Set.of())
+			.getFirst()
+			.resumo()).isEqualTo("1011 escalado e parado por documento");
+		Viagem van = viagem("037", "18:05", "18:30", "programada", "regular", V1016, "1016", "van", PAULO, "Paulo");
+		assertThat(CalculoDosConflitos.calcular(List.of(van), Map.of(V1016, ParadoPorDocumento.PARADO), Set.of())
+			.getFirst()
+			.resumo()).isEqualTo("1016 escalada e parada por documento");
+		Motivo naoRoda = new Motivo("na_oficina", "Não roda (pneu furado)", "não roda (pneu furado)",
+				"não roda (pneu furado)", "sem rodar", "sem rodar");
+		assertThat(CalculoDosConflitos.calcular(List.of(v031), Map.of(V1009, naoRoda), Set.of()).getFirst().resumo())
+			.isEqualTo("1009 escalado e sem rodar");
+
+		// Motorista: o documento, o aviso (016b) e a ausência (034).
+		UUID thiago = UUID.randomUUID();
+		UUID ana = UUID.randomUUID();
+		List<Viagem> viagens = List.of(onibus("042", "21:05", "21:50", "programada", V1003, "1003", ROGERIO,
+				"Rogério Campos"), onibus("015", "07:05", "07:40", "programada", V1017, "1012", thiago, "Thiago Santos"),
+				onibus("020", "08:05", "08:40", "programada", V1009, "1009", ana, "Ana Lima"));
+		List<Conflito> conflitos = CalculoDosConflitos.calcular(viagens, Map.of(), Set.of(ROGERIO, thiago), Map.of(),
+				Map.of(thiago, "não vai dirigir (faltou, avisado às 06:40)"), Map.of(ana, "de folga"),
+				Map.of(thiago, "faltou"));
+		assertThat(conflitos).extracting(Conflito::resumo)
+			.containsExactlyInAnyOrder("Rogério Campos escalado e não pode dirigir", "Thiago Santos escalado e faltou",
+					"Ana Lima escalado e de folga");
+
+		// Sobreposição: "viagem extra em conflito" quando uma é extra.
+		Viagem v053 = viagem("053", "17:40", "18:20", "programada", "extra", V1016, "1016", "van", PAULO,
+				"Paulo Barbosa");
+		Viagem v037 = viagem("037", "18:05", "18:30", "programada", "regular", V1016, "1016", "van", PAULO,
+				"Paulo Barbosa");
+		assertThat(CalculoDosConflitos.calcular(List.of(v037, v053), Map.of(), Set.of()).getFirst().resumo())
+			.isEqualTo("viagem extra em conflito");
+		Viagem regular = viagem("053", "17:40", "18:20", "programada", "regular", V1016, "1016", "van", PAULO,
+				"Paulo Barbosa");
+		assertThat(CalculoDosConflitos.calcular(List.of(v037, regular), Map.of(), Set.of()).getFirst().resumo())
+			.isEqualTo("viagens em conflito de horário");
+	}
+
 }
