@@ -16,6 +16,9 @@ public interface ContratosDaEmpresa {
 	/** Todos os contratos, por número. */
 	List<Resumo> listar();
 
+	/** Todos os clientes, com ou sem contrato, pelo nome (Financeiro, 030a). */
+	List<Cliente> clientes();
+
 	/** O contrato com o cliente, a cobrança, o reajuste, as exigências e os turnos. */
 	Optional<Contrato> buscar(UUID id);
 

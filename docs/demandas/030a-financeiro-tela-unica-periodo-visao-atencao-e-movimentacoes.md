@@ -1,7 +1,7 @@
 ---
 id: 030a
 titulo: Abrir o Financeiro numa tela só, com o período, a visão do período, o que precisa de atenção e as movimentações
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [026, 026c, 027, 028]
 telas: ["Financeiro.dc.html (tela única \"Como está o dinheiro\"): cabeçalho, Período e Filtros, Visão do período, O que precisa de atenção, Contas a receber e a pagar, Movimentações, Ainda não existe"]
@@ -183,6 +183,12 @@ Do `docs/design/dados-ficticios.json`, já no seed da 026, da 026c e da 027 (dat
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend, módulo novo `financeiro`** (`br.com.movia.financeiro`): `GET /api/financeiro`, só leitura, para administrador, diretor e administrativo (403 para os outros). Uma chamada traz o dia e a hora de São Paulo, os clientes (nome e contato), os contratos, **todas** as contas da empresa (a receber e a pagar, com a data de referência, a categoria e o contrato da RN-5 já resolvidos) e as medições da competência anterior ainda não enviadas. As contas de período, filtros, abas, busca, ordem, atenção e posição ficam na tela, como no design (o volume de contas de uma empresa de fretamento é pequeno). Módulo novo porque `medicoes` já depende de `contas` (lançamento da 026c): a leitura junta `contas`, `medicoes` e `contratos` sem criar ciclo.
+- **APIs públicas novas, só leitura:** `ContasDaEmpresa.todas()` (módulo `contas`), `MedicoesDaEmpresa.porIds(...)` e `ContratosDaEmpresa.clientes()`. O RLS isola as empresas; nenhuma tabela nova, **sem migração**.
+- **Início:** `ContasNoInicio` e o link "contas" do cartão "Próximos 30 dias" passam a abrir `/financeiro` (a receber, em atraso, a pagar). Os links do saldo continuam em `/financeiro/contas` até a 030b trazer o caixa.
+- **Frontend:** `app/financeiro/` com o modelo e as contas puras (`financeiro.ts`), a tela (`tela-do-financeiro.*`) e tokens novos `--mv-financeiro-*` no `styles.scss`. Rota `/financeiro`; menu com o item "Financeiro" sem filhos (só a entrada do item, sem mexer no visual da casca, que está na 038). Estado no endereço: `periodo`, `de`, `ate`, `cliente`, `contrato`, `categoria`, `tipo`, `status`, `aba`, `busca`, `ordem`.
+- **Riscos:** conflito com a 038 em `menu.ts`/`casca.spec.ts` (mexo só no item Financeiro); textos que dependem do dia (D = 06/10/2026 nos testes).
+
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/030a-financeiro-tela-unica-periodo-visao-atencao-e-movimentacoes`.
 

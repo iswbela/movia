@@ -2,6 +2,7 @@ package br.com.movia.medicoes;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,6 +15,9 @@ public interface MedicoesDaEmpresa {
 
 	/** As medições da competência, na ordem das linhas dos contratos e depois pelo número do contrato. */
 	List<Resumo> daCompetencia(YearMonth competencia);
+
+	/** As medições com esses ids que existem na empresa, sem ordem (Financeiro, 030a). */
+	List<Resumo> porIds(Collection<UUID> ids);
 
 	/**
 	 * Uma linha da lista.

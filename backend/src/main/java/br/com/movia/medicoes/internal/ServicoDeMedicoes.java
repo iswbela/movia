@@ -10,6 +10,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -171,6 +172,26 @@ class ServicoDeMedicoes implements MedicoesDaEmpresa {
 				.sorted(Comparator.comparing(Resumo::contratoId, linhas.contratosNaOrdemDasLinhas())
 					.thenComparing(Resumo::contrato, Comparator.nullsLast(Comparator.naturalOrder())))
 				.toList();
+		});
+	}
+
+	@Override
+	public List<Resumo> porIds(Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		return transacao.execute(s -> {
+			List<Registro> registros = jdbc.sql(CONSULTA + "where id in (:ids)")
+				.param("ids", ids)
+				.query(ServicoDeMedicoes::registro)
+				.list();
+			if (registros.isEmpty()) {
+				return List.<Resumo>of();
+			}
+			Map<UUID, ContratosDaEmpresa.Resumo> porId = contratos.listar()
+				.stream()
+				.collect(Collectors.toMap(ContratosDaEmpresa.Resumo::id, Function.identity()));
+			return registros.stream().map(r -> resumo(r, porId.get(r.contratoId()))).toList();
 		});
 	}
 

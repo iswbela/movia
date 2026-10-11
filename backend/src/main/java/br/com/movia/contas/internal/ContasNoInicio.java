@@ -29,9 +29,11 @@ import br.com.movia.inicio.LugaresDoInicio;
 @Component
 class ContasNoInicio implements ContribuicaoDoInicio {
 
-	static final String RECEBER = "/financeiro/contas?aba=receber";
-	static final String EM_ATRASO = "/financeiro/contas?aba=receber&situacao=em_atraso";
-	static final String PAGAR = "/financeiro/contas?aba=pagar";
+	// 030a, RN-1: a receber, em atraso e a pagar abrem o Financeiro no estado equivalente; o saldo continua na
+	// tela de Contas até a 030b trazer o Caixa projetado.
+	static final String RECEBER = "/financeiro?aba=receber";
+	static final String EM_ATRASO = "/financeiro?aba=receber&periodo=ano&status=vencida";
+	static final String PAGAR = "/financeiro?aba=pagar";
 	static final String CONTAS = "/financeiro/contas";
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
