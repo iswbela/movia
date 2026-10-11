@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></helmet>
+<div style="font-family:Manrope,system-ui,sans-serif;color:#24221f;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums">
+
+<sc-if value="{{ isSteps }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:80;padding:24px;box-sizing:border-box">
+  <div role="dialog" aria-label="Avisar um problema" style="background:#fff;border-radius:22px;width:min(640px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(20,24,40,.2)">
+    <div style="padding:22px 30px 0">
+      <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#8a8986">Avisar um problema · passo {{ stepNum }} de 3</span><button onClick="{{ close }}" aria-label="Fechar" style="all:unset;cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#6b6966;font-size:22px;line-height:1" style-hover="background:#f0f1f3">×</button></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px"><span style="height:4px;border-radius:999px;background:{{ bar1 }}"></span><span style="height:4px;border-radius:999px;background:{{ bar2 }}"></span><span style="height:4px;border-radius:999px;background:{{ bar3 }}"></span></div>
+    </div>
+
+    <div style="padding:20px 30px 24px;overflow:auto">
+
+      <!-- PASSO 1 -->
+      <sc-if value="{{ isStep1 }}" hint-placeholder-val="{{ false }}">
+        <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">O que aconteceu?</h3>
+        <div style="font-size:14px;color:#6b6966;margin-top:4px">Toque numa opção. O sistema cruza com a escala de hoje e sugere o que fazer.</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:18px">
+          <button onClick="{{ tp.pneu.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:126px;padding:16px;border-radius:16px;background:{{ tp.pneu.bg }};box-shadow:{{ tp.pneu.ring }}" style-hover="background:#f5f6f8"><span style="width:52px;height:52px;border-radius:14px;background:#fff0e3;color:#e0702a;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3.5"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"></path></svg></span><span style="font-size:15px;font-weight:700;line-height:1.25">Pneu furado</span></button>
+          <button onClick="{{ tp.quebrou.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:126px;padding:16px;border-radius:16px;background:{{ tp.quebrou.bg }};box-shadow:{{ tp.quebrou.ring }}" style-hover="background:#f5f6f8"><span style="width:52px;height:52px;border-radius:14px;background:#fdecea;color:#e23a2b;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.77.04"></path></svg></span><span style="font-size:15px;font-weight:700;line-height:1.25">Quebrou / não liga</span></button>
+          <button onClick="{{ tp.ar.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:126px;padding:16px;border-radius:16px;background:{{ tp.ar.bg }};box-shadow:{{ tp.ar.ring }}" style-hover="background:#f5f6f8"><span style="width:52px;height:52px;border-radius:14px;background:#e8eefb;color:#2f6fd6;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"></path><path d="m9 3 3 2 3-2M9 21l3-2 3 2M3 9l2 3-2 3M21 9l-2 3 2 3"></path></svg></span><span style="font-size:15px;font-weight:700;line-height:1.25">Ar-condicionado</span></button>
+          <button onClick="{{ tp.motorista.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:126px;padding:16px;border-radius:16px;background:{{ tp.motorista.bg }};box-shadow:{{ tp.motorista.ring }}" style-hover="background:#f5f6f8"><span style="width:52px;height:52px;border-radius:14px;background:#f1ecfa;color:#7a56c2;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="m17 8 5 5M22 8l-5 5"></path></svg></span><span style="font-size:15px;font-weight:700;line-height:1.25">Motorista faltou</span></button>
+          <button onClick="{{ tp.acidente.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:126px;padding:16px;border-radius:16px;background:{{ tp.acidente.bg }};box-shadow:{{ tp.acidente.ring }}" style-hover="background:#f5f6f8"><span style="width:52px;height:52px;border-radius:14px;background:#fdecea;color:#e23a2b;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 1 1 10 0v6"></path><path d="M5 21a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1z"></path><path d="M21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.9 4.9l.7.7"></path></svg></span><span style="font-size:15px;font-weight:700;line-height:1.25">Acidente</span></button>
+          <button onClick="{{ tp.abastecer.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:126px;padding:16px;border-radius:16px;background:{{ tp.abastecer.bg }};box-shadow:{{ tp.abastecer.ring }}" style-hover="background:#f5f6f8"><span style="width:52px;height:52px;border-radius:14px;background:#eaf6ef;color:#2a9d4f;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"></path><path d="M2 22h14M7 8h4"></path><path d="M15 12h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"></path></svg></span><span style="font-size:15px;font-weight:700;line-height:1.25">Precisa abastecer</span></button>
+          <button onClick="{{ tp.outro.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:126px;padding:16px;border-radius:16px;background:{{ tp.outro.bg }};box-shadow:{{ tp.outro.ring }}" style-hover="background:#f5f6f8"><span style="width:52px;height:52px;border-radius:14px;background:#f0f1f3;color:#6b6966;display:grid;place-items:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.6"></path></svg></span><span style="font-size:15px;font-weight:700;line-height:1.25">Outro</span></button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px;padding-top:14px;border-top:1px dashed #e3e5e9;font-size:12px;color:#8a8986">
+          <span style="font-weight:700;margin-right:2px">Cenários da demo</span>
+          <button onClick="{{ demoA }}" style="all:unset;cursor:pointer;font-weight:600;padding:5px 11px;border-radius:999px;background:#f5f6f8;color:#4b4a48" style-hover="background:#ebedf0">A · Thiago faltou</button>
+          <button onClick="{{ demoB }}" style="all:unset;cursor:pointer;font-weight:600;padding:5px 11px;border-radius:999px;background:#f5f6f8;color:#4b4a48" style-hover="background:#ebedf0">B · Pneu do 1014</button>
+          <button onClick="{{ demoC }}" style="all:unset;cursor:pointer;font-weight:600;padding:5px 11px;border-radius:999px;background:#f5f6f8;color:#4b4a48" style-hover="background:#ebedf0">C · Ar do 1003</button>
+        </div>
+      </sc-if>
+
+      <!-- PASSO 2 -->
+      <sc-if value="{{ isStep2 }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ goStep1 }}" title="Trocar o tipo de problema" style="all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:#f0f1f3;color:#4b4a48" style-hover="background:#e6e8ec">{{ tipoLabel }}</button></div>
+        <h3 style="margin:12px 0 0;font-size:22px;font-weight:800;letter-spacing:-.01em">Com qual ônibus ou motorista?</h3>
+        <div style="display:flex;align-items:center;gap:10px;background:#f5f6f8;border:1px solid #e3e5e9;border-radius:12px;padding:0 14px;margin-top:16px;color:#8a8986"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input autoFocus="{{ true }}" value="{{ q }}" onChange="{{ setQ }}" placeholder="Prefixo do ônibus ou nome do motorista" style="all:unset;flex:1;min-width:0;font-size:16px;font-weight:600;color:#24221f;padding:13px 0"></div>
+        <div style="font-size:12px;font-weight:700;color:#8a8986;letter-spacing:.04em;text-transform:uppercase;margin-top:18px">{{ sugTitle }}</div>
+        <div style="display:flex;flex-direction:column;margin-top:6px">
+          <sc-for list="{{ sugs }}" as="o" hint-placeholder-count="5">
+            <button onClick="{{ o.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;margin:0 -12px;border-radius:12px;background:{{ o.bg }}" style-hover="background:#f5f6f8">
+              <span style="width:38px;height:38px;border-radius:50%;background:#f0f1f3;color:#4b4a48;display:grid;place-items:center"><sc-if value="{{ o.isBus }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"></path><circle cx="7" cy="18" r="2"></circle><path d="M9 18h5"></path><circle cx="16" cy="18" r="2"></circle></svg></sc-if><sc-if value="{{ o.isPerson }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M5 21a7 7 0 0 1 14 0"></path></svg></sc-if></span>
+              <span style="min-width:0;font-size:13px;line-height:1.35;color:#6b6966"><b style="display:block;font-size:15px;color:#24221f">{{ o.label }}</b>{{ o.desc }}</span>
+              <span style="font-size:13px;font-weight:700;color:{{ o.rightFg }};white-space:nowrap">{{ o.right }}</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{ noSugs }}" hint-placeholder-val="{{ false }}"><div style="padding:18px 0;color:#6b6966;font-size:14px">Nada encontrado na escala de hoje. Confira o prefixo ou o nome.</div></sc-if>
+        </div>
+      </sc-if>
+
+      <!-- PASSO 3 -->
+      <sc-if value="{{ isStep3 }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ goStep1 }}" style="all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:#f0f1f3;color:#4b4a48" style-hover="background:#e6e8ec">{{ tipoLabel }}</button><button onClick="{{ goStep2 }}" style="all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:#f0f1f3;color:#4b4a48" style-hover="background:#e6e8ec">{{ alvoChip }}</button></div>
+        <sc-if value="{{ askRoda }}" hint-placeholder-val="{{ true }}">
+          <h3 style="margin:12px 0 0;font-size:22px;font-weight:800;letter-spacing:-.01em">Dá para rodar?</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+            <button onClick="{{ rodaSim.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:14px 18px;border-radius:16px;background:{{ rodaSim.bg }};box-shadow:{{ rodaSim.ring }}" style-hover="background:#f5f6f8"><span style="width:12px;height:12px;border-radius:50%;background:#2a9d4f;flex:none"></span><span style="font-size:13px;line-height:1.3;color:#6b6966"><b style="display:block;font-size:17px;color:#24221f">Sim</b>dá para rodar</span></button>
+            <button onClick="{{ rodaNao.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:14px 18px;border-radius:16px;background:{{ rodaNao.bg }};box-shadow:{{ rodaNao.ring }}" style-hover="background:#f5f6f8"><span style="width:12px;height:12px;border-radius:50%;background:#e23a2b;flex:none"></span><span style="font-size:13px;line-height:1.3;color:#6b6966"><b style="display:block;font-size:17px;color:#24221f">Não</b>precisa parar</span></button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isMotTipo }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:12px 0 0;font-size:22px;font-weight:800;letter-spacing:-.01em">Mais algum detalhe?</h3>
+          <div style="background:#f5f6f8;border-radius:14px;padding:14px 16px;font-size:14px;color:#4b4a48;margin-top:14px">Sem motorista a viagem não sai. Na próxima tela o sistema sugere um substituto livre.</div>
+        </sc-if>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#6b6966;margin-top:18px">Observação (opcional)<textarea value="{{ obs }}" onChange="{{ setObs }}" rows="3" placeholder="Onde está, o que já foi feito, quem avisou…" style="font:inherit;font-size:15px;font-weight:500;color:#24221f;padding:12px 14px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;resize:vertical"></textarea></label>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">
+          <label style="cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:#f0f1f3;font-weight:600;font-size:14px;padding:10px 16px;border-radius:999px" style-hover="background:#e6e8ec"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>{{ fotoBtn }}<input type="file" accept="image/*" onChange="{{ setFoto }}" style="display:none"></label>
+          <sc-if value="{{ hasFoto }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:10px;font-size:13px;color:#4b4a48"><sc-if value="{{ hasFotoUrl }}" hint-placeholder-val="{{ false }}"><img src="{{ fotoUrl }}" alt="Foto anexada" style="width:44px;height:44px;border-radius:10px;object-fit:cover"></sc-if>{{ foto }}<button onClick="{{ rmFoto }}" style="all:unset;cursor:pointer;color:#8a8986;font-weight:700">Remover</button></span></sc-if>
+        </div>
+      </sc-if>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;padding:16px 30px 22px;border-top:1px solid #f0f1f3">
+      <button onClick="{{ back }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" style-hover="background:#e6e8ec">{{ backLabel }}</button>
+      <button onClick="{{ next }}" style="all:unset;cursor:{{ nextCursor }};background:{{ nextBg }};color:{{ nextFg }};font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px">{{ nextLabel }}</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- SOLUÇÃO SUGERIDA -->
+<sc-if value="{{ isSol }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:80;padding:24px;box-sizing:border-box">
+  <div role="dialog" aria-label="Solução sugerida" style="background:#fff;border-radius:22px;width:min(780px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(20,24,40,.2)">
+    <div style="padding:22px 30px 0">
+      <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#8a8986">Avisar um problema · cruzado com a escala de hoje às 06:41</span><button onClick="{{ close }}" aria-label="Fechar" style="all:unset;cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#6b6966;font-size:22px;line-height:1" style-hover="background:#f0f1f3">×</button></div>
+      <h3 style="margin:4px 0 0;font-size:24px;font-weight:800;letter-spacing:-.01em">Solução sugerida</h3>
+      <div style="font-size:15px;color:#4b4a48;margin-top:2px"><b style="color:#24221f">{{ sol.tipoLabel }}</b> · {{ sol.alvoLabel }} · {{ sol.linhaLabel }}</div>
+    </div>
+
+    <div style="padding:16px 30px 8px;overflow:auto">
+      <sc-if value="{{ sol.hasWarn }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:10px;align-items:center;border-radius:14px;background:#fff5ea;padding:12px 16px;margin-bottom:14px;font-size:15px;color:#a3470a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><b>{{ sol.warn }}</b></div>
+      </sc-if>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+        <div style="border-radius:16px;background:#f5f6f8;padding:16px 18px">
+          <div style="font-size:12px;font-weight:700;color:#8a8986;letter-spacing:.04em;text-transform:uppercase">Viagens afetadas hoje</div>
+          <sc-if value="{{ sol.hasTrips }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;margin-top:8px">
+              <sc-for list="{{ sol.trips }}" as="t" hint-placeholder-count="1">
+                <div style="display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid #e6e8ec;font-size:14px;line-height:1.4"><b style="font-size:17px">{{ t.saida }}</b><span><b>Linha {{ t.codigo }}</b> · viagem {{ t.num }} · {{ t.sentido }}<br><span style="color:#6b6966">{{ t.quem }}</span></span></div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ sol.hasNoImpact }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><span style="width:26px;height:26px;border-radius:50%;background:#eaf6ef;color:#2a9d4f;display:grid;place-items:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="font-size:16px;font-weight:700;line-height:1.4;text-wrap:pretty">{{ sol.noImpact }}</span></div>
+            <div style="font-size:13px;color:#6b6966;margin-top:6px;padding-left:36px">{{ sol.noImpactSub }}</div>
+          </sc-if>
+          <sc-for list="{{ sol.notes }}" as="nt" hint-placeholder-count="0"><div style="font-size:13px;color:#6b6966;margin-top:8px;line-height:1.45;text-wrap:pretty">{{ nt.text }}</div></sc-for>
+        </div>
+
+        <sc-if value="{{ sol.hasSub }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius:16px;background:#eaf6ef;padding:16px 18px">
+          <div style="font-size:12px;font-weight:700;color:#1b6b33;letter-spacing:.04em;text-transform:uppercase">{{ sol.subTitle }}</div>
+          <div style="font-size:20px;font-weight:800;margin-top:8px;letter-spacing:-.01em">{{ sol.sub.nome }}</div>
+          <div style="font-size:14px;color:#1b6b33;line-height:1.45;margin-top:2px;text-wrap:pretty">{{ sol.sub.motivo }}</div>
+          <sc-if value="{{ sol.hasAlt }}" hint-placeholder-val="{{ false }}"><button onClick="{{ sol.altOn }}" style="all:unset;cursor:pointer;font-size:13px;font-weight:700;color:#24221f;text-decoration:underline;text-underline-offset:3px;margin-top:12px;display:inline-block">{{ sol.altLabel }}</button></sc-if>
+        </div>
+        </sc-if>
+      </div>
+
+      <div style="font-size:12px;font-weight:700;color:#8a8986;letter-spacing:.04em;text-transform:uppercase;margin-top:22px">O que fazer</div>
+      <div style="display:flex;flex-direction:column;margin-top:4px">
+
+        <div style="padding:14px 0;border-bottom:1px solid #f0f1f3;opacity:{{ o.trocar.op }}">
+          <button onClick="{{ o.trocar.on }}" style="all:unset;cursor:{{ o.trocar.cursor }};display:flex;gap:14px;align-items:flex-start;width:100%;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:7px;flex:none;margin-top:1px;display:grid;place-items:center;background:{{ o.trocar.bg }};box-shadow:{{ o.trocar.ring }};color:#fff"><sc-if value="{{ o.trocar.checked }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:700">Trocar nas viagens afetadas</span><span style="display:block;font-size:13px;color:#6b6966;margin-top:2px">{{ sol.trocarSub }}</span></span></button>
+        </div>
+
+        <div style="padding:14px 0;border-bottom:1px solid #f0f1f3;opacity:{{ o.mot.op }}">
+          <button onClick="{{ o.mot.on }}" style="all:unset;cursor:{{ o.mot.cursor }};display:flex;gap:14px;align-items:flex-start;width:100%;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:7px;flex:none;margin-top:1px;display:grid;place-items:center;background:{{ o.mot.bg }};box-shadow:{{ o.mot.ring }};color:#fff"><sc-if value="{{ o.mot.checked }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:700">Avisar os motoristas pelo WhatsApp</span><span style="display:block;font-size:13px;color:#6b6966;margin-top:2px">{{ sol.motSub }}</span></span></button>
+          <sc-if value="{{ o.mot.checked }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:10px 0 0 36px"><div style="font-size:12px;font-weight:700;color:#8a8986">Prévia da mensagem</div><div style="background:#f5f6f8;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6;margin-top:6px;white-space:pre-wrap">{{ sol.motText }}</div></div>
+          </sc-if>
+        </div>
+
+        <div style="padding:14px 0;border-bottom:1px solid #f0f1f3;opacity:{{ o.cli.op }}">
+          <button onClick="{{ o.cli.on }}" style="all:unset;cursor:{{ o.cli.cursor }};display:flex;gap:14px;align-items:flex-start;width:100%;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:7px;flex:none;margin-top:1px;display:grid;place-items:center;background:{{ o.cli.bg }};box-shadow:{{ o.cli.ring }};color:#fff"><sc-if value="{{ o.cli.checked }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:700">Avisar o cliente</span><span style="display:block;font-size:13px;color:#6b6966;margin-top:2px">{{ sol.cliSub }}</span></span></button>
+          <sc-if value="{{ o.cli.checked }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:10px 0 0 36px"><div style="font-size:12px;font-weight:700;color:#8a8986">Prévia da mensagem</div><div style="background:#f5f6f8;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6;margin-top:6px;white-space:pre-wrap">{{ sol.cliText }}</div></div>
+          </sc-if>
+        </div>
+
+        <div style="padding:14px 0">
+          <button onClick="{{ o.pend.on }}" style="all:unset;cursor:pointer;display:flex;gap:14px;align-items:flex-start;width:100%;box-sizing:border-box"><span style="width:22px;height:22px;border-radius:7px;flex:none;margin-top:1px;display:grid;place-items:center;background:{{ o.pend.bg }};box-shadow:{{ o.pend.ring }};color:#fff"><sc-if value="{{ o.pend.checked }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:700">Abrir pendência</span><span style="display:block;font-size:13px;color:#6b6966;margin-top:2px">{{ sol.pendencia }}</span></span></button>
+          <sc-if value="{{ o.pend.checked }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:12px 0 0 36px">
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#6b6966">Para
+                <div style="display:inline-flex;background:#f5f6f8;border-radius:999px;padding:4px;gap:2px">
+                  <sc-for list="{{ resps }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.on }}" title="{{ r.pessoa }}" style="all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ r.bg }};color:{{ r.fg }}">{{ r.label }}</button></sc-for>
+                </div>
+              </div>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#6b6966">Prazo · hoje até<input type="time" value="{{ prazo }}" onChange="{{ setPrazo }}" style="font:inherit;font-size:15px;font-weight:700;color:#24221f;padding:8px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+              <span style="font-size:13px;color:#6b6966;padding-bottom:10px">{{ respPessoa }}</span>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;padding:16px 30px 22px;border-top:1px solid #f0f1f3;flex-wrap:wrap">
+      <button onClick="{{ back }}" style="all:unset;cursor:pointer;color:#6b6966;font-weight:600;font-size:15px;padding:12px 14px;border-radius:999px;margin-right:auto" style-hover="background:#f0f1f3">← Voltar</button>
+      <button onClick="{{ registrar }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" style-hover="background:#e6e8ec">Só registrar</button>
+      <button onClick="{{ resolver }}" style="all:unset;cursor:pointer;background:#24221f;color:#fff;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px" style-hover="background:#000">Resolver agora</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#24221f;color:#fff;padding:14px 16px 14px 22px;border-radius:999px;font-size:14px;box-shadow:0 12px 32px rgba(20,24,40,.25);display:flex;gap:16px;align-items:center;z-index:90;width:max-content;max-width:calc(100vw - 48px);box-sizing:border-box"><span style="text-wrap:pretty">{{ toast }}</span><sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ undo }}" style="all:unset;cursor:pointer;color:#ff9783;font-weight:700;white-space:nowrap">Desfazer</button></sc-if><button onClick="{{ hideToast }}" aria-label="Fechar aviso" style="all:unset;cursor:pointer;color:#b0afad;font-size:18px;line-height:1;padding:0 4px">×</button></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { open: false, step: 1, tipo: null, alvo: null, q: '', roda: null, obs: '', foto: '', fotoUrl: '', loading: false, opt: { trocar: true, mot: true, cli: true, pend: true }, resp: 'Oficina', prazo: '12:00', subIdx: 0, resumeId: null, toast: '', undo: null };
+
+  componentDidMount() {
+    this._open = (e) => this.openFlow(e && e.detail);
+    this._sync = () => { if (!this.raw()) { clearTimeout(this._t); this.setState({ toast: '', undo: null, open: false }); } else this.forceUpdate(); };
+    this._key = (e) => { if (e.key === 'Escape' && this.state.open) this.close(); };
+    window.addEventListener('trajeto-avisar', this._open);
+    window.addEventListener('trajeto-demo', this._sync);
+    window.addEventListener('storage', this._sync);
+    window.addEventListener('keydown', this._key);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('trajeto-avisar', this._open);
+    window.removeEventListener('trajeto-demo', this._sync);
+    window.removeEventListener('storage', this._sync);
+    window.removeEventListener('keydown', this._key);
+    clearTimeout(this._t); clearTimeout(this._l);
+  }
+
+  raw() { try { return localStorage.getItem('trajeto-demo'); } catch (e) { return null; } }
+  demo() { let d = {}; try { d = JSON.parse(this.raw() || '{}') || {}; } catch (e) {} return { cf1: d.cf1 || 'open', problemas: d.problemas || [] }; }
+  save(patch) {
+    let cur = {}; try { cur = JSON.parse(this.raw() || '{}') || {}; } catch (e) {}
+    try { localStorage.setItem('trajeto-demo', JSON.stringify({ ...cur, ...patch })); } catch (e) {}
+    window.dispatchEvent(new Event('trajeto-demo'));
+  }
+
+  get K() {
+    if (this._K) return this._K;
+    return (this._K = {
+      TIPOS: { pneu: { label: 'Pneu furado', veic: true }, quebrou: { label: 'Quebrou / não liga', veic: true }, ar: { label: 'Ar-condicionado', veic: true }, motorista: { label: 'Motorista faltou', veic: false }, acidente: { label: 'Acidente', veic: null }, abastecer: { label: 'Precisa abastecer', veic: true }, outro: { label: 'Outro', veic: null } },
+      VEIC: { '1001': 'ônibus', '1002': 'ônibus', '1003': 'ônibus', '1004': 'ônibus', '1005': 'ônibus', '1006': 'ônibus', '1007': 'ônibus', '1008': 'ônibus', '1009': 'ônibus', '1010': 'ônibus', '1011': 'ônibus', '1012': 'micro', '1013': 'micro', '1014': 'micro', '1015': 'micro', '1016': 'van', '1017': 'ônibus', '1018': 'van' },
+      RES: { '1007': 'reserva · 2023 · cobre o 1009', '1010': 'reserva · 2024 · na garagem', '1018': 'van reserva · 2024 · na garagem', '1008': 'reserva · 2016 · na garagem', '1011': 'parado — licença vencida', '1009': 'na oficina (OS-0241)', '1015': 'em revisão' },
+      CLI: { 'Mineração Pedra Alta': { curto: 'Pedra Alta', contato: 'Marina Couto', ar: true, idade: true }, 'Laticínios Vertente': { curto: 'Laticínios Vertente', contato: 'Sérgio Paiva', ar: false }, 'Metalúrgica Ferrovale': { curto: 'Ferrovale', contato: 'Carla Menezes', ar: false }, 'Atlas Log — CD': { curto: 'Atlas Log', contato: 'Diego Furtado', ar: true, idade: true }, 'Hospital Vida Plena': { curto: 'Vida Plena', contato: 'Patrícia Lopes', ar: true } },
+      FOLG: [{ nome: 'Adriano Gomes', motivo: 'folguista na garagem · CNH D, documentos em dia, livre o dia todo' }, { nome: 'Anderson Rodrigues', motivo: 'folguista · CNH D, documentos em dia, livre o dia todo' }],
+      VPOOL: [['1010', 'reserva, 2024 — na garagem, documentos em dia, atende o contrato'], ['1018', 'van reserva, 2024 — na garagem, documentos em dia'], ['1008', 'reserva, 2016 — na garagem, documentos em dia']],
+      SE: { pneu: 'o pneu for trocado', quebrou: 'o conserto ficar pronto', ar: 'o ar for consertado', abastecer: 'for abastecido', acidente: 'for liberado', outro: 'for resolvido' },
+      PHR: { pneu: 'está com pneu furado', quebrou: 'está com defeito', ar: 'está com o ar-condicionado com defeito', abastecer: 'precisa abastecer', acidente: 'se envolveu em um acidente', outro: 'teve um problema' },
+      PRZ: { pneu: 'o pneu será trocado', quebrou: 'o conserto fica pronto', ar: 'o conserto fica pronto', abastecer: 'será abastecido', acidente: 'deve ser liberado', outro: 'deve ser liberado' },
+      CAUSA: { pneu: (v) => `O ${v} teve um pneu furado.`, quebrou: (v) => `O ${v} apresentou defeito.`, ar: (v) => `O ar-condicionado do ${v} apresentou defeito.`, abastecer: (v) => `O ${v} precisa abastecer.`, acidente: (v) => `O ${v} se envolveu em um acidente.`, outro: (v) => `O ${v} teve um problema.` },
+      PEND: { pneu: (v) => `Trocar o pneu do ${v}`, quebrou: (v, nao) => nao ? `Consertar o ${v} (não liga)` : `Verificar o defeito do ${v}`, ar: (v) => `Consertar o ar-condicionado do ${v}`, abastecer: (v) => `Abastecer o ${v}`, acidente: (v) => `Registrar o acidente do ${v}: boletim, seguro e fotos`, outro: (v) => `Verificar o problema do ${v}` },
+      DIAR: { pneu: 'pneu furado', quebrou: 'quebrou / não liga', ar: 'ar-condicionado com defeito', abastecer: 'precisa abastecer', acidente: 'acidente', outro: 'problema avisado' },
+      PARADO: { pneu: 'pneu', quebrou: 'quebrado', ar: 'ar-condicionado', abastecer: 'abastecimento', acidente: 'acidente', outro: 'problema' },
+      RESP: { 'Eu': 'Ronaldo Lessa', 'Oficina': 'Oficina', 'Tráfego': 'Tráfego' },
+      PESSOA: { 'Eu': 'Ronaldo Lessa (você)', 'Oficina': 'Edson Pires, manutenção', 'Tráfego': 'Júlio Ramos, tráfego' },
+      LINES: [
+        { cliente: 'Mineração Pedra Alta', rows: [
+          { codigo: '101', nome: 'Contagem (Eldorado) → Mina', veiculo: '1001', trips: [['A','ida','04:35','Ademir Pereira',3],['C','volta','06:05','Fernando Martins',10],['B','ida','12:35','Cícero Valadares'],['A','volta','14:05','Ademir Pereira'],['C','ida','20:35','Fernando Martins'],['B','volta','22:05','Cícero Valadares']] },
+          { codigo: '102', nome: 'BH (Barreiro) → Mina', veiculo: '1002', trips: [['A','ida','04:45','Gustavo Araújo',4],['C','volta','06:05','Elaine Fonseca',11],['B','ida','12:45','Reginaldo Tavares'],['A','volta','14:05','Gustavo Araújo'],['C','ida','20:45','Elaine Fonseca'],['B','volta','22:05','Reginaldo Tavares']] },
+          { codigo: '103', nome: 'Nova Lima (Centro) → Mina', veiculo: '1003', trips: [['A','ida','05:05','José Rezende',5],['C','volta','06:05','Rogério Campos',12],['B','ida','13:05','Joaquim Nascimento'],['A','volta','14:05','José Rezende'],['C','ida','21:05','Rogério Campos',42],['B','volta','22:05','Joaquim Nascimento']] },
+          { codigo: '104', nome: 'Itabirito (Centro) → Mina', veiculo: '1004', trips: [['A','ida','05:20','Ricardo Vieira',9],['C','volta','06:05','Marcos Nogueira',13],['B','ida','13:20','Rodrigo Pinto'],['A','volta','14:05','Ricardo Vieira'],['C','ida','21:20','Marcos Nogueira'],['B','volta','22:05','Rodrigo Pinto']] } ] },
+        { cliente: 'Laticínios Vertente', rows: [
+          { codigo: '201', nome: 'Sete Lagoas → Fábrica', veiculo: '1013', trips: [['1º','ida','04:20','Kátia Dias',2],['2º','ida','12:50','Caio Barros'],['1º','volta','13:25','Kátia Dias'],['2º','volta','21:45','Caio Barros']] },
+          { codigo: '202', nome: 'Prudente de Morais → Fábrica', veiculo: '1014', trips: [['1º','ida','04:15','Robson Bittencourt',1],['2º','ida','12:45','Leandro Fernandes'],['1º','volta','13:25','Robson Bittencourt'],['2º','volta','21:45','Leandro Fernandes']] } ] },
+        { cliente: 'Metalúrgica Ferrovale', rows: [
+          { codigo: '301', nome: 'Betim (Centro) → Ferrovale', veiculo: '1005', trips: [['1º','ida','05:10','Márcio Costa',6],['2º','ida','14:10','Sabrina Silva'],['1º','volta','15:05','Márcio Costa'],['2º','volta','23:53','Sabrina Silva']] },
+          { codigo: '302', nome: 'Contagem (C. Industrial) → Ferrovale', veiculo: '1009', trips: [['1º','ida','05:10','Vinícius Lima',7,0,'','1007'],['2º','ida','14:10','Bruno Carvalho',31,0,'CF-1'],['1º','volta','15:05','Vinícius Lima',34,0,'CF-1'],['2º','volta','23:53','Bruno Carvalho',51,0,'CF-1']] },
+          { codigo: '303', nome: 'Igarapé → Ferrovale', veiculo: '1006', trips: [['1º','ida','05:10','Ronaldo Cavalcante',8],['2º','ida','14:10','Valdir Machado'],['1º','volta','15:05','Ronaldo Cavalcante'],['2º','volta','23:53','Valdir Machado']] } ] },
+        { cliente: 'Atlas Log — CD', rows: [
+          { codigo: '401', nome: 'BH (Est. Vilarinho) → CD Atlas', veiculo: '1012', trips: [['ADM','ida','07:05','Thiago Santos',15],['ADM','volta','18:05','Thiago Santos']] },
+          { codigo: '402', nome: 'Contagem (Centro) → CD Atlas', veiculo: '1016', trips: [['ADM','ida','07:30','Paulo Barbosa'],['EXTRA','ida','17:40','Paulo Barbosa',53],['ADM','volta','18:05','Paulo Barbosa',37]] } ] },
+        { cliente: 'Hospital Vida Plena', rows: [
+          { codigo: '501', nome: 'BH (Est. Central) → Hospital', veiculo: '1017', trips: [['Diurno','ida','06:15','Hélio Correia',14],['Not.','volta','07:05','Wellington Teixeira'],['Not.','ida','18:15','Wellington Teixeira'],['Diurno','volta','19:05','Hélio Correia']] } ] }
+      ]
+    });
+  }
+
+  toMin(h) { const [a, b] = h.split(':').map(Number); return a * 60 + b; }
+  fmt(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  vt(id) { return this.K.VEIC[id] || 'ônibus'; }
+  vl(id) { return `${this.vt(id)} ${id}`; }
+  VL(id) { const s = this.vl(id); return s.charAt(0).toUpperCase() + s.slice(1); }
+  cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  join(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; }
+  norm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  vlist(ts) { return ts.length === 1 ? `viagem ${ts[0].num} (${ts[0].saida})` : `viagens ${this.join(ts.map(t => `${t.num} (${t.saida})`))}`; }
+
+  trips(d, excludeId) {
+    const out = []; let n = 16; const used = new Set(); this.K.LINES.forEach(g => g.rows.forEach(r => r.trips.forEach(t => { if (t[4]) used.add(t[4]); })));
+    this.K.LINES.forEach(g => g.rows.forEach(r => r.trips.forEach(t => {
+      const [turno, sentido, saida, motorista, num, , cf, veicReal] = t;
+      const id = num || (() => { while (used.has(n)) n++; return n++; })();
+      let veiculo = veicReal || r.veiculo;
+      if (cf === 'CF-1' && d.cf1 !== 'open') veiculo = '1007';
+      out.push({ key: r.codigo + '-' + saida, num: String(id).padStart(3, '0'), codigo: r.codigo, nome: r.nome, cliente: g.cliente, saida, start: this.toMin(saida), sentido, turno, motorista, veiculo });
+    })));
+    d.problemas.forEach(p => { if (p.id !== excludeId && p.swap && p.status !== 'registrado') out.forEach(t => { if ((p.tripKeys || []).includes(t.key)) t[p.swap.field] = p.swap.to; }); });
+    return out.sort((a, b) => a.start - b.start);
+  }
+
+  sugList(d) {
+    const s = this.state, K = this.K, NOW = 400, T = this.trips(d, s.resumeId);
+    const veics = Object.keys(K.VEIC).map(id => {
+      const nx = T.find(t => t.veiculo === id && t.start >= NOW), any = T.find(t => t.veiculo === id);
+      return { kind: 'veiculo', id, label: this.VL(id), desc: nx ? `linha ${nx.codigo} · ${K.CLI[nx.cliente].curto}` : (K.RES[id] || (any ? `linha ${any.codigo} · sem mais viagens hoje` : '')), right: nx ? `próx. ${nx.saida}` : '', sort: nx ? nx.start : 9999 };
+    }).sort((a, b) => a.sort - b.sort);
+    const names = [...new Set(T.map(t => t.motorista))];
+    const mots = names.map(m => {
+      const nx = T.find(t => t.motorista === m && t.start >= NOW), ref = nx || T.find(t => t.motorista === m);
+      return { kind: 'motorista', id: m, label: m, desc: `linha ${ref.codigo} · ${K.CLI[ref.cliente].curto}`, right: nx ? `próx. ${nx.saida}` : 'sem mais viagens', sort: nx ? nx.start : 9999 };
+    }).concat(K.FOLG.filter(f => !names.includes(f.nome)).map(f => ({ kind: 'motorista', id: f.nome, label: f.nome, desc: 'folguista · CNH D', right: 'livre', sort: 9998 }))).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
+    const tp = K.TIPOS[s.tipo] || {};
+    let list = s.tipo === 'motorista' ? [...mots, ...veics] : tp.veic ? [...veics, ...mots] : [...veics, ...mots].sort((a, b) => a.sort - b.sort);
+    const q = this.norm(s.q.trim());
+    if (q) list = list.filter(o => this.norm(o.label + ' ' + o.desc).includes(q));
+    list = list.slice(0, q ? 10 : 8);
+    const title = q ? (list.length ? 'Resultados na escala de hoje' : '') : (s.tipo === 'motorista' ? 'Motoristas da escala de hoje · por horário' : tp.veic ? 'Ônibus da escala de hoje · por horário' : 'Da escala de hoje · por horário');
+    return { title, list: list.map(o => { const sel = !!s.alvo && s.alvo.id === o.id; return { ...o, isBus: o.kind === 'veiculo', isPerson: o.kind === 'motorista', bg: sel ? '#f5f6f8' : 'transparent', right: sel ? '✓ selecionado' : o.right, rightFg: sel ? '#1b6b33' : (o.right.startsWith('próx') ? '#24221f' : '#8a8986'), on: () => this.setState({ alvo: { kind: o.kind, id: o.id }, step: 3 }) }; }) };
+  }
+
+  solve(d, st) {
+    const K = this.K, NOW = 400, T = this.trips(d, st.resumeId), tp = st.tipo;
+    const used = new Set(d.problemas.filter(p => p.id !== st.resumeId && p.swap && p.status !== 'registrado').map(p => p.swap.to));
+    const isMot = tp === 'motorista';
+    let veic = st.alvo.kind === 'veiculo' ? st.alvo.id : null, mot = st.alvo.kind === 'motorista' ? st.alvo.id : null;
+    if (isMot && !mot) { const nx = T.find(t => t.veiculo === veic && t.start >= NOW); mot = nx ? nx.motorista : null; }
+    if (!isMot && !veic) { const nx = T.find(t => t.motorista === mot && t.start >= NOW); veic = nx ? nx.veiculo : null; }
+    const sol = { tipoLabel: K.TIPOS[tp].label, isMot, veic, mot, warn: '', trips: [], noImpact: '', noImpactSub: '', notes: [], candidates: [], swap: null, watch: [], parado: null, resp: 'Oficina', prazo: '18:00', pendencia: '', mot: { recipients: [], lines: [], header: '' }, cli: null, cliDefault: false, ref: null };
+    const HA = '*Irmãos Lessa — escala de hoje (06/10) alterada*', HV = '*Irmãos Lessa — aviso de hoje (06/10)*';
+    let up = [];
+    if (isMot) {
+      sol.alvoLabel = mot || this.VL(veic);
+      up = mot ? T.filter(t => t.motorista === mot && t.start >= NOW) : [];
+      const curated = mot === 'Thiago Santos';
+      sol.trips = curated ? up.slice(0, 1) : up;
+      sol.resp = 'Tráfego'; sol.prazo = '12:00';
+      sol.pendencia = curated ? 'Falar com Thiago Santos e definir quem faz a volta das 18:05' : `Registrar a falta de ${mot} e falar com ele`;
+      if (curated && up[1]) sol.notes.push({ text: `A volta das ${up[1].saida} continua com Thiago Santos por enquanto — o tráfego decide até 12:00 (pendência abaixo).` });
+      const cands = K.FOLG.filter(f => !used.has(f.nome) && f.nome !== mot);
+      sol.candidates = cands.map(f => ({ nome: f.nome, id: f.nome, motivo: f.motivo }));
+      if (sol.trips.length && cands.length) sol.swap = { field: 'motorista', from: mot, to: cands[st.subIdx % cands.length].nome };
+      if (!sol.trips.length) sol.noImpact = mot ? `Nenhuma viagem de ${mot} até o fim do dia` : 'Nenhuma viagem afetada hoje';
+      sol.ref = sol.trips[0] || T.find(t => t.motorista === mot) || null;
+    } else {
+      sol.alvoLabel = this.VL(veic);
+      up = T.filter(t => t.veiculo === veic && t.start >= NOW);
+      const nx = up[0], gap = nx ? nx.start - NOW : 1e9, cli = nx ? K.CLI[nx.cliente] : null, nao = st.roda === 'nao';
+      let swap = false, prazo = nx ? nx.start - 30 : 1080;
+      if (tp === 'pneu' || tp === 'abastecer') swap = nao && gap < 90;
+      else if (tp === 'ar') { swap = nao || !!(cli && cli.ar); if (cli && cli.ar) sol.warn = `O contrato da ${cli.curto} exige ar-condicionado.`; if (swap && nx) prazo = nx.start - 65; }
+      else swap = nao;
+      if (swap && tp !== 'ar') prazo = 1080;
+      if (tp === 'abastecer') sol.resp = 'Tráfego';
+      if (tp === 'acidente' || tp === 'outro') sol.resp = 'Eu';
+      sol.prazo = this.fmt(Math.floor(prazo / 5) * 5);
+      sol.pendencia = K.PEND[tp](this.vl(veic), nao);
+      if (nao) sol.parado = veic;
+      if (!nx) sol.noImpact = `Nenhuma viagem do ${this.vl(veic)} até o fim do dia`;
+      else if (!swap) { sol.noImpact = `Nenhuma viagem afetada se ${K.SE[tp]} até ${sol.prazo}`; sol.noImpactSub = `Próxima viagem do ${this.vl(veic)}: ${nx.saida}, linha ${nx.codigo} (${nx.motorista}).`; sol.watch = [nx.key]; }
+      else sol.trips = up;
+      const kind = this.vt(veic);
+      const pool = K.VPOOL.filter(([id]) => id !== veic && !used.has(id) && (id !== '1018' || kind !== 'ônibus') && (id !== '1008' || !(cli && cli.idade)) && (tp !== 'ar' || id !== '1008'));
+      sol.candidates = pool.map(([id, m]) => ({ nome: this.VL(id), id, motivo: tp === 'ar' && id === '1010' ? 'reserva, 2024, com ar-condicionado — na garagem, documentos em dia, atende o contrato' : m }));
+      if (sol.trips.length && pool.length) sol.swap = { field: 'veiculo', from: veic, to: sol.candidates[st.subIdx % pool.length].id };
+      sol.ref = nx || T.find(t => t.veiculo === veic) || null;
+    }
+    sol.trips.filter(t => t.motorista === 'Rogério Campos').forEach(t => sol.notes.push({ text: `A viagem ${t.num} (${t.saida}) também tem um alerta: Rogério Campos está com o exame toxicológico vencido.` }));
+    const FT = 'Dúvidas: tráfego (31) 90000-0001.';
+    if (sol.swap && sol.swap.field === 'motorista') {
+      const to = sol.swap.to, t0 = sol.trips[0];
+      sol.mot = { recipients: [to], header: HA, lines: [`${to}: você assume a ${this.vlist(sol.trips)} da linha ${t0.codigo}, saída ${t0.nome.split(' → ')[0]}, ${this.vl(t0.veiculo)}.`] };
+    } else if (sol.swap) {
+      const by = []; sol.trips.forEach(t => { let g = by.find(x => x[0] === t.motorista); if (!g) by.push(g = [t.motorista, []]); g[1].push(t); });
+      sol.mot = { recipients: by.map(g => g[0]), header: HA, lines: by.map(([m, ts]) => `${m}: ${this.vlist(ts)}, linha ${ts[0].codigo} — veículo agora é o *${sol.swap.to}* (antes ${veic}).`) };
+    } else if (!isMot && up.length) {
+      const names = [...new Set(up.map(t => t.motorista))];
+      sol.mot = { recipients: names, header: HV, lines: [`${this.join(names)}: o ${this.vl(veic)} ${K.PHR[tp]}; ${K.PRZ[tp]} até ${sol.prazo}. Viagens de hoje mantidas no horário.`] };
+    }
+    sol.motText = sol.mot.lines.length ? [sol.mot.header, ...sol.mot.lines, FT].join('\n') : '';
+    const ref = sol.trips[0] || (sol.watch.length ? T.find(t => t.key === sol.watch[0]) : null);
+    const co = ref ? K.CLI[ref.cliente] : null;
+    if (co) {
+      let body;
+      if (sol.swap && sol.swap.field === 'motorista') body = sol.trips.length === 1 ? `A viagem das ${ref.saida} da linha ${ref.codigo} sai no horário, com o motorista ${sol.swap.to}.` : `As viagens de hoje da linha ${ref.codigo} (${this.join(sol.trips.map(t => t.saida))}) saem no horário, com o motorista ${sol.swap.to}.`;
+      else if (sol.swap) body = `${K.CAUSA[tp](this.vl(veic))} A partir das ${ref.saida}, a linha ${ref.codigo} roda com o ${this.vl(sol.swap.to)}${tp === 'ar' ? ', com ar-condicionado' : ''}. Os horários estão mantidos.`;
+      else if (sol.trips.length) body = isMot ? `Estamos escalando outro motorista para a viagem das ${ref.saida} da linha ${ref.codigo} e avisamos em seguida.` : `${K.CAUSA[tp](this.vl(veic))} Estamos resolvendo e avisamos sobre a viagem das ${ref.saida}.`;
+      else body = `O ${this.vl(veic)} da linha ${ref.codigo} passa por um reparo rápido. As viagens de hoje seguem no horário.`;
+      sol.cli = { label: `${co.contato} · ${co.curto}`, text: `Bom dia, ${co.contato.split(' ')[0]}. ${body}\n— Irmãos Lessa, tráfego` };
+      sol.cliDefault = sol.trips.length > 0;
+    }
+    sol.codigo = sol.ref ? sol.ref.codigo : '';
+    sol.linhaLabel = sol.ref ? `linha ${sol.ref.codigo} · ${K.CLI[sol.ref.cliente].curto}` : 'sem viagem hoje';
+    return sol;
+  }
+
+  openFlow(detail) {
+    clearTimeout(this._l);
+    if (detail && detail.resume) {
+      const p = this.demo().problemas.find(x => x.id === detail.resume);
+      if (p) { this.setState({ open: true, tipo: p.tipo, alvo: p.alvo, roda: p.roda, obs: p.obs || '', foto: p.foto || '', fotoUrl: '', q: '', resumeId: p.id, loading: false }, () => this.goSolution()); return; }
+    }
+    this.setState({ open: true, step: 1, tipo: null, alvo: null, q: '', roda: null, obs: '', foto: '', fotoUrl: '', loading: false, resumeId: null, subIdx: 0 });
+  }
+  close() { clearTimeout(this._l); this.setState({ open: false, loading: false }); }
+  goSolution() {
+    const st = { ...this.state, subIdx: 0 }, sol = this.solve(this.demo(), st);
+    this.setState({ step: 4, loading: false, subIdx: 0, resp: sol.resp, prazo: sol.prazo, opt: { trocar: !!sol.swap, mot: sol.mot.recipients.length > 0, cli: !!sol.cli && sol.cliDefault, pend: true } });
+  }
+  showToast(msg, undo, ms) { clearTimeout(this._t); this.setState({ toast: msg, undo: undo || null }); this._t = setTimeout(() => this.setState({ toast: '', undo: null }), ms || 12000); }
+
+  resolve(registrar) {
+    const s = this.state, K = this.K, d = this.demo(), sol = this.solve(d, s);
+    const prev = s.resumeId ? d.problemas.find(p => p.id === s.resumeId) : null;
+    const id = prev ? prev.id : 'p' + Date.now();
+    const seq = prev ? prev.seq : d.problemas.reduce((m, p) => Math.max(m, p.seq || 0), 0) + 1;
+    const time = prev ? prev.time : this.fmt(400 + seq);
+    const swapOn = !registrar && s.opt.trocar && !!sol.swap;
+    const motOn = !registrar && s.opt.mot && sol.mot.recipients.length > 0;
+    const cliOn = !registrar && s.opt.cli && !!sol.cli;
+    const pendOn = !registrar && s.opt.pend;
+    const status = registrar ? 'registrado' : (pendOn ? 'andamento' : 'resolvido');
+    const n = sol.trips.length, t0 = sol.trips[0], cod = sol.codigo;
+    let acao;
+    if (registrar) acao = n ? `registrado, aguardando decisão · ${n} viage${n > 1 ? 'ns afetadas' : 'm afetada'}` : 'registrado, aguardando decisão';
+    else if (swapOn) acao = sol.swap.field === 'motorista' ? `${sol.swap.to} assume a ${this.vlist(sol.trips)} da linha ${cod}` : `o ${this.vl(sol.swap.to)} assume a linha ${cod} a partir das ${t0.saida}`;
+    else if (pendOn) acao = `${K.RESP[s.resp]} resolve até ${s.prazo}${n ? '' : ', nenhuma viagem afetada'}`;
+    else acao = 'resolvido na hora';
+    const rec = {
+      id, seq, time, tipo: s.tipo, tipoLabel: sol.tipoLabel, alvo: s.alvo, roda: s.roda, obs: s.obs, foto: s.foto, status,
+      resp: pendOn ? s.resp : null, respNome: pendOn ? K.RESP[s.resp] : '', prazo: s.prazo, pendencia: sol.pendencia, codigo: cod,
+      titulo: sol.isMot ? `Motorista faltou — ${sol.alvoLabel}${cod ? ` (linha ${cod})` : ''}` : `${sol.tipoLabel} — ${sol.alvoLabel}${cod ? ` (linha ${cod})` : ''}`,
+      diarioB: sol.alvoLabel, diarioT: sol.isMot ? `faltou — ${acao}` : `${K.DIAR[s.tipo]} — ${acao}`, acao,
+      attnLabel: sol.isMot ? `${sol.alvoLabel} faltou` : `${sol.veic}: ${K.DIAR[s.tipo]}`,
+      tripKeys: sol.trips.map(t => t.key), tripsN: n, swap: swapOn ? sol.swap : null, sent: swapOn ? motOn : true,
+      motRecipients: sol.mot.recipients, motLines: sol.mot.lines, motAvisado: motOn, cliAvisado: cliOn, watch: sol.watch,
+      parado: registrar || pendOn ? sol.parado : null, paradoMotivo: K.PARADO[s.tipo] || ''
+    };
+    const problemas = prev ? d.problemas.map(p => p.id === id ? rec : p) : [...d.problemas, rec];
+    this.save({ problemas });
+    let msg;
+    if (registrar) msg = 'Problema registrado. Fica nos alertas até alguém decidir.';
+    else {
+      const parts = [];
+      if (swapOn) parts.push(sol.swap.field === 'motorista' ? `${sol.swap.to} assume a ${this.vlist(sol.trips)}` : `${this.VL(sol.swap.to)} assume a linha ${cod}`);
+      const nm = (motOn ? sol.mot.recipients.length : 0) + (cliOn ? 1 : 0);
+      if (nm) parts.push(`${nm} mensage${nm > 1 ? 'ns enviadas' : 'm enviada'}`);
+      if (pendOn) parts.push(`pendência: ${K.RESP[s.resp]} até ${s.prazo}`);
+      msg = '✓ Pronto' + (parts.length ? ' — ' + parts.join(' · ') : '');
+    }
+    this.setState({ open: false, resumeId: null });
+    this.showToast(msg, { id, prev });
+  }
+
+  renderVals() {
+    const s = this.state, K = this.K, d = this.demo(), isMot = s.tipo === 'motorista';
+    const tp = {};
+    Object.keys(K.TIPOS).forEach(k => { const sel = s.tipo === k; tp[k] = { on: () => this.setState({ tipo: k, step: 2 }), bg: sel ? '#f5f6f8' : '#fff', ring: sel ? 'inset 0 0 0 2px #24221f' : 'inset 0 0 0 1px #e3e5e9' }; });
+    const canNext = s.step === 1 ? !!s.tipo : s.step === 2 ? !!s.alvo : (!!s.alvo && (isMot || !!s.roda) && !s.loading);
+    const step = Math.min(s.step, 3);
+    let sugs = [], sugTitle = '';
+    if (s.open && s.step === 2) { const r = this.sugList(d); sugs = r.list; sugTitle = r.title; }
+    let sol = {}, o = { trocar: {}, mot: {}, cli: {}, pend: {} }, resps = [];
+    if (s.open && s.step === 4 && s.tipo && s.alvo) {
+      const v = this.solve(d, s), cands = v.candidates, n = v.trips.length;
+      const sub = v.swap ? cands.find(c => c.id === v.swap.to) : null;
+      const nextIdx = cands.length > 1 ? (s.subIdx + 1) % cands.length : 0;
+      let trocarSub = 'Nada a trocar — nenhuma viagem afetada';
+      if (n && !v.swap) trocarSub = 'Sem substituto livre agora — o tráfego precisa escalar alguém';
+      else if (v.swap) trocarSub = (v.swap.field === 'motorista' || n === 1) ? `${v.swap.from} → ${v.swap.to} na ${this.vlist(v.trips)}` : `${v.swap.from} → ${v.swap.to} nas ${n} viagens, a partir das ${v.trips[0].saida}`;
+      sol = {
+        tipoLabel: v.tipoLabel, alvoLabel: v.alvoLabel, linhaLabel: v.linhaLabel, hasWarn: !!v.warn, warn: v.warn,
+        hasTrips: n > 0, trips: v.trips.map(t => ({ saida: t.saida, codigo: t.codigo, num: t.num, sentido: t.sentido, quem: `${t.motorista} · ${this.VL(t.veiculo)} · ${t.nome}` })),
+        hasNoImpact: !!v.noImpact, noImpact: v.noImpact, noImpactSub: v.noImpactSub, notes: v.notes,
+        hasSub: !!sub, subTitle: s.subIdx ? 'Substituto escolhido' : (v.swap && v.swap.field === 'motorista' ? 'Motorista substituto sugerido' : 'Veículo substituto sugerido'),
+        sub: sub || {}, hasAlt: !!sub && cands.length > 1, altLabel: cands.length > 1 ? (nextIdx === 0 ? `Voltar para ${cands[0].nome} (sugestão)` : `Ou usar ${cands[nextIdx].nome}`) : '',
+        altOn: () => this.setState({ subIdx: nextIdx }),
+        trocarSub, motSub: v.mot.recipients.length ? `Para ${this.join(v.mot.recipients)}` : 'Nenhum motorista para avisar', motText: v.motText,
+        cliSub: v.cli ? (v.cliDefault ? `Para ${v.cli.label}` : `Para ${v.cli.label} — sem impacto no horário, aviso opcional`) : 'Nenhum cliente afetado', cliText: v.cli ? v.cli.text : '',
+        pendencia: v.pendencia
+      };
+      const box = (key, enabled) => { const c = enabled && !!s.opt[key]; return { checked: c, bg: c ? '#24221f' : '#fff', ring: c ? 'none' : 'inset 0 0 0 1.5px #c9ccd1', op: enabled ? 1 : 0.5, cursor: enabled ? 'pointer' : 'not-allowed', on: () => { if (enabled) this.setState({ opt: { ...this.state.opt, [key]: !this.state.opt[key] } }); } }; };
+      o = { trocar: box('trocar', !!v.swap), mot: box('mot', v.mot.recipients.length > 0), cli: box('cli', !!v.cli), pend: box('pend', true) };
+      resps = ['Eu', 'Oficina', 'Tráfego'].map(r => ({ label: r, pessoa: K.PESSOA[r], on: () => this.setState({ resp: r }), bg: s.resp === r ? '#24221f' : 'transparent', fg: s.resp === r ? '#fff' : '#4b4a48' }));
+    }
+    const roda = (val) => ({ on: () => this.setState({ roda: val }), bg: s.roda === val ? '#f5f6f8' : '#fff', ring: s.roda === val ? 'inset 0 0 0 2px #24221f' : 'inset 0 0 0 1px #e3e5e9' });
+    const demo = (tipo, alvo, q, rodaV) => () => this.setState({ tipo, alvo, q, roda: rodaV, obs: '', foto: '', fotoUrl: '', step: 1, resumeId: null });
+    return {
+      isSteps: s.open && s.step <= 3, isSol: s.open && s.step === 4,
+      isStep1: s.step === 1, isStep2: s.step === 2, isStep3: s.step === 3, stepNum: step,
+      bar1: '#24221f', bar2: step >= 2 ? '#24221f' : '#ebedf0', bar3: step >= 3 ? '#24221f' : '#ebedf0',
+      tp, tipoLabel: s.tipo ? K.TIPOS[s.tipo].label : '', alvoChip: s.alvo ? (s.alvo.kind === 'veiculo' ? this.VL(s.alvo.id) : s.alvo.id) : '',
+      q: s.q, setQ: (e) => this.setState({ q: e.target.value }), sugs, sugTitle, noSugs: s.step === 2 && sugs.length === 0,
+      askRoda: !isMot, isMotTipo: isMot, rodaSim: roda('sim'), rodaNao: roda('nao'),
+      obs: s.obs, setObs: (e) => this.setState({ obs: e.target.value }),
+      fotoBtn: s.foto ? 'Trocar foto' : 'Adicionar foto', hasFoto: !!s.foto, hasFotoUrl: !!s.fotoUrl, foto: s.foto, fotoUrl: s.fotoUrl,
+      setFoto: (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; let url = ''; try { url = URL.createObjectURL(f); } catch (err) {} this.setState({ foto: f.name, fotoUrl: url }); },
+      rmFoto: () => this.setState({ foto: '', fotoUrl: '' }),
+      demoA: demo('motorista', { kind: 'motorista', id: 'Thiago Santos' }, 'Thiago', null),
+      demoB: demo('pneu', { kind: 'veiculo', id: '1014' }, '1014', 'nao'),
+      demoC: demo('ar', { kind: 'veiculo', id: '1003' }, '1003', 'sim'),
+      goStep1: () => this.setState({ step: 1 }), goStep2: () => this.setState({ step: 2 }),
+      backLabel: s.step === 1 ? 'Cancelar' : 'Voltar',
+      back: () => { if (s.step === 1) this.close(); else this.setState({ step: s.step - 1, loading: false }); },
+      nextLabel: s.step === 3 ? (s.loading ? 'Cruzando com a escala…' : 'Ver solução sugerida') : 'Continuar',
+      nextBg: canNext ? '#24221f' : '#f0f1f3', nextFg: canNext ? '#fff' : '#b0afad', nextCursor: canNext ? 'pointer' : 'not-allowed',
+      next: () => { if (!canNext) return; if (s.step < 3) this.setState({ step: s.step + 1 }); else { this.setState({ loading: true }); this._l = setTimeout(() => this.goSolution(), 650); } },
+      close: () => this.close(),
+      sol, o, resps, prazo: s.prazo, setPrazo: (e) => this.setState({ prazo: e.target.value }), respPessoa: K.PESSOA[s.resp],
+      resolver: () => this.resolve(false), registrar: () => this.resolve(true),
+      hasToast: !!s.toast, toast: s.toast, canUndo: !!s.undo,
+      undo: () => { const u = this.state.undo; if (!u) return; const cur = this.demo().problemas; this.save({ problemas: u.prev ? cur.map(p => p.id === u.id ? u.prev : p) : cur.filter(p => p.id !== u.id) }); this.showToast('Desfeito. Nada foi alterado na escala.', null, 4000); },
+      hideToast: () => { clearTimeout(this._t); this.setState({ toast: '', undo: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

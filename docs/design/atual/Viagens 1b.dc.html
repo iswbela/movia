@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>body{margin:0;background:#f5f6f8}a{color:#24221f;text-decoration:none}a:hover{color:#ae1800}input,textarea{font-family:Manrope,system-ui,sans-serif}summary::-webkit-details-marker{display:none}details[open]>summary [data-chev]{transform:rotate(90deg)}</style></helmet>
+<div style="display:flex;min-height:100vh;background:#f5f6f8;color:#24221f;font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;position:relative">
+
+  <aside style="width:224px;flex:none;background:#fff;border-right:1px solid #ebedf0;display:flex;flex-direction:column;padding:24px 16px;position:sticky;top:0;height:100vh;box-sizing:border-box">
+    <img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:36px;width:auto;align-self:flex-start;margin:0 8px 28px">
+    <nav style="display:flex;flex-direction:column;gap:4px;font-size:15px">
+      <a href="Home v2.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>Início</a>
+      <a href="Escala.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Operação</a>
+      <a href="Viagens 1b.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#fdecea;color:#c6281a;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"></path><circle cx="7" cy="18" r="2"></circle><path d="M9 18h5"></path><circle cx="16" cy="18" r="2"></circle></svg>Viagens</a>
+      <a href="Mapa.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Mapa</a>
+      <a href="Alertas.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><span style="flex:1">Alertas</span><span style="background:#e23a2b;color:#fff;font-size:11px;font-weight:800;min-width:22px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;box-sizing:border-box">{{ bell }}</span></a>
+      <details style="display:block">
+        <summary style="list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48;cursor:pointer" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span style="flex:1">Cadastros</span><svg data-chev="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s;color:#8a8986"><path d="m9 6 6 6-6 6"></path></svg></summary>
+        <div style="display:flex;flex-direction:column;padding:2px 0 6px">
+          <a href="Cadastros-Onibus.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;bottom:0;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Ônibus</span></a>
+          <a href="Cadastros-Motoristas.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;bottom:0;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Motoristas</span></a>
+          <a href="Cadastros-Clientes.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;height:50%;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Clientes e linhas</span></a>
+        </div>
+      </details>
+      <a href="Financeiro.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18M15 15h2"></path></svg>Financeiro</a>
+      <div style="height:1px;background:#ebedf0;margin:14px 10px"></div>
+      <a href="Relatorios.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Relatórios</a>
+      <a aria-disabled="true" title="Tela ainda não desenhada" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48;cursor:default;opacity:.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Configurações</a>
+    </nav>
+    <div style="margin-top:auto;display:flex;align-items:center;gap:12px;padding:8px 10px;color:#6b6966;font-size:13px;line-height:1.35"><span style="width:28px;height:28px;border-radius:50%;border:1.5px solid #d6d8dc;display:grid;place-items:center;flex:none;font-weight:700">?</span><span><b style="color:#24221f">Precisa de ajuda?</b><br>Fale com o suporte</span></div>
+    <button onClick="{{ resetDemo }}" title="Apaga as mudanças feitas na demo (Home, Escala, Viagens e Alertas)" style="all:unset;cursor:pointer;align-self:flex-start;margin:6px 10px 0;font-size:12px;color:#8a8986;text-decoration:underline;text-underline-offset:2px" style-hover="color:#24221f">Reiniciar demo</button>
+  </aside>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;gap:16px;padding:16px 32px;background:#fff;border-bottom:1px solid #ebedf0">
+      <div style="margin-left:auto;display:flex;align-items:center;gap:12px;width:min(400px,100%);min-width:0;background:#f5f6f8;border-radius:999px;padding:11px 18px;font-size:14px;color:#6b6966;white-space:nowrap;overflow:hidden"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Buscar no sistema…</div>
+      <button onClick="{{ openAvisar }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#fdecea;color:#b3261a;font-weight:700;font-size:14px;padding:11px 16px;border-radius:999px;white-space:nowrap;flex:none" style-hover="background:#fbdcd7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>Avisar um problema</button>
+      <a href="Alertas.dc.html" style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;background:#f5f6f8;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24221f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position:absolute;top:-3px;right:-3px;background:#e23a2b;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center">{{ bell }}</span></a>
+      <div style="display:flex;align-items:center;gap:10px;padding-left:8px;flex:none"><span style="width:40px;height:40px;border-radius:50%;background:#24221f;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px">RL</span><div style="font-size:14px;line-height:1.3;white-space:nowrap"><b>Ronaldo Lessa</b></div></div>
+    </header>
+
+    <main style="padding:18px 32px 40px;display:flex;flex-direction:column;gap:12px;max-width:1400px;width:100%;box-sizing:border-box">
+
+      <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
+        <div style="margin-right:auto;min-width:0">
+          <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#6b6966">Viagens<span style="font-size:14px;font-weight:600;padding:1px 10px;border-radius:999px;background:#fff;color:#6b6966;box-shadow:inset 0 0 0 1px #e3e5e9">dados de exemplo</span></div>
+          <h1 style="margin:2px 0 0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15">Todas as viagens, feitas e marcadas</h1>
+        </div>
+        <div style="position:relative">
+          <button onClick="{{ toggleExport }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#fff;color:#24221f;font-weight:600;font-size:14px;padding:11px 18px;border-radius:999px;box-shadow:0 1px 2px rgba(20,24,40,.04)" style-hover="background:#f0f1f3"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>Exportar ▾</button>
+          <sc-if value="{{ exportOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;right:0;top:calc(100% + 6px);z-index:45;background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(20,24,40,.16);padding:6px;width:220px">
+              <button onClick="{{ exportXls }}" style="all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600" style-hover="background:#f5f6f8">Excel (.xlsx)</button>
+              <button onClick="{{ exportPdf }}" style="all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600" style-hover="background:#f5f6f8">PDF</button>
+            </div>
+          </sc-if>
+        </div>
+        <button onClick="{{ openNew }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#24221f;color:#fff;font-weight:700;font-size:14px;padding:11px 20px;border-radius:999px" style-hover="background:#000"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Nova viagem</button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="display:inline-flex;background:#fff;border-radius:999px;padding:4px;box-shadow:0 1px 2px rgba(20,24,40,.04)">
+          <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.on }}" style="all:unset;cursor:pointer;padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button></sc-for>
+        </div>
+        <span style="margin-left:auto;font-size:14px;color:#6b6966">Relógio da demo: ter 06/10/2026, 06:40</span>
+      </div>
+
+      <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:12px 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <label style="flex:1 1 320px;min-width:0;display:flex;align-items:center;gap:10px;background:#f5f6f8;border-radius:999px;padding:0 16px;color:#6b6966"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input value="{{ q }}" onChange="{{ setQ }}" placeholder="Buscar por nº da viagem, linha, motorista ou ônibus" style="all:unset;flex:1;min-width:0;font-size:15px;font-weight:600;color:#24221f;padding:11px 0"></label>
+          <sc-if value="{{ showPeriod }}" hint-placeholder-val="{{ true }}">
+            <div style="display:inline-flex;flex-wrap:wrap;background:#f5f6f8;border-radius:999px;padding:4px;gap:2px">
+              <sc-for list="{{ periods }}" as="p" hint-placeholder-count="5"><button onClick="{{ p.on }}" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;background:{{ p.bg }};color:{{ p.fg }}">{{ p.label }}</button></sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ isCustom }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4b4a48"><input type="date" value="{{ de }}" onChange="{{ setDe }}" style="font-size:14px;font-weight:600;color:#24221f;padding:8px 10px;border-radius:10px;border:1px solid #e3e5e9;background:#fff">até<input type="date" value="{{ ate }}" onChange="{{ setAte }}" style="font-size:14px;font-weight:600;color:#24221f;padding:8px 10px;border-radius:10px;border:1px solid #e3e5e9;background:#fff"></div>
+          </sc-if>
+          <button onClick="{{ toggleFilters }}" aria-expanded="{{ filtersOpen }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:700;background:{{ fBtnBg }};color:{{ fBtnFg }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>Filtros<sc-if value="{{ hasFCount }}" hint-placeholder-val="{{ false }}"><span style="background:#c6281a;color:#fff;border-radius:999px;padding:0 7px;font-size:13px;font-weight:800">{{ fCount }}</span></sc-if><span style="opacity:.6">{{ fCaret }}</span></button>
+        </div>
+
+        <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid #f0f1f3">
+          <sc-for list="{{ chips }}" as="c" hint-placeholder-count="8">
+            <div style="position:relative">
+              <button onClick="{{ c.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.ring }}">{{ c.label }}<sc-if value="{{ c.hasN }}" hint-placeholder-val="{{ false }}"><span style="background:#fff;color:#24221f;border-radius:999px;padding:0 7px;font-size:14px;font-weight:800">{{ c.n }}</span></sc-if><span style="opacity:.6">▾</span></button>
+              <sc-if value="{{ c.open }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;left:0;top:calc(100% + 6px);z-index:45;width:300px;background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(20,24,40,.16);padding:12px">
+                  <input autoFocus="{{ true }}" value="{{ menuQ }}" onChange="{{ setMenuQ }}" placeholder="Buscar {{ c.lower }}" style="width:100%;box-sizing:border-box;font-size:14px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:10px;border:1px solid #e3e5e9;background:#f5f6f8">
+                  <div style="max-height:280px;overflow:auto;margin-top:8px;display:flex;flex-direction:column">
+                    <sc-for list="{{ c.opts }}" as="o" hint-placeholder-count="0"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:10px;font-size:14px" style-hover="background:#f5f6f8"><span style="width:18px;height:18px;border-radius:6px;flex:none;display:grid;place-items:center;background:{{ o.boxBg }};box-shadow:{{ o.boxRing }};color:#fff"><sc-if value="{{ o.checked }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex:1;min-width:0;font-weight:600">{{ o.label }}</span><span style="color:#6b6966">{{ o.count }}</span></button></sc-for>
+                    <sc-if value="{{ c.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 8px;font-size:14px;color:#6b6966">Nada encontrado.</div></sc-if>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #f0f1f3"><button onClick="{{ c.clear }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:600;color:#6b6966;padding:6px 8px">Limpar</button><button onClick="{{ closeMenu }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:700;background:#24221f;color:#fff;padding:7px 14px;border-radius:999px">Pronto</button></div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+          <button onClick="{{ toggleProb }}" role="switch" aria-checked="{{ soProb }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;margin-left:6px;font-size:14px;font-weight:600;padding:6px 4px"><span style="position:relative;width:38px;height:22px;border-radius:999px;background:{{ probTrack }};flex:none"><span style="position:absolute;top:3px;left:{{ probKnob }}px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span>Só com problema</button>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:14px;font-weight:700;color:#4b4a48;margin-right:2px">Visões salvas</span>
+          <sc-for list="{{ views }}" as="v" hint-placeholder-count="3"><button onClick="{{ v.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;background:{{ v.bg }};color:{{ v.fg }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>{{ v.label }}</button></sc-for>
+        </div>
+        </sc-if>
+
+        <sc-if value="{{ hasActive }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:12px;border-top:1px solid #f0f1f3">
+            <sc-for list="{{ active }}" as="a" hint-placeholder-count="0"><button onClick="{{ a.remove }}" title="Remover filtro" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 8px 6px 12px;border-radius:999px;background:#e8eefb;color:#2456a8" style-hover="background:#dbe5f8">{{ a.label }}<span style="font-size:16px;line-height:1;padding:0 4px">×</span></button></sc-for>
+            <button onClick="{{ limpar }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:700;color:#b3261a;text-decoration:underline;text-underline-offset:3px;margin-left:4px">Limpar filtros</button>
+          </div>
+        </sc-if>
+      </section>
+      <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ closeMenu }}" style="position:fixed;inset:0;z-index:40"></div></sc-if>
+
+      <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+        <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="5">
+          <button onClick="{{ k.on }}" title="{{ k.tip }}" style="all:unset;cursor:{{ k.cursor }};box-sizing:border-box;background:#fff;border-radius:18px;padding:10px 16px;box-shadow:{{ k.ring }};display:flex;flex-direction:column;gap:0;min-width:0">
+            <span style="font-size:14px;font-weight:600;color:#4b4a48">{{ k.label }}</span>
+            <span style="font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2;color:{{ k.fg }}">{{ k.value }}</span>
+            <span style="font-size:14px;color:#6b6966">{{ k.sub }}</span>
+          </button>
+        </sc-for>
+      </section>
+
+      <sc-if value="{{ hasInsight }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ insight.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;background:#fff5ea;color:#a3470a;border-radius:14px;padding:9px 16px;font-size:14px;flex-wrap:wrap" style-hover="background:#ffeedd"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m7 14 4-4 4 4 5-6"></path></svg><b>{{ insight.text }}</b><span style="margin-left:auto;font-weight:700;white-space:nowrap">Ver essas viagens →</span></button>
+      </sc-if>
+
+      <sc-if value="{{ isPast }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:stretch">
+        <section style="flex:2 1 460px;min-width:0;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:14px 18px">
+          <div style="display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap"><h2 style="margin:0;font-size:16px;font-weight:800;margin-right:auto">Viagens por dia</h2>
+            <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#4b4a48"><span style="width:10px;height:10px;border-radius:3px;background:#2a9d4f"></span>no horário</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#4b4a48"><span style="width:10px;height:10px;border-radius:3px;background:#e0702a"></span>atrasada</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#4b4a48"><span style="width:10px;height:10px;border-radius:3px;background:#e23a2b"></span>não realizada</span>
+          </div>
+          <div style="display:flex;align-items:stretch;gap:{{ barGap }}px;height:96px;margin-top:10px;border-bottom:1px solid #e3e5e9">
+            <sc-for list="{{ days }}" as="b" hint-placeholder-count="30"><button onClick="{{ b.on }}" title="{{ b.tip }}" style="all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end"><span style="display:block;height:{{ b.hNr }}%;background:#e23a2b;border-radius:3px 3px 0 0"></span><span style="display:block;height:{{ b.hLate }}%;background:#e0702a"></span><span style="display:block;height:{{ b.hOk }}%;background:#2a9d4f;opacity:.85"></span></button></sc-for>
+          </div>
+          <div style="display:flex;gap:{{ barGap }}px;margin-top:6px"><sc-for list="{{ days }}" as="b" hint-placeholder-count="30"><span style="flex:1;min-width:0;text-align:center;font-size:12px;line-height:1.2;color:{{ b.labFg }};font-weight:{{ b.labW }};overflow:visible;white-space:nowrap">{{ b.lab }}<sc-if value="{{ b.hasLab2 }}" hint-placeholder-val="{{ false }}"><br>{{ b.lab2 }}</sc-if></span></sc-for></div>
+        </section>
+          <section style="flex:1 1 280px;min-width:0;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:14px 18px">
+            <h2 style="margin:0;font-size:16px;font-weight:800">Pontualidade por cliente</h2>
+            <div style="font-size:14px;color:#6b6966;margin-top:2px">linha preta = meta de 99%</div>
+            <div style="display:flex;flex-direction:column;gap:7px;margin-top:10px">
+              <sc-for list="{{ pont }}" as="p" hint-placeholder-count="5"><button onClick="{{ p.on }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:96px minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:14px"><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.label }}</span><span style="position:relative;height:10px;background:#f5f6f8;border-radius:5px"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ p.w }}%;background:{{ p.bg }};border-radius:6px"></span><span style="position:absolute;left:{{ metaLeft }}%;top:-4px;bottom:-4px;width:2px;background:#24221f"></span></span><b style="text-align:right;color:{{ p.fg }}">{{ p.value }}</b></button></sc-for>
+            </div>
+            <div style="display:grid;grid-template-columns:96px minmax(0,1fr) 46px;gap:10px;margin-top:4px"><span></span><span style="position:relative;height:20px;font-size:14px;color:#6b6966"><sc-for list="{{ pAxis }}" as="x" hint-placeholder-count="3"><span style="position:absolute;left:{{ x.left }}%;transform:translateX({{ x.tx }}%);white-space:nowrap;font-weight:{{ x.w }}">{{ x.label }}</span></sc-for></span><span></span></div>
+          </section>
+          <section style="flex:1 1 280px;min-width:0;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:14px 18px">
+            <h2 style="margin:0;font-size:16px;font-weight:800">Por que atrasou ou não aconteceu</h2>
+            <div style="font-size:14px;color:#6b6966;margin-top:2px">{{ motTotal }}</div>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+              <sc-for list="{{ mots }}" as="m" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:120px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:14px;opacity:{{ m.op }}"><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.label }}</span><span style="position:relative;height:10px;background:#f5f6f8;border-radius:6px"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ m.w }}%;background:#e0702a;border-radius:6px"></span></span><b style="text-align:right">{{ m.n }}</b></div></sc-for>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isToday }}" hint-placeholder-val="{{ false }}">
+        <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:14px 18px">
+          <div style="display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap"><h2 style="margin:0;font-size:16px;font-weight:800;margin-right:auto">O dia, das 04h à 01h</h2><span style="font-size:14px;color:#6b6966">cada traço é uma saída · clique para ver a viagem</span></div>
+          <div style="position:relative;height:62px;margin:30px 6px 0">
+            <sc-for list="{{ hoursT }}" as="h" hint-placeholder-count="8"><span style="position:absolute;left:{{ h.left }}%;top:0;bottom:24px;width:1px;background:#f0f1f3"></span><span style="position:absolute;left:{{ h.left }}%;bottom:0;transform:translateX(-50%);font-size:14px;color:#6b6966">{{ h.label }}</span></sc-for>
+            <span style="position:absolute;left:{{ nowLeft }}%;top:-8px;bottom:24px;width:2px;background:#e23a2b"></span>
+            <span style="position:absolute;left:{{ nowLeft }}%;top:-34px;transform:translateX(-50%);font-size:14px;font-weight:700;color:#c6281a;background:#fdecea;padding:0 10px;border-radius:999px;white-space:nowrap">agora 06:40</span>
+            <sc-for list="{{ marks }}" as="m" hint-placeholder-count="0"><button onClick="{{ m.on }}" title="{{ m.tip }}" style="all:unset;cursor:pointer;position:absolute;left:{{ m.left }}%;bottom:{{ m.bottom }}px;width:7px;height:9px;border-radius:3px;background:{{ m.bg }};transform:translateX(-50%)"></button></sc-for>
+          </div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#4b4a48">
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#2a9d4f"></span>no horário</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#e0702a"></span>atrasada</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#2f6fd6"></span>em andamento</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#b0afad"></span>programada</span>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{ isFuture }}" hint-placeholder-val="{{ false }}">
+        <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:14px 18px">
+          <div style="display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap"><h2 style="margin:0;font-size:16px;font-weight:800;margin-right:auto">Viagens marcadas por dia · próximos 14 dias</h2>
+            <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#4b4a48"><span style="width:10px;height:10px;border-radius:3px;background:#9aa0a8"></span>regular</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#4b4a48"><span style="width:10px;height:10px;border-radius:3px;background:#2f6fd6"></span>extra</span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;background:#fff5ea;color:#a3470a;border-radius:12px;padding:7px 14px;margin-top:10px;font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><span><b>12/10 · Feriado (N. Sra. Aparecida)</b> — confirmar com os clientes quais turnos rodam</span></div>
+          <div style="display:flex;align-items:stretch;gap:10px;height:84px;margin-top:10px;border-bottom:1px solid #e3e5e9">
+            <sc-for list="{{ fdays }}" as="b" hint-placeholder-count="14"><button onClick="{{ b.on }}" title="{{ b.tip }}" style="all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;opacity:{{ b.op }}"><span style="text-align:center;font-size:14px;font-weight:700;color:{{ b.labFg }}">{{ b.n }}</span><span style="display:block;height:{{ b.hExt }}%;background:#2f6fd6;border-radius:3px 3px 0 0"></span><span style="display:block;height:{{ b.hReg }}%;background:{{ b.regBg }}"></span></button></sc-for>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:6px"><sc-for list="{{ fdays }}" as="b" hint-placeholder-count="14"><span style="flex:1;min-width:0;text-align:center;font-size:14px;line-height:1.2;color:{{ b.labFg }};font-weight:{{ b.labW }};white-space:nowrap;overflow:hidden">{{ b.lab }}<br>{{ b.lab2 }}</span></sc-for></div>
+        </section>
+      </sc-if>
+
+      <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);overflow:hidden">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 20px;min-height:44px">
+          <h2 style="margin:0;font-size:18px;font-weight:800">{{ tableTitle }}</h2><span style="font-size:14px;color:#6b6966">{{ countLabel }}</span>
+          <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#24221f;color:#fff;border-radius:999px;padding:5px 6px 5px 16px">
+              <b style="font-size:14px">{{ selLabel }}</b>
+              <button onClick="{{ bulkExport }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:#3a3835" style-hover="background:#4b4946">Exportar</button>
+              <button onClick="{{ bulkMot }}" title="{{ bulkTip }}" style="all:unset;cursor:{{ bulkCursor }};opacity:{{ bulkOp }};font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:#3a3835">Trocar motorista</button>
+              <button onClick="{{ bulkCancel }}" title="{{ bulkTip }}" style="all:unset;cursor:{{ bulkCursor }};opacity:{{ bulkOp }};font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:#3a3835">Cancelar</button>
+              <button onClick="{{ clearSel }}" aria-label="Limpar seleção" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:4px 10px;color:#d6d4d1">×</button>
+            </div>
+          </sc-if>
+        </div>
+        <div style="overflow-x:auto">
+          <div role="table" aria-label="Viagens" style="min-width:1160px">
+            <div role="row" style="display:grid;grid-template-columns:24px 48px 62px 112px minmax(160px,1.3fr) 92px 96px minmax(130px,1fr) 100px 132px 64px 22px;gap:8px;align-items:end;padding:10px 16px;border-top:1px solid #f0f1f3;font-size:14px;font-weight:700;line-height:1.25">
+              <button onClick="{{ selAllPage }}" aria-label="Selecionar a página" style="all:unset;cursor:pointer;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:{{ allBox.bg }};box-shadow:{{ allBox.ring }};color:#fff"><sc-if value="{{ allBox.checked }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button>
+              <sc-for list="{{ cols }}" as="c" hint-placeholder-count="10"><button onClick="{{ c.on }}" aria-sort="{{ c.aria }}" title="Ordenar por esta coluna" style="all:unset;cursor:pointer;display:flex;align-items:flex-end;gap:4px;color:{{ c.fg }}" style-hover="color:#24221f"><span>{{ c.label }}</span><span style="opacity:{{ c.op }}">{{ c.arrow }}</span></button></sc-for>
+              <span></span>
+            </div>
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+              <div role="row" onClick="{{ r.open }}" style="display:grid;grid-template-columns:24px 48px 62px 112px minmax(160px,1.3fr) 92px 96px minmax(130px,1fr) 100px 132px 64px 22px;gap:8px;align-items:center;padding:11px 16px;border-top:1px solid #f0f1f3;font-size:14px;line-height:1.35;cursor:pointer;background:{{ r.bg }}" style-hover="background:#f9f9fa">
+                <button onClick="{{ r.toggle }}" aria-label="Selecionar viagem" style="all:unset;cursor:pointer;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:{{ r.boxBg }};box-shadow:{{ r.boxRing }};color:#fff"><sc-if value="{{ r.checked }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button>
+                <span style="display:flex;flex-direction:column;align-items:flex-start;gap:2px"><b>{{ r.num }}</b><sc-if value="{{ r.nova }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;line-height:1.2;padding:0 6px;border-radius:999px;background:#eaf6ef;color:#1b6b33">nova</span></sc-if></span>
+                <span>{{ r.dm }}<br><span style="color:{{ r.wdFg }}">{{ r.wd }}</span></span>
+                <span style="white-space:nowrap">{{ r.saida }} <span style="color:#6b6966">→</span> <b style="color:{{ r.realFg }};font-weight:600">{{ r.real }}</b></span>
+                <span style="min-width:0"><b>{{ r.cli }}</b><br><span style="color:#6b6966;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.linha }}</span></span>
+                <span>{{ r.turno }}</span>
+                <span style="min-width:0"><sc-if value="{{ r.comOnibus }}" hint-placeholder-val="{{ true }}"><b style="font-weight:600">{{ r.onibus }}</b></sc-if><sc-if value="{{ r.semOnibus }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;padding:1px 8px;border-radius:999px;background:#fff0e3;color:#a3470a;white-space:nowrap">a definir</span></sc-if></span>
+                <span style="min-width:0"><sc-if value="{{ r.comMot }}" hint-placeholder-val="{{ true }}"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.motorista }}</span></sc-if><sc-if value="{{ r.semMot }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;padding:1px 8px;border-radius:999px;background:#fff0e3;color:#a3470a;white-space:nowrap">Motorista a definir</span></sc-if></span>
+                <span>{{ r.pass }}</span>
+                <span><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:2px 10px;border-radius:999px;background:{{ r.stBg }};color:{{ r.stFg }};text-decoration:{{ r.stDeco }};white-space:nowrap"><span aria-hidden="true">{{ r.stIcon }}</span>{{ r.stLabel }}</span></span>
+                <span style="color:{{ r.atrFg }};font-weight:{{ r.atrW }};white-space:nowrap">{{ r.atraso }}</span>
+                <span><sc-if value="{{ r.hasProb }}" hint-placeholder-val="{{ false }}"><span title="{{ r.probTip }}" style="color:#e23a2b;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg></span></sc-if></span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <sc-if value="{{ vazio }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:48px 20px;text-align:center;border-top:1px solid #f0f1f3"><div style="font-size:17px;font-weight:700">Nenhuma viagem com esses filtros</div><button onClick="{{ limpar }}" style="all:unset;cursor:pointer;margin-top:14px;background:#24221f;color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px">Limpar filtros</button></div>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid #f0f1f3;font-size:14px;color:#4b4a48">
+          <span style="margin-right:auto">{{ pageLabel }}</span>
+          <button onClick="{{ prev }}" style="all:unset;cursor:pointer;font-weight:600;padding:7px 12px;border-radius:999px;background:#f5f6f8;color:{{ prevFg }}">‹ Anterior</button>
+          <span>Página {{ pageNum }} de {{ pageCount }}</span>
+          <button onClick="{{ next }}" style="all:unset;cursor:pointer;font-weight:600;padding:7px 12px;border-radius:999px;background:#f5f6f8;color:{{ nextFg }}">Próxima ›</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <sc-if value="{{ hasView }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeView }}" style="position:fixed;inset:0;background:rgba(36,34,31,.35);z-index:60"></div>
+    <aside role="dialog" aria-label="Detalhes da viagem" style="position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;z-index:61;display:flex;flex-direction:column;box-shadow:-24px 0 64px rgba(20,24,40,.18)">
+      <div style="padding:20px 26px 16px;border-bottom:1px solid #f0f1f3">
+        <div style="display:flex;align-items:center;gap:10px"><span style="font-size:14px;font-weight:600;color:#6b6966">{{ vw.dateLabel }}</span><button onClick="{{ closeView }}" aria-label="Fechar" style="all:unset;cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#6b6966;font-size:22px;line-height:1" style-hover="background:#f0f1f3">×</button></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em">{{ vw.title }}</h3><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;background:{{ vw.stBg }};color:{{ vw.stFg }};text-decoration:{{ vw.stDeco }}"><span aria-hidden="true">{{ vw.stIcon }}</span>{{ vw.stLabel }}</span><sc-if value="{{ vw.hasAtraso }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;background:#fff0e3;color:#a3470a">{{ vw.atrasoTxt }}</span></sc-if><sc-if value="{{ vw.nova }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;background:#eaf6ef;color:#1b6b33">nova</span></sc-if></div>
+        <div style="font-size:15px;color:#4b4a48;margin-top:6px;text-wrap:pretty">{{ vw.sub }}</div>
+      </div>
+      <div style="flex:1;overflow:auto;padding:20px 26px 28px;display:flex;flex-direction:column;gap:24px">
+        <div>
+          <div style="font-size:14px;font-weight:800;color:#4b4a48;margin-bottom:10px">Linha do tempo</div>
+          <sc-for list="{{ vw.steps }}" as="s" hint-placeholder-count="4">
+            <div style="display:grid;grid-template-columns:20px 54px minmax(0,1fr);gap:10px">
+              <span style="position:relative;display:flex;justify-content:center"><span style="width:12px;height:12px;border-radius:50%;margin-top:5px;background:{{ s.dot }};box-shadow:{{ s.ring }};position:relative;z-index:1"></span><span style="position:absolute;top:19px;bottom:-3px;width:2px;background:#ebedf0;display:{{ s.line }}"></span></span>
+              <b style="font-size:14px">{{ s.time }}</b>
+              <span style="font-size:14px;line-height:1.45;padding-bottom:14px"><b>{{ s.title }}</b><br><span style="color:#6b6966">{{ s.desc }}</span></span>
+            </div>
+          </sc-for>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:800;color:#4b4a48;margin-bottom:8px">Ônibus e motorista</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{ vw.res }}" as="x" hint-placeholder-count="2"><div style="background:#f5f6f8;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45"><span style="color:#6b6966">{{ x.k }}</span><br><b style="font-size:15px">{{ x.v }}</b> <span style="color:#4b4a48">· {{ x.sub }}</span></div></sc-for>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px">
+          <sc-for list="{{ vw.facts }}" as="x" hint-placeholder-count="4"><div style="font-size:14px;line-height:1.45"><span style="color:#6b6966">{{ x.k }}</span><br><b style="font-weight:600">{{ x.v }}</b></div></sc-for>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:800;color:#4b4a48;margin-bottom:8px">Problemas ligados à viagem</div>
+          <sc-for list="{{ vw.probs }}" as="x" hint-placeholder-count="0"><div style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;padding:10px 14px;border-radius:12px;background:#fdecea;color:#7f1d14;margin-bottom:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>{{ x.text }}</div></sc-for>
+          <sc-if value="{{ vw.noProbs }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;color:#6b6966">Nenhum problema registrado.</div></sc-if>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:800;color:#4b4a48;margin-bottom:8px">Histórico de alterações</div>
+          <sc-for list="{{ vw.hist }}" as="h" hint-placeholder-count="1"><div style="font-size:14px;line-height:1.45;padding:10px 0;border-top:1px solid #f0f1f3"><span style="color:#6b6966">{{ h.who }} · {{ h.when }}</span><br><b style="font-weight:600">{{ h.what }}</b><sc-if value="{{ h.hasObs }}" hint-placeholder-val="{{ false }}"><br><span style="color:#4b4a48">{{ h.obs }}</span></sc-if></div></sc-for>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;padding:16px 26px 20px;border-top:1px solid #f0f1f3">
+        <sc-if value="{{ vw.canEdit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ vw.edit }}" style="all:unset;cursor:pointer;background:#24221f;color:#fff;font-weight:700;font-size:15px;padding:11px 20px;border-radius:999px" style-hover="background:#000">Editar</button></sc-if>
+        <button onClick="{{ vw.dup }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:11px 18px;border-radius:999px" style-hover="background:#e6e8ec">Duplicar</button>
+        <sc-if value="{{ vw.canCancel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ vw.cancel }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:11px 18px;border-radius:999px" style-hover="background:#e6e8ec">Cancelar viagem</button></sc-if>
+        <sc-if value="{{ vw.canDelete }}" hint-placeholder-val="{{ false }}"><button onClick="{{ vw.del }}" style="all:unset;cursor:pointer;margin-left:auto;color:#b3261a;font-weight:700;font-size:15px;padding:11px 14px;border-radius:999px" style-hover="background:#fdecea">Excluir</button></sc-if>
+      </div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{ hasForm }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeForm }}" style="position:fixed;inset:0;background:rgba(36,34,31,.35);z-index:60"></div>
+    <aside role="dialog" aria-label="{{ fm.title }}" style="position:fixed;top:0;right:0;bottom:0;width:min(600px,100vw);background:#fff;z-index:61;display:flex;flex-direction:column;box-shadow:-24px 0 64px rgba(20,24,40,.18)">
+      <div style="padding:20px 26px 14px;border-bottom:1px solid #f0f1f3">
+        <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">{{ fm.title }}</h3><button onClick="{{ closeForm }}" aria-label="Fechar" style="all:unset;cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#6b6966;font-size:22px;line-height:1" style-hover="background:#f0f1f3">×</button></div>
+        <div style="font-size:14px;color:#4b4a48;margin-top:2px">{{ fm.sub }}</div>
+      </div>
+      <div style="flex:1;overflow:auto;padding:18px 26px 28px;display:flex;flex-direction:column;gap:18px">
+        <sc-if value="{{ fm.showTipo }}" hint-placeholder-val="{{ true }}">
+          <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Tipo</div><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ fm.tipos }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></div>
+        </sc-if>
+        <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Cliente</div><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ fm.clientes }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></div>
+        <sc-if value="{{ fm.hasCliente }}" hint-placeholder-val="{{ false }}">
+          <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Linha</div><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ fm.linhas }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.on }}" title="{{ o.tip }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div><div style="font-size:14px;color:#6b6966;margin-top:6px">{{ fm.linhaDesc }}</div></div>
+        </sc-if>
+        <sc-if value="{{ fm.isLivre }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:1fr 1fr 110px;gap:10px">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Origem<input value="{{ fm.origem }}" onChange="{{ fm.setOrigem }}" placeholder="Ex.: Rodoviária de BH" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Destino<input value="{{ fm.destino }}" onChange="{{ fm.setDestino }}" placeholder="Ex.: CD Atlas" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Duração (min)<input type="number" min="10" value="{{ fm.durLivre }}" onChange="{{ fm.setDur }}" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"></label>
+          </div>
+        </sc-if>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Data<input type="date" min="2026-10-06" value="{{ fm.date }}" onChange="{{ fm.setDate }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Saída<input type="time" value="{{ fm.saida }}" onChange="{{ fm.setSaida }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+        </div>
+        <div style="font-size:14px;color:#4b4a48;margin-top:-10px">{{ fm.arr }}</div>
+        <div style="display:flex;gap:24px;flex-wrap:wrap">
+          <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Sentido</div><div style="display:flex;gap:8px"><sc-for list="{{ fm.sentidos }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></div>
+          <sc-if value="{{ fm.hasCliente }}" hint-placeholder-val="{{ false }}"><div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Turno</div><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ fm.turnos }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></div></sc-if>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48;width:150px">Passageiros previstos<input type="number" min="1" value="{{ fm.prev }}" onChange="{{ fm.setPrev }}" placeholder="{{ fm.prevPh }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:700;color:#4b4a48">Ônibus</span><span style="font-size:14px;color:#6b6966">livres no horário, compatíveis com o contrato e com documentos em dia</span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px"><sc-for list="{{ fm.vSug }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:{{ o.bg }};box-shadow:{{ o.ring }};font-size:14px;line-height:1.35"><b style="font-size:15px">{{ o.label }}</b><br><span style="color:#4b4a48">{{ o.desc }}</span></button></sc-for></div>
+          <sc-if value="{{ fm.hasVConf }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fdecea;color:#7f1d14;border-radius:12px;padding:10px 14px;margin-top:8px;font-size:14px"><b style="flex:1;min-width:200px">{{ fm.vConf }}</b><sc-if value="{{ fm.hasVAlt }}" hint-placeholder-val="{{ false }}"><button onClick="{{ fm.useVAlt }}" style="all:unset;cursor:pointer;background:#24221f;color:#fff;font-weight:700;padding:7px 14px;border-radius:999px;white-space:nowrap">{{ fm.vAltLabel }}</button></sc-if></div></sc-if>
+          <div style="display:flex;flex-direction:column;gap:2px;margin-top:8px"><sc-for list="{{ fm.vBad }}" as="o" hint-placeholder-count="0"><span style="font-size:14px;color:#6b6966;opacity:.75">{{ o.text }}</span></sc-for></div>
+          <button onClick="{{ fm.toggleVAll }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;margin-top:8px">{{ fm.vAllLabel }}</button>
+          <sc-if value="{{ fm.vAllOpen }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><sc-for list="{{ fm.vAll }}" as="o" hint-placeholder-count="0"><button onClick="{{ o.on }}" title="{{ o.tip }}" style="all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></sc-if>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:700;color:#4b4a48">Motorista</span><span style="font-size:14px;color:#6b6966">livres no horário e com documentos em dia</span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px"><sc-for list="{{ fm.mSug }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:{{ o.bg }};box-shadow:{{ o.ring }};font-size:14px;line-height:1.35"><b style="font-size:15px">{{ o.label }}</b><br><span style="color:#4b4a48">{{ o.desc }}</span></button></sc-for></div>
+          <sc-if value="{{ fm.hasMConf }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fdecea;color:#7f1d14;border-radius:12px;padding:10px 14px;margin-top:8px;font-size:14px"><b style="flex:1;min-width:200px">{{ fm.mConf }}</b><sc-if value="{{ fm.hasMAlt }}" hint-placeholder-val="{{ false }}"><button onClick="{{ fm.useMAlt }}" style="all:unset;cursor:pointer;background:#24221f;color:#fff;font-weight:700;padding:7px 14px;border-radius:999px;white-space:nowrap">{{ fm.mAltLabel }}</button></sc-if></div></sc-if>
+          <div style="display:flex;flex-direction:column;gap:2px;margin-top:8px"><sc-for list="{{ fm.mBad }}" as="o" hint-placeholder-count="0"><span style="font-size:14px;color:#6b6966;opacity:.75">{{ o.text }}</span></sc-for></div>
+          <button onClick="{{ fm.toggleMAll }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;margin-top:8px">{{ fm.mAllLabel }}</button>
+          <sc-if value="{{ fm.mAllOpen }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><sc-for list="{{ fm.mAll }}" as="o" hint-placeholder-count="0"><button onClick="{{ o.on }}" title="{{ o.tip }}" style="all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></sc-if>
+        </div>
+
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Observação<textarea value="{{ fm.obs }}" onChange="{{ fm.setObs }}" rows="2" placeholder="Opcional" style="font-size:15px;font-weight:500;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;resize:vertical"></textarea></label>
+
+        <sc-if value="{{ fm.showRepetir }}" hint-placeholder-val="{{ true }}">
+          <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Repetir</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><sc-for list="{{ fm.repetir }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for><sc-if value="{{ fm.isUteis }}" hint-placeholder-val="{{ false }}"><input type="date" value="{{ fm.ate }}" onChange="{{ fm.setAte }}" style="font-size:15px;font-weight:600;color:#24221f;padding:8px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></sc-if></div><div style="font-size:14px;color:#6b6966;margin-top:6px">{{ fm.repInfo }}</div></div>
+        </sc-if>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 26px 20px;border-top:1px solid #f0f1f3">
+        <span style="margin-right:auto;font-size:14px;color:#a3470a;font-weight:600">{{ fm.hint }}</span>
+        <button onClick="{{ closeForm }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:11px 18px;border-radius:999px" style-hover="background:#e6e8ec">Cancelar</button>
+        <button onClick="{{ fm.save }}" style="all:unset;cursor:{{ fm.saveCursor }};background:{{ fm.saveBg }};color:{{ fm.saveFg }};font-weight:700;font-size:15px;padding:11px 20px;border-radius:999px">{{ fm.saveLabel }}</button>
+      </div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{ hasFix }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeFix }}" style="position:fixed;inset:0;background:rgba(36,34,31,.35);z-index:60"></div>
+    <aside role="dialog" aria-label="Corrigir viagem" style="position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;z-index:61;display:flex;flex-direction:column;box-shadow:-24px 0 64px rgba(20,24,40,.18)">
+      <div style="padding:20px 26px 14px;border-bottom:1px solid #f0f1f3">
+        <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">{{ fx.title }}</h3><button onClick="{{ closeFix }}" aria-label="Fechar" style="all:unset;cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#6b6966;font-size:22px;line-height:1" style-hover="background:#f0f1f3">×</button></div>
+        <div style="font-size:14px;color:#4b4a48;margin-top:2px;text-wrap:pretty">Esta viagem já aconteceu: só dá para corrigir o que realmente aconteceu. Toda correção entra no histórico.</div>
+      </div>
+      <div style="flex:1;overflow:auto;padding:18px 26px 28px;display:flex;flex-direction:column;gap:16px">
+        <sc-if value="{{ fx.hasMed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:center;background:#fff5ea;color:#a3470a;border-radius:14px;padding:12px 16px;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><b>{{ fx.med }}</b></div></sc-if>
+        <div style="font-size:14px;color:#4b4a48">{{ fx.sub }}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Saída real<input type="time" value="{{ fx.srS }}" onChange="{{ fx.setSr }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Chegada real<input type="time" value="{{ fx.crS }}" onChange="{{ fx.setCr }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+        </div>
+        <div style="font-size:14px;color:#4b4a48;margin-top:-6px">{{ fx.atrTxt }}</div>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48;width:220px">Passageiros embarcados<input type="number" min="0" value="{{ fx.emb }}" onChange="{{ fx.setEmb }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Ônibus que realmente fez<input value="{{ fx.veiculo }}" onChange="{{ fx.setVeic }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Motorista que realmente fez<input value="{{ fx.motorista }}" onChange="{{ fx.setMot }}" style="font-size:15px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"></label>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Motivo da correção (obrigatório)<textarea value="{{ fx.motivo }}" onChange="{{ fx.setMotivo }}" rows="3" placeholder="Ex.: horário corrigido pelo disco do tacógrafo" style="font-size:15px;font-weight:500;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;resize:vertical"></textarea></label>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 26px 20px;border-top:1px solid #f0f1f3">
+        <span style="margin-right:auto;font-size:14px;color:#a3470a;font-weight:600">{{ fx.hint }}</span>
+        <button onClick="{{ closeFix }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:11px 18px;border-radius:999px" style-hover="background:#e6e8ec">Cancelar</button>
+        <button onClick="{{ fx.save }}" style="all:unset;cursor:{{ fx.saveCursor }};background:{{ fx.saveBg }};color:{{ fx.saveFg }};font-weight:700;font-size:15px;padding:11px 20px;border-radius:999px">Salvar correção</button>
+      </div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{ hasModal }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:70;padding:24px">
+      <div role="dialog" aria-label="{{ md.title }}" style="background:#fff;border-radius:22px;padding:28px 30px;width:min(600px,100%);max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;box-shadow:0 24px 64px rgba(20,24,40,.2)">
+        <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">{{ md.title }}</h3>
+        <sc-for list="{{ md.lines }}" as="l" hint-placeholder-count="0"><div style="font-size:15px;color:#4b4a48;line-height:1.55;margin-top:8px;text-wrap:pretty">{{ l.text }}</div></sc-for>
+        <sc-if value="{{ md.hasWarn }}" hint-placeholder-val="{{ false }}"><div style="background:#fff5ea;color:#a3470a;border-radius:14px;padding:12px 16px;margin-top:14px;font-size:15px;font-weight:700">{{ md.warn }}</div></sc-if>
+        <sc-if value="{{ md.hasChoices }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><sc-for list="{{ md.choices }}" as="o" hint-placeholder-count="0"><button onClick="{{ o.on }}" title="{{ o.tip }}" style="all:unset;cursor:{{ o.cursor }};box-sizing:border-box;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }};opacity:{{ o.op }}">{{ o.label }}</button></sc-for></div>
+        </sc-if>
+        <sc-if value="{{ md.isOutro }}" hint-placeholder-val="{{ false }}"><input autoFocus="{{ true }}" value="{{ md.outro }}" onChange="{{ md.setOutro }}" placeholder="Escreva o motivo" style="width:100%;box-sizing:border-box;margin-top:10px;font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></sc-if>
+        <sc-if value="{{ md.hasConflict }}" hint-placeholder-val="{{ false }}"><div style="background:#fdecea;color:#7f1d14;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px;font-weight:700">{{ md.conflict }}</div></sc-if>
+        <sc-if value="{{ md.hasAvisar }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ md.toggleAvisar }}" style="all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;margin-top:18px;font-size:15px;font-weight:700"><span style="width:22px;height:22px;border-radius:7px;flex:none;display:grid;place-items:center;background:{{ md.avBg }};box-shadow:{{ md.avRing }};color:#fff"><sc-if value="{{ md.avisar }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span>Avisar motorista e cliente pelo WhatsApp</button>
+          <sc-if value="{{ md.avisar }}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{ md.msgs }}" as="m" hint-placeholder-count="2"><div style="margin:12px 0 0 34px"><div style="font-size:14px;font-weight:700;color:#4b4a48">{{ m.to }}</div><div style="background:#f5f6f8;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6;margin-top:6px;white-space:pre-wrap">{{ m.text }}</div></div></sc-for>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{ md.hasAlt }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#f5f6f8;border-radius:16px;padding:16px 18px;margin-top:18px"><div style="font-size:15px;font-weight:800">Prefere marcar como não realizada?</div><div style="font-size:14px;color:#4b4a48;line-height:1.5;margin-top:4px">Viagens que já aconteceram entram na medição e nos relatórios do cliente. Se ela não aconteceu, marque como não realizada: continua no histórico e aparece como falta na medição.</div><button onClick="{{ md.markNR }}" style="all:unset;cursor:pointer;margin-top:12px;background:#24221f;color:#fff;font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px">Marcar como não realizada</button></div>
+        </sc-if>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap">
+          <button onClick="{{ md.back }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" style-hover="background:#e6e8ec">{{ md.backLabel }}</button>
+          <button onClick="{{ md.ok }}" style="all:unset;cursor:{{ md.okCursor }};background:{{ md.okBg }};color:{{ md.okFg }};font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px">{{ md.okLabel }}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#24221f;color:#fff;padding:14px 16px 14px 22px;border-radius:999px;font-size:14px;box-shadow:0 12px 32px rgba(20,24,40,.25);display:flex;gap:16px;align-items:center;z-index:90;width:max-content;max-width:calc(100vw - 48px);box-sizing:border-box"><span style="text-wrap:pretty">{{ toast }}</span><sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ undo }}" style="all:unset;cursor:pointer;color:#ff9783;font-weight:700;white-space:nowrap">Desfazer</button></sc-if><button onClick="{{ hideToast }}" aria-label="Fechar aviso" style="all:unset;cursor:pointer;color:#b0afad;font-size:18px;line-height:1;padding:0 4px">×</button></div>
+  </sc-if>
+  <dc-import name="AvisarProblema" hint-size="0px,0px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { tab: 'past', period: '7d', filtersOpen: false, de: '2026-09-01', ate: '2026-09-30', q: '', f: {}, soProb: false, sortK: 'data', sortDir: 'desc', page: 0, focusId: null, sel: {}, menu: null, menuQ: '', exportOpen: false, viewId: null, form: null, fix: null, modal: null, mIds: [], avisar: true, cMot: 'Cliente cancelou', cOutro: '', xMot: '', xOutro: '', xStep: 1, bMot: '', showAllV: false, showAllM: false, toast: '', undo: null };
+
+  componentDidMount() {
+    this._h = () => { let has = false; try { has = !!localStorage.getItem('trajeto-demo'); } catch (e) {} if (!has) this.setState({ form: null, fix: null, modal: null, undo: null, toast: '', sel: {}, viewId: null }); else this.forceUpdate(); };
+    window.addEventListener('trajeto-demo', this._h); window.addEventListener('storage', this._h);
+    this._k = (e) => { if (e.key !== 'Escape') return; const s = this.state; if (s.modal) this.setState({ modal: null }); else if (s.menu || s.exportOpen) this.setState({ menu: null, exportOpen: false }); else if (s.form || s.fix) this.setState({ form: null, fix: null }); else if (s.viewId) this.setState({ viewId: null }); };
+    window.addEventListener('keydown', this._k);
+    let u = ''; try { u = (location.search + ' ' + location.hash).toLowerCase(); } catch (e) {}
+    if (u.indexOf('hoje') >= 0) this.setTab('today'); else if (u.indexOf('marcadas') >= 0) this.setTab('future');
+  }
+  componentWillUnmount() { window.removeEventListener('trajeto-demo', this._h); window.removeEventListener('storage', this._h); window.removeEventListener('keydown', this._k); clearTimeout(this._t); }
+
+  raw() { try { return JSON.parse(localStorage.getItem('trajeto-demo') || '{}') || {}; } catch (e) { return {}; } }
+  save(patch) { try { localStorage.setItem('trajeto-demo', JSON.stringify({ ...this.raw(), ...patch })); } catch (e) {} window.dispatchEvent(new Event('trajeto-demo')); }
+  bell(d) { const al = d.alertas || {}; return 18 - Object.keys({ ...(al.resolvidos || {}), ...(al.adiados || {}) }).length + (d.problemas || []).filter(p => p.status !== 'resolvido').length; }
+  vstate(d) { const v = d.viagens || {}; return { novas: [...(v.novas || [])], mods: { ...(v.mods || {}) }, hist: { ...(v.hist || {}) }, seq: v.seq || 0 }; }
+  snap(d) { return d.viagens ? JSON.parse(JSON.stringify(d.viagens)) : null; }
+  stamp(V) { const n = V.seq || 0; V.seq = n + 1; return '06/10, ' + this.fmt(405 + n); }
+  toast(msg, snap) { clearTimeout(this._t); this.setState({ toast: msg, undo: snap === undefined ? null : { snap } }); this._t = setTimeout(() => this.setState({ toast: '', undo: null }), 10000); }
+
+  ms(d) { return Date.parse(d + 'T12:00:00Z'); }
+  add(d, n) { return new Date(this.ms(d) + n * 864e5).toISOString().slice(0, 10); }
+  dow(d) { return new Date(this.ms(d)).getUTCDay(); }
+  dm(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }
+  wd(d) { return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][this.dow(d)]; }
+  toMin(h) { const p = String(h || '0:0').split(':').map(Number); return p[0] * 60 + (p[1] || 0); }
+  fmt(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  pad(n) { return String(n).padStart(3, '0'); }
+  hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0) / 4294967295; }
+  nf(n) { return Number(n).toLocaleString('pt-BR'); }
+  pc(x) { if (!isFinite(x)) return '—'; const s = (x * 100).toFixed(1); return s === '100.0' ? '100%' : s.replace('.', ',') + '%'; }
+  norm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  join(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; }
+  cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  vt(id) { const v = this.frotaLive(true).find(x => x.id === id); return v ? v.tipo : 'ônibus'; }
+  frotaLive(withDes) { const C = this.C, Fr = this.raw().frota || {}, des = Fr.desat || {}, M = Fr.mods || {}; const base = C.FROTA.map(v => M[v.id] ? { ...v, cap: M[v.id].lug != null ? +M[v.id].lug : v.cap, ano: M[v.id].ano != null ? +M[v.id].ano : v.ano } : v); const nov = (Fr.novos || []).map(b => ({ id: b.id, tipo: String(b.tipo).toLowerCase(), cap: +b.lug || 0, ano: +b.ano || 2026, res: b.linha === 'Reserva' })); return [...base, ...nov].filter(v => withDes || !des[v.id]); }
+  bloqV(id) { const C = this.C, Fr = this.raw().frota || {}, D = (Fr.docs || {})[id] || {}, os = ((Fr.os || {})[id] || []).filter(o => o.impede); if (id === '1011' && D.licenca && D.licenca.venc >= C.TODAY) return ''; if (C.BLOQ_V[id]) return C.BLOQ_V[id]; if (os.length) return 'na oficina (' + os[0].num + ')'; const exp = Object.keys(D).find(k => D[k].venc && D[k].venc < C.TODAY); return exp ? 'documento vencido' : ''; }
+  uteis(a, b) { const out = []; for (let d = a; d <= b && out.length < 60; d = this.add(d, 1)) { const w = this.dow(d); if (w >= 1 && w <= 5) out.push(d); } return out; }
+
+  get C() {
+    if (this._C) return this._C;
+    const LINES = [
+      { cliente: 'Mineração Pedra Alta', rows: [
+        { codigo: '101', nome: 'Contagem (Eldorado) → Mina', veiculo: '1001', dur: 75, km: 58, prev: 42, pontos: ['Pç. do Eldorado', 'Av. João César de Oliveira', 'Água Branca', 'Portaria da Mina'], trips: [['A','ida','04:35','Ademir Pereira',3],['C','volta','06:05','Fernando Martins',10],['B','ida','12:35','Cícero Valadares'],['A','volta','14:05','Ademir Pereira'],['C','ida','20:35','Fernando Martins'],['B','volta','22:05','Cícero Valadares']] },
+        { codigo: '102', nome: 'BH (Barreiro) → Mina', veiculo: '1002', dur: 65, km: 49, prev: 44, pontos: ['Estação Barreiro', 'Av. Afonso Vaz de Melo', 'Anel Rodoviário (Olhos d’Água)', 'Portaria da Mina'], trips: [['A','ida','04:45','Gustavo Araújo',4],['C','volta','06:05','Elaine Fonseca',11],['B','ida','12:45','Reginaldo Tavares'],['A','volta','14:05','Gustavo Araújo'],['C','ida','20:45','Elaine Fonseca'],['B','volta','22:05','Reginaldo Tavares']] },
+        { codigo: '103', nome: 'Nova Lima (Centro) → Mina', veiculo: '1003', dur: 45, km: 27, prev: 38, pontos: ['Pç. Bernardino de Lima', 'Bairro Cabeceiras', 'MG-030 (Jardim Canadá)', 'Portaria da Mina'], trips: [['A','ida','05:05','José Rezende',5],['C','volta','06:05','Rogério Campos',12],['B','ida','13:05','Joaquim Nascimento'],['A','volta','14:05','José Rezende'],['C','ida','21:05','Rogério Campos',42],['B','volta','22:05','Joaquim Nascimento']] },
+        { codigo: '104', nome: 'Itabirito (Centro) → Mina', veiculo: '1004', dur: 30, km: 19, prev: 30, pontos: ['Rodoviária de Itabirito', 'Bairro Praia', 'Portaria da Mina'], trips: [['A','ida','05:20','Ricardo Vieira',9],['C','volta','06:05','Marcos Nogueira',13],['B','ida','13:20','Rodrigo Pinto'],['A','volta','14:05','Ricardo Vieira'],['C','ida','21:20','Marcos Nogueira'],['B','volta','22:05','Rodrigo Pinto']] } ] },
+      { cliente: 'Laticínios Vertente', rows: [
+        { codigo: '201', nome: 'Sete Lagoas → Fábrica', veiculo: '1013', dur: 30, km: 24, prev: 20, pontos: ['Rodoviária de Sete Lagoas', 'Av. Pref. Alberto Moura', 'Portaria da fábrica'], trips: [['1º','ida','04:20','Kátia Dias',2],['2º','ida','12:50','Caio Barros'],['1º','volta','13:25','Kátia Dias'],['2º','volta','21:45','Caio Barros']] },
+        { codigo: '202', nome: 'Prudente de Morais → Fábrica', veiculo: '1014', dur: 35, km: 26, prev: 22, pontos: ['Centro de Prudente de Morais', 'MG-424', 'Portaria da fábrica'], trips: [['1º','ida','04:15','Robson Bittencourt',1],['2º','ida','12:45','Leandro Fernandes'],['1º','volta','13:25','Robson Bittencourt'],['2º','volta','21:45','Leandro Fernandes']] } ] },
+      { cliente: 'Metalúrgica Ferrovale', rows: [
+        { codigo: '301', nome: 'Betim (Centro) → Ferrovale', veiculo: '1005', dur: 40, km: 22, prev: 40, pontos: ['Terminal Betim', 'Av. Gov. Valadares', 'Portaria Ferrovale'], trips: [['1º','ida','05:10','Márcio Costa',6],['2º','ida','14:10','Sabrina Silva'],['1º','volta','15:05','Márcio Costa'],['2º','volta','23:53','Sabrina Silva']] },
+        { codigo: '302', nome: 'Contagem (C. Industrial) → Ferrovale', veiculo: '1009', dur: 40, km: 21, prev: 42, pontos: ['Pç. do CINCO', 'Av. Babita Camargos', 'BR-381 (Jardim Riacho)', 'Portaria Ferrovale'], trips: [['1º','ida','05:10','Vinícius Lima',7],['2º','ida','14:10','Bruno Carvalho',31,0,'CF-1'],['1º','volta','15:05','Vinícius Lima',34,0,'CF-1'],['2º','volta','23:53','Bruno Carvalho',51,0,'CF-1']] },
+        { codigo: '303', nome: 'Igarapé → Ferrovale', veiculo: '1006', dur: 40, km: 28, prev: 36, pontos: ['Centro de Igarapé', 'BR-381 (São Joaquim de Bicas)', 'Portaria Ferrovale'], trips: [['1º','ida','05:10','Ronaldo Cavalcante',8],['2º','ida','14:10','Valdir Machado'],['1º','volta','15:05','Ronaldo Cavalcante'],['2º','volta','23:53','Valdir Machado']] } ] },
+      { cliente: 'Atlas Log — CD', rows: [
+        { codigo: '401', nome: 'BH (Est. Vilarinho) → CD Atlas', veiculo: '1012', dur: 45, km: 31, prev: 24, pontos: ['Estação Vilarinho', 'Av. Vilarinho', 'Linha Verde', 'CD Atlas'], trips: [['ADM','ida','07:05','Thiago Santos',15],['ADM','volta','18:05','Thiago Santos']] },
+        { codigo: '402', nome: 'Contagem (Centro) → CD Atlas', veiculo: '1016', dur: 25, km: 14, prev: 14, pontos: ['Pç. da Jabuticaba', 'Av. João César de Oliveira', 'CD Atlas'], trips: [['ADM','ida','07:30','Paulo Barbosa'],['EXTRA','ida','17:40','Paulo Barbosa',53,0,'CF-3',null,40],['ADM','volta','18:05','Paulo Barbosa',37,0,'CF-3']] } ] },
+      { cliente: 'Hospital Vida Plena', rows: [
+        { codigo: '501', nome: 'BH (Est. Central) → Hospital', veiculo: '1017', dur: 35, km: 16, prev: 34, pontos: ['Estação Central', 'Av. do Contorno', 'Hospital Vida Plena'], trips: [['Diurno','ida','06:15','Hélio Correia',14],['Not.','volta','07:05','Wellington Teixeira'],['Not.','ida','18:15','Wellington Teixeira'],['Diurno','volta','19:05','Hélio Correia']] } ] }
+    ];
+    const LINE = {}, TPL = [], used = new Set(), mot = new Set();
+    LINES.forEach(g => g.rows.forEach(r => { r.cliente = g.cliente; LINE[r.codigo] = r; r.trips.forEach(t => { if (t[4]) used.add(t[4]); mot.add(t[3]); }); }));
+    let n = 16;
+    LINES.forEach(g => g.rows.forEach(r => r.trips.forEach(t => {
+      let num = t[4]; if (!num) { while (used.has(n)) n++; num = n++; }
+      const ex = t[0] === 'EXTRA';
+      TPL.push({ num, codigo: r.codigo, cliente: g.cliente, turno: ex ? 'ADM' : t[0] === 'Not.' ? 'Noturno' : t[0], sentido: t[1], saida: t[2], motorista: t[3], veiculo: r.veiculo, cf: t[6] || '', dur: t[8] || r.dur, tipo: ex ? 'extra' : 'regular', soHoje: ex });
+    })));
+    const E = (k, o) => [k, o], OBRA = 'Obra na MG-030 (Jardim Canadá), pista em meia faixa na saída das 05h';
+    const EV = Object.fromEntries([
+      E('2026-09-02|103|05:05', { atraso: 18, motivo: 'obra', nota: OBRA }), E('2026-09-03|103|05:05', { atraso: 22, motivo: 'obra', nota: OBRA }), E('2026-09-09|103|05:05', { atraso: 15, motivo: 'obra', nota: OBRA }), E('2026-09-10|103|05:05', { atraso: 27, motivo: 'obra', nota: OBRA }), E('2026-09-16|103|05:05', { atraso: 12, motivo: 'obra', nota: OBRA }),
+      E('2026-09-22|102|04:45', { atraso: 16, motivo: 'transito', nota: 'Trânsito no Anel Rodoviário' }),
+      E('2026-09-24|101|14:05', { atraso: 19, motivo: 'chuva', nota: 'Chuva forte na BR-040' }),
+      E('2026-09-15|201|04:20', { atraso: 13, motivo: 'chuva', nota: 'Chuva e neblina na MG-424' }),
+      E('2026-09-29|202|13:25', { atraso: 11, motivo: 'transito', nota: 'Trânsito na MG-424' }),
+      E('2026-09-08|301|05:10', { atraso: 14, motivo: 'transito', nota: 'Acidente na BR-381, em Betim' }),
+      E('2026-09-17|302|15:05', { atraso: 24, motivo: 'quebra', nota: '1009 superaqueceu e parou 20 min' }),
+      E('2026-09-23|303|05:10', { atraso: 12, motivo: 'transito', nota: 'Trânsito na BR-381' }),
+      E('2026-09-25|501|06:15', { atraso: 17, motivo: 'outros', nota: 'Acesso do hospital fechado por obra da prefeitura' }),
+      E('2026-09-11|104|14:05', { nr: true, motivo: 'faltou', nota: 'Ricardo Vieira faltou e não havia folguista livre' }),
+      E('2026-09-27|101|20:35', { nr: true, motivo: 'faltou', nota: 'Fernando Martins faltou (atestado)' }),
+      E('2026-09-21|302|14:10', { nr: true, motivo: 'quebra', nota: '1009 quebrou (embreagem) e não havia reserva livre' }),
+      E('2026-09-21|302|15:05', { nr: true, motivo: 'quebra', nota: '1009 quebrou (embreagem) e não havia reserva livre' }),
+      E('2026-09-13|501|07:05', { nr: true, motivo: 'outros', nota: 'Av. do Contorno interditada (queda de árvore)' }),
+      E('2026-09-19|201|12:50', { cancel: 'Cliente cancelou: parada da fábrica' }), E('2026-09-19|201|21:45', { cancel: 'Cliente cancelou: parada da fábrica' }),
+      E('2026-10-05|102|04:45', { atraso: 11, motivo: 'chuva', nota: 'Chuva no Barreiro' }),
+      E('2026-10-06|102|04:45', { atraso: 14, motivo: 'transito', nota: 'Trânsito no Anel Rodoviário' }),
+      E('2026-10-06|302|05:10', { atraso: 41, motivo: 'quebra', nota: '1009 quebrou às 05:28 na Av. Babita Camargos; os passageiros seguiram no 1007', veiculo: '1007', segs: [['1009', '05:10', '05:28', 'quebrou na Av. Babita Camargos', 8], ['1007', '05:52', '06:31', 'assumiu com os passageiros', 13]] })
+    ]);
+    const X = (date, codigo, turno, saida, veiculo, motorista, prev, obs, dur) => ({ date, codigo, turno, sentido: 'ida', saida, veiculo, motorista, prev, obs, dur });
+    const EXTRAS = [
+      ...['2026-09-03', '2026-09-10', '2026-09-15', '2026-09-17', '2026-09-24', '2026-09-30', '2026-10-07'].map(dt => X(dt, '402', 'ADM', '17:40', '1018', 'Anderson Rodrigues', 14, 'Pico de expedição no CD', 40)),
+      X('2026-09-05', '101', 'A', '08:00', '1010', 'Adriano Gomes', 40, 'Turma de treinamento'), X('2026-09-19', '101', 'A', '08:00', '1010', 'Adriano Gomes', 40, 'Turma de treinamento'),
+      X('2026-09-12', '302', '1º', '06:30', '1007', 'Anderson Rodrigues', 30, 'Turno extra de sábado'), X('2026-09-26', '302', '1º', '06:30', '1007', 'Anderson Rodrigues', 30, 'Turno extra de sábado'),
+      X('2026-10-09', '101', 'A', '08:00', '1010', null, 40, 'Turma de treinamento')
+    ];
+    const CLI = {
+      'Mineração Pedra Alta': { curto: 'Pedra Alta', rot: 'Pedra Alta', contato: 'Marina Couto', turnos: ['A', 'B', 'C'], idade: 8 },
+      'Laticínios Vertente': { curto: 'Vertente', rot: 'Vertente', contato: 'Sérgio Paiva', turnos: ['1º', '2º'] },
+      'Metalúrgica Ferrovale': { curto: 'Ferrovale', rot: 'Ferrovale', contato: 'Carla Menezes', turnos: ['1º', '2º'] },
+      'Atlas Log — CD': { curto: 'Atlas Log', rot: 'Atlas Log', contato: 'Diego Furtado', turnos: ['ADM'], idade: 8 },
+      'Hospital Vida Plena': { curto: 'Vida Plena', rot: 'Hospital Vida Plena', contato: 'Patrícia Lopes', turnos: ['Diurno', 'Noturno'] }
+    };
+    const FROTA = [['1001','ônibus',46,2019],['1002','ônibus',46,2018],['1003','ônibus',46,2020],['1004','ônibus',46,2019],['1005','ônibus',46,2021],['1006','ônibus',46,2020],['1007','ônibus',46,2023],['1008','ônibus',46,2016],['1009','ônibus',46,2017],['1010','ônibus',46,2024],['1011','ônibus',46,2018],['1012','micro',28,2022],['1013','micro',24,2021],['1014','micro',24,2022],['1015','micro',24,2020],['1016','van',16,2021],['1017','ônibus',46,2022],['1018','van',16,2024]].map(([id, tipo, cap, ano]) => ({ id, tipo, cap, ano }));
+    this._C = {
+      TODAY: '2026-10-06', NOW: 400, TOL: 10, LINES, LINE, TPL, EV, EXTRAS, CLI, FROTA,
+      BLOQ_V: { '1009': 'na oficina (OS-0241)', '1011': 'licença vencida', '1015': 'em revisão' },
+      RES: ['1007', '1010', '1018', '1008'], FOLG: ['Adriano Gomes', 'Anderson Rodrigues'],
+      BLOQ_M: { 'Rogério Campos': 'exame vencido' }, AVISO_M: { 'Paulo Barbosa': '47 h na semana' },
+      MOTS: [...mot, 'Adriano Gomes', 'Anderson Rodrigues'].sort((a, b) => a.localeCompare(b, 'pt')),
+      ST: {
+        nohorario: { label: 'no horário', icon: '✓', bg: '#eaf6ef', fg: '#1b6b33', dot: '#2a9d4f' },
+        atrasada: { label: 'atrasada', icon: '!', bg: '#fff0e3', fg: '#a3470a', dot: '#e0702a' },
+        naorealizada: { label: 'não realizada', icon: '×', bg: '#fdecea', fg: '#b3261a', dot: '#e23a2b' },
+        andamento: { label: 'em andamento', icon: '▶', bg: '#e8eefb', fg: '#2456a8', dot: '#2f6fd6' },
+        programada: { label: 'programada', icon: '○', bg: '#f0f1f3', fg: '#4b4a48', dot: '#b0afad' },
+        cancelada: { label: 'cancelada', icon: '⊘', bg: '#f0f1f3', fg: '#6b6966', dot: '#dcdee2', deco: 'line-through' },
+        excluida: { label: 'excluída', icon: '–', bg: '#f0f1f3', fg: '#6b6966', dot: '#dcdee2', deco: 'line-through' }
+      },
+      ORD: { atrasada: 0, naorealizada: 1, andamento: 2, nohorario: 3, programada: 4, cancelada: 5, excluida: 6 },
+      MOT: { transito: 'Trânsito', chuva: 'Chuva', quebra: 'Quebra de ônibus', faltou: 'Motorista faltou', obra: 'Obra na via', outros: 'Outros' },
+      FL: { cliente: 'Cliente', linha: 'Linha', turno: 'Turno', sentido: 'Sentido', tipo: 'Tipo', status: 'Status', motorista: 'Motorista', onibus: 'Ônibus' }
+    };
+    return this._C;
+  }
+
+  runs(cli, d) { const w = this.dow(d), hol = d === '2026-09-07'; if (cli === 'Mineração Pedra Alta' || cli === 'Hospital Vida Plena') return true; if (cli === 'Laticínios Vertente') return w !== 0 && !hol; return w >= 1 && w <= 5 && !hol; }
+  base() {
+    if (this._base) return this._base;
+    const C = this.C, out = [];
+    for (let d = '2026-09-01'; d <= '2026-11-05'; d = this.add(d, 1)) {
+      C.TPL.forEach(t => { if ((!t.soHoje || d === C.TODAY) && this.runs(t.cliente, d)) out.push(this.mk(t, d)); });
+      C.EXTRAS.forEach(x => { if (x.date === d) out.push(this.mk({ num: 53, tipo: 'extra', cf: '', ...x, cliente: C.LINE[x.codigo].cliente, dur: x.dur || C.LINE[x.codigo].dur }, d)); });
+    }
+    return (this._base = out);
+  }
+  mk(it, d) {
+    const C = this.C, L = C.LINE[it.codigo], id = d + '-' + this.pad(it.num), start = this.toMin(it.saida), ev = C.EV[d + '|' + it.codigo + '|' + it.saida] || {};
+    const t = { codigo: it.codigo, cliente: it.cliente, turno: it.turno, sentido: it.sentido, saida: it.saida, motorista: it.motorista, veiculo: ev.veiculo || it.veiculo, cf: it.cf || '', dur: it.dur, tipo: it.tipo, obs: it.obs || '', id, num: this.pad(it.num), date: d, start, linhaNome: L.nome, km: L.km, pontos: L.pontos, prev: it.prev || L.prev, ev, nota: ev.nota || '', motivo: ev.motivo || '', segs: ev.segs || null, ov: ev.cancel ? 'cancelada' : ev.nr ? 'naorealizada' : null, cancelMotivo: ev.cancel || '', probs: [], atraso: null, sr: null, cr: null, emb: null, feriado: d === '2026-10-12' };
+    if (!t.ov && (d < C.TODAY || (d === C.TODAY && start <= C.NOW))) {
+      const past = d < C.TODAY;
+      t.sr = start + (past ? Math.round(this.hash(id) * 5) - 2 : 0);
+      t.atraso = ev.atraso != null ? ev.atraso : (past ? Math.round(this.hash(id + 'a') * 8) - 3 : 0);
+      t.emb = Math.round(t.prev * (0.8 + 0.18 * this.hash(id + 'p')));
+      if (past || start + t.dur + t.atraso <= C.NOW) t.cr = start + t.dur + t.atraso;
+    }
+    if (t.ov === 'naorealizada') t.emb = 0;
+    if (ev.nota && (ev.nr || (ev.atraso || 0) > C.TOL)) t.probs.push(ev.nota);
+    return t;
+  }
+  fromNova(nv) { const L = this.C.LINE[nv.codigo]; return { probs: [], atraso: null, sr: null, cr: null, emb: null, ov: null, segs: null, nota: '', motivo: '', cf: '', ev: {}, feriado: nv.date === '2026-10-12', pontos: L ? L.pontos : [nv.origem, nv.destino], km: L ? L.km : (nv.km || 0), linhaNome: L ? L.nome : (nv.origem + ' → ' + nv.destino), ...nv, start: this.toMin(nv.saida), nova: true }; }
+  st(t) {
+    const C = this.C;
+    if (t.ov) return t.ov;
+    if (t.date > C.TODAY) return 'programada';
+    if (t.date === C.TODAY) { if (t.start > C.NOW) return 'programada'; if (t.cr == null) return 'andamento'; }
+    if (t.cr == null) return 'programada';
+    return t.atraso > C.TOL ? 'atrasada' : 'nohorario';
+  }
+  live(d) {
+    const C = this.C, V = d.viagens || {}, M = V.mods || {}, P = d.problemas || [], cf1 = d.cf1 || 'open', pk = {}, out = [];
+    P.forEach(p => [...(p.tripKeys || []), ...(p.watch || [])].forEach(k => { (pk[k] = pk[k] || []).push(p); }));
+    const put = (t0, nova) => {
+      const k = t0.date === C.TODAY ? t0.codigo + '-' + t0.saida : null, ps = k ? pk[k] : null, cf = !!k && t0.cf === 'CF-1' && cf1 !== 'open', m = M[t0.id];
+      let t = t0;
+      if (ps || cf || m || nova) {
+        t = { ...t0, probs: [...t0.probs] };
+        if (cf) t.veiculo = '1007';
+        if (ps) ps.forEach(p => { if (p.swap && p.status !== 'registrado' && (p.tripKeys || []).includes(k)) t[p.swap.field] = p.swap.to; t.probs.push(p.titulo + ' — ' + (p.status === 'resolvido' ? 'resolvido' : p.status === 'registrado' ? 'só registrado' : 'em andamento, ' + p.respNome)); });
+        if (m) {
+          Object.assign(t, m);
+          if (m.codigo && C.LINE[m.codigo]) { const L = C.LINE[m.codigo]; t.linhaNome = L.nome; t.km = L.km; t.pontos = L.pontos; if (!m.dur) t.dur = L.dur; }
+          if (m.saida) t.start = this.toMin(m.saida);
+          if (m.srS) t.sr = this.toMin(m.srS);
+          if (m.crS) { let cr = this.toMin(m.crS); if (cr < t.start - 120) cr += 1440; t.cr = cr; t.atraso = cr - t.start - t.dur; }
+          if (m.nota && m.ov === 'naorealizada') t.probs.push(m.nota);
+        }
+      }
+      t.status = this.st(t); t.ps = ps || null; t.cfApplied = cf;
+      out.push(t);
+    };
+    this.base().forEach(t => put(t, false));
+    (V.novas || []).forEach(nv => put(this.fromNova(nv), true));
+    return out;
+  }
+  hasProb(t) { return t.status === 'atrasada' || t.status === 'naorealizada' || t.probs.length > 0; }
+  probText(t) { const a = [...t.probs]; if (t.status === 'atrasada' && !a.length) a.push('Atraso de ' + t.atraso + ' min'); if (t.status === 'naorealizada' && !a.length) a.push('Não realizada'); return a.join(' · '); }
+  tabOf(t) { const T = this.C.TODAY; return t.date > T ? 'future' : t.date < T ? 'past' : 'today'; }
+  inTab(t, tab) { const ph = this.tabOf(t); if (tab === 'today') return ph === 'today'; if (tab === 'future') return ph === 'future'; return ph === 'past' || (ph === 'today' && (t.status === 'nohorario' || t.status === 'atrasada' || t.status === 'naorealizada')); }
+  val(t, k) { switch (k) { case 'cliente': return this.C.CLI[t.cliente].curto; case 'linha': return t.codigo; case 'turno': return t.turno; case 'sentido': return t.sentido; case 'tipo': return t.tipo; case 'status': return t.status; case 'motorista': return t.motorista || 'A definir'; case 'onibus': return t.veiculo || 'A definir'; } return ''; }
+  optLabel(k, v) { const C = this.C; if (k === 'linha') return v === 'LIVRE' ? 'Trajeto livre' : v + ' · ' + C.LINE[v].nome; if (k === 'status') return C.ST[v] ? C.ST[v].label : v; return v; }
+  chipVal(k, v) { if (k === 'linha') return v === 'LIVRE' ? 'Trajeto livre' : v; if (k === 'status') return this.C.ST[v] ? this.C.ST[v].label : v; return v; }
+  tabDefaults(tab) { if (tab === 'past') return { tab, period: '7d', sortK: 'data', sortDir: 'desc' }; if (tab === 'today') return { tab, period: 'hoje', sortK: 'saida', sortDir: 'asc' }; return { tab, period: '7d', sortK: 'data', sortDir: 'asc' }; }
+  setTab(tab) { const f = { ...this.state.f }; delete f.status; this.setState({ ...this.tabDefaults(tab), f, page: 0, focusId: null, sel: {}, menu: null }); }
+  range() {
+    const s = this.state, T = this.C.TODAY;
+    if (s.tab === 'today') return [T, T];
+    if (s.tab === 'past') { const P = { hoje: [T, T], ontem: [this.add(T, -1), this.add(T, -1)], '7d': [this.add(T, -6), T], set: ['2026-09-01', '2026-09-30'] }; if (s.period === 'custom') return [s.de || '2026-09-01', s.ate || T]; return P[s.period] || P.set; }
+    const P = { amanha: [this.add(T, 1), this.add(T, 1)], '7d': [this.add(T, 1), this.add(T, 7)], '30d': [this.add(T, 1), this.add(T, 30)] };
+    if (s.period === 'custom') return [s.de || this.add(T, 1), s.ate || '2026-12-31'];
+    return P[s.period] || P['7d'];
+  }
+  perLabel(a, b) { return a === b ? this.wd(a) + ' ' + this.dm(a) : this.dm(a) + ' a ' + this.dm(b); }
+  setF(k, arr) { this.setState({ f: { ...this.state.f, [k]: arr }, page: 0, focusId: null, sel: {} }); }
+  toggleF(k, v) { const cur = this.state.f[k] || []; this.setF(k, cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]); }
+  cleanF(f) { const o = {}; Object.keys(f).forEach(k => { if (f[k] && f[k].length) o[k] = f[k]; }); return o; }
+  cmp(k) {
+    const C = this.C, cu = (t) => C.CLI[t.cliente].curto;
+    const F = {
+      num: (a, b) => a.num.localeCompare(b.num), data: (a, b) => a.date.localeCompare(b.date) || a.start - b.start, saida: (a, b) => a.start - b.start,
+      cliente: (a, b) => cu(a).localeCompare(cu(b), 'pt') || a.codigo.localeCompare(b.codigo), turno: (a, b) => (a.turno + a.sentido).localeCompare(b.turno + b.sentido, 'pt'),
+      onibus: (a, b) => (a.veiculo || 'zzzz').localeCompare(b.veiculo || 'zzzz'), motorista: (a, b) => (a.motorista || 'zzz').localeCompare(b.motorista || 'zzz', 'pt'),
+      pass: (a, b) => (a.emb == null ? -1 : a.emb) - (b.emb == null ? -1 : b.emb) || a.prev - b.prev, status: (a, b) => C.ORD[a.status] - C.ORD[b.status],
+      atraso: (a, b) => (a.atraso == null ? -999 : a.atraso) - (b.atraso == null ? -999 : b.atraso)
+    };
+    return F[k] || F.data;
+  }
+  viewModel(t, d) {
+    const C = this.C, S = C.ST[t.status], cl = C.CLI[t.cliente], T = C.TODAY;
+    const pts = t.sentido === 'volta' ? t.pontos.slice().reverse() : t.pontos, steps = [];
+    const DOT = { ok: ['#2a9d4f', 'none'], now: ['#2f6fd6', '0 0 0 4px #e8eefb'], bad: ['#e23a2b', 'none'], pend: ['#fff', 'inset 0 0 0 2px #c9ccd1'] };
+    const push = (st, time, title, desc) => steps.push({ dot: DOT[st][0], ring: DOT[st][1], time, title, desc, line: 'block' });
+    const reached = (m) => t.sr != null && (t.cr != null || (t.date === T && m <= C.NOW));
+    if (t.status === 'cancelada' || t.status === 'excluida') {
+      push('pend', this.fmt(t.start), 'Saída prevista', pts[0]);
+      push('bad', '—', t.status === 'cancelada' ? 'Viagem cancelada' : 'Viagem excluída', t.status === 'cancelada' ? (t.cancelMotivo || '') : (t.excl ? t.excl.motivo : ''));
+    } else if (t.status === 'naorealizada') {
+      push('pend', this.fmt(t.start - 15), 'Checklist', 'não feito');
+      push('bad', this.fmt(t.start), 'Não saiu', t.nota || 'Marcada como não realizada');
+    } else {
+      const ck = t.start - 15, n = pts.length - 1, shift = t.cr != null ? t.cr - (t.start + t.dur) : 0;
+      push(reached(ck) ? 'ok' : 'pend', this.fmt(ck), 'Checklist do ônibus', reached(ck) ? 'feito por ' + (t.motorista || 'motorista') + ' · ' + (t.segs ? t.segs[0][0] : t.veiculo) + ' sem pendências' : 'antes da saída');
+      push(t.sr != null ? 'ok' : 'pend', this.fmt(t.sr != null ? t.sr : t.start), 'Saída', pts[0] + ' · prevista ' + this.fmt(t.start) + (t.sr != null ? ', real ' + this.fmt(t.sr) : ''));
+      pts.slice(1, -1).forEach((p, i) => {
+        const m = t.start + Math.round(t.dur * (i + 1) / n) + (t.segs ? (i > 0 ? shift : 0) : Math.round(shift * (i + 1) / n));
+        push(reached(m) ? 'ok' : 'pend', this.fmt(m), 'Embarque', p);
+        if (t.segs && i === 0) { push('bad', t.segs[0][2], 'Ônibus ' + t.segs[0][0] + ' quebrou', t.segs[0][3]); push('ok', t.segs[1][1], 'Ônibus ' + t.segs[1][0] + ' assume', t.segs[1][3]); }
+      });
+      const arr = t.start + t.dur;
+      push(t.cr != null ? (t.atraso > C.TOL ? 'bad' : 'ok') : 'pend', this.fmt(t.cr != null ? t.cr : arr), 'Chegada', pts[pts.length - 1] + ' · prevista ' + this.fmt(arr) + (t.cr != null ? ', real ' + this.fmt(t.cr) + (t.atraso > 0 ? ' (+' + t.atraso + ' min)' : '') : ''));
+      if (t.status === 'andamento') { const i = steps.findIndex(x => x.dot === '#fff'); if (i >= 0) { steps[i].dot = DOT.now[0]; steps[i].ring = DOT.now[1]; } }
+    }
+    steps[steps.length - 1].line = 'none';
+    const vd = (id) => { const v = this.frotaLive(true).find(x => x.id === id); return v ? v.tipo + ' · ' + v.cap + ' lugares · ' + v.ano : ''; };
+    const res = t.segs ? t.segs.map(x => ({ k: 'Ônibus ' + x[0], v: x[1] + ' → ' + x[2], sub: x[3] })) : [{ k: 'Ônibus', v: t.veiculo || 'A definir', sub: t.veiculo ? vd(t.veiculo) : 'escolha em Editar' }];
+    res.push({ k: 'Motorista', v: t.motorista || 'A definir', sub: !t.motorista ? 'escolha em Editar' : C.BLOQ_M[t.motorista] ? 'CNH D · ' + C.BLOQ_M[t.motorista] : C.FOLG.includes(t.motorista) ? 'folguista · CNH D' : 'CNH D · documentos em dia' });
+    const parado = t.status === 'naorealizada' || t.status === 'cancelada' || t.status === 'excluida';
+    const facts = [
+      { k: 'Passageiros', v: t.emb != null ? t.emb + ' de ' + t.prev + ' embarcados' : t.prev + ' previstos' },
+      { k: 'Km rodado', v: parado ? '0 km' : t.cr != null ? (t.segs ? t.km + ' km (' + t.segs[0][4] + ' no ' + t.segs[0][0] + ' e ' + t.segs[1][4] + ' no ' + t.segs[1][0] + ')' : t.km + ' km') : t.km + ' km previstos' },
+      { k: 'Tipo', v: t.tipo === 'extra' ? 'Viagem extra' : t.avulsa ? 'Regular avulsa' : 'Regular, da escala' },
+      { k: 'Contato do cliente', v: cl.contato + ' · ' + cl.curto }
+    ];
+    if (t.obs) facts.push({ k: 'Observação', v: t.obs });
+    const probs = this.probText(t).split(' · ').filter(Boolean).map(text => ({ text }));
+    const H = [], ev = t.ev || {};
+    if (t.nova) {} else if (t.tipo === 'extra') H.push({ who: 'Júlio Ramos', when: this.dm(this.add(t.date, -3)) + ', 10:20', what: 'Viagem extra criada', obs: t.obs || '' });
+    else H.push({ who: 'Júlio Ramos', when: this.dm(this.add(t.date, -1)) + ', 18:12', what: 'Criada pela publicação da escala', obs: '' });
+    if (ev.cancel) H.push({ who: 'Júlio Ramos', when: this.dm(this.add(t.date, -2)) + ', 10:12', what: 'Status: programada → cancelada', obs: ev.cancel });
+    if (ev.nr) H.push({ who: 'Júlio Ramos', when: this.dm(t.date) + ', ' + this.fmt(t.start + 12), what: 'Status: programada → não realizada', obs: ev.nota });
+    if (ev.segs) H.push({ who: 'Júlio Ramos', when: '06/10, 05:41', what: 'Ônibus: 1009 → 1007', obs: '1009 quebrou às 05:28; passageiros transferidos' });
+    if ((ev.atraso || 0) > C.TOL) H.push({ who: 'Sistema (GPS)', when: this.dm(t.date) + ', ' + this.fmt(t.start + t.dur + ev.atraso), what: 'Chegada real: ' + this.fmt(t.start + t.dur) + ' (prevista) → ' + this.fmt(t.start + t.dur + ev.atraso), obs: ev.nota });
+    if (t.cfApplied) H.push({ who: 'Ronaldo Lessa', when: '06/10, 06:42', what: 'Ônibus: 1009 → 1007', obs: '1009 na oficina (OS-0241)' });
+    (t.ps || []).forEach(p => { if (p.swap && p.status !== 'registrado' && (p.tripKeys || []).includes(t.codigo + '-' + t.saida)) H.push({ who: 'Ronaldo Lessa', when: '06/10, ' + p.time, what: (p.swap.field === 'motorista' ? 'Motorista: ' : 'Ônibus: ') + p.swap.from + ' → ' + p.swap.to, obs: p.tipoLabel + ' (Avisar um problema)' }); });
+    (((d.viagens || {}).hist || {})[t.id] || []).forEach(h => H.push(h));
+    const fut = t.status === 'programada', past = t.status === 'nohorario' || t.status === 'atrasada' || t.status === 'naorealizada';
+    const futDate = t.date > T || (t.date === T && t.start > C.NOW);
+    return {
+      title: 'Viagem ' + t.num, dateLabel: this.cap(this.wd(t.date)) + ' ' + this.dm(t.date) + '/2026' + (t.feriado ? ' · feriado' : ''), nova: !!t.nova,
+      stLabel: S.label, stIcon: S.icon, stBg: S.bg, stFg: S.fg, stDeco: S.deco || 'none', hasAtraso: t.atraso > 0 && t.cr != null, atrasoTxt: t.atraso + ' min de atraso',
+      sub: 'Linha ' + (t.codigo === 'LIVRE' ? 'livre' : t.codigo) + ' · ' + t.linhaNome + ' · ' + t.cliente + ' · turno ' + t.turno + ' · ' + t.sentido,
+      steps, res, facts, probs, noProbs: probs.length === 0,
+      hist: H.reverse().map(h => ({ who: h.who, when: h.when, what: h.what, obs: h.obs || '', hasObs: !!h.obs })),
+      canEdit: fut || past, canCancel: fut, canDelete: fut || past || t.status === 'cancelada',
+      edit: () => fut ? this.openEdit(t) : this.openFix(t),
+      dup: () => this.openNew(t),
+      cancel: () => this.setState({ modal: 'cancelar', mIds: [t.id], cMot: 'Cliente cancelou', cOutro: '' }),
+      del: () => this.setState(futDate ? { modal: 'delF', mIds: [t.id] } : { modal: 'delP', mIds: [t.id], xStep: 1, xMot: '', xOutro: '' })
+    };
+  }
+
+  openNew(src) {
+    const T = this.C.TODAY;
+    const f = src ? { tipo: src.tipo === 'extra' ? 'extra' : 'avulsa', cliente: src.cliente, codigo: src.codigo, origem: src.codigo === 'LIVRE' ? src.pontos[0] : '', destino: src.codigo === 'LIVRE' ? src.pontos[src.pontos.length - 1] : '', durLivre: String(src.dur), date: src.date > T ? src.date : this.add(T, 1), saida: this.fmt(src.start), sentido: src.sentido, turno: src.turno, prev: String(src.prev), veiculo: src.veiculo || '', motorista: src.motorista || '', obs: src.obs || '', dupOf: src.num }
+      : { tipo: 'extra', cliente: '', codigo: '', origem: '', destino: '', durLivre: '60', date: this.add(T, 1), saida: '08:00', sentido: 'ida', turno: '', prev: '', veiculo: '', motorista: '', obs: '', dupOf: null };
+    this.setState({ form: { mode: 'new', id: null, repetir: 'nao', ate: this.add(f.date, 9), ...f }, viewId: null, fix: null, showAllV: false, showAllM: false, menu: null, exportOpen: false, avisar: true });
+  }
+  openEdit(t) {
+    const o = { tipo: t.tipo === 'extra' ? 'extra' : t.avulsa ? 'avulsa' : 'regular', cliente: t.cliente, codigo: t.codigo, origem: t.codigo === 'LIVRE' ? t.pontos[0] : '', destino: t.codigo === 'LIVRE' ? t.pontos[t.pontos.length - 1] : '', durLivre: String(t.dur), date: t.date, saida: this.fmt(t.start), sentido: t.sentido, turno: t.turno, prev: String(t.prev), veiculo: t.veiculo || '', motorista: t.motorista || '', obs: t.obs || '' };
+    this.setState({ form: { mode: 'edit', id: t.id, num: t.num, nova: !!t.nova, repetir: 'nao', ate: t.date, ...o, orig: o }, viewId: null, showAllV: false, showAllM: false, avisar: true });
+  }
+  openFix(t) {
+    const o = { srS: this.fmt(t.sr != null ? t.sr : t.start), crS: this.fmt(t.cr != null ? t.cr : t.start + t.dur), emb: String(t.emb != null ? t.emb : 0), veiculo: t.veiculo || '', motorista: t.motorista || '' };
+    this.setState({ fix: { id: t.id, ...o, motivo: '', orig: o }, viewId: null });
+  }
+  setForm(p) { this.setState({ form: { ...this.state.form, ...p } }); }
+  setFix(p) { this.setState({ fix: { ...this.state.fix, ...p } }); }
+  pick(list, cur, fn) { return list.map(([v, label, tip]) => { const on = cur === v; return { label, tip: tip || '', bg: on ? '#24221f' : '#fff', fg: on ? '#fff' : '#24221f', ring: on ? 'none' : 'inset 0 0 0 1px #d6d8dc', on: () => fn(v) }; }); }
+
+  formModel(f, all) {
+    const C = this.C, s = this.state, T = C.TODAY, L = f.codigo && f.codigo !== 'LIVRE' ? C.LINE[f.codigo] : null, cl = C.CLI[f.cliente];
+    const dur = L ? L.dur : Math.max(10, +f.durLivre || 60), start = f.saida ? this.toMin(f.saida) : null, end = start == null ? null : start + dur, prev = +f.prev || (L ? L.prev : 0);
+    const day = all.filter(t => t.date === f.date && t.id !== f.id && t.status !== 'cancelada' && t.status !== 'excluida' && t.status !== 'naorealizada');
+    const busy = (field, v) => start == null ? null : (day.filter(t => t[field] === v && t.start < end + 10 && start < t.start + t.dur + Math.max(0, t.atraso || 0) + 10).sort((a, b) => a.start - b.start)[0] || null);
+    const onde = (t) => t.tipo === 'extra' ? 'na viagem extra das ' + this.fmt(t.start) : 'na ' + t.sentido + ' das ' + this.fmt(t.start);
+    const vI = this.frotaLive().map(v => {
+      const age = 2026 - v.ano; let bad = this.bloqV(v.id);
+      if (!bad && cl && cl.idade && age > cl.idade) bad = age + ' anos; o contrato da ' + cl.curto + ' aceita até ' + cl.idade;
+      if (!bad && prev > v.cap) bad = v.tipo + ' de ' + v.cap + ' lugares; faltam ' + (prev - v.cap);
+      return { id: v.id, v, bad, busy: bad ? null : busy('veiculo', v.id), res: C.RES.includes(v.id) || v.res ? 1 : 0 };
+    });
+    const vFree = vI.filter(x => !x.bad && !x.busy).sort((a, b) => (b.res - a.res) || (Math.abs(a.v.cap - prev) - Math.abs(b.v.cap - prev)) || a.id.localeCompare(b.id));
+    const card = (sel, label, desc, on) => ({ label, desc, bg: sel ? '#eaf6ef' : '#fff', ring: sel ? 'inset 0 0 0 2px #2a9d4f' : 'inset 0 0 0 1px #e3e5e9', on });
+    let vSug = vFree.slice(0, 4).map(x => card(f.veiculo === x.id, this.cap(x.v.tipo) + ' ' + x.id, x.v.cap + ' lug. · ' + x.v.ano + (x.res ? ' · reserva' : '') + ' · livre, docs em dia', () => this.setForm({ veiculo: f.veiculo === x.id ? '' : x.id })));
+    const vSel = f.veiculo ? vI.find(x => x.id === f.veiculo) : null;
+    if (vSel && !vFree.slice(0, 4).some(x => x.id === vSel.id)) vSug = [card(true, this.cap(vSel.v.tipo) + ' ' + vSel.id, vSel.bad || (vSel.busy ? 'ocupado ' + onde(vSel.busy) : 'livre, docs em dia'), () => this.setForm({ veiculo: '' })), ...vSug.slice(0, 3)];
+    const vConfT = vSel ? (vSel.bad ? vSel.id + ' — ' + vSel.bad + '. Escolha outro.' : vSel.busy ? this.cap(vSel.v.tipo) + ' ' + vSel.id + ' já está ' + onde(vSel.busy) + ' — escolha outro' : '') : '';
+    const vAlt = vConfT ? vFree.find(x => x.id !== f.veiculo) : null;
+    const mI = C.MOTS.map(nm => { const bad = C.BLOQ_M[nm] || ''; return { nm, bad, busy: bad ? null : busy('motorista', nm), folg: C.FOLG.includes(nm) ? 1 : 0, dayN: day.filter(t => t.motorista === nm).length }; });
+    const mFree = mI.filter(x => !x.bad && !x.busy).sort((a, b) => (b.folg - a.folg) || (a.dayN - b.dayN) || a.nm.localeCompare(b.nm, 'pt'));
+    const mDesc = (x) => (x.folg ? 'folguista · CNH D · ' : 'CNH D · ') + (x.dayN ? x.dayN + (x.dayN > 1 ? ' viagens' : ' viagem') + ' no dia, livre neste horário' : 'livre o dia todo') + (C.AVISO_M[x.nm] ? ' · ' + C.AVISO_M[x.nm] : '');
+    let mSug = mFree.slice(0, 4).map(x => card(f.motorista === x.nm, x.nm, mDesc(x), () => this.setForm({ motorista: f.motorista === x.nm ? '' : x.nm })));
+    const mSel = f.motorista ? mI.find(x => x.nm === f.motorista) : null;
+    if (mSel && !mFree.slice(0, 4).some(x => x.nm === mSel.nm)) mSug = [card(true, mSel.nm, mSel.bad || (mSel.busy ? 'ocupado ' + onde(mSel.busy) : mDesc(mSel)), () => this.setForm({ motorista: '' })), ...mSug.slice(0, 3)];
+    const mConfT = mSel ? (mSel.bad ? mSel.nm + ' — ' + mSel.bad + '. Escolha outro.' : mSel.busy ? mSel.nm + ' já está ' + onde(mSel.busy) + ' — escolha outro' : '') : '';
+    const mAlt = mConfT ? mFree.find(x => x.nm !== f.motorista) : null;
+    const allChip = (sel, label, tip, busyX, on) => ({ label, tip, bg: sel ? '#24221f' : busyX ? '#fff5ea' : '#fff', fg: sel ? '#fff' : busyX ? '#a3470a' : '#24221f', ring: sel ? 'none' : 'inset 0 0 0 1px #e3e5e9', on });
+    const vAll = vI.filter(x => !x.bad).sort((a, b) => a.id.localeCompare(b.id)).map(x => allChip(f.veiculo === x.id, x.id + (x.busy ? ' · ocupado' : ''), x.busy ? 'ocupado ' + onde(x.busy) : x.v.tipo + ' · ' + x.v.cap + ' lugares', !!x.busy, () => this.setForm({ veiculo: x.id })));
+    const mAll = mI.filter(x => !x.bad).map(x => allChip(f.motorista === x.nm, x.nm + (x.busy ? ' · ocupado' : ''), x.busy ? 'ocupado ' + onde(x.busy) : 'livre neste horário', !!x.busy, () => this.setForm({ motorista: x.nm })));
+    const FLD = [['cliente', 'Cliente'], ['codigo', 'Linha'], ['origem', 'Origem'], ['destino', 'Destino'], ['durLivre', 'Duração'], ['date', 'Data'], ['saida', 'Saída'], ['sentido', 'Sentido'], ['turno', 'Turno'], ['prev', 'Passageiros previstos'], ['veiculo', 'Ônibus'], ['motorista', 'Motorista'], ['obs', 'Observação']];
+    const show = (k, v) => !v ? (k === 'veiculo' || k === 'motorista' ? 'a definir' : '—') : k === 'date' ? this.dm(v) : k === 'cliente' ? C.CLI[v].curto : k === 'codigo' ? (v === 'LIVRE' ? 'trajeto livre' : v) : v;
+    const changes = f.mode === 'edit' ? FLD.filter(([k]) => String(f[k] || '') !== String(f.orig[k] || '')).filter(([k]) => f.codigo === 'LIVRE' || !['origem', 'destino', 'durLivre'].includes(k)).map(([k, label]) => ({ k, label, de: show(k, f.orig[k]), para: show(k, f[k]) })) : [];
+    const errs = [];
+    if (!f.cliente) errs.push('o cliente');
+    if (!f.codigo) errs.push('a linha'); else if (f.codigo === 'LIVRE' && (!f.origem.trim() || !f.destino.trim())) errs.push('a origem e o destino');
+    if (!f.date) errs.push('a data'); if (!f.saida) errs.push('o horário');
+    let hint = errs.length ? 'Falta ' + this.join(errs) + '.' : '';
+    if (!hint && f.date < T) hint = 'A data já passou.';
+    if (!hint && f.date === T && start <= C.NOW) hint = 'Para hoje, a saída precisa ser depois das 06:40.';
+    if (!hint && (vConfT || mConfT)) hint = 'Resolva o conflito de ônibus ou motorista.';
+    const reps = f.mode === 'new' && f.repetir === 'uteis' ? this.uteis(f.date, f.ate || f.date) : [f.date];
+    if (!hint && f.mode === 'new' && f.repetir === 'uteis' && (!f.ate || f.ate < f.date || !reps.length)) hint = 'Escolha até quando repetir.';
+    if (!hint && f.mode === 'edit' && !changes.length) hint = 'Nada foi alterado.';
+    const ok = !hint, lines = cl ? C.LINES.find(g => g.cliente === f.cliente).rows : [];
+    return {
+      L, dur, start, end, prev, changes, reps, ok, hint,
+      title: f.mode === 'new' ? (f.dupOf ? 'Duplicar a viagem ' + f.dupOf : 'Nova viagem') : 'Editar a viagem ' + f.num,
+      sub: f.mode === 'new' ? 'Os ônibus e motoristas sugeridos já estão livres no horário escolhido.' : 'Viagem marcada: todos os campos podem mudar. Motorista e cliente podem ser avisados ao salvar.',
+      showTipo: f.mode === 'new', tipos: this.pick([['extra', 'Extra'], ['avulsa', 'Regular avulsa']], f.tipo, v => this.setForm({ tipo: v })),
+      clientes: this.pick(Object.keys(C.CLI).map(k => [k, C.CLI[k].curto]), f.cliente, v => this.setForm({ cliente: v, codigo: '', turno: C.CLI[v].turnos[0], prev: '', veiculo: f.veiculo })),
+      hasCliente: !!cl, linhas: this.pick([...lines.map(r => [r.codigo, r.codigo, r.nome]), ['LIVRE', 'Trajeto livre', 'Origem e destino livres']], f.codigo, v => this.setForm({ codigo: v, prev: '' })),
+      linhaDesc: L ? L.nome + ' · ' + L.km + ' km · ' + L.dur + ' min' : f.codigo === 'LIVRE' ? 'Informe origem, destino e duração.' : 'Escolha a linha do contrato ou um trajeto livre.',
+      isLivre: f.codigo === 'LIVRE', origem: f.origem, destino: f.destino, durLivre: f.durLivre,
+      setOrigem: e => this.setForm({ origem: e.target.value }), setDestino: e => this.setForm({ destino: e.target.value }), setDur: e => this.setForm({ durLivre: e.target.value }),
+      date: f.date, saida: f.saida, setDate: e => this.setForm({ date: e.target.value }), setSaida: e => this.setForm({ saida: e.target.value }),
+      arr: start == null ? '' : 'Chega às ' + this.fmt(end) + (L ? ' · a linha ' + f.codigo + ' leva ' + dur + ' min' : ' · pela duração informada') + (f.date ? ' · ' + this.wd(f.date) + ' ' + this.dm(f.date) : '') + (f.date === '2026-10-12' ? ' · feriado' : ''),
+      sentidos: this.pick([['ida', 'Ida'], ['volta', 'Volta']], f.sentido, v => this.setForm({ sentido: v })),
+      turnos: this.pick((cl ? cl.turnos : []).map(x => [x, x]), f.turno, v => this.setForm({ turno: v })),
+      prev: f.prev, prevPh: L ? String(L.prev) : '', setPrev: e => this.setForm({ prev: e.target.value }),
+      vSug, hasVConf: !!vConfT, vConf: vConfT, hasVAlt: !!vAlt, vAltLabel: vAlt ? 'Usar ' + vAlt.id : '', useVAlt: () => vAlt && this.setForm({ veiculo: vAlt.id }),
+      vBad: vI.filter(x => x.bad).map(x => ({ text: x.id + ' — ' + x.bad })), vAllOpen: s.showAllV, vAllLabel: s.showAllV ? 'Ocultar a lista completa' : 'Ver todos os ônibus', toggleVAll: () => this.setState({ showAllV: !s.showAllV }), vAll,
+      mSug, hasMConf: !!mConfT, mConf: mConfT, hasMAlt: !!mAlt, mAltLabel: mAlt ? 'Usar ' + mAlt.nm : '', useMAlt: () => mAlt && this.setForm({ motorista: mAlt.nm }),
+      mBad: mI.filter(x => x.bad).map(x => ({ text: x.nm + ' — ' + x.bad })), mAllOpen: s.showAllM, mAllLabel: s.showAllM ? 'Ocultar a lista completa' : 'Ver todos os motoristas', toggleMAll: () => this.setState({ showAllM: !s.showAllM }), mAll,
+      obs: f.obs, setObs: e => this.setForm({ obs: e.target.value }),
+      showRepetir: f.mode === 'new', repetir: this.pick([['nao', 'Não repete'], ['uteis', 'Todo dia útil até']], f.repetir, v => this.setForm({ repetir: v })), isUteis: f.repetir === 'uteis', ate: f.ate, setAte: e => this.setForm({ ate: e.target.value }),
+      repInfo: f.repetir === 'uteis' ? (reps.length ? reps.length + ' viagens: ' + this.dm(reps[0]) + ' a ' + this.dm(reps[reps.length - 1]) + ', de segunda a sexta' : 'Nenhum dia útil no intervalo.') : 'Só neste dia.',
+      saveLabel: f.mode === 'new' ? 'Salvar viagem' : 'Salvar alterações', saveBg: ok ? '#24221f' : '#f0f1f3', saveFg: ok ? '#fff' : '#8a8986', saveCursor: ok ? 'pointer' : 'not-allowed',
+      save: () => { if (ok) this.setState({ modal: 'salvar', avisar: true }); }
+    };
+  }
+  msgs(f, fm) {
+    const C = this.C, cl = C.CLI[f.cliente], L = fm.L, when = this.wd(f.date) + ' ' + this.dm(f.date);
+    const linha = L ? 'linha ' + f.codigo + ' (' + L.nome + ')' : 'trajeto ' + f.origem + ' → ' + f.destino;
+    const ori = L ? (f.sentido === 'volta' ? L.pontos[L.pontos.length - 1] : L.pontos[0]) : f.origem;
+    const veic = f.veiculo ? this.vt(f.veiculo) + ' ' + f.veiculo : 'ônibus a definir', kind = f.tipo === 'extra' ? 'viagem extra' : 'viagem';
+    const rep = fm.reps.length > 1 ? ' e nos dias úteis até ' + this.dm(fm.reps[fm.reps.length - 1]) : '';
+    const out = [];
+    if (f.mode === 'new') {
+      if (f.motorista) out.push({ to: 'Para ' + f.motorista + ' (motorista)', text: '*Irmãos Lessa — ' + kind + ' marcada*\n' + f.motorista + ': ' + when + rep + ', ' + linha + ', saída ' + f.saida + ' de ' + ori + ', ' + veic + '.\nDúvidas: tráfego (31) 90000-0001.' });
+      out.push({ to: 'Para ' + cl.contato + ' · ' + cl.curto, text: 'Bom dia, ' + cl.contato.split(' ')[0] + '. Confirmamos a ' + kind + ' de ' + when + rep + ': ' + linha + ', saída às ' + f.saida + ', chegada prevista às ' + this.fmt(fm.end) + ', ' + fm.prev + ' passageiros, ' + veic + '.\n— Irmãos Lessa, tráfego' });
+    } else {
+      const ch = fm.changes.map(c => c.label.toLowerCase() + ' ' + c.de + ' → ' + c.para).join('; ');
+      const ms = [...new Set([f.motorista, f.orig.motorista].filter(Boolean))];
+      if (ms.length) out.push({ to: 'Para ' + this.join(ms) + ' (motorista' + (ms.length > 1 ? 's' : '') + ')', text: '*Irmãos Lessa — viagem alterada*\nViagem ' + f.num + ', ' + when + ', ' + linha + ': ' + ch + '.\nDúvidas: tráfego (31) 90000-0001.' });
+      out.push({ to: 'Para ' + cl.contato + ' · ' + cl.curto, text: 'Bom dia, ' + cl.contato.split(' ')[0] + '. A ' + kind + ' de ' + when + ' (' + linha + ') mudou: ' + ch + '.\n— Irmãos Lessa, tráfego' });
+    }
+    return out;
+  }
+  confirmSave() {
+    const s = this.state, f = s.form, C = this.C, d = this.raw(), all = this.live(d), fm = this.formModel(f, all);
+    if (!fm.ok) return;
+    const V = this.vstate(d), snap = this.snap(d), when = this.stamp(V), aviso = s.avisar ? 'Motorista e cliente avisados pelo WhatsApp' : 'Sem aviso pelo WhatsApp';
+    if (f.mode === 'new') {
+      const made = [];
+      fm.reps.forEach(dt => {
+        const nums = all.filter(t => t.date === dt).map(t => +t.num).concat(made.filter(x => x.date === dt).map(x => +x.num));
+        const num = this.pad(Math.max(53, ...nums) + 1), id = dt + '-' + num;
+        const nv = { id, num, date: dt, codigo: f.codigo, cliente: f.cliente, turno: f.turno || C.CLI[f.cliente].turnos[0], sentido: f.sentido, tipo: f.tipo === 'extra' ? 'extra' : 'regular', avulsa: f.tipo === 'avulsa', saida: f.saida, dur: fm.dur, veiculo: f.veiculo || null, motorista: f.motorista || null, prev: fm.prev, obs: f.obs.trim() };
+        if (f.codigo === 'LIVRE') { nv.origem = f.origem.trim(); nv.destino = f.destino.trim(); nv.km = Math.round(fm.dur * 0.6); }
+        made.push(nv);
+        V.hist[id] = [{ who: 'Ronaldo Lessa', when, what: (nv.tipo === 'extra' ? 'Viagem extra criada' : 'Viagem regular avulsa criada') + (f.dupOf ? ' (cópia da ' + f.dupOf + ')' : ''), obs: aviso }];
+      });
+      V.novas = [...V.novas, ...made];
+      this.save({ viagens: V });
+      const a = made[0], z = made[made.length - 1], tab = a.date === C.TODAY ? 'today' : 'future';
+      let per = 'hoje', de = s.de, ate = s.ate;
+      if (tab === 'future') { if (made.length === 1 && a.date === this.add(C.TODAY, 1)) per = 'amanha'; else if (z.date <= this.add(C.TODAY, 7)) per = '7d'; else if (z.date <= this.add(C.TODAY, 30)) per = '30d'; else { per = 'custom'; de = a.date; ate = z.date; } }
+      this.setState({ form: null, modal: null, ...this.tabDefaults(tab), period: per, de, ate, f: {}, q: '', soProb: false, page: 0, sel: {}, focusId: a.id });
+      this.toast('✓ Viagem ' + a.num + ' marcada para ' + this.wd(a.date) + ' ' + this.dm(a.date) + (made.length > 1 ? ' e mais ' + (made.length - 1) + ' dias úteis' : '') + (s.avisar ? ' · motorista e cliente avisados' : '') + (a.date === C.TODAY ? ' · já aparece na Escala' : ''), snap);
+    } else {
+      const m = { ...(V.mods[f.id] || {}) };
+      fm.changes.forEach(c => {
+        const k = c.k, v = f[k];
+        if (k === 'prev') m.prev = +v || 0; else if (k === 'veiculo' || k === 'motorista') m[k] = v || null; else if (k === 'durLivre') m.dur = Math.max(10, +v || 60); else if (k === 'origem' || k === 'destino') { m[k] = v.trim(); } else m[k] = v;
+        V.hist[f.id] = [...(V.hist[f.id] || []), { who: 'Ronaldo Lessa', when, what: c.label + ': ' + c.de + ' → ' + c.para, obs: aviso }];
+      });
+      if (f.codigo === 'LIVRE' && (m.origem || m.destino)) { const o = m.origem || f.origem, de2 = m.destino || f.destino; m.linhaNome = o + ' → ' + de2; m.pontos = [o, de2]; }
+      if (m.codigo === 'LIVRE') { m.linhaNome = f.origem + ' → ' + f.destino; m.pontos = [f.origem, f.destino]; m.dur = fm.dur; }
+      V.mods[f.id] = m;
+      this.save({ viagens: V });
+      this.setState({ form: null, modal: null, viewId: f.id });
+      this.toast('✓ Viagem ' + f.num + ' alterada · ' + fm.changes.length + (fm.changes.length > 1 ? ' mudanças' : ' mudança') + (s.avisar ? ' · motorista e cliente avisados' : '') + ' · entra no histórico', snap);
+    }
+  }
+  fixModel(x, t) {
+    const C = this.C, FLD = [['srS', 'Saída real'], ['crS', 'Chegada real'], ['emb', 'Passageiros embarcados'], ['veiculo', 'Ônibus que fez'], ['motorista', 'Motorista que fez']];
+    const changes = FLD.filter(([k]) => String(x[k] || '').trim() !== String(x.orig[k] || '')).map(([k, label]) => ({ k, label, de: x.orig[k] || '—', para: String(x[k] || '').trim() || '—' }));
+    let cr = this.toMin(x.crS); if (cr < t.start - 120) cr += 1440; const atr = cr - t.start - t.dur;
+    let hint = !changes.length ? 'Nada foi alterado.' : !x.motivo.trim() ? 'O motivo da correção é obrigatório.' : '';
+    const ok = !hint, cl = C.CLI[t.cliente];
+    return { changes, atr, ok, hint, med: t.date < '2026-10-01' ? 'Isso altera a medição de setembro, já enviada à ' + cl.curto + '.' : '' };
+  }
+  confirmFix() {
+    const s = this.state, x = s.fix, d = this.raw(), t = this.live(d).find(y => y.id === x.id); if (!t) return;
+    const fx = this.fixModel(x, t); if (!fx.ok) return;
+    const V = this.vstate(d), snap = this.snap(d), when = this.stamp(V), m = { ...(V.mods[x.id] || {}) };
+    fx.changes.forEach(c => {
+      if (c.k === 'emb') m.emb = Math.max(0, +x.emb || 0); else if (c.k === 'veiculo' || c.k === 'motorista') m[c.k] = String(x[c.k]).trim() || null; else m[c.k] = x[c.k];
+      V.hist[x.id] = [...(V.hist[x.id] || []), { who: 'Ronaldo Lessa', when, what: c.label + ': ' + c.de + ' → ' + c.para, obs: 'Correção: ' + x.motivo.trim() }];
+    });
+    if (m.crS) m.atraso = fx.atr;
+    if ((m.crS || m.srS) && t.status === 'naorealizada') { m.ov = null; if (!m.srS) m.srS = x.srS; if (!m.crS) { m.crS = x.crS; m.atraso = fx.atr; } }
+    if (fx.atr > this.C.TOL && !t.motivo) m.motivo = 'outros';
+    V.mods[x.id] = m; this.save({ viagens: V });
+    this.setState({ fix: null, viewId: x.id });
+    this.toast('✓ Correção salva na viagem ' + t.num + ' · entra no histórico' + (fx.med ? ' · medição de setembro alterada' : ''), snap);
+  }
+  confirmCancel() {
+    const s = this.state, d = this.raw(), all = this.live(d), motivo = s.cMot === 'Outro' ? s.cOutro.trim() : s.cMot; if (!motivo) return;
+    const V = this.vstate(d), snap = this.snap(d), when = this.stamp(V), done = [];
+    s.mIds.forEach(id => { const t = all.find(y => y.id === id); if (!t || t.status !== 'programada') return; V.mods[id] = { ...(V.mods[id] || {}), ov: 'cancelada', cancelMotivo: motivo }; V.hist[id] = [...(V.hist[id] || []), { who: 'Ronaldo Lessa', when, what: 'Status: programada → cancelada', obs: motivo }]; done.push(t); });
+    this.save({ viagens: V }); this.setState({ modal: null, sel: {} });
+    this.toast(done.length === 1 ? 'Viagem ' + done[0].num + ' cancelada · ' + motivo.toLowerCase() + ' · continua na lista' : done.length + ' viagens canceladas · ' + motivo.toLowerCase(), snap);
+  }
+  confirmDelF() {
+    const s = this.state, d = this.raw(), t = this.live(d).find(y => y.id === s.mIds[0]); if (!t) return;
+    const V = this.vstate(d), snap = this.snap(d), when = this.stamp(V);
+    if (t.nova) V.novas = V.novas.filter(n => n.id !== t.id);
+    else { V.mods[t.id] = { ...(V.mods[t.id] || {}), ov: 'excluida', excl: { por: 'Ronaldo Lessa', quando: when, motivo: 'Criada por engano' } }; V.hist[t.id] = [...(V.hist[t.id] || []), { who: 'Ronaldo Lessa', when, what: 'Excluída por Ronaldo Lessa em ' + when + ' — criada por engano', obs: '' }]; }
+    this.save({ viagens: V }); this.setState({ modal: null, viewId: null, sel: {} });
+    this.toast('Viagem ' + t.num + ' de ' + this.dm(t.date) + ' excluída', snap);
+  }
+  confirmDelP() {
+    const s = this.state, d = this.raw(), t = this.live(d).find(y => y.id === s.mIds[0]), motivo = s.xMot === 'Outro' ? s.xOutro.trim() : s.xMot; if (!t || !motivo) return;
+    const V = this.vstate(d), snap = this.snap(d), when = this.stamp(V);
+    V.mods[t.id] = { ...(V.mods[t.id] || {}), ov: 'excluida', excl: { por: 'Ronaldo Lessa', quando: when, motivo } };
+    V.hist[t.id] = [...(V.hist[t.id] || []), { who: 'Ronaldo Lessa', when, what: 'Excluída por Ronaldo Lessa em ' + when + ' — ' + motivo.toLowerCase(), obs: 'Saiu da medição e dos relatórios. Para ver, filtre Status: excluída.' }];
+    this.save({ viagens: V }); this.setState({ modal: null, viewId: null, sel: {} });
+    this.toast('Viagem ' + t.num + ' de ' + this.dm(t.date) + ' excluída · registrada no histórico', snap);
+  }
+  markNR() {
+    const s = this.state, d = this.raw(), t = this.live(d).find(y => y.id === s.mIds[0]); if (!t) return;
+    const motivo = (s.xMot === 'Outro' ? s.xOutro.trim() : '') || 'Marcada como não realizada em vez de excluída';
+    const V = this.vstate(d), snap = this.snap(d), when = this.stamp(V);
+    V.mods[t.id] = { ...(V.mods[t.id] || {}), ov: 'naorealizada', emb: 0, motivo: 'outros', nota: motivo };
+    V.hist[t.id] = [...(V.hist[t.id] || []), { who: 'Ronaldo Lessa', when, what: 'Status: ' + this.C.ST[t.status].label + ' → não realizada', obs: motivo }];
+    this.save({ viagens: V }); this.setState({ modal: null, viewId: t.id });
+    this.toast('Viagem ' + t.num + ' marcada como não realizada · continua na medição como falta', snap);
+  }
+  bulkModel(all) {
+    const C = this.C, s = this.state, sel = all.filter(t => s.mIds.includes(t.id)), dates = new Set(sel.map(t => t.date)), byD = {};
+    all.forEach(y => { if (dates.has(y.date) && y.status !== 'cancelada' && y.status !== 'excluida' && y.status !== 'naorealizada') (byD[y.date] = byD[y.date] || []).push(y); });
+    const conf = (nm) => sel.map(t => (byD[t.date] || []).find(y => y.id !== t.id && !s.mIds.includes(y.id) && y.motorista === nm && y.start < t.start + t.dur + 10 && t.start < y.start + y.dur + 10)).filter(Boolean);
+    const opts = C.MOTS.filter(nm => !C.BLOQ_M[nm]).map(nm => ({ nm, c: conf(nm), folg: C.FOLG.includes(nm) ? 1 : 0 })).sort((a, b) => (a.c.length - b.c.length) || (b.folg - a.folg) || a.nm.localeCompare(b.nm, 'pt'));
+    const cur = opts.find(o => o.nm === s.bMot), c = cur ? cur.c : [];
+    return { sel, opts, conflict: c.length ? s.bMot + ' já está ' + (c[0].tipo === 'extra' ? 'na viagem extra' : 'na ' + c[0].sentido) + ' das ' + this.fmt(c[0].start) + ' de ' + this.dm(c[0].date) + ' — escolha outro' : '', ok: !!cur && !c.length };
+  }
+  confirmBulkMot() {
+    const s = this.state, d = this.raw(), all = this.live(d), bm = this.bulkModel(all); if (!bm.ok) return;
+    const V = this.vstate(d), snap = this.snap(d), when = this.stamp(V);
+    bm.sel.forEach(t => { if (t.status !== 'programada' || t.motorista === s.bMot) return; V.mods[t.id] = { ...(V.mods[t.id] || {}), motorista: s.bMot }; V.hist[t.id] = [...(V.hist[t.id] || []), { who: 'Ronaldo Lessa', when, what: 'Motorista: ' + (t.motorista || 'a definir') + ' → ' + s.bMot, obs: 'Troca em lote' }]; });
+    this.save({ viagens: V }); this.setState({ modal: null, sel: {} });
+    this.toast('✓ ' + s.bMot + ' assume ' + bm.sel.length + (bm.sel.length > 1 ? ' viagens' : ' viagem'), snap);
+  }
+
+  renderVals() {
+    const s = this.state, C = this.C, d = this.raw(), all = this.live(d), set = (p) => () => this.setState(p);
+    const [r0, r1] = this.range();
+    const inTab = all.filter(t => this.inTab(t, s.tab)), inPer = inTab.filter(t => t.date >= r0 && t.date <= r1);
+    const showEx = (s.f.status || []).includes('excluida'), qn = this.norm(s.q.trim());
+    const match = (t, skip) => {
+      if (t.status === 'excluida' && !showEx) return false;
+      if (s.soProb && !this.hasProb(t)) return false;
+      for (const k of Object.keys(s.f)) { if (k === skip) continue; const vs = s.f[k]; if (vs && vs.length && !vs.includes(this.val(t, k))) return false; }
+      if (qn && !this.norm([t.num, String(+t.num), t.codigo, t.linhaNome, t.motorista, t.veiculo, C.CLI[t.cliente].curto].join(' ')).includes(qn)) return false;
+      return true;
+    };
+    const R = inPer.filter(t => match(t)), live = R.filter(t => t.status !== 'cancelada' && t.status !== 'excluida'), cnt = (x) => live.filter(t => t.status === x).length;
+
+    const keys = ['cliente', 'linha', 'turno', 'sentido', 'tipo', 'status', 'motorista', 'onibus'];
+    const chips = keys.map(k => {
+      const sel = s.f[k] || [], open = s.menu === k; let opts = [];
+      if (open) {
+        const n = {}; inPer.forEach(t => { if (t.status === 'excluida' && k !== 'status') return; const v = this.val(t, k); n[v] = (n[v] || 0) + 1; });
+        sel.forEach(v => { if (!(v in n)) n[v] = 0; });
+        const mq = this.norm(s.menuQ.trim());
+        opts = Object.keys(n).map(v => ({ v, l: this.optLabel(k, v) })).filter(o => !mq || this.norm(o.l).includes(mq))
+          .sort((a, b) => k === 'status' ? C.ORD[a.v] - C.ORD[b.v] : a.l.localeCompare(b.l, 'pt'))
+          .map(o => { const on = sel.includes(o.v); return { label: o.l, count: this.nf(n[o.v]), checked: on, boxBg: on ? '#24221f' : '#fff', boxRing: on ? 'none' : 'inset 0 0 0 1.5px #c9ccd1', on: () => this.toggleF(k, o.v) }; });
+      }
+      return { label: C.FL[k], lower: C.FL[k].toLowerCase(), n: String(sel.length), hasN: sel.length > 0, open, opts, empty: open && !opts.length, bg: sel.length ? '#24221f' : '#fff', fg: sel.length ? '#fff' : '#24221f', ring: sel.length ? 'none' : 'inset 0 0 0 1px #d6d8dc', on: () => this.setState({ menu: open ? null : k, menuQ: '', exportOpen: false }), clear: () => this.setF(k, []) };
+    });
+    const active = [];
+    keys.forEach(k => (s.f[k] || []).forEach(v => active.push({ label: C.FL[k] + ': ' + this.chipVal(k, v), remove: () => this.toggleF(k, v) })));
+    if (s.soProb) active.push({ label: 'Só com problema', remove: set({ soProb: false, page: 0 }) });
+    if (s.q.trim()) active.push({ label: 'Busca: “' + s.q.trim() + '”', remove: set({ q: '', page: 0 }) });
+    const limpar = () => this.setState({ f: {}, soProb: false, q: '', page: 0, sel: {}, focusId: null, menu: null });
+    const VIEWS = [
+      { label: 'Atrasos da Pedra Alta', a: { tab: 'past', period: 'set', f: { cliente: ['Pedra Alta'], status: ['atrasada'] } } },
+      { label: 'Viagens extras do mês', a: { tab: 'past', period: 'set', f: { tipo: ['extra'] } } },
+      { label: 'Sem motorista definido', a: { tab: 'future', period: '30d', f: { motorista: ['A definir'] } } }
+    ];
+    const curF = JSON.stringify(this.cleanF(s.f));
+    const views = VIEWS.map(v => { const act = s.tab === v.a.tab && s.period === v.a.period && curF === JSON.stringify(v.a.f) && !s.soProb && !s.q.trim(); return { label: v.label, bg: act ? '#24221f' : '#f5f6f8', fg: act ? '#fff' : '#24221f', on: () => this.setState({ ...this.tabDefaults(v.a.tab), period: v.a.period, f: v.a.f, soProb: false, q: '', page: 0, sel: {}, focusId: null, menu: null }) }; });
+    const PER = s.tab === 'past' ? [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7d', 'Últimos 7 dias'], ['set', 'Setembro/2026'], ['custom', 'Personalizado']] : [['amanha', 'Amanhã'], ['7d', 'Próximos 7 dias'], ['30d', 'Próximos 30 dias'], ['custom', 'Personalizado']];
+    const periods = PER.map(([k, l]) => ({ label: l, bg: s.period === k ? '#24221f' : 'transparent', fg: s.period === k ? '#fff' : '#4b4a48', on: () => this.setState(k === 'custom' ? { period: k, de: r0, ate: r1, page: 0, sel: {} } : { period: k, page: 0, sel: {}, focusId: null }) }));
+    const tabs = [['past', 'Já aconteceram'], ['today', 'Hoje'], ['future', 'Marcadas']].map(([k, l]) => ({ label: l, bg: s.tab === k ? '#24221f' : 'transparent', fg: s.tab === k ? '#fff' : '#4b4a48', on: () => this.setTab(k) }));
+
+    const isF = (k, v) => (s.f[k] || []).length === 1 && s.f[k][0] === v;
+    const K = (label, value, sub, fg, k, v) => ({ label, value: String(value), sub, fg: fg || '#24221f', tip: k ? 'Clique para filtrar a tabela' : '', cursor: k ? 'pointer' : 'default', ring: k && isF(k, v) ? 'inset 0 0 0 2px #24221f' : '0 1px 2px rgba(20,24,40,.04)', on: k ? () => this.setF(k, isF(k, v) ? [] : [v]) : () => {} });
+    let kpis;
+    if (s.tab === 'past') {
+      const real = cnt('nohorario') + cnt('atrasada'), late = cnt('atrasada'), nr = cnt('naorealizada'), pont = (real - late) / real;
+      kpis = [K('Viagens realizadas', this.nf(real), 'de ' + this.nf(live.length) + ' (' + this.pc(real / live.length) + ')'), K('Pontualidade', this.pc(pont), 'meta 99% · tolerância de 10 min', !isFinite(pont) ? null : pont >= 0.9895 ? '#1b6b33' : '#a3470a'), K('Atrasos acima da tolerância', late, 'mais de 10 min na chegada', late ? '#a3470a' : null, 'status', 'atrasada'), K('Não realizadas', nr, 'entram como falta na medição', nr ? '#b3261a' : null, 'status', 'naorealizada'), K('Extras', live.filter(t => t.tipo === 'extra').length, 'fora da escala regular', null, 'tipo', 'extra')];
+    } else if (s.tab === 'today') {
+      kpis = [K('Viagens hoje', live.length, 'ter 06/10'), K('Concluídas', cnt('nohorario') + cnt('atrasada'), cnt('naorealizada') ? cnt('naorealizada') + ' não realizada' + (cnt('naorealizada') > 1 ? 's' : '') : 'até as 06:40', '#1b6b33'), K('Em andamento', cnt('andamento'), 'agora', '#2456a8', 'status', 'andamento'), K('Programadas', cnt('programada'), 'até a 01h', null, 'status', 'programada'), K('Atrasadas', cnt('atrasada'), 'mais de 10 min', cnt('atrasada') ? '#a3470a' : null, 'status', 'atrasada')];
+    } else {
+      const sem = live.filter(t => !t.motorista || !t.veiculo).length;
+      kpis = [K('Viagens no período', this.nf(live.length), this.perLabel(r0, r1)), K('Extras marcadas', live.filter(t => t.tipo === 'extra').length, 'fora da escala regular', null, 'tipo', 'extra'), K('Sem motorista ou ônibus definido', sem, sem ? 'definir antes de publicar a escala' : 'tudo definido', sem ? '#a3470a' : null, 'motorista', 'A definir')];
+    }
+
+    let insight = null;
+    if (s.tab === 'past' && !(s.f.linha || []).length) {
+      const late = live.filter(t => t.status === 'atrasada'), g = {};
+      late.forEach(t => (g[t.codigo] = g[t.codigo] || []).push(t));
+      const top = Object.entries(g).sort((a, b) => b[1].length - a[1].length)[0];
+      if (top && top[1].length >= 3 && late.length > top[1].length) {
+        const hrs = [...new Set(top[1].map(t => Math.floor(t.start / 60)))];
+        insight = { text: top[1].length + ' dos ' + late.length + ' atrasos foram na linha ' + top[0] + (hrs.length === 1 ? ', todos na saída das ' + String(hrs[0]).padStart(2, '0') + 'h' : ''), on: () => this.setState({ f: { ...this.state.f, linha: [top[0]], status: ['atrasada'] }, page: 0, sel: {}, focusId: null }) };
+      }
+    }
+    let days = [], barGap = 4, pont = [], metaLeft = 0, pAxis = [], mots = [], motTotal = '', marks = [], hoursT = [], fdays = [];
+    if (s.tab === 'past') {
+      const g = {}; live.forEach(t => { const x = g[t.date] = g[t.date] || { ok: 0, late: 0, nr: 0 }; if (t.status === 'atrasada') x.late++; else if (t.status === 'naorealizada') x.nr++; else if (t.status === 'nohorario') x.ok++; });
+      const list = []; for (let dt = r0; dt <= r1 && list.length < 62; dt = this.add(dt, 1)) list.push(dt);
+      const max = Math.max(1, ...list.map(dt => g[dt] ? g[dt].ok + g[dt].late + g[dt].nr : 0));
+      const lstep = list.length > 20 ? 3 : list.length > 10 ? 2 : 1;
+      days = list.map((dt, di) => { const x = g[dt] || { ok: 0, late: 0, nr: 0 }, tot = x.ok + x.late + x.nr, bad = x.late + x.nr > 0; return { hOk: x.ok / max * 100, hLate: x.late / max * 100, hNr: x.nr / max * 100, lab: list.length > 10 ? (di % lstep === 0 || di === list.length - 1 ? dt.slice(8, 10) : '') : this.wd(dt), lab2: dt.slice(8, 10), hasLab2: list.length <= 10, labFg: bad ? '#a3470a' : '#6b6966', labW: bad ? 700 : 500, tip: this.wd(dt) + ' ' + this.dm(dt) + ': ' + tot + ' viagens · ' + x.ok + ' no horário' + (x.late ? ' · ' + x.late + ' atrasada' + (x.late > 1 ? 's' : '') : '') + (x.nr ? ' · ' + x.nr + ' não realizada' + (x.nr > 1 ? 's' : '') : '') + ' · clique para ver o dia', on: () => this.setState({ period: 'custom', de: dt, ate: dt, page: 0, sel: {}, focusId: null }) }; });
+      barGap = list.length > 20 ? 3 : 10;
+      const vals = Object.keys(C.CLI).map(cl => { const rs = live.filter(t => t.cliente === cl && (t.status === 'nohorario' || t.status === 'atrasada')), late = rs.filter(t => t.status === 'atrasada').length; return { cl, n: rs.length, v: rs.length ? (rs.length - late) / rs.length : 0 }; }).filter(x => x.n);
+      const pMin = Math.min(97, Math.floor(Math.min(99, ...vals.map(x => x.v * 100))) - 1), W = (v) => Math.max(0, Math.min(100, (v - pMin) / (100 - pMin) * 100));
+      metaLeft = W(99);
+      pont = vals.map(x => { const okM = Math.round(x.v * 1000) / 10 >= 99; return { label: C.CLI[x.cl].rot, value: this.pc(x.v), w: W(x.v * 100), bg: okM ? '#2a9d4f' : '#e0702a', fg: okM ? '#1b6b33' : '#a3470a', on: () => this.setF('cliente', [C.CLI[x.cl].curto]) }; });
+      pAxis = [{ label: pMin + '%', left: 0, tx: 0, w: 500 }, { label: '99%', left: metaLeft, tx: -50, w: 700 }];
+      const bad = live.filter(t => t.status === 'atrasada' || t.status === 'naorealizada'), gm = {};
+      bad.forEach(t => { const m = t.motivo || 'outros'; gm[m] = (gm[m] || 0) + 1; });
+      const mx = Math.max(1, ...Object.values(gm));
+      mots = Object.keys(C.MOT).map(k => ({ label: C.MOT[k], c: gm[k] || 0 })).sort((a, b) => b.c - a.c).map(x => ({ label: x.label, n: String(x.c), w: x.c / mx * 100, op: x.c ? 1 : 0.45 }));
+      motTotal = bad.length + (bad.length === 1 ? ' ocorrência' : ' ocorrências') + ' · ' + cnt('atrasada') + ' atrasos e ' + cnt('naorealizada') + ' não realizadas';
+    }
+    if (s.tab === 'today') {
+      const X = (m) => (m - 240) / 1260 * 100, bk = {};
+      marks = live.slice().sort((a, b) => a.start - b.start).map(t => { const b = Math.round(t.start / 10), i = bk[b] = (bk[b] || 0) + 1; return { left: X(t.start), bottom: 28 + (i - 1) * 11, bg: C.ST[t.status].dot, tip: t.num + ' · ' + this.fmt(t.start) + ' · linha ' + t.codigo + ' · ' + (t.motorista || 'motorista a definir') + ' · ' + C.ST[t.status].label, on: () => this.setState({ viewId: t.id }) }; });
+      hoursT = [4, 7, 10, 13, 16, 19, 22, 25].map(h => ({ left: X(h * 60), label: String(h % 24).padStart(2, '0') + 'h' }));
+    }
+    if (s.tab === 'future') {
+      const g = {}; inTab.forEach(t => { if (t.status === 'cancelada' || t.status === 'excluida' || !match(t)) return; const x = g[t.date] = g[t.date] || { reg: 0, ext: 0 }; if (t.tipo === 'extra') x.ext++; else x.reg++; });
+      const list = []; for (let i = 1; i <= 14; i++) list.push(this.add(C.TODAY, i));
+      const max = Math.max(1, ...list.map(dt => g[dt] ? g[dt].reg + g[dt].ext : 0));
+      fdays = list.map(dt => { const x = g[dt] || { reg: 0, ext: 0 }, fer = dt === '2026-10-12', inR = dt >= r0 && dt <= r1; return { hReg: x.reg / max * 88, hExt: x.ext / max * 88, n: String(x.reg + x.ext), lab: this.wd(dt), lab2: dt.slice(8, 10), regBg: fer ? '#e0702a' : '#9aa0a8', labFg: fer ? '#a3470a' : '#4b4a48', labW: fer ? 800 : 600, op: inR ? 1 : 0.4, tip: this.wd(dt) + ' ' + this.dm(dt) + ': ' + x.reg + ' regulares, ' + x.ext + ' extras' + (fer ? ' · feriado, confirmar com os clientes' : '') + ' · clique para ver o dia', on: () => this.setState({ period: 'custom', de: dt, ate: dt, page: 0, sel: {}, focusId: null }) }; });
+    }
+
+    const cmp = this.cmp(s.sortK), dir = s.sortDir === 'desc' ? -1 : 1;
+    const sorted = R.slice().sort((a, b) => dir * cmp(a, b) || a.date.localeCompare(b.date) || a.start - b.start || a.num.localeCompare(b.num));
+    const pages = Math.max(1, Math.ceil(sorted.length / 20));
+    let page = Math.min(s.page, pages - 1);
+    if (s.focusId) { const i = sorted.findIndex(t => t.id === s.focusId); if (i >= 0) page = Math.floor(i / 20); }
+    const slice = sorted.slice(page * 20, page * 20 + 20);
+    const COLS = [['num', 'Nº'], ['data', 'Data'], ['saida', 'Saída prevista → real'], ['cliente', 'Cliente / Linha'], ['turno', 'Turno e sentido'], ['onibus', 'Ônibus'], ['motorista', 'Motorista'], ['pass', 'Passageiros'], ['status', 'Status'], ['atraso', 'Atraso']];
+    const cols = COLS.map(([k, l]) => { const a = s.sortK === k; return { label: l, arrow: a ? (s.sortDir === 'desc' ? '↓' : '↑') : '↕', op: a ? 1 : 0.4, fg: a ? '#24221f' : '#4b4a48', aria: a ? (s.sortDir === 'desc' ? 'descending' : 'ascending') : 'none', on: () => this.setState(a ? { sortDir: s.sortDir === 'desc' ? 'asc' : 'desc', page: 0, focusId: null } : { sortK: k, sortDir: k === 'atraso' || k === 'pass' ? 'desc' : 'asc', page: 0, focusId: null }) }; });
+    const rows = slice.map(t => {
+      const S = C.ST[t.status], on = !!s.sel[t.id], late = t.atraso > C.TOL && t.cr != null;
+      return {
+        num: t.num, nova: !!t.nova, dm: this.dm(t.date), wd: t.feriado ? this.wd(t.date) + ' · feriado' : this.wd(t.date), wdFg: t.feriado ? '#a3470a' : '#6b6966',
+        saida: this.fmt(t.start), real: t.sr != null ? this.fmt(t.sr) : '—', realFg: t.sr != null && t.sr - t.start > 5 ? '#a3470a' : '#24221f',
+        cli: C.CLI[t.cliente].curto, linha: t.codigo === 'LIVRE' ? 'Livre · ' + t.linhaNome : t.codigo + ' · ' + t.linhaNome,
+        turno: t.turno + ' · ' + t.sentido + (t.tipo === 'extra' ? ' · extra' : ''),
+        onibus: t.segs ? t.segs.map(x => x[0]).join(' → ') : (t.veiculo || ''), comOnibus: !!t.veiculo, semOnibus: !t.veiculo,
+        motorista: t.motorista || '', comMot: !!t.motorista, semMot: !t.motorista,
+        pass: (t.emb != null ? t.emb : '—') + ' / ' + t.prev,
+        stLabel: S.label, stIcon: S.icon, stBg: S.bg, stFg: S.fg, stDeco: S.deco || 'none',
+        atraso: t.cr != null && t.atraso > 0 && t.status !== 'naorealizada' ? '+' + t.atraso + ' min' : '—', atrFg: late ? '#a3470a' : '#6b6966', atrW: late ? 800 : 500,
+        hasProb: this.hasProb(t), probTip: this.probText(t),
+        bg: on ? '#f5f6f8' : s.focusId === t.id ? '#eaf6ef' : '#fff', checked: on, boxBg: on ? '#24221f' : '#fff', boxRing: on ? 'none' : 'inset 0 0 0 1.5px #c9ccd1',
+        open: () => this.setState({ viewId: t.id }),
+        toggle: (e) => { if (e && e.stopPropagation) e.stopPropagation(); const sl = { ...this.state.sel }; if (sl[t.id]) delete sl[t.id]; else sl[t.id] = 1; this.setState({ sel: sl }); }
+      };
+    });
+    const selIds = Object.keys(s.sel), selRows = all.filter(t => s.sel[t.id]), allFut = selRows.length > 0 && selRows.every(t => t.status === 'programada');
+    const pageAll = slice.length > 0 && slice.every(t => s.sel[t.id]);
+
+    const vt = s.viewId ? all.find(t => t.id === s.viewId) : null, vw = vt ? this.viewModel(vt, d) : {};
+    const fm = s.form ? this.formModel(s.form, all) : {};
+    let fx = {};
+    if (s.fix) {
+      const t = all.find(y => y.id === s.fix.id);
+      if (t) { const m = this.fixModel(s.fix, t), x = s.fix; fx = { title: 'Corrigir a viagem ' + t.num + ' · ' + this.wd(t.date) + ' ' + this.dm(t.date), sub: 'Linha ' + t.codigo + ' · ' + t.linhaNome + ' · prevista ' + this.fmt(t.start) + ' → ' + this.fmt(t.start + t.dur) + ' · ' + t.prev + ' passageiros previstos', hasMed: !!m.med, med: m.med, srS: x.srS, crS: x.crS, emb: x.emb, veiculo: x.veiculo, motorista: x.motorista, motivo: x.motivo,
+        setSr: e => this.setFix({ srS: e.target.value }), setCr: e => this.setFix({ crS: e.target.value }), setEmb: e => this.setFix({ emb: e.target.value }), setVeic: e => this.setFix({ veiculo: e.target.value }), setMot: e => this.setFix({ motorista: e.target.value }), setMotivo: e => this.setFix({ motivo: e.target.value }),
+        atrTxt: m.atr > C.TOL ? 'Atraso calculado: ' + m.atr + ' min (acima da tolerância de 10 min)' : m.atr > 0 ? 'Atraso calculado: ' + m.atr + ' min (dentro da tolerância)' : 'Chegou no horário', hint: m.hint, saveBg: m.ok ? '#24221f' : '#f0f1f3', saveFg: m.ok ? '#fff' : '#8a8986', saveCursor: m.ok ? 'pointer' : 'not-allowed', save: () => this.confirmFix() }; }
+    }
+
+    const choice = (list, cur, fn) => list.map(v => { const on = cur === v; return { label: v, tip: '', cursor: 'pointer', op: 1, bg: on ? '#24221f' : '#fff', fg: on ? '#fff' : '#24221f', ring: on ? 'none' : 'inset 0 0 0 1px #d6d8dc', on: () => fn(v) }; });
+    const close = set({ modal: null });
+    let md = { title: '', lines: [], hasWarn: false, warn: '', hasChoices: false, choices: [], isOutro: false, outro: '', setOutro: () => {}, hasConflict: false, conflict: '', hasAvisar: false, avisar: false, msgs: [], hasAlt: false, markNR: () => {}, back: close, backLabel: 'Voltar', ok: close, okLabel: 'OK', okBg: '#24221f', okFg: '#fff', okCursor: 'pointer' };
+    const okBtn = (ok, label, red) => ({ okLabel: label, okBg: ok ? (red ? '#e23a2b' : '#24221f') : '#f0f1f3', okFg: ok ? '#fff' : '#8a8986', okCursor: ok ? 'pointer' : 'not-allowed' });
+    const mt = all.find(t => t.id === s.mIds[0]);
+    if (s.modal === 'salvar' && s.form && fm.ok) {
+      const f = s.form, L = fm.L, ln = L ? 'linha ' + f.codigo + ' · ' + L.nome : f.origem + ' → ' + f.destino;
+      const lines = f.mode === 'new' ? [{ text: C.CLI[f.cliente].curto + ' · ' + ln + ' · ' + this.wd(f.date) + ' ' + this.dm(f.date) + ', ' + f.saida + ' → ' + this.fmt(fm.end) + ' · ' + (f.veiculo || 'ônibus a definir') + ' · ' + (f.motorista || 'motorista a definir') + (fm.reps.length > 1 ? ' · repete em ' + fm.reps.length + ' dias úteis' : '') }, { text: 'Ela entra em Marcadas com o selo "nova"' + (f.date === C.TODAY ? ' e já aparece na Escala de hoje.' : '.') }] : fm.changes.map(c => ({ text: c.label + ': ' + c.de + ' → ' + c.para }));
+      md = { ...md, title: f.mode === 'new' ? (f.tipo === 'extra' ? 'Marcar a viagem extra?' : 'Marcar a viagem avulsa?') : 'Salvar as alterações da viagem ' + f.num + '?', lines, hasWarn: f.date === '2026-10-12', warn: '12/10 é feriado (N. Sra. Aparecida). Confirme com o cliente antes.', hasAvisar: true, avisar: s.avisar, avBg: s.avisar ? '#24221f' : '#fff', avRing: s.avisar ? 'none' : 'inset 0 0 0 1.5px #c9ccd1', toggleAvisar: set({ avisar: !s.avisar }), msgs: this.msgs(f, fm), ok: () => this.confirmSave(), ...okBtn(true, f.mode === 'new' ? 'Confirmar e salvar' : 'Salvar alterações') };
+    } else if (s.modal === 'cancelar') {
+      const n = s.mIds.length, okC = s.cMot !== 'Outro' || !!s.cOutro.trim();
+      md = { ...md, title: n === 1 && mt ? 'Cancelar a viagem ' + mt.num + ' de ' + this.dm(mt.date) + '?' : 'Cancelar ' + n + ' viagens marcadas?', lines: [{ text: (n === 1 ? 'A viagem continua na lista' : 'As viagens continuam na lista') + ' como "cancelada" e sai da escala. Dá para desfazer logo depois.' }, { text: 'Motivo:' }], hasChoices: true, choices: choice(['Cliente cancelou', 'Feriado', 'Outro'], s.cMot, v => this.setState({ cMot: v })), isOutro: s.cMot === 'Outro', outro: s.cOutro, setOutro: e => this.setState({ cOutro: e.target.value }), ok: () => okC && this.confirmCancel(), ...okBtn(okC, n === 1 ? 'Cancelar viagem' : 'Cancelar ' + n + ' viagens', true) };
+    } else if (s.modal === 'delF' && mt) {
+      md = { ...md, title: 'Excluir a viagem ' + mt.num + ' de ' + this.dm(mt.date) + '?', lines: [{ text: 'Use só para viagem criada por engano. Ela sai da lista e da escala.' }, { text: 'Se o cliente desistiu, prefira "Cancelar viagem": ela continua registrada.' }], ok: () => this.confirmDelF(), ...okBtn(true, 'Excluir', true) };
+    } else if (s.modal === 'delP' && mt) {
+      const okP = !!s.xMot && (s.xMot !== 'Outro' || !!s.xOutro.trim()), cl = C.CLI[mt.cliente], set09 = mt.date < '2026-10-01';
+      if (s.xStep === 1) md = { ...md, title: 'Excluir a viagem ' + mt.num + ' de ' + this.dm(mt.date) + '?', lines: [{ text: 'Linha ' + mt.codigo + ' · ' + this.fmt(mt.start) + ' · ' + (mt.motorista || '') + ' · ' + C.ST[mt.status].label + '. Ela já aconteceu, então a exclusão fica registrada no histórico.' }, { text: 'Motivo (obrigatório):' }], hasChoices: true, choices: choice(['Lançada em duplicidade', 'Lançada na data errada', 'Outro'], s.xMot, v => this.setState({ xMot: v })), isOutro: s.xMot === 'Outro', outro: s.xOutro, setOutro: e => this.setState({ xOutro: e.target.value }), hasAlt: true, markNR: () => this.markNR(), ok: () => okP && this.setState({ xStep: 2 }), ...okBtn(okP, 'Continuar', true) };
+      else md = { ...md, title: 'Tem certeza?', lines: [{ text: 'A viagem ' + mt.num + ' sai ' + (set09 ? 'da medição de setembro, já enviada à ' + cl.curto + ',' : 'da medição de outubro') + ' e dos relatórios do cliente.' }, { text: 'Fica registrado: excluída por Ronaldo Lessa — ' + (s.xMot === 'Outro' ? s.xOutro.trim() : s.xMot).toLowerCase() + '.' }], hasWarn: set09, warn: 'Isso altera a medição de setembro, já enviada à ' + cl.curto + '.', back: set({ xStep: 1 }), backLabel: 'Voltar', ok: () => this.confirmDelP(), ...okBtn(true, 'Sim, excluir definitivamente', true) };
+    } else if (s.modal === 'bulkMot') {
+      const bm = this.bulkModel(all);
+      md = { ...md, title: 'Trocar o motorista de ' + bm.sel.length + (bm.sel.length > 1 ? ' viagens' : ' viagem'), lines: [{ text: 'Os livres em todas as viagens selecionadas aparecem primeiro. Indisponível: Rogério Campos — exame vencido.' }], hasChoices: true, choices: bm.opts.slice(0, 14).map(o => { const on = s.bMot === o.nm, busy = o.c.length > 0; return { label: o.nm + (busy ? ' · ocupado' : C.FOLG.includes(o.nm) ? ' · folguista' : ''), tip: busy ? 'Ocupado em ' + o.c.length + ' das viagens' : 'Livre em todas', cursor: 'pointer', op: 1, bg: on ? '#24221f' : busy ? '#fff5ea' : '#fff', fg: on ? '#fff' : busy ? '#a3470a' : '#24221f', ring: on ? 'none' : 'inset 0 0 0 1px #d6d8dc', on: () => this.setState({ bMot: o.nm }) }; }), hasConflict: !!bm.conflict, conflict: bm.conflict, ok: () => this.confirmBulkMot(), ...okBtn(bm.ok, 'Trocar motorista') };
+    }
+
+    return {
+      bell: this.bell(d), tabs, isPast: s.tab === 'past', isToday: s.tab === 'today', isFuture: s.tab === 'future',
+      openAvisar: () => window.dispatchEvent(new CustomEvent('trajeto-avisar')),
+      resetDemo: () => { try { localStorage.removeItem('trajeto-demo'); } catch (e) {} this.setState({ form: null, fix: null, modal: null, toast: '', undo: null, sel: {}, viewId: null, focusId: null }); window.dispatchEvent(new Event('trajeto-demo')); },
+      exportOpen: s.exportOpen, toggleExport: set({ exportOpen: !s.exportOpen, menu: null }),
+      exportXls: () => { this.setState({ exportOpen: false }); this.toast('Exportando ' + this.nf(R.length) + ' viagens em Excel… o arquivo chega em instantes.'); },
+      exportPdf: () => { this.setState({ exportOpen: false }); this.toast('Gerando o PDF com ' + this.nf(R.length) + ' viagens…'); },
+      openNew: () => this.openNew(null),
+      q: s.q, setQ: e => this.setState({ q: e.target.value, page: 0, focusId: null }),
+      showPeriod: s.tab !== 'today', periods, isCustom: s.tab !== 'today' && s.period === 'custom', de: s.de, ate: s.ate, setDe: e => this.setState({ de: e.target.value, page: 0 }), setAte: e => this.setState({ ate: e.target.value, page: 0 }),
+      chips, menuOpen: !!s.menu || s.exportOpen, closeMenu: set({ menu: null, exportOpen: false }), menuQ: s.menuQ, setMenuQ: e => this.setState({ menuQ: e.target.value }),
+      soProb: s.soProb, toggleProb: set({ soProb: !s.soProb, page: 0, sel: {}, focusId: null }), probTrack: s.soProb ? '#24221f' : '#d6d8dc', probKnob: s.soProb ? 19 : 3,
+      views, hasActive: active.length > 0, active, limpar,
+      filtersOpen: s.filtersOpen, toggleFilters: set({ filtersOpen: !s.filtersOpen, menu: null }), fCount: String(active.length), hasFCount: active.length > 0, fBtnBg: s.filtersOpen ? '#24221f' : '#f5f6f8', fBtnFg: s.filtersOpen ? '#fff' : '#24221f', fCaret: s.filtersOpen ? '▴' : '▾',
+      kpis, hasInsight: !!insight, insight: insight || {},
+      days, barGap, pont, metaLeft, pAxis, mots, motTotal, marks, hoursT, nowLeft: (C.NOW - 240) / 1260 * 100, fdays,
+      tableTitle: s.tab === 'past' ? 'Viagens que já aconteceram' : s.tab === 'today' ? 'Viagens de hoje' : 'Viagens marcadas',
+      countLabel: this.nf(R.length) + (R.length === 1 ? ' viagem' : ' viagens') + (s.tab === 'today' ? ' · ter 06/10' : ' · ' + this.perLabel(r0, r1)),
+      hasSel: selIds.length > 0, selLabel: selIds.length + (selIds.length === 1 ? ' selecionada' : ' selecionadas'),
+      bulkExport: () => this.toast('Exportando ' + selIds.length + (selIds.length === 1 ? ' viagem selecionada' : ' viagens selecionadas') + ' em Excel…'),
+      bulkMot: () => { if (allFut) this.setState({ modal: 'bulkMot', mIds: selIds, bMot: '' }); }, bulkCancel: () => { if (allFut) this.setState({ modal: 'cancelar', mIds: selIds, cMot: 'Cliente cancelou', cOutro: '' }); },
+      bulkCursor: allFut ? 'pointer' : 'not-allowed', bulkOp: allFut ? 1 : 0.45, bulkTip: allFut ? '' : 'Só para viagens marcadas (programadas)',
+      clearSel: set({ sel: {} }),
+      allBox: { checked: pageAll, bg: pageAll ? '#24221f' : '#fff', ring: pageAll ? 'none' : 'inset 0 0 0 1.5px #c9ccd1' },
+      selAllPage: () => { const sl = { ...this.state.sel }; slice.forEach(t => { if (pageAll) delete sl[t.id]; else sl[t.id] = 1; }); this.setState({ sel: sl }); },
+      cols, rows, vazio: R.length === 0,
+      pageLabel: R.length ? (page * 20 + 1) + '–' + Math.min(sorted.length, page * 20 + 20) + ' de ' + this.nf(sorted.length) : '0 viagens',
+      pageNum: String(page + 1), pageCount: String(pages),
+      prev: () => page > 0 && this.setState({ page: page - 1, focusId: null }), next: () => page < pages - 1 && this.setState({ page: page + 1, focusId: null }),
+      prevFg: page > 0 ? '#24221f' : '#b0afad', nextFg: page < pages - 1 ? '#24221f' : '#b0afad',
+      hasView: !!vt, vw, closeView: set({ viewId: null }),
+      hasForm: !!s.form, fm, closeForm: set({ form: null, modal: null }),
+      hasFix: !!s.fix && !!fx.title, fx, closeFix: set({ fix: null }),
+      hasModal: !!s.modal && !!md.title, md,
+      hasToast: !!s.toast, toast: s.toast, canUndo: !!s.undo,
+      undo: () => { const u = this.state.undo; if (!u) return; this.save({ viagens: u.snap || undefined }); clearTimeout(this._t); this.setState({ toast: 'Desfeito.', undo: null }); this._t = setTimeout(() => this.setState({ toast: '' }), 3000); },
+      hideToast: () => { clearTimeout(this._t); this.setState({ toast: '', undo: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

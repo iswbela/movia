@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>body{margin:0;background:#f5f6f8}a{color:#24221f;text-decoration:none}a:hover{color:#ae1800}input,textarea{font-family:Manrope,system-ui,sans-serif}summary::-webkit-details-marker{display:none}details[open]>summary [data-chev]{transform:rotate(90deg)}</style></helmet>
+<div style="display:flex;min-height:100vh;background:#f5f6f8;color:#24221f;font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;position:relative">
+
+  <aside style="width:224px;flex:none;background:#fff;border-right:1px solid #ebedf0;display:flex;flex-direction:column;padding:24px 16px;position:sticky;top:0;height:100vh;box-sizing:border-box;overflow-y:auto">
+    <img src="./assets/lessa.png" alt="Irmãos Lessa" style="height:36px;width:auto;align-self:flex-start;margin:0 8px 28px">
+    <nav style="display:flex;flex-direction:column;gap:4px;font-size:15px">
+      <a href="Home v2.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>Início</a>
+      <a href="Escala.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Operação</a>
+      <a href="Viagens.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"></path><circle cx="7" cy="18" r="2"></circle><path d="M9 18h5"></path><circle cx="16" cy="18" r="2"></circle></svg>Viagens</a>
+      <a href="Mapa.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Mapa</a>
+      <a href="Alertas.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><span style="flex:1">Alertas</span><span style="background:#e23a2b;color:#fff;font-size:11px;font-weight:800;min-width:22px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;box-sizing:border-box">{{ bell }}</span></a>
+      <details open="{{ true }}" style="display:block">
+        <summary style="list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#24221f;font-weight:600;cursor:pointer" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span style="flex:1">Cadastros</span><svg data-chev="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s;color:#8a8986"><path d="m9 6 6 6-6 6"></path></svg></summary>
+        <div style="display:flex;flex-direction:column;padding:2px 0 6px">
+          <a href="Cadastros-Onibus.dc.html" aria-current="page" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;bottom:0;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;background:#fdecea;color:#c6281a;font-weight:600">Ônibus</span></a>
+          <a href="Cadastros-Motoristas.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;bottom:0;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Motoristas</span></a>
+          <a href="Cadastros-Clientes.dc.html" style="position:relative;display:block;margin-left:24px;padding:2px 0 2px 14px"><span style="position:absolute;left:0;top:0;height:50%;width:1px;background:#dcdee2"></span><span style="position:absolute;left:0;top:50%;width:10px;height:1px;background:#dcdee2"></span><span style="display:block;padding:8px 12px;border-radius:10px;font-size:14px;color:#4b4a48" style-hover="background:#f5f6f8">Clientes e linhas</span></a>
+        </div>
+      </details>
+      <a href="Financeiro.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18M15 15h2"></path></svg>Financeiro</a>
+      <div style="height:1px;background:#ebedf0;margin:14px 10px"></div>
+      <a href="Relatorios.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48" style-hover="background:#f5f6f8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Relatórios</a>
+      <a aria-disabled="true" title="Tela ainda não desenhada" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#4b4a48;cursor:default;opacity:.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Configurações</a>
+    </nav>
+    <div style="margin-top:auto;display:flex;align-items:center;gap:12px;padding:8px 10px;color:#6b6966;font-size:13px;line-height:1.35"><span style="width:28px;height:28px;border-radius:50%;border:1.5px solid #d6d8dc;display:grid;place-items:center;flex:none;font-weight:700">?</span><span><b style="color:#24221f">Precisa de ajuda?</b><br>Fale com o suporte</span></div>
+    <button onClick="{{ resetDemo }}" title="Apaga as mudanças feitas na demo (Home, Escala, Viagens, Alertas e Cadastros)" style="all:unset;cursor:pointer;align-self:flex-start;margin:6px 10px 0;font-size:12px;color:#8a8986;text-decoration:underline;text-underline-offset:2px" style-hover="color:#24221f">Reiniciar demo</button>
+  </aside>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;gap:16px;padding:16px 32px;background:#fff;border-bottom:1px solid #ebedf0">
+      <div style="margin-left:auto;display:flex;align-items:center;gap:12px;width:min(400px,100%);min-width:0;background:#f5f6f8;border-radius:999px;padding:11px 18px;font-size:14px;color:#6b6966;white-space:nowrap;overflow:hidden"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Buscar no sistema…</div>
+      <button onClick="{{ openAvisar }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#fdecea;color:#b3261a;font-weight:700;font-size:14px;padding:11px 16px;border-radius:999px;white-space:nowrap;flex:none" style-hover="background:#fbdcd7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>Avisar um problema</button>
+      <a href="Alertas.dc.html" style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;background:#f5f6f8;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24221f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position:absolute;top:-3px;right:-3px;background:#e23a2b;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center">{{ bell }}</span></a>
+      <div style="display:flex;align-items:center;gap:10px;padding-left:8px;flex:none"><span style="width:40px;height:40px;border-radius:50%;background:#24221f;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px">RL</span><div style="font-size:14px;line-height:1.3;white-space:nowrap"><b>Ronaldo Lessa</b></div></div>
+    </header>
+
+    <main style="padding:20px 32px 48px;display:flex;flex-direction:column;gap:14px;max-width:1560px;width:100%;box-sizing:border-box">
+
+    <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
+        <div style="margin-right:auto;min-width:0">
+          <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#6b6966">Cadastros · Ônibus<span style="font-size:14px;font-weight:600;padding:1px 10px;border-radius:999px;background:#fff;color:#6b6966;box-shadow:inset 0 0 0 1px #e3e5e9">dados de exemplo</span></div>
+          <h1 style="margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15">Sua frota</h1>
+        </div>
+        <button onClick="{{ openImport }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#fff;color:#24221f;font-weight:600;font-size:14px;padding:11px 18px;border-radius:999px;box-shadow:0 1px 2px rgba(20,24,40,.04)" style-hover="background:#f0f1f3"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"></path></svg>Importar planilha</button>
+        <button onClick="{{ openNew }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#24221f;color:#fff;font-weight:700;font-size:14px;padding:11px 20px;border-radius:999px" style-hover="background:#000"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Novo ônibus</button>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <sc-for list="{{ counters }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.on }}" title="{{ c.tip }}" style="all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.ring }}"><sc-if value="{{ c.hasDot }}" hint-placeholder-val="{{ true }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ c.dot }}"></span></sc-if>{{ c.n }} {{ c.label }}</button></sc-for>
+        <span style="margin-left:auto;font-size:14px;color:#6b6966">Relógio da demo: ter 06/10/2026, 06:40</span>
+      </div>
+
+      <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:12px 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <label style="flex:1 1 320px;min-width:0;display:flex;align-items:center;gap:10px;background:#f5f6f8;border-radius:999px;padding:0 16px;color:#6b6966"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input value="{{ q }}" onChange="{{ setQ }}" placeholder="Buscar por prefixo, placa ou modelo" style="all:unset;flex:1;min-width:0;font-size:15px;font-weight:600;color:#24221f;padding:11px 0"></label>
+          <button onClick="{{ toggleFilters }}" aria-expanded="{{ filtersOpen }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:700;background:{{ fBtnBg }};color:{{ fBtnFg }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>Filtros<sc-if value="{{ hasFCount }}" hint-placeholder-val="{{ false }}"><span style="background:#c6281a;color:#fff;border-radius:999px;padding:0 7px;font-size:13px;font-weight:800">{{ fCount }}</span></sc-if><span style="opacity:.6">{{ fCaret }}</span></button>
+          <button onClick="{{ togglePend }}" role="switch" aria-checked="{{ soPend }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;padding:6px 4px"><span style="position:relative;width:38px;height:22px;border-radius:999px;background:{{ pendTrack }};flex:none"><span style="position:absolute;top:3px;left:{{ pendKnob }}px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span>Só com pendência</button>
+        </div>
+
+        <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid #f0f1f3">
+          <sc-for list="{{ chips }}" as="c" hint-placeholder-count="7">
+            <div style="position:relative">
+              <button onClick="{{ c.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.ring }}">{{ c.label }}<sc-if value="{{ c.hasN }}" hint-placeholder-val="{{ false }}"><span style="background:#fff;color:#24221f;border-radius:999px;padding:0 7px;font-size:14px;font-weight:800">{{ c.n }}</span></sc-if><span style="opacity:.6">▾</span></button>
+              <sc-if value="{{ c.open }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;left:0;top:calc(100% + 6px);z-index:45;width:300px;background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(20,24,40,.16);padding:12px">
+                  <input autoFocus="{{ true }}" value="{{ menuQ }}" onChange="{{ setMenuQ }}" placeholder="Buscar {{ c.lower }}" style="width:100%;box-sizing:border-box;font-size:14px;font-weight:600;color:#24221f;padding:9px 12px;border-radius:10px;border:1px solid #e3e5e9;background:#f5f6f8">
+                  <div style="max-height:280px;overflow:auto;margin-top:8px;display:flex;flex-direction:column">
+                    <sc-for list="{{ c.opts }}" as="o" hint-placeholder-count="0"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:10px;font-size:14px" style-hover="background:#f5f6f8"><span style="width:18px;height:18px;border-radius:6px;flex:none;display:grid;place-items:center;background:{{ o.boxBg }};box-shadow:{{ o.boxRing }};color:#fff"><sc-if value="{{ o.checked }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="flex:1;min-width:0;font-weight:600">{{ o.label }}</span><span style="color:#6b6966">{{ o.count }}</span></button></sc-for>
+                    <sc-if value="{{ c.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 8px;font-size:14px;color:#6b6966">Nada encontrado.</div></sc-if>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #f0f1f3"><button onClick="{{ c.clear }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:600;color:#6b6966;padding:6px 8px">Limpar</button><button onClick="{{ closeMenu }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:700;background:#24221f;color:#fff;padding:7px 14px;border-radius:999px">Pronto</button></div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:14px;font-weight:700;color:#4b4a48;margin-right:2px">Visões salvas</span>
+          <sc-for list="{{ views }}" as="v" hint-placeholder-count="3"><button onClick="{{ v.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;background:{{ v.bg }};color:{{ v.fg }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>{{ v.label }}</button></sc-for>
+        </div>
+        </sc-if>
+
+        <sc-if value="{{ hasActive }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid #f0f1f3">
+            <sc-for list="{{ active }}" as="a" hint-placeholder-count="0"><button onClick="{{ a.remove }}" title="Remover filtro" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 8px 6px 12px;border-radius:999px;background:#e8eefb;color:#2456a8" style-hover="background:#dbe5f8">{{ a.label }}<span style="font-size:16px;line-height:1;padding:0 4px">×</span></button></sc-for>
+            <button onClick="{{ limpar }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:700;color:#b3261a;text-decoration:underline;text-underline-offset:3px;margin-left:4px">Limpar filtros</button>
+          </div>
+        </sc-if>
+      </section>
+      <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ closeMenu }}" style="position:fixed;inset:0;z-index:40"></div></sc-if>
+
+      <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);overflow:hidden">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;min-height:44px">
+          <h2 style="margin:0;font-size:18px;font-weight:800">Ônibus cadastrados</h2><span style="font-size:14px;color:#6b6966">{{ countLabel }}</span>
+          <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#24221f;color:#fff;border-radius:999px;padding:5px 6px 5px 16px">
+              <b style="font-size:14px">{{ selLabel }}</b>
+              <button onClick="{{ exportXls }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:#3a3835" style-hover="background:#4b4946">Exportar Excel</button>
+              <button onClick="{{ exportPdf }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;background:#3a3835" style-hover="background:#4b4946">Exportar PDF</button>
+              <button onClick="{{ clearSel }}" aria-label="Limpar seleção" style="all:unset;cursor:pointer;font-size:18px;line-height:1;padding:4px 10px;color:#d6d4d1">×</button>
+            </div>
+          </sc-if>
+        </div>
+        <div style="overflow-x:auto">
+          <div role="table" aria-label="Ônibus" style="min-width:1290px">
+            <div role="row" style="display:grid;grid-template-columns:24px 46px 64px 88px 58px minmax(170px,1.4fr) 70px 64px 100px 86px 168px minmax(130px,1fr) minmax(150px,1fr) 30px;gap:8px;align-items:end;padding:10px 16px;border-top:1px solid #f0f1f3;font-size:14px;font-weight:700;line-height:1.25">
+              <button onClick="{{ selAllPage }}" aria-label="Selecionar a página" style="all:unset;cursor:pointer;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:{{ allBox.bg }};box-shadow:{{ allBox.ring }};color:#fff"><sc-if value="{{ allBox.checked }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button>
+              <span style="color:#6b6966">Foto</span>
+              <sc-for list="{{ cols }}" as="c" hint-placeholder-count="11"><button onClick="{{ c.on }}" aria-sort="{{ c.aria }}" title="Ordenar por esta coluna" style="all:unset;cursor:pointer;display:flex;align-items:flex-end;gap:4px;color:{{ c.fg }}" style-hover="color:#24221f"><span>{{ c.label }}</span><span style="opacity:{{ c.op }}">{{ c.arrow }}</span></button></sc-for>
+              <span></span>
+            </div>
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+              <div role="row" onClick="{{ r.open }}" style="display:grid;grid-template-columns:24px 46px 64px 88px 58px minmax(170px,1.4fr) 70px 64px 100px 86px 168px minmax(130px,1fr) minmax(150px,1fr) 30px;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid #f0f1f3;font-size:14px;line-height:1.35;cursor:pointer;background:{{ r.bg }};opacity:{{ r.op }}" style-hover="background:#f9f9fa">
+                <button onClick="{{ r.toggle }}" aria-label="Selecionar ônibus" style="all:unset;cursor:pointer;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:{{ r.boxBg }};box-shadow:{{ r.boxRing }};color:#fff"><sc-if value="{{ r.checked }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button>
+                <span aria-hidden="true" style="width:42px;height:32px;border-radius:8px;background:#eef0f3;color:#9a9fa7;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"></path><circle cx="7" cy="18" r="2"></circle><path d="M9 18h5"></path><circle cx="16" cy="18" r="2"></circle></svg></span>
+                <span style="display:flex;flex-direction:column;align-items:flex-start;gap:2px"><b style="font-size:15px">{{ r.id }}</b><sc-if value="{{ r.novo }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;line-height:1.2;padding:0 6px;border-radius:999px;background:#eaf6ef;color:#1b6b33">novo</span></sc-if></span>
+                <span style="font-weight:600;letter-spacing:.04em;white-space:nowrap">{{ r.placa }}</span>
+                <span>{{ r.tipo }}</span>
+                <span style="min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.modelo }}</span><span style="display:block;color:#6b6966;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.carroceria }}</span></span>
+                <span>{{ r.ano }}<br><span style="color:{{ r.idadeFg }};font-weight:{{ r.idadeW }}">{{ r.idade }}</span></span>
+                <span>{{ r.lug }}</span>
+                <span style="min-width:0"><b style="font-weight:600">{{ r.linha }}</b><br><span style="color:#6b6966;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.linhaSub }}</span></span>
+                <span style="white-space:nowrap">{{ r.km }}</span>
+                <span style="min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:2px 10px;border-radius:999px;background:{{ r.stBg }};color:{{ r.stFg }};white-space:nowrap"><span aria-hidden="true">{{ r.stIcon }}</span>{{ r.stLabel }}</span><sc-if value="{{ r.hasNota }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:{{ r.notaFg }};font-weight:600;line-height:1.3">{{ r.nota }}</span></sc-if></span>
+                <span style="min-width:0"><span style="color:#6b6966">{{ r.vLabel }}</span><br><span style="color:{{ r.vFg }};font-weight:{{ r.vW }}">{{ r.vTxt }}</span></span>
+                <span style="min-width:0"><span style="color:#6b6966">{{ r.pLabel }}</span><br><span style="color:{{ r.pFg }};font-weight:{{ r.pW }}">{{ r.pTxt }}</span></span>
+                <button onClick="{{ r.menu }}" aria-label="Mais ações" style="all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:800;color:#4b4a48" style-hover="background:#eceef1">⋯</button>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <sc-if value="{{ vazio }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:48px 20px;text-align:center;border-top:1px solid #f0f1f3"><div style="font-size:17px;font-weight:700">Nenhum ônibus com esses filtros</div><button onClick="{{ limpar }}" style="all:unset;cursor:pointer;margin-top:14px;background:#24221f;color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px">Limpar filtros</button></div>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid #f0f1f3;font-size:14px;color:#4b4a48">
+          <span style="margin-right:auto">{{ pageLabel }}</span>
+          <button onClick="{{ prev }}" style="all:unset;cursor:pointer;font-weight:600;padding:7px 12px;border-radius:999px;background:#f5f6f8;color:{{ prevFg }}">‹ Anterior</button>
+          <span>Página {{ pageNum }} de {{ pageCount }}</span>
+          <button onClick="{{ next }}" style="all:unset;cursor:pointer;font-weight:600;padding:7px 12px;border-radius:999px;background:#f5f6f8;color:{{ nextFg }}">Próxima ›</button>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isFicha }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <button onClick="{{ back }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:8px 14px 8px 10px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(20,24,40,.04)" style-hover="background:#f0f1f3"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Voltar</button>
+        <nav aria-label="Caminho" style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#6b6966"><span>Cadastros</span><span>›</span><button onClick="{{ back }}" style="all:unset;cursor:pointer;color:#4b4a48;text-decoration:underline;text-underline-offset:3px">Ônibus</button><span>›</span><b style="color:#24221f">{{ fx.id }}</b></nav>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:2px 10px;border-radius:999px;background:{{ fx.stBg }};color:{{ fx.stFg }};white-space:nowrap"><span aria-hidden="true">{{ fx.stIcon }}</span>{{ fx.stLabel }}</span>
+        <span style="margin-left:auto;font-size:14px;font-weight:600;padding:1px 10px;border-radius:999px;background:#fff;color:#6b6966;box-shadow:inset 0 0 0 1px #e3e5e9">dados de exemplo</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:inline-flex;flex-wrap:wrap;background:#fff;border-radius:999px;padding:4px;box-shadow:0 1px 2px rgba(20,24,40,.04);margin-right:auto">
+          <sc-for list="{{ fx.tabs }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.on }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span style="min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:800;background:{{ t.nBg }};color:{{ t.nFg }}">{{ t.n }}</span></sc-if></button></sc-for>
+        </div>
+        <sc-if value="{{ fx.canEdit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ fx.edit }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#24221f;color:#fff;font-weight:700;font-size:14px;padding:11px 20px;border-radius:999px" style-hover="background:#000">Editar</button></sc-if>
+        <button onClick="{{ openAvisar }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#fdecea;color:#b3261a;font-weight:700;font-size:14px;padding:11px 18px;border-radius:999px" style-hover="background:#fbdcd7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>Avisar um problema</button>
+        <button onClick="{{ fx.menu }}" aria-label="Mais ações" style="all:unset;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:#fff;box-shadow:0 1px 2px rgba(20,24,40,.04)" style-hover="background:#f0f1f3">⋯</button>
+      </div>
+
+      <sc-if value="{{ fx.isResumo }}" hint-placeholder-val="{{ true }}">
+        <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px">
+          <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:10px;height:380px;min-width:0">
+            <div style="position:relative;min-width:0;min-height:0;border-radius:16px;overflow:hidden;background:#eef0f3;grid-row:1 / span 2"><x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ fx.slotFrente }}" src="{{ fx.srcFrente }}" placeholder="Arraste a foto da frente" shape="rounded" radius="16" style="display:block;width:100%;height:100%" hint-size="100%,100%"></x-import><span style="position:absolute;left:12px;top:12px;pointer-events:none;font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:#24221f;box-shadow:0 1px 3px rgba(20,24,40,.12)">Frente</span></div>
+            <div style="position:relative;min-width:0;min-height:0;border-radius:16px;overflow:hidden;background:#eef0f3;"><x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ fx.slotLateral }}" src="{{ fx.srcLateral }}" placeholder="Arraste a foto da lateral" shape="rounded" radius="16" style="display:block;width:100%;height:100%" hint-size="100%,100%"></x-import><span style="position:absolute;left:12px;top:12px;pointer-events:none;font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:#24221f;box-shadow:0 1px 3px rgba(20,24,40,.12)">Lateral</span></div>
+            <div style="position:relative;min-width:0;min-height:0;border-radius:16px;overflow:hidden;background:#eef0f3;"><x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ fx.slotInterior }}" src="{{ fx.srcInterior }}" placeholder="Arraste a foto do interior" shape="rounded" radius="16" style="display:block;width:100%;height:100%" hint-size="100%,100%"></x-import><span style="position:absolute;left:12px;top:12px;pointer-events:none;font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:#24221f;box-shadow:0 1px 3px rgba(20,24,40,.12)">Interior</span></div>
+          </div>
+          <div style="min-width:0;display:flex;flex-direction:column;gap:14px;padding:6px 8px 6px 0">
+            <div style="font-size:14px;font-weight:600;color:#6b6966">{{ fx.kind }}</div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><h1 style="margin:0;font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1">{{ fx.id }}</h1><span style="font-size:17px;font-weight:700;padding:4px 12px;border-radius:8px;background:#f5f6f8;box-shadow:inset 0 0 0 1px #e3e5e9;letter-spacing:.08em">{{ fx.placa }}</span><sc-if value="{{ fx.novo }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;background:#eaf6ef;color:#1b6b33">novo</span></sc-if></div>
+            <div style="font-size:15px;color:#4b4a48;text-wrap:pretty">{{ fx.line }}</div>
+            <div style="display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;background:{{ fx.stBg }};color:{{ fx.stFg }};font-size:17px;font-weight:700;line-height:1.4"><span aria-hidden="true" style="width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;font-size:16px">{{ fx.stIcon }}</span><span style="flex:1;min-width:0;text-wrap:pretty">{{ fx.stText }}</span><sc-if value="{{ fx.hasStLink }}" hint-placeholder-val="{{ false }}"><a href="Escala.dc.html" style="font-size:14px;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap">Trocar na Escala →</a></sc-if></div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto">
+              <sc-for list="{{ fx.quick }}" as="k" hint-placeholder-count="3"><div style="background:#f5f6f8;border-radius:14px;padding:12px 14px;min-width:0"><div style="font-size:14px;color:#6b6966">{{ k.label }}</div><div style="font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.3;color:{{ k.fg }}">{{ k.value }}</div><div style="font-size:14px;color:#6b6966;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ k.sub }}</div></div></sc-for>
+            </div>
+          </div>
+        </section>
+      </sc-if>
+
+      <section style="background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,40,.04);padding:20px 22px;display:flex;flex-direction:column;gap:18px">
+        <sc-if value="{{ fx.isResumo }}" hint-placeholder-val="{{ true }}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 24px">
+            <sc-for list="{{ fx.facts }}" as="x" hint-placeholder-count="12"><div style="font-size:14px;line-height:1.45;min-width:0"><span style="color:#6b6966">{{ x.k }}</span><br><b style="font-size:15px;font-weight:700">{{ x.v }}</b><sc-if value="{{ x.hasSub }}" hint-placeholder-val="{{ false }}"><br><span style="color:{{ x.subFg }};font-weight:600">{{ x.sub }}</span></sc-if></div></sc-for>
+          </div>
+          <div style="background:#f5f6f8;border-radius:16px;padding:14px 18px">
+            <div style="font-size:14px;font-weight:800;color:#4b4a48">Exigências do cliente</div>
+            <sc-for list="{{ fx.exig }}" as="x" hint-placeholder-count="1"><div style="display:flex;gap:10px;align-items:center;font-size:15px;margin-top:6px"><span style="color:{{ x.fg }};font-weight:800">{{ x.icon }}</span><span>{{ x.text }}</span></div></sc-for>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:800;color:#4b4a48;margin-bottom:4px">Histórico de alterações</div>
+            <sc-for list="{{ fx.hist }}" as="h" hint-placeholder-count="1"><div style="font-size:14px;line-height:1.45;padding:10px 0;border-top:1px solid #f0f1f3"><span style="color:#6b6966">{{ h.who }} · {{ h.when }}</span><br><b style="font-weight:600">{{ h.what }}</b></div></sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ fx.isDocs }}" hint-placeholder-val="{{ false }}">
+          <div style="overflow-x:auto"><div style="display:flex;flex-direction:column;min-width:900px">
+            <div style="display:grid;grid-template-columns:minmax(200px,1.3fr) 120px 210px minmax(170px,1fr) 170px;gap:12px;padding:0 0 10px;font-size:14px;font-weight:700;color:#4b4a48"><span>Documento</span><span>Validade</span><span>Situação</span><span>Arquivo</span><span></span></div>
+            <sc-for list="{{ fx.docs }}" as="x" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:minmax(200px,1.3fr) 120px 210px minmax(170px,1fr) 170px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #f0f1f3;font-size:14px"><b style="font-size:15px">{{ x.label }}</b><span>{{ x.venc }}</span><span><span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:2px 10px;border-radius:999px;background:{{ x.stBg }};color:{{ x.stFg }};white-space:nowrap"><span aria-hidden="true">{{ x.stIcon }}</span>{{ x.stLabel }}</span></span><span style="display:flex;align-items:center;gap:8px;min-width:0;color:{{ x.arqFg }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.arquivo }}</span></span><button onClick="{{ x.anexar }}" style="all:unset;cursor:pointer;justify-self:end;background:{{ x.btnBg }};color:{{ x.btnFg }};font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;white-space:nowrap">Anexar renovado</button></div></sc-for>
+          </div></div>
+          <div style="font-size:14px;color:#6b6966">Anexar o documento renovado atualiza a validade e encerra o alerta. Documento vencido tira o ônibus da escala.</div>
+        </sc-if>
+
+        <sc-if value="{{ fx.isManut }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="margin:0;font-size:17px;font-weight:800;margin-right:auto">Plano preventivo</h3><button onClick="{{ fx.abrirOS }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#24221f;color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px" style-hover="background:#000"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Abrir conserto</button></div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <sc-for list="{{ fx.plan }}" as="p" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr) 180px;gap:16px;align-items:center;font-size:14px"><span><b style="font-size:15px">{{ p.label }}</b><br><span style="color:#6b6966">{{ p.sub }}</span></span><span style="position:relative;height:10px;border-radius:999px;background:#f0f1f3;overflow:hidden"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ p.w }}%;background:{{ p.bg }};border-radius:999px"></span></span><b style="text-align:right;color:{{ p.fg }}">{{ p.txt }}</b></div></sc-for>
+          </div>
+          <div>
+            <h3 style="margin:0 0 10px;font-size:17px;font-weight:800">Consertos abertos</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">
+              <sc-for list="{{ fx.osOpen }}" as="o" hint-placeholder-count="0"><div style="background:#fff5ea;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#5c2a06"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px;color:#a3470a">{{ o.num }}</b><sc-if value="{{ o.impede }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;padding:0 8px;border-radius:999px;background:#fff;color:#a3470a">impede de rodar</span></sc-if></div><div style="font-size:15px;font-weight:700;margin-top:4px;color:#24221f">{{ o.desc }}</div><div style="margin-top:4px">{{ o.oficina }}</div><div>Aberto {{ o.abertura }} · previsão {{ o.previsao }}</div></div></sc-for>
+            </div>
+            <sc-if value="{{ fx.noOS }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;color:#6b6966">Nenhum conserto aberto.</div></sc-if>
+          </div>
+          <div>
+            <h3 style="margin:0 0 4px;font-size:17px;font-weight:800">Histórico de consertos</h3>
+            <sc-for list="{{ fx.osHist }}" as="h" hint-placeholder-count="2"><div style="display:grid;grid-template-columns:70px minmax(0,1fr) 110px;gap:12px;padding:10px 0;border-top:1px solid #f0f1f3;font-size:14px"><span style="color:#6b6966">{{ h.date }}</span><span>{{ h.desc }}</span><b style="text-align:right">{{ h.cost }}</b></div></sc-for>
+            <sc-if value="{{ fx.noOSHist }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;color:#6b6966">Nenhum conserto registrado ainda.</div></sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ fx.isProbs }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ fx.hasInsight }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:12px;align-items:center;background:#fff5ea;color:#a3470a;border-radius:16px;padding:14px 18px;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path><path d="M9 21h6"></path></svg><span><span style="font-size:14px;font-weight:700">O sistema percebeu</span><br><b style="font-size:16px">{{ fx.insight }}</b></span></div>
+          </sc-if>
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ fx.probs }}" as="p" hint-placeholder-count="3">
+              <div style="display:grid;grid-template-columns:20px 100px minmax(0,1fr) auto;gap:12px">
+                <span style="position:relative;display:flex;justify-content:center"><span style="width:12px;height:12px;border-radius:50%;margin-top:5px;background:{{ p.dot }};position:relative;z-index:1"></span><span style="position:absolute;top:19px;bottom:-3px;width:2px;background:#ebedf0;display:{{ p.line }}"></span></span>
+                <b style="font-size:14px">{{ p.date }}</b>
+                <span style="font-size:14px;line-height:1.45;padding-bottom:18px"><b style="font-size:15px">{{ p.title }}</b><br><span style="color:#4b4a48">{{ p.desc }}</span></span>
+                <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px"><span style="font-weight:700;padding:1px 10px;border-radius:999px;background:{{ p.stBg }};color:{{ p.stFg }};white-space:nowrap">{{ p.st }}</span><b>{{ p.cost }}</b></span>
+              </div>
+            </sc-for>
+            <sc-if value="{{ fx.noProbs }}" hint-placeholder-val="{{ false }}"><div style="font-size:15px;color:#6b6966">Nenhum problema nos últimos 90 dias.</div></sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ fx.isViagens }}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{ fx.tripGroups }}" as="g" hint-placeholder-count="2">
+            <div>
+              <h3 style="margin:0 0 6px;font-size:17px;font-weight:800">{{ g.title }}</h3>
+              <div style="overflow-x:auto">
+                <div style="min-width:860px">
+                  <div style="display:grid;grid-template-columns:48px 62px 56px minmax(200px,1.4fr) 110px minmax(150px,1fr) 190px;gap:8px;align-items:end;padding:8px 0;font-size:14px;font-weight:700;color:#4b4a48"><span>Nº</span><span>Data</span><span>Saída</span><span>Cliente / linha</span><span>Turno</span><span>Motorista</span><span>Status</span></div>
+                  <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:48px 62px 56px minmax(200px,1.4fr) 110px minmax(150px,1fr) 190px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #f0f1f3;font-size:14px;line-height:1.35"><b>{{ r.num }}</b><span>{{ r.dm }}<br><span style="color:#6b6966">{{ r.wd }}</span></span><span>{{ r.saida }}</span><span style="min-width:0"><b>{{ r.cli }}</b><br><span style="color:#6b6966;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.linha }}</span></span><span>{{ r.turno }}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.mot }}</span><span style="display:flex;flex-direction:column;align-items:flex-start;gap:3px"><span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:2px 10px;border-radius:999px;background:{{ r.stBg }};color:{{ r.stFg }};white-space:nowrap"><span aria-hidden="true">{{ r.stIcon }}</span>{{ r.stLabel }}</span><sc-if value="{{ r.hasNota }}" hint-placeholder-val="{{ false }}"><span style="color:{{ r.notaFg }};font-weight:600">{{ r.nota }}</span></sc-if></span></div></sc-for>
+                  <sc-if value="{{ g.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 0;border-top:1px solid #f0f1f3;font-size:14px;color:#6b6966">{{ g.emptyText }}</div></sc-if>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+          <a href="Viagens.dc.html" style="align-self:flex-start;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px">Ver todas em Viagens →</a>
+        </sc-if>
+
+        <sc-if value="{{ fx.isCustos }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+            <sc-for list="{{ fx.custos }}" as="c" hint-placeholder-count="4"><div style="background:#f5f6f8;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600;color:#4b4a48">{{ c.label }}</span><span style="font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.2">{{ c.value }}</span><span style="font-size:14px;color:#6b6966">{{ c.sub }}</span></div></sc-for>
+          </div>
+          <div style="font-size:14px;color:#6b6966">Diesel calculado pelos km rodados e pelo consumo dos últimos 30 dias, a R$ 6,19 o litro.</div>
+        </sc-if>
+      </section>
+    </sc-if>
+    </main>
+  </div>
+
+  <sc-if value="{{ hasPop }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closePop }}" style="position:fixed;inset:0;z-index:55"></div>
+    <div role="menu" style="position:fixed;left:{{ pop.x }}px;top:{{ pop.y }}px;z-index:56;width:220px;background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(20,24,40,.16);padding:6px">
+      <sc-for list="{{ pop.items }}" as="i" hint-placeholder-count="3"><button role="menuitem" onClick="{{ i.on }}" style="all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;color:{{ i.fg }}" style-hover="background:#f5f6f8">{{ i.label }}</button></sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasForm }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeForm }}" style="position:fixed;inset:0;background:rgba(36,34,31,.35);z-index:60"></div>
+    <aside role="dialog" aria-label="{{ fm.title }}" style="position:fixed;top:0;right:0;bottom:0;width:min(620px,100vw);background:#fff;z-index:61;display:flex;flex-direction:column;box-shadow:-24px 0 64px rgba(20,24,40,.18)">
+      <div style="padding:20px 26px 16px;border-bottom:1px solid #f0f1f3">
+        <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">{{ fm.title }}</h3><button onClick="{{ closeForm }}" aria-label="Fechar" style="all:unset;cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#6b6966;font-size:22px;line-height:1" style-hover="background:#f0f1f3">×</button></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">
+          <sc-for list="{{ fm.steps }}" as="p" hint-placeholder-count="3"><button onClick="{{ p.on }}" style="all:unset;cursor:{{ p.cursor }};display:flex;flex-direction:column;gap:6px"><span style="height:6px;border-radius:999px;background:{{ p.bar }}"></span><span style="font-size:14px;font-weight:700;color:{{ p.fg }}">{{ p.label }}</span></button></sc-for>
+        </div>
+      </div>
+      <div style="flex:1;overflow-y:auto;overflow-x:hidden;padding:18px 26px 28px;display:flex;flex-direction:column;gap:16px">
+        <sc-if value="{{ fm.isStep1 }}" hint-placeholder-val="{{ true }}">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Prefixo<input value="{{ fm.v.prefixo }}" onChange="{{ fm.set.prefixo }}" readOnly="{{ fm.isEdit }}" placeholder="Ex.: 1019" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:{{ fm.preBg }};min-width:0"><sc-if value="{{ fm.e.prefixo.show }}" hint-placeholder-val="{{ false }}"><span style="color:#a3470a">{{ fm.e.prefixo.text }}</span></sc-if><sc-if value="{{ fm.isEdit }}" hint-placeholder-val="{{ false }}"><span style="font-weight:500;color:#6b6966">O prefixo não muda depois de cadastrado.</span></sc-if></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Placa<input value="{{ fm.v.placa }}" onChange="{{ fm.set.placa }}" placeholder="ABC1D23" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0;text-transform:uppercase;letter-spacing:.06em"><sc-if value="{{ fm.e.placa.show }}" hint-placeholder-val="{{ false }}"><span style="color:#a3470a">{{ fm.e.placa.text }}</span></sc-if></label>
+          </div>
+          <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Tipo</div><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ fm.tipos }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Modelo (chassi)<input value="{{ fm.v.modelo }}" onChange="{{ fm.set.modelo }}" placeholder="Ex.: Mercedes OF-1721" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"><sc-if value="{{ fm.e.modelo.show }}" hint-placeholder-val="{{ false }}"><span style="color:#a3470a">{{ fm.e.modelo.text }}</span></sc-if></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Carroceria<input value="{{ fm.v.carroceria }}" onChange="{{ fm.set.carroceria }}" placeholder="Ex.: Caio Apache Vip" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"></label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Ano<input type="number" value="{{ fm.v.ano }}" onChange="{{ fm.set.ano }}" placeholder="2025" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"><sc-if value="{{ fm.e.ano.show }}" hint-placeholder-val="{{ false }}"><span style="color:#a3470a">{{ fm.e.ano.text }}</span></sc-if></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Lugares<input type="number" value="{{ fm.v.lug }}" onChange="{{ fm.set.lug }}" placeholder="46" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"><sc-if value="{{ fm.e.lug.show }}" hint-placeholder-val="{{ false }}"><span style="color:#a3470a">{{ fm.e.lug.text }}</span></sc-if></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48">Km atual<input type="number" value="{{ fm.v.km }}" onChange="{{ fm.set.km }}" placeholder="0" style="font-size:15px;font-weight:600;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;min-width:0"></label>
+          </div>
+          <div style="display:flex;gap:28px;flex-wrap:wrap">
+            <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Ar-condicionado</div><div style="display:flex;gap:8px"><sc-for list="{{ fm.ars }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></div>
+            <div><div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Acessibilidade (elevador)</div><div style="display:flex;gap:8px"><sc-for list="{{ fm.acess }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div></div>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:#4b4a48;margin-bottom:6px">Linha padrão</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ fm.linhas }}" as="o" hint-placeholder-count="13"><button onClick="{{ o.on }}" title="{{ o.tip }}" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div>
+            <div style="font-size:14px;color:#6b6966;margin-top:6px">{{ fm.linhaDesc }}</div>
+            <sc-if value="{{ fm.e.linha.show }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:center;background:#fff5ea;color:#a3470a;border-radius:12px;padding:10px 14px;margin-top:8px;font-size:14px;font-weight:700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>{{ fm.e.linha.text }}</div></sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ fm.isStep2 }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:14px;color:#4b4a48;text-wrap:pretty">Informe a validade e anexe o arquivo de cada documento. Pode pular e completar depois: o ônibus entra com o aviso “sem data”.</div>
+          <sc-for list="{{ fm.docs }}" as="x" hint-placeholder-count="4">
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 170px auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:#f5f6f8">
+              <b style="font-size:15px">{{ x.label }}</b>
+              <input type="date" value="{{ x.venc }}" onChange="{{ x.setVenc }}" aria-label="Validade" style="font-size:15px;font-weight:600;color:#24221f;padding:8px 10px;border-radius:10px;border:1px solid #e3e5e9;background:#fff;min-width:0">
+              <button onClick="{{ x.toggle }}" style="all:unset;cursor:pointer;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;background:{{ x.bg }};color:{{ x.fg }};box-shadow:{{ x.ring }};white-space:nowrap">{{ x.anexoLabel }}</button>
+            </div>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{ fm.isStep3 }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:14px;color:#4b4a48">Fotos ajudam o motorista e o cliente a reconhecer o ônibus. São opcionais.</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+            <sc-for list="{{ fm.fotos }}" as="x" hint-placeholder-count="3"><button onClick="{{ x.on }}" style="all:unset;cursor:pointer;box-sizing:border-box;aspect-ratio:4/3;border-radius:14px;border:2px {{ x.border }} {{ x.bc }};background:{{ x.bg }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:700;color:{{ x.fg }};text-align:center;padding:8px"><span style="font-size:20px;line-height:1">{{ x.icon }}</span>{{ x.label }}<span style="font-weight:500">{{ x.txt }}</span></button></sc-for>
+          </div>
+        </sc-if>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 26px 20px;border-top:1px solid #f0f1f3">
+        <span style="margin-right:auto;font-size:14px;color:#a3470a;font-weight:600">{{ fm.hint }}</span>
+        <button onClick="{{ fm.backBtn }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:11px 18px;border-radius:999px" style-hover="background:#e6e8ec">{{ fm.backLabel }}</button>
+        <sc-if value="{{ fm.isStep2 }}" hint-placeholder-val="{{ false }}"><button onClick="{{ fm.skip }}" style="all:unset;cursor:pointer;font-weight:700;font-size:15px;padding:11px 10px;text-decoration:underline;text-underline-offset:3px">Pular e completar depois</button></sc-if>
+        <button onClick="{{ fm.nextBtn }}" style="all:unset;cursor:pointer;background:{{ fm.nextBg }};color:{{ fm.nextFg }};font-weight:700;font-size:15px;padding:11px 20px;border-radius:999px">{{ fm.nextLabel }}</button>
+      </div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{ hasModal }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(36,34,31,.45);display:grid;place-items:center;z-index:70;padding:24px">
+      <div role="dialog" aria-label="{{ md.title }}" style="background:#fff;border-radius:22px;padding:28px 30px;width:min(620px,100%);max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;box-shadow:0 24px 64px rgba(20,24,40,.2)">
+        <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em">{{ md.title }}</h3>
+        <sc-if value="{{ md.hasSub }}" hint-placeholder-val="{{ false }}"><div style="font-size:15px;color:#4b4a48;line-height:1.55;margin-top:6px;text-wrap:pretty">{{ md.sub }}</div></sc-if>
+
+        <sc-if value="{{ md.isAnexar }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ md.pickFile }}" style="all:unset;cursor:pointer;display:block;box-sizing:border-box;width:100%;margin-top:16px;border:2px dashed {{ md.dropBc }};border-radius:16px;padding:26px;text-align:center;color:#6b6966;font-size:14px;background:{{ md.dropBg }}">{{ md.dropTxt }}</button>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48;margin-top:14px">Nova validade<input type="date" value="{{ md.venc }}" onChange="{{ md.setVenc }}" style="font-size:16px;font-weight:600;color:#24221f;padding:11px 14px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8"></label>
+        </sc-if>
+
+        <sc-if value="{{ md.isOS }}" hint-placeholder-val="{{ false }}">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#4b4a48;margin-top:16px">O que aconteceu<textarea autoFocus="{{ true }}" value="{{ md.desc }}" onChange="{{ md.setDesc }}" rows="3" placeholder="Ex.: barulho na suspensão dianteira" style="font-size:15px;font-weight:500;color:#24221f;padding:10px 12px;border-radius:12px;border:1px solid #e3e5e9;background:#f5f6f8;resize:vertical"></textarea></label>
+          <div style="font-size:14px;font-weight:700;color:#4b4a48;margin:14px 0 6px">Onde vai consertar</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ md.oficinas }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div>
+          <button onClick="{{ md.toggleImpede }}" style="all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;margin-top:16px;font-size:15px;font-weight:700"><span style="width:22px;height:22px;border-radius:7px;flex:none;display:grid;place-items:center;background:{{ md.impBg }};box-shadow:{{ md.impRing }};color:#fff"><sc-if value="{{ md.impede }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span>Impede de rodar — tira o ônibus da escala até fechar o conserto</button>
+        </sc-if>
+
+        <sc-if value="{{ md.hasChoices }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><sc-for list="{{ md.choices }}" as="o" hint-placeholder-count="0"><button onClick="{{ o.on }}" style="all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }}">{{ o.label }}</button></sc-for></div>
+        </sc-if>
+        <sc-if value="{{ md.hasWarn }}" hint-placeholder-val="{{ false }}"><div style="background:#fff5ea;color:#a3470a;border-radius:14px;padding:12px 16px;margin-top:14px;font-size:15px;font-weight:700;text-wrap:pretty">{{ md.warn }}</div></sc-if>
+
+        <sc-if value="{{ md.isImp1 }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ md.pickFile }}" onDragOver="{{ md.dragOver }}" onDrop="{{ md.drop }}" style="cursor:pointer;margin-top:16px;border:2px dashed #c9ccd1;border-radius:18px;padding:40px 24px;text-align:center;color:#4b4a48;font-size:15px" style-hover="background:#f9f9fa"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6b6966" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg><div style="font-weight:700;margin-top:8px">Arraste a planilha do Excel aqui</div><div style="font-size:14px;color:#6b6966;margin-top:2px">ou <b style="color:#24221f;text-decoration:underline;text-underline-offset:3px">escolha um arquivo</b> (.xlsx ou .csv)</div></div>
+        </sc-if>
+        <sc-if value="{{ md.isImp2 }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:10px;margin-top:16px;padding:10px 14px;border-radius:12px;background:#f5f6f8;font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b6b33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg><b>frota_irmaos_lessa_2026.xlsx</b><span style="color:#6b6966">· 18 linhas</span></div>
+          <div style="font-size:14px;font-weight:800;color:#4b4a48;margin:16px 0 4px">Colunas encontradas</div>
+          <sc-for list="{{ md.map }}" as="m" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid #f0f1f3;font-size:14px"><b>{{ m.col }}</b><span style="color:#2a9d4f;font-weight:800">→</span><span>{{ m.campo }}</span><span style="color:#6b6966;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">ex.: {{ m.ex }}</span></div></sc-for>
+        </sc-if>
+        <sc-if value="{{ md.isImp3 }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+            <div style="display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:#eaf6ef;color:#1b6b33;font-size:15px"><b style="font-size:20px">3</b><span><b>ônibus novos</b> · {{ md.novosIds }}</span></div>
+            <div style="display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:#f5f6f8;color:#4b4a48;font-size:15px"><b style="font-size:20px">15</b><span><b>já cadastrados</b> · sem mudança</span></div>
+            <div style="display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:#fff5ea;color:#a3470a;font-size:15px"><b style="font-size:20px">2</b><span><b>sem data de documento</b> · completar depois</span></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ md.isImp }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;color:#6b6966;margin-top:14px">Você não precisa digitar tudo: o sistema lê a planilha que você já usa.</div></sc-if>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap">
+          <button onClick="{{ md.back }}" style="all:unset;cursor:pointer;background:#f0f1f3;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px" style-hover="background:#e6e8ec">{{ md.backLabel }}</button>
+          <sc-if value="{{ md.hasOk }}" hint-placeholder-val="{{ true }}"><button onClick="{{ md.ok }}" style="all:unset;cursor:{{ md.okCursor }};background:{{ md.okBg }};color:{{ md.okFg }};font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px">{{ md.okLabel }}</button></sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#24221f;color:#fff;padding:14px 16px 14px 22px;border-radius:999px;font-size:14px;box-shadow:0 12px 32px rgba(20,24,40,.25);display:flex;gap:16px;align-items:center;z-index:90;width:max-content;max-width:calc(100vw - 48px);box-sizing:border-box"><span style="text-wrap:pretty">{{ toast }}</span><sc-if value="{{ hasToastFicha }}" hint-placeholder-val="{{ false }}"><button onClick="{{ toastVer }}" style="all:unset;cursor:pointer;color:#fff;font-weight:700;white-space:nowrap;text-decoration:underline;text-underline-offset:3px">Ver ficha</button></sc-if><sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ undo }}" style="all:unset;cursor:pointer;color:#ff9783;font-weight:700;white-space:nowrap">Desfazer</button></sc-if><button onClick="{{ hideToast }}" aria-label="Fechar aviso" style="all:unset;cursor:pointer;color:#b0afad;font-size:18px;line-height:1;padding:0 4px">×</button></div>
+  </sc-if>
+  <dc-import name="AvisarProblema" hint-size="0px,0px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { fid: null, tab: 'resumo', q: '', f: {}, soPend: false, sortK: 'prefixo', sortDir: 'asc', page: 0, sel: {}, menu: null, menuQ: '', filtersOpen: false, pop: null, form: null, modal: null, toast: '', undo: null, toastFicha: null };
+
+  componentDidMount() {
+    this._h = () => { let has = false; try { has = !!localStorage.getItem('trajeto-demo'); } catch (e) {} if (!has) this.setState({ form: null, modal: null, undo: null, toast: '', sel: {}, pop: null }); else this.forceUpdate(); };
+    window.addEventListener('trajeto-demo', this._h); window.addEventListener('storage', this._h);
+    this._hc = () => this.readHash(); window.addEventListener('hashchange', this._hc); this.readHash();
+    this._k = (e) => { if (e.key !== 'Escape') return; const s = this.state; if (s.pop || s.menu) this.setState({ pop: null, menu: null }); else if (s.modal) this.setState({ modal: null }); else if (s.form) this.setState({ form: null }); };
+    window.addEventListener('keydown', this._k);
+  }
+  componentWillUnmount() { window.removeEventListener('trajeto-demo', this._h); window.removeEventListener('storage', this._h); window.removeEventListener('hashchange', this._hc); window.removeEventListener('keydown', this._k); clearTimeout(this._t); }
+  readHash() { let h = ''; try { h = decodeURIComponent(location.hash || ''); } catch (e) {} const m = /onibus-(\d+)/.exec(h); const fid = m ? m[1] : null; if (fid !== this.state.fid) this.setState({ fid, tab: 'resumo', pop: null }); }
+  go(fid, tab) { try { if (fid) location.hash = 'onibus-' + fid; else if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) {} this.setState({ fid, tab: tab || 'resumo', pop: null, menu: null }); try { window.scrollTo(0, 0); } catch (e) {} }
+
+  raw() { try { return JSON.parse(localStorage.getItem('trajeto-demo') || '{}') || {}; } catch (e) { return {}; } }
+  save(patch) { try { localStorage.setItem('trajeto-demo', JSON.stringify({ ...this.raw(), ...patch })); } catch (e) {} window.dispatchEvent(new Event('trajeto-demo')); }
+  bell(d) { const al = d.alertas || {}; return 18 - Object.keys({ ...(al.resolvidos || {}), ...(al.adiados || {}) }).length + (d.problemas || []).filter(p => p.status !== 'resolvido').length; }
+  fr(d) { const F = d.frota ? JSON.parse(JSON.stringify(d.frota)) : {}; return { novos: F.novos || [], mods: F.mods || {}, hist: F.hist || {}, desat: F.desat || {}, docs: F.docs || {}, os: F.os || {}, seq: F.seq || 0 }; }
+  snap(d) { return d.frota ? JSON.parse(JSON.stringify(d.frota)) : null; }
+  stamp(F) { const n = F.seq || 0; F.seq = n + 1; return '06/10, ' + this.fmt(400 + n); }
+  addHist(F, id, what) { const when = this.stamp(F); F.hist[id] = [...(F.hist[id] || []), { who: 'Ronaldo Lessa', when, what }]; return when; }
+  toast(msg, snap, fid) { clearTimeout(this._t); this.setState({ toast: msg, undo: snap === undefined ? null : { snap }, toastFicha: fid || null }); this._t = setTimeout(() => this.setState({ toast: '', undo: null, toastFicha: null }), 10000); }
+
+  hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0) / 4294967295; }
+  nf(n) { return Number(n).toLocaleString('pt-BR'); }
+  norm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  join(a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; }
+  p2(n) { return String(n).padStart(2, '0'); }
+  fmt(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return this.p2(Math.floor(m / 60)) + ':' + this.p2(m % 60); }
+  toMin(h) { const p = String(h || '0:0').split(':').map(Number); return p[0] * 60 + (p[1] || 0); }
+  ms(d) { return Date.parse(d + 'T12:00:00Z'); }
+  add(d, n) { return new Date(this.ms(d) + n * 864e5).toISOString().slice(0, 10); }
+  dow(d) { return new Date(this.ms(d)).getUTCDay(); }
+  dm(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }
+  wd(d) { return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][this.dow(d)]; }
+  dmy(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : 'sem data'; }
+  diff(d) { return Math.round((this.ms(d) - this.ms(this.C.TODAY)) / 864e5); }
+  brl(v) { return 'R$ ' + Math.round(v).toLocaleString('pt-BR'); }
+  dec(v, n) { return Number(v).toFixed(n == null ? 1 : n).replace('.', ','); }
+  pick(list, cur, fn) { return list.map(([v, l, tip]) => { const on = cur === v; return { label: l, tip: tip || '', bg: on ? '#24221f' : '#fff', fg: on ? '#fff' : '#24221f', ring: on ? 'none' : 'inset 0 0 0 1px #e3e5e9', on: () => fn(v) }; }); }
+  runs(cli, d) { const w = this.dow(d), hol = d === '2026-09-07'; if (cli === 'Pedra Alta' || cli === 'Hospital Vida Plena') return true; if (cli === 'Vertente') return w !== 0 && !hol; return w >= 1 && w <= 5 && !hol; }
+
+  get C() {
+    if (this._C) return this._C;
+    const B = (id, placa, tipo, modelo, carroceria, ano, lug, linha, km, sit, x) => ({ id, placa, tipo, modelo, carroceria, ano, lug, linha, km, sit, ar: true, acess: false, ...(x || {}) });
+    const VW = ['VW 17.230 OD', 'Marcopolo Torino'], MB = ['Mercedes OF-1721', 'Caio Apache Vip'], MU = ['Mercedes O-500 U', 'Caio Millennium'];
+    const BUS = [
+      B('1001', 'ORG8H77', 'Ônibus', ...VW, 2019, 44, '101', 553094, 'viagem'),
+      B('1002', 'GDA3D20', 'Ônibus', ...MU, 2018, 46, '102', 737013, 'viagem'),
+      B('1003', 'HAC2Q27', 'Ônibus', ...VW, 2021, 44, '103', 455196, 'viagem'),
+      B('1004', 'PBA1X65', 'Ônibus', ...MB, 2022, 46, '104', 347247, 'pronto', { consRef: 2.8, cons30: 2.3 }),
+      B('1005', 'PHF5H14', 'Ônibus', ...MB, 2020, 46, '301', 602201, 'pronto'),
+      B('1006', 'RGD1B62', 'Ônibus', ...VW, 2019, 44, '303', 540181, 'pronto'),
+      B('1007', 'QMW1R99', 'Ônibus', ...MB, 2023, 46, 'Reserva', 264484, 'pronto', { acess: true }),
+      B('1008', 'PFT7E80', 'Ônibus', ...VW, 2016, 46, 'Reserva', 877095, 'pronto', { ar: false }),
+      B('1009', 'QDQ3Q48', 'Ônibus', ...MB, 2017, 46, '302', 873984, 'pronto', { consRef: 2.6, cons30: 2.6 }),
+      B('1010', 'GYP9T24', 'Ônibus', ...MU, 2024, 46, 'Reserva', 241918, 'pronto', { acess: true }),
+      B('1011', 'QJD9R84', 'Ônibus', ...MB, 2018, 46, 'Reserva', 755361, 'pronto'),
+      B('1012', 'PAP1M24', 'Micro', 'Volare V8L', 'carroceria Volare', 2022, 32, '401', 297740, 'pronto'),
+      B('1013', 'OQH8C62', 'Micro', 'Volare W9 Fly', 'carroceria Volare', 2019, 30, '201', 512295, 'pronto', { ar: false }),
+      B('1014', 'OZO1G66', 'Micro', 'Volare V8L', 'carroceria Volare', 2020, 32, '202', 414899, 'pronto'),
+      B('1015', 'OUQ6D66', 'Micro', 'Volare W9 Fly', 'carroceria Volare', 2021, 30, 'Reserva', 376968, 'pronto'),
+      B('1016', 'PES7O55', 'Van', 'Renault Master Executive', 'original de fábrica', 2023, 16, '402', 172823, 'pronto', { acess: true }),
+      B('1017', 'GOB8O13', 'Van', 'Mercedes Sprinter 416', 'original de fábrica', 2021, 19, '501', 317858, 'viagem'),
+      B('1018', 'QRH9D77', 'Van', 'Renault Master Executive', 'original de fábrica', 2024, 16, 'Reserva', 146095, 'pronto', { acess: true })
+    ];
+    const LN = {
+      '101': ['Pedra Alta', 'Contagem (Eldorado) → Mina', '1001', 75, [['A','ida','04:35','Ademir Pereira',3],['C','volta','06:05','Fernando Martins',10],['B','ida','12:35','Cícero Valadares'],['A','volta','14:05','Ademir Pereira'],['C','ida','20:35','Fernando Martins'],['B','volta','22:05','Cícero Valadares']]],
+      '102': ['Pedra Alta', 'BH (Barreiro) → Mina', '1002', 65, [['A','ida','04:45','Gustavo Araújo',4],['C','volta','06:05','Elaine Fonseca',11],['B','ida','12:45','Reginaldo Tavares'],['A','volta','14:05','Gustavo Araújo'],['C','ida','20:45','Elaine Fonseca'],['B','volta','22:05','Reginaldo Tavares']]],
+      '103': ['Pedra Alta', 'Nova Lima (Centro) → Mina', '1003', 45, [['A','ida','05:05','José Rezende',5],['C','volta','06:05','Rogério Campos',12],['B','ida','13:05','Joaquim Nascimento'],['A','volta','14:05','José Rezende'],['C','ida','21:05','Rogério Campos',42],['B','volta','22:05','Joaquim Nascimento']]],
+      '104': ['Pedra Alta', 'Itabirito (Centro) → Mina', '1004', 30, [['A','ida','05:20','Ricardo Vieira',9],['C','volta','06:05','Marcos Nogueira',13],['B','ida','13:20','Rodrigo Pinto'],['A','volta','14:05','Ricardo Vieira'],['C','ida','21:20','Marcos Nogueira'],['B','volta','22:05','Rodrigo Pinto']]],
+      '201': ['Vertente', 'Sete Lagoas → Fábrica', '1013', 30, [['1º','ida','04:20','Kátia Dias',2],['2º','ida','12:50','Caio Barros'],['1º','volta','13:25','Kátia Dias'],['2º','volta','21:45','Caio Barros']]],
+      '202': ['Vertente', 'Prudente de Morais → Fábrica', '1014', 35, [['1º','ida','04:15','Robson Bittencourt',1],['2º','ida','12:45','Leandro Fernandes'],['1º','volta','13:25','Robson Bittencourt'],['2º','volta','21:45','Leandro Fernandes']]],
+      '301': ['Ferrovale', 'Betim (Centro) → Ferrovale', '1005', 40, [['1º','ida','05:10','Márcio Costa',6],['2º','ida','14:10','Sabrina Silva'],['1º','volta','15:05','Márcio Costa'],['2º','volta','23:53','Sabrina Silva']]],
+      '302': ['Ferrovale', 'Contagem (C. Industrial) → Ferrovale', '1009', 40, [['1º','ida','05:10','Vinícius Lima',7],['2º','ida','14:10','Bruno Carvalho',31,'CF'],['1º','volta','15:05','Vinícius Lima',34,'CF'],['2º','volta','23:53','Bruno Carvalho',51,'CF']]],
+      '303': ['Ferrovale', 'Igarapé → Ferrovale', '1006', 40, [['1º','ida','05:10','Ronaldo Cavalcante',8],['2º','ida','14:10','Valdir Machado'],['1º','volta','15:05','Ronaldo Cavalcante'],['2º','volta','23:53','Valdir Machado']]],
+      '401': ['Atlas Log', 'BH (Est. Vilarinho) → CD Atlas', '1012', 45, [['ADM','ida','07:05','Thiago Santos',15],['ADM','volta','18:05','Thiago Santos']]],
+      '402': ['Atlas Log', 'Contagem (Centro) → CD Atlas', '1016', 25, [['ADM','ida','07:30','Paulo Barbosa'],['EXTRA','ida','17:40','Paulo Barbosa',53],['ADM','volta','18:05','Paulo Barbosa',37]]],
+      '501': ['Hospital Vida Plena', 'BH (Est. Central) → Hospital', '1017', 35, [['Diurno','ida','06:15','Hélio Correia',14],['Not.','volta','07:05','Wellington Teixeira'],['Not.','ida','18:15','Wellington Teixeira'],['Diurno','volta','19:05','Hélio Correia']]]
+    };
+    const used = new Set(), TPL = []; let n = 16;
+    Object.keys(LN).forEach(c => LN[c][4].forEach(t => { if (t[4]) used.add(t[4]); }));
+    Object.keys(LN).forEach(c => LN[c][4].forEach(t => { let num = t[4]; if (!num) { while (used.has(n)) n++; num = n++; } TPL.push({ num, cod: c, turno: t[0] === 'EXTRA' ? 'ADM' : t[0] === 'Not.' ? 'Noturno' : t[0], sentido: t[1], saida: t[2], mot: t[3], v: LN[c][2], cf: t[5] === 'CF', soHoje: t[0] === 'EXTRA' }); }));
+    const CLI = { 'Pedra Alta': { nome: 'Mineração Pedra Alta', idade: 8 }, 'Vertente': { nome: 'Laticínios Vertente' }, 'Ferrovale': { nome: 'Metalúrgica Ferrovale', idade: 10 }, 'Atlas Log': { nome: 'Atlas Log — CD', idade: 8 }, 'Hospital Vida Plena': { nome: 'Hospital Vida Plena' } };
+    const OSB = (num, desc, oficina, abertura, previsao, impede, hora) => ({ num, desc, oficina, abertura, previsao, impede, hora });
+    this._C = {
+      TODAY: '2026-10-06', NOW: 400, BUS, LN, TPL, CLI,
+      DOCK: [['crlv', 'CRLV 2026', 'CRLV', 'crlv_2026.pdf'], ['seguro', 'Seguro APP/RC', 'seguro', 'seguro_app_rc.pdf'], ['licenca', 'Licença de fretamento', 'licença', 'licenca_fretamento.pdf'], ['crono', 'Aferição do cronotacógrafo', 'cronotacógrafo', 'afericao_cronotacografo.pdf']],
+      EXD: { '1011|licenca': '2026-09-30', '1006|crono': '2026-10-28', '1014|crlv': '2026-10-31' },
+      PK: [['oleo', 'Troca de óleo e filtros', 15000], ['freios', 'Revisão de freios', 30000], ['alinh', 'Alinhamento e balanceamento', 10000], ['ar', 'Ar-condicionado (higienização e gás)', 20000]],
+      EXP: { '1005|oleo': 420, '1003|alinh': -1200 },
+      OS: {
+        '1009': [OSB('OS-0241', 'Não liga — suspeita do alternador', 'Oficina própria · Edson Pires', '06/10 05:40', '07/10 12:00', true, '05:28')],
+        '1015': [OSB('OS-0238', 'Revisão de freios — pastilhas e lonas traseiras', 'Oficina própria · Edson Pires', '05/10 16:20', '06/10 17:00', true, 'ontem')],
+        '1017': [OSB('OS-0243', 'Ar-condicionado não gela — verificar compressor', 'Frio Forte Climatização (terceirizada)', '02/10 18:10', '08/10 18:00', false, '')]
+      },
+      HOS: {
+        '1009': [['22/09', 'Embreagem — troca do kit (quebrou na linha 302 em 21/09)', 3980], ['19/09', 'Pane elétrica — troca do chicote do alternador', 2650], ['17/09', 'Superaquecimento — troca da válvula termostática', 890], ['14/08', 'Bateria — troca das duas baterias', 1650]],
+        '1011': [['30/09', 'Licença de fretamento vencida — ônibus parado na garagem', 0]]
+      },
+      NOTA: { '1002': ['completa 8 anos — limite da Pedra Alta', 'warn'], '1004': ['consumo caiu 18%', 'warn'], '1007': ['cobrindo a linha 302 hoje', 'info'], '1009': ['desde 05:28', 'info'], '1015': ['revisão de freios', 'info'], '1017': ['ar-condicionado com conserto aberto', 'warn'] },
+      PROB: {
+        '1009': { insight: '3 problemas elétricos em 60 dias — vale uma revisão elétrica completa', items: [['06/10 · 05:28', 'Não ligou no ponto 2 da linha 302', 'Av. Babita Camargos. Os passageiros seguiram no 1007 e a OS-0241 foi aberta.', 'aberto', null], ['19/09', 'Pane elétrica', 'Parou na volta das 15:05. Chicote do alternador trocado.', 'resolvido', 2650], ['14/08', 'Bateria descarregada', 'Não deu partida na garagem. Duas baterias trocadas.', 'resolvido', 1650]] },
+        '1004': { insight: 'Consumo 18% abaixo do normal nos últimos 30 dias (2,3 km/l; o normal dele é 2,8)', items: [['05/10', 'Consumo caiu 18%', 'Pode ser bico injetor, pneu murcho ou jeito de dirigir. Vale olhar na próxima ida à oficina.', 'aberto', null]] },
+        '1017': { items: [['02/10', 'Ar-condicionado parou de gelar', 'Passageiros do Hospital Vida Plena reclamaram. OS-0243 na Frio Forte.', 'andamento', null]] },
+        '1015': { items: [['05/10', 'Ruído no freio traseiro', 'Relatado pelo motorista no fim do turno. Em revisão (OS-0238).', 'andamento', null]] },
+        '1002': { insight: 'Completa 8 anos em 2026: a Pedra Alta aceita até 8. Em 2027 ele precisa sair da linha 102.', items: [['01/10', 'Chegando ao limite de idade do contrato', 'Planeje a troca: o 1010 ou o 1007 atendem a Pedra Alta.', 'aberto', null]] },
+        '1003': { items: [['04/10', 'Alinhamento vencido há 1.200 km', 'Desgaste irregular nos pneus dianteiros. Agendar na oficina.', 'aberto', null]] },
+        '1011': { items: [['30/09', 'Licença de fretamento venceu', 'Parado na garagem até a renovação. Não pode entrar na escala.', 'aberto', null]] }
+      },
+      EVX: { '2026-09-22|102|04:45': 16, '2026-09-23|303|05:10': 12, '2026-09-24|101|14:05': 19, '2026-09-25|501|06:15': 17, '2026-09-27|101|20:35': 'nr', '2026-09-29|202|13:25': 11, '2026-10-05|102|04:45': 11, '2026-10-06|102|04:45': 14, '2026-10-06|302|05:10': 41 },
+      EXTRAS: [['2026-09-24', '402', 'ADM', '17:40', '1018', 'Anderson Rodrigues'], ['2026-09-26', '302', '1º', '06:30', '1007', 'Anderson Rodrigues'], ['2026-09-30', '402', 'ADM', '17:40', '1018', 'Anderson Rodrigues'], ['2026-10-07', '402', 'ADM', '17:40', '1018', 'Anderson Rodrigues'], ['2026-10-09', '101', 'A', '08:00', '1010', null]],
+      OFI: { '1009': 7520, '1015': 1880, '1017': 0, '1011': 0 }, ANO: { '1009': 31480 },
+      ST: {
+        pronto: { label: 'Pronto para rodar', icon: '✓', bg: '#eaf6ef', fg: '#1b6b33' },
+        viagem: { label: 'Em viagem', icon: '▶', bg: '#e8eefb', fg: '#2456a8' },
+        oficina: { label: 'Na oficina', icon: '◔', bg: '#fff0e3', fg: '#a3470a' },
+        parado: { label: 'Parado (documento)', icon: '■', bg: '#fdecea', fg: '#b3261a' },
+        desat: { label: 'Desativado', icon: '–', bg: '#f0f1f3', fg: '#6b6966' }
+      },
+      SORD: { parado: 0, oficina: 1, viagem: 2, pronto: 3, desat: 4 },
+      TST: {
+        nohorario: { label: 'no horário', icon: '✓', bg: '#eaf6ef', fg: '#1b6b33' }, atrasada: { label: 'atrasada', icon: '!', bg: '#fff0e3', fg: '#a3470a' },
+        naorealizada: { label: 'não realizada', icon: '×', bg: '#fdecea', fg: '#b3261a' }, andamento: { label: 'em andamento', icon: '▶', bg: '#e8eefb', fg: '#2456a8' },
+        programada: { label: 'programada', icon: '○', bg: '#f0f1f3', fg: '#4b4a48' }, passou: { label: 'passou para o 1007', icon: '→', bg: '#f0f1f3', fg: '#6b6966' }
+      },
+      FL: { tipo: 'Tipo', sit: 'Situação', cli: 'Cliente / linha', docs: 'Documentos', manut: 'Manutenção', idade: 'Idade', ar: 'Ar-condicionado' },
+      OPTS: {
+        tipo: [['Ônibus', 'Ônibus'], ['Micro', 'Micro'], ['Van', 'Van']],
+        sit: [['pronto', 'Pronto para rodar'], ['viagem', 'Em viagem'], ['oficina', 'Na oficina'], ['parado', 'Parado (documento)'], ['desat', 'Desativados']],
+        cli: [['Pedra Alta', 'Pedra Alta (101–104)'], ['Vertente', 'Vertente (201–202)'], ['Ferrovale', 'Ferrovale (301–303)'], ['Atlas Log', 'Atlas Log (401–402)'], ['Hospital Vida Plena', 'Hospital Vida Plena (501)'], ['Reserva', 'Reserva']],
+        docs: [['ok', 'Em dia'], ['vence30', 'Vence em até 30 dias'], ['vencido', 'Vencido']],
+        manut: [['emdia', 'Em dia'], ['proxima', 'Preventiva próxima'], ['vencida', 'Preventiva vencida'], ['conserto', 'Conserto aberto']],
+        idade: [['ate5', 'Até 5 anos'], ['6a8', '6 a 8 anos'], ['mais8', 'Mais de 8 anos']],
+        ar: [['com', 'Com'], ['sem', 'Sem']]
+      },
+      VIEWS: [{ label: 'Parados agora', f: { sit: ['oficina', 'parado'] } }, { label: 'Reservas livres', f: { sit: ['pronto'], cli: ['Reserva'] } }, { label: 'Documentos vencendo', f: { docs: ['vence30', 'vencido'] } }],
+      IMP: [['Micro', 'Volare W9 Fly', 'carroceria Volare', 2025, 30, 'RTA4C21', '2027-03-15'], ['Van', 'Mercedes Sprinter 416', 'original de fábrica', 2025, 19, 'RTB7H08', ''], ['Ônibus', 'Mercedes OF-1721', 'Caio Apache Vip', 2024, 46, 'RSX2E93', '']]
+    };
+    return this._C;
+  }
+
+  docsOf(b, F) {
+    const C = this.C, ov = F.docs[b.id] || {};
+    return C.DOCK.map(([k, label, short, file]) => {
+      const x = ov[k] || (b.docs ? b.docs[k] : null) || (b.novo ? { venc: '', arquivo: '' } : { venc: C.EXD[b.id + '|' + k] || ('2027-' + this.p2(1 + Math.floor(this.hash(b.id + k) * 12)) + '-' + this.p2(1 + Math.floor(this.hash(k + b.id) * 28))), arquivo: b.id === '1011' && k === 'licenca' ? 'licenca_fretamento_2025.pdf' : file });
+      const days = x.venc ? this.diff(x.venc) : null, st = !x.venc ? 'falta' : days < 0 ? 'vencido' : days <= 30 ? 'vence30' : 'ok';
+      return { k, label, short, file, venc: x.venc || '', arquivo: x.arquivo || '', days, st };
+    });
+  }
+  planOf(b) { const C = this.C; return C.PK.filter(p => p[0] !== 'ar' || b.ar).map(([k, label, iv]) => { const ex = C.EXP[b.id + '|' + k]; return { k, label, iv, falt: ex != null ? ex : b.novo ? iv : Math.round((0.15 + this.hash(b.id + k) * 0.8) * iv / 100) * 100 }; }); }
+  osOf(id, F) { return [...(this.C.OS[id] || []), ...(F.os[id] || [])]; }
+  probsOf(id, d) {
+    const C = this.C, P = C.PROB[id] || { items: [] };
+    const items = P.items.map(([date, title, desc, st, cost]) => ({ date, title, desc, st, cost }));
+    (d.problemas || []).filter(p => JSON.stringify(p).indexOf(id) >= 0).forEach(p => items.unshift({ date: '06/10 · ' + (p.time || ''), title: p.titulo || p.diarioB || 'Problema avisado', desc: p.diarioT || '', st: p.status === 'resolvido' ? 'resolvido' : 'andamento', cost: null }));
+    return { insight: P.insight || '', items };
+  }
+  cons(b) { const ref = b.consRef || (b.tipo === 'Van' ? 7.4 : b.tipo === 'Micro' ? 4.1 : 2.7); const c30 = b.cons30 || Math.round(ref * (0.97 + this.hash(b.id + 'k') * 0.06) * 10) / 10; return { ref, c30 }; }
+  enrich(b, F, d) {
+    const C = this.C, docs = this.docsOf(b, F), plan = this.planOf(b), os = this.osOf(b.id, F), des = F.desat[b.id] || null;
+    const sit = des ? 'desat' : os.some(o => o.impede) ? 'oficina' : docs.some(x => x.st === 'vencido') ? 'parado' : b.sit === 'viagem' ? 'viagem' : 'pronto';
+    const docsTag = docs.some(x => x.st === 'vencido') ? 'vencido' : docs.some(x => x.st === 'vence30') ? 'vence30' : docs.some(x => x.st === 'falta') ? 'falta' : 'ok';
+    const mt = []; if (plan.some(p => p.falt < 0)) mt.push('vencida'); if (plan.some(p => p.falt >= 0 && p.falt < 1000)) mt.push('proxima'); if (os.length) mt.push('conserto'); if (!mt.length) mt.push('emdia');
+    const age = 2026 - b.ano, cli = b.linha === 'Reserva' || !C.LN[b.linha] ? 'Reserva' : C.LN[b.linha][0];
+    let nota = null;
+    if (sit === 'desat') nota = [des.motivo.toLowerCase() + ' em ' + des.when.slice(0, 5), 'info'];
+    else if (sit === 'parado') { const x = docs.find(z => z.st === 'vencido'); nota = [x.short + ' vencida há ' + (-x.days) + (x.days === -1 ? ' dia' : ' dias'), 'red']; }
+    else if (sit === 'oficina') { const o = os.find(z => z.impede); nota = C.NOTA[b.id] && !F.os[b.id] ? C.NOTA[b.id] : [o.hora ? 'desde ' + o.hora : o.desc, 'info']; }
+    else if (C.NOTA[b.id] && !(b.id === '1017' && !os.length)) nota = C.NOTA[b.id];
+    const probsOpen = (C.PROB[b.id] || { items: [] }).items.some(p => p[3] !== 'resolvido');
+    const pend = sit !== 'desat' && (docsTag !== 'ok' || mt[0] !== 'emdia' || probsOpen);
+    return { b, docs, plan, os, sit, docsTag, mt, age, cli, nota, pend, des, fv: { tipo: [b.tipo], sit: [sit], cli: [cli], docs: [docsTag === 'falta' ? 'vence30' : docsTag], manut: mt, idade: [age <= 5 ? 'ate5' : age <= 8 ? '6a8' : 'mais8'], ar: [b.ar ? 'com' : 'sem'] } };
+  }
+  all(d, F) { const C = this.C; return [...C.BUS.map(b => F.mods[b.id] ? { ...b, ...F.mods[b.id] } : b), ...F.novos].map(b => this.enrich(b, F, d)); }
+  nextDoc(e) {
+    const ds = e.docs.slice().sort((a, b) => (a.st === 'falta' ? -1e5 : a.days) - (b.st === 'falta' ? -1e5 : b.days)), x = ds[0];
+    if (x.st === 'falta') return { label: x.label, txt: 'sem data — completar', fg: '#a3470a', w: 700, sortv: -1e5 };
+    const dmy = x.venc.slice(8, 10) + '/' + x.venc.slice(5, 7) + '/' + x.venc.slice(2, 4);
+    if (x.st === 'vencido') return { label: x.label, txt: 'venceu ' + this.dm(x.venc), fg: '#b3261a', w: 700, sortv: x.days };
+    if (x.st === 'vence30') return { label: x.label, txt: 'vence ' + this.dm(x.venc) + ' · em ' + x.days + ' dias', fg: '#a3470a', w: 700, sortv: x.days };
+    return { label: x.label, txt: dmy, fg: '#4b4a48', w: 500, sortv: x.days };
+  }
+  nextPlan(e) { const p = e.plan.slice().sort((a, b) => a.falt - b.falt)[0]; return { label: p.label, falt: p.falt, txt: p.falt < 0 ? 'vencida há ' + this.nf(-p.falt) + ' km' : 'faltam ' + this.nf(p.falt) + ' km', fg: p.falt < 0 ? '#b3261a' : p.falt < 1000 ? '#a3470a' : '#4b4a48', w: p.falt < 1000 ? 700 : 500 }; }
+  tripsOf(id, cf1) {
+    const C = this.C, T = C.TODAY, out = [];
+    for (let d = '2026-09-22'; d <= '2026-10-13'; d = this.add(d, 1)) {
+      C.TPL.forEach(t => {
+        const L = C.LN[t.cod]; if ((t.soHoje && d !== T) || !this.runs(L[0], d)) return;
+        let v = t.v, nota = '', kind = '', notaFg = '#6b6966';
+        if (d === T && t.cod === '302' && t.saida === '05:10') { if (id === '1007') { v = '1007'; nota = 'assumiu às 05:52 com os passageiros do 1009'; } else if (id === '1009') { nota = 'quebrou às 05:28; passageiros seguiram no 1007'; notaFg = '#a3470a'; } }
+        if (d === T && t.cf) { if (cf1 !== 'open') { if (id === '1009') { kind = 'passou'; nota = ''; } else v = '1007'; } else if (id === '1009') { nota = 'ainda com ele — trocar na Escala'; notaFg = '#a3470a'; } }
+        if (v !== id && kind !== 'passou') return;
+        out.push(this.trip({ ...t, d, nota, notaFg, kind, dur: L[3] }));
+      });
+      C.EXTRAS.forEach(x => { if (x[0] === d && x[4] === id) out.push(this.trip({ num: 53, cod: x[1], turno: x[2], sentido: 'ida', saida: x[3], mot: x[5], d, nota: 'viagem extra', notaFg: '#6b6966', kind: '', dur: C.LN[x[1]][3] })); });
+    }
+    return out;
+  }
+  trip(o) {
+    const C = this.C, T = C.TODAY, start = this.toMin(o.saida), ev = C.EVX[o.d + '|' + o.cod + '|' + o.saida], at = typeof ev === 'number' ? ev : 0;
+    let st;
+    if (o.kind === 'passou') st = 'passou';
+    else if (o.d < T || (o.d === T && start + o.dur + at <= C.NOW)) st = ev === 'nr' ? 'naorealizada' : at > 10 ? 'atrasada' : 'nohorario';
+    else if (o.d === T && start <= C.NOW) st = 'andamento';
+    else st = 'programada';
+    return { ...o, start, st, atraso: at, done: st !== 'programada' && st !== 'passou' };
+  }
+
+  setF(k, arr) { this.setState({ f: { ...this.state.f, [k]: arr }, page: 0, sel: {} }); }
+  toggleF(k, v) { const cur = this.state.f[k] || []; this.setF(k, cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]); }
+  cleanF(f) { const o = {}; Object.keys(f).forEach(k => { if (f[k] && f[k].length) o[k] = f[k]; }); return o; }
+  setForm(p) { this.setState(s => ({ form: s.form ? { ...s.form, ...p } : s.form })); }
+  setV(k, val) { this.setState(s => ({ form: s.form ? { ...s.form, v: { ...s.form.v, [k]: val } } : s.form })); }
+  setModal(p) { this.setState(s => ({ modal: s.modal ? { ...s.modal, ...p } : s.modal })); }
+  popAt(e, id, inFicha) { if (e && e.stopPropagation) e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); const x = Math.max(8, Math.min(r.right - 220, window.innerWidth - 228)), y = r.bottom + 220 > window.innerHeight ? Math.max(8, r.top - 200) : r.bottom + 4; this.setState({ pop: { id, x, y, inFicha: !!inFicha }, menu: null }); }
+
+  openNew() { const d = this.raw(), F = this.fr(d), ids = this.all(d, F).map(e => e.b.id); let n = 1019; while (ids.includes(String(n))) n++; this.setState({ pop: null, form: { mode: 'new', step: 1, touched: false, v: { prefixo: String(n), placa: '', tipo: 'Ônibus', modelo: '', carroceria: '', ano: '', lug: '', ar: true, acess: false, km: '', linha: 'Reserva' }, docs: { crlv: { venc: '', anexo: false }, seguro: { venc: '', anexo: false }, licenca: { venc: '', anexo: false }, crono: { venc: '', anexo: false } }, fotos: { frente: false, lateral: false, interior: false } } }); }
+  openEdit(id) { const d = this.raw(), F = this.fr(d), e = this.all(d, F).find(x => x.b.id === id); if (!e) return; const b = e.b, docs = {}; e.docs.forEach(x => { docs[x.k] = { venc: x.venc, anexo: !!x.arquivo, arquivo: x.arquivo }; }); this.setState({ pop: null, form: { mode: 'edit', id, step: 1, touched: false, v: { prefixo: b.id, placa: b.placa, tipo: b.tipo, modelo: b.modelo, carroceria: b.carroceria || '', ano: String(b.ano), lug: String(b.lug), ar: !!b.ar, acess: !!b.acess, km: b.km == null ? '' : String(b.km), linha: b.linha }, docs, fotos: { frente: true, lateral: true, interior: true } } }); }
+  validate(fm, ALL) {
+    const C = this.C, v = fm.v, others = ALL.filter(e => e.b.id !== fm.id), E = {};
+    const pre = String(v.prefixo || '').trim(), pl = String(v.placa || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (fm.mode === 'new') { if (!pre) E.prefixo = 'Informe o prefixo'; else if (!/^\d{3,5}$/.test(pre)) E.prefixo = 'Use só números (ex.: 1019)'; else { const o = others.find(e => e.b.id === pre); if (o) E.prefixo = 'Já existe o ônibus ' + pre + (o.des ? ' (desativado)' : '') + '. Use outro prefixo.'; } }
+    if (!pl) E.placa = 'Informe a placa'; else if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(pl)) E.placa = 'Placa no formato ABC1D23'; else { const o = others.find(e => e.b.placa === pl); if (o) E.placa = 'Essa placa já é do ônibus ' + o.b.id + '.'; }
+    if (!String(v.modelo || '').trim()) E.modelo = 'Informe o modelo';
+    const ano = +v.ano; if (!v.ano) E.ano = 'Informe o ano'; else if (ano < 1995 || ano > 2027) E.ano = 'Ano entre 1995 e 2027';
+    if (!v.lug) E.lug = 'Informe os lugares'; else if (+v.lug < 8 || +v.lug > 60) E.lug = 'Entre 8 e 60 lugares';
+    if (!E.ano && v.linha !== 'Reserva' && C.LN[v.linha]) { const k = C.LN[v.linha][0], lim = C.CLI[k].idade, age = 2026 - ano; if (lim && age > lim) E.linha = 'A ' + k + ' aceita no máximo ' + lim + ' anos — este tem ' + age + '. Escolha outra linha ou deixe como reserva.'; }
+    return E;
+  }
+  saveForm() {
+    const s = this.state, fm = s.form, d = this.raw(), F = this.fr(d), snap = this.snap(d), C = this.C, v = fm.v;
+    const nv = { placa: String(v.placa).trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), tipo: v.tipo, modelo: String(v.modelo).trim(), carroceria: String(v.carroceria || '').trim(), ano: +v.ano, lug: +v.lug, ar: !!v.ar, acess: !!v.acess, km: v.km === '' ? 0 : +v.km, linha: v.linha };
+    if (fm.mode === 'new') {
+      const id = String(v.prefixo).trim(), docs = {};
+      C.DOCK.forEach(([k, , , file]) => { const x = fm.docs[k]; docs[k] = { venc: x.venc || '', arquivo: x.anexo ? file : '' }; });
+      F.novos.push({ id, ...nv, sit: 'pronto', novo: true, docs, fotos: fm.fotos });
+      this.addHist(F, id, 'Cadastrou o ônibus' + (nv.linha === 'Reserva' ? ' como reserva' : ' na linha ' + nv.linha));
+      this.save({ frota: F }); this.setState({ form: null });
+      this.toast('O ' + id + ' está pronto para entrar na escala' + (nv.linha === 'Reserva' ? ' — já aparece em “Livres agora”.' : '.'), snap, id);
+      return;
+    }
+    const id = fm.id, e = this.all(d, this.fr(d)).find(x => x.b.id === id), old = e.b, diffs = [], ch = {};
+    const FLD = [['placa', 'Placa'], ['tipo', 'Tipo'], ['modelo', 'Modelo'], ['carroceria', 'Carroceria'], ['ano', 'Ano'], ['lug', 'Lugares'], ['ar', 'Ar-condicionado'], ['acess', 'Acessibilidade'], ['km', 'Km atual'], ['linha', 'Linha padrão']];
+    const show = (k, x) => k === 'ar' || k === 'acess' ? (x ? 'com' : 'sem') : k === 'km' ? this.nf(x || 0) : k === 'linha' ? (x === 'Reserva' ? 'reserva' : 'linha ' + x) : (x === '' || x == null ? '—' : String(x));
+    FLD.forEach(([k, l]) => { const a = old[k] == null ? '' : old[k], b2 = nv[k]; if (String(a) !== String(b2)) { ch[k] = b2; diffs.push(l + ': ' + show(k, a) + ' → ' + show(k, b2)); } });
+    const dch = {};
+    C.DOCK.forEach(([k, label, , file]) => { const was = e.docs.find(x => x.k === k), x = fm.docs[k]; const arq = x.anexo ? (was.arquivo || file) : ''; if ((x.venc || '') !== was.venc || arq !== was.arquivo) { dch[k] = { venc: x.venc || '', arquivo: arq }; if ((x.venc || '') !== was.venc) diffs.push(label + ' — validade: ' + this.dmy(was.venc) + ' → ' + this.dmy(x.venc)); if (arq && !was.arquivo) diffs.push(label + ' — arquivo anexado'); } });
+    if (!diffs.length) { this.setState({ form: null }); this.toast('Nada mudou no ' + id + '.'); return; }
+    const ni = F.novos.findIndex(x => x.id === id);
+    if (ni >= 0) F.novos[ni] = { ...F.novos[ni], ...ch }; else F.mods[id] = { ...(F.mods[id] || {}), ...ch };
+    if (Object.keys(dch).length) F.docs[id] = { ...(F.docs[id] || {}), ...dch };
+    diffs.forEach(t => this.addHist(F, id, t));
+    this.save({ frota: F }); this.setState({ form: null });
+    this.toast('Alterações do ' + id + ' salvas e registradas no histórico (' + diffs.length + (diffs.length === 1 ? ' mudança).' : ' mudanças).'), snap, s.fid === id ? null : id);
+  }
+
+  renderVals() {
+    const C = this.C, s = this.state, d = this.raw(), F = this.fr(d), cf1 = d.cf1 || 'open', T = C.TODAY;
+    const set = (o) => () => this.setState(o);
+    const ALL = this.all(d, F), find = (id) => ALL.find(e => e.b.id === id);
+    const keys = Object.keys(C.OPTS), f = s.f, q = this.norm(s.q.trim());
+    const mk = (e, k) => { const sel = f[k]; return !sel || !sel.length || sel.some(v => e.fv[k].includes(v)); };
+    const bm = (e, sitK) => (!q || this.norm([e.b.id, e.b.placa, e.b.modelo, e.b.carroceria].join(' ')).includes(q)) && (!s.soPend || e.pend) && (sitK || (f.sit || []).includes('desat') || e.sit !== 'desat');
+    const R = ALL.filter(e => bm(e) && keys.every(k => mk(e, k)));
+
+    const chips = keys.map(k => {
+      const sel = f[k] || [], open = s.menu === k, mq = this.norm(s.menuQ.trim());
+      const opts = C.OPTS[k].filter(([v, l]) => !open || !mq || this.norm(l).includes(mq)).map(([v, l]) => { const checked = sel.includes(v), count = ALL.filter(e => bm(e, k === 'sit') && keys.every(k2 => k2 === k || mk(e, k2)) && e.fv[k].includes(v)).length; return { label: l, count: String(count), checked, boxBg: checked ? '#24221f' : '#fff', boxRing: checked ? 'none' : 'inset 0 0 0 1.5px #c9ccd1', on: () => this.toggleF(k, v) }; });
+      return { label: C.FL[k], lower: C.FL[k].toLowerCase(), n: String(sel.length), hasN: sel.length > 0, open, opts, empty: open && !opts.length, bg: sel.length ? '#24221f' : '#fff', fg: sel.length ? '#fff' : '#24221f', ring: sel.length ? 'none' : open ? 'inset 0 0 0 2px #24221f' : 'inset 0 0 0 1px #e3e5e9', on: () => this.setState({ menu: open ? null : k, menuQ: '' }), clear: () => this.setF(k, []) };
+    });
+    const active = []; keys.forEach(k => (f[k] || []).forEach(v => { const o = C.OPTS[k].find(x => x[0] === v); active.push({ label: C.FL[k] + ': ' + (o ? o[1] : v), remove: () => this.toggleF(k, v) }); }));
+    if (s.soPend) active.push({ label: 'Só com pendência', remove: set({ soPend: false, page: 0 }) });
+    const limpar = () => this.setState({ f: {}, soPend: false, q: '', page: 0, sel: {}, menu: null });
+    const curF = JSON.stringify(this.cleanF(f));
+    const views = C.VIEWS.map(v => { const act = curF === JSON.stringify(v.f) && !s.soPend && !s.q.trim(); return { label: v.label, bg: act ? '#24221f' : '#f5f6f8', fg: act ? '#fff' : '#24221f', on: () => this.setState({ f: act ? {} : JSON.parse(JSON.stringify(v.f)), soPend: false, q: '', page: 0, sel: {}, menu: null }) }; });
+
+    const cnt = (fn) => R.filter(fn).length, sitSel = JSON.stringify((f.sit || []).slice().sort());
+    const nR = cnt(e => e.sit === 'pronto' || e.sit === 'viagem'), nP = cnt(e => e.sit === 'parado');
+    const counters = [
+      ['all', R.length, 'ônibus', [], '#fff', '#24221f', '', 'Mostrar todos'],
+      ['ready', nR, nR === 1 ? 'pronto para rodar' : 'prontos para rodar', ['pronto', 'viagem'], '#eaf6ef', '#1b6b33', '#2a9d4f', 'Inclui os que estão em viagem agora'],
+      ['viagem', cnt(e => e.sit === 'viagem'), 'em viagem agora', ['viagem'], '#e8eefb', '#2456a8', '#2f6fd6', 'Saíram e ainda não chegaram'],
+      ['oficina', cnt(e => e.sit === 'oficina'), 'na oficina', ['oficina'], '#fff5ea', '#a3470a', '#e0702a', 'Com conserto aberto que impede de rodar'],
+      ['parado', nP, nP === 1 ? 'parado por documento' : 'parados por documento', ['parado'], nP ? '#fdecea' : '#f0f1f3', nP ? '#b3261a' : '#6b6966', nP ? '#e23a2b' : '#b0afad', 'Documento vencido: não pode entrar na escala']
+    ].map(([k, n, label, sv, bg, fg, dot, tip]) => { const act = k !== 'all' && sitSel === JSON.stringify(sv.slice().sort()); return { n: String(n), label, bg, fg, dot, tip, hasDot: !!dot, ring: act ? 'inset 0 0 0 2px ' + fg : k === 'all' ? '0 1px 2px rgba(20,24,40,.04)' : 'none', on: () => this.setF('sit', act || k === 'all' ? [] : sv) }; });
+
+    const SK = { prefixo: e => e.b.id, placa: e => e.b.placa, tipo: e => e.b.tipo, modelo: e => e.b.modelo + ' ' + e.b.carroceria, ano: e => e.b.ano, lug: e => e.b.lug, linha: e => e.b.linha === 'Reserva' ? 'zzz' : e.b.linha, km: e => e.b.km || 0, sit: e => C.SORD[e.sit], venc: e => this.nextDoc(e).sortv, prev: e => this.nextPlan(e).falt };
+    const g = SK[s.sortK] || SK.prefixo, dir = s.sortDir === 'asc' ? 1 : -1;
+    R.sort((a, b) => { const x = g(a), y = g(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt')) * dir || a.b.id.localeCompare(b.b.id); });
+    const cols = [['prefixo', 'Prefixo'], ['placa', 'Placa'], ['tipo', 'Tipo'], ['modelo', 'Modelo / carroceria'], ['ano', 'Ano'], ['lug', 'Lugares'], ['linha', 'Linha padrão'], ['km', 'Km atual'], ['sit', 'Situação'], ['venc', 'Próximo vencimento'], ['prev', 'Próxima preventiva']].map(([k, l]) => { const on = s.sortK === k; return { label: l, fg: on ? '#24221f' : '#4b4a48', arrow: on ? (s.sortDir === 'asc' ? '↑' : '↓') : '↕', op: on ? 1 : .35, aria: on ? (s.sortDir === 'asc' ? 'ascending' : 'descending') : 'none', on: () => this.setState({ sortK: k, sortDir: on && s.sortDir === 'asc' ? 'desc' : 'asc', page: 0 }) }; });
+    const PER = 12, pageCount = Math.max(1, Math.ceil(R.length / PER)), page = Math.min(s.page, pageCount - 1), PR = R.slice(page * PER, page * PER + PER);
+    const TONE = { warn: '#a3470a', info: '#6b6966', red: '#b3261a' };
+    const rows = PR.map(e => {
+      const b = e.b, ST = C.ST[e.sit], checked = !!s.sel[b.id], nd = this.nextDoc(e), np = this.nextPlan(e), lim = e.cli !== 'Reserva' ? C.CLI[e.cli].idade : null;
+      return {
+        id: b.id, placa: b.placa, tipo: b.tipo, modelo: b.modelo, carroceria: b.carroceria || '—', ano: String(b.ano), idade: e.age + (e.age === 1 ? ' ano' : ' anos'), idadeFg: lim && e.age >= lim ? '#a3470a' : '#6b6966', idadeW: lim && e.age >= lim ? 700 : 500,
+        lug: String(b.lug), linha: b.linha === 'Reserva' ? 'Reserva' : b.linha, linhaSub: b.linha === 'Reserva' ? 'cobre qualquer linha' : e.cli, km: b.km ? this.nf(b.km) : '—',
+        stLabel: ST.label, stIcon: ST.icon, stBg: ST.bg, stFg: ST.fg, hasNota: !!e.nota, nota: e.nota ? e.nota[0] : '', notaFg: e.nota ? TONE[e.nota[1]] : '#6b6966',
+        vLabel: nd.label, vTxt: nd.txt, vFg: nd.fg, vW: nd.w, pLabel: np.label, pTxt: np.txt, pFg: np.fg, pW: np.w,
+        novo: !!b.novo && e.sit !== 'desat', checked, boxBg: checked ? '#24221f' : '#fff', boxRing: checked ? 'none' : 'inset 0 0 0 1.5px #c9ccd1', bg: checked ? '#f7f8fb' : '#fff', op: e.sit === 'desat' ? .65 : 1,
+        open: () => this.go(b.id), toggle: (ev) => { ev.stopPropagation(); this.setState(st => ({ sel: { ...st.sel, [b.id]: !st.sel[b.id] } })); }, menu: (ev) => this.popAt(ev, b.id, false)
+      };
+    });
+    const selIds = Object.keys(s.sel).filter(k => s.sel[k] && find(k)), allOn = PR.length > 0 && PR.every(e => s.sel[e.b.id]);
+
+    const out = {
+      bell: this.bell(d), openAvisar: () => window.dispatchEvent(new CustomEvent('trajeto-avisar')),
+      resetDemo: () => { try { localStorage.removeItem('trajeto-demo'); } catch (e) {} this.setState({ form: null, modal: null, toast: '', undo: null, sel: {}, pop: null }); window.dispatchEvent(new Event('trajeto-demo')); },
+      isList: !s.fid || !find(s.fid), isFicha: !!s.fid && !!find(s.fid),
+      openImport: set({ modal: { kind: 'imp', step: 1 }, pop: null }), openNew: () => this.openNew(),
+      counters, q: s.q, setQ: (e) => this.setState({ q: e.target.value, page: 0 }),
+      filtersOpen: s.filtersOpen, toggleFilters: set({ filtersOpen: !s.filtersOpen, menu: null }), fCount: String(active.length), hasFCount: active.length > 0, fBtnBg: s.filtersOpen ? '#24221f' : '#f5f6f8', fBtnFg: s.filtersOpen ? '#fff' : '#24221f', fCaret: s.filtersOpen ? '▴' : '▾',
+      soPend: s.soPend, togglePend: set({ soPend: !s.soPend, page: 0, sel: {} }), pendTrack: s.soPend ? '#24221f' : '#d6d8dc', pendKnob: s.soPend ? 19 : 3,
+      chips, menuQ: s.menuQ, setMenuQ: (e) => this.setState({ menuQ: e.target.value }), menuOpen: !!s.menu, closeMenu: set({ menu: null }),
+      views, hasActive: active.length > 0, active, limpar,
+      countLabel: R.length + (R.length === 1 ? ' ônibus' : ' ônibus') + (R.length !== ALL.filter(e => e.sit !== 'desat').length ? ' de ' + ALL.filter(e => e.sit !== 'desat').length : ''),
+      hasSel: selIds.length > 0, selLabel: selIds.length + (selIds.length === 1 ? ' selecionado' : ' selecionados'), clearSel: set({ sel: {} }),
+      exportXls: () => this.toast('Exportando ' + selIds.length + ' ônibus em Excel… o arquivo chega em instantes.'), exportPdf: () => this.toast('Gerando o PDF com ' + selIds.length + ' ônibus… o arquivo chega em instantes.'),
+      allBox: { checked: allOn, bg: allOn ? '#24221f' : '#fff', ring: allOn ? 'none' : 'inset 0 0 0 1.5px #c9ccd1' }, selAllPage: () => this.setState(st => { const sel = { ...st.sel }; PR.forEach(e => { sel[e.b.id] = !allOn; }); return { sel }; }),
+      cols, rows, vazio: R.length === 0, pageLabel: R.length ? 'Mostrando ' + (page * PER + 1) + '–' + (page * PER + PR.length) + ' de ' + R.length : 'Nada para mostrar', pageNum: String(page + 1), pageCount: String(pageCount),
+      prev: () => page > 0 && this.setState({ page: page - 1 }), next: () => page < pageCount - 1 && this.setState({ page: page + 1 }), prevFg: page > 0 ? '#24221f' : '#b0afad', nextFg: page < pageCount - 1 ? '#24221f' : '#b0afad',
+      back: () => this.go(null), fx: {},
+      hasToast: !!s.toast, toast: s.toast, canUndo: !!s.undo, hasToastFicha: !!s.toastFicha && !!find(s.toastFicha),
+      toastVer: () => { const id = s.toastFicha; clearTimeout(this._t); this.setState({ toast: '', undo: null, toastFicha: null }); this.go(id); },
+      undo: () => { this.save({ frota: s.undo.snap || undefined }); clearTimeout(this._t); this.setState({ toast: 'Desfeito.', undo: null, toastFicha: null }); this._t = setTimeout(() => this.setState({ toast: '' }), 4000); },
+      hideToast: () => { clearTimeout(this._t); this.setState({ toast: '', undo: null, toastFicha: null }); },
+      hasPop: false, pop: { items: [] }, closePop: set({ pop: null }), hasForm: false, fm: {}, closeForm: set({ form: null }), hasModal: false, md: {}
+    };
+
+    if (s.pop && find(s.pop.id)) {
+      const e = find(s.pop.id), id = e.b.id, items = [];
+      if (!s.pop.inFicha) items.push({ label: 'Ver ficha', fg: '#24221f', on: () => this.go(id) });
+      if (e.sit !== 'desat') items.push({ label: 'Editar', fg: '#24221f', on: () => this.openEdit(id) });
+      items.push(e.sit === 'desat' ? { label: 'Reativar', fg: '#24221f', on: () => { const F2 = this.fr(this.raw()), sn = this.snap(this.raw()); delete F2.desat[id]; this.addHist(F2, id, 'Reativou o ônibus'); this.save({ frota: F2 }); this.setState({ pop: null }); this.toast('O ' + id + ' voltou para a frota.', sn); } } : { label: 'Desativar', fg: '#24221f', on: set({ pop: null, modal: { kind: 'desat', id, motivo: '' } }) });
+      if (e.b.novo && !e.os.length) items.push({ label: 'Excluir', fg: '#b3261a', on: set({ pop: null, modal: { kind: 'excl', id } }) });
+      out.hasPop = true; out.pop = { x: s.pop.x, y: s.pop.y, items };
+    }
+
+    if (out.isFicha) {
+      const e = find(s.fid), b = e.b, id = b.id, ST = C.ST[e.sit], L = C.LN[b.linha] || null, trips = this.tripsOf(id, cf1), F0 = F;
+      let stText = ST.label, hasStLink = false;
+      if (e.sit === 'oficina') { const o = e.os.find(x => x.impede); stText = id === '1009' && !F0.os[id] ? 'Na oficina desde 05:28 — ' + (cf1 === 'open' ? '3 viagens de hoje ainda estão com ele' : '3 viagens de hoje passaram para o 1007') : id === '1015' && !F0.os[id] ? 'Na oficina desde ontem, 16:20 — revisão de freios, previsão hoje às 17:00' : 'Na oficina desde ' + o.abertura + ' — ' + o.desc; hasStLink = id === '1009' && cf1 === 'open'; }
+      else if (e.sit === 'parado') { const x = e.docs.find(z => z.st === 'vencido'); stText = 'Parado — ' + x.label.toLowerCase() + ' vencida há ' + (-x.days) + ' dias. Não pode entrar na escala.'; }
+      else if (e.sit === 'viagem') { const t = trips.find(z => z.st === 'andamento'); stText = 'Em viagem agora' + (t ? ' — linha ' + t.cod + ', ' + t.sentido + ' das ' + t.saida + ' com ' + t.mot : ''); }
+      else if (e.sit === 'desat') stText = 'Desativado em ' + e.des.when.slice(0, 5) + ' — ' + e.des.motivo.toLowerCase() + '. Saiu da escala; a ficha e o histórico continuam aqui.';
+      else { const t = trips.find(z => z.st === 'programada'); stText = id === '1007' ? 'Pronto para rodar — cobrindo a linha 302 hoje' : t ? 'Pronto para rodar — próxima saída ' + (t.d === T ? 'hoje' : t.d === this.add(T, 1) ? 'amanhã' : this.wd(t.d) + ' ' + this.dm(t.d)) + ' às ' + t.saida + ' (linha ' + t.cod + ')' : b.linha === 'Reserva' ? 'Pronto para rodar — reserva livre agora' : 'Pronto para rodar'; }
+      const cons = this.cons(b), drop = Math.round((1 - cons.c30 / cons.ref) * 100);
+      const facts = [
+        ['Tipo', b.tipo], ['Modelo', b.modelo], ['Carroceria', b.carroceria || '—'], ['Ano', b.ano + ' · ' + e.age + (e.age === 1 ? ' ano' : ' anos')], ['Lugares', String(b.lug)], ['Ar-condicionado', b.ar ? 'Com' : 'Sem'], ['Acessibilidade', b.acess ? 'Com elevador' : 'Sem elevador'], ['Km atual', b.km ? this.nf(b.km) + ' km' : '—'],
+        ['Consumo de referência', this.dec(cons.ref) + ' km/l'], ['Consumo últimos 30 dias', b.novo ? '—' : this.dec(cons.c30) + ' km/l', b.novo ? '' : drop >= 10 ? drop + '% abaixo do normal' : 'dentro do normal', drop >= 10 ? '#a3470a' : '#1b6b33'],
+        ['RENAVAM', '•••••••' + String(Math.floor(this.hash(id + 'r') * 9000 + 1000))], ['Chassi', '9BM' + '•'.repeat(8) + String(Math.floor(this.hash(id + 'c') * 900000 + 100000))],
+        ['Linha padrão', L ? b.linha + ' — ' + L[0] : 'Reserva', L ? L[1] : 'cobre qualquer linha da frota', '#6b6966']
+      ].map(([k, v, sub, subFg]) => ({ k, v, sub: sub || '', hasSub: !!sub, subFg: subFg || '#6b6966' }));
+      const exK = L ? [L[0]] : Object.keys(C.CLI).filter(k => C.CLI[k].idade);
+      let exig = exK.filter(k => C.CLI[k].idade).map(k => { const lim = C.CLI[k].idade, ok = e.age <= lim; return { text: (L ? '' : k + ': ') + 'idade máxima ' + lim + ' anos — ' + (ok ? 'atende até ' + (b.ano + lim) : 'não atende desde ' + (b.ano + lim)), icon: ok ? '✓' : '×', fg: ok ? '#1b6b33' : '#a3470a' }; });
+      if (!exig.length) exig = [{ text: 'O contrato da ' + (L ? L[0] : 'linha') + ' não tem limite de idade', icon: '✓', fg: '#1b6b33' }];
+      const hist = [...(F0.hist[id] || [])].reverse().map(h => ({ ...h }));
+      if (!b.novo) hist.push({ who: 'Júlio Ramos', when: 'jan/2024', what: 'Cadastro inicial (migrado da planilha da frota)' });
+      const DST = { ok: ['em dia', '✓', '#eaf6ef', '#1b6b33'], vence30: ['vence em ', '!', '#fff0e3', '#a3470a'], vencido: ['vencido há ', '×', '#fdecea', '#b3261a'], falta: ['sem data — completar', '○', '#f0f1f3', '#4b4a48'] };
+      const docs = e.docs.map(x => { const z = DST[x.st]; return { label: x.label, venc: this.dmy(x.venc), stLabel: x.st === 'vence30' ? z[0] + x.days + (x.days === 1 ? ' dia' : ' dias') : x.st === 'vencido' ? z[0] + (-x.days) + (x.days === -1 ? ' dia' : ' dias') : z[0], stIcon: z[1], stBg: z[2], stFg: z[3], arquivo: x.arquivo || 'nenhum arquivo', arqFg: x.arquivo ? '#24221f' : '#6b6966', btnBg: x.st === 'ok' ? '#f0f1f3' : '#24221f', btnFg: x.st === 'ok' ? '#24221f' : '#fff', anexar: set({ modal: { kind: 'anexar', id, k: x.k, venc: '', file: false } }) }; });
+      const plan = e.plan.map(p => { const late = p.falt < 0, soon = !late && p.falt < 1000; return { label: p.label, sub: 'a cada ' + this.nf(p.iv) + ' km', w: late ? 100 : Math.max(2, Math.min(100, (p.iv - p.falt) / p.iv * 100)), bg: late ? '#e23a2b' : soon ? '#e0702a' : '#2a9d4f', txt: late ? 'vencida há ' + this.nf(-p.falt) + ' km' : 'faltam ' + this.nf(p.falt) + ' km', fg: late ? '#b3261a' : soon ? '#a3470a' : '#24221f' }; });
+      const cheap = b.tipo === 'Van' ? 0.55 : b.tipo === 'Micro' ? 0.75 : 1;
+      const hos = b.novo ? [] : (C.HOS[id] || [['12/08', 'Troca de óleo e filtros (preventiva)', Math.round(1240 * cheap)], ['03/06', 'Revisão de freios (preventiva)', Math.round(2180 * cheap)], ['18/03', 'Alinhamento e balanceamento', Math.round(380 * cheap)]]);
+      const PB = this.probsOf(id, d), PST = { aberto: ['em aberto', '#fff0e3', '#a3470a', '#e0702a'], andamento: ['em andamento', '#e8eefb', '#2456a8', '#2f6fd6'], resolvido: ['resolvido', '#eaf6ef', '#1b6b33', '#2a9d4f'] };
+      const probs = PB.items.map((p, i) => { const z = PST[p.st] || PST.aberto; return { date: p.date, title: p.title, desc: p.desc, st: z[0], stBg: z[1], stFg: z[2], dot: z[3], cost: p.cost ? this.brl(p.cost) : '', line: i === PB.items.length - 1 ? 'none' : 'block' }; });
+      const TR = (t) => { const z = C.TST[t.st], Lx = C.LN[t.cod]; return { num: String(t.num).padStart(3, '0'), dm: this.dm(t.d), wd: t.d === T ? 'hoje' : this.wd(t.d), saida: t.saida, cli: Lx[0], linha: 'Linha ' + t.cod + ' · ' + Lx[1], turno: t.turno + ' · ' + t.sentido, mot: t.mot || 'a definir', stLabel: t.st === 'atrasada' ? 'atrasada ' + t.atraso + ' min' : z.label, stIcon: z.icon, stBg: z.bg, stFg: z.fg, hasNota: !!t.nota, nota: t.nota, notaFg: t.notaFg || '#6b6966' }; };
+      const last = trips.filter(t => t.done).sort((a, b2) => b2.d.localeCompare(a.d) || b2.start - a.start).slice(0, 8).map(TR);
+      const nextT = trips.filter(t => !t.done).sort((a, b2) => a.d.localeCompare(b2.d) || a.start - b2.start).slice(0, 8).map(TR);
+      const nada = e.sit === 'desat' ? 'Desativado: não entra mais na escala.' : b.linha === 'Reserva' ? 'Nenhuma viagem marcada. Reservas entram quando a Escala precisa.' : 'Nenhuma viagem.';
+      const h = this.hash(id + 'c'), kmMes = b.novo ? 0 : Math.round((b.linha === 'Reserva' ? 700 + h * 1100 : 2600 + h * 2400) / 10) * 10, diesel = kmMes / cons.c30 * 6.19;
+      const ofi = C.OFI[id] != null ? C.OFI[id] : Math.round((260 + h * 1300) * cheap / 10) * 10, anoT = C.ANO[id] || Math.round((ofi * 5.2 + diesel * 8.4) / 10) * 10;
+      const custos = b.novo ? [['Oficina no mês', '—', 'ainda sem movimento'], ['Diesel no mês', '—', 'ainda sem viagens'], ['Acumulado do ano', '—', 'entra a partir do 1º mês'], ['Custo por km', '—', 'precisa de km rodado']] : [['Oficina no mês', this.brl(ofi), 'setembro/2026' + (e.os.length ? ' · fora o conserto aberto' : '')], ['Diesel no mês', this.brl(diesel), this.nf(kmMes) + ' km · ' + this.dec(cons.c30) + ' km/l'], ['Acumulado do ano', this.brl(anoT), 'oficina + diesel, jan a set'], ['Custo por km', 'R$ ' + this.dec(kmMes ? (ofi + diesel) / kmMes : 0, 2), 'oficina + diesel ÷ km do mês']];
+      const docIssues = e.docs.filter(x => x.st !== 'ok').length, probOpen = PB.items.filter(p => p.st !== 'resolvido').length;
+      const TABS = [['resumo', 'Resumo', 0], ['docs', 'Documentos', docIssues, e.docsTag === 'vencido'], ['manut', 'Manutenção', e.os.length + e.plan.filter(p => p.falt < 1000).length], ['probs', 'Problemas', probOpen], ['viagens', 'Viagens', 0], ['custos', 'Custos', 0]];
+      out.fx = {
+        id, placa: b.placa, novo: !!b.novo && e.sit !== 'desat', kind: b.tipo + ' · ' + b.modelo + (b.carroceria ? ' / ' + b.carroceria : ''),
+        line: (L ? 'Linha padrão ' + b.linha + ' — ' + L[0] : 'Reserva') + ' · ' + b.ano + ' (' + e.age + ' anos) · ' + b.lug + ' lugares' + (b.km ? ' · ' + this.nf(b.km) + ' km' : ''),
+        stText, stBg: ST.bg, stFg: ST.fg, stIcon: ST.icon, hasStLink,
+        slotFrente: 'onibus-' + id + '-frente', slotLateral: 'onibus-' + id + '-lateral', slotInterior: 'onibus-' + id + '-interior',
+        addFoto: () => this.toast('Clique numa das fotos (frente, lateral ou interior) ou arraste a imagem para ela.'),
+        stLabel: ST.label, srcFrente: b.tipo === 'Ônibus' ? './assets/onibus-lessa.png' : '', srcLateral: '', srcInterior: '',
+        quick: (() => { const nd = this.nextDoc(e), np = this.nextPlan(e); return [{ label: 'Km atual', value: b.km ? this.nf(b.km) : '—', sub: 'km rodados', fg: '#24221f' }, { label: 'Próximo vencimento', value: nd.txt, sub: nd.label, fg: nd.fg }, { label: 'Próxima preventiva', value: np.txt, sub: np.label, fg: np.fg }]; })(),
+        canEdit: e.sit !== 'desat', edit: () => this.openEdit(id), menu: (ev) => this.popAt(ev, id, true),
+        tabs: TABS.map(([k, l, n, red]) => { const on = (s.tab || 'resumo') === k; return { label: l, on: set({ tab: k }), bg: on ? '#24221f' : 'transparent', fg: on ? '#fff' : '#4b4a48', hasN: n > 0, n: String(n), nBg: red ? '#e23a2b' : '#e0702a', nFg: '#fff' }; }),
+        isResumo: s.tab === 'resumo', isDocs: s.tab === 'docs', isManut: s.tab === 'manut', isProbs: s.tab === 'probs', isViagens: s.tab === 'viagens', isCustos: s.tab === 'custos',
+        facts, exig, hist, docs, plan, abrirOS: set({ modal: { kind: 'os', id, desc: '', oficina: 'Oficina própria', impede: true } }),
+        osOpen: e.os.map(o => ({ ...o })), noOS: !e.os.length, osHist: hos.map(([date, desc, cost]) => ({ date, desc, cost: cost ? this.brl(cost) : '—' })), noOSHist: !hos.length,
+        hasInsight: !!PB.insight, insight: PB.insight, probs, noProbs: !probs.length,
+        tripGroups: [{ title: 'Últimas viagens', rows: last, empty: !last.length, emptyText: nada }, { title: 'Próximas viagens', rows: nextT, empty: !nextT.length, emptyText: nada }],
+        custos: custos.map(([label, value, sub]) => ({ label, value, sub }))
+      };
+    }
+
+    if (s.form) {
+      const fm = s.form, v = fm.v, E = this.validate(fm, ALL), show = (k) => !!E[k] && (fm.touched || k === 'linha' || (v[k] !== '' && v[k] != null));
+      const ek = ['prefixo', 'placa', 'modelo', 'ano', 'lug', 'linha'], e2 = {}; ek.forEach(k => { e2[k] = { show: show(k), text: E[k] || '' }; });
+      const ok1 = !Object.keys(E).length, isEdit = fm.mode === 'edit';
+      const setters = {}; ['prefixo', 'placa', 'modelo', 'carroceria', 'ano', 'lug', 'km'].forEach(k => { setters[k] = (ev) => this.setV(k, ev.target.value); });
+      const lines = [['Reserva', 'Reserva', 'Sem linha fixa: cobre qualquer linha']].concat(Object.keys(C.LN).map(c => [c, c + ' · ' + C.LN[c][0], C.LN[c][1]]));
+      const Lx = C.LN[v.linha], lim = Lx ? C.CLI[Lx[0]].idade : null;
+      const go1 = () => { if (!ok1) { this.setForm({ touched: true }); return; } this.setForm({ step: 2 }); };
+      const steps = [['Dados', 1], ['Documentos', 2], ['Fotos', 3]].map(([l, n]) => ({ label: n + '. ' + l, bar: fm.step >= n ? '#24221f' : '#e3e5e9', fg: fm.step >= n ? '#24221f' : '#6b6966', cursor: n < fm.step || ok1 ? 'pointer' : 'default', on: () => { if (n < fm.step || ok1) this.setForm({ step: n, touched: true }); else this.setForm({ touched: true }); } }));
+      const docs = C.DOCK.map(([k, label]) => { const x = fm.docs[k]; return { label, venc: x.venc, setVenc: (ev) => this.setState(st => ({ form: { ...st.form, docs: { ...st.form.docs, [k]: { ...st.form.docs[k], venc: ev.target.value } } } })), toggle: () => this.setState(st => ({ form: { ...st.form, docs: { ...st.form.docs, [k]: { ...st.form.docs[k], anexo: !st.form.docs[k].anexo } } } })), anexoLabel: x.anexo ? '✓ arquivo anexado' : 'Anexar arquivo', bg: x.anexo ? '#eaf6ef' : '#fff', fg: x.anexo ? '#1b6b33' : '#24221f', ring: x.anexo ? 'none' : 'inset 0 0 0 1px #e3e5e9' }; });
+      const fotos = [['frente', 'Frente'], ['lateral', 'Lateral'], ['interior', 'Interior']].map(([k, l]) => { const on = !!fm.fotos[k]; return { label: l, icon: on ? '✓' : '＋', txt: on ? 'foto adicionada' : 'adicionar', border: on ? 'solid' : 'dashed', bc: on ? '#2a9d4f' : '#dcdee2', bg: on ? '#eaf6ef' : '#fff', fg: on ? '#1b6b33' : '#4b4a48', on: () => this.setState(st => ({ form: { ...st.form, fotos: { ...st.form.fotos, [k]: !st.form.fotos[k] } } })) }; });
+      const missing = C.DOCK.filter(([k]) => !fm.docs[k].venc).length;
+      out.hasForm = true;
+      out.fm = {
+        title: isEdit ? 'Editar o ônibus ' + fm.id : 'Novo ônibus', isEdit, preBg: isEdit ? '#eceef1' : '#f5f6f8', steps, isStep1: fm.step === 1, isStep2: fm.step === 2, isStep3: fm.step === 3,
+        v, set: setters, e: e2,
+        tipos: this.pick([['Ônibus', 'Ônibus'], ['Micro', 'Micro'], ['Van', 'Van']], v.tipo, x => this.setV('tipo', x)),
+        ars: this.pick([[true, 'Com'], [false, 'Sem']], v.ar, x => this.setV('ar', x)), acess: this.pick([[true, 'Com'], [false, 'Sem']], v.acess, x => this.setV('acess', x)),
+        linhas: this.pick(lines, v.linha, x => this.setV('linha', x)),
+        linhaDesc: Lx ? Lx[1] + (lim ? ' · a ' + Lx[0] + ' aceita até ' + lim + ' anos' : ' · sem limite de idade no contrato') : 'Reserva: entra em “Livres agora” na Escala e cobre qualquer linha.',
+        docs, fotos,
+        hint: fm.step === 1 ? (fm.touched && !ok1 ? 'Corrija os campos marcados para continuar.' : '') : fm.step === 2 ? (missing ? missing + (missing === 1 ? ' documento sem data' : ' documentos sem data') + ' — pode completar depois.' : '') : '',
+        backLabel: fm.step === 1 ? 'Cancelar' : 'Voltar', backBtn: fm.step === 1 ? set({ form: null }) : () => this.setForm({ step: fm.step - 1 }),
+        skip: () => this.setForm({ step: 3 }),
+        nextLabel: fm.step < 3 ? 'Continuar' : isEdit ? 'Salvar alterações' : 'Salvar ônibus', nextBg: fm.step === 1 && !ok1 ? '#d6d8dc' : '#24221f', nextFg: fm.step === 1 && !ok1 ? '#6b6966' : '#fff',
+        nextBtn: fm.step === 1 ? go1 : fm.step === 2 ? () => this.setForm({ step: 3 }) : () => this.saveForm()
+      };
+    }
+
+    if (s.modal) {
+      const m = s.modal, e = m.id ? find(m.id) : null;
+      const base = { title: '', sub: '', hasSub: false, isAnexar: false, isOS: false, hasChoices: false, choices: [], hasWarn: false, warn: '', isImp: false, isImp1: false, isImp2: false, isImp3: false, back: set({ modal: null }), backLabel: 'Cancelar', hasOk: true, okLabel: 'Confirmar', okBg: '#24221f', okFg: '#fff', okCursor: 'pointer', ok: () => {} };
+      const dis = (md, cond) => { if (!cond) { md.okBg = '#d6d8dc'; md.okFg = '#6b6966'; md.okCursor = 'default'; } };
+      let md = { ...base };
+      if (m.kind === 'anexar' && e) {
+        const x = e.docs.find(z => z.k === m.k), okV = !!m.venc && m.venc > T;
+        md = { ...md, title: 'Anexar documento renovado', hasSub: true, sub: x.label + ' do ' + e.b.id + ' · validade atual ' + this.dmy(x.venc) + '.', isAnexar: true, venc: m.venc, setVenc: (ev) => this.setModal({ venc: ev.target.value }), pickFile: () => this.setModal({ file: !m.file }), dropTxt: m.file ? '✓ ' + x.k + '_renovado_2026.pdf anexado' : 'Arraste o PDF ou a foto aqui, ou escolha um arquivo', dropBc: m.file ? '#2a9d4f' : '#dcdee2', dropBg: m.file ? '#eaf6ef' : '#fff', okLabel: 'Salvar e atualizar validade' };
+        if (m.venc && !okV) { md.hasWarn = true; md.warn = 'A nova validade precisa ser depois de hoje (06/10/2026).'; }
+        dis(md, okV);
+        md.ok = () => { if (!okV) return; const d2 = this.raw(), F2 = this.fr(d2), sn = this.snap(d2), wasParado = e.sit === 'parado'; F2.docs[e.b.id] = { ...(F2.docs[e.b.id] || {}), [m.k]: { venc: m.venc, arquivo: m.k + '_renovado_2026.pdf' } }; this.addHist(F2, e.b.id, x.label + ' renovado: validade ' + this.dmy(x.venc) + ' → ' + this.dmy(m.venc)); this.save({ frota: F2 }); this.setState({ modal: null }); const e2 = this.enrich(e.b, F2, d2); this.toast(wasParado && e2.sit !== 'parado' ? x.label + ' renovada. O ' + e.b.id + ' volta a ficar pronto para rodar e já aparece livre na Escala.' : '✓ ' + x.label + ' atualizado. Validade até ' + this.dmy(m.venc) + '.', sn); };
+      } else if (m.kind === 'os' && e) {
+        const okD = String(m.desc || '').trim().length >= 4;
+        md = { ...md, title: 'Abrir conserto no ' + e.b.id, hasSub: true, sub: 'A ordem de serviço aparece na Manutenção e, se impedir de rodar, o ônibus sai da escala até fechar.', isOS: true, desc: m.desc, setDesc: (ev) => this.setModal({ desc: ev.target.value }), oficinas: this.pick([['Oficina própria', 'Oficina própria'], ['Terceirizada', 'Terceirizada']], m.oficina, x => this.setModal({ oficina: x })), impede: !!m.impede, toggleImpede: () => this.setModal({ impede: !m.impede }), impBg: m.impede ? '#24221f' : '#fff', impRing: m.impede ? 'none' : 'inset 0 0 0 1.5px #c9ccd1', okLabel: 'Abrir conserto' };
+        if (m.impede && e.b.linha !== 'Reserva' && e.sit !== 'oficina') { md.hasWarn = true; md.warn = 'As viagens da linha ' + e.b.linha + ' ficam sem ônibus: escolha um reserva na Escala.'; }
+        dis(md, okD);
+        md.ok = () => { if (!okD) return; const d2 = this.raw(), F2 = this.fr(d2), sn = this.snap(d2), tot = Object.values(F2.os).reduce((a, l) => a + l.length, 0), num = 'OS-0' + (244 + tot), hora = this.fmt(400 + (F2.seq || 0)); F2.os[e.b.id] = [...(F2.os[e.b.id] || []), { num, desc: String(m.desc).trim(), oficina: m.oficina, abertura: '06/10 ' + hora, previsao: 'a definir', impede: !!m.impede, hora }]; this.addHist(F2, e.b.id, 'Abriu o conserto ' + num + ': ' + String(m.desc).trim()); this.save({ frota: F2 }); this.setState({ modal: null, tab: 'manut' }); this.toast(num + ' aberta para o ' + e.b.id + (m.impede ? '. Ele saiu da escala até fechar o conserto.' : '.'), sn); };
+      } else if (m.kind === 'desat' && e) {
+        md = { ...md, title: 'Desativar o ônibus ' + e.b.id + '?', hasSub: true, sub: 'Ele sai da escala e das sugestões, mas a ficha e o histórico continuam disponíveis no filtro “Desativados”. Ônibus com histórico não é apagado.', hasChoices: true, choices: this.pick([['Vendido', 'Vendido'], ['Sucata', 'Sucata'], ['Devolvido', 'Devolvido']], m.motivo, x => this.setModal({ motivo: x })), okLabel: 'Desativar' };
+        if (e.b.linha !== 'Reserva') { md.hasWarn = true; md.warn = 'As viagens da linha ' + e.b.linha + ' ficam sem ônibus definido. Escolha outro na Escala.'; }
+        dis(md, !!m.motivo);
+        md.ok = () => { if (!m.motivo) return; const d2 = this.raw(), F2 = this.fr(d2), sn = this.snap(d2), when = this.addHist(F2, e.b.id, 'Desativou o ônibus (' + m.motivo.toLowerCase() + ')'); F2.desat[e.b.id] = { motivo: m.motivo, when }; this.save({ frota: F2 }); this.setState({ modal: null }); this.toast('O ' + e.b.id + ' foi desativado (' + m.motivo.toLowerCase() + '). A ficha continua em Situação › Desativados.', sn); };
+      } else if (m.kind === 'excl' && e) {
+        md = { ...md, title: 'Excluir o ônibus ' + e.b.id + '?', hasSub: true, sub: 'Ele não tem nenhuma viagem nem manutenção, então pode ser apagado de vez (cadastrado por engano). Isso não aparece em nenhum histórico.', okLabel: 'Excluir', okBg: '#c6281a' };
+        md.ok = () => { const d2 = this.raw(), F2 = this.fr(d2), sn = this.snap(d2), id = e.b.id; F2.novos = F2.novos.filter(x => x.id !== id); ['hist', 'docs', 'os', 'mods', 'desat'].forEach(k => { delete F2[k][id]; }); this.save({ frota: F2 }); this.setState({ modal: null, sel: {} }); if (s.fid === id) this.go(null); this.toast('O ' + id + ' foi excluído.', sn); };
+      } else if (m.kind === 'imp') {
+        const ids = ALL.map(z => z.b.id); let n = 1019; const nids = []; while (nids.length < 3) { if (!ids.includes(String(n))) nids.push(String(n)); n++; }
+        md = { ...md, title: 'Importar planilha da frota', isImp: true, isImp1: m.step === 1, isImp2: m.step === 2, isImp3: m.step === 3, novosIds: this.join(nids),
+          pickFile: () => this.setModal({ step: 2 }), dragOver: (ev) => ev.preventDefault(), drop: (ev) => { ev.preventDefault(); this.setModal({ step: 2 }); },
+          map: [['Prefixo', 'Prefixo', '1001'], ['Placa', 'Placa', 'ORG8H77'], ['Modelo', 'Modelo / carroceria', 'VW 17.230 OD / Marcopolo Torino'], ['Ano', 'Ano', '2019'], ['Lugares', 'Lugares', '44'], ['Vencimento CRLV', 'CRLV — validade', '15/05/2027']].map(([col, campo, ex]) => ({ col, campo, ex })),
+          hasOk: m.step > 1, okLabel: m.step === 2 ? 'Continuar' : 'Importar 3 ônibus', backLabel: m.step === 1 ? 'Cancelar' : 'Voltar', back: m.step === 1 ? set({ modal: null }) : () => this.setModal({ step: m.step - 1 }) };
+        md.ok = m.step === 2 ? () => this.setModal({ step: 3 }) : () => { const d2 = this.raw(), F2 = this.fr(d2), sn = this.snap(d2); C.IMP.forEach(([tipo, modelo, carroceria, ano, lug, placa, crlv], i) => { const id = nids[i], docs = {}; C.DOCK.forEach(([k]) => { docs[k] = { venc: k === 'crlv' ? crlv : '', arquivo: '' }; }); if (crlv) C.DOCK.forEach(([k]) => { if (k !== 'crlv') docs[k] = { venc: '2027-0' + (3 + C.DOCK.findIndex(z => z[0] === k)) + '-15', arquivo: '' }; }); F2.novos.push({ id, placa, tipo, modelo, carroceria, ano, lug, linha: 'Reserva', km: 0, sit: 'pronto', ar: true, acess: false, novo: true, docs }); this.addHist(F2, id, 'Importado da planilha frota_irmaos_lessa_2026.xlsx'); }); this.save({ frota: F2 }); this.setState({ modal: null, page: 0 }); this.toast('Importados 3 ônibus novos: ' + this.join(nids) + '. 2 estão sem data de documento — completar depois.', sn); };
+      }
+      out.hasModal = true; out.md = md;
+    }
+    return out;
+  }
+}
+</script>
+</body>
+</html>
