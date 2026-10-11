@@ -360,14 +360,15 @@ h1 {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--mv-cor-marca);
+  /* Texto vermelho sobre fundo claro: o tom da casca (#C8152A, 5,1:1), como na 038 RN-3. */
+  color: var(--mv-menu-ativo-texto);
   font: 700 14px/1.5 var(--mv-fonte);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 
   &:hover {
-    color: var(--mv-cor-marca-hover);
+    color: var(--mv-cor-marca-ativa);
   }
 }
 
