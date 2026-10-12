@@ -3,6 +3,7 @@ package br.com.movia.pendencias;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -18,6 +19,12 @@ public interface ProblemasQueImpedemRodar {
 
 	/** Os motoristas que não vão dirigir por um problema avisado, pelo id do motorista. */
 	Map<UUID, Problema> motoristas();
+
+	/**
+	 * Os veículos com algum problema avisado em aberto ({@code aberta} ou {@code em_andamento}), impedindo
+	 * rodar ou não: o "Só com pendência" da lista de ônibus (037a, RN-7).
+	 */
+	Set<UUID> veiculosComProblemaEmAberto();
 
 	/** O problema que impede o veículo de rodar, se houver. */
 	default Optional<Problema> doVeiculo(UUID veiculo) {

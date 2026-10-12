@@ -6,9 +6,8 @@
     </div>
     @if (podeAdministrar() && estado() === 'pronto') {
       <button type="button" class="botao-importar" (click)="importar()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 4v11M7 10l5 5 5-5" />
-          <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 15V3M7 8l5-5 5 5M5 21h14" />
         </svg>
         Importar planilha
       </button>
@@ -24,7 +23,7 @@
   @switch (estado()) {
     @case ('carregando') {
       <div class="contadores" aria-hidden="true">
-        @for (i of [1, 2, 3, 4]; track i) {
+        @for (i of [1, 2, 3, 4, 5]; track i) {
           <span class="contador esqueleto"></span>
         }
       </div>
@@ -57,44 +56,20 @@
         </section>
       } @else {
         <div class="contadores">
-          <button type="button" class="contador todos" (click)="clicarNoContador(null)">
-            {{ quantosNaFrota() }} na frota
-          </button>
-          @if (contadorDeParados(); as p) {
+          @for (c of contadores(); track c.chave) {
             <button
               type="button"
-              class="contador parados"
-              [class.com-parado]="p.quantidade > 0"
-              [class.ativo]="p.ativo"
-              [attr.aria-pressed]="p.ativo"
-              title="Documento vencido: não pode entrar na escala"
-              (click)="clicarNosParados()"
-            >
-              <span class="ponto" aria-hidden="true"></span>{{ p.texto }}
-            </button>
-          }
-          @if (contadorDaOficina(); as o) {
-            <button
-              type="button"
-              class="contador oficina"
-              [class.com-oficina]="o.quantidade > 0"
-              [class.ativo]="o.ativo"
-              [attr.aria-pressed]="o.ativo"
-              title="Com OS que impede rodar ou em execução: não pode entrar na escala"
-              (click)="clicarNaOficina()"
-            >
-              <span class="ponto" aria-hidden="true"></span>{{ o.texto }}
-            </button>
-          }
-          @for (c of contadores(); track c.tipo) {
-            <button
-              type="button"
-              class="contador"
+              [class]="'contador ' + c.chave"
+              [class.zerado]="c.quantidade === 0"
               [class.ativo]="c.ativo"
-              [attr.aria-pressed]="c.ativo"
-              (click)="clicarNoContador(c.tipo)"
+              [attr.aria-pressed]="c.chave === 'todos' ? null : c.ativo"
+              [title]="c.dica"
+              (click)="clicarNoContador(c)"
             >
-              {{ c.texto }}
+              @if (c.chave !== 'todos') {
+                <span class="ponto" aria-hidden="true"></span>
+              }
+              {{ c.quantidade }} {{ c.texto }}
             </button>
           }
         </div>
@@ -102,16 +77,7 @@
         <section class="cartao barra">
           <div class="linha-da-busca">
             <label class="busca">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
               </svg>
@@ -130,24 +96,25 @@
               [attr.aria-expanded]="filtrosAbertos()"
               (click)="filtrosAbertos.set(!filtrosAbertos())"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 6h16M7 12h10M10 18h4" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 5h18M6 12h12M10 19h4" />
               </svg>
               Filtros
               @if (quantosFiltros() > 0) {
                 <span class="selo-filtros">{{ quantosFiltros() }}</span>
               }
               <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
+            </button>
+            <button
+              type="button"
+              class="interruptor"
+              role="switch"
+              [class.ligado]="soComPendencia()"
+              [attr.aria-checked]="soComPendencia()"
+              (click)="alternarPendencia()"
+            >
+              <span class="trilho" aria-hidden="true"><span class="botao-do-trilho"></span></span>
+              Só com pendência
             </button>
           </div>
 
@@ -162,16 +129,34 @@
                 />
               }
             </div>
+            <div class="visoes">
+              <span class="rotulo-das-visoes">Visões salvas</span>
+              @for (v of visoes(); track v.rotulo) {
+                <button
+                  type="button"
+                  class="visao"
+                  [class.ativa]="v.ativa"
+                  [attr.aria-pressed]="v.ativa"
+                  (click)="aplicarVisao(v)"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                  </svg>
+                  {{ v.rotulo }}
+                </button>
+              }
+            </div>
           }
 
-          @if (temBuscaOuFiltro() && filtrosAtivos().length > 0) {
+          @if (filtrosAtivos().length > 0) {
             <div class="ativos">
-              @for (ativo of filtrosAtivos(); track ativo.chave) {
+              @for (ativo of filtrosAtivos(); track ativo.chave + ':' + ativo.valor) {
                 <button
                   type="button"
                   class="filtro-ativo"
+                  title="Remover filtro"
                   [attr.aria-label]="'Remover filtro ' + ativo.texto"
-                  (click)="marcar(ativo.chave, [])"
+                  (click)="removerFiltro(ativo)"
                 >
                   {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
                 </button>
@@ -194,30 +179,31 @@
             </div>
           } @else {
             <div class="rolagem">
-              <table>
-                <thead>
-                  <tr>
-                    @for (coluna of colunas; track coluna.chave) {
-                      <th scope="col" [attr.aria-sort]="ariaSortDa(coluna.chave)">
+              <table role="table" aria-label="Ônibus" [class.sem-linha]="!veLinhas()">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader" class="foto-titulo">Foto</th>
+                    @for (coluna of colunas(); track coluna.chave) {
+                      <th scope="col" role="columnheader" [attr.aria-sort]="ariaSortDa(coluna.chave)">
                         <button
                           type="button"
                           class="ordenar"
+                          title="Ordenar por esta coluna"
                           [class.ordenada]="ariaSortDa(coluna.chave) !== 'none'"
                           (click)="ordenarPor(coluna.chave)"
                         >
-                          {{ coluna.rotulo
-                          }}<span class="seta-ordem" aria-hidden="true">{{
-                            setaDa(coluna.chave)
-                          }}</span>
+                          <span>{{ coluna.rotulo }}</span
+                          ><span class="seta-ordem" aria-hidden="true">{{ setaDa(coluna.chave) }}</span>
                         </button>
                       </th>
                     }
-                    <th scope="col"><span class="mv-somente-leitor">Ações</span></th>
+                    <th scope="col" role="columnheader"><span class="mv-somente-leitor">Ações</span></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   @for (linha of pagina().itens; track linha.onibus.id) {
                     <tr
+                      role="row"
                       class="clicavel"
                       [class.desativado]="!linha.onibus.ativo"
                       tabindex="0"
@@ -225,44 +211,66 @@
                       (click)="abrirFicha(linha.onibus)"
                       (keydown.enter)="abrirFicha(linha.onibus)"
                     >
-                      <td class="prefixo">{{ linha.onibus.prefixo }}</td>
-                      <td class="placa">{{ linha.onibus.placa }}</td>
-                      <td>{{ rotuloDoTipo[linha.onibus.tipo] }}</td>
-                      <td class="modelo">
+                      <td role="cell" class="foto">
+                        <span class="quadro-da-foto" aria-hidden="true">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3" />
+                            <circle cx="7" cy="18" r="2" />
+                            <path d="M9 18h5" />
+                            <circle cx="16" cy="18" r="2" />
+                          </svg>
+                        </span>
+                      </td>
+                      <td role="cell" class="prefixo">{{ linha.onibus.prefixo }}</td>
+                      <td role="cell" class="placa">{{ linha.onibus.placa }}</td>
+                      <td role="cell">{{ rotuloDoTipo[linha.onibus.tipo] }}</td>
+                      <td role="cell" class="modelo">
                         <span class="principal">{{ linha.onibus.modelo }}</span>
                         <span class="apoio">{{ linha.onibus.carroceria || '—' }}</span>
                       </td>
-                      <td class="ano">
+                      <td role="cell" class="ano">
                         <span class="principal">{{ linha.onibus.ano }}</span>
-                        <span class="apoio">{{ textoDaIdade(linha.idade) }}</span>
+                        <span class="idade" [class.no-limite]="idadeNoLimite(linha)">{{ textoDaIdade(linha.idade) }}</span>
                       </td>
-                      <td>{{ linha.onibus.lugares }}</td>
-                      <td class="km">{{ textoDoKm(linha.onibus.kmAtual) }}</td>
-                      <td>
-                        @if (linha.onibus.ativo && linha.onibus.situacaoDocumental.indisponivel) {
-                          <span class="situacao parado"><span aria-hidden="true">■</span>Parado (documento)</span>
-                          <span class="nota parado">{{ notaDoParado(linha.onibus.situacaoDocumental) }}</span>
-                        } @else if (naOficina(linha.onibus)) {
-                          <span class="situacao oficina"><span aria-hidden="true">▲</span>Na oficina</span>
-                          <span class="nota oficina">{{ linha.onibus.oficina?.numero }}</span>
-                        } @else if (linha.onibus.ativo) {
-                          <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
-                        } @else {
-                          <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
-                          @if (linha.onibus.desativadoEm) {
-                            <span class="nota">{{ linha.onibus.motivoDesativacao }} em {{ diaEMes(linha.onibus.desativadoEm) }}</span>
+                      <td role="cell">{{ linha.onibus.lugares }}</td>
+                      @if (veLinhas()) {
+                        <td role="cell" class="linha-padrao">
+                          @if (linha.onibus.linhaPadrao; as lp) {
+                            <span class="principal codigo">{{ lp.codigo }}</span>
+                            <span class="apoio">{{ lp.maisLinhas > 0 ? 'e mais ' + lp.maisLinhas : lp.cliente }}</span>
+                          } @else {
+                            <span class="principal codigo">Reserva</span>
+                            <span class="apoio">cobre qualquer linha</span>
                           }
+                        </td>
+                      }
+                      <td role="cell" class="km">{{ textoDoKm(linha.onibus.kmAtual) }}</td>
+                      <td role="cell" class="situacao-celula">
+                        <span [class]="'situacao ' + linha.situacao"
+                          ><span aria-hidden="true">{{ situacoes[linha.situacao].icone }}</span
+                          >{{ situacoes[linha.situacao].rotulo }}</span
+                        >
+                        @if (notaDa(linha); as nota) {
+                          <span class="nota" [class.vermelha]="linha.situacao === 'parado'">{{ nota }}</span>
                         }
                       </td>
-                      <td class="preventiva">
-                        @if (linha.onibus.ativo && linha.onibus.proximaPreventiva; as p) {
-                          <span class="principal">{{ p.item }}</span>
-                          <span [class]="'nota preventiva-' + p.situacao">{{ textoDaPreventiva(p) }}</span>
-                        } @else {
-                          <span class="apoio">—</span>
-                        }
-                      </td>
-                      <td class="acoes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                      @if (vencimentoDa(linha); as v) {
+                        <td role="cell" class="vencimento">
+                          @if (v.rotulo) {
+                            <span class="apoio">{{ v.rotulo }}</span>
+                          }
+                          <span [class]="'valor ' + v.tom">{{ v.texto }}</span>
+                        </td>
+                      }
+                      @if (preventivaDa(linha); as p) {
+                        <td role="cell" class="preventiva">
+                          @if (p.rotulo) {
+                            <span class="apoio">{{ p.rotulo }}</span>
+                          }
+                          <span [class]="'valor ' + p.tom">{{ p.texto }}</span>
+                        </td>
+                      }
+                      <td role="cell" class="acoes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
                         <button
                           type="button"
                           class="mais"

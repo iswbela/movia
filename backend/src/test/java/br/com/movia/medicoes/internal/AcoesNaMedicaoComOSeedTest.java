@@ -167,11 +167,13 @@ class AcoesNaMedicaoComOSeedTest {
 		// O valor medido e a pontualidade saíram do Início (031): ficam no Financeiro e nos Relatórios.
 		assertThat(JsonPath.<List<Object>>read(ler(patricia, "/api/inicio"), BLOCO)).isEmpty();
 
+		// A rentabilidade (030c) lê a receita da medição na hora; a margem é calculada na tela.
 		List<Map<String, Object>> rentabilidade = JsonPath.read(ler(patricia, "/api/rentabilidade"), "$.contratos");
-		Map<String, Object> ct007 = linha(rentabilidade, "CT-2024-007");
+		Map<String, Object> ct007 = rentabilidade.stream()
+			.filter(m -> "CT-2024-007".equals(m.get("numero")))
+			.findFirst()
+			.orElseThrow();
 		assertThat(numero(ct007.get("receita"))).isEqualByComparingTo("233170.00");
-		assertThat(numero(ct007.get("margem"))).isEqualByComparingTo("20533.02");
-		assertThat(numero(ct007.get("margemPercentual"))).isEqualByComparingTo("8.8");
 	}
 
 	@Test

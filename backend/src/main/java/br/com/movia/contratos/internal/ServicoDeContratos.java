@@ -40,6 +40,18 @@ class ServicoDeContratos implements ContratosDaEmpresa {
 	}
 
 	@Override
+	public Map<UUID, Integer> idadesMaximas() {
+		return transacao.execute(s -> {
+			Map<UUID, Integer> idades = new LinkedHashMap<>();
+			jdbc.sql("select id, idade_maxima_veiculo_anos from movia.contrato where idade_maxima_veiculo_anos is not null")
+				.query(rs -> {
+					idades.put(rs.getObject("id", UUID.class), rs.getInt("idade_maxima_veiculo_anos"));
+				});
+			return idades;
+		});
+	}
+
+	@Override
 	public List<Resumo> listar() {
 		LocalDate hoje = LocalDate.now(relogio.withZone(FUSO));
 		return transacao.execute(s -> {
@@ -60,6 +72,17 @@ class ServicoDeContratos implements ContratosDaEmpresa {
 				})
 				.list();
 		});
+	}
+
+	@Override
+	public List<Cliente> clientes() {
+		return transacao.execute(s -> jdbc.sql("""
+				select id, nome, cnpj, cidade, contato_nome, contato_cargo, contato_telefone, contato_email
+				  from movia.cliente order by nome""")
+			.query((rs, i) -> new Cliente(rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("cnpj"),
+					rs.getString("cidade"), rs.getString("contato_nome"), rs.getString("contato_cargo"),
+					rs.getString("contato_telefone"), rs.getString("contato_email")))
+			.list());
 	}
 
 	@Override

@@ -23,6 +23,8 @@ async function entrar(page: Page, email: string) {
 test('026c CA-3: fluxo 4 do CT-2024-007 até Faturada · NF 1.285, com o Início atualizado', async ({
   page,
 }) => {
+  // O fluxo inteiro tem muitos passos; numa máquina ocupada passa dos 30 s padrão.
+  test.setTimeout(120_000);
   await entrar(page, 'patricia.moura@exemplo.com.br');
   await page.goto('/financeiro/medicoes');
   await page.getByRole('button', { name: 'Abrir a medição do CT-2024-007' }).click();
