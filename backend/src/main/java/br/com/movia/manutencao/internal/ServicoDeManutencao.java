@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.movia.manutencao.LimitesDaPreventiva;
 import br.com.movia.manutencao.OnibusNaOficina;
 import br.com.movia.manutencao.ProximaPreventiva;
 
@@ -291,13 +292,14 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 		if (veiculo != null) {
 			consulta = consulta.param(veiculo);
 		}
+		LimitesDaPreventiva.Limites limites = LimitesDaPreventivaJdbc.ler(jdbc);
 		return consulta.query((rs, i) -> {
 			Integer intervaloKm = inteiro(rs, "intervalo_km");
 			Integer intervaloDias = inteiro(rs, "intervalo_dias");
 			Integer ultimoKm = inteiro(rs, "ultimo_km");
 			LocalDate ultimaData = rs.getObject("ultima_data", LocalDate.class);
 			RegrasDoPlano.Calculo c = RegrasDoPlano.calcular(intervaloKm, intervaloDias, ultimoKm, ultimaData,
-					inteiro(rs, "km_atual"), hoje);
+					inteiro(rs, "km_atual"), hoje, limites.km(), limites.dias());
 			ItemDoPlano item = new ItemDoPlano(rs.getObject("id", UUID.class), rs.getObject("veiculo_id", UUID.class),
 					rs.getString("prefixo"), rs.getString("item"), intervaloKm, intervaloDias, ultimoKm, ultimaData,
 					c.proximoKm(), c.proximaData(), c.faltamKm(), c.faltamDias(),
