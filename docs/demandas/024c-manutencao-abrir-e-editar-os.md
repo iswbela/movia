@@ -1,7 +1,7 @@
 ---
 id: 024c
 titulo: Abrir uma OS (nova ou pelo plano preventivo) e corrigir os dados de uma OS
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [003, 024, 024b]
 telas: ["PROMPT-DESIGN A8 Manutenção (kanban, detalhe da OS, plano preventivo com o botão “Gerar OS”)", "PROMPT-DESIGN A6 (ficha do ônibus, aba Manutenção)", "Mapa.html: Manutenção (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -203,4 +203,4 @@ Branch: `demanda/024c-manutencao-abrir-e-editar-os`. **Sem migração** (a V38 f
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/024c-manutencao-abrir-e-editar-os.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

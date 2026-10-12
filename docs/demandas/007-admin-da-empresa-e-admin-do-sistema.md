@@ -1,7 +1,7 @@
 ---
 id: 007
 titulo: Dar acesso total a uma empresa (admin da empresa) ou a todas as empresas (admin do sistema)
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [002, 003, 004, 006]
 telas: ["Movia Login 3a (Seleção de empresa)", "Sistema: topo (Cadastros-Onibus.dc.html)", "Cadastros-Onibus.dc.html (Histórico de alterações da ficha)"]
@@ -229,4 +229,4 @@ Branch: `demanda/007-admin-da-empresa-e-admin-do-sistema`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/007-admin-da-empresa-e-admin-do-sistema.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

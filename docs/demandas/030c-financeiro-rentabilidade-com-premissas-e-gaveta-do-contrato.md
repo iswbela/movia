@@ -1,7 +1,7 @@
 ---
 id: 030c
 titulo: Ver se os contratos parecem rentáveis, simular as premissas de custo e abrir a gaveta do contrato
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [030a, 028, 026]
 telas: ["Financeiro.dc.html, seção \"Os contratos parecem rentáveis?\" (#fin-rent) com Premissas", "Financeiro.dc.html, gaveta do contrato (dw.isCtr)", "Financeiro.dc.html, item de atenção \"… parece dar prejuízo\""]
@@ -260,4 +260,4 @@ Branch: `demanda/030c-financeiro-rentabilidade` (feita a partir da 030b, PR #67,
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/030c-financeiro-rentabilidade-com-premissas-e-gaveta-do-contrato.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

@@ -1,7 +1,7 @@
 ---
 id: 005
 titulo: Ver e encontrar os ônibus da frota numa lista com busca, filtros e ordenação
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [004]
 telas: ["Cadastros-Onibus.dc.html (lista: cabeçalho, contadores, busca, filtros e tabela)"]
@@ -288,4 +288,4 @@ Peças genéricas da lista testadas em `lista.spec.ts`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/005-onibus-lista-busca-filtros.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

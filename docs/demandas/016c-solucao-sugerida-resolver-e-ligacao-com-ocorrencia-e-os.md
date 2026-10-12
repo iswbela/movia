@@ -1,7 +1,7 @@
 ---
 id: 016c
 titulo: Ver a solução sugerida para um problema, aplicá-la, dar o problema como resolvido e ligá-lo à ocorrência e ao conserto
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [016b, 015b, 024c, 023, 016a, 014a]
 telas: ["prompts-design.md A2 'Solução sugerida' (viagens afetadas, substituto com motivo, opções marcadas, 'Resolver agora' e 'Só registrar', cenários A, B e C)", "PROMPT-DESIGN A1 (quebra OC-0405 com 'Ver OS'), A2 (conflitos), A8 (detalhe da OS: 'vínculo com a ocorrência de origem'), A9 (Alertas), B3 (Ocorrências)", "docs/polimento.md: Início, item da quebra com 'Ver ordem de serviço' (023b)", "Mapa.html (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -298,4 +298,4 @@ Branch: `demanda/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os`. 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/016c-solucao-sugerida-resolver-e-ligacao-com-ocorrencia-e-os.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

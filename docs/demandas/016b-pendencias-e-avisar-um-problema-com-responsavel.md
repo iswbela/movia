@@ -1,7 +1,7 @@
 ---
 id: 016b
 titulo: Avisar um problema em poucos toques e ter um responsável por ele (a Pendência)
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [003, 006, 013a, 015a, 019a, 024]
 telas: ["prompts-design.md A2 'Avisar um problema' (passos 1 a 3 e o seletor 'Abrir pendência para: Eu / Oficina / Tráfego, com prazo')", "prompts-design.md C (ficha do ônibus: botões Editar · Avisar um problema · ⋯)", "PROMPT-DESIGN A1 (faixa Precisa de você agora), A2 (conflitos da escala), A9 ('marcar como em andamento com responsável')", "Mapa.html (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -308,4 +308,4 @@ Branch: `demanda/016b-pendencias-e-avisar-um-problema-com-responsavel`. Migraç�
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/016b-pendencias-e-avisar-um-problema-com-responsavel.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

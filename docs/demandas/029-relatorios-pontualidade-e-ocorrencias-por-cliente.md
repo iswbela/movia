@@ -1,7 +1,7 @@
 ---
 id: 029
 titulo: Relatório do mês por cliente (pontualidade e ocorrências) só para ver
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [014a, 018a, 018c, 023]
 telas: ["Relatorios.dc.html: Pontualidade por contrato e Atrasos e viagens perdidas", "PROMPT-DESIGN B5 (relatório do mês do cliente: viagens, pontualidade e ocorrências)", "PROMPT-DESIGN B3 (ocorrências)"]
@@ -141,3 +141,6 @@ Dados: seed local da IML com a extensão acima, D = 06/10/2026.
 - O relatório lê o mês inteiro a cada abertura (cerca de 1.400 viagens) e chama o `buscar` para cada ocorrência cuja viagem é de outro mês: suficiente nesta fase.
 - A conta da pontualidade está duplicada entre `medicoes` e `relatorios` (mesma regra, RN-3 da 026); unificar quando a 026b gerar a medição a partir das viagens.
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.
