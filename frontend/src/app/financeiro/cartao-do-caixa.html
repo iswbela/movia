@@ -1,0 +1,152 @@
+<section id="fin-caixa" class="cartao" aria-labelledby="titulo-caixa">
+  <div class="cabeca">
+    <h2 id="titulo-caixa">Caixa projetado</h2>
+    <span class="selo-projecao">projeção</span>
+    @if (vista(); as v) {
+      <span class="apoio">{{ v.janela }}</span>
+    }
+  </div>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div class="esqueleto" aria-busy="true" aria-label="Carregando o caixa projetado">
+        <div class="bloco-esqueleto numeros"></div>
+        <div class="bloco-esqueleto grafico"></div>
+        <div class="bloco-esqueleto dia"></div>
+      </div>
+    }
+
+    @case ('erro') {
+      <div class="erro" role="alert">
+        <p>Não foi possível carregar o caixa projetado. Verifique sua conexão e tente de novo.</p>
+        <button type="button" class="botao-escuro" (click)="tentarDeNovo.emit()">
+          Tentar de novo
+        </button>
+      </div>
+    }
+
+    @default {
+      @if (vista(); as v) {
+        <div class="numeros">
+          <div>
+            <div class="apoio">Hoje, nos bancos</div>
+            <div class="numero">{{ v.hoje }}</div>
+          </div>
+          <div>
+            <div class="apoio">Menor saldo · {{ v.menorQuando }}</div>
+            <div class="numero menor">{{ v.menor }}</div>
+          </div>
+          <div>
+            <div class="apoio">{{ v.rotuloDoFim }}</div>
+            <div class="numero">{{ v.fim }}</div>
+          </div>
+        </div>
+
+        <div class="grafico">
+          <div class="faixa feriados" aria-hidden="true">
+            @for (c of v.colunas; track c.data) {
+              <span>{{ c.feriado ? 'feriado' : '' }}</span>
+            }
+          </div>
+          <div class="area">
+            @for (t of v.escala; track t.rotulo) {
+              <div class="linha-da-escala" [style.bottom.%]="t.base">
+                <span>{{ t.rotulo }}</span>
+              </div>
+            }
+            <div class="colunas">
+              @for (c of v.colunas; track c.data) {
+                <button
+                  type="button"
+                  class="coluna"
+                  [attr.data-fundo]="c.fundo || null"
+                  [class.menor]="c.menor"
+                  [class.escolhida]="c.escolhida"
+                  [title]="c.dica"
+                  [attr.aria-label]="c.dica"
+                  [attr.aria-pressed]="c.escolhida"
+                  (mouseenter)="escolher(c.data)"
+                  (focus)="escolher(c.data)"
+                  (click)="escolher(c.data)"
+                >
+                  <span class="saldo" [style.height.%]="c.altura"></span>
+                </button>
+              }
+            </div>
+          </div>
+          <div class="faixa movimentos">
+            @for (c of v.colunas; track c.data) {
+              <button
+                type="button"
+                class="movimento"
+                tabindex="-1"
+                aria-hidden="true"
+                [attr.data-fundo]="c.fundo || null"
+                [title]="c.dica"
+                (mouseenter)="escolher(c.data)"
+                (click)="escolher(c.data)"
+              >
+                <span class="metade"><span class="entra" [style.height.%]="c.entrada"></span></span>
+                <span class="metade"><span class="sai" [style.height.%]="c.saida"></span></span>
+              </button>
+            }
+          </div>
+          <span class="rotulo-entra">entra</span>
+          <span class="rotulo-sai">sai</span>
+          <div class="faixa datas" aria-hidden="true">
+            @for (c of v.colunas; track c.data) {
+              <span>{{ c.rotulo }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="legenda">
+          <span><i class="cor-saldo"></i>saldo no fim do dia</span>
+          <span><i class="cor-menor"></i>menor saldo</span>
+          <span><i class="cor-entra"></i>entradas</span>
+          <span><i class="cor-sai"></i>saídas</span>
+          <span><i class="cor-feriado"></i>feriado</span>
+        </div>
+
+        <div class="dia-escolhido" aria-live="polite">
+          <div class="dia-topo">
+            <b class="dia-rotulo">{{ v.dia.rotulo }}</b>
+            <span class="apoio">saldo projetado no fim do dia</span>
+            <b class="dia-saldo" [class.menor]="v.dia.menor">{{ v.dia.saldo }}</b>
+          </div>
+          @for (l of v.dia.linhas; track $index) {
+            <div class="lancamento">
+              <b class="valor" [class.entrada]="l.entrada">{{ l.valor }}</b>
+              <span class="descricao"
+                >{{ l.descricao }}
+                @if (l.nota) {
+                  <span class="apoio"> · {{ l.nota }}</span>
+                }
+              </span>
+            </div>
+          } @empty {
+            <div class="apoio vazio">Nenhum vencimento neste dia.</div>
+          }
+        </div>
+
+        @if (v.simulacao) {
+          <button
+            type="button"
+            class="interruptor"
+            role="switch"
+            [attr.aria-checked]="simulando()"
+            (click)="simulando.set(!simulando())"
+          >
+            <span class="trilho" [class.ligado]="simulando()"><span class="pino"></span></span
+            >{{ v.simulacao }}
+          </button>
+        }
+        <div class="apoio regra">{{ v.regra }}</div>
+      } @else {
+        <p class="apoio sem-saldo">
+          O saldo dos bancos não foi informado. O caixa projetado começa nele.
+        </p>
+      }
+    }
+  }
+</section>

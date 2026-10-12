@@ -38,6 +38,7 @@ describe('Casca do sistema', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'inicio', component: InicioFalso },
+          { path: 'financeiro/medicoes/:id', component: InicioFalso },
           { path: 'alertas', component: InicioFalso },
           { path: 'cadastros/onibus', component: InicioFalso },
         ]),
@@ -208,24 +209,27 @@ describe('Casca do sistema', () => {
     }
   });
 
-  it('026 CA-4, 027 e 028: o grupo Financeiro tem Medições, Contas (/financeiro/contas) e Rentabilidade (/financeiro/rentabilidade); o tráfego não o vê', async () => {
+  it('030a CA-1: Financeiro é um item só (/financeiro), sem Medições, Contas nem Rentabilidade; marcado também nas Medições', async () => {
     await montar(DIRETOR);
-    const grupo = item('Financeiro') as HTMLButtonElement;
-    expect(grupo.classList).toContain('grupo');
-    grupo.click();
-    await atualizar();
-    expect(item('Medições').getAttribute('href')).toBe('/financeiro/medicoes');
-    expect(item('Contas').getAttribute('href')).toBe('/financeiro/contas');
-    expect(item('Rentabilidade').getAttribute('href')).toBe('/financeiro/rentabilidade');
-    expect(item('Rentabilidade').textContent).not.toContain('Em breve');
-    const financeiroDe = (perfil: string) =>
-      menuDoPerfil(perfil)
-        .find((i) => i.rotulo === 'Financeiro')
-        ?.filhos!.map((f) => f.rotulo);
+    const financeiro = item('Financeiro');
+    expect(financeiro.tagName).toBe('A');
+    expect(financeiro.getAttribute('href')).toBe('/financeiro');
+    expect(tela.querySelector('nav .subitem')?.textContent ?? '').not.toMatch(
+      /Medições|Contas|Rentabilidade/,
+    );
     for (const perfil of ['administrador', 'diretor', 'administrativo']) {
-      expect(financeiroDe(perfil)).toEqual(['Medições', 'Contas', 'Rentabilidade']);
+      const f = menuDoPerfil(perfil).find((i) => i.rotulo === 'Financeiro')!;
+      expect(f.rota).toBe('/financeiro');
+      expect(f.filhos).toBeUndefined();
     }
-    expect(financeiroDe('trafego')).toBeUndefined();
+    const todos = JSON.stringify(menuDoPerfil('diretor'));
+    expect(todos).not.toContain('Medições');
+    expect(todos).not.toContain('Rentabilidade');
+    expect(menuDoPerfil('trafego').find((i) => i.rotulo === 'Financeiro')).toBeUndefined();
+
+    await router.navigateByUrl('/financeiro/medicoes/m1');
+    await atualizar();
+    expect(item('Financeiro').classList).toContain('atual');
   });
 
   it('013a CA-2/RN-11: Motoristas some para manutenção e aparece para os demais perfis da gestão', () => {
@@ -338,7 +342,12 @@ describe('Casca do sistema', () => {
 
   it('CA-14: nada de demonstração nem busca', async () => {
     await montar(DIRETOR);
-    for (const texto of ['Reiniciar demo', 'Relógio da demo', 'Precisa de ajuda?', 'Buscar no sistema']) {
+    for (const texto of [
+      'Reiniciar demo',
+      'Relógio da demo',
+      'Precisa de ajuda?',
+      'Buscar no sistema',
+    ]) {
       expect(tela.textContent).not.toContain(texto);
     }
   });

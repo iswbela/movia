@@ -1,0 +1,174 @@
+<section id="fin-rent" class="cartao" aria-labelledby="titulo-rent">
+  <div class="cabeca">
+    <h2 id="titulo-rent">Os contratos parecem rentáveis?</h2>
+    <span class="selo-estimado">estimado</span>
+    @if (vista() && referencia()) {
+      <button
+        type="button"
+        class="botao-premissas"
+        [class.aberto]="premissasAbertas()"
+        [attr.aria-expanded]="premissasAbertas()"
+        aria-controls="premissas"
+        (click)="premissasAbertas.set(!premissasAbertas())"
+      >
+        {{ premissasAbertas() ? 'Esconder premissas' : 'Premissas' }}
+      </button>
+    }
+  </div>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div class="esqueleto" aria-busy="true" aria-label="Carregando a rentabilidade">
+        <div class="bloco-esqueleto linha-curta"></div>
+        <div class="bloco-esqueleto tabela"></div>
+      </div>
+    }
+
+    @case ('erro') {
+      <div class="erro" role="alert">
+        <p>Não foi possível carregar a rentabilidade. Verifique sua conexão e tente de novo.</p>
+        <button type="button" class="botao-escuro" (click)="tentarDeNovo.emit()">
+          Tentar de novo
+        </button>
+      </div>
+    }
+
+    @default {
+      @if (vista(); as v) {
+        <div class="apoio subtitulo">{{ v.subtitulo }}</div>
+        @if (v.legenda; as l) {
+          <div class="legenda">
+            <span
+              ><b>{{ l.receita }}</b> dado real</span
+            >
+            <span
+              ><span class="estimado">{{ l.custo }}</span> estimativa</span
+            >
+          </div>
+        }
+
+        <div class="corpo">
+          <div class="rolagem">
+            <div role="table" aria-label="Rentabilidade por contrato" class="tabela">
+              <div role="row" class="linha cabecalho">
+                <span role="columnheader">Contrato</span>
+                <span role="columnheader" class="direita">Receita</span>
+                <span role="columnheader" class="direita">Custo</span>
+                <span role="columnheader" class="direita">Resultado</span>
+                <span role="columnheader" class="centro">Margem</span>
+                <span role="columnheader">Leitura</span>
+              </div>
+              @for (l of v.linhas; track l.contratoId) {
+                <div
+                  role="row"
+                  class="linha contrato"
+                  tabindex="0"
+                  [attr.data-contrato]="l.contratoId"
+                  (click)="abrirContrato.emit(l.contratoId)"
+                  (keydown.enter)="abrirContrato.emit(l.contratoId)"
+                >
+                  <span role="cell" class="nome"
+                    ><b>{{ l.cliente }}</b
+                    ><br /><span class="apoio">{{ l.numeroEModelo }}</span></span
+                  >
+                  <b role="cell" class="direita">{{ l.receita }}</b>
+                  <span role="cell" class="direita"
+                    ><span class="estimado">{{ l.custo }}</span></span
+                  >
+                  <span role="cell" class="direita"
+                    ><span class="estimado forte">{{ l.resultado }}</span></span
+                  >
+                  <span role="cell" class="margem">
+                    <span class="trilho" aria-hidden="true">
+                      <span class="eixo"></span>
+                      @if (l.barra; as b) {
+                        <span
+                          class="barra"
+                          [class.negativa]="b.negativa"
+                          [style.left.%]="b.esquerda"
+                          [style.width.%]="b.largura"
+                        ></span>
+                      }
+                    </span>
+                    <span class="pct">{{ l.margem }}</span>
+                  </span>
+                  <span role="cell"
+                    ><span class="leitura" [attr.data-cor]="l.leitura.cor">{{
+                      l.leitura.texto
+                    }}</span></span
+                  >
+                </div>
+              }
+              <div role="row" class="linha total">
+                <span role="cell"
+                  ><b>Todos os contratos</b><br /><span class="apoio"
+                    >faturado em {{ mesDoTotal() }}</span
+                  ></span
+                >
+                <b role="cell" class="direita">{{ v.total.receita }}</b>
+                <span role="cell" class="direita"
+                  ><span class="estimado">{{ v.total.custo }}</span></span
+                >
+                <span role="cell" class="direita"
+                  ><span class="estimado forte">{{ v.total.resultado }}</span></span
+                >
+                <span role="cell" class="direita roxo">{{ v.total.margem }}</span>
+                <span role="cell" class="apoio">{{ v.total.comAsDeReferencia }}</span>
+              </div>
+            </div>
+          </div>
+
+          @if (premissasAbertas() && referencia() && textos(); as t) {
+            <div id="premissas" class="premissas">
+              <div class="premissas-cabeca">
+                <h3>Premissas</h3>
+                <span class="apoio">mude e veja a estimativa mudar</span>
+              </div>
+              <div class="grupos">
+                @for (g of grupos; track g.titulo) {
+                  <div class="grupo">
+                    <div class="grupo-titulo">{{ g.titulo }}</div>
+                    <div class="apoio">{{ g.ajuda }}</div>
+                    <div class="campos">
+                      @for (c of g.campos; track c.chave) {
+                        <label class="campo">
+                          {{ c.rotulo }}
+                          <span
+                            class="caixa"
+                            [class.invalido]="invalido(c.chave)"
+                            [class.mudado]="mudado(c.chave)"
+                          >
+                            <input
+                              inputmode="decimal"
+                              [attr.aria-label]="g.titulo + ': ' + c.rotulo"
+                              [attr.aria-invalid]="invalido(c.chave)"
+                              [attr.data-premissa]="c.chave"
+                              [value]="t[c.chave]"
+                              (input)="mudar(c.chave, $any($event.target).value)"
+                            />
+                            <span class="unidade">{{ c.unidade }}</span>
+                          </span>
+                        </label>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+              <div class="apoio nota">
+                Valores deduzidos dos custos estimados de {{ mesDoTotal() }}. As regras de rateio
+                ainda precisam ser confirmadas.
+              </div>
+              @if (v.mudou) {
+                <button type="button" class="voltar" (click)="voltar()">
+                  Voltar às premissas de {{ mesDoTotal() }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="apoio subtitulo">Nenhum custo estimado ainda.</div>
+      }
+    }
+  }
+</section>

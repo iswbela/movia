@@ -1,6 +1,7 @@
 -- Gerado por scripts/gerar_seed_rentabilidade.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
 -- Custos estimados fictícios da Irmãos Lessa por contrato, só no perfil "local" (028): só os custos (RN-4),
 -- competência no mês anterior ao de hoje. A receita vem da medição na leitura (RN-2).
+-- Desde a 030c, também a frota por tipo de veículo e as premissas de referência (RN-1).
 -- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
@@ -22,5 +23,41 @@ ON CONFLICT (id) DO UPDATE SET
     combustivel = EXCLUDED.combustivel, motoristas = EXCLUDED.motoristas, manutencao = EXCLUDED.manutencao,
     veiculos = EXCLUDED.veiculos, motoristas_alocados = EXCLUDED.motoristas_alocados,
     km_estimado = EXCLUDED.km_estimado;
+
+-- 030c, RN-1: a frota estimada de cada contrato por tipo de veículo.
+INSERT INTO movia.rentabilidade_frota (id, empresa_id, contrato_id, competencia, tipo_veiculo, quantidade, km)
+SELECT f.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', f.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,
+       f.tipo_veiculo, f.quantidade, f.km
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
+  CROSS JOIN (VALUES
+    ('84984ff2-4ee4-577c-926e-7570c376d888'::uuid, '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7'::uuid, 'onibus', 4, 36219),
+    ('5f1d55f9-f5d9-5379-ad16-67d65e677614'::uuid, '2d3e1745-fcf5-50dc-89da-9005d108abae'::uuid, 'micro', 2, 4619),
+    ('e1a8f055-83f0-5690-885c-cc54df3016d9'::uuid, 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35'::uuid, 'onibus', 3, 8190),
+    ('7b14f186-0154-5dc2-8d7f-ab469c79a954'::uuid, '59824d7b-a8b9-5216-82a0-255bd0e64959'::uuid, 'micro', 1, 967),
+    ('9d6a9b02-5dee-5da9-9303-cda2adee8c1e'::uuid, '59824d7b-a8b9-5216-82a0-255bd0e64959'::uuid, 'van', 1, 967),
+    ('85551173-6bfd-50bf-bdc1-8585dab5fd56'::uuid, '78d47153-b97b-5f7d-9e65-ae9f335cb302'::uuid, 'van', 1, 1612)
+  ) AS f (id, contrato_id, tipo_veiculo, quantidade, km)
+ON CONFLICT (id) DO UPDATE SET
+    contrato_id = EXCLUDED.contrato_id, competencia = EXCLUDED.competencia,
+    tipo_veiculo = EXCLUDED.tipo_veiculo, quantidade = EXCLUDED.quantidade, km = EXCLUDED.km;
+
+-- 030c, RN-1: as premissas de referência da competência.
+INSERT INTO movia.rentabilidade_premissa (id, empresa_id, competencia, diesel_litro, consumo_onibus, consumo_micro, consumo_van, custo_motorista, manutencao_onibus, manutencao_micro, manutencao_van, seguro_onibus, seguro_micro, seguro_van)
+SELECT '317e6f52-f67a-511e-99b9-d2f1c5511a07'::uuid, '6f1c2a40-1e55-4a7a-9c1d-000000000001', (date_trunc('month', dia.d) - interval '1 month')::date,
+       6.19, 2.6, 4.2, 7.5, 5300.00, 0.58, 0.45, 0.38, 7800.00, 4900.00, 3300.00
+  FROM (SELECT '${diaDaMassa}'::date AS d) dia
+ON CONFLICT (id) DO UPDATE SET
+    competencia = EXCLUDED.competencia,
+    diesel_litro = EXCLUDED.diesel_litro,
+    consumo_onibus = EXCLUDED.consumo_onibus,
+    consumo_micro = EXCLUDED.consumo_micro,
+    consumo_van = EXCLUDED.consumo_van,
+    custo_motorista = EXCLUDED.custo_motorista,
+    manutencao_onibus = EXCLUDED.manutencao_onibus,
+    manutencao_micro = EXCLUDED.manutencao_micro,
+    manutencao_van = EXCLUDED.manutencao_van,
+    seguro_onibus = EXCLUDED.seguro_onibus,
+    seguro_micro = EXCLUDED.seguro_micro,
+    seguro_van = EXCLUDED.seguro_van;
 
 SELECT set_config('app.empresa_id', '', true);

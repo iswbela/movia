@@ -180,6 +180,47 @@
   --mv-relatorio-atraso: #f0a86a;
   --mv-relatorio-nao-realizada: #e23a2b;
 
+  /* Financeiro (030a, design Financeiro): cores de estado do design; o vermelho de destaque é o da marca. */
+  --mv-financeiro-vencida-fundo: #fdecea;
+  --mv-financeiro-vencida-texto: #b3261a;
+  --mv-financeiro-laranja-fundo: #fff0e3;
+  --mv-financeiro-laranja-texto: #a3470a;
+  --mv-financeiro-verde-fundo: #eaf6ef;
+  --mv-financeiro-verde-texto: #1b6b33;
+  --mv-financeiro-ponto-laranja: #e0702a;
+  --mv-financeiro-ponto-cinza: #8a8986;
+  --mv-financeiro-barra-despesa: #8a8986;
+  --mv-financeiro-quadro-fundo: #f9f9fa;
+  --mv-financeiro-borda-hover: #d6d8dc;
+  --mv-financeiro-borda-tracejada: #dcdee2;
+  --mv-financeiro-sombra-faixa: 0 1px 2px rgba(20, 24, 40, 0.06);
+  --mv-raio-faixa: 18px;
+
+  /* Caixa projetado (030b, design Financeiro): o gráfico diário, o selo "projeção" e o interruptor. */
+  --mv-caixa-saldo: #c9ccd2;
+  --mv-caixa-menor: #e0702a;
+  --mv-caixa-escolhido: #24221f;
+  --mv-caixa-entrada: #2a9d4f;
+  --mv-caixa-saida: #6b6966;
+  --mv-caixa-feriado-fundo: #fff0e3;
+  --mv-caixa-feriado-borda: #f3d2b5;
+  --mv-caixa-fim-de-semana: #f5f6f8;
+  --mv-caixa-grade: #e3e5e9;
+  --mv-caixa-dia-fundo: #f5f6f8;
+  --mv-caixa-interruptor-desligado: #d6d8dc;
+  --mv-caixa-projecao-fundo: #e8eefb;
+  --mv-caixa-projecao-texto: #2456a8;
+
+  /* Rentabilidade (030c, design Financeiro): o roxo da estimativa e a gaveta do contrato. */
+  --mv-estimativa-texto: #5b3fa0;
+  --mv-estimativa-fundo: #f1ecfa;
+  --mv-estimativa-painel: #f9f8fc;
+  --mv-estimativa-borda: #ebe5f6;
+  --mv-estimativa-sublinhado: #a993d6;
+  --mv-gaveta-veu: rgba(36, 34, 31, 0.35);
+  --mv-gaveta-sombra: -24px 0 48px rgba(20, 24, 40, 0.14);
+  --mv-gaveta-listra: #fafafa;
+
   /* Mapa (025): uma cor por contrato, na ordem dos contratos, sem o azul dos veículos em viagem.
      O Leaflet desenha com atributos SVG: a tela lê estes valores com getComputedStyle. */
   --mv-mapa-contrato-1: #e11d2e;

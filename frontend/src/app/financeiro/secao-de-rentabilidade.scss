@@ -1,0 +1,398 @@
+// Rentabilidade (030c): medidas, cantos e cores do bloco #fin-rent do design Financeiro.dc.html.
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.cartao {
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-secao);
+  padding: 22px 24px;
+  box-shadow: var(--mv-sombra-secao);
+  min-width: 0;
+}
+
+button {
+  font-family: inherit;
+}
+
+.apoio {
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+.cabeca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+}
+
+.selo-estimado {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--mv-estimativa-fundo);
+  color: var(--mv-estimativa-texto);
+}
+
+.botao-premissas {
+  all: unset;
+  cursor: pointer;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-texto);
+
+  &.aberto {
+    background: var(--mv-estimativa-fundo);
+    color: var(--mv-estimativa-texto);
+  }
+}
+
+.subtitulo {
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+
+.legenda {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--mv-lista-secundario);
+
+  b {
+    color: var(--mv-lista-texto);
+  }
+
+  .estimado {
+    font-weight: 700;
+  }
+}
+
+.estimado {
+  color: var(--mv-estimativa-texto);
+  font-weight: 600;
+  border-bottom: 1.5px dotted var(--mv-estimativa-sublinhado);
+
+  &.forte {
+    font-weight: 800;
+  }
+}
+
+.corpo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
+  gap: 20px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+.rolagem {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+// Tabela (RN-5)
+.tabela {
+  min-width: 760px;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.3fr) 104px 112px 112px 150px 140px;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 10px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--mv-lista-divisor);
+
+  &.cabecalho {
+    align-items: end;
+    padding: 8px 10px;
+    font-weight: 700;
+    color: var(--mv-lista-secundario);
+  }
+
+  &.contrato {
+    cursor: pointer;
+    border-radius: 10px;
+
+    &:hover {
+      background: var(--mv-lista-linha-hover);
+    }
+  }
+
+  &.total {
+    padding: 12px 10px;
+    border-bottom: 0;
+  }
+}
+
+.nome {
+  min-width: 0;
+}
+
+.direita {
+  text-align: right;
+}
+
+.centro {
+  text-align: center;
+}
+
+.roxo {
+  color: var(--mv-estimativa-texto);
+  font-weight: 700;
+}
+
+.margem {
+  display: grid;
+  grid-template-columns: 1fr 54px;
+  gap: 6px;
+  align-items: center;
+}
+
+.trilho {
+  position: relative;
+  height: 10px;
+  background: var(--mv-casca-fundo);
+  border-radius: 5px;
+}
+
+.eixo {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--mv-financeiro-ponto-cinza);
+}
+
+.barra {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+  background: var(--mv-lista-grafite);
+
+  &.negativa {
+    background: var(--mv-financeiro-ponto-laranja);
+  }
+}
+
+.pct {
+  text-align: right;
+  color: var(--mv-estimativa-texto);
+  font-weight: 700;
+}
+
+.leitura {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-secundario);
+
+  &[data-cor='verde'] {
+    background: var(--mv-financeiro-verde-fundo);
+    color: var(--mv-financeiro-verde-texto);
+  }
+
+  &[data-cor='laranja'] {
+    background: var(--mv-financeiro-laranja-fundo);
+    color: var(--mv-financeiro-laranja-texto);
+  }
+
+  &[data-cor='sem'] {
+    background: transparent;
+    color: var(--mv-lista-apoio);
+    padding: 0;
+  }
+}
+
+// Premissas (RN-6)
+.premissas {
+  background: var(--mv-estimativa-painel);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: inset 0 0 0 1px var(--mv-estimativa-borda);
+}
+
+.premissas-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+  }
+}
+
+.grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.grupo-titulo {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.campos {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--mv-lista-secundario);
+  flex: 1 1 90px;
+  min-width: 0;
+}
+
+.caixa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--mv-cor-branco);
+  border-radius: 10px;
+  padding: 0 10px;
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+
+  &.mudado {
+    box-shadow: inset 0 0 0 1.5px var(--mv-estimativa-texto);
+  }
+
+  &.invalido {
+    box-shadow: inset 0 0 0 1.5px var(--mv-cor-marca);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--mv-lista-ativo-texto);
+    outline-offset: 2px;
+  }
+
+  input {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--mv-lista-texto);
+    padding: 7px 0;
+  }
+}
+
+.unidade {
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+  white-space: nowrap;
+}
+
+.nota {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+
+.voltar {
+  all: unset;
+  cursor: pointer;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mv-lista-texto);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button:focus-visible,
+.linha.contrato:focus-visible {
+  outline: 2px solid var(--mv-lista-ativo-texto);
+  outline-offset: 2px;
+}
+
+// Estados
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bloco-esqueleto {
+  background: var(--mv-lista-esqueleto);
+  border-radius: 14px;
+  animation: pulsar 1.2s ease-in-out infinite;
+
+  &.linha-curta {
+    height: 40px;
+    max-width: 560px;
+  }
+
+  &.tabela {
+    height: 320px;
+  }
+}
+
+@keyframes pulsar {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bloco-esqueleto {
+    animation: none;
+  }
+}
+
+.erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.botao-escuro {
+  all: unset;
+  cursor: pointer;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+}

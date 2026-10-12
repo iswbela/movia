@@ -23,7 +23,10 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.DocumentosDeTeste;
 import br.com.movia.teste.TesteIntegrado;
 
-/** Rentabilidade por contrato (demanda 028), com Postgres real e RLS: perfis, isolamento e a receita lida. */
+/**
+ * Rentabilidade com premissas e gaveta do contrato (demanda 030c), com Postgres real e RLS: perfis,
+ * isolamento e a empresa sem custos.
+ */
 @AutoConfigureMockMvc
 class RentabilidadeApiTest extends TesteIntegrado {
 
@@ -33,42 +36,50 @@ class RentabilidadeApiTest extends TesteIntegrado {
 	@Autowired
 	MockMvc mvc;
 
-	record Cenario(UUID empresa, UUID contrato, UUID medicao, UUID custo) {
+	record Cenario(UUID empresa, UUID contrato, UUID medicao) {
 	}
 
 	/**
-	 * Uma empresa com um contrato, a medição do mês anterior (quando {@code receita} não é nula) e os custos
-	 * estimados do mesmo mês: combustível 1.000,00, motoristas 2.000,00 (1 mot.), manutenção 300,00 e
-	 * veículos 700,00 (custo total 4.000,00).
+	 * Uma empresa com um contrato, a medição do mês anterior, os custos estimados do mesmo mês (combustível
+	 * 1.000,00, motoristas 2.000,00 com 1 motorista, manutenção 300,00 e veículos 700,00), a frota (2 ônibus,
+	 * 500 km) e as premissas de referência, com o preço do diesel em {@code diesel}.
 	 */
-	Cenario cenario(String cliente, String numeroDoContrato, String receita) {
+	Cenario cenario(String cliente, String numeroDoContrato, String receita, String diesel) {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID clienteId = UUID.randomUUID();
 		UUID contrato = UUID.randomUUID();
-		UUID custo = UUID.randomUUID();
 		LocalDate competencia = LocalDate.now(FUSO).minusMonths(1).withDayOfMonth(1);
-		DocumentosDeTeste.executarNoContexto(empresa, "insert into movia.cliente (id, empresa_id, nome) values (?, ?, ?)",
-				clienteId, empresa, cliente);
+		DocumentosDeTeste.executarNoContexto(empresa,
+				"insert into movia.cliente (id, empresa_id, nome, contato_nome) values (?, ?, ?, ?)", clienteId,
+				empresa, cliente, "Contato de " + cliente);
 		DocumentosDeTeste.executarNoContexto(empresa, """
-				insert into movia.contrato (id, empresa_id, cliente_id, numero, vigencia_inicio, vigencia_fim, dias_operacao,
-				    tolerancia_atraso_min, cobranca_modelo)
-				values (?, ?, ?, ?, date '2023-01-01', date '2099-12-31', 'todos os dias', 10, 'fixo_mensal_por_veiculo')""",
-				contrato, empresa, clienteId, numeroDoContrato);
-		UUID medicao = null;
-		if (receita != null) {
-			medicao = UUID.randomUUID();
-			DocumentosDeTeste.executarNoContexto(empresa, """
-					insert into movia.medicao (id, empresa_id, contrato_id, competencia, status, dias_operacao, km_em_linha,
-					    viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras,
-					    atrasos_acima_tolerancia, valor_total)
-					values (?, ?, ?, ?, 'em_conferencia', 30, 1000, 100, 100, 0, 0, 0, ?::numeric)""", medicao, empresa,
-					contrato, competencia, receita);
-		}
+				insert into movia.contrato (id, empresa_id, cliente_id, numero, objeto, vigencia_inicio, vigencia_fim,
+				    dias_operacao, tolerancia_atraso_min, cobranca_modelo, valor_por_viagem)
+				values (?, ?, ?, ?, ?, date '2023-01-01', date '2099-12-31', 'todos os dias', 10, 'por_viagem', 200)""",
+				contrato, empresa, clienteId, numeroDoContrato, "Objeto de " + cliente);
+		UUID medicao = UUID.randomUUID();
+		DocumentosDeTeste.executarNoContexto(empresa, """
+				insert into movia.medicao (id, empresa_id, contrato_id, competencia, status, dias_operacao, km_em_linha,
+				    viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras,
+				    atrasos_acima_tolerancia, valor_total)
+				values (?, ?, ?, ?, 'rascunho', 30, 480, 100, 100, 0, 0, 0, ?::numeric)""", medicao, empresa, contrato,
+				competencia, receita);
 		DocumentosDeTeste.executarNoContexto(empresa, """
 				insert into movia.rentabilidade_custo (id, empresa_id, contrato_id, competencia, combustivel, motoristas,
 				    manutencao, veiculos, motoristas_alocados, km_estimado)
-				values (?, ?, ?, ?, 1000.00, 2000.00, 300.00, 700.00, 1, 500)""", custo, empresa, contrato, competencia);
-		return new Cenario(empresa, contrato, medicao, custo);
+				values (?, ?, ?, ?, 1000.00, 2000.00, 300.00, 700.00, 1, 500)""", UUID.randomUUID(), empresa, contrato,
+				competencia);
+		DocumentosDeTeste.executarNoContexto(empresa, """
+				insert into movia.rentabilidade_frota (id, empresa_id, contrato_id, competencia, tipo_veiculo,
+				    quantidade, km)
+				values (?, ?, ?, ?, 'onibus', 2, 500)""", UUID.randomUUID(), empresa, contrato, competencia);
+		DocumentosDeTeste.executarNoContexto(empresa, """
+				insert into movia.rentabilidade_premissa (id, empresa_id, competencia, diesel_litro, consumo_onibus,
+				    consumo_micro, consumo_van, custo_motorista, manutencao_onibus, manutencao_micro, manutencao_van,
+				    seguro_onibus, seguro_micro, seguro_van)
+				values (?, ?, ?, ?::numeric, 2.5, 4, 7, 2000, 0.6, 0.5, 0.4, 350, 300, 250)""", UUID.randomUUID(),
+				empresa, competencia, diesel);
+		return new Cenario(empresa, contrato, medicao);
 	}
 
 	ClienteDaApi entrarComo(UUID empresa, String perfil) throws Exception {
@@ -94,24 +105,27 @@ class RentabilidadeApiTest extends TesteIntegrado {
 	}
 
 	@Test
-	void ca4_motoristaTrafegoManutencaoEClienteRecebem403_administradorDiretorEAdministrativoVeem() throws Exception {
-		Cenario c = cenario("Cliente Perfis", "CT-9001", "5000.00");
+	void ca9_motoristaTrafegoManutencaoEClienteRecebem403NaRentabilidadeENaGaveta_osOutrosVeem() throws Exception {
+		Cenario c = cenario("Cliente Perfis", "CT-9001", "5000.00", "6.00");
+		String gaveta = "/api/rentabilidade/contratos/" + c.contrato();
 		for (String perfil : List.of("motorista", "trafego", "manutencao", "cliente")) {
 			ClienteDaApi api = entrarComo(c.empresa(), perfil);
 			assertThat(chamar(api, "/api/rentabilidade").getStatus()).as(perfil).isEqualTo(403);
+			assertThat(chamar(api, gaveta).getStatus()).as(perfil).isEqualTo(403);
 		}
 		for (String perfil : List.of("administrador", "diretor", "administrativo")) {
 			ClienteDaApi api = entrarComo(c.empresa(), perfil);
-			assertThat(JsonPath.<List<String>>read(corpo(chamar(api, "/api/rentabilidade")), "$.contratos[*].contrato"))
+			assertThat(JsonPath.<List<String>>read(corpo(chamar(api, "/api/rentabilidade")), "$.contratos[*].numero"))
 				.as(perfil)
 				.containsExactly("CT-9001");
+			assertThat((String) JsonPath.read(corpo(chamar(api, gaveta)), "$.numero")).as(perfil).isEqualTo("CT-9001");
 		}
 	}
 
 	@Test
-	void ca5_empresaBVeSoOContratoDeB_eOTotalSoSomaB() throws Exception {
-		Cenario a = cenario("Cliente Exclusivo da Alfa", "CT-9101", "777777.00");
-		Cenario b = cenario("Cliente da Beta", "CT-9202", "5000.00");
+	void ca10_bVeSoOContratoDeBComAsPremissasDeB_eAGavetaDeUmContratoDeAResponde404() throws Exception {
+		Cenario a = cenario("Cliente Exclusivo da Alfa", "CT-9101", "777777.00", "6.00");
+		Cenario b = cenario("Cliente da Beta", "CT-9202", "5000.00", "7.10");
 		ClienteDaApi diretorB = entrarComo(b.empresa(), "diretor");
 
 		String json = corpo(chamar(diretorB, "/api/rentabilidade"));
@@ -119,52 +133,49 @@ class RentabilidadeApiTest extends TesteIntegrado {
 			.containsExactly(b.contrato().toString());
 		assertThat(JsonPath.<List<String>>read(json, "$.contratos[*].medicaoId"))
 			.containsExactly(b.medicao().toString());
-		assertThat(numero(JsonPath.read(json, "$.total.receita"))).isEqualByComparingTo("5000.00");
-		assertThat(numero(JsonPath.read(json, "$.total.custoTotal"))).isEqualByComparingTo("4000.00");
-		assertThat(numero(JsonPath.read(json, "$.total.margem"))).isEqualByComparingTo("1000.00");
-		assertThat(numero(JsonPath.read(json, "$.total.margemPercentual"))).isEqualByComparingTo("20.0");
-		assertThat((Integer) JsonPath.read(json, "$.total.motoristasAlocados")).isEqualTo(1);
-		assertThat(json).doesNotContain("CT-9101", "Alfa", "777777", a.contrato().toString(), a.custo().toString());
+		assertThat(numero(JsonPath.read(json, "$.contratos[0].receita"))).isEqualByComparingTo("5000.00");
+		assertThat(numero(JsonPath.read(json, "$.contratos[0].custos.combustivel"))).isEqualByComparingTo("1000.00");
+		assertThat((Integer) JsonPath.read(json, "$.contratos[0].motoristasAlocados")).isEqualTo(1);
+		assertThat(JsonPath.<List<String>>read(json, "$.contratos[0].frota[*].tipo")).containsExactly("onibus");
+		assertThat(numero(JsonPath.read(json, "$.premissas.diesel"))).isEqualByComparingTo("7.10");
+		assertThat(json).doesNotContain("CT-9101", "Alfa", "777777", a.contrato().toString());
+
+		String gavetaB = corpo(chamar(diretorB, "/api/rentabilidade/contratos/" + b.contrato()));
+		assertThat((String) JsonPath.read(gavetaB, "$.cliente")).isEqualTo("Cliente da Beta");
+		assertThat((String) JsonPath.read(gavetaB, "$.medicao.id")).isEqualTo(b.medicao().toString());
+		assertThat((Integer) JsonPath.read(gavetaB, "$.medicao.kmEmLinha")).isEqualTo(480);
+		assertThat(chamar(diretorB, "/api/rentabilidade/contratos/" + a.contrato()).getStatus()).isEqualTo(404);
+		assertThat(chamar(diretorB, "/api/rentabilidade/contratos/" + UUID.randomUUID()).getStatus()).isEqualTo(404);
 	}
 
 	@Test
-	void hipotese_contratoComCustoESemMedicao_receitaEMargemNulas_eOTotalSemReceita() throws Exception {
-		Cenario c = cenario("Cliente Sem Medição", "CT-9301", null);
-		String json = corpo(chamar(entrarComo(c.empresa(), "diretor"), "/api/rentabilidade"));
-
-		assertThat(JsonPath.<List<Object>>read(json, "$.contratos")).hasSize(1);
-		assertThat((Object) JsonPath.read(json, "$.contratos[0].receita")).isNull();
-		assertThat((Object) JsonPath.read(json, "$.contratos[0].medicaoId")).isNull();
-		assertThat((Object) JsonPath.read(json, "$.contratos[0].margem")).isNull();
-		assertThat((Object) JsonPath.read(json, "$.contratos[0].margemPercentual")).isNull();
-		assertThat(numero(JsonPath.read(json, "$.contratos[0].custoTotal"))).isEqualByComparingTo("4000.00");
-		assertThat((String) JsonPath.read(json, "$.contratos[0].cliente")).isEqualTo("Cliente Sem Medição");
-		assertThat((Object) JsonPath.read(json, "$.total.receita")).isNull();
-		assertThat((Object) JsonPath.read(json, "$.total.margem")).isNull();
+	void ca11_empresaSemCustos_semCompetenciaSemPremissasESemContratos() throws Exception {
+		UUID empresa = BancoComoDono.criarEmpresa(true);
+		String json = corpo(chamar(entrarComo(empresa, "diretor"), "/api/rentabilidade"));
+		assertThat((Object) JsonPath.read(json, "$.competencia")).isNull();
+		assertThat((Integer) JsonPath.read(json, "$.mesesComCusto")).isZero();
+		assertThat((Object) JsonPath.read(json, "$.premissas")).isNull();
+		assertThat(JsonPath.<List<Object>>read(json, "$.contratos")).isEmpty();
 	}
 
 	@Test
-	void mesSemCusto_listaVaziaSemTotal_eCompetenciaInvalidaDa400() throws Exception {
-		Cenario c = cenario("Cliente Mês Vazio", "CT-9401", "5000.00");
-		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor");
-		String competencia = LocalDate.now(FUSO).minusMonths(1).toString().substring(0, 7);
-
-		String vazio = corpo(chamar(diretor, "/api/rentabilidade?competencia=2001-01"));
-		assertThat(JsonPath.<List<Object>>read(vazio, "$.contratos")).isEmpty();
-		assertThat((Object) JsonPath.read(vazio, "$.total")).isNull();
-		assertThat(JsonPath.<List<String>>read(vazio, "$.competencias")).containsExactly(competencia);
-		assertThat(chamar(diretor, "/api/rentabilidade?competencia=setembro").getStatus()).isEqualTo(400);
-	}
-
-	@Test
-	void rn3_percentualComUmaCasaMeiaParaCima() {
-		assertThat(ServicoDeRentabilidade.percentual(new BigDecimal("-4123.00"), new BigDecimal("22320.00")))
-			.isEqualByComparingTo("-18.5");
-		assertThat(ServicoDeRentabilidade.percentual(new BigDecimal("30293.92"), new BigDecimal("410535.00")))
-			.isEqualByComparingTo("7.4");
-		assertThat(ServicoDeRentabilidade.percentual(BigDecimal.ZERO, new BigDecimal("26443.00")))
-			.isEqualByComparingTo("0.0");
-		assertThat(ServicoDeRentabilidade.percentual(BigDecimal.ONE, BigDecimal.ZERO)).isNull();
+	void ca10_frotaEPremissasDeOutraEmpresaNaoSeGravamNemSeLeem() {
+		Cenario a = cenario("Cliente Gravação Alfa", "CT-9501", "100.00", "6.00");
+		UUID b = BancoComoDono.criarEmpresa(true);
+		LocalDate competencia = LocalDate.now(FUSO).minusMonths(1).withDayOfMonth(1);
+		// Na empresa B, gravar uma linha com o empresa_id de A falha (WITH CHECK do RLS).
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> DocumentosDeTeste.executarNoContexto(b, """
+				insert into movia.rentabilidade_frota (id, empresa_id, contrato_id, competencia, tipo_veiculo,
+				    quantidade, km)
+				values (?, ?, ?, ?, 'van', 1, 10)""", UUID.randomUUID(), a.empresa(), a.contrato(), competencia))
+			.hasMessageContaining("row-level security");
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> DocumentosDeTeste.executarNoContexto(b, """
+				insert into movia.rentabilidade_premissa (id, empresa_id, competencia, diesel_litro, consumo_onibus,
+				    consumo_micro, consumo_van, custo_motorista, manutencao_onibus, manutencao_micro, manutencao_van,
+				    seguro_onibus, seguro_micro, seguro_van)
+				values (?, ?, date '2001-01-01', 6, 2.5, 4, 7, 2000, 0.6, 0.5, 0.4, 350, 300, 250)""",
+				UUID.randomUUID(), a.empresa()))
+			.hasMessageContaining("row-level security");
 	}
 
 }

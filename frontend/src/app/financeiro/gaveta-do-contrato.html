@@ -1,0 +1,179 @@
+<div class="veu" (click)="fechar.emit()" aria-hidden="true"></div>
+<aside
+  role="dialog"
+  aria-modal="true"
+  class="gaveta"
+  [attr.aria-label]="vista()?.titulo ?? 'Contrato'"
+>
+  <div class="topo">
+    <div class="topo-linha">
+      <span class="selo-tipo">Contrato</span>
+      <button
+        #fecharGaveta
+        type="button"
+        class="fechar"
+        aria-label="Fechar"
+        (click)="fechar.emit()"
+      >
+        ×
+      </button>
+    </div>
+    @if (vista(); as v) {
+      <h3>{{ v.titulo }}</h3>
+      <div class="apoio">{{ v.sub }}</div>
+      <div class="valor-linha">
+        <b class="valor">{{ v.valor }}</b>
+        @if (v.leitura; as l) {
+          <span class="leitura" [attr.data-cor]="l.cor">{{ l.texto }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="conteudo">
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="esqueleto" aria-busy="true" aria-label="Carregando o contrato">
+          <div class="bloco-esqueleto curto"></div>
+          <div class="bloco-esqueleto medio"></div>
+          <div class="bloco-esqueleto alto"></div>
+        </div>
+      }
+
+      @case ('erro') {
+        <div class="erro" role="alert">
+          <p>Não foi possível carregar o contrato. Verifique sua conexão e tente de novo.</p>
+          <button type="button" class="botao-escuro" (click)="carregar()">Tentar de novo</button>
+        </div>
+      }
+
+      @default {
+        @if (vista(); as v) {
+          <div class="fatos">
+            @for (f of v.fatos; track f.k) {
+              <div>
+                <div class="apoio">{{ f.k }}</div>
+                <div class="fato">{{ f.v }}</div>
+              </div>
+            }
+          </div>
+
+          <div class="bloco operacao">
+            <div class="bloco-cabeca">
+              <div class="bloco-titulo">Operação de {{ v.mes }}</div>
+              <span class="apoio">{{ v.operacao }}</span>
+              @if (v.medicaoId) {
+                <a class="abrir-medicao" [routerLink]="['/financeiro/medicoes', v.medicaoId]"
+                  >Abrir medição →</a
+                >
+              }
+            </div>
+            @if (v.quadros.length) {
+              <div class="quadros">
+                @for (q of v.quadros; track q.k) {
+                  <div class="quadro">
+                    <div class="apoio">{{ q.k }}</div>
+                    <div class="quadro-valor" [class.laranja]="q.laranja">{{ q.v }}</div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="deixa">
+            <div class="bloco-cabeca">
+              <div class="bloco-titulo">Quanto deixa em {{ v.mes }}</div>
+              <span class="selo-estimativa">estimativa</span>
+            </div>
+            <div class="conta">
+              <span>Recebe (medição, real)</span><b class="direita">{{ v.recebe }}</b>
+              @for (c of v.custos; track c.k) {
+                <span class="custo"
+                  >{{ c.k }}<br /><span class="apoio">{{ c.conta }}</span></span
+                >
+                <span class="direita roxo">{{ c.v }}</span>
+              }
+              <b class="soma">Deixa</b><b class="soma direita roxo">{{ v.deixa }}</b>
+            </div>
+          </div>
+
+          <div class="bloco">
+            <div class="bloco-titulo">Notas fiscais do cliente</div>
+            @for (n of v.notas; track n.numero) {
+              <div class="nota" [attr.data-numero]="n.numero">
+                <span
+                  ><b>{{ n.descricao }}</b
+                  ><br /><span class="apoio">{{ n.vence }}</span></span
+                >
+                <span class="status" [attr.data-cor]="n.cor">{{ n.status }}</span>
+                <b>{{ n.valor }}</b>
+              </div>
+            } @empty {
+              <div class="apoio vazio">Nenhuma nota deste cliente.</div>
+            }
+          </div>
+
+          <div class="bloco">
+            <div class="bloco-cabeca">
+              <div class="bloco-titulo">Viagens que geraram desconto ou atraso</div>
+              <span class="apoio">só o que foi registrado</span>
+            </div>
+            @for (f of v.falhas; track f.viagemId) {
+              <div class="falha">
+                <button
+                  type="button"
+                  class="falha-linha"
+                  [attr.aria-expanded]="aberta() === f.viagemId"
+                  (click)="alternar(f.viagemId)"
+                >
+                  <span class="apoio">{{ f.dia }}</span>
+                  <span class="falha-nome"
+                    ><b>{{ f.viagem }}</b
+                    ><br /><span class="secundario">{{ f.linha }}</span></span
+                  >
+                  <span class="o-que" [class.atraso]="f.atraso">{{ f.falha }}</span>
+                  <span class="seta" aria-hidden="true">{{
+                    aberta() === f.viagemId ? '▾' : '▸'
+                  }}</span>
+                </button>
+                @if (aberta() === f.viagemId) {
+                  <div class="falha-fatos">
+                    @for (x of f.fatos; track x.k) {
+                      <div>
+                        <div class="apoio">{{ x.k }}</div>
+                        <div class="fato">{{ x.v }}</div>
+                      </div>
+                    }
+                    <div class="rodape apoio">
+                      Horários, ônibus, motorista e km desta viagem estão no registro completo, na
+                      <a [routerLink]="['/viagens', f.viagemId]">página Viagens</a>.
+                    </div>
+                  </div>
+                }
+              </div>
+            } @empty {
+              <div class="sem-falhas">{{ v.semFalhas }}</div>
+            }
+          </div>
+
+          <div class="rastreador">
+            <div class="bloco-cabeca">
+              <div class="bloco-titulo">Com o rastreador (fase 2)</div>
+              <span class="selo-cinza">ainda não disponível</span>
+            </div>
+            <div class="apoio">
+              Quando o rastreador for integrado, cada viagem poderá mostrar também:
+            </div>
+            <div class="itens-rastreador apoio">
+              <span>· Rota percorrida no mapa</span>
+              <span>· Pontos de parada e tempo parado</span>
+              <span>· Freadas bruscas</span>
+              <span>· Velocidade e deslocamento</span>
+            </div>
+            <div class="apoio">Nenhum desses dados existe hoje no sistema.</div>
+          </div>
+        }
+      }
+    }
+  </div>
+</aside>
