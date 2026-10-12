@@ -1,7 +1,7 @@
 ---
 id: 036
 titulo: Deixar a Escala do dia igual ao design atual
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [015a, 015b, 015c]
 telas: ["docs/design/atual/Escala.dc.html (página inteira, inclusive o <script>: renderVals, mkTrip, livres, probCards, modais e aviso)"]
@@ -272,6 +272,14 @@ Massa `docs/design/dados-ficticios.json`, seed do perfil local, D = 06/10/2026 �
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend (sem migração, só leitura do `GET /api/escala`):**
+  - `ServicoDaEscala`: cada conflito ganha `nivel` (`vencido` ou `alerta`) e `destaques` (os que o `CalculoDosConflitos` já calcula para o Início). O rótulo da RN-11 é montado na Escala (`RotuloNaEscala`), a partir do tipo e de o motorista ter caído pelo problema avisado (`trechosDosMotoristas`) ou pelo documento. O `CalculoDosConflitos` e os rótulos do Início ("Bloqueante · escala/horário") não mudam.
+  - `resumo.viagens` sem as canceladas (RN-5).
+  - `enviadasHoje`: a soma de `escala_envio.quantidade` em D (RN-4), num método novo da `LeituraDoDia`, sem mexer no `Lido`.
+- **Frontend (`escala/`):** cabeçalho com a cápsula, chips "N alertas", situação sem ícone; quadro com fileira de 50px, bloco de 32px/11px, ícone no lugar do atraso, cancelada e não realizada riscadas, balão em linhas; legenda; painel da viagem selecionada; cartões de alerta (laranja com ação, cinza sem ação, resolvido) com negrito nos destaques e nos números; "Livres agora" em uma lista; diálogos com as medidas do design e o texto novo da confirmação e do rodapé do envio. A tela deixa de importar `frota/lista-de-onibus.scss` (que a 037a está mudando): os estilos de página que ela usava passam para `escala.scss`, com os valores do design.
+- **Testes:** `EscalaComOSeedTest` (CA-1, CA-3, CA-5, CA-7, CA-9), `EnvioDasAlteracoesComOSeedTest` (CA-8, soma do dia), `RotuloNaEscalaTest`; specs de componente `escala.spec.ts`, `escala-015b.spec.ts`, `escala-015c.spec.ts` e um `escala-036.spec.ts`; e2e `escala.spec.ts`.
+- **Riscos:** conflito de merge com a 031/031b no `ServicoDaEscala` (mudanças em trechos diferentes); a Poppins a 11px cabe menos que a Manrope (recalibrar `rotuloDoBloco`).
+
 ## Notas do dev
 Branch: `demanda/036-escala-fiel-ao-design`.
 
