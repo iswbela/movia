@@ -1,7 +1,7 @@
 ---
 id: 035
 titulo: Configurar os dados da empresa (nome, logo e telefone) e os prazos de aviso de documentos e preventiva
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [004, 007, 011a, 016a, 024]
 telas: ["Menu lateral, item 'Configurações' (hoje 'Em breve', 004 RN-2)", "docs/design/prototipo/Alertas.dc.html (modal 'Configurar avisos': 'Crítico a partir de 15 dias', 'Atenção a partir de 30 dias'; quadro 'Como funciona'; 'Os prazos são configuráveis.')", "PROMPT-DESIGN A9 ('configurar antecedência dos avisos … só um modal simples'), A8 (plano preventivo: em dia, próxima, vencida) e §3 ('nome e logo do cliente-piloto no topo')"]
@@ -133,6 +133,13 @@ Seeds do perfil local e massa `docs/design/dados-ficticios.json` (D = 06/10/2026
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V54** (`V54__configuracoes_da_empresa.sql`): `GRANT UPDATE (nome) ON movia.empresa` à aplicação (só a coluna; a política do RLS já limita à empresa do contexto; inserir e apagar continuam fechados; ADR-032); tabelas `empresa_dados` (telefone e logo atual, com `versao`) e `empresa_logo` (todo logo enviado, sem apagar), donas do módulo `empresas`; coluna `versao` em `faixa_severidade`; tabela `preventiva_limite` (km e dias da "próxima", com `versao`), dona do módulo `manutencao`. Todas com `empresa_id`, RLS forçado e índice começando por `empresa_id`. Reversão comentada no fim do arquivo.
+- **Donos de cada configuração** (APIs públicas, sem acesso a internals): `empresas.DadosDaEmpresa` (nome, telefone e logo atual), `documentos.FaixasDosPrazos` (faixas) e `documentos.ArquivosDaEmpresa` (guardar e ler o logo no object storage da ADR-024), `manutencao.LimitesDaPreventiva` (limites da "próxima"). Cada gravação confere a versão da seção e devolve "conflito" sem gravar.
+- **Módulo novo `configuracoes`**: só a tela. `ConfiguracoesController` (`/api/configuracoes`, `/empresa`, `/prazos`, `/preventiva`, `/historico` só para o administrador; `/logo` para a gestão), orquestra numa transação a gravação no dono e o histórico (`RegistroDeHistorico`, entidade `configuracoes`, registro = id da empresa). Ninguém depende dele.
+- **Leitura com os valores da empresa**: `RegrasDoPlano` recebe os limites (padrão 1.000 km e 15 dias); as faixas já eram lidas da tabela. Sessão (`GET /api/sessao`) passa a trazer o nome vigente e o id do logo atual, para o menu.
+- **Escala (015c)**: `CalculoDoEnvio.mensagem` ganha o rodapé "Dúvidas: (31) 3333-4444." no texto completo e no link de cada motorista; a solução sugerida (029) usa o mesmo rodapé.
+- **Frontend**: rota `/configuracoes` (tela com três cartões, histórico e `?secao=`), item do menu só para o administrador, logo no alto do menu (36 px), botão "Configurar avisos" em Alertas só para o administrador.
+- **Riscos**: conflito com PRs paralelos na casca e no menu (mudança pequena); o nome da sessão era fixo no login (agora é relido a cada `GET /api/sessao`).
 ## Notas do dev
 Branch: `demanda/035-configuracoes-da-empresa`.
 
