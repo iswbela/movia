@@ -1,4 +1,4 @@
-import { EnvioMarcado, UltimoEnvio } from './escala-api';
+import { EnvioMarcado } from './escala-api';
 import { emLista } from './troca';
 
 /** A frase fixa da prévia: o Movia não tem API de WhatsApp (015c, RN-5) [HIPÓTESE no texto]. */
@@ -15,12 +15,12 @@ export function rotuloDoEnvio(naoEnviadas: number): string {
 }
 
 /**
- * A situação à direita dos chips (RN-2): "3 alterações ainda não enviadas aos motoristas", "3
- * alterações enviadas às 06:43 · tudo enviado" ou nada.
+ * A situação à direita dos chips (015c, RN-2; 036, RN-4): "3 alterações ainda não enviadas aos
+ * motoristas", "3 alterações enviadas hoje · tudo enviado" (a soma do dia) ou nada.
  */
 export function situacaoDoEnvio(
   naoEnviadas: number,
-  ultimo: UltimoEnvio | null,
+  enviadasHoje: number,
 ): { pendente: boolean; texto: string } | null {
   if (naoEnviadas > 0) {
     return {
@@ -31,11 +31,10 @@ export function situacaoDoEnvio(
           : `${naoEnviadas.toLocaleString('pt-BR')} alterações ainda não enviadas aos motoristas`,
     };
   }
-  if (ultimo) {
-    const n = ultimo.quantidade;
+  if (enviadasHoje > 0) {
     return {
       pendente: false,
-      texto: `${n === 1 ? '1 alteração enviada' : `${n.toLocaleString('pt-BR')} alterações enviadas`} às ${ultimo.hora} · tudo enviado`,
+      texto: `${enviadasHoje === 1 ? '1 alteração enviada' : `${enviadasHoje.toLocaleString('pt-BR')} alterações enviadas`} hoje · tudo enviado`,
     };
   }
   return null;
@@ -46,14 +45,18 @@ export function afetados(n: number): string {
   return n === 1 ? '1 motorista afetado.' : `${n.toLocaleString('pt-BR')} motoristas afetados.`;
 }
 
-/** "Os outros 2 alertas continuam pendentes e não impedem este envio."; nulo sem nenhum (RN-5). */
-export function alertasPendentes(n: number): string | null {
+/**
+ * O rodapé do diálogo de envio, como no design (036, RN-14): "Os outros 2 alertas continuam pendentes —
+ * não impedem este envio.", "O outro alerta continua pendente — não impede este envio." ou "Não há outros
+ * alertas pendentes.".
+ */
+export function alertasPendentes(n: number): string {
   if (n <= 0) {
-    return null;
+    return 'Não há outros alertas pendentes.';
   }
   return n === 1
-    ? 'O outro alerta continua pendente e não impede este envio.'
-    : `Os outros ${n.toLocaleString('pt-BR')} alertas continuam pendentes e não impedem este envio.`;
+    ? 'O outro alerta continua pendente — não impede este envio.'
+    : `Os outros ${n.toLocaleString('pt-BR')} alertas continuam pendentes — não impedem este envio.`;
 }
 
 /**

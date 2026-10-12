@@ -1,33 +1,14 @@
-// Escala do dia (015b): trocar, sugestão, alterado não enviado e Livres agora.
+// Escala do dia: trocar, cartões de alerta, Livres agora, envio e desfazer (015b e 015c), com as medidas
+// do design atual (036).
 
-// "N alterações ainda não enviadas aos motoristas", à direita dos chips.
+// A situação do envio à direita dos chips, sem ícone (RN-4).
 .nao-enviadas {
   margin-left: auto;
-  align-self: center;
-  font: 600 14px/1.3 var(--mv-fonte);
-  color: var(--mv-viagem-no-horario-texto);
+  font: 400 13px/1.5 var(--mv-fonte);
+  color: var(--mv-escala-apoio);
 }
 
-// Alterado, não enviado: borda tracejada verde e "↻" (legenda do design).
-.bloco.alterada,
-.amostra.alterada {
-  border: 1.5px dashed var(--mv-viagem-barra-verde);
-}
-
-.amostra.alterada {
-  background: var(--mv-cor-branco);
-}
-
-.bloco .refeito {
-  color: var(--mv-viagem-no-horario-texto);
-}
-
-.alterada-nao-enviada {
-  margin: 8px 0 0;
-  font: 600 14px/1.3 var(--mv-fonte);
-  color: var(--mv-viagem-no-horario-texto);
-}
-
+// Os botões da viagem selecionada: pílulas cinza (RN-10).
 .acoes-da-viagem {
   display: flex;
   gap: 8px;
@@ -36,16 +17,19 @@
 }
 
 .botao-pilula {
+  display: inline-block;
   padding: 10px 16px;
   border: 0;
   border-radius: 999px;
   background: var(--mv-lista-chip-neutro);
   color: var(--mv-lista-texto);
-  font: 600 14px/1.2 var(--mv-fonte);
+  font: 600 14px/1.5 var(--mv-fonte);
+  text-decoration: none;
   cursor: pointer;
 
   &:hover {
-    background: var(--mv-lista-borda-chip);
+    background: var(--mv-escala-hover);
+    text-decoration: none;
   }
 
   &:focus-visible {
@@ -54,7 +38,94 @@
   }
 }
 
-// A sugestão no cartão do conflito, como no design: caixa branca com "Sugestão" em verde.
+// --- O cartão do alerta (RN-12) ---
+
+.alerta-da-escala {
+  margin-bottom: 10px;
+  border-radius: 16px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  // Com ação: laranja, a sugestão na caixa branca e o botão vermelho.
+  &.com-acao {
+    padding: 16px 18px;
+    background: var(--mv-alerta-critico-fundo);
+
+    .texto-do-alerta {
+      margin-top: 6px;
+      font-size: 15px;
+    }
+  }
+
+  // Sem ação: cinza, com a sugestão no rodapé.
+  &.sem-acao {
+    padding: 14px 18px;
+    background: var(--mv-casca-fundo);
+  }
+}
+
+.rotulo-do-alerta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 12px/1.5 var(--mv-fonte);
+  color: var(--mv-alerta-critico-texto);
+
+  .ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--mv-alerta-critico);
+  }
+
+  // "Vencido · documento": no vermelho da marca.
+  &.vencido {
+    color: var(--mv-cor-marca);
+
+    .ponto {
+      background: var(--mv-cor-marca);
+    }
+  }
+}
+
+.texto-do-alerta {
+  margin: 4px 0 0;
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  b {
+    font-weight: 700;
+  }
+}
+
+// O número da viagem leva ao bloco no quadro (015a): em negrito, sem cara de botão.
+.numero-da-viagem {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
 .sugestao {
   margin: 12px 0 0;
   padding: 12px 14px;
@@ -62,15 +133,17 @@
   background: var(--mv-cor-branco);
   font: 400 14px/1.45 var(--mv-fonte);
   color: var(--mv-lista-texto);
-
-  &.sem-candidato {
-    color: var(--mv-lista-apoio);
-  }
 }
 
 .rotulo-da-sugestao {
   font-weight: 700;
-  color: var(--mv-viagem-no-horario-texto);
+  color: var(--mv-escala-concluida-texto);
+}
+
+.rodape-do-alerta {
+  margin: 4px 0 0;
+  font: 400 13px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
 }
 
 .aplicar,
@@ -78,11 +151,11 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  margin-top: 10px;
-  padding: 12px 18px;
+  margin-top: 12px;
+  padding: 13px 18px;
   border: 0;
   border-radius: 12px;
-  font: 700 15px/1.2 var(--mv-fonte);
+  font: 700 15px/1.5 var(--mv-fonte);
   text-align: center;
   cursor: pointer;
 
@@ -93,27 +166,93 @@
 }
 
 .aplicar {
-  background: var(--mv-alerta-vencido);
+  background: var(--mv-cor-marca);
   color: var(--mv-cor-branco);
 
   &:hover {
-    background: var(--mv-alerta-vencido-texto);
+    background: var(--mv-cor-marca-hover);
   }
 }
 
+// "Afastar após a chegada" [HIPÓTESE no estilo: o design não desenha esse botão].
 .afastar {
-  background: var(--mv-cor-branco);
+  margin-top: 8px;
+  background: var(--mv-lista-chip-neutro);
   color: var(--mv-lista-texto);
-  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-caixa);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--mv-escala-hover);
+  }
 }
 
-.selo.sugerido {
-  white-space: normal;
+// --- Livres agora (RN-13) ---
+
+.livres {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.livre {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--mv-lista-divisor);
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  b {
+    min-width: 62px;
+    font-weight: 700;
+  }
+
+  &.indisponivel {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.descricao {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--mv-lista-apoio);
+}
+
+.selo {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font: 700 12px/1.5 var(--mv-fonte);
+  white-space: nowrap;
+
+  &.verde {
+    background: var(--mv-escala-concluida-fundo);
+    color: var(--mv-escala-concluida-texto);
+  }
+
+  &.cinza {
+    background: var(--mv-lista-chip-neutro);
+    color: var(--mv-lista-apoio);
+  }
+
+  &.laranja {
+    background: var(--mv-alerta-critico-fundo);
+    color: var(--mv-alerta-critico-texto);
+  }
+
+  &.vermelho {
+    background: var(--mv-alerta-vencido-fundo);
+    color: var(--mv-cor-marca);
+  }
 }
 
 .ver-entre {
-  padding: 6px 0;
-  border-top: 1px solid var(--mv-lista-divisor);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mv-lista-divisor);
 }
 
 .link {
@@ -121,28 +260,43 @@
   border: 0;
   background: none;
   color: var(--mv-lista-texto);
-  font: 600 14px/1.4 var(--mv-fonte);
+  font: 600 13px/1.5 var(--mv-fonte);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
-// Enviar as alterações (015c): o botão do cabeçalho, "tudo enviado" e "✓ Resolvido … Desfazer".
+.vazio {
+  padding: 11px 0;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.fora-hoje {
+  margin: 14px 0 0;
+  font: 700 12px/1.5 var(--mv-fonte);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mv-escala-apoio);
+}
+
+// --- Enviar alterações (RN-3) e "✓ Resolvido … Desfazer" (015c) ---
+
 .enviar-alteracoes {
   padding: 11px 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--mv-alerta-vencido);
+  background: var(--mv-cor-marca);
   color: var(--mv-cor-branco);
-  font: 700 14px/1.2 var(--mv-fonte);
+  font: 700 14px/1.5 var(--mv-fonte);
   cursor: pointer;
 
   &:hover {
-    background: var(--mv-alerta-vencido-texto);
+    background: var(--mv-cor-marca-hover);
   }
 
   &[aria-disabled='true'] {
-    background: var(--mv-lista-divisor);
+    background: var(--mv-lista-chip-neutro);
     color: var(--mv-lista-desabilitado);
     cursor: not-allowed;
   }
@@ -153,16 +307,12 @@
   }
 }
 
-.nao-enviadas.tudo-enviado {
-  color: var(--mv-lista-apoio);
-}
-
 .resolvido {
   margin: 0 0 10px;
   padding: 14px 18px;
   border-radius: 16px;
-  background: var(--mv-viagem-no-horario-fundo);
-  color: var(--mv-viagem-no-horario-texto);
+  background: var(--mv-escala-concluida-fundo);
+  color: var(--mv-escala-concluida-texto);
   font: 400 14px/1.45 var(--mv-fonte);
   overflow-wrap: anywhere;
 }
@@ -175,7 +325,6 @@
   color: inherit;
   font: 700 14px/1.45 var(--mv-fonte);
   text-decoration: underline;
-  text-underline-offset: 3px;
   cursor: pointer;
 
   &:disabled {

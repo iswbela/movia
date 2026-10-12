@@ -72,9 +72,7 @@ const FALHA =
                   </li>
                 }
               </ul>
-              @if (pendentes(); as texto) {
-                <p class="nota">{{ texto }}</p>
-              }
+              <p class="rodape">{{ pendentes() }}</p>
               <p class="nota">{{ nota }}</p>
             }
           }
@@ -108,14 +106,14 @@ const FALHA =
       max-height: calc(100vh - 32px);
       box-sizing: border-box;
       overflow: auto;
-      padding: 26px 28px;
+      padding: 28px 30px;
       background: var(--mv-cor-branco);
       border-radius: 22px;
       box-shadow: 0 24px 64px rgba(20, 24, 40, 0.2);
     }
     h2 {
       margin: 0;
-      font: 700 22px/1.25 var(--mv-fonte);
+      font: 800 22px/1.25 var(--mv-fonte);
       letter-spacing: -0.01em;
       color: var(--mv-lista-texto);
     }
@@ -178,6 +176,11 @@ const FALHA =
       text-decoration: none;
       white-space: nowrap;
     }
+    .rodape {
+      margin: 10px 0 0;
+      font: 400 13px/1.5 var(--mv-fonte);
+      color: var(--mv-menu-seta);
+    }
     .nota {
       margin: 10px 0 0;
       font: 400 14px/1.45 var(--mv-fonte);
@@ -213,20 +216,24 @@ const FALHA =
     }
     .secundario,
     .principal {
-      padding: 12px 22px;
       border: 0;
       border-radius: 999px;
-      font: 600 15px/1 var(--mv-fonte);
+      font: 600 15px/1.5 var(--mv-fonte);
       cursor: pointer;
     }
     .secundario {
-      background: var(--mv-lista-divisor);
+      padding: 12px 20px;
+      background: var(--mv-lista-chip-neutro);
       color: var(--mv-lista-texto);
     }
     .principal {
-      background: var(--mv-alerta-vencido);
+      padding: 12px 22px;
+      background: var(--mv-cor-marca);
       color: var(--mv-cor-branco);
       font-weight: 700;
+    }
+    .principal:hover:not(:disabled) {
+      background: var(--mv-cor-marca-hover);
     }
     .principal:disabled {
       background: var(--mv-lista-borda-caixa);
