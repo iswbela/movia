@@ -8,6 +8,7 @@ import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { EstadoDaListaDeOnibus } from './estado-da-lista';
 import { FROTA_DE_TESTE } from './frota-de-teste';
+import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
 import { Onibus } from './onibus';
 
@@ -17,53 +18,12 @@ class RelogioDaDemo extends Relogio {
   }
 }
 
-const OFICINA_DO_1009 = {
-  os: 'os-0241',
-  numero: 'OS-0241',
-  status: 'em_diagnostico' as const,
-  previsao: '2026-10-07T15:00:00Z',
-};
-
 /**
- * A frota com a manutenção da massa (024): 1009 e 1015 na oficina, o 1011 parado e também na
- * oficina (conta só como parado) e a próxima preventiva do 1003 (vencida), do 1005 (próxima) e
- * dos demais (em dia).
+ * A frota com a manutenção da massa (024), como a API devolve em 06/10/2026 (037a): 1009 e 1015 na
+ * oficina, o 1011 parado e a próxima preventiva do 1003 (vencida), do 1015 (vencida), do 1005
+ * (próxima) e dos demais (em dia).
  */
-const FROTA_COM_MANUTENCAO: Onibus[] = FROTA_DE_TESTE.map((o) => ({
-  ...o,
-  oficina: ['1009', '1011'].includes(o.prefixo)
-    ? OFICINA_DO_1009
-    : o.prefixo === '1015'
-      ? { ...OFICINA_DO_1009, os: 'os-0238', numero: 'OS-0238', status: 'em_execucao' as const }
-      : null,
-  proximaPreventiva:
-    o.prefixo === '1003'
-      ? {
-          item: 'Alinhamento e balanceamento',
-          situacao: 'vencida' as const,
-          medida: 'km' as const,
-          faltamKm: -1200,
-          faltamDias: null,
-          progresso: 100,
-        }
-      : o.prefixo === '1005'
-        ? {
-            item: 'Troca de óleo do motor e filtros',
-            situacao: 'proxima' as const,
-            medida: 'km' as const,
-            faltamKm: 420,
-            faltamDias: null,
-            progresso: 97,
-          }
-        : {
-            item: 'Ar-condicionado',
-            situacao: 'em_dia' as const,
-            medida: 'dias' as const,
-            faltamKm: null,
-            faltamDias: 90,
-            progresso: 50,
-          },
-}));
+const FROTA_COM_MANUTENCAO: Onibus[] = FROTA_DO_DIA;
 
 describe('Lista de ônibus com "Na oficina" e "Próxima preventiva" (polimento da 024)', () => {
   let fixture: ComponentFixture<ListaDeOnibus>;
@@ -127,19 +87,20 @@ describe('Lista de ônibus com "Na oficina" e "Próxima preventiva" (polimento d
     http.verify();
   });
 
-  it('contador "2 na oficina", chip "Na oficina" com a OS no 1009 e o 1011 só como parado', async () => {
+  it('contador "2 na oficina", chip "◔ Na oficina" com a OS e o "desde" (037a), e o 1011 só como parado', async () => {
     await montar();
 
     expect(limpo(contadorDaOficina())).toBe('2 na oficina');
-    expect(contadorDaOficina().classList).toContain('com-oficina');
-    expect(limpo(linha('1009').querySelector('.situacao.oficina'))).toBe('▲Na oficina');
-    expect(limpo(linha('1009').querySelector('.nota.oficina'))).toBe('OS-0241');
+    expect(contadorDaOficina().classList).not.toContain('zerado');
+    expect(limpo(linha('1009').querySelector('.situacao.oficina'))).toBe('◔Na oficina');
+    expect(limpo(linha('1009').querySelector('.nota'))).toBe('OS-0241 · desde 05:40');
     expect(linha('1011').querySelector('.situacao.oficina')).toBeNull();
     expect(limpo(linha('1011').querySelector('.situacao'))).toBe('■Parado (documento)');
     expect(opcoesDaSituacao().map((o) => `${o.rotulo} ${o.quantidade}`)).toEqual([
-      'Na frota 18',
-      'Parado (documento) 1',
+      'Pronto para rodar 11',
+      'Em viagem 4',
       'Na oficina 2',
+      'Parado (documento) 1',
       'Desativados 0',
     ]);
   });
@@ -163,20 +124,24 @@ describe('Lista de ônibus com "Na oficina" e "Próxima preventiva" (polimento d
 
     const cabecalhos = Array.from(tela.querySelectorAll('th')).map((th) => limpo(th));
     expect(cabecalhos).toContain('Próxima preventiva↕');
+    // 037a, RN-14: sem o "Próxima ·" na frente; a cor diz a situação.
     expect(preventiva('1003')).toBe('Alinhamento e balanceamento | vencida há 1.200 km');
-    expect(linha('1003').querySelector('.nota.preventiva-vencida')).not.toBeNull();
-    expect(preventiva('1005')).toBe('Troca de óleo do motor e filtros | Próxima · faltam 420 km');
-    expect(preventiva('1001')).toBe('Ar-condicionado | faltam 90 dias');
+    expect(linha('1003').querySelector('td.preventiva .valor.vencido')).not.toBeNull();
+    expect(preventiva('1005')).toBe('Troca de óleo do motor e filtros | faltam 420 km');
+    expect(linha('1005').querySelector('td.preventiva .valor.alerta')).not.toBeNull();
+    expect(preventiva('1002')).toBe('Revisão do ar-condicionado | faltam 58 dias');
+    expect(linha('1002').querySelector('td.preventiva .valor.normal')).not.toBeNull();
+    expect(limpo(tela)).not.toContain('Próxima ·');
 
     TestBed.inject(EstadoDaListaDeOnibus).ordem.set({ coluna: 'preventiva', direcao: 'asc' });
     await atualizar();
-    expect(prefixos().slice(0, 2)).toEqual(['1003', '1005']);
+    expect(prefixos().slice(0, 3)).toEqual(['1003', '1015', '1005']);
   });
 
   it('ônibus sem plano mostra "—" na próxima preventiva', async () => {
     await montar(FROTA_DE_TESTE);
     expect(limpo(linha('1001').querySelector('td.preventiva'))).toBe('—');
     expect(limpo(contadorDaOficina())).toBe('0 na oficina');
-    expect(contadorDaOficina().classList).not.toContain('com-oficina');
+    expect(contadorDaOficina().classList).toContain('zerado');
   });
 });

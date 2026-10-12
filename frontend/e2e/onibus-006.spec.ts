@@ -133,9 +133,9 @@ test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com hi
   await expect(historico).toContainText('Reativou o ônibus');
   await expect(page.getByRole('button', { name: 'Editar' })).toBeVisible();
 
-  // De volta à lista, o ônibus aparece na frota
+  // De volta à lista, o ônibus aparece pronto para rodar (037a)
   await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await page.getByLabel('Buscar por prefixo, placa ou modelo').fill(prefixo);
   await expect(page.locator('tbody tr')).toHaveCount(1);
-  await expect(page.locator('tbody tr')).toContainText('Na frota');
+  await expect(page.locator('tbody tr')).toContainText('Pronto para rodar');
 });

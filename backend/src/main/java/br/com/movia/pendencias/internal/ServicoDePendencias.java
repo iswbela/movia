@@ -13,10 +13,12 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -554,6 +556,15 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	@Override
 	public Map<UUID, Problema> motoristas() {
 		return problemas("motorista_id", "mo.ativo");
+	}
+
+	@Override
+	public Set<UUID> veiculosComProblemaEmAberto() {
+		return transacao.execute(s -> new LinkedHashSet<>(jdbc.sql("""
+				select distinct veiculo_id from movia.pendencia
+				 where veiculo_id is not null and status in ('aberta', 'em_andamento')""")
+			.query(UUID.class)
+			.list()));
 	}
 
 	/** Pendências abertas que impedem rodar (RN-2), com o alvo ativo; com mais de uma, a avisada primeiro. */

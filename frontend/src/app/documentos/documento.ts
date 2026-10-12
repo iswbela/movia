@@ -290,3 +290,19 @@ export function notaDoParado(s: SituacaoDocumental): string {
   const resto = s.vencidos.length - 1;
   return `${naFrase(primeiro.tipo)} venceu em ${diaMesBr(primeiro.validade)}${resto > 0 ? ` e mais ${resto}` : ''}`;
 }
+
+/**
+ * Nota da lista de ônibus parado (037a, RN-3): o vencido mais antigo, "licença de fretamento venceu
+ * há 6 dias", e " e mais N" com mais de um. "venceu", e não "vencida", porque o nome do tipo é
+ * configurável e não tem gênero fixo.
+ * @param hoje "2026-10-06", em São Paulo
+ */
+export function notaDoParadoHaDias(s: SituacaoDocumental, hoje: string): string {
+  if (!s.indisponivel || s.vencidos.length === 0) {
+    return '';
+  }
+  const primeiro = s.vencidos[0];
+  const dias = Math.round((Date.parse(hoje) - Date.parse(primeiro.validade)) / 86_400_000);
+  const resto = s.vencidos.length - 1;
+  return `${naFrase(primeiro.tipo)} venceu há ${dias} ${dias === 1 ? 'dia' : 'dias'}${resto > 0 ? ` e mais ${resto}` : ''}`;
+}
