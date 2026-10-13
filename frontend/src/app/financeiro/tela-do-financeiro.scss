@@ -118,16 +118,24 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-// Período e filtros (RN-7 e RN-8)
+// Período e filtros (RN-7 e RN-8). Quem rola é o conteúdo da casca: o -20px desconta o recuo de cima dele,
+// para a barra encostar no topo sem deixar uma faixa do conteúdo passando acima dela.
 .periodo {
   position: sticky;
-  top: 0;
+  top: -20px;
   z-index: 20;
   background: var(--mv-casca-fundo);
   padding-top: 4px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+// No celular quem rola é a página.
+@media (max-width: 768px) {
+  .periodo {
+    top: 0;
+  }
 }
 
 .faixa {
