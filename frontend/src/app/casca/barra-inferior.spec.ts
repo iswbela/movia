@@ -33,7 +33,6 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
       'Cadastros',
       'Financeiro',
       'Relatórios',
-      'Configurações',
     ]);
     // A Escala já está na barra: no grupo Operação sobram as Ocorrências.
     expect(rotulos([...mais[0].filhos!])).toEqual(['Ocorrências']);
@@ -42,7 +41,7 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
   it('respeita os perfis: a manutenção não vê Escala nem Viagens, nem na barra nem em "Mais"', () => {
     expect(rotulos(barraDoPerfil('manutencao'))).toEqual(['Início', 'Alertas']);
     const mais = maisDoPerfil('manutencao');
-    expect(rotulos(mais)).toEqual(['Operação', 'Cadastros', 'Configurações']);
+    expect(rotulos(mais)).toEqual(['Operação', 'Cadastros']);
     expect(rotulos([...mais.find((i) => i.rotulo === 'Cadastros')!.filhos!])).toEqual([
       'Ônibus',
       'Manutenção',
@@ -148,7 +147,8 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
       );
       expect(itens).toContain('Mapa');
       expect(itens).toContain('Ocorrências');
-      expect(itens).toContain('Configurações Em breve');
+      // Configurações é só do administrador (035, RN-1).
+      expect(itens.some((i) => i.includes('Configurações'))).toBe(false);
       expect(itens).not.toContain('Escala do dia');
 
       Array.from(gaveta.querySelectorAll<HTMLElement>('.item-mais'))
