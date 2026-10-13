@@ -402,58 +402,75 @@ h1 {
   overflow-x: auto;
 }
 
-/*
- * A tabela do design é uma grade (RN-12): cada linha é um grid com as larguras das colunas do arquivo,
- * sem a coluna de seleção. A Situação tem 184 px, e não 168: com a Poppins, mais larga que a fonte do
- * design, o chip "Parado (documento)" não cabe em 168. A largura mínima é a soma das colunas, dos
- * espaços e do recuo (1.368 px): os 1.290 px do arquivo não cabem as colunas dele, e a linha passava
- * da tabela na rolagem lateral. Os elementos de tabela ficam, com os papéis
- * explícitos para leitores de tela.
- */
+/* Tabela comum das listas que reaproveitam este arquivo (viagens, motoristas, usuários, alertas...). */
 table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/1.35 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+th,
+td {
+  padding: 10px 16px;
+  border-top: 1px solid var(--mv-lista-divisor);
+  text-align: left;
+  vertical-align: middle;
+}
+
+th {
+  vertical-align: bottom;
+  white-space: nowrap;
+  font: 700 14px/1.25 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+/*
+ * A tabela de ônibus do design é uma grade (RN-12): cada linha é um grid com as larguras das colunas do
+ * arquivo, sem a coluna de seleção. A Situação tem 184 px, e não 168: com a Poppins, mais larga que a fonte
+ * do design, o chip "Parado (documento)" não cabe em 168. A largura mínima é a soma das colunas, dos
+ * espaços e do recuo (1.368 px): os 1.290 px do arquivo não cabem as colunas dele, e a linha passava
+ * da tabela na rolagem lateral. Os elementos de tabela ficam, com os papéis explícitos para leitores de
+ * tela. Só vale para a tabela de ônibus: as outras listas usam este arquivo com as colunas delas.
+ */
+.tabela-de-onibus {
   --colunas: 46px 64px 88px 58px minmax(170px, 1.4fr) 70px 64px 100px 86px 184px minmax(130px, 1fr)
     minmax(150px, 1fr) 30px;
   display: block;
   min-width: 1368px;
-  font: 400 14px/1.35 var(--mv-fonte);
-  color: var(--mv-lista-texto);
 
   &.sem-linha {
     --colunas: 46px 64px 88px 58px minmax(170px, 1.4fr) 70px 64px 86px 184px minmax(130px, 1fr)
       minmax(150px, 1fr) 30px;
     min-width: 1260px;
   }
-}
 
-thead,
-tbody {
-  display: block;
-}
+  thead,
+  tbody {
+    display: block;
+  }
 
-tr {
-  display: grid;
-  grid-template-columns: var(--colunas);
-  gap: 8px;
-  align-items: center;
-  padding: 10px 16px;
-  border-top: 1px solid var(--mv-lista-divisor);
-}
+  tr {
+    display: grid;
+    grid-template-columns: var(--colunas);
+    gap: 8px;
+    align-items: center;
+    padding: 10px 16px;
+    border-top: 1px solid var(--mv-lista-divisor);
+  }
 
-thead tr {
-  align-items: end;
-}
+  thead tr {
+    align-items: end;
+  }
 
-th,
-td {
-  display: block;
-  min-width: 0;
-  padding: 0;
-  text-align: left;
-}
-
-th {
-  font: 700 14px/1.25 var(--mv-fonte);
-  color: var(--mv-lista-secundario);
+  th,
+  td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border-top: 0;
+    white-space: normal;
+  }
 }
 
 .foto-titulo {
