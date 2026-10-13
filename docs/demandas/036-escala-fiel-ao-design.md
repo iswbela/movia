@@ -1,7 +1,7 @@
 ---
 id: 036
 titulo: Deixar a Escala do dia igual ao design atual
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [015a, 015b, 015c]
 telas: ["docs/design/atual/Escala.dc.html (página inteira, inclusive o <script>: renderVals, mkTrip, livres, probCards, modais e aviso)"]
@@ -248,7 +248,8 @@ Massa `docs/design/dados-ficticios.json`, seed do perfil local, D = 06/10/2026 �
 - Qualquer mudança nas regras de troca, afastamento, envio e desfazer, e qualquer migração.
 
 ## Perguntas em aberto
-- [ ] (bloqueante? não) Os tamanhos do design ficam abaixo de 14px (11px no bloco, 12px e 13px em rótulos e rodapés), e o HANDOFF pedia no mínimo 14px. Seguimos o design, como diz a ADR-011? — quem responde: Isabela. **Recomendação:** seguir o design (RN-2). Se a leitura no quadro ficar ruim no teste com o diretor, sobe só o bloco para 12px.
+- [x] (bloqueante? não) Os tamanhos do design ficam abaixo de 14px (11px no bloco, 12px e 13px em rótulos e rodapés), e o HANDOFF pedia no mínimo 14px. Seguimos o design, como diz a ADR-011? — quem responde: Isabela. **Recomendação:** seguir o design (RN-2). Se a leitura no quadro ficar ruim no teste com o diretor, sobe só o bloco para 12px.
+  - **Resposta (decidido pela recomendação, por orientação da Isabela para perguntas não bloqueantes):** seguimos o design, com 11px no bloco e 12px e 13px nos rótulos e rodapés. Se a leitura ficar ruim no teste com o diretor, sobe só o bloco para 12px.
 
 ## Notas do analista
 - **Decisões tomadas** (a coordenação decide pela recomendação):
@@ -281,8 +282,50 @@ Massa `docs/design/dados-ficticios.json`, seed do perfil local, D = 06/10/2026 �
 - **Riscos:** conflito de merge com a 031/031b no `ServicoDaEscala` (mudanças em trechos diferentes); a Poppins a 11px cabe menos que a Manrope (recalibrar `rotuloDoBloco`).
 
 ## Notas do dev
-Branch: `demanda/036-escala-fiel-ao-design`.
+Branch: `demanda/036-escala-fiel-ao-design`. Sem migração.
+
+**Como testar à mão** (perfil local com o seed, em 1440px e em 375px):
+1. Entrar como `diretor.lessa@exemplo.com.br` e abrir a Escala do dia: cabeçalho com a cápsula "Hoje · …", "Enviar alterações" cinza com a dica, chips "53 viagens … 3 alertas" (laranja) e nada à direita dos chips; fileiras de 50px, blocos de 32px com 11px, "agora HH:MM"; a 007 com "+41min 1007" e "ida 1º"; a 053 com "! 1016" e "E · volta" (a extra da massa é de volta); passar o mouse na 012 mostra o balão em quatro linhas.
+2. Como `julio.ramos@exemplo.com.br`: três cartões laranja ("Vencido · documento" com o rótulo vermelho, "Alerta · veículo indisponível", "Alerta · sobreposição de horário"), com os nomes e números em negrito, a caixa branca da sugestão, o botão vermelho e, no de Rogério, "Afastar após a chegada". Clicar em **034** seleciona o bloco. Clicar na 042 mostra as três pílulas; na 012, só "Ver viagem".
+3. Aplicar a sugestão do 1009: a confirmação diz "Os motoristas serão avisados quando você clicar em "Enviar alterações"…"; os blocos 031, 034 e 051 ficam brancos e tracejados com "↻ 1007"; o cartão verde "✓ Resolvido … Desfazer" fica no topo; os chips mostram "2 alertas" e "3 alterações ainda não enviadas aos motoristas"; o botão fica vermelho. No envio, o rodapé diz "Os outros 2 alertas continuam pendentes — não impedem este envio."; depois de marcar, "3 alterações enviadas hoje · tudo enviado".
+4. Como `patricia.moura@exemplo.com.br`: cartões cinza com a sugestão no rodapé, sem botões, e a legenda termina em "ver detalhes".
+5. Em 375px (tráfego): alertas no topo no formato novo, viagens por horário, "Livres agora" no fim, sem rolagem lateral.
+
+**Decisões tomadas**
+- O rótulo da RN-11 é montado só na Escala (`RotuloNaEscala`); o `CalculoDosConflitos` continua com "Bloqueante · …", que o Início e o histórico não usam na tela. Assim o Início (031/031b) não muda e o conflito de merge fica menor.
+- **Motorista ausente (034)**, que a RN-11 não cita: "Alerta · motorista ausente", laranja.
+- **"Ver os N entre viagens":** a massa tem veículos (7) **e** motoristas entre viagens. Para manter o "Ver os 7 entre viagens" do CA-9 e não misturar as contagens, há um link para os veículos, logo depois dos veículos livres o dia todo (antes de Adriano e Anderson, e não depois deles como no item 5 do CA-9), e outro para os motoristas, depois dos motoristas livres o dia todo. Os dois têm `aria-label` próprio ("Ver os 7 veículos entre viagens").
+- Motorista que não pode, no "Livres agora": "Não pode dirigir" (documento) em vermelho; o problema avisado ("Não vai dirigir (faltou)") em laranja, como o rótulo do alerta. Veículo: "Parado (documento)" em vermelho e os outros motivos ("Na oficina", "Não roda (…)") em laranja.
+- "Fora hoje": mesma linha, com a descrição "motorista" e o selo cinza.
+- **053 na massa é de volta:** o seed grava a extra 053 com o sentido "volta", então o bloco mostra "E · volta" (o CA-2 cita "E · ida", que é o do design). A regra "E · <sentido>" é a da RN-7; os testes conferem "E · volta" no seed e "E · ida" na função.
+- Balão da extra: "Viagem 053 · linha 402 · volta extra" (o design mostra "ida EXTRA", que é o turno da extra na massa dele).
+- O texto do alerta é montado em pedaços (`trechosDoAlerta`): os destaques da API e os números das viagens citadas em negrito; o número só casa inteiro (o "009" não casa dentro de "1009").
+- A tela deixou de importar `frota/lista-de-onibus.scss` (a 037a está mudando esse arquivo): os estilos de página foram para `escala-cabecalho.scss`, com os valores do design. As cores do design sem token global (verde, azul e cinzas do quadro) ficam como variáveis `--mv-escala-*` no `:host` da Escala; o vermelho é o da marca (`--mv-cor-marca`).
+- Página: largura máxima de 1400px e 20px entre os blocos. O espaçamento externo (20px 32px 48px) é o da casca, fora do escopo (D-2); o design usa 24px 32px 40px.
+
+**CAs e testes**
+- CA-1: `EscalaComOSeedTest.d036_ca1_ca5_…`; `escala.spec.ts` ("015a CA-1 e 036 CA-1/CA-2"); `escala-036.spec.ts` (CA-1); e2e "036 CA-1, CA-2, CA-5 e CA-9".
+- CA-2: `escala.spec.ts` ("036 CA-2: o balão da 012…" e "036 RN-7"); e2e "036 CA-1, CA-2, CA-5 e CA-9".
+- CA-3: `EscalaComOSeedTest.d036_ca3_…`; `escala-036.spec.ts` (CA-3 e as funções RN-7/RN-8).
+- CA-4: `escala-015b.spec.ts` ("RN-1 e 036 CA-4"); `escala.spec.ts` ("036 CA-4"); e2e (042 com as três pílulas).
+- CA-5: `EscalaComOSeedTest.d036_ca1_ca5_…`; `RotuloNaEscalaTest`; `escala-015b.spec.ts` ("015b CA-2 e 036 CA-5"); `escala.spec.ts` ("036 CA-5"); e2e.
+- CA-6: `escala-015b.spec.ts` ("015b CA-2 e 036 CA-6" e "015b CA-7 e 036 CA-6/CA-10"); e2e "015b CA-7".
+- CA-7: `SolucaoSugeridaComOSeedTest.d036_ca7_…`; `RotuloNaEscalaTest.rn11_ca7_…`; `escala-036.spec.ts` (CA-7).
+- CA-8: `EnvioDasAlteracoesComOSeedTest.d036_ca8_…` (3 e depois 4); `escala-015b.spec.ts` ("015b CA-1 e 036 CA-8"); `escala-015c.spec.ts` ("015c CA-1, CA-4 e CA-5 e 036 CA-8" e "036 RN-4/CA-8").
+- CA-9: `escala-015b.spec.ts` ("036 CA-9"); `escala.spec.ts` ("036 CA-9"); e2e.
+- CA-10: `escala-015b.spec.ts` ("015b CA-7 e 036 CA-6/CA-10"); e2e "036 CA-10" e "015a CA-5"; os testes de perfil e isolamento da 015a/b/c continuam passando.
+- CA-11: `escala.spec.ts` ("015a CA-8 e 036 CA-11").
+- CA-12: `escala-036.spec.ts` ("no celular (CA-12)"); e2e "036 CA-12" e `celular.spec.ts`.
+- CA-13: comparação visual a fazer na revisão (ver Débitos).
+
+**Verificação:** backend (`RotuloNaEscalaTest`, `EscalaComOSeedTest`, `EnvioDasAlteracoesComOSeedTest`, `SolucaoSugeridaComOSeedTest`, `EscalaApiTest`, `TrocasNaEscalaComOSeedTest`, `CalculoDosConflitosTest`) verde; frontend `npm run lint`, `npm test` (847 testes) e `npm run build` verdes. Ponta a ponta (`escala.spec.ts` e `celular.spec.ts`, portas próprias): tudo verde exceto a asserção "E · ida" da 053, corrigida para "E · volta" (a massa); a segunda rodada foi interrompida (o Docker parou) e não foi repetida.
+
+**Débitos técnicos**
+- CA-13: as capturas lado a lado (app × `Escala.dc.html`, 1440px, inicial e com a 012) não foram anexadas ao PR.
+- `ultimoEnvio` continua na resposta do `GET /api/escala`, mas a tela não usa mais (a situação usa `enviadasHoje`).
+- O encurtamento da 2ª linha do bloco estima a largura do texto em 11px por classe de caractere; com outra fonte, recalibrar `larguraDoTexto`.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela.
