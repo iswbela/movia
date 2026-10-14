@@ -1,7 +1,7 @@
 ---
 id: 040
 titulo: Deixar o Mapa igual ao design atual — onde está cada ônibus
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [025, 024, 011a, 016b, 005]
 telas: ["docs/design/atual/Mapa.html (tela inteira, inclusive o script do fim)"]
@@ -213,6 +213,10 @@ Dados: seed local da IML (com 024, 011a e 016c), relógio 06/10/2026 às 06:40 (
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V58** (`V58__local_da_garagem.sql`): tabela própria `movia.garagem` (uma por empresa, `UNIQUE (empresa_id)`), com `empresa_id`, RLS forçado e política por `empresa_atual()`. Não usa a tabela da 035 (ainda sem merge). Seed `R__garagem_ficticia.sql` com a garagem da IML.
+- **Backend (módulo `mapa`)**: `/api/mapa` passa a devolver `onibus` (a frota ativa, com situação, resumo, posição, local, viagem atual com itinerário, motorista com telefone, última viagem, oficina, documento e próximas viagens) e `locais` (garagem e pontos com ônibus parados), além das `linhas`. Sai `veiculos` (só o Início usava a lista em viagem, e ele lê o serviço, sem mudança). Lê `OnibusNaOficina`, `ProblemasQueImpedemRodar`, `DocumentosDosDonos`, `ViagensDaEmpresa` e `LinhasDaEmpresa`; a ficha, os trechos, a chegada real, os telefones, a OS e a garagem por consulta de leitura (`LeituraDaFrota`), como a Escala já faz. `EstimativaDaPosicao` ganha só o itinerário (horário de passagem de cada ponto), sem mudar a estimativa.
+- **Frontend (`app/mapa`)**: a página reescrita como no design (cabeçalho, chips por situação, lista com busca e grupos, cartão do mapa com controles, pílulas, agrupamento por local, painel do ônibus e do local); o desenho com Leaflet (`desenho-do-mapa.ts`) passa a receber a cena (ônibus, locais, trajetos, linha do endereço) e agrupa as pílulas por zoom e por pixels.
+- **Riscos**: o agrupamento por pixels só se testa de ponta a ponta (a lógica fica numa função pura com teste de unidade); a mudança do contrato da API quebra os testes da 025 que contam linhas e veículos, que são reescritos para os CAs desta demanda.
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/040-mapa-fiel-ao-design`.
 

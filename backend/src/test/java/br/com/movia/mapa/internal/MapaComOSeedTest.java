@@ -30,8 +30,8 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 025 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
- * relógio às 06:40 em São Paulo.
+ * Demandas 025 e 040 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e
+ * o relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -62,54 +62,160 @@ class MapaComOSeedTest {
 	MockMvc mvc;
 
 	@Test
-	void ca1_12Linhas50PontosE4VeiculosComOsNumerosDaTabela() throws Exception {
-		String corpo = corpo(chamar(entrar("diretor.lessa@exemplo.com.br"), "/api/mapa"));
+	void ca1_040_aFrotaInteiraPorSituacaoNaOrdemDaLista() throws Exception {
+		String corpo = mapa("diretor.lessa@exemplo.com.br");
 
 		assertThat(JsonPath.<String>read(corpo, "$.agora")).isEqualTo("06:40");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.onibus[*].prefixo")).hasSize(18);
+		assertThat(prefixos(corpo, "em_viagem")).containsExactly("1001", "1002", "1003", "1017");
+		assertThat(prefixos(corpo, "aguardando")).containsExactly("1004", "1005", "1006", "1007", "1013", "1014");
+		assertThat(prefixos(corpo, "garagem")).containsExactly("1008", "1010", "1012", "1016", "1018");
+		assertThat(prefixos(corpo, "oficina")).containsExactly("1009", "1015");
+		assertThat(prefixos(corpo, "documento")).containsExactly("1011");
+		// As linhas continuam na resposta, para o trajeto do ônibus aberto e o ?linha= (a tela não as desenha).
 		assertThat(JsonPath.<List<String>>read(corpo, "$.linhas[*].codigo")).hasSize(12).startsWith("101", "102");
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.linhas[*].pontos[*]")).hasSize(50);
-		assertThat(JsonPath.<List<Object>>read(corpo, "$.linhas[*].pontos[?(@.chegada == true)]")).hasSize(12);
-		assertThat(JsonPath.<List<String>>read(corpo, "$.linhas[*].pontos[?(@.chegada == true)].nome"))
-			.contains("Portaria — Mineração Pedra Alta");
-
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].veiculo")).containsExactly("1001", "1002", "1003",
-				"1017");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].viagem")).containsExactly("010", "011", "012",
-				"014");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].linha")).containsExactly("101", "102", "103",
-				"501");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].sentido")).containsExactly("volta", "volta",
-				"volta", "ida");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].turno")).containsExactly("C", "C", "C",
-				"Diurno");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].motorista")).containsExactly("Fernando Martins",
-				"Elaine Fonseca", "Rogério Campos", "Hélio Correia");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].saida")).containsExactly("06:08", "06:06",
-				"06:05", "06:16");
-		assertThat(JsonPath.<List<Integer>>read(corpo, "$.veiculos[*].percentual")).containsExactly(43, 52, 78, 69);
-		assertThat(JsonPath.<List<String>>read(corpo, "$.veiculos[*].chegadaEstimada")).containsExactly("07:23",
-				"07:11", "06:50", "06:51");
+		assertThat(JsonPath.<Boolean>read(corpo, "$.garagemCadastrada")).isTrue();
 	}
 
 	@Test
-	void ca2_aApiDevolveO1001EntreAPortariaEOPostoDaBr040ComOProximoPontoAs0653() throws Exception {
-		String corpo = corpo(chamar(entrar("diretor.lessa@exemplo.com.br"), "/api/mapa"));
-		Map<String, Object> v1001 = JsonPath.<List<Map<String, Object>>>read(corpo,
-				"$.veiculos[?(@.veiculo == '1001')]").getFirst();
+	void ca2_040_osResumosDaLista() throws Exception {
+		String corpo = mapa("diretor.lessa@exemplo.com.br");
 
-		assertThat(((Number) v1001.get("latitude")).doubleValue()).isCloseTo(-20.126, within(0.001));
-		assertThat(((Number) v1001.get("longitude")).doubleValue()).isCloseTo(-43.900, within(0.001));
-		assertThat(v1001).containsEntry("pontoAnterior", "Portaria — Mineração Pedra Alta")
+		assertThat(campo(corpo, "1001", "resumo")).isEqualTo("Linha 101 · volta · chega 07:23");
+		assertThat(campo(corpo, "1014", "resumo")).isEqualTo("Portaria — Laticínios Vertente · desde 04:50");
+		assertThat(campo(corpo, "1004", "resumo")).isEqualTo("Rodoviária de Itabirito · desde 06:39");
+		assertThat(campo(corpo, "1009", "resumo")).isEqualTo("OS-0241 · desde 05:40");
+		assertThat(campo(corpo, "1015", "resumo")).isEqualTo("OS-0238 · desde ontem, 08:00");
+		assertThat(campo(corpo, "1011", "resumo")).isEqualTo("Licença de fretamento vencida");
+		assertThat(campo(corpo, "1012", "resumo")).isEqualTo("Sai 07:05 · linha 401");
+		assertThat(campo(corpo, "1016", "resumo")).isEqualTo("Sai 07:25 · linha 402");
+		for (String prefixo : List.of("1008", "1010", "1018")) {
+			assertThat(campo(corpo, prefixo, "resumo")).as(prefixo).isEqualTo("Reserva livre");
+		}
+	}
+
+	@Test
+	void ca3_040_aBuscaDoThiagoEDaPlacaTemOQueProcurar() throws Exception {
+		String corpo = mapa("diretor.lessa@exemplo.com.br");
+
+		// A tela procura no motorista da viagem atual ou da próxima: só o 1012 sai com o Thiago Santos.
+		List<String> comThiago = JsonPath.<List<Map<String, Object>>>read(corpo, "$.onibus[*]")
+			.stream()
+			.filter(o -> String.valueOf(JsonPath.<Object>read(o, "$.motorista")).contains("Thiago")
+					|| String.valueOf(JsonPath.<Object>read(o, "$.proximas")).contains("Thiago"))
+			.map(o -> (String) o.get("prefixo"))
+			.toList();
+		assertThat(comThiago).containsExactly("1012");
+		assertThat(campo(corpo, "1009", "placa")).isEqualTo("HDP0R23");
+	}
+
+	@Test
+	void ca4_040_osEmViagemNaPosicaoDa025EOsParadosNoLocal() throws Exception {
+		String corpo = mapa("diretor.lessa@exemplo.com.br");
+
+		Map<String, Object> o1001 = onibus(corpo, "1001");
+		assertThat(((Number) o1001.get("latitude")).doubleValue()).isCloseTo(-20.126, within(0.001));
+		assertThat(((Number) o1001.get("longitude")).doubleValue()).isCloseTo(-43.900, within(0.001));
+		assertThat(corpo).doesNotContain("posicao");
+
+		Map<String, Object> ferrovale = local(corpo, "Portaria — Metalúrgica Ferrovale");
+		Map<String, Object> vertente = local(corpo, "Portaria — Laticínios Vertente");
+		Map<String, Object> itabirito = local(corpo, "Rodoviária de Itabirito");
+		Map<String, Object> garagem = local(corpo, "Garagem Irmãos Lessa");
+		assertThat(garagem).containsEntry("latitude", -19.93).containsEntry("longitude", -44.07)
+			.containsEntry("descricao", "Contagem · pátio e oficina própria")
+			.containsEntry("garagem", true);
+		assertThat(ferrovale).containsEntry("descricao", "Metalúrgica Ferrovale");
+
+		for (String p : List.of("1005", "1006", "1007")) {
+			assertNoLocal(corpo, p, ferrovale);
+		}
+		for (String p : List.of("1013", "1014")) {
+			assertNoLocal(corpo, p, vertente);
+		}
+		assertNoLocal(corpo, "1004", itabirito);
+		for (String p : List.of("1008", "1009", "1010", "1011", "1012", "1015", "1016", "1018")) {
+			assertNoLocal(corpo, p, garagem);
+		}
+		assertThat(JsonPath.<List<String>>read(corpo, "$.locais[*].nome")).containsExactlyInAnyOrder(
+				"Garagem Irmãos Lessa", "Portaria — Metalúrgica Ferrovale", "Portaria — Laticínios Vertente",
+				"Rodoviária de Itabirito");
+	}
+
+	@Test
+	void ca5_040_oPainelDo1001EmViagem() throws Exception {
+		String corpo = mapa("diretor.lessa@exemplo.com.br");
+		Map<String, Object> o = onibus(corpo, "1001");
+
+		assertThat(o).containsEntry("tipo", "onibus").containsEntry("linha", "101").containsEntry("placa", "GWK4R35")
+			.containsEntry("ficha", "Volkswagen 17.230 OD · Marcopolo Torino · 2019 · 44 lugares · com ar");
+		Map<String, Object> v = JsonPath.read(o, "$.viagem");
+		assertThat(v).containsEntry("numero", "010")
+			.containsEntry("linhaNome", "Mina Pedra Alta → Contagem (Eldorado)")
+			.containsEntry("cliente", "Mineração Pedra Alta")
+			.containsEntry("sentido", "volta")
+			.containsEntry("turno", "C")
+			.containsEntry("saida", "06:08")
+			.containsEntry("chegadaEstimada", "07:23")
+			.containsEntry("minutosParaChegar", 43)
+			.containsEntry("percentual", 43)
 			.containsEntry("proximoPonto", "Posto da BR-040 (km 530)")
 			.containsEntry("horaDoProximo", "06:53");
-		assertThat(corpo).doesNotContain("posicao");
+		assertThat((Integer) v.get("kmFaltando")).isPositive();
+		assertThat(((Number) v.get("rumo")).doubleValue()).isBetween(0.0, 360.0);
+		List<String> passados = JsonPath.read(v, "$.itinerario[?(@.passado == true)].nome");
+		List<String> todos = JsonPath.read(v, "$.itinerario[*].nome");
+		assertThat(passados).containsExactly("Portaria — Mineração Pedra Alta");
+		assertThat(todos.get(passados.size())).isEqualTo("Posto da BR-040 (km 530)");
+		assertThat(JsonPath.<String>read(v, "$.itinerario[1].hora")).isEqualTo("06:53");
+		assertThat(JsonPath.<Map<String, Object>>read(o, "$.motorista")).containsEntry("nome", "Fernando Martins")
+			.containsEntry("telefone", "31900001003");
+		// Até 4 (RN-8): a massa tem também a volta das 22:05 com o 1001, além das 3 que o CA cita.
+		assertThat(JsonPath.<List<String>>read(o, "$.proximas[*].hora")).containsExactly("12:35", "14:05", "20:35",
+				"22:05");
+		assertThat(JsonPath.<List<String>>read(o, "$.proximas[*].linha")).containsOnly("101");
 	}
 
 	@Test
-	void ca4_trafegoEAdministrativoVeem_manutencaoEClienteRecebem403() throws Exception {
+	void ca6_040_osPaineisDosParados() throws Exception {
+		String corpo = mapa("diretor.lessa@exemplo.com.br");
+
+		Map<String, Object> o1009 = onibus(corpo, "1009");
+		assertThat(o1009).containsEntry("desde", "05:40");
+		assertThat(JsonPath.<String>read(o1009, "$.oficina.os")).isEqualTo("OS-0241");
+		assertThat(JsonPath.<String>read(o1009, "$.oficina.descricao")).isNotBlank();
+		assertThat(JsonPath.<List<String>>read(o1009, "$.proximas[*].hora")).containsExactly("14:10", "15:05", "23:53");
+		assertThat(JsonPath.<List<String>>read(o1009, "$.proximas[*].linha")).containsOnly("302");
+
+		Map<String, Object> o1011 = onibus(corpo, "1011");
+		assertThat(JsonPath.<Map<String, Object>>read(o1011, "$.documento"))
+			.containsEntry("tipo", "Licença de fretamento")
+			.containsEntry("vencidoEm", "30/09/2026");
+		assertThat(JsonPath.<List<Object>>read(o1011, "$.proximas")).isEmpty();
+
+		Map<String, Object> o1007 = onibus(corpo, "1007");
+		assertThat(o1007).containsEntry("chegouDe", "Cobriu a linha 302 no lugar do 1009 — chegou com 41 min de atraso")
+			.containsEntry("desde", "06:31");
+		assertThat(JsonPath.<String>read(o1007, "$.motorista.nome")).isEqualTo("Vinícius Lima");
+
+		assertThat(onibus(corpo, "1005")).containsEntry("chegouDe", "Chegou da linha 301 (ida das 05:10)");
+
+		Map<String, Object> o1010 = onibus(corpo, "1010");
+		assertThat(o1010).containsEntry("localId", "garagem").containsEntry("motorista", null);
+		assertThat(JsonPath.<List<Object>>read(o1010, "$.proximas")).isEmpty();
+
+		Map<String, Object> o1012 = onibus(corpo, "1012");
+		assertThat(JsonPath.<String>read(o1012, "$.proximas[0].hora")).isEqualTo("07:05");
+		assertThat(JsonPath.<String>read(o1012, "$.motorista.nome")).isEqualTo("Thiago Santos");
+	}
+
+	@Test
+	void ca8_040_trafegoEAdministrativoVeemOsTelefones_manutencaoEClienteRecebem403() throws Exception {
 		for (String email : List.of("julio.ramos@exemplo.com.br", "patricia.moura@exemplo.com.br")) {
-			String corpo = corpo(chamar(entrar(email), "/api/mapa"));
-			assertThat(JsonPath.<List<Object>>read(corpo, "$.veiculos")).as(email).hasSize(4);
+			String corpo = mapa(email);
+			assertThat(JsonPath.<List<String>>read(corpo, "$.onibus[*].prefixo")).as(email).hasSize(18);
+			assertThat(campo(corpo, "1001", "motorista")).as(email).contains("31900001003");
 		}
 		for (String email : List.of("edson.pires@exemplo.com.br", "renata.duarte@exemplo.com.br")) {
 			assertThat(chamar(entrar(email), "/api/mapa").getStatus()).as(email).isEqualTo(403);
@@ -155,6 +261,36 @@ class MapaComOSeedTest {
 	}
 
 	// --- apoio ---
+
+	private String mapa(String email) throws Exception {
+		return corpo(chamar(entrar(email), "/api/mapa"));
+	}
+
+	private static List<String> prefixos(String corpo, String situacao) {
+		return JsonPath.read(corpo, "$.onibus[?(@.situacao == '" + situacao + "')].prefixo");
+	}
+
+	private static Map<String, Object> onibus(String corpo, String prefixo) {
+		return JsonPath.<List<Map<String, Object>>>read(corpo, "$.onibus[?(@.prefixo == '" + prefixo + "')]")
+			.getFirst();
+	}
+
+	private static String campo(String corpo, String prefixo, String nome) {
+		return String.valueOf(onibus(corpo, prefixo).get(nome));
+	}
+
+	private static Map<String, Object> local(String corpo, String nome) {
+		return JsonPath.<List<Map<String, Object>>>read(corpo, "$.locais[?(@.nome == '" + nome + "')]").getFirst();
+	}
+
+	private static void assertNoLocal(String corpo, String prefixo, Map<String, Object> local) {
+		Map<String, Object> o = onibus(corpo, prefixo);
+		assertThat(o.get("localId")).as(prefixo).isEqualTo(local.get("id"));
+		assertThat(((Number) o.get("latitude")).doubleValue()).as(prefixo)
+			.isEqualTo(((Number) local.get("latitude")).doubleValue());
+		assertThat(((Number) o.get("longitude")).doubleValue()).as(prefixo)
+			.isEqualTo(((Number) local.get("longitude")).doubleValue());
+	}
 
 	private ClienteDaApi entrar(String email) throws Exception {
 		ClienteDaApi api = new ClienteDaApi(mvc);

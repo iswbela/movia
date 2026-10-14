@@ -82,6 +82,35 @@ final class EstimativaDaPosicao {
 				para.ponto().nome(), inicio.plusMinutes(para.minuto()));
 	}
 
+	/**
+	 * Um ponto do itinerário no sentido da viagem (040, RN-8).
+	 * @param minuto quando o veículo passa por ele, desde o início
+	 * @param latitude nula no ponto sem coordenada (idem a longitude)
+	 */
+	record PontoDoItinerario(String nome, int minuto, Double latitude, Double longitude) {
+	}
+
+	/**
+	 * Todos os pontos na ordem do sentido, com ou sem coordenada, cada um no seu minuto desde o início, pela
+	 * mesma regra da estimativa (040, RN-8: o itinerário do painel do ônibus).
+	 */
+	static List<PontoDoItinerario> itinerario(List<Ponto> pontos, boolean volta) {
+		int doPrimeiro = pontos.stream()
+			.min(Comparator.comparingInt(Ponto::ordem))
+			.map(Ponto::minutosAntesDaChegada)
+			.orElse(0);
+		Comparator<Ponto> ordem = Comparator
+			.comparingInt(p -> volta ? p.minutosAntesDaChegada() : doPrimeiro - p.minutosAntesDaChegada());
+		ordem = ordem.thenComparingInt(p -> volta ? -p.ordem() : p.ordem());
+		return pontos.stream()
+			.sorted(ordem)
+			.map(p -> new PontoDoItinerario(p.nome(),
+					volta ? p.minutosAntesDaChegada() : doPrimeiro - p.minutosAntesDaChegada(),
+					p.latitude() == null ? null : p.latitude().doubleValue(),
+					p.longitude() == null ? null : p.longitude().doubleValue()))
+			.toList();
+	}
+
 	/** Os pontos com coordenada na ordem do sentido, cada um no seu minuto desde o início. */
 	private static List<Passagem> trajeto(List<Ponto> pontos, boolean volta) {
 		int doPrimeiro = pontos.stream()
