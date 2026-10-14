@@ -6,3 +6,13 @@ spring:
       - classpath:db/seed-local
     placeholders:
       senhaSeed: ${MOVIA_SEED_SENHA}
+
+# Resumo diário (020): no ambiente local, o Mailpit do compose.yaml (sem senha nem TLS), e o disparo fora do
+# horário para testar (MOVIA_RESUMO_ENVIAR_AO_SUBIR=true gera e envia o resumo do dia ao subir).
+movia:
+  resumo:
+    enviar-ao-subir: ${MOVIA_RESUMO_ENVIAR_AO_SUBIR:false}
+  email:
+    endereco: ${MOVIA_SMTP_ENDERECO:localhost}
+    porta: ${MOVIA_SMTP_PORTA:1025}
+    seguranca: ${MOVIA_SMTP_SEGURANCA:nenhuma}

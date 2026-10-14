@@ -1,5 +1,5 @@
 # Ambiente local do Movia: `docker compose up` sobe banco, MinIO, backend e frontend (lê o .env da raiz).
-# Só a infraestrutura: `docker compose up -d postgres minio` e rode backend e frontend na máquina.
+# Só a infraestrutura: `docker compose up -d postgres minio mailpit` e rode backend e frontend na máquina.
 name: movia
 
 services:
@@ -38,12 +38,22 @@ services:
     volumes:
       - minio-dados:/data
 
+  # Servidor de e-mail de teste do resumo diário (020): guarda as mensagens, não entrega a ninguém, e mostra
+  # tudo em http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.31.5
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_WEB_PORT:-8025}:8025"
+
   backend:
     build: ./backend
     depends_on:
       postgres:
         condition: service_healthy
       minio:
+        condition: service_started
+      mailpit:
         condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: local
@@ -53,6 +63,10 @@ services:
       MOVIA_DB_APP_PASSWORD: ${MOVIA_DB_APP_PASSWORD:?defina MOVIA_DB_APP_PASSWORD no .env}
       MOVIA_SEED_SENHA: ${MOVIA_SEED_SENHA:?defina MOVIA_SEED_SENHA no .env}
       MOVIA_LOGIN_SEGREDO: ${MOVIA_LOGIN_SEGREDO:?defina MOVIA_LOGIN_SEGREDO no .env}
+      MOVIA_RESUMO_SEGREDO: ${MOVIA_RESUMO_SEGREDO:?defina MOVIA_RESUMO_SEGREDO no .env}
+      MOVIA_SMTP_ENDERECO: mailpit
+      MOVIA_SMTP_PORTA: 1025
+      MOVIA_FRONT_ENDERECO: http://localhost:${MOVIA_FRONT_PORT:-4200}
       MOVIA_ARQUIVOS_ENDERECO: http://minio:9000
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}

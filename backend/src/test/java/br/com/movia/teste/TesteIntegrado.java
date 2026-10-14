@@ -16,10 +16,26 @@ public abstract class TesteIntegrado {
 	 */
 	public static final String SEGREDO_DO_LOGIN = "segredo-ficticio-dos-testes-do-movia-0001";
 
+	/**
+	 * Segredo do link público do resumo diário (020, RN-9), fictício e usado só nos testes. Fora deles, vem da
+	 * variável {@code MOVIA_RESUMO_SEGREDO}.
+	 */
+	public static final String SEGREDO_DO_RESUMO = "segredo-ficticio-do-resumo-dos-testes-0001";
+
+	/**
+	 * O segredo do resumo e o job do resumo desligado: os testes do resumo chamam o job com o relógio deles, e
+	 * nenhum servidor de e-mail é configurado aqui (nada sai da máquina).
+	 */
+	public static void resumoDosTestes(DynamicPropertyRegistry registro) {
+		registro.add("movia.resumo.segredo", () -> SEGREDO_DO_RESUMO);
+		registro.add("movia.resumo.verificacao", () -> "-");
+	}
+
 	@DynamicPropertySource
 	static void banco(DynamicPropertyRegistry registro) {
 		PostgresDeTeste.registrar(registro);
 		registro.add("movia.login.segredo", () -> SEGREDO_DO_LOGIN);
+		resumoDosTestes(registro);
 		ArmazenamentoDeTeste.registrar(registro);
 	}
 

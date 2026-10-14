@@ -44,6 +44,7 @@ public final class BancoComOSeed {
 		// D é o dia da massa.
 		registro.add("spring.flyway.placeholders.diaDaMassa", dia::toString);
 		registro.add("movia.login.segredo", () -> TesteIntegrado.SEGREDO_DO_LOGIN);
+		TesteIntegrado.resumoDosTestes(registro);
 		registro.add("movia.arquivos.usuario", () -> "teste-sem-storage");
 		registro.add("movia.arquivos.senha", () -> "teste-sem-storage-senha");
 	}

@@ -72,7 +72,7 @@ class CatalogoRlsTest extends TesteIntegrado {
 				"medicao_evento", "conta_receber", "conta_pagar", "saldo_bancario", "rentabilidade_custo",
 				"rentabilidade_frota", "rentabilidade_premissa", "conta_cobranca",
 				"escala_alteracao", "escala_envio", "pendencia", "importacao", "empresa_dados", "empresa_logo",
-				"preventiva_limite");
+				"preventiva_limite", "resumo_escolha", "resumo_fotografia", "resumo_envio");
 		assertThat(problemas).as("tabelas que descumprem a RN-3").isEmpty();
 	}
 

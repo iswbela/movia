@@ -123,9 +123,17 @@ class MontagemDoInicio {
 	}
 
 	Inicio montar(Perfil perfil) {
-		Instant agora = Instant.now(relogio);
+		return montar(perfil, Instant.now(relogio), false);
+	}
+
+	/**
+	 * O Início de um perfil num instante, na empresa do contexto, sem depender da sessão (o resumo diário,
+	 * 020).
+	 * @param foraDoSistema o Início vai sair do sistema: sem dado sensível nos textos (020, RN-6)
+	 */
+	Inicio montar(Perfil perfil, Instant agora, boolean foraDoSistema) {
 		LocalDate hoje = LocalDate.ofInstant(agora, FUSO);
-		PedidoDoInicio pedido = new PedidoDoInicio(perfil, hoje);
+		PedidoDoInicio pedido = new PedidoDoInicio(perfil, hoje, foraDoSistema);
 
 		Map<String, Bloco> blocos = new HashMap<>();
 		List<Item> itens = new ArrayList<>();

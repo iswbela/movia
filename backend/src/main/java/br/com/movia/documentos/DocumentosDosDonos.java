@@ -117,7 +117,17 @@ public interface DocumentosDosDonos {
 
 	}
 
-	record Vencido(String tipo, LocalDate validade) {
+	/**
+	 * @param aberturaRegistrada o tipo é protegido (ex.: exame toxicológico, ADR-024): fora do sistema, o nome
+	 *        do tipo não aparece (020, RN-6)
+	 */
+	record Vencido(String tipo, LocalDate validade, boolean aberturaRegistrada) {
+
+		/** Tipo sem abertura registrada, o caso comum. */
+		public Vencido(String tipo, LocalDate validade) {
+			this(tipo, validade, false);
+		}
+
 	}
 
 	/** Dias até a validade em que o documento fica crítico e em atenção. */

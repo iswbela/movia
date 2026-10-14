@@ -441,7 +441,7 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 				semData.add(t.getNome());
 			}
 			else if (d.getValidade().isBefore(data)) {
-				vencidos.add(new Vencido(t.getNome(), d.getValidade()));
+				vencidos.add(new Vencido(t.getNome(), d.getValidade(), t.isAberturaRegistrada()));
 			}
 		}
 		vencidos.sort(Comparator.comparing(Vencido::validade));

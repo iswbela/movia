@@ -63,6 +63,8 @@ class SegurancaConfig {
 				.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/sessao/entrar", "/api/sessao/sair").permitAll()
+				// O link público do resumo diário (020, RN-9): sem login; a empresa vem só do código assinado.
+				.requestMatchers(HttpMethod.GET, "/api/publico/resumos/*").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/sessao/senha").hasRole("SENHA_PROVISORIA")
 				.requestMatchers("/api/sessao", "/api/sessao/**").hasRole("AUTENTICADO")
 				.requestMatchers("/api/**").hasAnyRole(Perfil.papeisDaGestao())

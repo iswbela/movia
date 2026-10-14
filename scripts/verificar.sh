@@ -46,6 +46,7 @@ export MOVIA_DB_OWNER_PASSWORD=ci-owner
 export MOVIA_DB_APP_PASSWORD=ci-app
 export MOVIA_SEED_SENHA=ci-seed
 export MOVIA_LOGIN_SEGREDO=ci-segredo-ficticio-do-login-0000000000
+export MOVIA_RESUMO_SEGREDO=ci-segredo-ficticio-do-resumo-000000000
 export MINIO_ROOT_USER=movia-ci
 export MINIO_ROOT_PASSWORD=ci-minio-senha
 
@@ -60,8 +61,8 @@ fi
 echo "ok"
 
 etapa "2/4 Backend: ./mvnw verify"
-# O ConfiguracaoDoLoginTest confere a falta do segredo; no CI ele não está definido neste job.
-(cd backend && env -u MOVIA_LOGIN_SEGREDO ./mvnw -B -q verify)
+# Os testes conferem a falta dos segredos; no CI eles não estão definidos neste job.
+(cd backend && env -u MOVIA_LOGIN_SEGREDO -u MOVIA_RESUMO_SEGREDO ./mvnw -B -q verify)
 echo "ok"
 
 etapa "3/4 Frontend: npm ci, lint, testes e build"
