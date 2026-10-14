@@ -1,7 +1,7 @@
 ---
 id: 018d
 titulo: Criar viagem, editar a marcada e corrigir a que já aconteceu
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [018b, 015a, 011a, 011b, 014b]
 telas: ["PROMPT-DESIGN A3 Viagens (lista): Nova viagem extra, editar e aviso de medição", "PROMPT-DESIGN A4 Viagem (detalhe): ação Editar", "prompts-design.md, bloco B (Viagens.dc.html), itens 7 (Criar) e 8 (Editar)", "Cadastros-Onibus.dc.html: padrão do painel Novo / Editar (como na 006 e na 013b)"]
@@ -233,3 +233,4 @@ Branch: `demanda/018d-viagens-criar-editar-e-corrigir`. Migração **V43** (`ver
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

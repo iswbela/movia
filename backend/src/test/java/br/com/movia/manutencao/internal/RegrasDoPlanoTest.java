@@ -55,6 +55,20 @@ class RegrasDoPlanoTest {
 	}
 
 	@Test
+	void ca6_035_comOsLimitesDaEmpresa_420kmFicaEmDiaCom400EProximaCom1000() {
+		// O 1005 da massa: troca de óleo, faltam 420 km.
+		assertThat(RegrasDoPlano.calcular(20000, null, 0, null, 19580, HOJE, 400, 15).situacao())
+			.isEqualTo(RegrasDoPlano.Situacao.EM_DIA);
+		assertThat(RegrasDoPlano.calcular(20000, null, 0, null, 19580, HOJE, 1000, 15).situacao())
+			.isEqualTo(RegrasDoPlano.Situacao.PROXIMA);
+		// Por dias: faltam 10 dias, próxima com 15, em dia com 9.
+		assertThat(RegrasDoPlano.calcular(null, 180, null, HOJE.minusDays(170), null, HOJE, 1000, 9).situacao())
+			.isEqualTo(RegrasDoPlano.Situacao.EM_DIA);
+		assertThat(RegrasDoPlano.calcular(null, 180, null, HOJE.minusDays(170), null, HOJE, 1000, 15).situacao())
+			.isEqualTo(RegrasDoPlano.Situacao.PROXIMA);
+	}
+
+	@Test
 	void semKmAtual_itemSoPorKmFicaSemSituacao() {
 		RegrasDoPlano.Calculo c = RegrasDoPlano.calcular(10000, null, 5000, null, null, HOJE);
 		assertThat(c.proximoKm()).isEqualTo(15000);

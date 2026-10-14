@@ -1,7 +1,7 @@
 ---
 id: 010
 titulo: Mudar o perfil e as empresas de um usuário, e desativar ou reativar o acesso com motivo e histórico
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [008, 009]
 telas: ["Cadastros › Usuários (008): coluna Situação, filtro, menu ⋯, painel Editar e modal Desativar acesso (sem design próprio)"]
@@ -280,4 +280,4 @@ Branch: `demanda/010-usuarios-editar-desativar-reativar-acesso`. Migração **V4
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/010-usuarios-editar-desativar-reativar-acesso.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

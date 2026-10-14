@@ -1,7 +1,7 @@
 ---
 id: 018c
 titulo: Massa de viagens regulares (passadas e marcadas)
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [014b, 018a]
 telas: ["PROMPT-DESIGN A3 Viagens (lista), abas Já aconteceram e Marcadas", "PROMPT-DESIGN A4 Viagem (detalhe)"]
@@ -137,3 +137,6 @@ Dados: seed local da IML, D = 06/10/2026.
 - Não há teste automatizado do script Python no CI; o CA-5 (mesmo arquivo em duas execuções) foi conferido à mão, e o arquivo gerado é coberto pelos testes do backend.
 
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

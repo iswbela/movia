@@ -17,6 +17,7 @@ import { filter, finalize } from 'rxjs';
 
 import { AlertasService } from '../alertas/alertas-api';
 import { Avisos } from '../compartilhado/avisos';
+import { enderecoDoLogo } from '../configuracoes/configuracoes-api';
 import { SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
@@ -63,6 +64,9 @@ export class Casca implements OnInit {
   protected readonly barra = computed(() => barraDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
   protected readonly mais = computed(() => maisDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
   protected readonly maisAberto = signal(false);
+  protected readonly enderecoDoLogo = enderecoDoLogo;
+  /** O logo que não carregou (storage fora do ar): com ele, volta o selo com o código (035, RN-6). */
+  protected readonly logoQueFalhou = signal<string | null>(null);
   /** "Avisar um problema" no topo, à esquerda do sino (016b, RN-18). */
   protected readonly podeAvisar = computed(() => podeAvisar(this.sessao()?.perfil?.codigo));
   /** "Mais" fica marcado quando a página aberta não está na barra. */

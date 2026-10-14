@@ -117,11 +117,10 @@ test('011a CA-9: chip e quadro do 1011 (parado) e do 1009 (em dia); nenhuma fich
   );
   await expect(page.locator('.quadro')).toHaveClass(/parado/);
 
+  // 037b: o 1009 está na oficina (OS-0241, 024); o chip "● Na frota" deixou de existir.
   await abrirFicha(page, '1009');
-  await expect(page.locator('.topo .situacao')).toHaveText('●Na frota');
-  await expect(page.locator('.quadro')).toContainText(
-    'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
-  );
+  await expect(page.locator('.topo .situacao')).toHaveText('◔Na oficina');
+  await expect(page.locator('.quadro')).toContainText('Na oficina pela OS-0241');
   for (const p of ['1011', '1009', '1003']) {
     await abrirFicha(page, p);
     await expect(page.locator('main')).not.toContainText(/Pronto para rodar|Em viagem|Na oficina/);
@@ -134,21 +133,20 @@ test('011a CA-11: contadores, chip e nota na lista; contador e filtro Situação
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await abrirListaDeOnibus(page);
   const contadores = page.locator('.contadores');
-  await expect(contadores).toContainText('18 na frota');
+  // 037a: os contadores por tipo e o "na frota" saíram.
+  await expect(contadores).toContainText('18 ônibus');
   await expect(contadores).toContainText('1 parado por documento');
-  await expect(contadores).toContainText('11 ônibus');
-  await expect(contadores).toContainText('4 micros');
-  await expect(contadores).toContainText('3 vans');
   const parados = page.locator('.contador.parados');
   expect((await cores(parados)).texto).toBe(VERMELHO.texto);
 
   // Todas as linhas, páginas inclusive
   const linha1011 = page.locator('tbody tr', { hasText: '1011' });
   await expect(linha1011).toContainText('■Parado (documento)');
-  await expect(linha1011.locator('.nota.parado')).toHaveText(
-    'licença de fretamento venceu em 30/09',
+  // 037a, RN-3: "venceu há N dias" (o N depende do dia de hoje).
+  await expect(linha1011.locator('.nota.vermelha')).toHaveText(
+    /^licença de fretamento venceu há \d+ dias?$/,
   );
-  expect((await cores(linha1011.locator('.nota.parado'))).texto).toBe(VERMELHO.texto);
+  expect((await cores(linha1011.locator('.nota.vermelha'))).texto).toBe(VERMELHO.texto);
 
   await parados.click();
   await expect(page.locator('tbody tr')).toHaveCount(1);
@@ -178,7 +176,6 @@ test('011a CA-11: contadores, chip e nota na lista; contador e filtro Situação
   const menu = page.getByRole('dialog', { name: 'Filtro Situação' });
   const opcao = (rotulo: string) =>
     menu.locator('label.opcao').filter({ has: page.locator('.rotulo-opcao', { hasText: rotulo }) });
-  await expect(opcao('Na frota').locator('.quantidade')).toHaveText('18');
   await expect(opcao('Parado (documento)').locator('.quantidade')).toHaveText('1');
   await expect(opcao('Desativados').locator('.quantidade')).toHaveText('0');
   await page.keyboard.press('Escape');

@@ -1,7 +1,7 @@
 ---
 id: 026b
 titulo: Abonar glosa com justificativa, recalcular o total e enviar a medição ao cliente (com prévia do PDF)
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [026]
 telas: ["PROMPT-DESIGN A10 Medições (detalhe, ações)", "PROMPT-DESIGN §10, fluxo 4 (do abono ao envio)", "Fluxo4.dc.html (detalhe A10, coluna Próximo passo, modais Abonar, PDF e Enviar)", "PROMPT-DESIGN §11, Medição de setembro/2026", "PROMPT-DESIGN §12, Confirmações e Histórico"]
@@ -298,4 +298,4 @@ Branch: `demanda/026b-medicoes-abonar-glosa-previa-e-envio-ao-cliente`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/026b-medicoes-abonar-glosa-previa-e-envio-ao-cliente.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

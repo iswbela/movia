@@ -186,10 +186,14 @@ describe('"Ver solução sugerida" (016c)', () => {
 
   const botao = (texto: string) =>
     Array.from(tela.querySelectorAll<HTMLButtonElement>('button')).find((b) => limpo(b) === texto);
+  // 041: as caixas de marcar do design; o título fica em .titulo-da-opcao e "Abrir pendência" está sempre lá.
   const opcoes = () =>
-    Array.from(tela.querySelectorAll('.opcao-da-solucao')).map(
-      (o) => `${limpo(o)}: ${(o.querySelector('input') as HTMLInputElement).checked}`,
-    );
+    Array.from(tela.querySelectorAll('.opcao-da-solucao'))
+      .filter((o) => limpo(o.querySelector('.titulo-da-opcao')) !== 'Abrir pendência')
+      .map(
+        (o) =>
+          `${limpo(o.querySelector('.titulo-da-opcao'))}: ${(o.querySelector('input') as HTMLInputElement).checked}`,
+      );
 
   afterEach(() => {
     try {
@@ -203,33 +207,44 @@ describe('"Ver solução sugerida" (016c)', () => {
     await montar();
     await responder(SOLUCAO_1009);
 
-    expect(Array.from(tela.querySelectorAll('.afetadas li')).map((l) => limpo(l))).toEqual([
-      '031 (14:10)linha 302 · Metalúrgica Ferrovale',
-      '034 (15:05)linha 302 · Metalúrgica Ferrovale',
-      '051 (23:53)linha 302 · Metalúrgica Ferrovale',
+    expect(Array.from(tela.querySelectorAll('.afetadas .hora')).map((l) => limpo(l))).toEqual([
+      '14:10',
+      '15:05',
+      '23:53',
     ]);
-    expect(limpo(tela.querySelector('.substituto'))).toBe(
-      'Usar o ônibus 1007 nas 3 viagens46 lugares, 2023. Atende ao contrato e está livre nos 3 horários.',
+    expect(Array.from(tela.querySelectorAll('.afetadas .quem')).map((l) => limpo(l))).toEqual([
+      'Bruno Carvalho · 1009',
+      'Vinícius Lima · 1009',
+      'Bruno Carvalho · 1009',
+    ]);
+    expect(limpo(tela.querySelector('.nome-do-substituto'))).toBe('Ônibus 1007');
+    expect(limpo(tela.querySelector('.substituto .motivo'))).toBe(
+      '46 lugares, 2023. Atende ao contrato e está livre nos 3 horários.',
     );
     expect(opcoes()).toEqual([
       'Trocar nas viagens afetadas: true',
       'Avisar os motoristas pelo WhatsApp: true',
       'Avisar o cliente: true',
     ]);
-    expect(Array.from(tela.querySelectorAll('.previas .para')).map((p) => limpo(p))).toEqual([
-      'Bruno Carvalho',
-      'Vinícius Lima',
-      'Sílvia Rangel, Metalúrgica Ferrovale',
-    ]);
+    expect(limpo(tela.querySelector('.previa-dos-motoristas .texto-da-previa'))).toContain(
+      'Bruno Carvalho: viagens 031 (14:10) e 051 (23:53)',
+    );
+    expect(limpo(tela.querySelector('.previa-dos-motoristas .texto-da-previa'))).toContain(
+      'Vinícius Lima: viagem 034 (15:05)',
+    );
+    expect(limpo(tela.querySelector('.previa-do-cliente .texto-da-previa'))).toBe(
+      'Olá, Sílvia. As viagens de hoje da linha 302 (14:10, 15:05 e 23:53) vão com o ônibus 1007.',
+    );
     expect(limpo(tela.querySelector('.conserto-aberto'))).toBe(
       'Conserto já aberto: OS-0241 (em diagnóstico). Ver ordem de serviço',
     );
     expect(tela.querySelector('.conserto-aberto a')!.getAttribute('href')).toBe('/manutencao/os/os0241');
-    expect(limpo(tela.querySelector('legend'))).toBe('Quem cuida?');
-    expect(limpo(tela.querySelector('.opcao[aria-checked="true"]'))).toBe('');
+    // 041: o Júlio, do Tráfego, fica no segmento "Tráfego".
+    expect(limpo(tela.querySelector('.opcao[aria-checked="true"]'))).toBe('Tráfego');
+    expect(limpo(tela.querySelector('.quem-cuida'))).toBe('Júlio Ramos, tráfego');
   });
 
-  it('CA-3: "Resolver agora" com dois cliques manda um pedido só e mostra o "Feito" com os links do WhatsApp', async () => {
+  it('CA-3: "Resolver agora" com dois cliques manda um pedido só e mostra a mensagem final com os links do WhatsApp', async () => {
     await montar();
     await responder(SOLUCAO_1009);
 
@@ -256,7 +271,7 @@ describe('"Ver solução sugerida" (016c)', () => {
 
     expect(limpo(tela.querySelector('h2'))).toBe('Solução aplicada');
     expect(limpo(tela.querySelector('.feito'))).toBe(
-      '✓ Feito: 3 viagens passaram para o 1007, motoristas e cliente avisados.',
+      '✓ Pronto — Ônibus 1007 assume a linha 302 · 3 mensagens enviadas · pendência: Tráfego',
     );
     expect(
       Array.from(tela.querySelectorAll<HTMLAnchorElement>('.mensagens a')).map((a) => a.href),
@@ -266,7 +281,10 @@ describe('"Ver solução sugerida" (016c)', () => {
       'https://wa.me/5531900000303?text=z',
     ]);
     botao('Fechar')!.click();
-    expect(fechar).toHaveBeenCalledWith(APLICADA);
+    expect(fechar).toHaveBeenCalledWith({
+      mensagem: '✓ Pronto — Ônibus 1007 assume a linha 302 · 3 mensagens enviadas · pendência: Tráfego',
+      mudou: true,
+    });
   });
 
   it('CA-7: sem substituto, "Trocar" indisponível e o link para a Escala', async () => {
@@ -284,10 +302,11 @@ describe('"Ver solução sugerida" (016c)', () => {
       mensagensAoCliente: [],
     });
 
-    expect(limpo(tela.querySelector('.sem-substituto'))).toBe(
-      'Nenhum ônibus livre atende estas viagens. Troque pela Escala. Abrir a Escala',
+    // 041: a linha de apoio do design no lugar do texto da 016c, com o link para a Escala.
+    expect(limpo(tela.querySelector('.opcao-da-solucao .apoio'))).toBe(
+      'Sem substituto livre agora — o tráfego precisa escalar alguém',
     );
-    expect(tela.querySelector('.sem-substituto a')!.getAttribute('href')).toBe('/escala');
+    expect(tela.querySelector('.link-da-linha')!.getAttribute('href')).toBe('/escala');
     const trocar = tela.querySelector<HTMLInputElement>('.opcao-da-solucao input')!;
     expect(trocar.disabled).toBe(true);
     expect(trocar.checked).toBe(false);
@@ -304,10 +323,10 @@ describe('"Ver solução sugerida" (016c)', () => {
     });
 
     expect(tela.querySelectorAll('.afetadas li')).toHaveLength(3);
-    expect(limpo(tela.querySelector('.substituto b'))).toBe('Usar o ônibus 1007 nas 3 viagens');
+    expect(limpo(tela.querySelector('.nome-do-substituto'))).toBe('Ônibus 1007');
     expect(opcoes()).toEqual([]);
     expect(botao('Resolver agora')).toBeUndefined();
-    expect(botao('Fechar')).toBeTruthy();
+    expect(botao('Só registrar')).toBeTruthy();
   });
 
   it('CA-17: linhas-esqueleto enquanto carrega; falha com "Tentar de novo"', async () => {
@@ -349,7 +368,8 @@ describe('"Ver solução sugerida" (016c)', () => {
       .expectOne('/api/solucao/aplicar')
       .flush({ title: 'A escala mudou. A solução foi atualizada.' }, { status: 409, statusText: 'Conflict' });
     await atualizar();
-    expect(limpo(tela.querySelector('.falha'))).toBe('A escala mudou. A solução foi atualizada.');
+    // 041: no lugar do aviso laranja.
+    expect(limpo(tela.querySelector('.escala-mudou'))).toBe('A escala mudou. A solução foi atualizada.');
     await responder(SOLUCAO_1009);
   });
 
@@ -407,7 +427,11 @@ describe('"Avisar um problema" com a solução (016c)', () => {
       .find((c) => limpo(c).includes('Pneu furado'))!
       .click();
     await atualizar();
-    botao('Não')!.click();
+    Array.from(tela.querySelectorAll<HTMLButtonElement>('.resposta'))
+      .find((r) => limpo(r.querySelector('b')) === 'Não')!
+      .click();
+    await atualizar();
+    botao('Ver solução sugerida')!.click();
     await atualizar();
     http
       .expectOne((r) => r.url === '/api/pendencias/repetido')
@@ -443,11 +467,14 @@ describe('"Avisar um problema" com a solução (016c)', () => {
     await atualizar();
 
     expect(limpo(tela.querySelector('h2'))).toBe('Solução sugerida');
-    expect(limpo(tela.querySelector('.conserto-rapido'))).toBe('✓ Nenhuma viagem afetada se resolvido até 12:05');
+    // 041: o texto do design para o pneu, e "Abrir pendência" sempre marcada no fim.
+    expect(limpo(tela.querySelector('.conserto-rapido'))).toBe(
+      'Nenhuma viagem afetada se o pneu for trocado até 12:05',
+    );
     const marcadas = Array.from(tela.querySelectorAll<HTMLInputElement>('.opcao-da-solucao input')).map(
       (i) => i.checked,
     );
-    expect(marcadas).toEqual([false, false, false, false]);
+    expect(marcadas).toEqual([false, false, false, false, true]);
     expect(tela.querySelector<HTMLInputElement>('#mv-prazo-hora')!.value).toBe('12:05');
     expect(botao('Resolver agora')!.disabled).toBe(true);
 
@@ -457,13 +484,20 @@ describe('"Avisar um problema" com a solução (016c)', () => {
     expect(aviso.request.body.prazo).toBe('2026-10-06T12:05');
     expect(aviso.request.body.papel).toBe('manutencao');
     aviso.flush({ ...AVISO_1009, id: 'p1014' });
-    expect(fechar).toHaveBeenCalledWith({ id: 'p1014', mensagem: 'Aviso registrado.' });
+    expect(fechar).toHaveBeenCalledWith({
+      id: 'p1014',
+      mensagem: 'Problema registrado. Fica nos alertas até alguém decidir.',
+    });
   });
 
   it('CA-17: enquanto a solução carrega, "Só registrar" já funciona', async () => {
     await montar();
     await pneuFuradoNaoRoda();
     const solucao = http.expectOne((r) => r.url === '/api/solucao');
+    // 041: o botão mostra "Cruzando com a escala…" e, se a solução demora, ela abre com os esqueletos.
+    expect(botao('Cruzando com a escala…')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 900));
+    await atualizar();
     expect(tela.querySelectorAll('.solucao .esqueleto').length).toBeGreaterThan(0);
     botao('Só registrar')!.click();
     await atualizar();
@@ -496,7 +530,10 @@ describe('"Avisar um problema" com a solução (016c)', () => {
       }),
     );
     pedido.flush({ pendencia: 'p1014', mensagem: 'Feito: conserto aberto (OS-0242).', os: { id: 'os1', numero: 'OS-0242' }, motoristas: [], clientes: [] });
-    expect(fechar).toHaveBeenCalledWith({ id: 'p1014', mensagem: 'Feito: conserto aberto (OS-0242).' });
+    expect(fechar).toHaveBeenCalledWith({
+      id: 'p1014',
+      mensagem: '✓ Pronto — conserto aberto (OS-0242) · pendência: Oficina',
+    });
   });
 });
 
@@ -693,7 +730,7 @@ describe('Painel do aviso com as ligações e o encerramento (016c)', () => {
     await abrir(AVISO_1009);
     const abrirModal = vi
       .spyOn(TestBed.inject(Dialog), 'open')
-      .mockReturnValue({ closed: of(APLICADA) } as never);
+      .mockReturnValue({ closed: of({ mensagem: '✓ Pronto — …', mudou: true }) } as never);
     Array.from(tela.querySelectorAll<HTMLButtonElement>('button'))
       .find((b) => limpo(b) === 'Ver solução sugerida')!
       .click();

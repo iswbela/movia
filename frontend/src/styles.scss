@@ -100,6 +100,32 @@
   --mv-raio-secao: 20px;
   --mv-sombra-secao: 0 1px 2px rgba(20, 24, 40, 0.04);
 
+  /* Lista de ônibus (037a, design Cadastros-Onibus): situação do dia, contadores, foto e interruptor */
+  --mv-onibus-pronto-fundo: #eaf6ef;
+  --mv-onibus-pronto-texto: #1b6b33;
+  --mv-onibus-pronto-ponto: #2a9d4f;
+  --mv-onibus-viagem-fundo: #e8eefb;
+  --mv-onibus-viagem-texto: #2456a8;
+  --mv-onibus-viagem-ponto: #2f6fd6;
+  --mv-onibus-oficina-fundo: #fff0e3;
+  --mv-onibus-oficina-contador: #fff5ea;
+  --mv-onibus-oficina-texto: #a3470a;
+  --mv-onibus-oficina-ponto: #e0702a;
+  --mv-onibus-parado-fundo: #fdecea;
+  --mv-onibus-parado-texto: #b3261a;
+  --mv-onibus-foto-fundo: #eef0f3;
+  --mv-onibus-foto-icone: #9a9fa7;
+  --mv-onibus-valor: #4b4a48;
+  --mv-lista-interruptor-desligado: #d6d8dc;
+  --mv-lista-botao-hover: #f0f1f3;
+  --mv-lista-mais-hover: #eceef1;
+  --mv-sombra-menu-da-lista: 0 12px 32px rgba(20, 24, 40, 0.16);
+  /* Ficha do ônibus (037c): área tracejada dos arquivos e fio da linha do tempo da aba Problemas */
+  --mv-tracejado-do-arquivo: #dcdee2;
+  --mv-fio-da-linha-do-tempo: #ebedf0;
+  --mv-conserto-aberto-texto: #5c2a06;
+  --mv-botao-claro-hover: #e6e8ec;
+
   /* Documentos: situação de cada documento e "Parado (documento)" (design Cadastros-Onibus e Alertas, 011a) */
   --mv-documento-vencido-fundo: #fdecea;
   --mv-documento-vencido-texto: #b3261a;
@@ -119,6 +145,51 @@
   /* Folga, férias e afastamento do motorista (034): cinza-azulado, com ícone e texto */
   --mv-ausencia-fundo: #e8edf4;
   --mv-ausencia-texto: #3b4a60;
+
+  /* Início (design Home v2, 031): topo, ícones dos cartões, quadros de "Agora na operação" e selo "Em breve" */
+  --mv-inicio-hero-fundo: #dfe3e8;
+  --mv-inicio-hero-degrade: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.86) 32%,
+    rgba(255, 255, 255, 0.3) 52%,
+    rgba(255, 255, 255, 0) 68%
+  );
+  --mv-inicio-sombra-cartao-hover: 0 8px 24px rgba(20, 24, 40, 0.08);
+  --mv-inicio-atencao-fundo: #fdecea;
+  --mv-inicio-viagens-fundo: #e8eefb;
+  --mv-inicio-viagens-icone: #2f6fd6;
+  --mv-inicio-frota-fundo: #fff0e3;
+  --mv-inicio-frota-icone: #e0702a;
+  --mv-inicio-vencimentos-fundo: #f1ecfa;
+  --mv-inicio-vencimentos-icone: #7a56c2;
+  --mv-inicio-quadro-em-viagem: #eef3fc;
+  --mv-inicio-quadro-atrasadas: #fff5ea;
+  --mv-inicio-quadro-parados: #fdecea;
+  --mv-inicio-quadro-reserva: #eaf6ef;
+  --mv-inicio-reserva-icone: #2a9d4f;
+  --mv-inicio-notificacoes-fundo: #eaf6ef;
+  --mv-inicio-atalho-fundo: #f5f6f8;
+  --mv-em-breve-fundo: #f0eeed;
+  --mv-em-breve-texto: #605d5d;
+  /* "Diário de hoje" (031b): ícone de cada tipo (fundo e traço), selos, hora e "Ver todas" do design Home v2.
+     O alerta usa o vermelho da marca (ADR-011). */
+  --mv-diario-laranja-fundo: #fff0e3;
+  --mv-diario-laranja-icone: #e0702a;
+  --mv-diario-laranja-texto: #a3470a;
+  --mv-diario-azul-fundo: #e8eefb;
+  --mv-diario-azul-icone: #2f6fd6;
+  --mv-diario-azul-texto: #2456a8;
+  --mv-diario-vermelho-fundo: #fdecea;
+  --mv-diario-vermelho-texto: #b3261a;
+  --mv-diario-verde-fundo: #eaf6ef;
+  --mv-diario-verde-icone: #2a9d4f;
+  --mv-diario-verde-texto: #1b6b33;
+  --mv-diario-cinza-fundo: #f0f1f3;
+  --mv-diario-cinza-texto: #6b6966;
+  --mv-diario-hora: #8a8986;
+  --mv-diario-divisor: #f0f1f3;
+  --mv-diario-link: #2f6fd6;
 
   /* Alertas: bolinha e cor de cada severidade (design Alertas, 016a) */
   --mv-alerta-vencido: #e23a2b;
@@ -155,10 +226,33 @@
   --mv-viagem-barra-cinza: #b9bcc2;
   --mv-viagem-barra-vermelha: #e23a2b;
 
-  /* Relatórios (029, design Relatorios): barra de pontualidade e quadro por motivo. */
+  /* Relatórios (029 e 039, design Relatorios): barras, rosca, viagens por dia e margem. O vermelho das não
+     realizadas é o da marca (ADR-011). */
   --mv-relatorio-barra: #2f6fd6;
   --mv-relatorio-atraso: #f0a86a;
-  --mv-relatorio-nao-realizada: #e23a2b;
+  --mv-relatorio-nao-realizada: var(--mv-cor-marca);
+  --mv-relatorio-azul: #2f6fd6;
+  --mv-relatorio-roxo: #7a56c2;
+  --mv-relatorio-laranja: #e0702a;
+  --mv-relatorio-verde: #2a9d4f;
+  --mv-relatorio-amarelo: #d9a300;
+  --mv-relatorio-dia-util-foco: #2259b8;
+  --mv-relatorio-fim-de-semana: #c5d5f1;
+  --mv-relatorio-fim-de-semana-foco: #93b0e3;
+  --mv-relatorio-dica-fundo: #24221f;
+  --mv-relatorio-dica-titulo: #bdbcba;
+  --mv-relatorio-dica-rotulo: #d6d5d3;
+  --mv-relatorio-dica-motivo: #ffb4a8;
+  --mv-relatorio-sombra-dica: 0 10px 28px rgba(20, 24, 40, 0.2);
+  --mv-relatorio-chip-neutro: #f5f6f8;
+  --mv-relatorio-grade: #eef0f3;
+  --mv-relatorio-eixo: #e3e6ea;
+  --mv-relatorio-trilho: #f1f2f4;
+  --mv-relatorio-discreto: #8a8986;
+  --mv-relatorio-dia-fim-de-semana: #b0afad;
+  --mv-relatorio-exportar-hover: #3a3835;
+  --mv-relatorio-pilula-hover: #f0f1f3;
+  --mv-raio-indicador: 18px;
 
   /* Financeiro (030a, design Financeiro): cores de estado do design; o vermelho de destaque é o da marca. */
   --mv-financeiro-vencida-fundo: #fdecea;
@@ -201,24 +295,50 @@
   --mv-gaveta-sombra: -24px 0 48px rgba(20, 24, 40, 0.14);
   --mv-gaveta-listra: #fafafa;
 
-  /* Mapa (025): uma cor por contrato, na ordem dos contratos, sem o azul dos veículos em viagem.
-     O Leaflet desenha com atributos SVG: a tela lê estes valores com getComputedStyle. */
-  --mv-mapa-contrato-1: #e11d2e;
-  --mv-mapa-contrato-2: #2f9e44;
-  --mv-mapa-contrato-3: #e8590c;
-  --mv-mapa-contrato-4: #7048e8;
-  --mv-mapa-contrato-5: #0c8599;
-  --mv-mapa-contrato-6: #c2255c;
-  --mv-mapa-contrato-7: #5c940d;
-  --mv-mapa-contrato-8: #495057;
-  --mv-mapa-ponto-fundo: #ffffff;
-  --mv-mapa-veiculo: #2f6fd6;
-  --mv-mapa-veiculo-halo: rgba(47, 111, 214, 0.35);
-  --mv-mapa-veiculo-trilho: #f0eeed;
-  --mv-mapa-veiculo-chegada: #7d7979;
-  --mv-mapa-fundo: #eef0ec;
+  /* Gaveta da conta e cobrança pelo WhatsApp (030d, design Financeiro): a linha do tempo "De onde vem",
+     a faixa azul do caixa projetado, o modal com o balão do WhatsApp e o aviso escuro. */
+  --mv-gaveta-linha-do-tempo: #ebedf0;
+  --mv-gaveta-ponto: #c9ccd2;
+  --mv-gaveta-botao-hover: #ebedf0;
+  --mv-nota-faixa-fundo: #e8eefb;
+  --mv-nota-faixa-texto: #2456a8;
+  --mv-modal-veu: rgba(36, 34, 31, 0.45);
+  --mv-whatsapp-fundo: #efeae2;
+  --mv-whatsapp-balao: #dcf3e1;
+  --mv-whatsapp-texto: #1d2b22;
+  --mv-botao-escuro-hover: #000000;
+  --mv-aviso-sombra: 0 12px 32px rgba(20, 24, 40, 0.24);
+
+  /* Mapa (040, design Mapa.html): a cor de cada situação (bolinha, anel da pílula e selo), com o fundo e
+     o texto do selo; o vermelho do documento é o da marca (ADR-011). O Leaflet desenha os traços com
+     atributos SVG: a tela lê estes valores com getComputedStyle. */
+  --mv-mapa-em-viagem: #2f6fd6;
+  --mv-mapa-em-viagem-fundo: #e8eefb;
+  --mv-mapa-em-viagem-texto: #2456a8;
+  --mv-mapa-aguardando: #2a9d4f;
+  --mv-mapa-aguardando-fundo: #eaf6ef;
+  --mv-mapa-aguardando-texto: #1b6b33;
+  --mv-mapa-garagem: #6b6966;
+  --mv-mapa-garagem-fundo: #f0f1f3;
+  --mv-mapa-garagem-texto: #4b4a48;
+  --mv-mapa-oficina: #e0702a;
+  --mv-mapa-oficina-fundo: #fff5ea;
+  --mv-mapa-oficina-texto: #a3470a;
+  --mv-mapa-documento: var(--mv-cor-marca);
+  --mv-mapa-documento-fundo: #fdecea;
+  --mv-mapa-documento-texto: var(--mv-cor-marca-hover);
+  --mv-mapa-grafite: #24221f;
+  --mv-mapa-grafite-hover: #3a3835;
+  --mv-mapa-trajeto-feito: #8a8986;
+  --mv-mapa-fundo: #eef0f2;
   --mv-mapa-fundo-sem-camada: #e9ebe7;
-  --mv-mapa-portaria: #1f2937;
+  --mv-mapa-sombra-controle: 0 2px 8px rgba(20, 24, 40, 0.12);
+  --mv-mapa-sombra-painel: 0 18px 48px rgba(20, 24, 40, 0.22);
+  --mv-mapa-texto-claro: #d6d4d0;
+  --mv-mapa-texto-claro-apoio: #b0afad;
+  --mv-mapa-apoio: #8a8986;
+  --mv-mapa-interruptor: #dcdee2;
+  --mv-mapa-divisor: #f0f1f3;
 
   /* Tipografia */
   --mv-fonte: 'Poppins', system-ui, sans-serif;
@@ -289,48 +409,4 @@ a:hover {
 
 .mv-veu-modal-claro {
   background: rgba(36, 34, 31, 0.45);
-}
-
-/* Marcadores do Mapa (025), criados pelo Leaflet fora dos componentes. */
-.mv-veiculo-no-mapa {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--mv-mapa-veiculo);
-  color: var(--mv-cor-branco);
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-
-  &.selecionado {
-    outline: 3px solid var(--mv-mapa-veiculo-halo);
-  }
-}
-
-/* A portaria do cliente: um marcador só para todas as linhas que chegam nela. */
-.mv-ponto-de-chegada {
-  border: 3px solid var(--mv-mapa-portaria);
-  border-radius: 4px;
-  background: var(--mv-cor-branco);
-}
-
-.mv-rotulo-da-portaria.leaflet-tooltip {
-  padding: 2px 8px;
-  border: none;
-  border-radius: 999px;
-  background: var(--mv-cor-branco);
-  color: var(--mv-mapa-portaria);
-  font-family: var(--mv-fonte);
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.15);
-
-  &::before {
-    display: none;
-  }
-
-  &.apagado {
-    opacity: 0.4;
-  }
 }

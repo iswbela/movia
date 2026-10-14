@@ -5,25 +5,24 @@
   list-style: none;
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
 
+/* Cada documento numa faixa cinza (037c, RN-10): nome, validade de 170 px e o botão em pílula. */
 .linha {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1fr) 170px auto;
   gap: 12px;
-  align-items: start;
-  padding: 12px 0;
-  border-top: 1px solid var(--mv-lista-divisor);
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--mv-casca-fundo);
   font: 400 14px/1.4 var(--mv-fonte);
   color: var(--mv-lista-texto);
 }
 
-.nome {
-  padding-top: 26px;
-
-  b {
-    font-weight: 600;
-  }
+.nome b {
+  font: 700 15px/1.4 var(--mv-fonte);
 }
 
 .opcional {
@@ -33,15 +32,16 @@
 .campo {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font: 600 14px/1.3 var(--mv-fonte);
-  color: var(--mv-lista-secundario);
+  gap: 4px;
+  min-width: 0;
 
   input {
-    padding: 10px 12px;
-    border: 1px solid var(--mv-lista-divisor);
-    border-radius: 12px;
-    font: 400 15px/1.3 var(--mv-fonte);
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--mv-lista-borda-chip);
+    border-radius: 10px;
+    background: var(--mv-cor-branco);
+    font: 600 15px/1.3 var(--mv-fonte);
     color: var(--mv-lista-texto);
 
     &[aria-invalid='true'] {
@@ -58,41 +58,40 @@
 .arquivo {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 4px;
-  padding-top: 24px;
+  max-width: 220px;
+  text-align: right;
 }
 
-.escolhido {
-  color: var(--mv-documento-em-dia-texto);
-  font-weight: 600;
-  word-break: break-all;
-}
-
-.atual {
-  color: var(--mv-lista-secundario);
-  word-break: break-all;
-}
-
-.anexar {
+.anexar,
+.anexado {
   padding: 8px 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--mv-casca-fundo);
-  color: var(--mv-lista-texto);
-  font: 600 14px/1 var(--mv-fonte);
+  font: 700 14px/1.2 var(--mv-fonte);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.link {
-  padding: 0;
-  border: 0;
-  background: transparent;
+.anexar {
+  background: var(--mv-cor-branco);
   color: var(--mv-lista-texto);
-  font: 600 14px/1.5 var(--mv-fonte);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+}
+
+.anexado {
+  background: var(--mv-documento-em-dia-fundo);
+  color: var(--mv-documento-em-dia-texto);
+}
+
+.escolhido,
+.atual {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mv-lista-apoio);
 }
 
 .erro,
@@ -118,8 +117,9 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 
-  .nome,
   .arquivo {
-    padding-top: 0;
+    align-items: flex-start;
+    max-width: none;
+    text-align: left;
   }
 }

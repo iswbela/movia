@@ -176,19 +176,20 @@ class AlertasComOSeedTest {
 	@Test
 	void ca2_033a_textosCurtosSoEmAlertas_oInicioContinuaComOsDa011a() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
-		String urgentes = "$.cartoes[*].blocos[?(@.chave == 'alertas')].lista[*]";
 
 		assertThat(prazoNaTela(diretor, "Licença de fretamento — ônibus 1011")).isEqualTo("venceu há 6 dias");
-		assertThat(complementoNoInicio(diretor, urgentes, "Licença de fretamento — ônibus 1011"))
-			.isEqualTo("vencido há 6 dias");
+		// O Início (Home v2, 031) não usa os textos curtos: o 1011 aparece em "Precisa de atenção" com a data.
+		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
+		List<String> textos = JsonPath.read(inicio, "$.cartoes[?(@.chave == 'precisa-de-voce')].itens[*].texto");
+		assertThat(textos).anySatisfy(texto -> assertThat(texto).contains("1011")
+			.contains("licença de fretamento venceu em 30/09/2026")
+			.doesNotContain("venceu há"));
 
 		relogio.agora = Instant.parse("2026-10-14T09:40:00Z");
 		assertThat(prazoNaTela(diretor, "Seguro APP/RC — ônibus 1003")).isEqualTo("1 dia");
-		assertThat(complementoNoInicio(diretor, urgentes, "Seguro APP/RC — ônibus 1003")).isEqualTo("vence amanhã");
 
 		relogio.agora = Instant.parse("2026-10-15T09:40:00Z");
 		assertThat(prazoNaTela(diretor, "Seguro APP/RC — ônibus 1003")).isEqualTo("vence hoje");
-		assertThat(complementoNoInicio(diretor, urgentes, "Seguro APP/RC — ônibus 1003")).isEqualTo("vence hoje");
 	}
 
 	@Test
@@ -265,15 +266,16 @@ class AlertasComOSeedTest {
 	}
 
 	@Test
-	void ca6_016a_ca7_017a_numerosDoCartaoDoInicioSaoOsDaTelaELevamAoGrupo() throws Exception {
+	void ca6_016a_ca7_017a_numerosDoCartaoDoInicioSaoOsDaTelaELevamAAlertas() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
-		String bloco = "$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*]";
+		String bloco = "$.cartoes[*].blocos[?(@.chave == 'vencimentos')]";
 
-		// 016c, CA-14: o aviso do 1009 entra em Vencido também no cartão.
-		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".valor")).containsExactly(5, 2, 4);
-		assertThat(JsonPath.<List<String>>read(inicio, bloco + ".link")).containsExactly(
-				"/alertas?severidade=vencido", "/alertas?severidade=critico", "/alertas?severidade=atencao");
+		// 016c, CA-14: o aviso do 1009 entra em Vencido também no cartão. 031, RN-9: o cartão "Vencimentos" mostra
+		// os vencidos e os críticos ("vencem em até 15 dias") e leva a /alertas.
+		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".principal.valor")).containsExactly(5);
+		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".detalhes[*].valor")).containsExactly(2);
+		assertThat(JsonPath.<List<String>>read(inicio, bloco + ".principal.link")).containsExactly("/alertas");
 	}
 
 	// --- apoio ---
@@ -294,14 +296,6 @@ class AlertasComOSeedTest {
 		List<String> prazos = JsonPath.read(alertas(api), "$.alertas[?(@.texto == '" + texto + "')].prazo");
 		assertThat(prazos).hasSize(1);
 		return prazos.getFirst();
-	}
-
-	private String complementoNoInicio(ClienteDaApi api, String caminho, String texto) throws Exception {
-		String inicio = api.inicio().getContentAsString(StandardCharsets.UTF_8);
-		List<String> complementos = JsonPath.read(inicio,
-				caminho.replace("lista[*]", "lista[?(@.texto == '" + texto + "')]") + ".complemento");
-		assertThat(complementos).as(inicio).hasSize(1);
-		return complementos.getFirst();
 	}
 
 	private int total(ClienteDaApi api) throws Exception {

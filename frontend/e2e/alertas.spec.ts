@@ -29,17 +29,18 @@ test('016a CA-1, CA-2, CA-5 e CA-6: o diretor abre Alertas pelo menu, filtra e a
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
 
-  // CA-6: o número de vencidos do cartão do Início leva ao grupo Vencido.
-  const vencidosNoInicio = page
-    .locator('.cartao[data-chave="alertas-e-ocorrencias"]')
-    .getByRole('link', {
-      name: /vencidos?$/,
-    });
-  const quantosVencidos = Number((await vencidosNoInicio.textContent())!.trim().split(' ')[0]);
-  await vencidosNoInicio.click();
-  await expect(page).toHaveURL(/\/alertas\?severidade=vencido$/);
-  await expect(page.locator('.grupo-de-alertas h2')).toHaveText(['Vencido']);
-  await expect(page.locator('.grupo-de-alertas .alerta')).toHaveCount(quantosVencidos);
+  // CA-6 (031, RN-9): o cartão "Vencimentos" do Início mostra os vencidos e leva a Alertas.
+  const vencimentos = page.locator('.cartao[data-chave="vencimentos"]');
+  const quantosVencidos = Number(
+    (await vencimentos.locator('.numero').textContent())!.trim().split(' ')[0],
+  );
+  await vencimentos.click();
+  await expect(page).toHaveURL(/\/alertas$/);
+  await expect(
+    page
+      .locator('.grupo-de-alertas', { has: page.getByRole('heading', { name: 'Vencido' }) })
+      .locator('.alerta'),
+  ).toHaveCount(quantosVencidos);
 
   // CA-1: pelo menu, todos os grupos; o sino mostra o total do resumo.
   await page

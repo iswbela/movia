@@ -1,7 +1,7 @@
 ---
 id: 006
 titulo: Cadastrar, corrigir e desativar ônibus, com ficha e histórico de alterações
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [003, 005]
 telas: ["Cadastros-Onibus.dc.html (ficha, Resumo e Histórico de alterações)", "Cadastros-Onibus.dc.html (painel Novo ônibus / Editar, passo Dados)", "Cadastros-Onibus.dc.html (modal Desativar e menu ⋯)"]
@@ -509,4 +509,4 @@ Branch: `demanda/006-onibus-ficha-novo-editar-desativar` (sobre a 005).
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/006-onibus-ficha-novo-editar-desativar.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

@@ -5,10 +5,17 @@
     <div class="casca">
       <aside class="lateral">
         @if (s.empresa; as empresa) {
-          <div class="empresa">
-            <span class="selo" aria-hidden="true">{{ empresa.codigo }}</span>
-            <span class="empresa-nome"><span class="mv-somente-leitor">{{ empresa.codigo }} · </span>{{ empresa.nome }}</span>
-          </div>
+          @if (s.logo && s.logo !== logoQueFalhou()) {
+            <!-- Com logo (035, RN-6): só o logo, com 36 px de altura; sem ele, o selo com o código e o nome. -->
+            <div class="empresa com-logo">
+              <img class="logo-da-empresa" [src]="enderecoDoLogo(s.logo)" [alt]="empresa.nome" (error)="logoQueFalhou.set(s.logo)" />
+            </div>
+          } @else {
+            <div class="empresa">
+              <span class="selo" aria-hidden="true">{{ empresa.codigo }}</span>
+              <span class="empresa-nome"><span class="mv-somente-leitor">{{ empresa.codigo }} · </span>{{ empresa.nome }}</span>
+            </div>
+          }
         }
 
         <nav aria-label="Menu principal">

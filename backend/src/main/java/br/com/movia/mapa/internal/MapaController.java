@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Mapa (025): as linhas, os pontos e os veículos em viagem agora, na posição estimada. Só
- * administrador, diretor, administrativo e tráfego (RN-5): as linhas são dados de contrato, e
- * manutenção, motorista e cliente recebem 403.
+ * Mapa (025 e 040): onde está cada ônibus, as linhas e os pontos, na posição estimada. Só
+ * administrador, diretor, administrativo e tráfego (025 RN-5, 040 RN-13): as linhas são dados de contrato
+ * e o painel mostra o telefone dos motoristas; manutenção, motorista e cliente recebem 403.
  */
 @RestController
 @RequestMapping("/api/mapa")

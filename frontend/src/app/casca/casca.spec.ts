@@ -81,7 +81,6 @@ describe('Casca do sistema', () => {
       'Cadastros',
       'Financeiro',
       'Relatórios',
-      'Configurações',
     ]);
     expect(tela.querySelector('.separador + .item')!.textContent).toContain('Relatórios');
   });
@@ -94,19 +93,12 @@ describe('Casca do sistema', () => {
     expect(inicio.classList).toContain('atual');
   });
 
-  it('CA-3: itens sem tela ficam indisponíveis, com "Em breve", e não navegam', async () => {
+  it('CA-3: nenhum item fica "Em breve": Configurações, o último, foi liberado pela 035', async () => {
     await montar(DIRETOR);
-    // Alertas foi liberado pela 016a, Viagens pela 018a, Mapa pela 025 e Relatórios pela 029;
-    // Operação virou grupo com a 023 e Financeiro com a 026.
-    for (const rotulo of ['Configurações']) {
-      const el = item(rotulo);
-      expect(el.getAttribute('aria-disabled')).toBe('true');
-      expect(el.getAttribute('href')).toBeNull();
-      expect(el.textContent).toContain('Em breve');
-      el.click();
-    }
-    await atualizar();
-    expect(router.url).toBe('/inicio');
+    // Alertas foi liberado pela 016a, Viagens pela 018a, Mapa pela 025, Relatórios pela 029 e
+    // Configurações pela 035 (só para o administrador); Operação virou grupo com a 023 e Financeiro com a 026.
+    expect(tela.querySelector('nav')!.textContent).not.toContain('Em breve');
+    expect(tela.querySelector('[aria-disabled="true"]')).toBeNull();
   });
 
   it('CA-4: o grupo Cadastros abre e fecha, com aria-expanded, e os subitens ficam indisponíveis', async () => {
@@ -160,7 +152,7 @@ describe('Casca do sistema', () => {
     const rotulosDe = (perfil: string) => menuDoPerfil(perfil).map((i) => i.rotulo);
     expect(rotulosDe('trafego')).not.toContain('Financeiro');
     expect(rotulosDe('manutencao')).not.toContain('Financeiro');
-    expect(rotulosDe('trafego')).toHaveLength(8);
+    expect(rotulosDe('trafego')).toHaveLength(7); // sem Configurações (035, RN-1)
     expect(rotulosDe('diretor')).toContain('Financeiro');
     expect(rotulosDe('administrativo')).toContain('Financeiro');
     expect(rotulosDe('administrador')).toContain('Financeiro');
@@ -181,7 +173,7 @@ describe('Casca do sistema', () => {
     expect(item('Relatórios').getAttribute('aria-disabled')).toBeNull();
     const daManutencao = menuDoPerfil('manutencao');
     expect(daManutencao.map((i) => i.rotulo)).not.toContain('Relatórios');
-    expect(daManutencao.find((i) => i.rotulo === 'Configurações')?.separadorAntes).toBe(true);
+    expect(daManutencao.map((i) => i.rotulo)).not.toContain('Configurações');
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
       expect(menuDoPerfil(perfil).map((i) => i.rotulo)).toContain('Relatórios');
     }
@@ -252,7 +244,7 @@ describe('Casca do sistema', () => {
     }
   });
 
-  it('008 CA-1: "Usuários" em Cadastros só para o administrador; Configurações continua em breve', () => {
+  it('008 CA-1: "Usuários" em Cadastros só para o administrador; 035 CA-7: Configurações também', () => {
     const cadastrosDe = (perfil: string) =>
       menuDoPerfil(perfil).find((i) => i.rotulo === 'Cadastros')!.filhos!;
     const admin = cadastrosDe('administrador');
@@ -267,9 +259,9 @@ describe('Casca do sistema', () => {
     for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao']) {
       expect(cadastrosDe(perfil).map((f) => f.rotulo)).not.toContain('Usuários');
     }
-    for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego', 'manutencao']) {
-      const configuracoes = menuDoPerfil(perfil).find((i) => i.rotulo === 'Configurações')!;
-      expect(configuracoes.rota).toBeUndefined();
+    expect(menuDoPerfil('administrador').find((i) => i.rotulo === 'Configurações')!.rota).toBe('/configuracoes');
+    for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao', 'cliente', 'motorista']) {
+      expect(menuDoPerfil(perfil).map((i) => i.rotulo)).not.toContain('Configurações');
     }
   });
 
@@ -527,6 +519,19 @@ describe('Casca do sistema', () => {
       expect(empresa.querySelector('img')).toBeNull();
     });
 
+    it('035 CA-4: com logo, o alto do menu mostra só o logo, para qualquer perfil da gestão', async () => {
+      await montar({ ...sessao('Júlio Ramos', 'trafego', 'Tráfego'), logo: 'logo-1' });
+      const empresa = tela.querySelector('.lateral .empresa')!;
+      const logo = empresa.querySelector('img')!;
+      expect(logo.getAttribute('src')).toBe('/api/configuracoes/logo?v=logo-1');
+      expect(logo.getAttribute('alt')).toBe('Irmãos Lessa');
+      expect(empresa.querySelector('.selo')).toBeNull();
+      // O logo não carregou (storage fora do ar): volta o selo.
+      logo.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+      expect(tela.querySelector('.lateral .empresa .selo')!.textContent).toBe('IML');
+    });
+
     it('CA-6: os itens do tráfego e da manutenção são os de antes', () => {
       const arvore = (perfil: string) =>
         menuDoPerfil(perfil).map((i) =>
@@ -540,14 +545,12 @@ describe('Casca do sistema', () => {
         'Alertas',
         'Cadastros [Ônibus, Manutenção, Motoristas, Clientes e linhas]',
         'Relatórios',
-        'Configurações',
       ]);
       expect(arvore('manutencao')).toEqual([
         'Início',
         'Operação [Ocorrências]',
         'Alertas',
         'Cadastros [Ônibus, Manutenção]',
-        'Configurações',
       ]);
     });
 

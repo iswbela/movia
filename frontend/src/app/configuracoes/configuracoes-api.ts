@@ -1,0 +1,192 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+/** Os dados da empresa da sessão (035, RN-3 a RN-6). */
+export interface DadosDaEmpresa {
+  codigo: string;
+  nome: string;
+  /** Só os dígitos, com DDD; null sem telefone. */
+  telefone: string | null;
+  /** Id do logo atual (entra no endereço da imagem); null sem logo. */
+  logo: string | null;
+  versao: number;
+}
+
+export interface PrazosDosDocumentos {
+  criticoDias: number;
+  atencaoDias: number;
+  versao: number;
+}
+
+export interface LimitesDaPreventiva {
+  km: number;
+  dias: number;
+  versao: number;
+}
+
+export interface Configuracoes {
+  empresa: DadosDaEmpresa;
+  prazos: PrazosDosDocumentos;
+  preventiva: LimitesDaPreventiva;
+}
+
+export interface EntradaDoHistorico {
+  /** Instante ISO. */
+  quando: string;
+  /** Nome de quem mudou, ou "Equipe Movia" (ADR-021). */
+  autor: string;
+  linhas: string[];
+}
+
+export interface PaginaDoHistorico {
+  itens: EntradaDoHistorico[];
+  temMais: boolean;
+}
+
+export type AcaoDoLogo = 'manter' | 'trocar' | 'remover';
+
+/** As seções da tela, cada uma com endereço próprio (`?secao=`). */
+export const SECOES = ['empresa', 'prazos', 'preventiva'] as const;
+export type Secao = (typeof SECOES)[number];
+
+export const MENSAGENS = {
+  nomeVazio: 'Informe o nome da empresa.',
+  nomeCurto: 'Use pelo menos 2 caracteres.',
+  nomeLongo: 'Use até 120 caracteres.',
+  telefone: 'Informe o telefone com DDD.',
+  logo: 'Envie uma imagem PNG ou JPG de até 1 MB.',
+  prazoFora: 'Use um número de 0 a 365 dias.',
+  prazoIncoerente: 'O prazo crítico precisa ser menor que o de atenção.',
+  kmFora: 'Use de 100 a 20.000 km.',
+  diasFora: 'Use de 1 a 90 dias.',
+} as const;
+
+/** Tamanho máximo do logo (035, RN-6). */
+export const LIMITE_DO_LOGO = 1024 * 1024;
+
+/** Configurações da empresa da sessão (035): só o administrador lê e grava; o logo sai para toda a gestão. */
+@Injectable({ providedIn: 'root' })
+export class ConfiguracoesService {
+  private readonly http = inject(HttpClient);
+
+  ler(): Observable<Configuracoes> {
+    return this.http.get<Configuracoes>('/api/configuracoes');
+  }
+
+  salvarEmpresa(
+    dados: { nome: string; telefone: string; logo: AcaoDoLogo; versao: number },
+    arquivo: File | null,
+  ): Observable<Configuracoes> {
+    const corpo = new FormData();
+    corpo.set('dados', new Blob([JSON.stringify(dados)], { type: 'application/json' }));
+    if (arquivo && dados.logo === 'trocar') {
+      corpo.set('arquivo', arquivo);
+    }
+    return this.http.post<Configuracoes>('/api/configuracoes/empresa', corpo);
+  }
+
+  salvarPrazos(criticoDias: number | null, atencaoDias: number | null, versao: number): Observable<Configuracoes> {
+    return this.http.put<Configuracoes>('/api/configuracoes/prazos', { criticoDias, atencaoDias, versao });
+  }
+
+  salvarPreventiva(km: number | null, dias: number | null, versao: number): Observable<Configuracoes> {
+    return this.http.put<Configuracoes>('/api/configuracoes/preventiva', { km, dias, versao });
+  }
+
+  historico(pagina: number): Observable<PaginaDoHistorico> {
+    return this.http.get<PaginaDoHistorico>('/api/configuracoes/historico', { params: { pagina } });
+  }
+}
+
+/** Endereço do logo atual para o `<img>`: o id do logo no endereço troca a imagem quando ela muda. */
+export function enderecoDoLogo(logo: string): string {
+  return `/api/configuracoes/logo?v=${encodeURIComponent(logo)}`;
+}
+
+/** "12" vira 12; vazio ou não inteiro, null. */
+export function inteiro(texto: string): number | null {
+  const t = texto.trim().replace(/\./g, '');
+  return /^\d+$/.test(t) ? Number(t) : null;
+}
+
+/** 1000 vira "1.000". */
+export function milhar(n: number | null): string {
+  return n === null ? '' : n.toLocaleString('pt-BR');
+}
+
+/** Erros dos dados da empresa, as mesmas mensagens do servidor (RN-3 e RN-4). */
+export function errosDaEmpresa(nome: string, telefone: string): { nome?: string; telefone?: string } {
+  const erros: { nome?: string; telefone?: string } = {};
+  const n = nome.trim();
+  if (!n) {
+    erros.nome = MENSAGENS.nomeVazio;
+  } else if (n.length > 120) {
+    erros.nome = MENSAGENS.nomeLongo;
+  } else if (n.length < 2) {
+    erros.nome = MENSAGENS.nomeCurto;
+  }
+  const d = telefone.replace(/\D/g, '');
+  if (d && !/^[1-9]\d{9,10}$/.test(d)) {
+    erros.telefone = MENSAGENS.telefone;
+  }
+  return erros;
+}
+
+/** Erros dos prazos (RN-7): 0 ≤ crítico < atenção ≤ 365. */
+export function errosDosPrazos(
+  critico: number | null,
+  atencao: number | null,
+): { criticoDias?: string; atencaoDias?: string } {
+  const erros: { criticoDias?: string; atencaoDias?: string } = {};
+  if (critico === null || critico > 365) {
+    erros.criticoDias = MENSAGENS.prazoFora;
+  }
+  if (atencao === null || atencao > 365) {
+    erros.atencaoDias = MENSAGENS.prazoFora;
+  }
+  if (!erros.criticoDias && !erros.atencaoDias && critico! >= atencao!) {
+    erros.criticoDias = MENSAGENS.prazoIncoerente;
+  }
+  return erros;
+}
+
+/** Erros dos limites da preventiva (RN-9). */
+export function errosDaPreventiva(km: number | null, dias: number | null): { km?: string; dias?: string } {
+  const erros: { km?: string; dias?: string } = {};
+  if (km === null || km < 100 || km > 20000) {
+    erros.km = MENSAGENS.kmFora;
+  }
+  if (dias === null || dias < 1 || dias > 90) {
+    erros.dias = MENSAGENS.diasFora;
+  }
+  return erros;
+}
+
+/** O tipo pelo conteúdo, como no servidor: PNG ou JPG, até 1 MB; senão, null (RN-6). */
+export async function tipoDoLogo(arquivo: File): Promise<'image/png' | 'image/jpeg' | null> {
+  if (arquivo.size === 0 || arquivo.size > LIMITE_DO_LOGO) {
+    return null;
+  }
+  const inicio = new Uint8Array(await arquivo.slice(0, 8).arrayBuffer());
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (png.every((b, i) => inicio[i] === b)) {
+    return 'image/png';
+  }
+  if (inicio[0] === 0xff && inicio[1] === 0xd8 && inicio[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  return null;
+}
+
+/** "2026-10-06T09:40:00Z" vira "06/10/2026, 06:40" (horário de Brasília). */
+export function quandoBrasileiro(instante: string): string {
+  const d = new Date(instante);
+  const data = d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const hora = d.toLocaleTimeString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${data}, ${hora}`;
+}

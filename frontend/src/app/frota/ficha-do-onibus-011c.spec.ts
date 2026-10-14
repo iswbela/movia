@@ -9,6 +9,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { EntradaDoHistorico, Onibus, linhasDaEntrada } from './onibus';
+import { responderProblemas } from './problemas-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -78,7 +79,10 @@ describe('Ficha do ônibus com RENAVAM e chassi (demanda 011c)', () => {
   const porNome = (nome: string) =>
     tela.querySelector<HTMLButtonElement>(`button[aria-label="${nome}"]`);
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    responderProblemas(http);
+    http.verify();
+  });
 
   it('CA-1: depois de "Km atual", RENAVAM e Chassi mascarados, cada um com "Mostrar"', async () => {
     await montar(O1009);

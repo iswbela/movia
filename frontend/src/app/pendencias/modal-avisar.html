@@ -1,196 +1,309 @@
-<div class="modal" role="document">
-  <header class="cabeca">
-    <span class="rotulo-do-modal">Avisar um problema</span>
-    <h2 id="mv-titulo-avisar">{{ titulo() }}</h2>
-    @if (alvoFixo && passo() === 'categoria') {
-      <p class="sub">{{ noComeco(alvoFixo.rotulo) }}</p>
-    }
-    <button type="button" class="fechar" aria-label="Fechar" (click)="dialogo.close()">×</button>
-  </header>
-
+<div class="moldura" [class.larga]="passo() === 'solucao' || passo() === 'feito'" role="document">
   @switch (passo()) {
-    @case ('categoria') {
-      <div class="categorias">
-        @for (c of categorias(); track c.codigo) {
-          <button
-            type="button"
-            class="categoria"
-            [class.marcada]="categoria()?.codigo === c.codigo"
-            (click)="escolherCategoria(c)"
+    @case ('solucao') {
+      <header class="topo">
+        <div class="linha-do-topo">
+          <span class="rotulo-do-modal"
+            >Avisar um problema · cruzado com a escala de hoje às {{ horaDoCalculo() }}</span
           >
-            <span class="icone" aria-hidden="true">{{ c.icone }}</span>
-            <span>{{ c.nome }}</span>
+          <button type="button" class="fechar" aria-label="Fechar" (click)="dialogo.close()">
+            ×
           </button>
-        }
-      </div>
-    }
-
-    @case ('alvo') {
-      <div class="campo largo">
-        <label for="mv-busca-alvo">Prefixo ou nome</label>
-        <input
-          id="mv-busca-alvo"
-          type="search"
-          autocomplete="off"
-          placeholder="Ex.: 1014 ou Thiago"
-          [value]="busca()"
-          (input)="busca.set(valor($event))"
-        />
-      </div>
-      <div class="alvos">
-        @switch (estadoDasOpcoes()) {
-          @case ('erro') {
-            <div class="estado" role="alert">
-              <p>Não foi possível carregar os ônibus e motoristas.</p>
-              <button type="button" class="secundario" (click)="carregarOpcoes()">
-                Tentar de novo
-              </button>
-            </div>
-          }
-          @case ('pronto') {
-            @for (g of grupos(); track $index) {
-              @if (g.titulo) {
-                <h3 class="grupo">{{ g.titulo }}</h3>
-              }
-              <ul class="lista-de-alvos" [attr.aria-label]="g.titulo ?? 'Opções'">
-                @for (o of g.opcoes; track o.id) {
-                  <li>
-                    <button
-                      type="button"
-                      class="alvo"
-                      [class.marcada]="alvo()?.id === o.id"
-                      (click)="escolherAlvo(o)"
-                    >
-                      <span class="nome-do-alvo">{{ o.rotulo }}</span>
-                      @if (o.temViagemHoje) {
-                        <span class="dica-do-alvo">na escala de hoje</span>
-                      }
-                    </button>
-                  </li>
-                }
-              </ul>
-            } @empty {
-              <p class="vazio" role="status">Nenhum ônibus ou motorista encontrado.</p>
-            }
-          }
-          @default {
-            <div aria-busy="true" aria-label="Carregando os ônibus e motoristas">
-              @for (i of [1, 2, 3, 4]; track i) {
-                <span class="esqueleto"></span>
-              }
-            </div>
-          }
-        }
-      </div>
-    }
-
-    @case ('roda') {
-      <p class="sub">{{ noComeco(alvo()?.rotulo ?? '') }} · {{ categoria()?.nome }}</p>
-      <div class="campo largo">
-        <label for="mv-observacao">Observação (opcional)</label>
-        <textarea
-          id="mv-observacao"
-          [attr.maxlength]="maximo"
-          placeholder="Ex.: pneu traseiro, na garagem."
-          [value]="observacao()"
-          (input)="observacao.set(valor($event))"
-        ></textarea>
-      </div>
-      <div class="sim-nao" role="group" [attr.aria-label]="pergunta()">
-        <button
-          type="button"
-          class="resposta"
-          [class.marcada]="impedeRodar() === false"
-          (click)="responder(false)"
-        >
-          Sim
-        </button>
-        <button
-          type="button"
-          class="resposta"
-          [class.marcada]="impedeRodar() === true"
-          (click)="responder(true)"
-        >
-          Não
-        </button>
-      </div>
-    }
-
-    @case ('feito') {
-      @if (aplicada(); as r) {
-        <mv-solucao-aplicada [aplicada]="r" />
-      }
-    }
-
-    @case ('fechamento') {
-      <p class="resumo">{{ resumo() }}</p>
-      <mv-solucao-sugerida
-        [estado]="estadoDaSolucao()"
-        [solucao]="solucao()"
-        [escolhas]="escolhas()"
-        (mudou)="mudouAsEscolhas($event)"
-        (tentarDeNovo)="carregarSolucao()"
-      />
-      @if (categoria()?.codigo === 'motorista_faltou') {
-        <div class="campo largo">
-          <label for="mv-observacao">Observação (opcional)</label>
-          <textarea
-            id="mv-observacao"
-            [attr.maxlength]="maximo"
-            [value]="observacao()"
-            (input)="observacao.set(valor($event))"
-          ></textarea>
         </div>
-      }
-      @for (v of [versaoDaEscolha()]; track v) {
-        @if (escolha(); as inicial) {
-          <mv-escolha-do-responsavel
-            [inicial]="inicial"
-            [erros]="erros()"
-            (mudou)="mudouAEscolha($event)"
-          />
-        }
-      }
-      @if (repetido(); as r) {
-        <p class="repetido" role="status">
-          {{ r.texto }}
-          <button type="button" class="link" (click)="verOAviso(r.id)">Ver o aviso</button>
+        <h2 id="mv-titulo-avisar" class="titulo-da-solucao">Solução sugerida</h2>
+        <p class="linha-do-alvo">
+          <b>{{ categoria()?.nome }}</b> · {{ noComeco(alvo()?.rotulo ?? '')
+          }}{{ referencia() ? ' · ' + referencia() : '' }}
         </p>
-      }
-      @if (falha(); as mensagem) {
+      </header>
+      <div class="corpo corpo-da-solucao">
+        @if (categoria(); as c) {
+          @if (alvo(); as a) {
+            <mv-solucao-sugerida
+              [estado]="estadoDaSolucao()"
+              [solucao]="solucao()"
+              [escolhas]="escolhas()"
+              [apto]="apto()"
+              [categoria]="c.codigo"
+              [alvo]="a"
+              [impedeRodar]="impedeRodar() ?? true"
+              [avisoNoTopo]="avisoNoTopo()"
+              (mudou)="escolhas.set($event)"
+              (mudouOApto)="apto.set($event)"
+              (tentarDeNovo)="carregarSolucao()"
+            >
+              @if (estadoDaSolucao() !== 'carregando') {
+                @if (escolha(); as inicial) {
+                  <mv-para-e-prazo
+                    [inicial]="inicial"
+                    [erros]="erros()"
+                    (mudou)="escolha.set($event)"
+                  />
+                }
+                @if (repetido(); as r) {
+                  <p class="repetido" role="status">
+                    {{ r.texto }}
+                    <button type="button" class="link" (click)="verOAviso(r.id)">
+                      Ver o aviso
+                    </button>
+                  </p>
+                }
+              }
+            </mv-solucao-sugerida>
+          }
+        }
+      </div>
+      @if (falhaNoRodape(); as mensagem) {
         <p class="falha" role="alert">{{ mensagem }}</p>
       }
-    }
-  }
-
-  <div class="acoes">
-    @if (passo() === 'feito') {
-      <button type="button" class="secundario" (click)="terminar(false)">Fechar</button>
-      <button type="button" class="principal" (click)="terminar(true)">Ver o aviso</button>
-    } @else {
-      @if (passo() !== 'categoria') {
-        <button type="button" class="secundario" (click)="voltar()">Voltar</button>
-      }
-      @if (passo() === 'fechamento') {
-        <button
-          type="button"
-          [class]="podeResolver() ? 'secundario' : 'principal'"
-          [disabled]="enviando()"
-          (click)="avisar()"
-        >
+      <footer class="rodape">
+        <button type="button" class="voltar" (click)="voltar()">← Voltar</button>
+        <button type="button" class="botao-cinza" [disabled]="enviando()" (click)="avisar()">
           Só registrar
         </button>
         @if (podeResolver()) {
           <button
             type="button"
-            class="principal"
+            class="botao-escuro"
             [disabled]="enviando() || !algoMarcado()"
             (click)="resolverAgora()"
           >
             {{ enviando() ? 'Aplicando…' : 'Resolver agora' }}
           </button>
         }
-      }
+      </footer>
     }
-  </div>
+
+    @case ('feito') {
+      <header class="topo">
+        <div class="linha-do-topo">
+          <span class="rotulo-do-modal">Avisar um problema</span>
+          <button type="button" class="fechar" aria-label="Fechar" (click)="terminar(false)">
+            ×
+          </button>
+        </div>
+        <h2 id="mv-titulo-avisar" class="titulo-da-solucao">Solução aplicada</h2>
+      </header>
+      <div class="corpo corpo-da-solucao">
+        @if (aplicada(); as r) {
+          <mv-solucao-aplicada [aplicada]="r" />
+        }
+      </div>
+      <footer class="rodape">
+        <button type="button" class="botao-cinza" (click)="terminar(false)">Fechar</button>
+        <button type="button" class="botao-escuro" (click)="terminar(true)">Ver o aviso</button>
+      </footer>
+    }
+
+    @default {
+      <header class="topo">
+        <div class="linha-do-topo">
+          <span class="rotulo-do-modal">Avisar um problema · passo {{ numeroDoPasso() }} de 3</span>
+          <button type="button" class="fechar" aria-label="Fechar" (click)="dialogo.close()">
+            ×
+          </button>
+        </div>
+        <div class="barra" aria-hidden="true">
+          <span class="feito"></span>
+          <span [class.feito]="numeroDoPasso() >= 2"></span>
+          <span [class.feito]="numeroDoPasso() >= 3"></span>
+        </div>
+      </header>
+
+      <div class="corpo">
+        @switch (passo()) {
+          @case ('categoria') {
+            @if (alvoFixo) {
+              <div class="chips">
+                <span class="chip">{{ noComeco(alvoFixo.rotulo) }}</span>
+              </div>
+            }
+            <h2 id="mv-titulo-avisar">O que aconteceu?</h2>
+            <p class="sub">
+              Toque numa opção. O sistema cruza com a escala de hoje e sugere o que fazer.
+            </p>
+            <div class="categorias">
+              @for (c of categorias(); track c.codigo) {
+                <button
+                  type="button"
+                  class="categoria"
+                  [class.marcada]="categoria()?.codigo === c.codigo"
+                  [attr.aria-pressed]="categoria()?.codigo === c.codigo"
+                  (click)="escolherCategoria(c)"
+                >
+                  <span class="icone-da-categoria" [class]="'icone-da-categoria ' + cor[c.codigo]">
+                    <mv-icone-do-aviso [nome]="c.codigo" [tamanho]="28" />
+                  </span>
+                  <span class="nome-da-categoria">{{ c.nome }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          @case ('alvo') {
+            <div class="chips">
+              <button
+                type="button"
+                class="chip"
+                title="Trocar o tipo de problema"
+                (click)="irPara('categoria')"
+              >
+                {{ categoria()?.nome }}
+              </button>
+            </div>
+            <h2 id="mv-titulo-avisar">Com qual ônibus ou motorista?</h2>
+            <div class="busca">
+              <mv-icone-do-aviso nome="busca" [traco]="2" />
+              <input
+                id="mv-busca-alvo"
+                type="search"
+                autocomplete="off"
+                aria-label="Prefixo do ônibus ou nome do motorista"
+                placeholder="Prefixo do ônibus ou nome do motorista"
+                [value]="busca()"
+                (input)="busca.set(valor($event))"
+                mvFocoAoAparecer
+              />
+            </div>
+            @switch (estadoDasOpcoes()) {
+              @case ('erro') {
+                <div class="estado alvos" role="alert">
+                  <p>Não foi possível carregar os ônibus e motoristas.</p>
+                  <button type="button" class="botao-cinza" (click)="carregarOpcoes()">
+                    Tentar de novo
+                  </button>
+                </div>
+              }
+              @case ('pronto') {
+                @if (lista().length > 0) {
+                  <h3 class="titulo-da-lista">{{ tituloDaLista() }}</h3>
+                  <ul class="lista-de-alvos alvos" [attr.aria-label]="tituloDaLista()">
+                    @for (item of lista(); track item.opcao.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="alvo"
+                          [class.marcada]="alvo()?.id === item.opcao.id"
+                          (click)="escolherAlvo(item.opcao)"
+                        >
+                          <span class="circulo">
+                            <mv-icone-do-aviso
+                              [nome]="item.opcao.tipo === 'veiculo' ? 'onibus' : 'pessoa'"
+                            />
+                          </span>
+                          <span class="descricao-do-alvo">
+                            <b class="nome-do-alvo">{{ item.linha.nome }}</b>
+                            <span class="descricao">{{ item.linha.descricao }}</span>
+                          </span>
+                          @if (alvo()?.id === item.opcao.id) {
+                            <span class="direita selecionado">✓ selecionado</span>
+                          } @else {
+                            <span class="direita" [class.proxima]="item.linha.proxima">{{
+                              item.linha.direita
+                            }}</span>
+                          }
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="vazio" role="status">
+                    Nada encontrado na escala de hoje. Confira o prefixo ou o nome.
+                  </p>
+                }
+              }
+              @default {
+                <div class="alvos" aria-busy="true" aria-label="Carregando os ônibus e motoristas">
+                  @for (i of [1, 2, 3, 4, 5]; track i) {
+                    <div class="esqueleto-do-alvo">
+                      <span class="circulo"></span>
+                      <span class="barras">
+                        <span class="esqueleto"></span>
+                        <span class="esqueleto curta"></span>
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+            }
+          }
+
+          @case ('roda') {
+            <div class="chips">
+              <button type="button" class="chip" (click)="irPara('categoria')">
+                {{ categoria()?.nome }}
+              </button>
+              @if (alvoFixo) {
+                <span class="chip">{{ noComeco(alvo()?.rotulo ?? '') }}</span>
+              } @else {
+                <button type="button" class="chip" (click)="irPara('alvo')">
+                  {{ noComeco(alvo()?.rotulo ?? '') }}
+                </button>
+              }
+            </div>
+            @if (ehMotoristaFaltou()) {
+              <h2 id="mv-titulo-avisar">Mais algum detalhe?</h2>
+              <p class="quadro">
+                Sem motorista a viagem não sai. Na próxima tela o sistema sugere um substituto
+                livre.
+              </p>
+            } @else {
+              <h2 id="mv-titulo-avisar">{{ pergunta() }}</h2>
+              <div class="sim-nao" role="group" [attr.aria-label]="pergunta()">
+                <button
+                  type="button"
+                  class="resposta"
+                  [class.marcada]="impedeRodar() === false"
+                  [attr.aria-pressed]="impedeRodar() === false"
+                  (click)="responder(false)"
+                >
+                  <span class="bolinha verde"></span>
+                  <span><b>Sim</b> {{ respostas().sim }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="resposta"
+                  [class.marcada]="impedeRodar() === true"
+                  [attr.aria-pressed]="impedeRodar() === true"
+                  (click)="responder(true)"
+                >
+                  <span class="bolinha vermelha"></span>
+                  <span><b>Não</b> {{ respostas().nao }}</span>
+                </button>
+              </div>
+            }
+            <label class="observacao" for="mv-observacao">
+              Observação (opcional)
+              <textarea
+                id="mv-observacao"
+                rows="3"
+                [attr.maxlength]="maximo"
+                placeholder="Onde está, o que já foi feito, quem avisou…"
+                [value]="observacao()"
+                (input)="observacao.set(valor($event))"
+              ></textarea>
+            </label>
+          }
+        }
+      </div>
+
+      <footer class="rodape">
+        <button type="button" class="botao-cinza" (click)="voltar()">
+          {{ passo() === 'categoria' ? 'Cancelar' : 'Voltar' }}
+        </button>
+        <button
+          type="button"
+          class="botao-escuro"
+          [disabled]="!podeContinuar()"
+          (click)="continuar()"
+        >
+          @if (passo() === 'roda') {
+            {{ cruzando() ? 'Cruzando com a escala…' : 'Ver solução sugerida' }}
+          } @else {
+            Continuar
+          }
+        </button>
+      </footer>
+    }
+  }
 </div>

@@ -1,7 +1,7 @@
 ---
 id: 041
 titulo: Deixar o "Avisar um problema" igual ao design atual (3 passos e solução sugerida)
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [016b, 016c, 015b, 015c, 024c]
 telas: ["docs/design/atual/AvisarProblema.dc.html (modal dos 3 passos, Solução sugerida e mensagem final, inclusive o script do fim)"]
@@ -238,7 +238,8 @@ Dados: seed local da IML com a 016c, D = 06/10/2026, relógio às 06:40. Os cen�
 - Versão de celular do modal (casca de celular é demanda futura, como na 016b).
 
 ## Perguntas em aberto
-- [ ] (bloqueante? não) No design, desmarcar "Abrir pendência" e clicar em "Resolver agora" dá o problema como resolvido na hora. No Movia, o aviso sempre fica aberto com quem cuida até alguém dar como resolvido (016c RN-8), por isso a caixa fica marcada e sem clique (RN-7). Quer que desmarcar signifique "já resolvido"? — quem responde: Isabela. **Recomendação:** não por enquanto; "Dar como resolvido" fica a um toque no painel.
+- [x] (bloqueante? não) No design, desmarcar "Abrir pendência" e clicar em "Resolver agora" dá o problema como resolvido na hora. No Movia, o aviso sempre fica aberto com quem cuida até alguém dar como resolvido (016c RN-8), por isso a caixa fica marcada e sem clique (RN-7). Quer que desmarcar signifique "já resolvido"? — quem responde: Isabela. **Recomendação:** não por enquanto; "Dar como resolvido" fica a um toque no painel.
+  - **Decidido pela recomendação** (perguntas não bloqueantes desta rodada): a caixa fica marcada e sem clique.
 
 ## Notas do analista
 - **Ordem com a 016c:** esta demanda só começa depois do merge da 016c, que está em desenvolvimento. Se a 016c ainda não tiver saído, o dev da 016c pode usar esta demanda como guia visual, sem mudar as regras. Tudo o que é regra ficou referenciado na 016c, e o que fica aqui é apresentação.
@@ -249,10 +250,50 @@ Dados: seed local da IML com a 016c, D = 06/10/2026, relógio às 06:40. Os cen�
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Sem migração.** Só leitura nova e campos novos nas respostas; nada muda no que é gravado.
+- **Backend, `pendencias` (`GET /api/pendencias/alvos`)**: cada alvo ganha `prefixo`, `proximaSaida` (a próxima saída programada depois de agora), `linha` e `cliente` (da próxima viagem ou, sem ela, da primeira de hoje) e `situacao` (sem viagem hoje: "na oficina (OS-0238)" pela `OnibusNaOficina` da Manutenção, "parado — licença de fretamento vencida" pela `DocumentosDosDonos`, "reserva · na garagem"; motorista: "sem viagem hoje · CNH D"). A ordem do JSON não muda (a tela ordena por horário). As duas dependências novas (`manutencao` e `documentos`) não criam ciclo.
+- **Backend, `escala` (`SolucaoSugerida`)**: a solução ganha `calculadaAs` ("06:40"), `referencia` (linha e cliente da primeira afetada ou da próxima viagem), `sentido` e `nomeDaLinha` em cada viagem afetada, `alertas` (motorista de viagem afetada que não pode dirigir pelos documentos, 011b) e `aptos` (até 3 aptos da 015b em ordem, cada um com o motivo e as prévias da 015c e da 016c, para o "Ou usar"). O que já existia não muda (CA-13).
+- **Frontend, `pendencias`**: `modal-avisar` reescrito com a moldura do design (passo N de 3, barra, rodapé), cartões com os ícones SVG do design, lista do passo 2 por horário, botões grandes do passo 3; `solucao-sugerida` vira cartões + "O que fazer" com caixas de marcar próprias; novo `para-e-prazo` (controle segmentado "Para", "Prazo · hoje até", "Outro dia", quem cuida); `modal-da-solucao` (painel) com a mesma moldura e sem "← Voltar"; mensagem final pelo `AvisosService` (campo opcional de duração, 12 s). `escolha-do-responsavel` fica para o "Trocar responsável" (016b), sem mudança.
+- **Testes**: seed da IML às 06:40 (`AvisarFielAoDesignComOSeedTest`), isolamento A/B dos alvos (`AlvosIsolamentoTest`), testes de componente do modal e da solução (`avisar-041.spec.ts`) e ponta a ponta (`e2e/avisar-041.spec.ts`).
+- **Riscos**: os testes de componente da 016b e da 016c olham a estrutura antiga (ajustados só no que a CA-13 lista); casca e `compartilhado` intocados, salvo o campo opcional de duração do aviso.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/041-avisar-problema-fiel-ao-design`.
+Branch: `demanda/041-avisar-problema-fiel-ao-design`. Sem migração.
+
+**Como testar à mão** (perfil local, `diretor.lessa@exemplo.com.br`):
+1. Topo → "Avisar um problema": passo 1 com os 7 cartões coloridos; um toque em "Pneu furado" já vai ao passo 2.
+2. Passo 2: a lista por horário (até 8), a busca em foco; "1010", "1011" e "1015" mostram a situação; "zzz" mostra "Nada encontrado…". Tocar no "Micro 1014" vai ao passo 3; "Voltar" mostra "✓ selecionado".
+3. Passo 3: "Não · precisa parar" e "Ver solução sugerida" ("Cruzando com a escala…" enquanto calcula).
+4. Solução: antes das 10:35 (duas horas antes da 019) aparece o conserto rápido com o ✓ verde; marcar "Trocar" mostra as 3 viagens e o substituto. "Só registrar" fecha com "Problema registrado. Fica nos alertas até alguém decidir." e "Ver o aviso".
+5. Pendência do 1009 (Alertas ou `/pendencias/3bc341af-d265-5fcb-b141-cbcc0ff6ce11`) → "Ver solução sugerida": sem "← Voltar", "Ou usar Ônibus 1008" troca o substituto e as prévias; "Resolver agora" mostra os links do WhatsApp e, ao fechar, "✓ Pronto — Ônibus 1007 assume a linha 302 · 3 mensagens enviadas · pendência: Tráfego".
+
+**O que mudou no backend** (só campos novos; os testes de API da 016b e da 016c passam sem mudança):
+- `GET /api/pendencias/alvos`: `prefixo`, `proximaSaida`, `linha`, `cliente` e `situacao` (classe nova `AlvosDoAviso`, que tirou o `alvos()` do `ServicoDePendencias`). A ordem do JSON continua a da 016b; a tela ordena por horário.
+- `GET /api/solucao` e `/api/solucao/avisos/{id}`: `calculadaAs`, `referencia`, `alertas`, `aptos` e, em cada viagem afetada, `sentido`, `nomeDaLinha` e `nomeDoVeiculo`.
+
+**Decisões**
+- **Situação do ônibus sem viagem hoje** [HIPÓTESE]: oficina ("na oficina (OS-0238)", pela `OnibusNaOficina`) vence documento ("parado — licença de fretamento vencida"; van "parada"), que vence "reserva · na garagem". Motorista sem viagem: "sem viagem hoje · CNH D" e "livre". O gênero do documento ("vencida"/"vencido", "o exame"/"a CNH") sai do nome do tipo, que é configurável: termina em "a" ou "ão", ou é a CNH, é feminino.
+- **"Ou usar"**: a API devolve até 3 aptos da 015b, cada um com as suas prévias (da 015c e da 016c), para a troca de substituto não precisar de outra chamada. O "Resolver agora" manda o apto escolhido em todas as viagens; a 015b confere de novo na gravação.
+- **Notas de documento** só na troca de veículo: na troca de motorista, o motorista com documento vencido é justamente quem sai.
+- **Linhas "Trocar" e "Avisar"** aparecem, apagadas, para quem troca a escala (administrador, diretor e tráfego) quando não se aplicam ("Nada a trocar — nenhuma viagem afetada"); para os outros perfis continuam escondidas (016c RN-17, CA-9).
+- **"Resolver agora"** continua como na 016c: só aparece com alguma opção que o perfil pode marcar e fica apagado sem "Trocar" ou "Abrir o conserto" marcado (o design deixa sempre ativo, mas aí ele faria o mesmo que "Só registrar").
+- **Links do WhatsApp**: quando o "Resolver agora" prepara mensagens, a tela "Solução aplicada" da 016c continua (agora com o texto "✓ Pronto — …"), porque é por ela que as mensagens saem (015c, `wa.me`); ao fechar, a pílula escura aparece. Sem mensagens, o modal fecha direto na pílula, como no design.
+- **"Só registrar" pelo painel** deixa o aviso como está; se "Para" ou o prazo mudaram, grava pelo "Trocar responsável" da 016b. Fecha com "Problema registrado. Fica nos alertas até alguém decidir."
+- **"Cruzando com a escala…"**: o botão espera a solução até 0,8 s; depois abre a solução com os esqueletos e "Só registrar" já funciona (CA-11).
+- **"Outro dia"** abre o campo de data ao lado da hora; o rótulo vira "Prazo · dia e hora".
+- **Da ficha** (alvo fixo), o alvo aparece como chip sem clique no passo 1 e no 3.
+- **Mensagem final** pelo `AvisosService` da casca, com o campo opcional `duracao` (12 s); nada mais mudou em `compartilhado`.
+- Cores das categorias como variáveis do componente (`moldura-do-aviso.scss`/`passos-do-aviso.scss`), apontando para os tokens que já existem; azul e roxo do design não tinham token.
+
+**Testes de componente da 016b e da 016c ajustados (CA-13)**: além dos itens da CA-13, a solução abre por "Ver solução sugerida" (inclusive no "Motorista faltou", que agora tem o passo 3 "Mais algum detalhe?"); o resumo "Micro 1014 · Pneu furado · Não roda" deu lugar à linha do topo do design; "Quem cuida?" virou o controle "Para" (o dia aparece por "Outro dia"); as prévias viraram um quadro por destinatário; "Fechar" do painel virou "Só registrar"; a escala mudada aparece no lugar do aviso laranja; o texto do conserto rápido segue a RN-6.
+
+**Capturas da CA-12** em `docs/qa/capturas/041/` (1440 × 900, `design-*` e `app-*`): passo 1, passo 2 com "Pneu furado", passo 3 do 1014 com "Não", solução do cenário B com "Trocar" marcada, solução do 1009 e mensagem final (`app-6a` é a tela dos links do WhatsApp). O app roda às 04:2x do relógio real, por isso os horários e o substituto do cenário B diferem da massa às 06:40.
+
+**Débitos**
+- A comparação visual é por captura; não há teste automático de pixel.
+- `escala.scss` já passava do orçamento de 8 kB antes desta demanda (aviso do build, não erro).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/041-avisar-problema-fiel-ao-design.md`.
+Sem QA, por decisão da Isabela.

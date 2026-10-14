@@ -1,0 +1,190 @@
+// Relatórios (039, design Relatorios): resultado por contrato. Separado de relatorios.scss pelo orçamento de estilo por arquivo.
+
+// --- resultado por contrato (RN-10) ---
+
+.resultado {
+  padding-bottom: 12px;
+}
+
+.link {
+  padding-top: 4px;
+  font: 600 14px/1.4 var(--mv-fonte);
+  color: var(--mv-relatorio-azul);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.rolagem {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.tabela-resultado {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  th,
+  td {
+    padding: 12px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--mv-lista-divisor);
+  }
+
+  thead th {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font: 600 13px/1.4 var(--mv-fonte);
+    color: var(--mv-relatorio-discreto);
+    white-space: nowrap;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .contrato {
+    min-width: 200px;
+
+    b {
+      display: block;
+      font-weight: 700;
+    }
+
+    span {
+      font-size: 13px;
+      color: var(--mv-relatorio-discreto);
+    }
+  }
+
+  .faturamento {
+    font-weight: 700;
+  }
+
+  .custo {
+    color: var(--mv-lista-apoio);
+  }
+
+  .margem {
+    min-width: 170px;
+  }
+
+  .medicao {
+    min-width: 170px;
+  }
+
+  tbody tr:hover td {
+    background: var(--mv-fundo-hover);
+  }
+
+  tbody tr td:first-child {
+    border-radius: 12px 0 0 12px;
+  }
+
+  tbody tr td:last-child {
+    border-radius: 0 12px 12px 0;
+  }
+
+  .sem-cliente .contrato b {
+    color: var(--mv-lista-apoio);
+  }
+
+  tfoot th,
+  tfoot td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    border-bottom: 0;
+    font-weight: 800;
+  }
+
+  .traco {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--mv-lista-esqueleto);
+  }
+}
+
+.celula-da-margem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.barra-da-margem {
+  flex: 1;
+  min-width: 60px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mv-relatorio-trilho);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+}
+
+.valor-da-margem {
+  min-width: 48px;
+  text-align: right;
+  white-space: nowrap;
+
+  &.texto-laranja {
+    color: var(--mv-aviso-campo);
+  }
+
+  &.texto-negativa {
+    color: var(--mv-cor-marca);
+  }
+}
+
+.selo-medicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 4px 2px 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 700 12px/1.3 var(--mv-fonte);
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &.status-rascunho {
+    background: var(--mv-viagem-programada-fundo);
+    color: var(--mv-viagem-programada-texto);
+  }
+
+  &.status-em-conferencia {
+    background: var(--mv-viagem-atrasada-fundo);
+    color: var(--mv-viagem-atrasada-texto);
+  }
+
+  &.status-enviada {
+    background: var(--mv-lista-ativo-fundo);
+    color: var(--mv-lista-ativo-texto);
+  }
+
+  &.status-aprovada,
+  &.status-faturada {
+    background: var(--mv-viagem-no-horario-fundo);
+    color: var(--mv-viagem-no-horario-texto);
+  }
+
+  &.status-contestada {
+    background: var(--mv-viagem-nao-realizada-fundo);
+    color: var(--mv-viagem-nao-realizada-texto);
+  }
+}

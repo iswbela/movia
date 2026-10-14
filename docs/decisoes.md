@@ -82,6 +82,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Decisão (07/10/2026):** a tela Mapa segue o design, mas com **posições fictícias** e o selo "dados de exemplo". Não há rastreador nem GPS no MVP.
 - **Pendente:** fonte real das posições (rastreador, fornecedor e API), decidida depois.
 - **Atualização (09/10/2026, demanda 025):** as posições deixam de ser "fictícias" e passam a ser **estimadas** pelo horário e pelos pontos da linha: início = saída real (ou a prevista), duração = chegada prevista − saída prevista, e o veículo anda em linha reta entre os pontos, proporcional ao tempo (025, RN-3). O campo `posicao` da massa, que simula um rastreador, não é usado. A tela e o Início mostram "Posição estimada às HH:MM — sem rastreador" no lugar do selo "dados de exemplo".
+- **Atualização (14/10/2026, demanda 040):** o Mapa mostra a **frota inteira**, cada ônibus com uma situação calculada na leitura (em viagem, aguardando no destino, na garagem, na oficina ou parado por documento). Os parados ficam no último ponto do sentido da última viagem concluída (a portaria na ida, o primeiro ponto na volta) ou no **local da garagem** cadastrado por empresa (tabela `movia.garagem`, V58, com RLS). Sempre posição estimada: nada de "ao vivo", velocidade nem "GPS há N s". Sem garagem cadastrada, os ônibus da garagem ficam só na lista, com o aviso "Local da garagem não cadastrado".
 
 ## ADR-014 — Maven como ferramenta de build do backend
 - **Decisão (07/10/2026):** Maven, com o wrapper (`./mvnw`) versionado.
@@ -329,6 +330,28 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - `Bloco` ganhou `faixa` (`Faixa(total, cheios, legenda)`): segmentos iguais, os primeiros cheios, com o número escrito embaixo ("Só 1 de 5 medições foi faturada").
   - O catálogo dos lugares ganhou o link do título de cada cartão (`Cartao.link`: "ver todos" → `/alertas`, "medições" → `/financeiro/medicoes`, "contas" → `/financeiro/contas`).
   - A tela escolhe a disposição pela chave do lugar (Viagens de hoje com o total ao lado do título, Em viagem agora com o mapa à esquerda, o mês anterior com os números grandes e a faixa, os próximos 30 dias com 4 quadros); os outros lugares continuam genéricos.
+- **Ampliação (11/10/2026, demanda 031): os lugares do Home v2.** O Início passou a seguir o `Home v2.dc.html`. O contrato continua o mesmo (uma chamada só, `empresa`, `atualizadoEm` e `cartoes`), e o catálogo troca os 7 lugares do A1 pelos 6 do Home v2:
+
+    | Ordem | Lugar | Blocos (dono) | Perfis |
+    |---|---|---|---|
+    | 0 | `PRECISA_DE_VOCE` ("Precisa de atenção"; o `link` do cartão é `/escala`, ou `#notificacoes` para a manutenção) | itens de todos os módulos | gestão |
+    | 1 | `VIAGENS_DE_HOJE` | `BLOCO_VIAGENS` (viagens) | gestão |
+    | 2 | `FROTA` | `BLOCO_FROTA` (frota) | gestão |
+    | 3 | `VENCIMENTOS` | `BLOCO_VENCIMENTOS` (documentos) | gestão |
+    | 4 | `AGORA_NA_OPERACAO` (cada bloco num quadro) | `BLOCO_EM_VIAGEM` e `BLOCO_ATRASADAS` (viagens), `BLOCO_PARADOS` (frota), `BLOCO_RESERVA` (escala) | gestão; reserva sem a manutenção |
+    | 5 | `DIARIO_DE_HOJE` | `BLOCO_DIARIO`, sem dono: sai "em breve" até a 031b (desde a 031b, montado pelo `inicio` com os fatos dos módulos) | gestão |
+
+  - `Item` ganhou `resumo`: a frase curta do módulo ("1011 parado por documento", "viagem extra em conflito"), usada na descrição do cartão "Precisa de atenção" e no título de cada notificação. No item juntado vale o do primeiro.
+  - O `apoio` do número principal de Viagens e de Frota leva o trecho da linha-resumo do topo ("53 viagens hoje", "15 de 18 ônibus prontos"), para a tela não montar plurais.
+  - Saíram as contribuições `MapaNoInicio`, `MedicoesNoInicio` e `ContasNoInicio`, e os blocos de motoristas, avisos e ocorrências abertas (os itens de motoristas e ocorrências continuam). `MiniMapa`, `Faixa`, `Marca`/`linhaDoTempo`, `Linha.percentual` e `Numero.apoio` em outros usos ficam no contrato, sem uso; podem sair numa limpeza futura.
+  - Na API pública: `OnibusNaOficina.Passagem` ganhou o `tipo` da OS ("oficina" ou "revisão" na Frota); `VeiculosIndisponiveis.Motivo` ganhou o trecho curto do resumo ("na oficina", "parado por documento", "sem rodar").
+  - A tela deixou de ser genérica: `inicio.html` desenha cada lugar do Home v2 pela chave. A foto do topo vem do token `FOTO_DO_INICIO` (`frontend/src/app/inicio/foto-do-inicio.ts`).
+- **Ampliação (11/10/2026, demanda 031b): o "Diário de hoje" com fatos de vários módulos.** O bloco `BLOCO_DIARIO` junta o que aconteceu hoje em cinco módulos, e um bloco tem um dono só. Escolha: os módulos mandam **fatos**, e o `inicio` monta o bloco, como já faz com os itens de "Precisa de você". A Home continua com uma chamada só, e nada é gravado.
+  - `Contribuicao` ganhou `diario` (lista de `Fato`); o construtor de 2 campos continua valendo, sem fatos. `Fato(tipo, quando, destaque, texto, selo, corDoSelo, perfis, assunto)`: o `tipo` (`TipoDoFato`: `ATRASO`, `CONSERTO`, `QUEBRA`, `OCORRENCIA`, `AVISO`, `TROCA`) dá o ícone e a cor do ícone e desempata a mesma hora, nessa ordem; o `destaque` vai em negrito e o `texto` em cinza; o `selo` vem escrito, com a cor numa `Severidade` (laranja `CRITICO`, azul `INFORMATIVO`, verde `POSITIVO`, vermelho `BLOQUEANTE`, cinza `NEUTRO`).
+  - **Montagem:** o `inicio` sempre preenche o bloco `diario` (não sai mais "em breve"), com o campo novo `BlocoDoCartao.diario` (`LinhaDoDiario(hora "HH:mm", tipo, destaque, texto, selo, corDoSelo)`; nulo nos outros blocos). Fica só o fato de hoje (horário de Brasília) que o perfil vê, do mais recente para o mais antigo.
+  - **O mesmo fato em dois módulos** tem o mesmo `assunto` (`Fato.daViagem`, `Fato.daOcorrencia`), e fica o do tipo que vem antes: o atraso da viagem tira a ocorrência de atraso ligada a ela (031b, RN-2), e a quebra tira o aviso ligado a ela (016c).
+  - **Donos dos fatos:** `ViagensNoInicio` (viagem concluída hoje acima da tolerância, pela chegada real), `ManutencaoNoInicio` (novo; OS aberta hoje), `OcorrenciasNoInicio` (ocorrência de hoje, com o filtro da manutenção da 023 e o status do aviso ligado), `PendenciasNoInicio` (problema avisado hoje; o de motorista sem a manutenção) e `EscalaNoInicio` (uma linha por troca de veículo ou de motorista da escala de hoje, que não foi desfeita, com "Enviado" ou "Não enviado"; sem a manutenção).
+  - A tela mostra as 6 primeiras e "Ver todas →", que abre todas na mesma lista e vira "Ver menos"; sem fatos, "Nada registrado hoje.".
 - **Consequências:**
   - `GET /api/inicio` também é a chamada que confere a sessão na tela de carregamento e a cada clique no menu: ficou mais pesada (algumas consultas por módulo). Se pesar, separar a conferência da sessão é débito técnico;
   - textos com o nome do tipo de documento ficam sem concordância de gênero ("licença de fretamento venceu em 30/09/2026"), como na 011a, porque o tipo é configurável.
@@ -420,3 +443,15 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o arquivo trafega até três vezes (ler, conferir, importar); com o limite de 5 MB, é aceitável e evita guardar dado que não é da frota (LGPD);
   - a lista de títulos sugeridos (RN-10) é hipótese até a planilha do diretor chegar (P-7 da 012);
   - acima de 12 MB, o limite do servidor responde com a mensagem do anexo de documento (10 MB); a tela não deixa enviar acima de 5 MB.
+
+## ADR-032 — Configurações da empresa: o nome pela coluna, cada configuração no seu dono e a tela num módulo próprio
+- **Contexto:** a 035 deixa o administrador da empresa mudar o nome, o telefone e o logo da empresa, as faixas dos prazos dos documentos (ADR-025) e os limites da preventiva "próxima" (024). A V1 fechou a tabela `empresa` para a aplicação ("cadastro de empresas não é da aplicação"), e cada configuração já tinha, ou passa a ter, um módulo dono.
+- **Decisão (12/10/2026, demanda 035):**
+  - **Nome da empresa:** exceção pequena e explícita, na V54: `GRANT UPDATE (nome) ON movia.empresa` ao papel da aplicação. Só a coluna `nome` pode mudar; a política `empresa_isolamento` (FOR ALL, `USING` e `WITH CHECK` pela empresa do contexto) limita a mudança à linha da própria empresa. Inserir, apagar e mudar código, situação ou data continuam fechados. O código de 3 letras não muda pela aplicação.
+  - **Donos:** nome, telefone e logo atual são do módulo `empresas` (`DadosDaEmpresa`; tabelas `empresa_dados` e `empresa_logo`); as faixas, do `documentos` (`FaixasDosPrazos`, sobre a `faixa_severidade` da V16); os limites da preventiva, do `manutencao` (`LimitesDaPreventiva`, tabela `preventiva_limite`, sem linha valem 1.000 km e 15 dias). O arquivo do logo vai para o object storage dos documentos (ADR-024) pela API pública `documentos.ArquivosDaEmpresa` (chave `<empresa>/logo/<uuid>`, sem o nome do arquivo); trocar ou remover só muda o logo atual, e todo logo enviado fica registrado em `empresa_logo` (nada se apaga).
+  - **Módulo `configuracoes`:** só a tela (rotas `/api/configuracoes`). Ele não tem tabela: grava pelo dono, confere a versão de cada seção (409 para quem salvou com a tela velha) e registra no histórico da empresa (entidade `configuracoes`, registro = id da empresa) na mesma transação. Nenhum módulo depende dele. A escala lê o telefone por `DadosDaEmpresa` para o rodapé da mensagem da 015c.
+  - **Sessão:** `GET /api/sessao` passa a ler o nome vigente e o id do logo atual da empresa a cada chamada (antes, o nome ficava guardado no login), para o menu de todos os perfis acompanhar a mudança.
+- **Consequências:**
+  - uma linha a mais por empresa em `empresa_dados` e em `preventiva_limite` só depois da primeira gravação;
+  - o logo sai por `GET /api/configuracoes/logo` para toda a gestão da empresa, com cache privado de um dia; o endereço leva o id do logo, então a troca aparece na hora;
+  - mudar o código ou criar empresas continua com a equipe Movia, no banco.

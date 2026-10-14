@@ -1,7 +1,7 @@
 ---
 id: 030a
 titulo: Abrir o Financeiro numa tela só, com o período, a visão do período, o que precisa de atenção e as movimentações
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [026, 026c, 027, 028]
 telas: ["Financeiro.dc.html (tela única \"Como está o dinheiro\"): cabeçalho, Período e Filtros, Visão do período, O que precisa de atenção, Contas a receber e a pagar, Movimentações, Ainda não existe"]
@@ -230,4 +230,4 @@ Branch: `demanda/030a-financeiro-tela-unica`. Sem migração.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/030a-financeiro-tela-unica-periodo-visao-atencao-e-movimentacoes.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

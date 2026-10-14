@@ -1,0 +1,399 @@
+// Relatórios (039, design Relatorios): rosca, pontualidade, motivos e viagens por dia. Separado de relatorios.scss pelo orçamento de estilo por arquivo.
+
+// --- faturamento por cliente (RN-11) ---
+
+.rosca {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  margin: 18px auto 14px;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  circle {
+    fill: none;
+  }
+
+  .trilho {
+    stroke: var(--mv-lista-divisor);
+    stroke-width: 5.5;
+  }
+
+  .fatia {
+    transform: rotate(-90deg);
+    pointer-events: none;
+    transition: opacity 0.2s;
+
+    &.apagada {
+      opacity: 0.25;
+    }
+  }
+
+  .centro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 36px;
+    text-align: center;
+  }
+
+  .grande {
+    font: 800 24px/1.1 var(--mv-fonte);
+    letter-spacing: -0.02em;
+  }
+
+  .pequeno {
+    margin-top: 3px;
+    font: 400 12px/1.25 var(--mv-fonte);
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.clientes-da-rosca {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) auto 96px;
+    gap: 10px;
+    align-items: center;
+    margin: 0 -10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font: 400 14px/1.4 var(--mv-fonte);
+    cursor: default;
+
+    &.em-foco {
+      background: var(--mv-relatorio-chip-neutro);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mv-cor-marca);
+      outline-offset: -2px;
+    }
+  }
+
+  .marca {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  .nome {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .valor {
+    color: var(--mv-relatorio-discreto);
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+// --- pontualidade por contrato (RN-12) ---
+
+.lista-de-pontualidade {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+
+  .nome {
+    font-weight: 600;
+  }
+
+  .atrasos {
+    color: var(--mv-relatorio-discreto);
+  }
+}
+
+.motivo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font: 400 14px/1.4 var(--mv-fonte);
+}
+
+.barra-pontualidade {
+  position: relative;
+  display: block;
+  margin-top: 7px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--mv-relatorio-trilho);
+  overflow: hidden;
+
+  span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: var(--mv-relatorio-barra);
+  }
+}
+
+.eixo {
+  position: relative;
+  height: 18px;
+  margin-top: 10px;
+  font: 400 12px/1.4 var(--mv-fonte);
+  color: var(--mv-relatorio-discreto);
+
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  span:first-child {
+    transform: none;
+  }
+
+  span:last-child {
+    transform: translateX(-100%);
+  }
+}
+
+.rodape-do-quadro {
+  margin: auto 0 0;
+  padding-top: 16px;
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+// --- atrasos e viagens perdidas (RN-6) ---
+
+.lista-de-motivos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+
+  .outros .motivo span {
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.barra-motivo {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--mv-relatorio-trilho);
+  overflow: hidden;
+
+  .atraso {
+    background: var(--mv-relatorio-atraso);
+  }
+
+  .nao-realizada {
+    background: var(--mv-relatorio-nao-realizada);
+  }
+}
+
+// --- viagens por dia (RN-7) ---
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: 600 13px/1.3 var(--mv-fonte);
+
+  &.neutro {
+    background: var(--mv-relatorio-chip-neutro);
+    color: var(--mv-lista-secundario);
+
+    b {
+      color: var(--mv-lista-texto);
+    }
+  }
+
+  &.nao-realizadas {
+    background: var(--mv-viagem-nao-realizada-fundo);
+    color: var(--mv-viagem-nao-realizada-texto);
+  }
+
+  &.extras {
+    background: var(--mv-viagem-no-horario-fundo);
+    color: var(--mv-viagem-no-horario-texto);
+  }
+}
+
+.grafico-dos-dias {
+  position: relative;
+  height: 200px;
+  margin: 28px 0 0 36px;
+}
+
+.linha-da-escala {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--mv-relatorio-grade);
+
+  &:first-child {
+    border-top-color: var(--mv-relatorio-eixo);
+  }
+
+  span {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    transform: translateY(-50%);
+    margin-right: 10px;
+    font: 400 12px/1 var(--mv-fonte);
+    color: var(--mv-relatorio-discreto);
+  }
+}
+
+.colunas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.coluna {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.pilha {
+  width: 100%;
+  max-width: 22px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 5px 5px 2px 2px;
+  overflow: hidden;
+
+  .parte {
+    flex-basis: 0;
+    min-height: 0;
+  }
+
+  .extra {
+    background: var(--mv-relatorio-verde);
+  }
+
+  .nao-realizada {
+    background: var(--mv-relatorio-nao-realizada);
+  }
+
+  .realizada {
+    background: var(--mv-relatorio-barra);
+
+    &.fim-de-semana {
+      background: var(--mv-relatorio-fim-de-semana);
+    }
+  }
+}
+
+.coluna:hover .realizada,
+.coluna:focus-visible .realizada {
+  background: var(--mv-relatorio-dia-util-foco);
+
+  &.fim-de-semana {
+    background: var(--mv-relatorio-fim-de-semana-foco);
+  }
+}
+
+.dica-do-dia {
+  position: absolute;
+  z-index: 5;
+  min-width: 170px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-relatorio-dica-fundo);
+  box-shadow: var(--mv-relatorio-sombra-dica);
+  color: var(--mv-cor-branco);
+  pointer-events: none;
+
+  .titulo-da-dica {
+    margin-bottom: 4px;
+    font: 700 12px/1.4 var(--mv-fonte);
+    color: var(--mv-relatorio-dica-titulo);
+    white-space: nowrap;
+  }
+
+  .item-da-dica {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    font: 400 13px/1.6 var(--mv-fonte);
+    white-space: nowrap;
+
+    span {
+      color: var(--mv-relatorio-dica-rotulo);
+    }
+  }
+
+  .motivo-da-dica {
+    margin-top: 4px;
+    font: 400 12px/1.4 var(--mv-fonte);
+    color: var(--mv-relatorio-dica-motivo);
+    white-space: nowrap;
+  }
+}
+
+.dias-do-mes {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 0 36px;
+
+  span {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    white-space: nowrap;
+    font: 600 12px/1.4 var(--mv-fonte);
+    color: var(--mv-lista-apoio);
+
+    &.fim-de-semana {
+      color: var(--mv-relatorio-dia-fim-de-semana);
+    }
+
+    &.em-foco {
+      color: var(--mv-lista-texto);
+      font-weight: 800;
+    }
+  }
+}
+
+// No celular, as 30 barras ficam finas: só o dia 1 e os múltiplos de 5 têm número, sem rolar de lado.
+@media (max-width: 768px) {
+  .dias-do-mes span:not(.marcado) {
+    visibility: hidden;
+  }
+}

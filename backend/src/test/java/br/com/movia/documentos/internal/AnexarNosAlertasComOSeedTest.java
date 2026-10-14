@@ -132,11 +132,14 @@ class AnexarNosAlertasComOSeedTest {
 		assertThat(textos(diretor)).doesNotContain(SEGURO_1003);
 		assertThat(resumo(diretor)).containsExactly(5L, 1L, 4L, 0L);
 		assertThat(total(diretor)).isEqualTo(10);
-		// O Início bate com a tela: 5 vencidos (com o aviso do 1009), 1 crítico e 4 em atenção.
+		// O cartão Vencimentos do Início (031) bate com a tela: 5 vencidos (com o aviso do 1009) e 1 crítico.
 		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
 		assertThat(JsonPath.<List<Integer>>read(inicio,
-				"$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*].valor"))
-			.containsExactly(5, 1, 4);
+				"$.cartoes[*].blocos[?(@.chave == 'vencimentos')].principal.valor"))
+			.containsExactly(5);
+		assertThat(JsonPath.<List<Integer>>read(inicio,
+				"$.cartoes[*].blocos[?(@.chave == 'vencimentos')].detalhes[*].valor"))
+			.containsExactly(1);
 
 		// O histórico é o da renovação pela ficha (011a, RN-29), com a autora da sessão.
 		String donoId = (String) seguro.get("donoId");

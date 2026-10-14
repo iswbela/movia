@@ -1,7 +1,7 @@
 ---
 id: 038
 titulo: Deixar a casca do sistema (menu lateral e topo) igual ao design atual
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [004, 016b]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (aside e header: logo, menu, grupo Cadastros em árvore, rodapé do menu; topo com busca, Avisar um problema, sino e usuário)", "docs/design/atual/Home v2.dc.html (mesma casca: grupo Cadastros fechado, seta do usuário)", "docs/design/atual/Alertas.dc.html (sino na própria tela de Alertas)"]
@@ -162,4 +162,4 @@ Os 5 testes de ponta a ponta passaram localmente, com banco descartável e backe
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/038-casca-fiel-ao-design.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

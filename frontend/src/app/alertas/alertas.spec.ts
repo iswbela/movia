@@ -753,4 +753,20 @@ describe('Alertas (016a e 017a)', () => {
       http.expectNone('/api/alertas');
     });
   });
+
+  it('035 RN-8 e CA-7: "Configurar avisos" só para o administrador, levando aos prazos', async () => {
+    await abrir('/alertas', 'administrador');
+    await responder(MASSA);
+    const link = Array.from(tela().querySelectorAll<HTMLAnchorElement>('a')).find(
+      (a) => a.textContent!.trim() === 'Configurar avisos',
+    )!;
+    expect(link.getAttribute('href')).toBe('/configuracoes?secao=prazos');
+
+    for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao']) {
+      TestBed.resetTestingModule();
+      await abrir('/alertas', perfil);
+      await responder(MASSA);
+      expect(tela().textContent).not.toContain('Configurar avisos');
+    }
+  });
 });

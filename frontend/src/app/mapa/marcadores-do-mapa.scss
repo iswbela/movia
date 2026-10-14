@@ -1,0 +1,160 @@
+/* Mapa (040): as pílulas, as paradas e o zoom, criados pelo Leaflet dentro do mapa. */
+.mapa ::ng-deep {
+  .mv-marcador-do-mapa {
+    background: none;
+    border: none;
+  }
+
+  .mv-pilula-do-onibus {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px 0 5px;
+    border-radius: 999px;
+    background: var(--mv-cor-branco);
+    box-shadow:
+      0 0 0 2px var(--c),
+      0 4px 10px rgba(20, 24, 40, 0.2);
+    font: 700 13px/1 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.12s;
+
+    &:hover {
+      transform: translate(-50%, -50%) scale(1.07);
+    }
+
+    i {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--c);
+      color: var(--mv-cor-branco);
+    }
+
+    &.em-viagem::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--c);
+      opacity: 0.5;
+      animation: pulso 1.8s infinite;
+    }
+
+    &.selecionada {
+      background: var(--mv-lista-grafite);
+      color: var(--mv-cor-branco);
+      box-shadow:
+        0 0 0 2px var(--mv-lista-grafite),
+        0 0 0 6px rgba(36, 34, 31, 0.18),
+        0 6px 16px rgba(20, 24, 40, 0.3);
+    }
+  }
+
+  .mv-pilula-do-local {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 240px;
+    height: 34px;
+    padding: 0 14px 0 4px;
+    border-radius: 999px;
+    background: var(--mv-cor-branco);
+    box-shadow:
+      0 0 0 1px var(--mv-mapa-interruptor),
+      0 4px 12px rgba(20, 24, 40, 0.2);
+    font: 600 13px/1 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &.selecionada {
+      box-shadow:
+        0 0 0 2px var(--mv-lista-grafite),
+        0 4px 12px rgba(20, 24, 40, 0.2);
+    }
+
+    &.bolha {
+      padding: 0 10px 0 4px;
+    }
+
+    .numero {
+      display: grid;
+      place-items: center;
+      flex: none;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--mv-lista-grafite);
+      color: var(--mv-cor-branco);
+      font-weight: 700;
+    }
+
+    .nome {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bolinhas {
+      display: flex;
+      flex: none;
+      gap: 3px;
+
+      i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+    }
+  }
+
+  .mv-parada {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--mv-lista-grafite);
+    border-radius: 50%;
+    background: var(--mv-cor-branco);
+
+    &.passada {
+      border-color: var(--mv-mapa-texto-claro-apoio);
+    }
+
+    &.fim {
+      width: 14px;
+      height: 14px;
+      background: var(--mv-lista-grafite);
+    }
+  }
+
+  .leaflet-control-zoom {
+    border: none;
+    border-radius: 12px;
+    box-shadow: var(--mv-mapa-sombra-controle);
+    overflow: hidden;
+  }
+}
+
+@keyframes pulso {
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,58 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <div class="esqueleto" aria-busy="true" aria-label="Carregando as viagens">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <span class="barra"></span>
+      }
+    </div>
+  }
+  @case ('erro') {
+    <div class="erro" role="alert">
+      <p>Não foi possível carregar as viagens. Verifique sua conexão e tente de novo.</p>
+      <button type="button" class="tentar" (click)="carregar()">Tentar de novo</button>
+    </div>
+  }
+  @default {
+    @for (g of grupos(); track g.titulo) {
+      <section class="grupo" [attr.aria-label]="g.titulo">
+        <h3>{{ g.titulo }}</h3>
+        <div class="rolagem">
+          <div class="tabela" role="table" [attr.aria-label]="g.titulo">
+            <div class="linha cabecalho" role="row">
+              <span role="columnheader">Nº</span>
+              <span role="columnheader">Data</span>
+              <span role="columnheader">Saída</span>
+              <span role="columnheader">Cliente / linha</span>
+              <span role="columnheader">Turno</span>
+              <span role="columnheader">Motorista</span>
+              <span role="columnheader">Status</span>
+            </div>
+            @for (v of g.linhas; track v.id) {
+              <a class="linha viagem" role="row" [routerLink]="['/viagens', v.id]">
+                <b role="cell" class="numero">{{ v.numero }}</b>
+                <span role="cell" class="data">{{ v.dia }}<br /><span class="apoio">{{ v.semana }}</span></span>
+                <span role="cell" class="saida">{{ v.saida }}</span>
+                <span role="cell" class="cliente"
+                  ><b>{{ v.cliente }}</b><br /><span class="apoio corta">{{ v.linha }}</span></span
+                >
+                <span role="cell" class="turno">{{ v.turno }}</span>
+                <span role="cell" class="motorista corta">{{ v.motorista }}</span>
+                <span role="cell" class="status">
+                  <span [class]="'chip ' + v.chip.tom"
+                    ><span aria-hidden="true">{{ v.chip.icone }}</span>{{ v.chip.texto }}</span
+                  >
+                  @if (v.extra) {
+                    <span class="nota">viagem extra</span>
+                  }
+                </span>
+              </a>
+            } @empty {
+              <p class="vazio">{{ vazio() }}</p>
+            }
+          </div>
+        </div>
+      </section>
+    }
+    <a class="ver-todas" routerLink="/viagens">Ver todas em Viagens →</a>
+  }
+}

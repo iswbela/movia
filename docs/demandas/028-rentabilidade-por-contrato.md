@@ -1,7 +1,7 @@
 ---
 id: 028
 titulo: Rentabilidade por contrato só para ver
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [014a, 026]
 telas: ["PROMPT-DESIGN B1 Rentabilidade por contrato", "PROMPT-DESIGN §11, Rentabilidade por contrato — setembro/2026"]
@@ -116,3 +116,6 @@ Dados: seed local da IML (com a 026), D = 06/10/2026.
 - O km estimado é gravado e devolvido pela API, mas não aparece na tela (o B1 não tem a coluna).
 - O ponta a ponta não rodou nesta máquina (memória); passou no CI do PR #31.
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

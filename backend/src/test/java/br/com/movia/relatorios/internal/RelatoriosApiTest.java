@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class RelatoriosApiTest extends TesteIntegrado {
 	@Autowired
 	MockMvc mvc;
 
-	record Cenario(UUID empresa, UUID viagem, UUID ocorrencia) {
+	record Cenario(UUID empresa, UUID viagem, UUID ocorrencia, UUID contrato) {
 	}
 
 	/**
@@ -40,6 +41,11 @@ class RelatoriosApiTest extends TesteIntegrado {
 	 * com 25 min de atraso no mês anterior e uma ocorrência nessa viagem.
 	 */
 	Cenario cenario(String cliente, String numeroDoContrato, String numeroDaOcorrencia) {
+		return cenario(cliente, numeroDoContrato, numeroDaOcorrencia, 8);
+	}
+
+	/** O mesmo cenário, com a viagem no dia {@code diaDoMes} do mês anterior. */
+	Cenario cenario(String cliente, String numeroDoContrato, String numeroDaOcorrencia, int diaDoMes) {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID clienteId = UUID.randomUUID();
 		UUID contrato = UUID.randomUUID();
@@ -47,7 +53,7 @@ class RelatoriosApiTest extends TesteIntegrado {
 		UUID linha = UUID.randomUUID();
 		UUID viagem = UUID.randomUUID();
 		UUID ocorrencia = UUID.randomUUID();
-		LocalDate dia = LocalDate.now(FUSO).minusMonths(1).withDayOfMonth(8);
+		LocalDate dia = LocalDate.now(FUSO).minusMonths(1).withDayOfMonth(diaDoMes);
 		DocumentosDeTeste.executarNoContexto(empresa, "insert into movia.cliente (id, empresa_id, nome) values (?, ?, ?)",
 				clienteId, empresa, cliente);
 		DocumentosDeTeste.executarNoContexto(empresa, """
@@ -71,7 +77,7 @@ class RelatoriosApiTest extends TesteIntegrado {
 				    viagem_id, registrada_por)
 				values (?, ?, ?, (?::date + time '08:00') at time zone 'America/Sao_Paulo', 'atraso', 'media', 'aberta',
 				    'Atraso na ida', ?, 'tráfego')""", ocorrencia, empresa, numeroDaOcorrencia, dia, viagem);
-		return new Cenario(empresa, viagem, ocorrencia);
+		return new Cenario(empresa, viagem, ocorrencia, contrato);
 	}
 
 	ClienteDaApi entrarComo(UUID empresa, String perfil) throws Exception {
@@ -130,6 +136,61 @@ class RelatoriosApiTest extends TesteIntegrado {
 		assertThat(JsonPath.<List<Object>>read(json, "$.semCliente")).isEmpty();
 		assertThat(json).doesNotContain("Alfa", "CT-9101", "OC-9101", a.viagem().toString(),
 				a.ocorrencia().toString());
+	}
+
+	/**
+	 * Demanda 039, CA-8: além do cenário da 029, um veículo na viagem, a medição e os custos estimados do mês
+	 * em cada empresa, com a viagem de cada uma num dia diferente.
+	 */
+	@Test
+	void d039_ca8_empresaBVeSoOsDiasOVeiculoEOContratoDela() throws Exception {
+		Cenario a = cenario("Cliente Exclusivo da Alfa", "CT-9301", "OC-9301", 8);
+		Cenario b = cenario("Cliente da Beta", "CT-9402", "OC-9402", 12);
+		String contratoA = comVeiculoMedicaoECusto(a, "A01");
+		String contratoB = comVeiculoMedicaoECusto(b, "B02");
+		ClienteDaApi diretorB = entrarComo(b.empresa(), "diretor");
+		String mes = LocalDate.now(FUSO).minusMonths(1).toString().substring(0, 7);
+
+		String json = corpo(chamar(diretorB, "/api/relatorios?mes=" + mes));
+		List<Map<String, Object>> comViagem = JsonPath.read(json, "$.dias[?(@.previstas > 0)]");
+		assertThat(comViagem).singleElement().satisfies(d -> {
+			assertThat(d.get("data")).isEqualTo(mes + "-12");
+			assertThat(d.get("realizadas")).isEqualTo(1);
+		});
+		assertThat((Integer) JsonPath.read(json, "$.veiculos")).isEqualTo(1);
+		assertThat(json).doesNotContain("Alfa", "CT-9301", a.viagem().toString());
+
+		String medicoes = corpo(chamar(diretorB, "/api/medicoes?competencia=" + mes));
+		assertThat(JsonPath.<List<String>>read(medicoes, "$.medicoes[*].contratoId")).containsExactly(contratoB);
+		String rentabilidade = corpo(chamar(diretorB, "/api/rentabilidade?competencia=" + mes));
+		assertThat(JsonPath.<List<String>>read(rentabilidade, "$.contratos[*].contratoId")).containsExactly(contratoB);
+		assertThat(medicoes + rentabilidade).doesNotContain(contratoA, "Alfa", "CT-9301");
+	}
+
+	/** Põe um veículo na viagem do cenário e grava a medição e os custos do mês. Devolve o id do contrato. */
+	String comVeiculoMedicaoECusto(Cenario c, String placaFinal) {
+		UUID veiculo = UUID.randomUUID();
+		LocalDate competencia = LocalDate.now(FUSO).minusMonths(1).withDayOfMonth(1);
+		DocumentosDeTeste.executarNoContexto(c.empresa(), """
+				insert into movia.veiculo (id, empresa_id, prefixo, placa, tipo, modelo, ano, lugares, ar_condicionado,
+				    acessibilidade, ativo)
+				values (?, ?, '1001', ?, 'onibus', 'Modelo', 2020, 44, true, false, true)""", veiculo, c.empresa(),
+				"ISO1" + placaFinal);
+		DocumentosDeTeste.executarNoContexto(c.empresa(), "update movia.viagem set veiculo_id = ? where id = ?",
+				veiculo, c.viagem());
+		UUID contrato = c.contrato();
+		DocumentosDeTeste.executarNoContexto(c.empresa(), """
+				insert into movia.medicao (id, empresa_id, contrato_id, competencia, status, dias_operacao, km_em_linha,
+				    viagens_previstas, viagens_realizadas, viagens_nao_realizadas, viagens_extras,
+				    atrasos_acima_tolerancia, valor_total)
+				values (?, ?, ?, ?, 'rascunho', 30, 480, 1, 1, 0, 0, 1, 1000.00)""", UUID.randomUUID(), c.empresa(),
+				contrato, competencia);
+		DocumentosDeTeste.executarNoContexto(c.empresa(), """
+				insert into movia.rentabilidade_custo (id, empresa_id, contrato_id, competencia, combustivel, motoristas,
+				    manutencao, veiculos, motoristas_alocados, km_estimado)
+				values (?, ?, ?, ?, 100.00, 200.00, 30.00, 70.00, 1, 50)""", UUID.randomUUID(), c.empresa(), contrato,
+				competencia);
+		return contrato.toString();
 	}
 
 }

@@ -4,179 +4,206 @@
   <div class="pagina">
     <header class="cabecalho">
       <div class="titulos">
-        <span class="subtitulo">Mapa</span>
-        <h1>Linhas, pontos e veículos em viagem</h1>
+        @if (dados(); as d) {
+          <div class="estimada" role="note">
+            <i aria-hidden="true"></i>Posição estimada às {{ d.agora }} — sem rastreador
+          </div>
+        }
+        <h1>Onde está cada ônibus</h1>
       </div>
+      @if (estado() === 'pronto') {
+        <div class="chips" role="group" aria-label="Filtrar por situação">
+          @for (c of chips(); track c.situacao) {
+            <button
+              type="button"
+              class="chip"
+              [class.marcado]="filtro() === c.situacao"
+              [attr.aria-pressed]="filtro() === c.situacao"
+              (click)="escolherFiltro(c.situacao)"
+            >
+              @if (c.cor) {
+                <i [style.background]="c.cor" aria-hidden="true"></i>
+              }
+              <b>{{ c.quantos }}</b> {{ c.texto }}
+            </button>
+          }
+        </div>
+      }
     </header>
 
     @switch (estado()) {
       @case ('carregando') {
-        <div class="grade-do-mapa" aria-busy="true" aria-label="Carregando o mapa">
-          <section class="cartao esqueleto-do-mapa" aria-hidden="true"></section>
-          <section class="cartao">
-            @for (i of [1, 2, 3, 4]; track i) {
-              <div class="linha-esqueleto"><span></span><span></span></div>
+        <div class="trabalho" aria-busy="true" aria-label="Carregando o mapa">
+          <section class="lista esqueleto-da-lista" aria-hidden="true">
+            <div class="busca"><span class="barra-esqueleto"></span></div>
+            @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+              <div class="item-esqueleto"><span></span><span></span></div>
             }
           </section>
+          <div class="caixa-do-mapa esqueleto-do-mapa" aria-hidden="true"></div>
         </div>
       }
 
       @case ('erro') {
-        <section class="cartao estado" role="alert">
+        <section class="trabalho estado" role="alert">
           <p class="estado-titulo">
             Não foi possível carregar o mapa. Verifique sua conexão e tente de novo.
           </p>
-          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+          <button type="button" class="botao-tentar" (click)="carregar()">Tentar de novo</button>
         </section>
       }
 
       @default {
-        <section class="cartao barra">
-          <div class="chips">
-            @for (chip of chips(); track chip.chave) {
-              <mv-chip-de-filtro
-                [rotulo]="chip.rotulo"
-                [opcoes]="chip.opcoes"
-                [selecionados]="chip.selecionados"
-                (mudou)="marcar(chip.chave, $event)"
+        <div class="trabalho">
+          <section class="lista" aria-label="Lista da frota">
+            <label class="busca">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="mv-somente-leitor">Buscar ônibus</span>
+              <input
+                type="search"
+                placeholder="Prefixo, placa, linha ou motorista"
+                autocomplete="off"
+                [value]="busca()"
+                (input)="buscar($any($event.target).value)"
               />
-            }
-          </div>
-          @if (filtrosAtivos().length > 0) {
-            <div class="ativos">
-              @for (ativo of filtrosAtivos(); track ativo.chave) {
-                <button
-                  type="button"
-                  class="filtro-ativo"
-                  [attr.aria-label]="'Remover filtro ' + ativo.texto"
-                  (click)="remover(ativo.chave)"
-                >
-                  {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
-                </button>
-              }
-              <button type="button" class="limpar" (click)="limparTudo()">Limpar filtros</button>
-            </div>
-          }
-        </section>
-
-        <div class="grade-do-mapa">
-          <section class="cartao area-do-mapa" [class.sem-fundo]="fundoIndisponivel()">
-            <div #mapa class="mapa" role="region" aria-label="Mapa das linhas e dos veículos"></div>
-            <p class="aviso-estimado" role="note">
-              Posição estimada às {{ dados()?.agora }} — sem rastreador
-            </p>
-            @if (fundoIndisponivel()) {
-              <p class="aviso-sem-fundo" role="status">Mapa de fundo indisponível</p>
-            }
-            @if (legenda().length > 0) {
-              <ul class="legenda" aria-label="Cores por contrato">
-                @for (item of legenda(); track item.texto) {
-                  <li>
-                    <span class="amostra" [style.background]="item.cor" aria-hidden="true"></span
-                    >{{ item.texto }}
-                  </li>
-                }
-              </ul>
-            }
-          </section>
-
-          <aside
-            id="gaveta-em-viagem"
-            class="cartao lateral"
-            [class.gaveta-aberta]="gavetaAberta() || !!veiculo()"
-          >
-            <button
-              type="button"
-              class="alca"
-              aria-controls="gaveta-em-viagem"
-              [attr.aria-expanded]="gavetaAberta() || !!veiculo()"
-              (click)="alternarGaveta()"
-            >
-              <span class="pegador" aria-hidden="true"></span>
-              <span class="mv-somente-leitor">{{
-                gavetaAberta() || veiculo() ? 'Esconder a lista' : 'Mostrar a lista'
-              }}</span>
-            </button>
-            @if (veiculo(); as v) {
-              <section class="painel-do-veiculo" aria-labelledby="titulo-do-veiculo">
-                <div class="topo-do-painel">
-                  <h2 id="titulo-do-veiculo">Ônibus {{ rotuloDoVeiculo(v) }}</h2>
-                  <button
-                    type="button"
-                    class="fechar"
-                    aria-label="Fechar o painel"
-                    (click)="fecharPainel()"
-                  >
-                    ×
+            </label>
+            <div class="itens" #itens>
+              @if (frota().length === 0) {
+                <p class="vazio" role="status">Nenhum ônibus ativo na frota.</p>
+              } @else if (grupos().length === 0) {
+                <div class="vazio" role="status">
+                  <p>Nenhum ônibus com esse filtro.</p>
+                  <button type="button" class="chip" (click)="limparBuscaEFiltro()">
+                    Limpar busca e filtro
                   </button>
                 </div>
-                <dl>
-                  <div>
-                    <dt>Viagem</dt>
-                    <dd>
-                      <a [routerLink]="['/viagens', v.viagemId]" [queryParams]="{ aba: 'hoje' }"
-                        >Viagem {{ v.viagem }}</a
-                      >
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Linha</dt>
-                    <dd>{{ v.linha }} · {{ v.cliente }}</dd>
-                  </div>
-                  <div>
-                    <dt>Motorista</dt>
-                    <dd>{{ v.motorista ?? '—' }}</dd>
-                  </div>
-                  <div>
-                    <dt>Sentido</dt>
-                    <dd>{{ v.sentido }}</dd>
-                  </div>
-                  <div>
-                    <dt>Saída real → chegada estimada</dt>
-                    <dd>{{ v.saida }} → {{ v.chegadaEstimada }}</dd>
-                  </div>
-                  <div>
-                    <dt>Próximo ponto</dt>
-                    <dd>
-                      @if (v.proximoPonto) {
-                        {{ v.proximoPonto }} · {{ v.horaDoProximo }}
-                      } @else {
-                        Fim do trajeto
-                      }
-                    </dd>
-                  </div>
-                </dl>
-                <p class="aviso-do-painel">Posição estimada pelo horário, sem rastreador</p>
-              </section>
-            }
-
-            <h2 class="titulo-da-lista">Em viagem agora ({{ veiculos().length }})</h2>
-            @if (veiculos().length === 0) {
-              <p class="vazio" role="status">Nenhum veículo em viagem agora.</p>
-            } @else {
-              <ul class="em-viagem">
-                @for (v of veiculos(); track v.viagemId) {
-                  <li>
-                    <button
-                      type="button"
-                      class="veiculo"
-                      [class.selecionado]="v.viagemId === selecionado()"
-                      [attr.aria-pressed]="v.viagemId === selecionado()"
-                      (click)="selecionar(v.viagemId)"
-                    >
-                      <span class="prefixo-do-veiculo">{{ rotuloDoVeiculo(v) }}</span>
-                      <span class="linha-do-veiculo">Linha {{ v.linha }}</span>
-                      <span class="chegada">chega {{ v.chegadaEstimada }}</span>
-                      <span class="trilho" aria-hidden="true"
-                        ><span class="progresso" [style.width.%]="v.percentual"></span
-                      ></span>
-                      <span class="percentual">{{ v.percentual }}%</span>
-                    </button>
-                  </li>
+              } @else {
+                @for (g of grupos(); track g.situacao) {
+                  <h2 class="grupo">
+                    <span>{{ g.rotulo }}</span
+                    >&ngsp;<span>{{ g.onibus.length }}</span>
+                  </h2>
+                  <ul class="grupo-itens">
+                    @for (o of g.onibus; track o.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="item"
+                          [class.marcado]="selecionado(o)"
+                          [attr.aria-pressed]="selecionado(o)"
+                          [attr.data-id]="o.id"
+                          [attr.data-prefixo]="o.prefixo"
+                          (click)="abrirOnibus(o.id)"
+                        >
+                          <span
+                            class="bolinha"
+                            [style.background]="corDaSituacao(o.situacao)"
+                            aria-hidden="true"
+                          ></span>
+                          <span class="item-texto">
+                            <span class="item-nome"
+                              >{{ o.prefixo }}&ngsp;<span
+                                >{{ o.placa }} · {{ rotuloDoTipo(o.tipo) }}</span
+                              ></span
+                            >
+                            <span class="item-resumo">{{ o.resumo }}</span>
+                          </span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
                 }
-              </ul>
+              }
+            </div>
+          </section>
+
+          <div class="caixa-do-mapa" [class.sem-fundo]="fundoIndisponivel()">
+            <div #mapa class="mapa" role="region" aria-label="Mapa da frota"></div>
+            <div class="controles">
+              <button
+                type="button"
+                class="controle"
+                [class.ligado]="trajetosLigados()"
+                [attr.aria-pressed]="trajetosLigados()"
+                (click)="alternarTrajetos()"
+              >
+                <span class="interruptor" aria-hidden="true"></span>Trajetos em andamento
+              </button>
+              <button
+                type="button"
+                class="controle"
+                title="Ver toda a frota"
+                (click)="verTodaAFrota()"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                </svg>
+                <span class="rotulo-largo">Ver toda a frota</span>
+              </button>
+              @if (codigoDaLinha(); as codigo) {
+                <button
+                  type="button"
+                  class="controle chip-da-linha"
+                  [attr.aria-label]="'Tirar a linha ' + codigo + ' do mapa'"
+                  (click)="tirarALinha()"
+                >
+                  Linha: {{ codigo }}<span aria-hidden="true" class="x">×</span>
+                </button>
+              }
+            </div>
+            @if (fundoIndisponivel() || semGaragem()) {
+              <div class="avisos-do-mapa">
+                @if (fundoIndisponivel()) {
+                  <p class="aviso-do-mapa" role="status">Mapa de fundo indisponível</p>
+                }
+                @if (semGaragem()) {
+                  <p class="aviso-do-mapa" role="status">Local da garagem não cadastrado</p>
+                }
+              </div>
             }
-          </aside>
+            @if (onibusAberto(); as o) {
+              <div class="gaveta">
+                <mv-painel-do-onibus
+                  [onibus]="o"
+                  [agora]="dados()!.agora"
+                  [local]="localDoAberto()"
+                  [garagem]="garagem()"
+                  (fechar)="fecharPainel()"
+                />
+              </div>
+            } @else if (localAberto(); as l) {
+              <div class="gaveta">
+                <mv-painel-do-local
+                  [local]="l"
+                  [onibus]="noLocalAberto()"
+                  (abrir)="abrirOnibus($event)"
+                  (fechar)="fecharPainel()"
+                />
+              </div>
+            }
+          </div>
         </div>
       }
     }

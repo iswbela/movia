@@ -14,7 +14,7 @@ async function entrar(page: Page, email: string) {
 
 async function abrirOnibus(page: Page) {
   await page.getByRole('button', { name: 'Cadastros' }).click();
-  await page.getByRole('link', { name: 'Ônibus' }).click();
+  await page.getByRole('link', { name: 'Ônibus', exact: true }).click();
   await expect(page).toHaveURL(/\/cadastros\/onibus$/);
 }
 
@@ -39,9 +39,9 @@ test('011a CA-9, CA-11 e CA-6: o 1011 parado na lista e na ficha; a aba tem ende
   await abrirOnibus(page);
 
   await expect(page.locator('.contadores')).toContainText('1 parado por documento');
-  const linha = page.locator('tbody tr', { hasText: '1011' });
+  const linha = page.getByRole('row', { name: 'Abrir a ficha do 1011' });
   await expect(linha).toContainText('Parado (documento)');
-  await expect(linha).toContainText('licença de fretamento venceu em 30/09');
+  await expect(linha).toContainText(/licença de fretamento venceu há \d+ dias?/);
 
   await page.locator('.contador.parados').click();
   await expect(page.locator('tbody tr')).toHaveCount(1);
@@ -93,9 +93,9 @@ test('011a CA-7, CA-15 e CA-21: ônibus novo sem documentos; informar com arquiv
   await page.getByRole('status').getByRole('button', { name: 'Ver ficha' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(prefixo);
 
-  // CA-7: sem documentos, aviso no quadro e selo 4
+  // CA-7 (037b CA-10): sem documentos, aviso no quadro e selo 4
   await expect(page.locator('.quadro')).toContainText(
-    'Na frota. Falta informar a validade de: CRLV, seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
+    'Pronto para rodar — reserva livre agora. Falta informar a validade de: CRLV, seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
   );
   await expect(page.locator('.abas .selo')).toContainText('4');
 

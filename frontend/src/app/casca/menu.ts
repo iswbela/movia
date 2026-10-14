@@ -77,7 +77,7 @@ export const MENU: readonly ItemDoMenu[] = [
         perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
       },
       // Só os administradores (008, RN-1): a resposta da Isabela à P-3 da 007 tirou Usuários de
-      // Configurações, que continua indisponível.
+      // Configurações.
       { rotulo: 'Usuários', rota: '/cadastros/usuarios', perfis: ['administrador'] },
     ],
   },
@@ -97,7 +97,8 @@ export const MENU: readonly ItemDoMenu[] = [
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
     separadorAntes: true,
   },
-  { rotulo: 'Configurações', icone: 'configuracoes' },
+  // Só os administradores (035, RN-1): dados da empresa, prazos dos documentos e da preventiva.
+  { rotulo: 'Configurações', icone: 'configuracoes', rota: '/configuracoes', perfis: ['administrador'] },
 ];
 
 /**

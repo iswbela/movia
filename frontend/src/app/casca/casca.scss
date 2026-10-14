@@ -405,3 +405,16 @@ nav {
     outline: none;
   }
 }
+
+/* Com o logo da empresa (035, RN-6; nota da coordenação): só o logo, 36 px de altura, proporção mantida. */
+.empresa.com-logo {
+  gap: 0;
+}
+
+.logo-da-empresa {
+  display: block;
+  height: 36px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}

@@ -1,0 +1,47 @@
+<div class="veu-do-modal">
+  <div role="dialog" aria-modal="true" class="modal" [attr.aria-label]="titulo()">
+    <h3>{{ titulo() }}</h3>
+    <div class="texto">{{ texto() }}</div>
+    <div class="tom">
+      <b>Tom</b>
+      <div class="tons" role="radiogroup" aria-label="Tom">
+        @for (t of tons; track t.chave) {
+          <button
+            #botaoDoTom
+            type="button"
+            role="radio"
+            class="pilula"
+            [class.ativa]="tom() === t.chave"
+            [attr.aria-checked]="tom() === t.chave"
+            (click)="escolher(t.chave)"
+          >
+            {{ t.rotulo }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="conversa">
+      <div class="balao">{{ mensagem() }}</div>
+      <div class="anexo">
+        <span class="pdf">PDF</span>
+        <span>A nota em PDF ainda não existe no Movia. Anexe pelo WhatsApp, se precisar.</span>
+      </div>
+    </div>
+    <div class="aviso">Nada é enviado sem a sua aprovação. O envio fica registrado na nota.</div>
+    @if (erro(); as e) {
+      <div class="erro-do-envio" role="alert">{{ e }}</div>
+    }
+    <div class="botoes">
+      <button type="button" class="botao-claro" (click)="fechar.emit()">Voltar</button>
+      <button
+        type="button"
+        class="botao-escuro"
+        [disabled]="enviando()"
+        [attr.aria-busy]="enviando()"
+        (click)="aprovar()"
+      >
+        Aprovar e enviar
+      </button>
+    </div>
+  </div>
+</div>

@@ -86,7 +86,7 @@ test('011a CA-11 (busca) e CA-12: contador depois da busca; 1011 desativado sai 
   expect(desativar.status()).toBe(200);
 
   await abrirListaDeOnibus(page);
-  await expect(page.locator('.contadores')).toContainText('17 na frota');
+  await expect(page.locator('.contadores')).toContainText('17 ônibus');
   const parados = page.locator('.contador.parados');
   await expect(parados).toHaveText('0 parados por documento');
   expect(await cores(parados)).toEqual({
@@ -465,11 +465,9 @@ test('011a CA-13: admin renova a licença do 1011 com PDF; sai de parado; histó
   await expect(licenca.locator('.situacao')).toHaveText('✓em dia');
   await expect(licenca.getByRole('link', { name: /licenca-1011\.pdf/ })).toBeVisible();
   await expect(page.locator('.abas .selo')).toHaveCount(0);
-  await expect(page.locator('.topo .situacao')).toHaveText('●Na frota');
+  await expect(page.locator('.topo .situacao')).toHaveText('✓Pronto para rodar');
   await page.getByRole('button', { name: 'Resumo' }).click();
-  await expect(page.locator('.quadro')).toContainText(
-    'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
-  );
+  await expect(page.locator('.quadro')).toContainText('Pronto para rodar');
   const topo = page.locator('.historico .entrada').first();
   await expect(topo.locator('.quem')).toHaveText(
     new RegExp(`^Marcela Bastos · ${br(HOJE_ISO)}, \\d{2}:\\d{2}$`),
@@ -724,9 +722,9 @@ test('011a CA-7 e CA-15: o 1019 sem documentos; informar o CRLV protegido e a li
   expect(criar.status(), await criar.text()).toBe(201);
 
   await abrirFicha(page, '1019');
-  await expect(page.locator('.topo .situacao')).toHaveText('●Na frota');
+  await expect(page.locator('.topo .situacao')).toHaveText('✓Pronto para rodar');
   await expect(page.locator('.quadro')).toContainText(
-    'Na frota. Falta informar a validade de: CRLV, seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
+    'Pronto para rodar — reserva livre agora. Falta informar a validade de: CRLV, seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
   );
   await expect(page.locator('.quadro')).toHaveClass(/aviso/);
   await expect(page.locator('.abas .selo')).toContainText('4');
@@ -766,7 +764,7 @@ test('011a CA-7 e CA-15: o 1019 sem documentos; informar o CRLV protegido e a li
 
   await page.getByRole('button', { name: 'Resumo' }).click();
   await expect(page.locator('.quadro')).toContainText(
-    'Na frota. Falta informar a validade de: seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
+    'Pronto para rodar — reserva livre agora. Falta informar a validade de: seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
   );
   await expect(page.locator('.historico .entrada').first().locator('.o-que')).toHaveText([
     'CRLV — validade informada: 10/03/2027',
@@ -1040,10 +1038,8 @@ test('011a CA-2 (tela): faixas 7/20, aferição inativa e "Vistoria do cliente" 
   await expect(seguro).toHaveClass(/atencao/);
   const vistoria = linhaDoDocumento(page, 'Vistoria do cliente').locator('.situacao');
   await expect(vistoria).toHaveText('×vencido há 3 dias');
-  await expect(page.locator('.topo .situacao')).toHaveText('●Na frota');
+  await expect(page.locator('.topo .situacao')).toHaveText('✓Pronto para rodar');
   await page.getByRole('button', { name: 'Resumo' }).click();
   await expect(page.locator('.quadro')).not.toHaveClass(/parado/);
-  await expect(page.locator('.quadro')).toContainText(
-    'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
-  );
+  await expect(page.locator('.quadro')).toContainText('Pronto para rodar');
 });

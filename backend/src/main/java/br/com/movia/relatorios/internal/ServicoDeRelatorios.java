@@ -45,9 +45,19 @@ class ServicoDeRelatorios {
 	 * @param clientes da maior pontualidade para a menor, pelo valor sem arredondar
 	 * @param semCliente ocorrências do mês sem viagem, da mais recente para a mais antiga (RN-3)
 	 * @param motivos das falhas, da maior quantidade para a menor
+	 * @param extras viagens extras concluídas no mês (039, RN-5)
+	 * @param veiculos veículos distintos das viagens concluídas do mês (039, RN-4)
+	 * @param dias um por dia do mês; no mês atual, só até hoje (039, RN-7)
 	 */
 	record Relatorio(String mes, String mesAtual, Totais resumo, List<LinhaDoCliente> clientes,
-			List<Ocorrencia> semCliente, List<Motivo> motivos) {
+			List<Ocorrencia> semCliente, List<Motivo> motivos, int extras, int veiculos, List<Dia> dias) {
+	}
+
+	/**
+	 * Um dia do mês (039, RN-7), com a regra de contagem da 029 (RN-2).
+	 * @param motivos das não realizadas do dia, na ordem das viagens
+	 */
+	record Dia(LocalDate data, int previstas, int realizadas, int naoRealizadas, int extras, List<String> motivos) {
 	}
 
 	/** @param pontualidade em %, com uma casa; nula sem viagem realizada */
@@ -131,8 +141,39 @@ class ServicoDeRelatorios {
 				.thenComparing(LinhaDoCliente::cliente))
 			.toList();
 
+		List<ViagensDaEmpresa.Resumo> extras = doMes.stream()
+			.filter(v -> "extra".equals(v.tipo()) && "concluida".equals(v.status()))
+			.toList();
+		int veiculos = (int) doMes.stream()
+			.filter(v -> "concluida".equals(v.status()) && v.veiculoId() != null)
+			.map(ViagensDaEmpresa.Resumo::veiculoId)
+			.distinct()
+			.count();
+		LocalDate ultimoDia = hoje.isBefore(fim) ? hoje : fim;
+
 		return new Relatorio(mes.toString(), YearMonth.from(hoje).toString(), totais(contadas), clientes, semCliente,
-				motivos(contadas));
+				motivos(contadas), extras.size(), veiculos, dias(inicio, ultimoDia, contadas, extras));
+	}
+
+	/** RN-7 da 039: um item por dia, de {@code inicio} a {@code fim}; vazio se o mês ainda não começou. */
+	private static List<Dia> dias(LocalDate inicio, LocalDate fim, List<ViagensDaEmpresa.Resumo> contadas,
+			List<ViagensDaEmpresa.Resumo> extras) {
+		Map<LocalDate, List<ViagensDaEmpresa.Resumo>> porDia = contadas.stream()
+			.collect(Collectors.groupingBy(ViagensDaEmpresa.Resumo::data));
+		Map<LocalDate, Long> extrasPorDia = extras.stream()
+			.collect(Collectors.groupingBy(ViagensDaEmpresa.Resumo::data, Collectors.counting()));
+		List<Dia> dias = new ArrayList<>();
+		for (LocalDate d = inicio; !d.isAfter(fim); d = d.plusDays(1)) {
+			List<ViagensDaEmpresa.Resumo> doDia = porDia.getOrDefault(d, List.of());
+			Totais t = totais(doDia);
+			List<String> motivos = doDia.stream()
+				.filter(ServicoDeRelatorios::naoRealizada)
+				.map(v -> v.motivo() == null || v.motivo().isBlank() ? SEM_MOTIVO : v.motivo().trim())
+				.toList();
+			dias.add(new Dia(d, t.previstas(), t.realizadas(), t.naoRealizadas(),
+					extrasPorDia.getOrDefault(d, 0L).intValue(), motivos));
+		}
+		return dias;
 	}
 
 	private static void anotar(ViagensDaEmpresa.Resumo v, Map<UUID, String> nomes, Map<UUID, Set<String>> contratos) {

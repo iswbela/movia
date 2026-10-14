@@ -171,7 +171,8 @@ export class PainelDoOnibus {
   });
 
   protected readonly temErro = computed(() => Object.keys(this.erros()).length > 0);
-  private readonly temErroNosDados = computed(() =>
+  /** Enquanto o passo Dados tem erro, o "Continuar" fica cinza (037c, RN-9). */
+  protected readonly temErroNosDados = computed(() =>
     Object.keys(this.erros()).some((c) => DO_PASSO_DADOS.includes(c)),
   );
 
