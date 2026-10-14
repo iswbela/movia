@@ -1,7 +1,7 @@
 ---
 id: 037c
 titulo: Ver os problemas do ônibus numa aba e deixar Documentos, Manutenção, o painel, os modais e a importação iguais ao design
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [037b, 011a, 011c, 012, 016b, 023, 024, 024c]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (ficha: abas Problemas, Documentos e Manutenção; painel Novo ônibus / Editar; modais Desativar, Anexar documento renovado e Importar planilha da frota; no <script>: probsOf, PST, docs/DST, plan, osOpen, osHist, form, validate, modal)"]
@@ -206,4 +206,4 @@ Branch: `demanda/037c-onibus-problemas-abas-painel-e-modais`, empilhada sobre a 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/037c-onibus-problemas-abas-painel-e-modais-fieis-ao-design.md`.
+Sem QA, por decisão da Isabela.
