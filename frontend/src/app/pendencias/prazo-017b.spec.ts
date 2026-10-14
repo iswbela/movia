@@ -129,7 +129,7 @@ describe('Painel da pendência de prazo (017b)', () => {
     expect(limpo(tela.querySelector('h2'))).toBe('Seguro APP/RC — ônibus 1003');
     expect(limpo(tela.querySelector('.codigo'))).toBe('Prazo');
     expect(limpo(tela.querySelector('.selo-da-pendencia.aberta'))).toContain('Aberta');
-    expect(limpo(tela.querySelector('.selo-da-pendencia.prazo'))).toContain('Prazo');
+    expect(limpo(tela.querySelector('.selo-da-pendencia.do-prazo'))).toContain('Prazo');
     expect(tela.textContent).not.toContain('Não roda');
     expect(limpo(tela.querySelector('.avisado'))).toBe('Aberto pelo sistema · 06/10/2026, 04:30');
     const situacao = tela.querySelector('.situacao-agora')!;

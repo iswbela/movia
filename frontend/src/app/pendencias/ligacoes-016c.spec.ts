@@ -103,6 +103,13 @@ describe('Ligações do aviso nas outras telas (016c)', () => {
       atencaoDias: 30,
       alertas: [documento('vencido', 'Licença de fretamento — ônibus 1011'), AVISO_1009, AR_1003],
     });
+    // A situação da conferência de prazos (017b) vem à parte; em dia, sem aviso.
+    http.expectOne('/api/prazos/conferencia').flush({
+      situacao: 'em_dia',
+      concluidaHoje: '2026-10-06T07:30:00Z',
+      ultimaConcluida: '2026-10-06T07:30:00Z',
+      podeConferir: true,
+    });
     await atualizar();
 
     const chips = Array.from(tela().querySelectorAll('.categorias .chip')).map((c) => limpo(c));
