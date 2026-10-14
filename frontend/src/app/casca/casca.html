@@ -51,11 +51,14 @@
                 </div>
               }
             } @else if (item.rota) {
-              <a class="item" [routerLink]="item.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="conferirSessao()">
+              <a class="item" [routerLink]="item.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" [attr.aria-label]="nomeDoItem(item)" (click)="conferirSessao()">
                 @if (item.icone) {
                   <mv-icone-do-menu [nome]="item.icone" />
                 }
                 <span class="rotulo">{{ item.rotulo }}</span>
+                @if (nomeDoItem(item)) {
+                  <span class="numero-do-menu" aria-hidden="true">{{ totalDeAlertas() }}</span>
+                }
               </a>
             } @else {
               <a class="item indisponivel" role="link" aria-disabled="true" tabindex="0">

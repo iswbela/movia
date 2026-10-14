@@ -143,3 +143,58 @@ button:focus-visible {
 .erro .link {
   margin-left: 6px;
 }
+
+/* Aberto pela linha de Alertas (033a, RN-8): o desenho do modal "Anexar documento renovado" de
+   Alertas.dc.html, com o vermelho da marca no "Salvar e encerrar alerta". */
+.de-alertas {
+  width: min(520px, calc(100vw - 48px));
+
+  h2 {
+    font-weight: 800;
+  }
+
+  .sub {
+    font-size: 14px;
+    color: var(--mv-lista-apoio);
+  }
+
+  .area {
+    padding: 28px;
+    border-color: var(--mv-documento-area-borda);
+  }
+
+  .campo {
+    margin-top: 14px;
+    max-width: none;
+    font-size: 13px;
+    color: var(--mv-lista-apoio);
+
+    input {
+      padding: 12px 14px;
+    }
+  }
+
+  .secundario {
+    padding: 12px 20px;
+  }
+
+  .principal {
+    background: var(--mv-cor-marca);
+    font-weight: 700;
+
+    &:hover:not(:disabled) {
+      background: var(--mv-cor-marca-hover);
+    }
+
+    &:disabled {
+      background: var(--mv-cor-marca-desabilitada);
+    }
+  }
+
+  // Celular (RN-15): a largura toda, com 16 px de margem.
+  @media (max-width: 768px) {
+    width: calc(100vw - 32px);
+    padding: 22px 20px;
+    box-sizing: border-box;
+  }
+}

@@ -114,6 +114,8 @@
   /* Selo da aba Documentos e bolinha do contador "parados por documento" */
   --mv-documento-selo-vencido: #e23a2b;
   --mv-documento-selo-pendente: #e0702a;
+  /* Área tracejada do modal "Anexar documento renovado" aberto por Alertas (033a) */
+  --mv-documento-area-borda: #dcdee2;
   /* Folga, férias e afastamento do motorista (034): cinza-azulado, com ícone e texto */
   --mv-ausencia-fundo: #e8edf4;
   --mv-ausencia-texto: #3b4a60;
@@ -131,6 +133,11 @@
   --mv-alerta-planejamento: #7a95a8;
   --mv-alerta-planejamento-texto: #4a6274;
   --mv-alerta-planejamento-fundo: #eceff3;
+  /* Textos de apoio mais claros do design Alertas: "Vencimentos e alertas", "N alertas", "Categoria" (033a) */
+  --mv-alerta-discreto: #8a8986;
+  /* Botões em pílula cinza da linha ("Anexar", 033a) */
+  --mv-alerta-botao-cinza-hover: #e6e8ec;
+  --mv-alerta-botao-claro-hover: #f0f1f3;
 
   /* Viagens: status com cor + ícone + texto (prompts-design B5) e barras da linha do tempo (018a) */
   --mv-viagem-no-horario-fundo: #eaf6ef;

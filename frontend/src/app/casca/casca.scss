@@ -83,6 +83,21 @@ nav {
   flex: 1;
 }
 
+/* Número ao lado de "Alertas" (033a, RN-13): o mesmo total do sino, na pílula vermelha da marca. */
+.numero-do-menu {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mv-cor-marca);
+  color: var(--mv-cor-branco);
+  font: 800 11px/1 var(--mv-fonte);
+}
+
 /* Cabeçalho de grupo: como os outros itens; em destaque só aberto com a página atual (038 RN-3). */
 .grupo.com-atual {
   color: var(--mv-menu-grupo);
@@ -288,7 +303,7 @@ nav {
   height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--mv-alerta-vencido);
+  background: var(--mv-cor-marca);
   color: var(--mv-cor-branco);
   font: 800 11px/1 var(--mv-fonte);
 }

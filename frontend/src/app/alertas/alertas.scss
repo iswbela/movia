@@ -23,6 +23,72 @@
   --cor-fundo: var(--mv-alerta-planejamento-fundo);
 }
 
+/* Cabeçalho do design 1a (033a, RN-2): espaço de 20 px entre as faixas, linha de cima menor e cinza,
+   título 28 px 800 e os botões claros em pílula à direita. */
+.pagina {
+  gap: 20px;
+}
+
+.cabecalho {
+  align-items: center;
+  gap: 16px;
+}
+
+.subtitulo {
+  font: 600 13px/1.5 var(--mv-fonte);
+  color: var(--mv-alerta-discreto);
+}
+
+h1 {
+  font: 800 28px/1.15 var(--mv-fonte);
+  letter-spacing: -0.02em;
+}
+
+.botao-claro {
+  position: relative;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-sombra-secao);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.5 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-alerta-botao-claro-hover);
+  }
+
+  /* "Exportar" (RN-10): não faz nada; a dica "Em breve" aparece ao passar o mouse. */
+  &.indisponivel {
+    color: var(--mv-lista-desabilitado);
+    cursor: default;
+
+    &:hover {
+      background: var(--mv-cor-branco);
+    }
+  }
+
+  .dica {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+    font: 600 12px/1.2 var(--mv-fonte);
+    white-space: nowrap;
+    z-index: 2;
+  }
+
+  &.indisponivel:hover .dica {
+    display: block;
+  }
+}
+
 .bolinha {
   flex: none;
   width: 8px;
@@ -64,7 +130,7 @@
   }
 
   .numero {
-    font: 600 30px/1.1 var(--mv-fonte);
+    font: 800 30px/1.1 var(--mv-fonte);
     color: var(--mv-lista-texto);
   }
 
@@ -105,7 +171,7 @@
 .rotulo-categoria {
   margin-right: 4px;
   font-size: 13px;
-  color: var(--mv-lista-apoio);
+  color: var(--mv-alerta-discreto);
 }
 
 .chip {
@@ -167,32 +233,42 @@
 
   h2 {
     margin: 0;
-    font: 600 17px/1.3 var(--mv-fonte);
+    font: 800 17px/1.3 var(--mv-fonte);
   }
 
   .contagem {
     font-size: 13px;
-    color: var(--mv-lista-apoio);
+    color: var(--mv-alerta-discreto);
   }
 }
 
+/* Linha do alerta (033a, RN-6): o texto com o chip e, no mesmo bloco, o prazo com a data; os botões à
+   direita, na ordem do design (atalho grafite e "Anexar" cinza). */
 .alerta {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  background: var(--mv-cor-branco);
   align-items: center;
   gap: 12px 24px;
   padding: 14px 24px;
   border-top: 1px solid var(--mv-lista-divisor);
+  background: var(--mv-cor-branco);
 
   .corpo {
     flex: 1 1 320px;
     min-width: 0;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .bloco {
+    flex: 1;
+    min-width: 0;
   }
 
   .texto {
-    font: 500 15px/1.4 var(--mv-fonte);
+    font: 600 15px/1.4 var(--mv-fonte);
     color: var(--mv-lista-texto);
   }
 
@@ -203,7 +279,7 @@
     border-radius: 999px;
     background: var(--mv-lista-chip-neutro);
     color: var(--mv-lista-apoio);
-    font: 600 12px/1.3 var(--mv-fonte);
+    font: 600 12px/1.5 var(--mv-fonte);
   }
 
   .prazo {
@@ -220,23 +296,40 @@
 
   .data {
     font-size: 13px;
-    color: var(--mv-lista-apoio);
+    color: var(--mv-alerta-discreto);
+  }
+
+  .acoes-do-alerta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .ver,
+  .anexar {
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 999px;
+    font: 600 13px/1.5 var(--mv-fonte);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
   }
 
   .ver {
-    padding: 9px 14px;
-    border-radius: 999px;
     background: var(--mv-lista-grafite);
     color: var(--mv-cor-branco);
-    font: 600 13px/1.2 var(--mv-fonte);
-    text-decoration: none;
-    white-space: nowrap;
   }
 
-  /* "Gerar OS" (017a) é botão, com a cara do link "Ver". */
-  button.ver {
-    border: 0;
-    cursor: pointer;
+  /* "Anexar" (RN-8): pílula cinza, como no design. */
+  .anexar {
+    background: var(--mv-lista-chip-neutro);
+    color: var(--mv-lista-texto);
+
+    &:hover {
+      background: var(--mv-alerta-botao-cinza-hover);
+    }
   }
 }
 
@@ -250,11 +343,11 @@
 
   h2 {
     margin: 0 0 12px;
-    font: 600 17px/1.3 var(--mv-fonte);
+    font: 800 17px/1.3 var(--mv-fonte);
   }
 
   b {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   ul {
@@ -315,5 +408,10 @@
   .alerta {
     gap: 10px 16px;
     padding: 14px 16px;
+
+    // RN-15: os botões vão para baixo do bloco, em linha, quebrando quando não cabem.
+    .acoes-do-alerta {
+      flex-basis: 100%;
+    }
   }
 }

@@ -4,6 +4,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { AlertasService } from '../alertas/alertas-api';
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { Casca } from './casca';
@@ -313,6 +314,62 @@ describe('Casca do sistema', () => {
     expect(tela.querySelector('.selo-do-sino')).toBeNull();
     expect(tela.querySelector('.sino')!.getAttribute('aria-label')).toBe('Alertas');
     expect(tela.querySelector('nav')).not.toBeNull();
+  });
+
+  describe('033a: número ao lado de "Alertas" no menu', () => {
+    const numeroDoMenu = () => item('Alertas').querySelector('.numero-do-menu');
+
+    it('CA-1 e CA-6 (RN-13): o mesmo total do sino, da mesma consulta, com o nome "Alertas, 10 alertas"', async () => {
+      await montar(DIRETOR);
+      http.expectOne('/api/alertas/total').flush({ total: 10 });
+      http.expectNone('/api/alertas/total');
+      await atualizar();
+      expect(numeroDoMenu()!.textContent).toBe('10');
+      expect(numeroDoMenu()!.getAttribute('aria-hidden')).toBe('true');
+      expect(item('Alertas').getAttribute('aria-label')).toBe('Alertas, 10 alertas');
+      expect(tela.querySelector('.selo-do-sino')!.textContent).toBe('10');
+      expect(tela.querySelector('.sino')!.getAttribute('aria-label')).toBe('Alertas: 10');
+      // Só no item Alertas.
+      expect(tela.querySelectorAll('.numero-do-menu')).toHaveLength(1);
+
+      // Em outra tela da casca, uma consulta por navegação, e os dois mudam juntos.
+      await router.navigateByUrl('/cadastros/onibus');
+      http.expectOne('/api/alertas/total').flush({ total: 1 });
+      await atualizar();
+      expect(numeroDoMenu()!.textContent).toBe('1');
+      expect(item('Alertas').getAttribute('aria-label')).toBe('Alertas, 1 alerta');
+      expect(tela.querySelector('.selo-do-sino')!.textContent).toBe('1');
+    });
+
+    it('CA-6: com zero, nem o sino nem o menu têm número, e o sino se chama "Alertas: 0"', async () => {
+      await montar(DIRETOR);
+      http.expectOne('/api/alertas/total').flush({ total: 0 });
+      await atualizar();
+      expect(numeroDoMenu()).toBeNull();
+      expect(item('Alertas').getAttribute('aria-label')).toBeNull();
+      expect(tela.querySelector('.selo-do-sino')).toBeNull();
+      expect(tela.querySelector('.sino')!.getAttribute('aria-label')).toBe('Alertas: 0');
+    });
+
+    it('CA-6: se a consulta falha, nenhum dos dois tem número e a casca continua de pé', async () => {
+      await montar(DIRETOR);
+      http.expectOne('/api/alertas/total').flush(null, { status: 500, statusText: 'Erro' });
+      await atualizar();
+      expect(numeroDoMenu()).toBeNull();
+      expect(tela.querySelector('.selo-do-sino')).toBeNull();
+      expect(rotulos()).toContain('Alertas');
+    });
+
+    it('CA-3: o total que a tela de Alertas atualiza depois de anexar aparece no sino e no menu sem nova consulta', async () => {
+      await montar(DIRETOR);
+      http.expectOne('/api/alertas/total').flush({ total: 10 });
+      await atualizar();
+      TestBed.inject(AlertasService).totalNoTopo.set(9);
+      await atualizar();
+      http.expectNone('/api/alertas/total');
+      expect(numeroDoMenu()!.textContent).toBe('9');
+      expect(tela.querySelector('.selo-do-sino')!.textContent).toBe('9');
+    });
   });
 
   it('016a RN-5: perfil sem gestão não vê o sino nem consulta o total', async () => {

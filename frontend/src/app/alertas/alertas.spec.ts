@@ -8,9 +8,10 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AcoesDaOs } from '../manutencao/acoes-da-os';
 import { ItemDoPlano } from '../manutencao/manutencao';
 import { item, os, sessao } from '../manutencao/os-de-teste';
+import { AvisosService } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
 import { Alertas } from './alertas';
-import { Alerta, PainelDeAlertas } from './alertas-api';
+import { Alerta, AlertasService, PainelDeAlertas } from './alertas-api';
 
 @Component({ template: '<h1>Ficha</h1>' })
 class FichaFalsa {}
@@ -23,7 +24,20 @@ function alerta(
   donoTipo: Alerta['donoTipo'],
   donoId: string,
 ): Alerta {
-  return { severidade, categoria: 'documento', texto, prazo, validade, donoTipo, donoId, complemento: null, detalhe: null };
+  const [tipo, dono] = texto.split(' — ');
+  // O detalhe do documento (033a): o tipo e o documento atual, para "Anexar".
+  const detalhe = { tipoId: `t-${tipo}`, documentoId: validade ? `d-${donoId}-${tipo}` : null, tipo, obrigatorio: true, dono };
+  return {
+    severidade,
+    categoria: 'documento',
+    texto,
+    prazo,
+    validade,
+    donoTipo,
+    donoId,
+    complemento: null,
+    detalhe: detalhe as unknown as Alerta['detalhe'],
+  };
 }
 
 /** Uma linha de preventiva como a API devolve (017a): o detalhe é o item do plano. */
@@ -66,15 +80,15 @@ const MASSA: PainelDeAlertas = {
   criticoDias: 15,
   atencaoDias: 30,
   alertas: [
-    alerta('vencido', 'Licença de fretamento — ônibus 1011', 'vencido há 6 dias', '2026-09-30', 'veiculo', 'v1011'),
-    alerta('vencido', 'Exame toxicológico — Rogério Campos', 'vencido há 1 dia', '2026-10-05', 'motorista', 'm-rogerio'),
+    alerta('vencido', 'Licença de fretamento — ônibus 1011', 'venceu há 6 dias', '2026-09-30', 'veiculo', 'v1011'),
+    alerta('vencido', 'Exame toxicológico — Rogério Campos', 'venceu ontem', '2026-10-05', 'motorista', 'm-rogerio'),
     preventiva('vencido', 'Alinhamento e balanceamento — ônibus 1003', 'vencida há 1.200 km', ALINHAMENTO_1003),
     preventiva('vencido', 'Revisão de freios — micro 1015', 'vencida há 150 km', FREIOS_1015),
-    alerta('critico', 'Seguro APP/RC — ônibus 1003', 'vence em 9 dias', '2026-10-15', 'veiculo', 'v1003'),
-    alerta('critico', 'CNH — Sabrina Silva', 'vence em 14 dias', '2026-10-20', 'motorista', 'm-sabrina'),
-    alerta('atencao', 'Aferição do cronotacógrafo — ônibus 1006', 'vence em 22 dias', '2026-10-28', 'veiculo', 'v1006'),
-    alerta('atencao', 'CRLV — micro 1014', 'vence em 25 dias', '2026-10-31', 'veiculo', 'v1014'),
-    alerta('atencao', 'Curso de transporte coletivo — Thiago Santos', 'vence em 28 dias', '2026-11-03', 'motorista', 'm-thiago'),
+    alerta('critico', 'Seguro APP/RC — ônibus 1003', '9 dias', '2026-10-15', 'veiculo', 'v1003'),
+    alerta('critico', 'CNH — Sabrina Silva', '14 dias', '2026-10-20', 'motorista', 'm-sabrina'),
+    alerta('atencao', 'Aferição do cronotacógrafo — ônibus 1006', '22 dias', '2026-10-28', 'veiculo', 'v1006'),
+    alerta('atencao', 'CRLV — micro 1014', '25 dias', '2026-10-31', 'veiculo', 'v1014'),
+    alerta('atencao', 'Curso de transporte coletivo — Thiago Santos', '28 dias', '2026-11-03', 'motorista', 'm-thiago'),
     preventiva(
       'atencao',
       'Troca de óleo do motor e filtros — ônibus 1005',
@@ -146,7 +160,7 @@ describe('Alertas (016a e 017a)', () => {
     expect(tela().querySelector('h1')!.textContent).toBe('O que vence e o que precisa de atenção');
     expect(tela().textContent).toContain('Vencimentos e alertas');
     expect(tela().textContent).not.toContain('Configurar avisos');
-    expect(tela().textContent).not.toContain('Exportar');
+    expect(tela().textContent).not.toContain('versão 1a');
     expect(tela().textContent).not.toContain('Quem recebe os avisos');
     expect(numeros()).toEqual(['4', '2', '4', '0']);
     expect(subtitulos()).toEqual([
@@ -163,11 +177,11 @@ describe('Alertas (016a e 017a)', () => {
     ]);
     expect(textos()).toEqual(MASSA.alertas.map((a) => a.texto));
     const primeira = tela().querySelector('.alerta')!;
-    expect(primeira.querySelector('.dias')!.textContent).toBe('vencido há 6 dias');
+    expect(primeira.querySelector('.dias')!.textContent).toBe('venceu há 6 dias');
     expect(primeira.querySelector('.data')!.textContent).toBe('30/09/2026');
     expect(primeira.querySelector('.chip-categoria')!.textContent).toBe('documento');
     expect(tela().querySelector('.como-funciona')!.textContent).toContain(
-      'Renovar o documento na ficha atualiza a validade e tira o alerta.',
+      'Anexar o documento renovado atualiza a validade e encerra o alerta.',
     );
   });
 
@@ -400,7 +414,7 @@ describe('Alertas (016a e 017a)', () => {
     await responder({
       criticoDias: 7,
       atencaoDias: 20,
-      alertas: [alerta('atencao', 'Seguro APP/RC — ônibus 9812', 'vence em 10 dias', '2026-10-16', 'veiculo', 'b1')],
+      alertas: [alerta('atencao', 'Seguro APP/RC — ônibus 9812', '10 dias', '2026-10-16', 'veiculo', 'b1')],
     });
     expect(subtitulos()).toEqual(['bloqueia nova viagem', 'até 7 dias', 'até 20 dias', 'mais de 20 dias ou sem data']);
     expect(numeros()).toEqual(['0', '0', '1', '0']);
@@ -453,5 +467,290 @@ describe('Alertas (016a e 017a)', () => {
     http.expectOne('/api/alertas').flush(null, { status: 403, statusText: 'Proibido' });
     await atualizar();
     expect(tela().textContent).toContain('Acesso não autorizado');
+  });
+  describe('033a: fiel ao design e "Anexar"', () => {
+    const linha = (texto: string) =>
+      Array.from(tela().querySelectorAll<HTMLElement>('.alerta')).find(
+        (l) => l.querySelector('.texto')!.textContent!.trim() === texto,
+      )!;
+    const anexar = (texto: string) => linha(texto).querySelector<HTMLButtonElement>('button.anexar');
+    const modal = () => document.querySelector<HTMLElement>('mv-modal-do-documento');
+    const SEGURO = 'Seguro APP/RC — ônibus 1003';
+    const SEM_O_SEGURO: PainelDeAlertas = { ...MASSA, alertas: MASSA.alertas.filter((a) => a.texto !== SEGURO) };
+
+    async function digitarNoModal(valor: string) {
+      const campo = modal()!.querySelector<HTMLInputElement>('.campo input')!;
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input'));
+      campo.dispatchEvent(new Event('blur'));
+      await atualizar();
+    }
+
+    const botaoDoModal = (rotulo: string) =>
+      Array.from(modal()!.querySelectorAll<HTMLButtonElement>('button')).find(
+        (b) => b.textContent!.trim() === rotulo,
+      )!;
+
+    async function abrirOModal(texto = SEGURO) {
+      const botao = anexar(texto)!;
+      botao.focus();
+      botao.click();
+      await atualizar();
+      return botao;
+    }
+
+    afterEach(() => {
+      TestBed.inject(AvisosService).fechar();
+    });
+
+    it('CA-1 e CA-7: cabeçalho com "Exportar" indisponível e "Em breve", sem "Configurar avisos" nem "versão 1a"', async () => {
+      await abrir('/alertas', 'diretor');
+      await responder(MASSA);
+      const cabecalho = tela().querySelector('.cabecalho')!;
+      expect(cabecalho.querySelector('.subtitulo')!.textContent!.trim()).toBe('Vencimentos e alertas');
+      const exportar = cabecalho.querySelector<HTMLButtonElement>('.botao-claro')!;
+      expect(exportar.textContent).toContain('Exportar');
+      expect(exportar.getAttribute('aria-disabled')).toBe('true');
+      expect(exportar.querySelector('.mv-somente-leitor')!.textContent).toBe(' (em breve)');
+      expect(exportar.querySelector('.dica')!.textContent).toBe('Em breve');
+      expect(cabecalho.textContent).not.toContain('Configurar avisos');
+      // CA-7: clicar não faz nada.
+      exportar.click();
+      await atualizar();
+      expect(router.url).toBe('/alertas');
+      http.expectNone(() => true);
+    });
+
+    it('CA-1: o diretor não vê "Anexar"; todas as linhas de documento têm "Ver veículo"/"Ver motorista"', async () => {
+      await abrir('/alertas', 'diretor');
+      await responder(MASSA);
+      expect(tela().querySelectorAll('button.anexar')).toHaveLength(0);
+      const documentos = MASSA.alertas.filter((a) => a.categoria === 'documento');
+      for (const a of documentos) {
+        expect(linha(a.texto).querySelector('a.ver')!.textContent!.trim()).toBe(
+          a.donoTipo === 'veiculo' ? 'Ver veículo' : 'Ver motorista',
+        );
+      }
+      const seguro = linha(SEGURO);
+      expect(seguro.querySelector('.dias')!.textContent).toBe('9 dias');
+      expect(seguro.querySelector('.data')!.textContent).toBe('15/10/2026');
+      // RN-6: o prazo fica no mesmo bloco do texto, e os botões à direita.
+      expect(seguro.querySelector('.corpo .prazo')).not.toBeNull();
+      expect(seguro.querySelector('.acoes-do-alerta a.ver')).not.toBeNull();
+      expect(linha('Exame toxicológico — Rogério Campos').querySelector('.dias')!.textContent).toBe('venceu ontem');
+    });
+
+    it('CA-1 (RN-9): "Como funciona" com os textos do design que existem hoje', async () => {
+      await abrir();
+      await responder(MASSA);
+      const texto = tela().querySelector('.como-funciona')!.textContent!.replace(/\s+/g, ' ');
+      expect(texto).toContain('Crítico — vence em até 15 dias.');
+      expect(texto).toContain('Atenção — até 30 dias ou preventiva próxima.');
+      expect(texto).toContain('Planejamento — mais de 30 dias ou sem data.');
+      expect(texto).toContain('Anexar o documento renovado atualiza a validade e encerra o alerta.');
+      expect(texto).not.toContain('jornada acima do limite');
+      expect(texto).not.toContain('renovação de contrato');
+      expect(texto).not.toContain('Os prazos são configuráveis.');
+    });
+
+    it('CA-7 (RN-4): chips na ordem do design, com "problema" entre "Todas" e "documento", e os outros "Em breve"', async () => {
+      await abrir();
+      await responder(MASSA);
+      const chips = Array.from(tela().querySelectorAll('.categorias .chip')).map((c) =>
+        c.childNodes[0].textContent!.trim(),
+      );
+      expect(chips).toEqual([
+        'Todas',
+        'problema',
+        'documento',
+        'preventiva',
+        'jornada',
+        'contrato',
+        'frota',
+        'consumo',
+        'multa',
+      ]);
+      for (const rotulo of ['jornada', 'contrato', 'frota', 'consumo', 'multa']) {
+        expect(chip(rotulo).getAttribute('aria-disabled')).toBe('true');
+      }
+    });
+
+    it('CA-3: a administradora vê "Anexar" nas 7 linhas de documento e em nenhuma de preventiva', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      expect(tela().querySelectorAll('button.anexar')).toHaveLength(7);
+      for (const a of MASSA.alertas) {
+        expect(anexar(a.texto) === null).toBe(a.categoria === 'preventiva');
+      }
+      // Na ordem do design: o atalho grafite e depois "Anexar".
+      const acoes = Array.from(linha(SEGURO).querySelectorAll('.acoes-do-alerta > *')).map((e) =>
+        e.textContent!.trim(),
+      );
+      expect(acoes).toEqual(['Ver veículo', 'Anexar']);
+      expect(anexar(SEGURO)!.getAttribute('aria-label')).toBe('Anexar: Seguro APP/RC — ônibus 1003');
+    });
+
+    for (const perfil of ['administrativo', 'trafego', 'manutencao']) {
+      it(`CA-5: ${perfil} não vê "Anexar"`, async () => {
+        await abrir('/alertas', perfil);
+        await responder(MASSA);
+        expect(tela().querySelectorAll('button.anexar')).toHaveLength(0);
+      });
+    }
+
+    it('CA-3: anexar o seguro do 1003 encerra o alerta: aviso, resumo 4 · 1 · 4 · 0 e total 9, sem recarregar', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      TestBed.inject(AlertasService).totalNoTopo.set(10);
+      await abrirOModal();
+
+      expect(modal()!.querySelector('h2')!.textContent!.trim()).toBe('Anexar documento renovado');
+      expect(modal()!.querySelector('.sub')!.textContent!.trim()).toBe(SEGURO);
+      expect(modal()!.querySelector('.area')).not.toBeNull();
+      expect(modal()!.querySelector('.campo')!.textContent).toContain('Nova validade');
+      await digitarNoModal('15/10/2027');
+      const arquivo = new File(['%PDF-1.4'], 'seguro-1003.pdf', { type: 'application/pdf' });
+      const input = modal()!.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, 'files', { value: [arquivo], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await atualizar();
+      botaoDoModal('Salvar e encerrar alerta').click();
+
+      const envio = http.expectOne('/api/onibus/v1003/documentos');
+      const corpo = envio.request.body as FormData;
+      expect(corpo.get('tipoId')).toBe('t-Seguro APP/RC');
+      expect(corpo.get('documentoAtual')).toBe('d-v1003-Seguro APP/RC');
+      expect(corpo.get('validade')).toBe('2027-10-15');
+      expect((corpo.get('arquivo') as File).name).toBe('seguro-1003.pdf');
+      envio.flush({ linha: {}, renovacao: true, situacao: {} });
+      await atualizar();
+      await responder(SEM_O_SEGURO);
+
+      expect(modal()).toBeNull();
+      expect(textos()).not.toContain(SEGURO);
+      expect(numeros()).toEqual(['4', '1', '4', '0']);
+      expect(TestBed.inject(AlertasService).totalNoTopo()).toBe(9);
+      expect(TestBed.inject(AvisosService).atual()!.texto).toBe(
+        '✓ Documento anexado e validade atualizada. Alerta encerrado.',
+      );
+      // Sem "Desfazer" (RN-8).
+      expect(TestBed.inject(AvisosService).atual()!.acao).toBeUndefined();
+    });
+
+    it('CA-4: nova validade ainda na faixa: aviso sem "Alerta encerrado." e a linha continua em Crítico', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      await abrirOModal();
+      await digitarNoModal('20/10/2026');
+      botaoDoModal('Salvar e encerrar alerta').click();
+      http.expectOne('/api/onibus/v1003/documentos').flush({ linha: {}, renovacao: true, situacao: {} });
+      await atualizar();
+      const seguro = alerta('critico', SEGURO, '14 dias', '2026-10-20', 'veiculo', 'v1003');
+      await responder({ ...MASSA, alertas: MASSA.alertas.map((a) => (a.texto === SEGURO ? seguro : a)) });
+
+      expect(TestBed.inject(AvisosService).atual()!.texto).toBe('✓ Documento anexado e validade atualizada.');
+      expect(linha(SEGURO).querySelector('.dias')!.textContent).toBe('14 dias');
+      expect(linha(SEGURO).querySelector('.data')!.textContent).toBe('20/10/2026');
+      expect(linha(SEGURO).closest('.grupo-de-alertas')!.querySelector('h2')!.textContent).toBe('Crítico');
+    });
+
+    it('CA-4: data passada mostra a mensagem da 011a e o botão continua desabilitado', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      await abrirOModal();
+      await digitarNoModal('01/10/2026');
+      expect(modal()!.querySelector('.erro')!.textContent).toContain('A nova validade precisa ser depois de hoje');
+      expect(botaoDoModal('Salvar e encerrar alerta').disabled).toBe(true);
+    });
+
+    it('CA-4: "Cancelar" fecha sem gravar e o foco volta ao "Anexar" da linha', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      const botao = await abrirOModal();
+      await digitarNoModal('15/10/2027');
+      botaoDoModal('Cancelar').click();
+      await atualizar();
+      await new Promise((r) => setTimeout(r));
+
+      expect(modal()).toBeNull();
+      http.expectNone('/api/onibus/v1003/documentos');
+      http.expectNone('/api/alertas');
+      expect(document.activeElement).toBe(botao);
+      expect(TestBed.inject(AvisosService).atual()).toBeNull();
+    });
+
+    it('CA-4: na linha "sem data — completar", "Anexar" abre "Informar documento" sem documento atual', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder({
+        criticoDias: 15,
+        atencaoDias: 30,
+        alertas: [alerta('planejamento', 'CRLV — ônibus 1019', 'sem data — completar', null, 'veiculo', 'v1019')],
+      });
+      await abrirOModal('CRLV — ônibus 1019');
+      expect(modal()!.querySelector('h2')!.textContent!.trim()).toBe('Informar documento');
+      await digitarNoModal('10/03/2027');
+      botaoDoModal('Salvar').click();
+      const envio = http.expectOne('/api/onibus/v1019/documentos');
+      expect((envio.request.body as FormData).has('documentoAtual')).toBe(false);
+      envio.flush({ linha: {}, renovacao: false, situacao: {} });
+      await atualizar();
+      await responder({ criticoDias: 15, atencaoDias: 30, alertas: [] });
+      expect(tela().textContent).toContain('Nenhum documento vencido ou perto de vencer.');
+      expect(TestBed.inject(AlertasService).totalNoTopo()).toBe(0);
+    });
+
+    it('CA-4: no exame toxicológico, o modal manda para a rota do motorista', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      await abrirOModal('Exame toxicológico — Rogério Campos');
+      await digitarNoModal('05/10/2027');
+      botaoDoModal('Salvar e encerrar alerta').click();
+      http
+        .expectOne('/api/motoristas/m-rogerio/documentos')
+        .flush({ linha: {}, renovacao: true, situacao: {} });
+      await atualizar();
+      await responder({
+        ...MASSA,
+        alertas: MASSA.alertas.filter((a) => a.texto !== 'Exame toxicológico — Rogério Campos'),
+      });
+      expect(numeros()).toEqual(['3', '2', '4', '0']);
+    });
+
+    it('CA-9: a rede cai ao salvar: o modal continua com o que foi digitado e a lista não muda', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      await abrirOModal();
+      await digitarNoModal('15/10/2027');
+      botaoDoModal('Salvar e encerrar alerta').click();
+      http
+        .expectOne('/api/onibus/v1003/documentos')
+        .flush(null, { status: 0, statusText: 'Sem conexão' });
+      await atualizar();
+
+      expect(modal()).not.toBeNull();
+      expect(modal()!.querySelector<HTMLInputElement>('.campo input')!.value).toBe('15/10/2027');
+      expect(modal()!.querySelector('.falha')!.textContent!.trim()).toBe(
+        'Não foi possível salvar agora. Verifique sua conexão e tente de novo.',
+      );
+      http.expectNone('/api/alertas');
+      expect(textos()).toContain(SEGURO);
+      expect(numeros()).toEqual(['4', '2', '4', '0']);
+    });
+
+    it('CA-4 e CA-9: 409 de renovação simultânea mostra a mensagem da 011a e a lista não muda', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      await abrirOModal();
+      await digitarNoModal('15/10/2027');
+      botaoDoModal('Salvar e encerrar alerta').click();
+      const mensagem =
+        'Este documento foi atualizado por outra pessoa enquanto você editava. Feche e abra de novo para ver a versão atual.';
+      http
+        .expectOne('/api/onibus/v1003/documentos')
+        .flush({ title: mensagem }, { status: 409, statusText: 'conflito' });
+      await atualizar();
+      expect(modal()!.querySelector('.falha')!.textContent!.trim()).toBe(mensagem);
+      http.expectNone('/api/alertas');
+    });
   });
 });
