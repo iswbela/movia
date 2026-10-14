@@ -1,7 +1,7 @@
 ---
 id: 037b
 titulo: Deixar a ficha do ônibus igual ao design atual, com o Resumo completo e a aba Viagens
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [037a, 006, 011a, 011c, 014a, 014b, 016b, 018a, 024, 015b]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (ficha: topo com Voltar, caminho e chip; barra de abas e ações; aba Resumo com galeria, quadro de situação, cartões rápidos, dados, Exigências do cliente e Histórico; aba Viagens; no <script>: stText, facts, exig, quick, TABS, tripsOf, TR, nada)"]
@@ -201,6 +201,14 @@ Usuários do seed: Sr. Lessa, Marcela Bastos, Edson Pires, Renata Duarte. Empres
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+Sem migração. Em cima da 037a (PR #69).
+
+- **Backend (frota):** a ficha (`GET /api/onibus/{id}`) passa a usar o mesmo cálculo da lista (`SituacaoDaLista`, com um ônibus só) e ganha o campo `ficha` (classe nova `ResumoDaFicha`): próxima viagem programada (hoje até 7 dias), viagens programadas de hoje, nome da linha padrão e exigências de idade (contrato da linha padrão; na Reserva, os contratos vigentes com idade máxima, na ordem das linhas). Nada de linha, cliente nem exigências para a manutenção.
+- **Rota nova** `GET /api/onibus/{id}/viagens` (administrador, diretor, administrativo e tráfego): últimas (até 8, de hoje para trás, 30 dias) e próximas (até 8, programadas, até 7 dias). 404 para ônibus de outra empresa (o RLS esconde o ônibus).
+- **APIs públicas:** `ViagensDaEmpresa.doVeiculo(veiculo, inicio, fim)` (uma consulta), `ManutencaoDaFrota.Resumo` com a quantidade de itens do plano vencidos ou próximos (selo de Manutenção), `SituacaoDaLista.LinhaPadrao` com o nome da linha.
+- **Frontend:** `ficha-do-onibus.*` refeita no desenho do design (topo, cápsula de abas com selos, ações, galeria "Sem foto", bloco principal, quadro, cartões rápidos, dados com Linha padrão, Exigências do cliente, Histórico); aba Problemas como lugar reservado para a 037c (sem conteúdo); componente novo `aba-viagens-do-onibus` com carregando, erro e vazio. Funções puras do texto do quadro, da linha e das exigências em `frota/ficha.ts`; textos de vencimento e preventiva da lista passam para `onibus.ts`, para a lista e a ficha usarem os mesmos.
+- **Testes:** integração com o seed (relógio 06/10/2026 06:40), isolamento A/B, componente (ficha e aba Viagens), ponta a ponta das specs da ficha.
+- **Riscos:** muitos testes antigos conferem "Na frota" e o "▲" da oficina (006, 011a, 024): mudam como a demanda manda. Aba Problemas: entra na barra, mas o conteúdo é da 037c.
 ## Notas do dev
 Branch: `demanda/037b-onibus-ficha-fiel-ao-design`.
 
