@@ -148,10 +148,33 @@
   --mv-viagem-barra-cinza: #b9bcc2;
   --mv-viagem-barra-vermelha: #e23a2b;
 
-  /* Relatórios (029, design Relatorios): barra de pontualidade e quadro por motivo. */
+  /* Relatórios (029 e 039, design Relatorios): barras, rosca, viagens por dia e margem. O vermelho das não
+     realizadas é o da marca (ADR-011). */
   --mv-relatorio-barra: #2f6fd6;
   --mv-relatorio-atraso: #f0a86a;
-  --mv-relatorio-nao-realizada: #e23a2b;
+  --mv-relatorio-nao-realizada: var(--mv-cor-marca);
+  --mv-relatorio-azul: #2f6fd6;
+  --mv-relatorio-roxo: #7a56c2;
+  --mv-relatorio-laranja: #e0702a;
+  --mv-relatorio-verde: #2a9d4f;
+  --mv-relatorio-amarelo: #d9a300;
+  --mv-relatorio-dia-util-foco: #2259b8;
+  --mv-relatorio-fim-de-semana: #c5d5f1;
+  --mv-relatorio-fim-de-semana-foco: #93b0e3;
+  --mv-relatorio-dica-fundo: #24221f;
+  --mv-relatorio-dica-titulo: #bdbcba;
+  --mv-relatorio-dica-rotulo: #d6d5d3;
+  --mv-relatorio-dica-motivo: #ffb4a8;
+  --mv-relatorio-sombra-dica: 0 10px 28px rgba(20, 24, 40, 0.2);
+  --mv-relatorio-chip-neutro: #f5f6f8;
+  --mv-relatorio-grade: #eef0f3;
+  --mv-relatorio-eixo: #e3e6ea;
+  --mv-relatorio-trilho: #f1f2f4;
+  --mv-relatorio-discreto: #8a8986;
+  --mv-relatorio-dia-fim-de-semana: #b0afad;
+  --mv-relatorio-exportar-hover: #3a3835;
+  --mv-relatorio-pilula-hover: #f0f1f3;
+  --mv-raio-indicador: 18px;
 
   /* Financeiro (030a, design Financeiro): cores de estado do design; o vermelho de destaque é o da marca. */
   --mv-financeiro-vencida-fundo: #fdecea;
