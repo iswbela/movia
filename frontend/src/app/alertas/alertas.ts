@@ -9,10 +9,14 @@ import { SessaoService } from '../nucleo/sessao';
 import {
   Alerta,
   AlertasService,
+  ConferenciaDePrazos,
+  NAO_CONFERIU,
   PainelDeAlertas,
   SEVERIDADES,
   SeveridadeDoAlerta,
   dataBrasileira,
+  diaEHoraDeBrasilia,
+  horaDeBrasilia,
   idDoAviso,
   rotaDoDono,
 } from './alertas-api';
@@ -45,6 +49,11 @@ const CATEGORIAS = [
  * categoria, grupos e o quadro "Como funciona". Documentos e preventivas, tudo calculado na hora pelo
  * backend. Na linha de preventiva, o atalho é "Ver OS-<nº>" (OS aberta ligada ao item), "Gerar OS"
  * (quem abre OS, 024c RN-11) ou "Ver plano" (017a, RN-5).
+ *
+ * 017b: a linha com pendência de prazo aberta ganha o chip "aberta · Escritório" ou "em andamento · <pessoa>",
+ * que abre o painel. A situação da conferência de prazos de hoje vem à parte: com "falhou" ou "atrasada", um
+ * aviso amarelo no alto (com "Conferir agora" para o administrador e o diretor); "em dia", uma linha no quadro
+ * "Como funciona". Se a situação demora ou falha, as linhas aparecem normalmente e não há aviso.
  */
 @Component({
   selector: 'mv-alertas',
@@ -72,6 +81,34 @@ export class Alertas implements OnInit {
   protected readonly podeAbrirOs = computed(() =>
     podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),
   );
+
+  /** A conferência de prazos de hoje (017b); nula enquanto carrega ou se a consulta falhar. */
+  protected readonly conferencia = signal<ConferenciaDePrazos | null>(null);
+  protected readonly conferindo = signal(false);
+  /** O fim do "Conferir agora": a mensagem e se deu certo. */
+  protected readonly resultadoDaConferencia = signal<{ texto: string; erro: boolean } | null>(null);
+
+  /** O aviso amarelo (RN-16): a conferência de hoje falhou ou está atrasada. */
+  protected readonly avisoDaConferencia = computed(() => {
+    const c = this.conferencia();
+    if (!c || (c.situacao !== 'falhou' && c.situacao !== 'atrasada')) {
+      return null;
+    }
+    return {
+      ultima: c.ultimaConcluida
+        ? `Última conferência concluída: ${diaEHoraDeBrasilia(c.ultimaConcluida)}.`
+        : 'Nenhuma conferência concluída ainda.',
+      podeConferir: c.podeConferir,
+    };
+  });
+
+  /** "Prazos conferidos hoje às 04:30." no quadro "Como funciona" (RN-16). */
+  protected readonly conferidaHoje = computed(() => {
+    const c = this.conferencia();
+    return c?.situacao === 'em_dia' && c.concluidaHoje
+      ? `Prazos conferidos hoje às ${horaDeBrasilia(c.concluidaHoje)}.`
+      : null;
+  });
 
   private readonly alertas = computed(() => this.painel()?.alertas ?? []);
 
@@ -116,6 +153,39 @@ export class Alertas implements OnInit {
     });
     this.destruir.onDestroy(() => filtro.unsubscribe());
     this.carregar();
+    this.carregarConferencia();
+  }
+
+  /** A situação da conferência (017b): à parte, sem atrasar as linhas; na falha, nada aparece. */
+  protected carregarConferencia(): void {
+    this.servico.conferencia().subscribe({
+      next: (c) => this.conferencia.set(c),
+      error: () => this.conferencia.set(null),
+    });
+  }
+
+  /**
+   * "Conferir agora" (RN-17): "Conferindo…" e desabilitado enquanto roda; no fim, a mensagem e a tela
+   * recarrega. Na falha (inclusive sem rede), a mensagem para tentar de novo.
+   */
+  protected conferirAgora(): void {
+    if (this.conferindo()) {
+      return;
+    }
+    this.conferindo.set(true);
+    this.resultadoDaConferencia.set(null);
+    this.servico.conferirAgora().subscribe({
+      next: (r) => {
+        this.conferindo.set(false);
+        this.resultadoDaConferencia.set({ texto: r.mensagem, erro: false });
+        this.carregar();
+        this.carregarConferencia();
+      },
+      error: () => {
+        this.conferindo.set(false);
+        this.resultadoDaConferencia.set({ texto: NAO_CONFERIU, erro: true });
+      },
+    });
   }
 
   protected carregar(): void {

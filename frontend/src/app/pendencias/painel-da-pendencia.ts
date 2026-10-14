@@ -18,6 +18,7 @@ import {
   Pendencia,
   PendenciasService,
   ROTULO_DO_STATUS,
+  SituacaoDaFonte,
   dataEHora,
   linhasDoHistorico,
   noComeco,
@@ -36,6 +37,11 @@ import { Aplicada } from './solucao';
  * 016c: "Ver solução sugerida", "Dar como resolvido" e "Cancelar aviso" no aviso aberto; no resolvido ou
  * cancelado, quem encerrou, quando e o texto, sem botões (RN-10); a ocorrência e o conserto ligados, com
  * os links (RN-14).
+ *
+ * 017b: a pendência de prazo usa o mesmo painel, com o título da linha de Alertas, o selo "Prazo", "Aberto
+ * pelo sistema", a situação agora da fonte (carregada à parte: se falhar, "Situação indisponível agora." e
+ * os botões continuam), o atalho para a ficha ou a OS, só "Trocar responsável" e "Assumir", e o
+ * encerramento pelo sistema.
  */
 @Component({
   selector: 'mv-painel-da-pendencia',
@@ -65,8 +71,17 @@ export class PainelDaPendencia implements OnInit {
   protected readonly rotuloDoStatus = ROTULO_DO_STATUS;
   protected readonly dataEHora = dataEHora;
 
+  /** A pendência de prazo (017b), aberta e encerrada pela conferência. */
+  protected readonly ehPrazo = computed(() => this.pendencia()?.tipo === 'prazo');
+  /** A situação agora da fonte do prazo (RN-13). */
+  protected readonly situacao = signal<SituacaoDaFonte | null>(null);
+  protected readonly estadoDaSituacao = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+
   protected readonly titulo = computed(() => {
     const p = this.pendencia();
+    if (p?.fonte) {
+      return p.fonte.titulo;
+    }
     return p ? `${noComeco(p.alvo.rotulo)} · ${p.nomeDaCategoria}` : '';
   });
   protected readonly roda = computed(() => {
@@ -89,6 +104,9 @@ export class PainelDaPendencia implements OnInit {
     if (!p || !e) {
       return null;
     }
+    if (p.tipo === 'prazo') {
+      return `Encerrado pelo sistema · ${dataEHora(e.em)}: ${e.texto}`;
+    }
     return p.status === 'resolvida'
       ? `Resolvido por ${e.por} · ${dataEHora(e.em)}: ${e.texto}`
       : `Cancelado por ${e.por} · ${dataEHora(e.em)} · Motivo: ${e.texto}`;
@@ -96,6 +114,38 @@ export class PainelDaPendencia implements OnInit {
 
   protected statusDaOs(status: string): string {
     return ROTULO_DO_STATUS_DA_OS[status as StatusDaOs] ?? status;
+  }
+
+  /**
+   * O atalho para a fonte do prazo (RN-13): a ficha na aba Documentos ("Ver veículo" ou "Ver motorista") ou,
+   * na preventiva, a OS aberta do item ou o plano do ônibus.
+   */
+  protected readonly atalho = computed(() => {
+    const p = this.pendencia();
+    if (!p?.fonte) {
+      return null;
+    }
+    if (p.fonte.categoria === 'preventiva') {
+      const os = this.situacao()?.detalhe?.osAberta;
+      return os
+        ? { texto: `Ver ${os.numero}`, rota: ['/manutencao/os', os.id], query: null }
+        : { texto: 'Ver plano', rota: ['/cadastros/onibus', p.alvo.id], query: { aba: 'manutencao' } };
+    }
+    return p.alvo.tipo === 'veiculo'
+      ? { texto: 'Ver veículo', rota: ['/cadastros/onibus', p.alvo.id], query: { aba: 'documentos' } }
+      : { texto: 'Ver motorista', rota: ['/cadastros/motoristas', p.alvo.id], query: { aba: 'documentos' } };
+  });
+
+  /** "vence em 9 dias · 15/10/2026" ou "vencida há 1.200 km · por km", como a linha de Alertas (RN-13). */
+  protected textoDaSituacao(s: SituacaoDaFonte): string {
+    if (s.complemento) {
+      return `${s.prazo} · ${s.complemento}`;
+    }
+    if (!s.data) {
+      return s.prazo;
+    }
+    const [a, m, d] = s.data.split('-');
+    return `${s.prazo} · ${d}/${m}/${a}`;
   }
 
   protected readonly ficha = computed(() => {
@@ -130,6 +180,7 @@ export class PainelDaPendencia implements OnInit {
         this.pendencia.set(p);
         this.estado.set('pronto');
         this.carregarHistorico();
+        this.carregarSituacao();
       },
       error: (e: HttpErrorResponse) =>
         this.estado.set(
@@ -150,6 +201,23 @@ export class PainelDaPendencia implements OnInit {
         this.estadoDoHistorico.set('pronto');
       },
       error: () => this.estadoDoHistorico.set('erro'),
+    });
+  }
+
+  /** A situação agora da fonte do prazo (017b, RN-13), à parte: a falha não derruba o painel. */
+  protected carregarSituacao(): void {
+    const p = this.pendencia();
+    this.situacao.set(null);
+    if (!p || p.tipo !== 'prazo') {
+      return;
+    }
+    this.estadoDaSituacao.set('carregando');
+    this.servico.situacao(p.id).subscribe({
+      next: (s) => {
+        this.situacao.set(s);
+        this.estadoDaSituacao.set('pronto');
+      },
+      error: () => this.estadoDaSituacao.set('erro'),
     });
   }
 

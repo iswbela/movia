@@ -9,6 +9,32 @@
       </div>
     </header>
 
+    @if (avisoDaConferencia(); as aviso) {
+      <section class="aviso-da-conferencia" role="alert">
+        <p>
+          A conferência de prazos de hoje não terminou. Os alertas desta tela continuam certos, porque são
+          calculados na hora. Podem faltar os responsáveis dos itens novos e o encerramento dos já resolvidos.
+          {{ aviso.ultima }}
+        </p>
+        @if (aviso.podeConferir) {
+          <button
+            type="button"
+            class="conferir-agora"
+            [disabled]="conferindo()"
+            [attr.aria-busy]="conferindo()"
+            (click)="conferirAgora()"
+          >
+            {{ conferindo() ? 'Conferindo…' : 'Conferir agora' }}
+          </button>
+        }
+      </section>
+    }
+    @if (resultadoDaConferencia(); as r) {
+      <p class="resultado-da-conferencia" [class.erro]="r.erro" [attr.role]="r.erro ? 'alert' : 'status'">
+        {{ r.texto }}
+      </p>
+    }
+
     @switch (estado()) {
       @case ('carregando') {
         <div class="grupos" aria-busy="true" aria-label="Carregando os alertas">
@@ -94,6 +120,14 @@
                       <div class="corpo">
                         <div class="texto">{{ a.texto }}</div>
                         <span class="chip-categoria">{{ a.categoria }}</span>
+                        @if (a.acompanhamento; as ac) {
+                          <a
+                            class="chip-acompanhamento"
+                            [class.em-andamento]="ac.status === 'em_andamento'"
+                            [routerLink]="['/pendencias', ac.pendencia]"
+                            >{{ ac.rotulo }}</a
+                          >
+                        }
                       </div>
                       <div class="prazo">
                         <div class="dias">{{ a.prazo }}</div>
@@ -152,6 +186,9 @@
               </li>
             </ul>
             <p class="nota">Renovar o documento na ficha atualiza a validade e tira o alerta.</p>
+            @if (conferidaHoje(); as conferida) {
+              <p class="nota conferida">{{ conferida }}</p>
+            }
           </aside>
         </div>
       }

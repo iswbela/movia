@@ -25,6 +25,38 @@
     background: var(--mv-alerta-vencido-fundo);
     color: var(--mv-alerta-vencido-texto);
   }
+
+  // 017b: o selo do prazo, no lugar de "Roda" ou "Não roda".
+  &.prazo {
+    background: var(--mv-lista-chip-neutro);
+    color: var(--mv-lista-secundario);
+  }
+}
+
+// 017b, RN-13: a situação agora da fonte, com a cor de Alertas.
+.situacao-agora {
+  font-weight: 700;
+
+  &.vencido {
+    color: var(--mv-alerta-vencido-texto);
+  }
+
+  &.critico {
+    color: var(--mv-alerta-critico-texto);
+  }
+
+  &.atencao {
+    color: var(--mv-alerta-atencao-texto);
+  }
+
+  &.em-dia {
+    font-weight: 500;
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.situacao-indisponivel {
+  color: var(--mv-lista-apoio);
 }
 
 .acoes-da-pendencia {
