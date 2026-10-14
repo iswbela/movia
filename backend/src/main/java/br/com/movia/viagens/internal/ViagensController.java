@@ -60,11 +60,13 @@ class ViagensController {
 	private final ServicoDeViagens servico;
 	private final GravacaoDeViagens gravacao;
 	private final ServicoDeEdicao edicao;
+	private final ComplementoDoDetalhe complemento;
 	private final Clock relogio;
 
 	ViagensController(ServicoDeViagens servico, GravacaoDeViagens gravacao, ServicoDeEdicao edicao,
-			Optional<Clock> relogio) {
+			ComplementoDoDetalhe complemento, Optional<Clock> relogio) {
 		this.servico = servico;
+		this.complemento = complemento;
 		this.gravacao = gravacao;
 		this.edicao = edicao;
 		this.relogio = relogio.orElse(Clock.system(ServicoDeViagens.FUSO));
@@ -86,10 +88,12 @@ class ViagensController {
 		return servico.daLista(qual, LocalDate.ofInstant(relogio.instant(), ServicoDeViagens.FUSO), excluidas);
 	}
 
+	/** O detalhe com o complemento do painel no design (032b, RN-21). */
 	@GetMapping("/{id}")
-	ViagensDaEmpresa.Viagem detalhe(@PathVariable UUID id) {
-		return servico.buscar(id)
+	DetalheDaViagem detalhe(@PathVariable UUID id) {
+		ViagensDaEmpresa.Viagem v = servico.buscar(id)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Viagem não encontrada."));
+		return new DetalheDaViagem(v, complemento.de(v));
 	}
 
 	/** Todas as entradas, da mais recente para a mais antiga (RN-12); a excluída também tem. */
@@ -142,7 +146,7 @@ class ViagensController {
 	 */
 	@GetMapping("/sugestoes")
 	@PreAuthorize(QUEM_ALTERA)
-	List<DisponibilidadeParaViagens.Opcao> sugestoes(@RequestParam String campo,
+	List<ServicoDeEdicao.Sugestao> sugestoes(@RequestParam String campo,
 			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
 			@RequestParam String saida, @RequestParam String chegada,
 			@RequestParam(required = false) Integer passageiros, @RequestParam(required = false) UUID linha,
