@@ -1,7 +1,7 @@
 ---
 id: 008
 titulo: Ver quem acessa a empresa e cadastrar um usuário em uma ou mais empresas, com um perfil em cada
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [005, 006, 007]
 telas: ["Sem design: Cadastros › Usuários (lista no padrão da lista de ônibus, 005; painel no padrão do painel Novo ônibus, 006)"]
@@ -373,4 +373,4 @@ Branch: `demanda/008-usuarios-sobre-a-main`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/008-usuarios-lista-e-cadastro-em-varias-empresas.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

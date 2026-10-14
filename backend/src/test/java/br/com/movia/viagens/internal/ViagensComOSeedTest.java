@@ -103,11 +103,14 @@ class ViagensComOSeedTest {
 			.containsEntry("data", "2026-10-06");
 	}
 
-	/** Com a massa de regulares da 018c (CA-7 dela): 1.362 em Já aconteceram e 308 em Marcadas; com a extensão da 029 até 01/09, 1.604. */
+	/**
+	 * Com a massa de regulares da 018c (CA-7 dela): 1.362 em Já aconteceram e 308 em Marcadas; com a extensão
+	 * da 029 até 01/09, 1.604 antes de hoje (a aba também traz as 10 concluídas de hoje, 032a).
+	 */
 	@Test
-	void ca2_jaAconteceram1604ComAs18DeSetembro_eMarcadas308() throws Exception {
+	void ca2_jaAconteceram1604AntesDeHojeComAs18DeSetembro_eMarcadas308() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
-		List<Map<String, Object>> passadas = lista(diretor, null);
+		List<Map<String, Object>> passadas = antesDeHoje(lista(diretor, null));
 
 		assertThat(passadas).hasSize(1604);
 		assertThat(passadas.getFirst().get("data")).isEqualTo("2026-10-05");
@@ -167,38 +170,33 @@ class ViagensComOSeedTest {
 	}
 
 	@Test
-	void ca7_cartaoViagensDeHojeComNumerosLinksELinhaDoTempo() throws Exception {
+	void ca7_cartaoViagensDeHoje_feitasDoTotal_emAndamentoEAtrasadas_semALinhaDoTempo() throws Exception {
+		// 031, RN-7: "10 de 53 feitas" e "4 em andamento · 2 chegaram atrasadas"; a linha do tempo saiu do
+		// Início e continua na aba Hoje.
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
 		String bloco = "$.cartoes[*].blocos[?(@.chave == 'viagens')]";
 
 		assertThat(JsonPath.<List<Boolean>>read(corpo, bloco + ".emBreve")).containsExactly(false);
-		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".principal.valor")).containsExactly(53);
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].rotulo")).containsExactly("concluídas",
-				"em andamento", "programadas", "atrasadas acima da tolerância");
-		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".detalhes[*].valor")).containsExactly(10, 4, 39, 2);
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].link")).containsExactly(
-				"/viagens?aba=hoje&status=concluida", "/viagens?aba=hoje&status=em_andamento",
-				"/viagens?aba=hoje&status=programada", "/viagens?aba=hoje&problema=atraso");
-		List<String> cores = JsonPath.read(corpo, bloco + ".linhaDoTempo[*].severidade");
-		assertThat(cores).hasSize(53);
-		assertThat(cores.stream().collect(Collectors.groupingBy(c -> c, Collectors.counting())))
-			.containsEntry("POSITIVO", 8L)
-			.containsEntry("BLOQUEANTE", 2L)
-			.containsEntry("INFORMATIVO", 4L)
-			.containsEntry("NEUTRO", 39L);
+		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".principal.valor")).containsExactly(10);
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".principal.rotulo")).containsExactly("de 53 feitas");
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".principal.link")).containsExactly("/viagens?aba=hoje");
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].rotulo")).containsExactly("em andamento",
+				"chegaram atrasadas");
+		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".detalhes[*].valor")).containsExactly(4, 2);
+		assertThat(JsonPath.<List<Object>>read(corpo, bloco + ".linhaDoTempo")).containsOnlyNulls();
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[0].itens[*].texto").toString()).doesNotContain("viagem");
 
-		// RN-6: a manutenção vê os números sem link.
+		// RN-6 da 018a: a manutenção vê os números sem link.
 		String manutencao = corpo(entrar("edson.pires@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<Integer>>read(manutencao, bloco + ".principal.valor")).containsExactly(53);
-		assertThat(JsonPath.<List<String>>read(manutencao, bloco + ".detalhes[*].link")).containsOnlyNulls();
+		assertThat(JsonPath.<List<Integer>>read(manutencao, bloco + ".principal.valor")).containsExactly(10);
+		assertThat(JsonPath.<List<String>>read(manutencao, bloco + ".principal.link")).containsOnlyNulls();
 
-		// Outra empresa: 0 e nenhuma barra.
+		// Outra empresa: 0 de 0.
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
 		String evs = corpo(equipe.inicio());
 		assertThat(JsonPath.<List<Integer>>read(evs, bloco + ".principal.valor")).containsExactly(0);
-		assertThat(JsonPath.<List<Object>>read(evs, bloco + ".linhaDoTempo[*]")).isEmpty();
+		assertThat(JsonPath.<List<String>>read(evs, bloco + ".principal.rotulo")).containsExactly("de 0 feitas");
 	}
 
 	@Test
@@ -206,7 +204,7 @@ class ViagensComOSeedTest {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		List<Map<String, Object>> hoje = lista(diretor, "hoje");
 		assertThat(hoje).hasSize(53).allMatch(v -> "2026-10-06".equals(v.get("data")));
-		int total = hoje.size() + lista(diretor, null).size() + lista(diretor, "marcadas").size();
+		int total = hoje.size() + antesDeHoje(lista(diretor, null)).size() + lista(diretor, "marcadas").size();
 		assertThat(total).isEqualTo(1965);
 		int trechos = 0;
 		for (Map<String, Object> v : hoje) {
@@ -220,7 +218,7 @@ class ViagensComOSeedTest {
 
 	@Test
 	void c018_ca1_e_c029_ca4_jaAconteceram1604DeDmenos1aDmenos35_5NaoRealizadas13Atrasadas1586NoHorario() throws Exception {
-		List<Map<String, Object>> passadas = lista(entrar("diretor.lessa@exemplo.com.br"), null);
+		List<Map<String, Object>> passadas = antesDeHoje(lista(entrar("diretor.lessa@exemplo.com.br"), null));
 
 		assertThat(passadas).hasSize(1604).allMatch(v -> {
 			LocalDate d = LocalDate.parse((String) v.get("data"));
@@ -265,7 +263,7 @@ class ViagensComOSeedTest {
 	@Test
 	void c018_ca3_viagensPorDiaPeloCalendarioDaMassa_eSemRepetirLinhaTurnoESentido() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
-		List<Map<String, Object>> todas = new ArrayList<>(lista(diretor, null));
+		List<Map<String, Object>> todas = new ArrayList<>(antesDeHoje(lista(diretor, null)));
 		todas.addAll(lista(diretor, "hoje"));
 		todas.addAll(lista(diretor, "marcadas"));
 		Map<String, Long> porDia = todas.stream()
@@ -295,7 +293,7 @@ class ViagensComOSeedTest {
 	@Test
 	void c018_ca4_a007DeDmenos1ComAEscalaPadrao_eA042DeDmenos24ComONumeroTrocado() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
-		List<Map<String, Object>> passadas = lista(diretor, null);
+		List<Map<String, Object>> passadas = antesDeHoje(lista(diretor, null));
 
 		String v007 = corpo(chamar(diretor, "/api/viagens/" + doDia(passadas, D.minusDays(1), "007").get("id")));
 		assertThat((String) JsonPath.read(v007, "$.resumo.linha")).isEqualTo("302");
@@ -366,6 +364,114 @@ class ViagensComOSeedTest {
 		assertThat(lista(equipe, null)).isEmpty();
 		assertThat(lista(equipe, "hoje")).isEmpty();
 		assertThat(lista(equipe, "marcadas")).isEmpty();
+	}
+
+	// --- 032a: a lista fiel ao design (as contas da tela, conferidas na massa) ---
+
+	@Test
+	void c032a_ca5_jaAconteceram1614ComAs10ConcluidasDeHoje_semA010EA015_eHojeCom53() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		List<Map<String, Object>> passadas = lista(diretor, "aconteceram");
+
+		assertThat(passadas).hasSize(1614);
+		List<Map<String, Object>> deHoje = passadas.stream().filter(v -> D.toString().equals(v.get("data"))).toList();
+		assertThat(deHoje).hasSize(10).allMatch(v -> "concluida".equals(v.get("status")));
+		assertThat(deHoje).extracting(v -> (String) v.get("numero")).doesNotContain("010", "015");
+		assertThat(passadas.getFirst().get("data")).isEqualTo(D.toString());
+		assertThat(lista(diretor, "hoje")).hasSize(53);
+	}
+
+	@Test
+	void c032a_ca1_ca2_ultimos7Dias282_pontualidade986_4Atrasos_eOsDiasDoGrafico() throws Exception {
+		List<Map<String, Object>> semana = entre(lista(entrar("diretor.lessa@exemplo.com.br"), "aconteceram"),
+				D.minusDays(6), D);
+
+		assertThat(semana).hasSize(282);
+		long atrasadas = semana.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia")).count();
+		assertThat(atrasadas).isEqualTo(4);
+		assertThat(semana.stream().filter(v -> "nao_realizada".equals(v.get("status")))).isEmpty();
+		assertThat(semana.stream().filter(v -> "extra".equals(v.get("tipo")))).isEmpty();
+		assertThat(String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", (282 - atrasadas) * 100.0 / 282))
+			.isEqualTo("98,6");
+
+		Map<String, Long> porDia = semana.stream()
+			.collect(Collectors.groupingBy(v -> (String) v.get("data"), Collectors.counting()));
+		assertThat(porDia).containsEntry("2026-09-30", 52L).containsEntry("2026-10-04", 28L).containsEntry("2026-10-06", 10L);
+		assertThat(semana.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia")).map(v -> (String) v.get("codigo")))
+			.containsExactlyInAnyOrder("V-20260930-043", "V-20260930-025", "V-20261006-004", "V-20261006-007");
+	}
+
+	@Test
+	void c032a_ca3_ca4_setembro1384_1379Realizadas_13Atrasos_5NaoRealizadas_porClienteEPorMotivo() throws Exception {
+		List<Map<String, Object>> setembro = entre(lista(entrar("diretor.lessa@exemplo.com.br"), "aconteceram"),
+				LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+
+		assertThat(setembro).hasSize(1384);
+		List<Map<String, Object>> atrasadas = setembro.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia")).toList();
+		List<Map<String, Object>> naoRealizadas = setembro.stream()
+			.filter(v -> "nao_realizada".equals(v.get("status")))
+			.toList();
+		assertThat(atrasadas).hasSize(13);
+		assertThat(naoRealizadas).hasSize(5);
+		assertThat(setembro.stream().filter(v -> "concluida".equals(v.get("status")))).hasSize(1379);
+
+		// Pontualidade por cliente: (realizadas − atrasadas) ÷ realizadas, com 1 casa.
+		Map<String, String> pontualidade = new java.util.TreeMap<>();
+		setembro.stream()
+			.filter(v -> "concluida".equals(v.get("status")))
+			.collect(Collectors.groupingBy(v -> (String) v.get("cliente")))
+			.forEach((cliente, vs) -> {
+				long atrasos = vs.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia")).count();
+				pontualidade.put(cliente, String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f",
+						(vs.size() - atrasos) * 100.0 / vs.size()));
+			});
+		assertThat(pontualidade).containsExactly(Map.entry("Atlas Log — Centro de Distribuição", "100,0"),
+				Map.entry("Hospital Vida Plena", "99,2"), Map.entry("Laticínios Vertente", "99,0"),
+				Map.entry("Metalúrgica Ferrovale", "98,8"), Map.entry("Mineração Pedra Alta", "99,0"));
+
+		// Motivos pelo texto gravado (029): "Trânsito intenso" 4 e "Chuva forte" 3 nas primeiras linhas.
+		Map<String, Long> motivos = java.util.stream.Stream.concat(atrasadas.stream(), naoRealizadas.stream())
+			.collect(Collectors.groupingBy(v -> String.valueOf(v.get("motivo")), Collectors.counting()));
+		assertThat(motivos).containsEntry("Trânsito intenso", 4L).containsEntry("Chuva forte", 3L);
+		assertThat(motivos.entrySet()
+			.stream()
+			.sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+			.limit(2)
+			.map(Map.Entry::getKey)).containsExactly("Trânsito intenso", "Chuva forte");
+
+		// O achado: 3 dos 13 atrasos na 104, em horas diferentes (sem o complemento).
+		List<Map<String, Object>> da104 = atrasadas.stream().filter(v -> "104".equals(v.get("linha"))).toList();
+		assertThat(da104).hasSize(3);
+		assertThat(da104.stream().map(v -> ((String) v.get("saidaPrevista")).substring(0, 2)).distinct()).hasSizeGreaterThan(1);
+
+		assertThat(naoRealizadas.stream().filter(v -> "V-20260908-010".equals(v.get("codigo"))).map(v -> v.get("motivo")))
+			.containsExactly("Quebra do veículo sem reserva disponível a tempo");
+	}
+
+	@Test
+	void c032a_ca9_marcadasProximos7Dias308_porDiaSemExtrasETudoDefinido() throws Exception {
+		List<Map<String, Object>> marcadas = lista(entrar("diretor.lessa@exemplo.com.br"), "marcadas");
+		List<Map<String, Object>> semana = entre(marcadas, D.plusDays(1), D.plusDays(7));
+
+		assertThat(semana).hasSize(308);
+		assertThat(semana.stream().filter(v -> "extra".equals(v.get("tipo")))).isEmpty();
+		assertThat(semana.stream().filter(v -> v.get("motorista") == null || v.get("veiculo") == null)).isEmpty();
+		Map<String, Long> porDia = marcadas.stream()
+			.collect(Collectors.groupingBy(v -> (String) v.get("data"), Collectors.counting()));
+		assertThat(porDia).containsExactlyInAnyOrderEntriesOf(Map.of("2026-10-07", 52L, "2026-10-08", 52L, "2026-10-09",
+				52L, "2026-10-10", 36L, "2026-10-11", 28L, "2026-10-12", 36L, "2026-10-13", 52L));
+	}
+
+	private static List<Map<String, Object>> entre(List<Map<String, Object>> viagens, LocalDate de, LocalDate ate) {
+		return viagens.stream().filter(v -> {
+			LocalDate d = LocalDate.parse((String) v.get("data"));
+			return !d.isBefore(de) && !d.isAfter(ate);
+		}).toList();
+	}
+
+	/** As da aba Já aconteceram antes de hoje (a aba também traz as de hoje terminadas, 032a). */
+	private static List<Map<String, Object>> antesDeHoje(List<Map<String, Object>> viagens) {
+		return viagens.stream().filter(v -> LocalDate.parse((String) v.get("data")).isBefore(D)).toList();
 	}
 
 	// --- apoio ---

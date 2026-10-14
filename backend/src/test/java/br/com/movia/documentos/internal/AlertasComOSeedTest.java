@@ -218,15 +218,16 @@ class AlertasComOSeedTest {
 	}
 
 	@Test
-	void ca6_016a_ca7_017a_numerosDoCartaoDoInicioSaoOsDaTelaELevamAoGrupo() throws Exception {
+	void ca6_016a_ca7_017a_numerosDoCartaoDoInicioSaoOsDaTelaELevamAAlertas() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
-		String bloco = "$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*]";
+		String bloco = "$.cartoes[*].blocos[?(@.chave == 'vencimentos')]";
 
-		// 016c, CA-14: o aviso do 1009 entra em Vencido também no cartão.
-		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".valor")).containsExactly(5, 2, 4);
-		assertThat(JsonPath.<List<String>>read(inicio, bloco + ".link")).containsExactly(
-				"/alertas?severidade=vencido", "/alertas?severidade=critico", "/alertas?severidade=atencao");
+		// 016c, CA-14: o aviso do 1009 entra em Vencido também no cartão. 031, RN-9: o cartão "Vencimentos" mostra
+		// os vencidos e os críticos ("vencem em até 15 dias") e leva a /alertas.
+		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".principal.valor")).containsExactly(5);
+		assertThat(JsonPath.<List<Integer>>read(inicio, bloco + ".detalhes[*].valor")).containsExactly(2);
+		assertThat(JsonPath.<List<String>>read(inicio, bloco + ".principal.link")).containsExactly("/alertas");
 	}
 
 	// --- apoio ---

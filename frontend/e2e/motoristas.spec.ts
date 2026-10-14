@@ -105,7 +105,7 @@ test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "s
   await entrar(page, 'edson.pires@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await page.getByRole('button', { name: 'Cadastros' }).click();
-  await expect(page.getByRole('link', { name: 'Ônibus' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ônibus', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
 
   await page.goto('/cadastros/motoristas');

@@ -94,6 +94,34 @@ class CalculoDoEnvioTest {
 	}
 
 	@Test
+	void ca3_035_comTelefoneDaEmpresa_oTextoEOWhatsAppDeCadaMotoristaTerminamComDuvidas() {
+		UUID acao = UUID.randomUUID();
+		for (String n : List.of("031", "034", "051")) {
+			troca(acao, n, "veiculo", "1009", "1007");
+		}
+		tipos.put(id("1007"), "onibus");
+		CalculoDoEnvio.Mudancas m = CalculoDoEnvio.calcular(alteracoes, da302("1007"), tipos, null);
+		UUID bruno = id("Bruno Carvalho");
+
+		CalculoDoEnvio.Mensagem msg = CalculoDoEnvio.mensagem(m, "Irmãos Lessa Transportes", D,
+				Map.of(bruno, "31900001020"), "3133334444");
+		assertThat(msg.texto()).isEqualTo("""
+				*Irmãos Lessa Transportes — escala de hoje (06/10) alterada*
+				Bruno Carvalho: viagens 031 (14:10) e 051 (23:53), linha 302 — veículo agora é o *1007* (antes 1009).
+				Vinícius Lima: viagem 034 (15:05), linha 302 — veículo agora é o *1007* (antes 1009).
+				Dúvidas: (31) 3333-4444.""");
+		assertThat(msg.rodape()).isEqualTo("Dúvidas: (31) 3333-4444.");
+		String link = msg.motoristas().getFirst().whatsapp();
+		assertThat(java.net.URLDecoder.decode(link.substring(link.indexOf("?text=") + 6), java.nio.charset.StandardCharsets.UTF_8))
+			.endsWith("(antes 1009).\nDúvidas: (31) 3333-4444.");
+
+		// Sem telefone, a mensagem volta a ser a da 015c.
+		CalculoDoEnvio.Mensagem sem = CalculoDoEnvio.mensagem(m, "Irmãos Lessa", D, Map.of(bruno, "31900001020"), null);
+		assertThat(sem.texto()).doesNotContain("Dúvidas").endsWith("(antes 1009).");
+		assertThat(sem.rodape()).isNull();
+	}
+
+	@Test
 	void ca2_afastadoESaiuDa042_eAdrianoAssume_semCitarODocumento() {
 		afastamento("012", "Rogério Campos");
 		troca(UUID.randomUUID(), "042", "motorista", "Rogério Campos", "Adriano Gomes");

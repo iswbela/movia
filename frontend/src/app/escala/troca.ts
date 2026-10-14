@@ -25,9 +25,9 @@ export interface TrocaNaTela {
   naoAtende: string | null;
 }
 
-/** A frase fixa da confirmação (o envio aos motoristas é da 015c). */
+/** A frase fixa da confirmação, a do design (036, RN-14): o envio aos motoristas existe desde a 015c. */
 export const NOTA_DA_TROCA =
-  'Os motoristas ainda não foram avisados. A troca entra no histórico de cada viagem.';
+  'Os motoristas serão avisados quando você clicar em "Enviar alterações". A troca entra no histórico de cada viagem.';
 
 /** "a", "a e b", "a, b e c". */
 export function emLista(itens: readonly string[]): string {

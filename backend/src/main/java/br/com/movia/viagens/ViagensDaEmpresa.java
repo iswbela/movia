@@ -30,6 +30,12 @@ public interface ViagensDaEmpresa {
 	Optional<Viagem> buscar(UUID id);
 
 	/**
+	 * O dia da viagem mais antiga, sem as excluídas; vazio sem viagem (Financeiro, 030d: "Os registros de
+	 * viagens começam em setembro/2026").
+	 */
+	Optional<LocalDate> primeiroDia();
+
+	/**
 	 * Uma linha da lista.
 	 * @param numero "007": único por empresa e dia
 	 * @param codigo "V-20261006-007", da data e do número

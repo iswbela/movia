@@ -167,6 +167,13 @@ export const routes: Routes = [
         loadComponent: () => import('./usuarios/lista-de-usuarios').then((m) => m.ListaDeUsuarios),
       },
       {
+        // Dados da empresa, prazos dos documentos e da preventiva (035); só para administradores.
+        // Cada seção tem endereço próprio: /configuracoes?secao=empresa|prazos|preventiva.
+        path: 'configuracoes',
+        title: 'Configurações · Movia',
+        loadComponent: () => import('./configuracoes/configuracoes').then((m) => m.Configuracoes),
+      },
+      {
         path: 'cadastros/onibus',
         title: 'Ônibus · Movia',
         loadComponent: () => import('./frota/lista-de-onibus').then((m) => m.ListaDeOnibus),

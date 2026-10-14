@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +39,6 @@ class MedicoesComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final String BLOCO = "$.cartoes[*].blocos[?(@.chave == 'medicoes')]";
 
 	@TestConfiguration
@@ -201,41 +199,14 @@ class MedicoesComOSeedTest {
 	}
 
 	@Test
-	void ca6_cartaoSetembroComValorPontualidadeEFaturadas_trafegoNaoRecebe_evsZerado() throws Exception {
+	void ca6_031_oCartaoDoMesAnteriorSaiuDoInicio() throws Exception {
+		// 031, CA-7: o valor medido e as medições ficam no Financeiro; o Início não traz o cartão nem o bloco.
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[?(@.chave == 'mes-anterior')].titulo"))
-			.containsExactly("Setembro");
-		assertThat(JsonPath.<List<Boolean>>read(corpo, BLOCO + ".emBreve")).containsExactly(false);
-		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.valorFormatado"))
-			.containsExactly("R$ 410.535,00");
-		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.rotulo")).containsExactly("valor medido");
-		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.link")).containsExactly("/financeiro/medicoes");
-		List<Map<String, Object>> detalhes = JsonPath.read(corpo, BLOCO + ".detalhes[*]");
-		assertThat(detalhes).extracting(d -> d.get("valorFormatado") + " " + d.get("rotulo"))
-			.containsExactly("99,1% pontualidade");
-		// Polimento do Início: a faixa de 5 segmentos, 1 cheio, com a legenda das faturadas.
-		Map<String, Object> faixa = JsonPath.<List<Map<String, Object>>>read(corpo, BLOCO + ".faixa").getFirst();
-		assertThat(faixa).containsEntry("total", 5).containsEntry("cheios", 1);
-		@SuppressWarnings("unchecked")
-		Map<String, Object> legenda = (Map<String, Object>) faixa.get("legenda");
-		assertThat(legenda.get("valorFormatado") + " " + legenda.get("rotulo"))
-			.isEqualTo("Só 1 de 5 medições foi faturada");
-		assertThat(legenda).containsEntry("severidade", "CRITICO")
-			.containsEntry("link", "/financeiro/medicoes?status=faturada");
+		assertThat(JsonPath.<List<Object>>read(corpo, BLOCO)).isEmpty();
+		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[*].chave")).doesNotContain("mes-anterior");
+		assertThat(corpo).doesNotContain("Setembro", "410.535", "valor medido", "pontualidade");
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[0].itens[*].rota"))
 			.noneMatch(r -> String.valueOf(r).contains("medicoes"));
-
-		String trafego = corpo(entrar("julio.ramos@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<String>>read(trafego, "$.cartoes[*].chave")).doesNotContain("mes-anterior");
-		assertThat(trafego).doesNotContain("410.535", "valor medido");
-
-		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
-		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
-		String evs = corpo(equipe.inicio());
-		assertThat(JsonPath.<List<String>>read(evs, BLOCO + ".principal.valorFormatado")).containsExactly("R$ 0,00");
-		assertThat(JsonPath.<List<Object>>read(evs, BLOCO + ".detalhes[*]")).isEmpty();
-		assertThat(JsonPath.<List<String>>read(evs, BLOCO + ".lista[*].texto")).containsExactly("Nenhuma medição no mês");
-		assertThat(JsonPath.<List<Object>>read(evs, BLOCO + ".faixa")).containsOnlyNulls();
 	}
 
 	@Test

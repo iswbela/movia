@@ -1,7 +1,7 @@
 ---
 id: 039
 titulo: Deixar a tela Relatórios igual ao design atual
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [029, 026, 028]
 telas: ["docs/design/atual/Relatorios.dc.html (tela inteira, inclusive o script do fim)"]
@@ -184,23 +184,73 @@ Dados: seed local da IML (com 026, 028 e a extensão da 029), D = 06/10/2026, re
 - Qualquer mudança nas contas da 029, na receita da 026 ou nos custos da 028.
 
 ## Perguntas em aberto
-- [ ] (bloqueante? não) O tráfego vê Relatórios sem dinheiro (RN-8). Prefere esconder também a coluna "Medição" (status) dele, ou mostrar? — quem responde: Isabela. **Recomendação:** esconder, como está, porque a medição é do Financeiro (026 RN-6).
-- [ ] (bloqueante? não) "Viagens por dia" com 0 extras em setembro enquanto Medições mostra 10 extras: a massa de viagens não tem as extras de setembro (029, notas do analista). Gerar as 10 extras no seed? — quem responde: Isabela. **Recomendação:** sim, numa demanda de massa, para os dois números baterem.
+- [x] (bloqueante? não) O tráfego vê Relatórios sem dinheiro (RN-8). Prefere esconder também a coluna "Medição" (status) dele, ou mostrar? — quem responde: Isabela. **Recomendação:** esconder, como está, porque a medição é do Financeiro (026 RN-6). **Decidido pela recomendação (dev, 14/10/2026):** o tráfego não vê a coluna "Medição".
+- [x] (bloqueante? não) "Viagens por dia" com 0 extras em setembro enquanto Medições mostra 10 extras: a massa de viagens não tem as extras de setembro (029, notas do analista). Gerar as 10 extras no seed? — quem responde: Isabela. **Recomendação:** sim, numa demanda de massa, para os dois números baterem. **Decidido pela recomendação (dev, 14/10/2026):** fica para uma demanda de massa; a 039 não mexe no seed e mostra "0 extras", que é o que as viagens dizem.
 
 ## Notas do analista
 - **Tamanho:** cerca de 3 dias, quase tudo no frontend (rosca, barras empilhadas com dica, cartões e tabela). O backend só ganha a lista por dia, as extras e a contagem de veículos na resposta de `/api/relatorios`, sem tabela e sem migração. Se apertar, corte nesta ordem: (1) a dica dos dias (fica só a barra); (2) o realce da rosca ao passar o mouse.
 - **Versões do design:** só há uma. As propriedades do protótipo (`comparar`, `tendencia`, `leitura`) controlam blocos que ficam fora (RN-9).
 - **Divergências de número com o protótipo:** o design mostra margens de 24,3%, 25,3% etc. e "R$ 410,6 mil". Vale a massa (028 e `docs/polimento.md`). O design mostra motivos que não existem na massa ("Pane mecânica"); valem os textos da massa (029).
 - **Ordem do resultado por contrato:** pelas previstas, que reproduz a ordem do design sem campo novo e resolve, nesta tela, o item "ordem das linhas igual ao design" do `docs/polimento.md`.
+- **Celular:** o design não tem versão de celular; para não rolar de lado em 375 px (`e2e/celular.spec.ts`), abaixo de 768 px só o dia 1 e os múltiplos de 5 têm número embaixo das barras.
 - **Polimento:** ao entregar, o dev tira de `docs/polimento.md` a linha "Relatórios · meta de pontualidade" (vira fora do escopo registrado aqui) e atualiza a linha 11 para dizer que Relatórios foi conferido.
 
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend, `relatorios`:** a resposta de `GET /api/relatorios` ganha `dias` (um por dia do mês, até hoje no mês atual: previstas, realizadas, não realizadas, extras e os motivos das não realizadas, com a regra de contagem da 029), `extras` (extras concluídas no mês) e `veiculos` (veículos distintos das viagens concluídas). Tudo calculado na leitura, com as viagens que o serviço já lê; sem tabela e sem migração.
+- **Backend, `rentabilidade`:** `GET /api/rentabilidade` aceita `?competencia=AAAA-MM` (RN-2). Sem o parâmetro, segue como hoje (a última competência com custos); com ele, devolve a competência pedida ou a lista vazia se ela não tem custos. As contas da 028 não mudam.
+- **Frontend, `relatorios/`:** a tela é refeita pelo `Relatorios.dc.html`: cabeçalho com o botão-pílula do mês e "Exportar PDF" (Em breve), 4 cartões, rosca do faturamento, pontualidade por contrato, atrasos por motivo (até 6 linhas), viagens por dia com dica e o resultado por contrato. Medições e Rentabilidade são lidas pelos serviços que já existem (`MedicoesService.listar` e uma chamada nova com a competência), só para quem vê o Financeiro; a falha delas não derruba os quadros de operação. O painel do cliente da 029 não muda.
+- **Testes:** `RelatoriosComOSeedTest` e `RelatoriosApiTest` ganham os casos da 039 sem mexer nos números da 029; teste do parâmetro da rentabilidade; `relatorios.spec.ts` reescrito nos blocos de apresentação; `e2e/relatorios.spec.ts` ajustado ao botão-pílula e à tabela nova.
+- **Riscos:** a rosca e as barras são SVG/CSS próprios (sem biblioteca de gráfico); a contagem de veículos usa o veículo da viagem e não os trechos.
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/039-relatorios-fiel-ao-design`.
+Branch: `demanda/039-relatorios-fiel-ao-design`.
+
+**Como testar manualmente**
+1. Suba o ambiente local (README) com o seed e entre como `diretor.lessa@exemplo.com.br`. Para os números exatos dos CAs, o seed precisa estar com D = 06/10/2026 (`--spring.flyway.placeholders.diaDaMassa=2026-10-06`).
+2. Abra "Relatórios": setembro, com os 4 cartões, a rosca, a pontualidade, os motivos (6 linhas), as 30 barras por dia e o resultado por contrato. Passe o mouse numa linha da rosca e num dia com não realizada.
+3. Clique no selo "Em conferência" (abre a medição) e numa linha da tabela (abre o painel da 029). "Ir para medições →" abre Medições em setembro.
+4. No botão "Setembro 2026", escolha "Outubro 2026 (até hoje)": título "Como está…", "até agora", cartões de dinheiro com "—" e a linha "Sem cliente".
+5. Entre como `julio.ramos@exemplo.com.br` (tráfego): só "Viagens realizadas" e "Pontualidade", sem rosca e com 3 colunas na tabela. No DevTools, nenhuma chamada a `/api/medicoes` ou `/api/rentabilidade`.
+
+**Testes por CA**
+| CA | Teste |
+|---|---|
+| CA-1 | `relatorios.spec.ts` "039 CA-1: cabeçalho, botão do mês…" e "039 CA-1 e RN-4: o botão do mês abre os 12 meses…"; `RelatoriosComOSeedTest.d039_ca1_veiculosDasConcluidasDeSetembro_0Extras_eODinheiroDasMedicoesEDaRentabilidade` (veículos contra o banco, R$ 410.535,00, R$ 298, R$ 380.241,08 e 7,4%); `e2e/relatorios.spec.ts` |
+| CA-2 | `relatorios.spec.ts` "039 CA-2: faturamento por cliente…"; função `fatiasDaRosca` em "039 RN-10 e RN-11" |
+| CA-3 | `relatorios.spec.ts` "039 CA-3: pontualidade sem meta…" e "039 RN-6"; `RelatoriosComOSeedTest.ca2_motivosSomam18…` (029, sem mudança) |
+| CA-4 | `RelatoriosComOSeedTest.d039_ca4_trintaDiasDeSetembro_comAsPrevistasPorDiaDaSemana_e5NaoRealizadasComMotivo` (30 dias, 52/36/28 e 36 em 07/09, soma 1.384, 5 não realizadas); `relatorios.spec.ts` "039 CA-4: 30 barras…" e "039 RN-7" |
+| CA-5 | `relatorios.spec.ts` "039 CA-5: resultado por contrato…" e "039 CA-5 e 029 CA-2: a linha da Ferrovale abre o painel…" |
+| CA-6 | `RelatoriosComOSeedTest.d039_ca6_outubroSoAteHoje_semMedicaoNemCustoDeOutubro`; `relatorios.spec.ts` "039 CA-6"; `e2e/relatorios.spec.ts` (mês atual) |
+| CA-7 | `relatorios.spec.ts` "039 CA-7" (tráfego sem chamar `/api/medicoes` e `/api/rentabilidade`, administrativo, manutenção); `RelatoriosComOSeedTest.d039_ca7_trafegoVeOsDiasMasNaoOsValores` e `ca5_trafegoEAdministrativoVeem…` (029); `RelatoriosApiTest.ca5_quatroPerfisVeem_manutencaoMotoristaEClienteRecebem403` (029); `e2e/relatorios.spec.ts` "039 CA-7" e "029 CA-5" |
+| CA-8 | `RelatoriosApiTest.d039_ca8_empresaBVeSoOsDiasOVeiculoEOContratoDela` (dias, veículo, medições e rentabilidade só da empresa B) |
+| CA-9 | `relatorios.spec.ts` "039 CA-9: esqueleto de cada quadro…" e "039 CA-9: dinheiro carregando e depois com erro…" |
+| CA-10 | Capturas em 1440 de largura do app (diretor, setembro, seed com D = 06/10/2026) e do `Relatorios.dc.html`, comparadas lado a lado; o resultado está na descrição do PR. As imagens não sobem pelo `gh`: anexar pela interface do GitHub |
+| CA-11 | `RelatoriosComOSeedTest` e `RelatoriosApiTest` da 029 passam sem mudar números; mudanças de apresentação listadas abaixo |
+
+**Mudanças nos testes da 029 (CA-11), só de apresentação**
+- `relatorios.spec.ts`: o `h1` passou a ser o título "Como foi a operação em setembro" e "Relatórios" virou o rótulo pequeno (`.rotulo-da-tela`); o `<select>` virou o botão-pílula (`.pilula-do-mes`) com o menu dos 12 meses, e o rótulo do mês virou "Setembro 2026" / "Outubro 2026 (até hoje)"; a tabela "Por cliente" (`.tabela-relatorio`) virou "Resultado por contrato" (`.tabela-resultado`), ordenada pelas previstas e com a linha de total; os 4 números soltos viraram os cartões do design; o quadro por motivo mostra até 6 linhas. O painel do cliente e os textos dele não mudaram.
+- `e2e/relatorios.spec.ts`: mesmas trocas (rótulo, `h1`, botão-pílula, `.tabela-resultado`, cartões); ganhou o teste do tráfego (039 CA-7).
+- `RelatoriosApiTest`: o cenário ganhou o dia da viagem como parâmetro (o padrão continua 8) e o id do contrato no `record`, para o CA-8.
+
+**Decisões**
+- **Rentabilidade por competência:** `GET /api/rentabilidade` aceita `?competencia=AAAA-MM` (RN-2 cita essa chamada, que não existia). Sem o parâmetro, nada muda para o Financeiro (030c); com uma competência sem custos, vem `competencia: null` e a lista vazia. A tela ainda descarta uma resposta de outra competência.
+- **Veículos do período:** veículos distintos das viagens concluídas do mês (regulares e extras), pelo veículo gravado na viagem; os trechos (troca de veículo no meio da viagem) não entram [HIPÓTESE].
+- **Motivos (RN-6):** com até 6 motivos aparecem todos; com 7 ou mais, os 5 maiores e "Outros motivos". Mostrar "Outros motivos" com um único motivo esconderia o nome dele sem ganhar espaço. A ordem do empate é a alfabética em português (`localeCompare`).
+- **Resultado por contrato:** uma linha por cliente da 029, com os contratos dele embaixo do nome; medição e custos entram pelo número do contrato. Na massa, cada cliente tem um contrato. A margem do total e do cartão usa só os contratos com medição e custo (como a 028).
+- **Margem negativa:** "▼ −18,5% prejuízo" no vermelho da marca, sem barra (a barra vai de 0% a 30%). Margem total negativa também fica no vermelho da marca no cartão.
+- **Legenda de "Viagens por dia":** "Fim de semana" no lugar de "Fim de semana e feriado", porque feriado não é reconhecido (RN-7).
+- **Falha só do dinheiro (CA-9):** os cartões de Faturamento e Margem mostram "—" e a frase, e a rosca e o resultado por contrato mostram a frase com "Tentar de novo". Os quadros de operação continuam.
+- **Exportar PDF:** botão desabilitado com a dica "Em breve" ao passar o mouse e "(em breve)" para leitor de tela.
+- **Estilo:** a tela deixou de usar `frota/lista-de-onibus.scss` e tem os próprios arquivos de estilo (`relatorios.scss`, `graficos-do-relatorio.scss`, `tabela-do-relatorio.scss`, `estados-do-relatorio.scss`), separados pelo orçamento de 12 kB por arquivo. As cores novas viraram tokens `--mv-relatorio-*` em `styles.scss`; o vermelho das não realizadas passou a ser o da marca.
+- **Polimento:** saiu de `docs/polimento.md` a linha "Relatórios · meta de pontualidade", e a linha da conferência com o design diz que Relatórios foi conferido.
+
+**Débitos**
+- Gerar as extras de setembro no seed (pergunta 2), para "Viagens por dia" e Medições baterem.
+- Se um cliente tiver mais de um contrato, o resultado continua numa linha por cliente; separar por contrato pede a lista por contrato na API da 029.
+
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/039-relatorios-fiel-ao-design.md`.
+Sem QA, por decisão da Isabela.

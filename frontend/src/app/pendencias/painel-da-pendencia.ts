@@ -225,7 +225,7 @@ export class PainelDaPendencia implements OnInit {
         this.avisos.mostrar({
           texto: fim.mensagem,
           acao: { rotulo: 'Ver o aviso', rota: ['/pendencias', p.id] },
-          duracao: DURACAO_DA_MENSAGEM_FINAL,
+          duracaoMs: DURACAO_DA_MENSAGEM_FINAL,
         });
         if (fim.mudou) {
           this.recarregar();

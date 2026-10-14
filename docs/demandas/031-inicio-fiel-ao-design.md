@@ -1,7 +1,7 @@
 ---
 id: 031
 titulo: Deixar o Início igual ao design atual (Home v2), com a foto, os 4 cartões, "Agora na operação", as notificações e os atalhos
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [019a, 016b, 018a, 015a, 016a, 024]
 telas: ["docs/design/atual/Home v2.dc.html (Início; substitui o Painel v2.dc.html, que é a versão antiga)", "docs/design/atual/LEIA-ME.md"]
@@ -228,8 +228,41 @@ Usuários do seed: `diretor.lessa@exemplo.com.br` (diretor, "Sr. Lessa"), `julio
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Contrato (ADR-027, ampliado):** o `GET /api/inicio` continua com `empresa`, `atualizadoEm` e `cartoes`, e o catálogo passa a ter os 6 lugares do Home v2: `precisa-de-voce` (os itens, agora com `resumo`; o link do cartão é `/escala`, ou `#notificacoes` para a manutenção), `viagens-de-hoje` (bloco `viagens`), `frota` (bloco `frota`), `vencimentos` (bloco `vencimentos`), `agora-na-operacao` (blocos `em-viagem`, `atrasadas`, `parados` e `reserva`, este sem a manutenção) e `diario-de-hoje` (bloco `diario`, sem dono, `emBreve`). Saem os lugares "Em viagem agora", "Frota e motoristas", "Alertas e ocorrências", o mês anterior e os próximos 30 dias, e os blocos `motoristas`, `avisos`, `ocorrencias`, `medicoes` e `contas`.
+- **Módulos:** `ViagensNoInicio` (feitas de total, em andamento e atrasadas; em viagem e atrasadas em "Agora"); `FrotaNoInicio` (prontos de total, parados com o motivo e o quadro "parados"; resumo do item); `AlertasNoInicio` (vencidos e "vencem em até N dias" com a faixa crítica da empresa); `EscalaNoInicio` (resumo dos conflitos e o quadro "reserva", pela lista de motoristas livres do dia); `MotoristasNoInicio`, `OcorrenciasNoInicio` e `PendenciasNoInicio` (só os itens, com o resumo). Saem as contribuições `MapaNoInicio`, `MedicoesNoInicio` e `ContasNoInicio` (o formato em reais das medições, usado no histórico, fica num utilitário do próprio módulo).
+- **Manutenção:** `OnibusNaOficina.Passagem` ganha o `tipo` da OS (corretiva ou preventiva), para "oficina" ou "revisão".
+- **Escala:** `VeiculosIndisponiveis.Motivo` ganha o trecho curto do resumo ("na oficina", "parado por documento", "sem rodar") e o conflito ganha o `resumo`.
+- **Tela:** `frontend/src/app/inicio/` reescrita no desenho do Home v2 (foto com degradê, 4 cartões, "Agora na operação", "Diário de hoje · Em breve", Notificações e Atalhos); a foto vem de um token configurável (`FOTO_DO_INICIO`), com o fundo `#dfe3e8` quando não há imagem. Os componentes `cartoes/linha-do-tempo` (usado pela lista de Viagens) ficam; o `cartoes/mapa` sai.
+- **Migração:** nenhuma.
+- **Riscos:** muitos testes de outros módulos conferem o Início pelo formato antigo (Viagens, Contas, Medições, Escala, ponta a ponta); mudam junto. Conflito previsível com a 030a/030b (links do Financeiro nos cartões que saem).
 ## Notas do dev
-Branch: `demanda/031-inicio-fiel-ao-design`.
+Branch: `demanda/031-inicio-fiel-ao-design`. Migração: nenhuma.
+
+**Como testar manualmente.** Suba o ambiente com o seed (perfil local, relógio em 06/10/2026 06:40) e entre como `diretor.lessa@exemplo.com.br`: o Início mostra a faixa do topo, os 4 cartões, "Agora na operação" com "Diário de hoje · Em breve", as Notificações e os Atalhos. Clique em "5 pontos precisam de atenção" (rola até o cartão), numa notificação (vai para a ação), em "Avisar um problema" dos atalhos (abre o modal da 016b) e nos atalhos "Em breve" (nada acontece). Repita com `edson.pires` (manutenção: 3 quadros, "Precisa de atenção" rola até as Notificações, Frota leva à lista de ônibus) e `patricia.moura` (sem "Trocar ônibus ou motorista").
+
+**Foto do topo.** A `assets/onibus-lessa.png` não está no repositório (o download do editor de design corta arquivos acima de 256 KB). O topo tem o mesmo espaço (260 px, cantos de 20 px) e o mesmo degradê do design, sobre o fundo neutro `#dfe3e8`. O caminho é configurável pelo token `FOTO_DO_INICIO` (`frontend/src/app/inicio/foto-do-inicio.ts`, hoje `null`): quando a Isabela exportar a imagem, basta colocá-la em `frontend/public/inicio/onibus.png` e trocar o valor para `'/inicio/onibus.png'`. A imagem entra espelhada e enquadrada como no design (`object-position: 28% 62%`, `scaleX(-1)`), com o texto alternativo "Ônibus na estrada ao amanhecer"; se não carregar, volta o fundo neutro (teste de componente).
+
+**Decisões.**
+- Contrato (ampliação do ADR-027 em `docs/decisoes.md`): os 6 lugares do Home v2; `Item.resumo`; o `apoio` do número de Viagens e de Frota leva o trecho da linha-resumo do topo. Saíram `MapaNoInicio`, `MedicoesNoInicio` e `ContasNoInicio` e os blocos de motoristas, avisos e ocorrências abertas. `Reais` (medições) ficou com o formato em reais usado no histórico. Os campos `mapa`, `faixa`, `linhaDoTempo` e `Linha.percentual` ficam no contrato, sem uso.
+- `OnibusNaOficina.Passagem` ganhou o `tipo` da OS (corretiva → "oficina", preventiva → "revisão"); `VeiculosIndisponiveis.Motivo` ganhou o trecho curto do resumo ("na oficina", "parado por documento", "sem rodar"; "parada" para a van).
+- Resumos que a demanda não listou: motorista ausente (034) → "Thiago Santos escalado e de folga" ("de férias", "em afastamento"); motorista avisado com outra categoria que não "faltou" → "… escalado e não vai dirigir".
+- "Viagens de hoje": como no design (`vTotal`), a cancelada não conta no total ("de 52 feitas" depois de cancelar a 053); a não realizada conta.
+- Reserva livre: motorista ativo, sem viagem programada ou em andamento no dia, sem ausência e que pode dirigir (`ServicoDaEscala.reservaLivres`).
+- Atalhos por perfil: "Avisar um problema" segue `podeAvisar` (016b); "Trocar" para administrador, diretor e tráfego; "Mandar a escala no WhatsApp" sem a manutenção.
+
+**Diferenças em relação à demanda, por causa da massa de hoje (016c e 017a, que vieram depois da escrita dos CAs).**
+- O 5º item é a quebra do 1009 ligada ao aviso e à OS-0241 (016c): o texto termina com "Conserto: OS-0241, em diagnóstico." e leva à OS ("Ver ordem de serviço"), e não à OC-0405. O resumo é "1009 quebrou", como na demanda.
+- Vencimentos: o diretor tem **5** vencidos (a demanda diz 4) e a manutenção **4** (a demanda diz 3), porque o grupo "vencido" de Alertas passou a contar as preventivas (017a) e o aviso do 1009 (016c). O número é o mesmo da tela de Alertas, como pede a RN-9.
+
+**Comparação visual (CA-15).** `docs/qa/capturas/031/design.png` (o `Home v2.dc.html` servido da pasta `docs/design/atual/`, 1440 px) e `docs/qa/capturas/031/app.png` (a tela com as respostas da massa às 06:40, 1440 px). Posição, ordem, tamanhos, cantos, sombras e cores batem. Diferenças que sobraram, todas na lista das aceitas ou da massa: Poppins e #E11D2E; "Sr. Lessa" no lugar de "Ronaldo Lessa"; 5 pontos e 5 vencidos; as notificações com o texto inteiro do item (o design tem 4 de exemplo, com frases curtas); "Diário de hoje · Em breve"; os dois atalhos esmaecidos com "Em breve" (o do WhatsApp quebra em duas linhas por causa do selo); o menu e o topo da casca; a foto, que ainda não existe (fundo neutro). Em 375 px, a tela fica em uma coluna, sem rolagem lateral (`scrollWidth` = 375).
+
+**Testes que mudaram de lado** (conferiam o Início antigo e agora conferem os textos desta demanda, ou que o cartão saiu): backend `InicioComOSeedTest`, `InicioIsolamentoTest`, `JuntarItensDoInicioTest`, `CalculoDosConflitosTest`, `DisponibilidadeNaEscalaTest`, `SolucaoSugeridaComOSeedTest`, `PendenciasComOSeedTest`, `AlertasComOSeedTest`, `ContasApiTest`, `ContasComOSeedTest`, `MedicoesApiTest`, `MedicoesComOSeedTest`, `AcoesNaMedicaoComOSeedTest`, `RespostaDoClienteENotaFiscalComOSeedTest`, `MapaApiTest`, `MapaComOSeedTest`, `OcorrenciasApiTest`, `OcorrenciasComOSeedTest`, `ViagensApiTest`, `ViagensComOSeedTest`, `AcoesNasViagensComOSeedTest`, `CriarEditarCorrigirComOSeedTest`, `AberturaDaOsComOSeedTest`, `AcoesNaOsComOSeedTest`, `ManutencaoComOSeedTest`, `PreventivasNosAlertasTest`, `PreventivasNosAlertasComOSeedTest`; frontend `inicio.spec.ts` (o `cartoes/mapa` saiu); ponta a ponta `inicio`, `alertas`, `contas`, `escala`, `manutencao`, `mapa`, `medicoes`, `ocorrencias`, `viagens` e `zz-fluxo-4-faturamento` (não rodados aqui; a verificação completa é do coordenador).
+
+**Débitos.**
+- A descrição de "Precisa de atenção" fica longa com muitos itens (o design junta todos); o corte ("e mais N") vai para o `docs/polimento.md` se pesar.
+- A foto do topo (ver acima).
+- Os campos sem uso do contrato (`mapa`, `faixa`, `linhaDoTempo`) podem sair numa limpeza.
+- Conflito previsível com a 030a/030b (links do Financeiro nos cartões que saíram): se entrarem antes, o merge fica com a versão desta demanda (os cartões não existem mais).
 
 <!-- ===== Seções do QA ===== -->
 

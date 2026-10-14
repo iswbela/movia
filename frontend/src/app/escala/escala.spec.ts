@@ -130,7 +130,9 @@ function massa(): EscalaDoDia {
       {
         id: CF2,
         tipo: 'MOTORISTA_NAO_PODE_DIRIGIR',
-        rotulo: 'Bloqueante · motorista não pode dirigir',
+        rotulo: 'Vencido · documento',
+        nivel: 'vencido',
+        destaques: ['Rogério Campos', '2 viagens'],
         texto:
           'Rogério Campos não pode dirigir e está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).',
         viagens: [
@@ -143,7 +145,9 @@ function massa(): EscalaDoDia {
       {
         id: CF3,
         tipo: 'SOBREPOSICAO',
-        rotulo: 'Bloqueante · sobreposição de horário',
+        rotulo: 'Alerta · sobreposição de horário',
+        nivel: 'alerta',
+        destaques: ['Paulo Barbosa', '1016'],
         texto:
           'Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).',
         viagens: [
@@ -157,6 +161,7 @@ function massa(): EscalaDoDia {
     naoEnviadas: 0,
     acoes: [],
     ultimoEnvio: null,
+    enviadasHoje: 0,
     livres: {
       veiculosLivres: 6,
       motoristasLivres: 2,
@@ -265,15 +270,14 @@ describe('Textos e posições da escala (015a)', () => {
     expect(comAtraso.largura).toBeCloseTo((81 / 60) * 80 - 2);
   });
 
-  it('polimento: o texto do bloco curto encurta o turno em vez de cortar no meio', () => {
-    const b = { sentido: 'ida' as const, turno: 'ADM', tipo: 'regular' as const, atrasoMin: 0 };
-    expect(rotuloDoBloco(b, 120).texto).toBe('ida ADM');
-    expect(rotuloDoBloco(b, 72).texto).toBe('ida');
-    expect(rotuloDoBloco({ ...b, turno: 'Diurno' }, 90).texto).toBe('ida Diu.');
-    const extra = rotuloDoBloco({ ...b, sentido: 'volta', tipo: 'extra' }, 72);
-    expect([extra.extra, extra.texto]).toEqual([true, '']);
-    const atrasada = rotuloDoBloco({ ...b, turno: '1º', atrasoMin: 41 }, 160);
-    expect([atrasada.atraso, atrasada.texto]).toEqual(['+41 min', 'ida 1º']);
+  it('036 RN-7: a 2ª linha do bloco é "<sentido> <turno curto>" ou "E · <sentido>" e encurta se não cabe', () => {
+    const b = { sentido: 'ida' as const, turno: 'ADM', tipo: 'regular' as const };
+    expect(rotuloDoBloco(b, 72)).toBe('ida ADM');
+    expect(rotuloDoBloco({ ...b, turno: 'Diurno' }, 72)).toBe('ida Diu.');
+    expect(rotuloDoBloco({ ...b, sentido: 'volta', turno: 'C' }, 72)).toBe('volta C');
+    expect(rotuloDoBloco({ ...b, sentido: 'volta', turno: 'Noturno' }, 60)).toBe('volta');
+    expect(rotuloDoBloco({ ...b, tipo: 'extra' }, 72)).toBe('E · ida');
+    expect(rotuloDoBloco({ ...b, sentido: 'volta', tipo: 'extra' }, 40)).toBe('E');
   });
 });
 
@@ -318,76 +322,129 @@ describe('Escala do dia (demanda 015a)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA-1: 5 grupos, 12 fileiras, 53 blocos e os chips; a 007 verde com 1007 e +41 min; a 053 com E', async () => {
+  it('015a CA-1 e 036 CA-1/CA-2: cabeçalho, chips "N alertas", 5 grupos, 12 fileiras, 53 blocos e "agora 06:40"', async () => {
     await comAMassa();
 
     expect(texto(tela.querySelector('.subtitulo'))).toBe('Operação · Escala do dia');
     expect(texto(tela.querySelector('h1'))).toBe('Quem dirige o quê hoje');
-    expect(texto(tela.querySelector('.dia'))).toBe('Hoje · ter 06/10');
+    expect(texto(tela.querySelector('.capsula-do-dia .dia'))).toBe('Hoje · ter 06/10');
     expect(Array.from(tela.querySelectorAll('.contadores .contador')).map(texto)).toEqual([
       '53 viagens',
       '10 concluídas',
       '4 em andamento',
       '39 programadas',
-      '2 bloqueantes',
+      '2 alertas',
     ]);
+    expect(tela.querySelector('.contador.alertas')).not.toBeNull();
+    expect(tela.querySelector('.nao-enviadas')).toBeNull();
     expect(tela.querySelectorAll('.grupo').length).toBe(5);
     expect(tela.querySelectorAll('.fileira').length).toBe(12);
     expect(tela.querySelectorAll('.bloco').length).toBe(53);
-    expect(texto(tela.querySelector('.agora-rotulo'))).toBe('agora · 06:40');
+    expect(texto(tela.querySelector('.agora-rotulo'))).toBe('agora 06:40');
+    expect(texto(tela.querySelector('.cabeca .rotulo-fixo'))).toBe('Linha · veículo');
+    const horas = Array.from(tela.querySelectorAll('.hora')).map(texto);
+    expect([horas[0], horas[horas.length - 1], horas.length]).toEqual(['04h', '01h', 22]);
 
+    // 036 CA-2: o atraso no lugar do ícone e a 2ª linha sem o atraso.
     const v007 = blocoDa('007');
     expect(v007.classList).toContain('concluida');
-    expect(texto(v007)).toContain('1007');
-    expect(texto(v007)).toContain('+41 min');
-    expect(texto(blocoDa('053').querySelector('.extra'))).toBe('E');
+    expect(texto(v007.querySelector('.linha-1'))).toBe('+41min 1007');
+    expect(texto(v007.querySelector('.linha-2'))).toBe('ida 1º');
+    expect(texto(blocoDa('053').querySelector('.linha-1'))).toBe('! 1016');
+    expect(texto(blocoDa('053').querySelector('.linha-2'))).toBe('E · volta');
+    expect(texto(blocoDa('012').querySelector('.linha-1'))).toBe('! 1003');
+    expect(texto(blocoDa('012').querySelector('.linha-2'))).toBe('volta C');
 
-    // Sem ações de alteração (015b); "Enviar alterações" chegou com a 015c (escala-015c.spec.ts).
+    // Sem "Amanhã", "Copiar", "Publicar", "1 aviso" nem "bloqueantes" (036 CA-1).
+    const tudo = texto(tela);
+    for (const fora of [
+      'Amanhã',
+      'Copiar para amanhã',
+      'Publicar amanhã',
+      '1 aviso',
+      'bloqueante',
+    ]) {
+      expect(tudo).not.toContain(fora);
+    }
     const botoes = Array.from(tela.querySelectorAll('button:not(.enviar-alteracoes)'))
       .map(texto)
       .join(' | ');
-    for (const acao of ['Trocar', 'Aplicar sugestão', 'Publicar', 'Copiar', 'Amanhã']) {
+    for (const acao of ['Trocar', 'Aplicar sugestão']) {
       expect(botoes).not.toContain(acao);
     }
   });
 
-  it('CA-1: clicar na 012 mostra Rogério Campos, 1003, o conflito e "Ver viagem"', async () => {
+  it('036 CA-2: o balão da 012 em quatro linhas e a legenda do design', async () => {
+    await comAMassa();
+
+    expect(blocoDa('012').getAttribute('title')).toBe(
+      'Viagem 012 · linha 103 · volta C\n06:05–06:50\nRogério Campos · 1003\nvencido · documento',
+    );
+    expect(blocoDa('007').getAttribute('title')).toBe(
+      'Viagem 007 · linha 302 · ida 1º\n05:10–05:50 · atraso 41 min\nVinícius Lima · 1007',
+    );
+    // A descrição para leitor de tela continua a da 015a.
+    expect(blocoDa('012').getAttribute('aria-label')).toBe(
+      'Viagem 012, linha 103, 06:05 às 06:50, em andamento, com conflito bloqueante, 1003, Rogério Campos',
+    );
+    const legenda = Array.from(tela.querySelectorAll('.legenda > span')).map(texto);
+    expect(legenda.slice(0, 5)).toEqual([
+      'concluída',
+      'em andamento',
+      'programada',
+      'alerta',
+      'alterado, não enviado',
+    ]);
+    expect(legenda[5]).toBe(
+      'E = viagem extra · role para o lado para ver a noite · clique numa viagem para ver detalhes e trocar',
+    );
+  });
+
+  it('036 CA-4: clicar na 012 mostra o título, as três linhas e só "Ver viagem", sem conflito', async () => {
     await comAMassa();
 
     blocoDa('012').click();
     await atualizar();
 
     const painel = tela.querySelector('.selecionada')!;
-    expect(texto(painel)).toContain('Viagem 012 · volta · turno C');
-    expect(texto(painel)).toContain('Motorista Rogério Campos · Veículo 1003');
-    expect(texto(painel.querySelector('.conflito-da-viagem'))).toContain(
-      'Rogério Campos não pode dirigir e está escalado em 2 viagens',
+    expect(texto(painel.querySelector('.rotulo-do-painel'))).toBe('Viagem selecionada');
+    expect(texto(painel.querySelector('.titulo-da-viagem'))).toBe('Viagem 012 · volta · turno C');
+    expect(texto(painel.querySelector('.dados-da-viagem'))).toBe(
+      'Linha 103 — Linha 103 06:05 → 06:50 Motorista Rogério Campos · Veículo 1003',
     );
     expect(painel.querySelector('a.ver-viagem')!.getAttribute('href')).toBe('/viagens/v012');
     expect(texto(painel)).not.toContain('Trocar');
+    expect(texto(painel)).not.toContain('não pode dirigir');
+    expect(blocoDa('012').classList).toContain('selecionado');
   });
 
-  it('CA-2: Alertas de hoje com o CF-2 e o CF-3; 012, 042, 053 e 037 vermelhos e a 031 não', async () => {
+  it('036 CA-5: os cartões cinza (sem ação) com o rótulo colorido e os nomes e números em negrito', async () => {
     await comAMassa();
 
     const alertas = Array.from(tela.querySelectorAll('.alerta-da-escala'));
     expect(alertas.length).toBe(2);
-    expect(texto(alertas[0].querySelector('.rotulo-do-alerta'))).toBe(
-      'Bloqueante · motorista não pode dirigir',
-    );
+    expect(alertas.every((a) => a.classList.contains('sem-acao'))).toBe(true);
+    const rotulo = alertas[0].querySelector('.rotulo-do-alerta')!;
+    expect(texto(rotulo)).toBe('Vencido · documento');
+    expect(rotulo.classList).toContain('vencido');
+    expect(alertas[1].querySelector('.rotulo-do-alerta')!.classList).not.toContain('vencido');
     expect(texto(alertas[1].querySelector('.texto-do-alerta'))).toBe(
       'Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).',
     );
-    expect(texto(alertas[1].querySelector('.viagens-do-alerta'))).toBe('Viagens 053 · 037');
+    const negritos = Array.from(
+      alertas[1].querySelectorAll('.texto-do-alerta b, .numero-da-viagem'),
+    );
+    expect(negritos.map(texto)).toEqual(['Paulo Barbosa', '1016', '053', '037']);
+    expect(tela.querySelector('.viagens-do-alerta')).toBeNull();
     for (const numero of ['012', '042', '053', '037']) {
       expect(blocoDa(numero).classList).toContain('conflito');
-      expect(texto(blocoDa(numero))).toContain('!');
+      expect(texto(blocoDa(numero).querySelector('.linha-1'))).toContain('!');
     }
     expect(blocoDa('031').classList).not.toContain('conflito');
     expect(texto(tela)).not.toContain('Sugestão');
   });
 
-  it('polimento: clicar no número da viagem em "Alertas de hoje" seleciona o bloco no quadro', async () => {
+  it('polimento e 036 CA-5: clicar no número da viagem em "Alertas de hoje" seleciona o bloco no quadro', async () => {
     await comAMassa();
 
     const numeros = Array.from(
@@ -402,38 +459,46 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(texto(tela.querySelector('.selecionada'))).toContain('Viagem 037 · volta · turno ADM');
   });
 
-  it('CA-4 (com a RN-12 da 015b): Livres agora, os do dia todo primeiro, o 1011 por último e Fora hoje', async () => {
+  it('036 CA-9: Livres agora numa lista só, com a contagem em texto, descrição e selo colorido; Fora hoje no mesmo formato', async () => {
     await comAMassa();
 
-    const veiculos = Array.from(tela.querySelectorAll('[aria-label="Veículos livres"] .livre'));
-    expect(veiculos.map((v) => texto(v.querySelector('b')))).toEqual([
-      '1007',
-      '1008',
-      '1010',
-      '1018',
-      '1011',
+    expect(texto(tela.querySelector('#titulo-livres + .contagem-dos-livres'))).toBe(
+      '6 veículos · 2 motoristas',
+    );
+    expect(tela.querySelector('#titulo-livres + .quantos')).toBeNull();
+    const lista = tela.querySelector('[aria-label="Livres agora"]')!;
+    const linhas = Array.from(lista.querySelectorAll('.livre')).map((l) => [
+      texto(l.querySelector('b')),
+      texto(l.querySelector('.descricao')),
+      texto(l.querySelector('.selo')),
     ]);
-    expect(texto(veiculos[0])).toContain('ônibus · 46 lug. · 2023 · livre o dia todo');
-    expect(veiculos[4].classList).toContain('indisponivel');
-    expect(texto(veiculos[4].querySelector('.selo'))).toBe('!Parado (documento)');
-    const motoristas = Array.from(tela.querySelectorAll('[aria-label="Motoristas livres"] .livre'));
-    expect(motoristas.map((m) => texto(m.querySelector('b')))).toEqual([
-      'Adriano Gomes',
-      'Anderson Rodrigues',
+    expect(linhas).toEqual([
+      ['1007', 'ônibus · 46 lug. · 2023 · reserva', 'livre o dia todo'],
+      ['1008', 'ônibus · 46 lug. · 2016 · reserva', 'livre o dia todo'],
+      ['1010', 'ônibus · 46 lug. · 2024 · reserva', 'livre o dia todo'],
+      ['1018', 'van · 16 lug. · 2024 · reserva', 'livre o dia todo'],
+      ['Adriano Gomes', 'folguista', 'livre o dia todo'],
+      ['Anderson Rodrigues', 'folguista', 'livre o dia todo'],
+      ['1011', 'ônibus · 46 lug. · 2018', 'Parado (documento)'],
     ]);
-    expect(texto(motoristas[0])).toContain('Pode dirigir');
+    const v1011 = Array.from(lista.querySelectorAll('.livre')).pop()!;
+    expect(v1011.classList).toContain('indisponivel');
+    expect(v1011.getAttribute('title')).toBe('Não pode entrar em nova viagem: Parado (documento)');
+    expect(v1011.querySelector('.selo')!.classList).toContain('vermelho');
+    expect(lista.querySelector('.livre .selo')!.classList).toContain('verde');
+    expect(texto(lista)).not.toContain('Apto');
+    expect(texto(lista)).not.toContain('Pode dirigir');
+
     const fora = Array.from(tela.querySelectorAll('[aria-label="Fora hoje"] .livre'));
     expect(
       fora.map((f) => `${texto(f.querySelector('b'))}: ${texto(f.querySelector('.selo'))}`),
     ).toEqual([
-      'Luiz Batista: –Folga',
-      'Sérgio Quintino: –Folga',
-      'Rafael Freitas: –Férias até 20/10/2026',
+      'Luiz Batista: Folga',
+      'Sérgio Quintino: Folga',
+      'Rafael Freitas: Férias até 20/10/2026',
     ]);
+    expect(fora[0].querySelector('.selo')!.classList).toContain('cinza');
     expect(texto(tela.querySelector('#titulo-livres'))).toBe('Livres agora');
-    expect(texto(tela.querySelector('#titulo-livres + .quantos'))).toBe(
-      '6 veículos · 2 motoristas',
-    );
   });
 
   it('CA-5: tráfego e administrativo veem a tela sem botão de ação', async () => {
@@ -469,7 +534,7 @@ describe('Escala do dia (demanda 015a)', () => {
     }
   });
 
-  it('CA-8: carregando mostra o esqueleto; erro mostra "Tentar de novo", que carrega de novo', async () => {
+  it('015a CA-8 e 036 CA-11: carregando mostra o esqueleto; erro mostra "Tentar de novo", que carrega de novo', async () => {
     await abrir();
     await atualizar();
     expect(tela.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -490,7 +555,7 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(tela.querySelectorAll('.bloco').length).toBe(53);
   });
 
-  it('CA-8: dia sem viagens mostra "Nenhuma viagem hoje." e sem conflitos a frase própria', async () => {
+  it('015a CA-8 e 036 CA-11: dia sem viagens mostra "Nenhuma viagem hoje." e sem conflitos a frase própria', async () => {
     await abrir();
     const vazia = massa();
     vazia.resumo = { viagens: 0, concluidas: 0, emAndamento: 0, programadas: 0, bloqueantes: 0 };
@@ -505,6 +570,8 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(texto(tela.querySelector('.quadro .sem-resultado'))).toBe('Nenhuma viagem hoje.');
     expect(texto(tela.querySelector('.sem-alerta'))).toBe('Nenhum conflito na escala de hoje.');
     expect(tela.querySelectorAll('.bloco').length).toBe(0);
+    // 036 CA-11: o chip "0 alertas" continua (laranja, pela classe).
+    expect(texto(tela.querySelector('.contador.alertas'))).toBe('0 alertas');
   });
 
   describe('no celular (A2: conflitos no topo e viagens por horário)', () => {
@@ -539,7 +606,7 @@ describe('Escala do dia (demanda 015a)', () => {
       await comAMassa();
       const v012 = tela.querySelector<HTMLButtonElement>('.viagem-celular[data-id="v012"]')!;
       expect(v012.classList).toContain('conflito');
-      expect(texto(v012.querySelector('.status-celular'))).toBe('! conflito');
+      expect(texto(v012.querySelector('.status-celular'))).toBe('! alerta');
       v012.click();
       await atualizar();
       expect(v012.getAttribute('aria-expanded')).toBe('true');
@@ -547,7 +614,7 @@ describe('Escala do dia (demanda 015a)', () => {
       expect(texto(detalhe.querySelector('.titulo-da-viagem'))).toBe(
         'Viagem 012 · volta · turno C',
       );
-      expect(detalhe.querySelector('.conflito-da-viagem')).not.toBeNull();
+      expect(texto(detalhe)).toContain('Ver viagem');
       v012.click();
       await atualizar();
       expect(tela.querySelector('.selecionada')).toBeNull();

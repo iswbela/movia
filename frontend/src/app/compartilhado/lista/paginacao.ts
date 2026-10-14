@@ -14,10 +14,10 @@ const MILHAR = new Intl.NumberFormat('pt-BR');
     <nav class="rodape" aria-label="Paginação">
       <span class="mostrando">
         @if (pagina().total) {
-          Mostrando {{ numero(pagina().primeiro) }}–{{ numero(pagina().ultimo) }} de
+          {{ prefixo() }}{{ numero(pagina().primeiro) }}–{{ numero(pagina().ultimo) }} de
           {{ numero(pagina().total) }}
         } @else {
-          Nada para mostrar
+          {{ textoDoVazio() }}
         }
       </span>
       <button
@@ -75,6 +75,10 @@ const MILHAR = new Intl.NumberFormat('pt-BR');
 })
 export class Paginacao<T> {
   readonly pagina = input.required<Pagina<T>>();
+  /** O começo do texto: "Mostrando " no padrão; Viagens usa "" ("1–20 de 282", 032a). */
+  readonly prefixo = input('Mostrando ');
+  /** Sem itens: "Nada para mostrar" no padrão; Viagens usa "0 viagens" (032a). */
+  readonly textoDoVazio = input('Nada para mostrar');
   readonly ir = output<number>();
 
   /** Com o separador de milhar: "de 1.362". */

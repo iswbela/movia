@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { EstadoDaListaDeOnibus } from './estado-da-lista';
-import { FROTA_DE_TESTE } from './frota-de-teste';
+import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
 
 class RelogioDaDemo extends Relogio {
@@ -45,7 +45,7 @@ describe('Lista de ônibus aberta pelo Início (demanda 019a, RN-7)', () => {
     });
     const fixture = TestBed.createComponent(ListaDeOnibus);
     fixture.detectChanges();
-    http.expectOne('/api/onibus').flush(FROTA_DE_TESTE);
+    http.expectOne('/api/onibus').flush(FROTA_DO_DIA);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

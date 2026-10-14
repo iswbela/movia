@@ -1,7 +1,7 @@
 ---
 id: 016a
 titulo: Alertas e vencimentos só para ver
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [011a, 011b, 019a]
 telas: ["Alertas.dc.html (resumo por severidade, filtro Categoria, grupos, quadro Como funciona e sino do topo)", "PROMPT-DESIGN A9 Vencimentos e alertas", "PROMPT-DESIGN A1, cartão Ocorrências e alertas (da 019a)"]
@@ -140,3 +140,6 @@ Relógio dos testes: **06/10/2026, 06:40** (`America/Sao_Paulo`), salvo quando o
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

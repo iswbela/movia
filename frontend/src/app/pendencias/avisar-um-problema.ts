@@ -29,7 +29,7 @@ export class AvisarUmProblema {
       this.avisos.mostrar({
         texto: fim.mensagem,
         acao: { rotulo: 'Ver o aviso', rota: ['/pendencias', fim.id] },
-        duracao: DURACAO_DA_MENSAGEM_FINAL,
+        duracaoMs: DURACAO_DA_MENSAGEM_FINAL,
       });
     }
     return fim;

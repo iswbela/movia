@@ -1164,7 +1164,7 @@ describe('Mensagem final (041, RN-10)', () => {
     expect(mostrar).toHaveBeenCalledWith({
       texto: '✓ Pronto — pendência: Oficina',
       acao: { rotulo: 'Ver o aviso', rota: ['/pendencias', 'p9'] },
-      duracao: 12_000,
+      duracaoMs: 12_000,
     });
   });
 });

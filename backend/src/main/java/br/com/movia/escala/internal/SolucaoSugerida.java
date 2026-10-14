@@ -611,7 +611,7 @@ class SolucaoSugerida {
 					.map(e -> e.mensagem()
 						.motoristas()
 						.stream()
-						.map(a -> new Mensagem(a.nome(), a.telefone(), cabecalho(e.mensagem().texto()) + "\n" + a.linha(),
+						.map(a -> new Mensagem(a.nome(), a.telefone(), cabecalho(e.mensagem().texto()) + "\n" + a.linha() + fim(e.mensagem()),
 								a.whatsapp()))
 						.toList())
 					.orElse(List.of());
@@ -704,7 +704,7 @@ class SolucaoSugerida {
 		String cabecalho = cabecalho(m.texto());
 		return m.motoristas()
 			.stream()
-			.map(a -> new Mensagem(a.nome(), a.telefone(), cabecalho + "\n" + a.linha(), a.whatsapp()))
+			.map(a -> new Mensagem(a.nome(), a.telefone(), cabecalho + "\n" + a.linha() + fim(m), a.whatsapp()))
 			.toList();
 	}
 
@@ -827,6 +827,11 @@ class SolucaoSugerida {
 	private static boolean exigeAr(Quadro q, ViagemDoDia v) {
 		CalculoDosCandidatos.Exigencia e = v.contratoId() == null ? null : q.exigencias().get(v.contratoId());
 		return e != null && e.ar();
+	}
+
+	/** O rodapé "Dúvidas: …" da 015c numa linha própria, ou nada sem telefone da empresa (035, RN-5). */
+	private static String fim(CalculoDoEnvio.Mensagem m) {
+		return m.rodape() == null ? "" : "\n" + m.rodape();
 	}
 
 	/** A primeira linha da mensagem da 015c (o cabeçalho com a empresa e o dia). */

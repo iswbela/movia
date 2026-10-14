@@ -1,7 +1,7 @@
 ---
 id: 004
 titulo: Navegar pelo Movia com o menu lateral e o topo do sistema
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [002, 003]
 telas: ["Sistema: menu lateral e topo (Cadastros-Onibus.dc.html)"]
@@ -197,4 +197,4 @@ Branch: `demanda/004-casca-menu-lateral-e-topo`. Ela parte da 003, ainda não me
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/004-casca-menu-lateral-e-topo.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

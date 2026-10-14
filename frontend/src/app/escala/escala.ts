@@ -20,8 +20,11 @@ import {
   FileiraDaEscala,
   LARGURA_DA_FAIXA,
   MARCOS,
-  descricaoDoVeiculo,
+  balaoDoBloco,
   geometria,
+  linhaDoAusente,
+  linhaDoMotorista,
+  linhaDoVeiculo,
   plural,
   podeTrocarEscala,
   podeVerEscala,
@@ -30,6 +33,7 @@ import {
   seloDoBloco,
   textoDoDia,
   textoDoStatus,
+  trechosDoAlerta,
   viagensPorHorario,
 } from './escala-api';
 import { NADA_A_ENVIAR, avisoDoEnvio, rotuloDoEnvio, situacaoDoEnvio } from './envio';
@@ -52,14 +56,16 @@ interface Selecionada {
  * à direita dos chips e "✓ Resolvido — … Desfazer" no topo de "Alertas de hoje"; o administrativo vê a
  * situação e os cartões, sem enviar nem desfazer (RN-9).
  * No celular (A2), os conflitos vêm no topo e as viagens, agrupadas por horário, no lugar do quadro.
+ * A apresentação segue o design atual (036): cabeçalho, chips, quadro, legenda, viagem selecionada,
+ * cartões de alerta, "Livres agora" e diálogos com as medidas, os textos e as cores do `Escala.dc.html`.
  */
 @Component({
   selector: 'mv-escala',
   imports: [SemPermissao, RouterLink, NgTemplateOutlet],
   templateUrl: './escala.html',
   styleUrls: [
-    '../frota/lista-de-onibus.scss',
     './escala.scss',
+    './escala-cabecalho.scss',
     './escala-trocas.scss',
     './escala-celular.scss',
   ],
@@ -88,8 +94,8 @@ export class Escala implements OnInit {
   protected readonly geometria = geometria;
   protected readonly seloDoBloco = seloDoBloco;
   protected readonly rotuloDoBloco = rotuloDoBloco;
-  protected readonly descricaoDoVeiculo = descricaoDoVeiculo;
   protected readonly textoDoStatus = textoDoStatus;
+  protected readonly trechosDoAlerta = trechosDoAlerta;
   protected readonly celular = ehCelular();
   protected readonly porHorario = computed(() => viagensPorHorario(this.escala()?.grupos ?? []));
 
@@ -111,8 +117,8 @@ export class Escala implements OnInit {
       concluidas: plural(r.concluidas, 'concluída', 'concluídas'),
       emAndamento: `${r.emAndamento.toLocaleString('pt-BR')} em andamento`,
       programadas: plural(r.programadas, 'programada', 'programadas'),
-      bloqueantes: plural(r.bloqueantes, 'bloqueante', 'bloqueantes'),
-      temBloqueante: r.bloqueantes > 0,
+      // "N alertas", sempre laranja, também com 0 (036, RN-4).
+      alertas: plural(r.bloqueantes, 'alerta', 'alertas'),
     };
   });
   protected readonly semViagens = computed(() => this.escala()?.resumo.viagens === 0);
@@ -124,12 +130,12 @@ export class Escala implements OnInit {
       : '';
   });
   /**
-   * "3 alterações ainda não enviadas aos motoristas" ou "3 alterações enviadas às 06:43 · tudo enviado"
-   * (015c, RN-2); nulo sem nenhuma alteração hoje.
+   * "3 alterações ainda não enviadas aos motoristas" ou "3 alterações enviadas hoje · tudo enviado"
+   * (015c, RN-2; 036, RN-4); nulo sem nenhuma alteração hoje.
    */
   protected readonly situacaoDoEnvio = computed(() => {
     const e = this.escala();
-    return e ? situacaoDoEnvio(e.naoEnviadas, e.ultimoEnvio) : null;
+    return e ? situacaoDoEnvio(e.naoEnviadas, e.enviadasHoje ?? 0) : null;
   });
   /** "Enviar alterações (3)" (015c, RN-1). */
   protected readonly rotuloDoEnvio = computed(() => rotuloDoEnvio(this.escala()?.naoEnviadas ?? 0));
@@ -137,22 +143,29 @@ export class Escala implements OnInit {
   protected readonly nadaAEnviar = NADA_A_ENVIAR;
   /** O "Desfazer" em andamento, para não pedir duas vezes. */
   protected readonly desfazendo = signal<string | null>(null);
-  /** "Livres agora" em três partes: o dia todo, entre viagens (recolhidos) e os que não podem. */
+  /**
+   * "Livres agora" numa lista só, na ordem do design (036, RN-13): veículos e motoristas livres o dia
+   * todo; os entre viagens, recolhidos atrás de "Ver os N entre viagens" (um link para os veículos e
+   * outro para os motoristas); e, esmaecidos, os veículos e os motoristas que não podem. "Fora hoje" vem
+   * à parte, no mesmo formato.
+   */
   protected readonly livresAgora = computed(() => {
     const l = this.escala()?.livres;
     const veiculos = l?.veiculos ?? [];
     const motoristas = l?.motoristas ?? [];
+    const de = <T extends { quando: string }>(lista: T[], quando: string) =>
+      lista.filter((x) => x.quando === quando);
     return {
-      veiculos: {
-        diaTodo: veiculos.filter((v) => v.quando === 'DIA_TODO'),
-        entre: veiculos.filter((v) => v.quando === 'ENTRE_VIAGENS'),
-        naoPodem: veiculos.filter((v) => v.quando === 'NAO_PODE'),
-      },
-      motoristas: {
-        diaTodo: motoristas.filter((m) => m.quando === 'DIA_TODO'),
-        entre: motoristas.filter((m) => m.quando === 'ENTRE_VIAGENS'),
-        naoPodem: motoristas.filter((m) => m.quando === 'NAO_PODE'),
-      },
+      veiculos: de(veiculos, 'DIA_TODO').map(linhaDoVeiculo),
+      veiculosEntre: de(veiculos, 'ENTRE_VIAGENS').map(linhaDoVeiculo),
+      motoristas: de(motoristas, 'DIA_TODO').map(linhaDoMotorista),
+      motoristasEntre: de(motoristas, 'ENTRE_VIAGENS').map(linhaDoMotorista),
+      naoPodem: [
+        ...de(veiculos, 'NAO_PODE').map(linhaDoVeiculo),
+        ...de(motoristas, 'NAO_PODE').map(linhaDoMotorista),
+      ],
+      fora: (l?.foraHoje ?? []).map(linhaDoAusente),
+      vazio: veiculos.length === 0 && motoristas.length === 0,
     };
   });
   protected readonly veiculosEntreAbertos = signal(false);
@@ -161,12 +174,12 @@ export class Escala implements OnInit {
   protected readonly trocaNaSelecionada = computed(
     () => this.podeTrocar() && this.selecionada()?.bloco.status === 'programada',
   );
-  /** Os conflitos da viagem selecionada, para o painel. */
-  protected readonly conflitosDaSelecionada = computed(() => {
-    const s = this.selecionada();
-    const e = this.escala();
-    return s && e ? e.conflitos.filter((c) => s.bloco.conflitos.includes(c.id)) : [];
-  });
+  /** O fim da legenda: quem não troca só vê os detalhes (036, RN-9) [HIPÓTESE no texto]. */
+  protected readonly dicaDaLegenda = computed(
+    () =>
+      'E = viagem extra · role para o lado para ver a noite · clique numa viagem para ver detalhes' +
+      (this.podeTrocar() ? ' e trocar' : ''),
+  );
 
   ngOnInit(): void {
     if (this.permitido()) {
@@ -357,6 +370,19 @@ export class Escala implements OnInit {
     this.selecionada.set(null);
   }
 
+  /** O balão do bloco, em linhas (036, RN-8). */
+  protected balao(b: BlocoDaEscala, linha: FileiraDaEscala): string {
+    return balaoDoBloco(b, linha, this.escala()?.conflitos ?? []);
+  }
+
+  /**
+   * O cartão laranja, com a sugestão na caixa branca e o botão, é para quem troca quando a sugestão tem
+   * botão; os outros ficam cinza, com a sugestão no rodapé (036, RN-12).
+   */
+  protected comAcao(c: ConflitoDaEscala): boolean {
+    return this.podeTrocar() && !!c.sugestao?.botao;
+  }
+
   /** "Viagem 012, linha 103, 06:05 às 06:50, em andamento, com conflito bloqueante, 1003, Rogério Campos". */
   protected descricao(b: BlocoDaEscala, linha: FileiraDaEscala): string {
     const partes = [
@@ -364,7 +390,7 @@ export class Escala implements OnInit {
       b.tipo === 'extra' ? 'extra' : null,
       `linha ${linha.codigo}`,
       b.chegada ? `${b.saida} às ${b.chegada}` : b.saida,
-      seloDoBloco(b).texto,
+      seloDoBloco({ status: b.status, conflitos: b.conflitos }).texto,
       b.atrasoMin > 0 ? `atraso de ${b.atrasoMin} min` : null,
       b.veiculo,
       b.motorista,
