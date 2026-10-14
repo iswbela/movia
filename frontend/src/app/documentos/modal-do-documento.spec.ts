@@ -59,6 +59,7 @@ describe('Modal do documento (demanda 011a)', () => {
             dono: dados.dono ?? donoOnibus('b1', dados.prefixo ?? '1011'),
             hoje: '2026-10-06',
             linha: dados.linha,
+            textoDoAlerta: dados.textoDoAlerta,
           },
         },
         { provide: DialogRef, useValue: { close: fechar } },
@@ -116,6 +117,24 @@ describe('Modal do documento (demanda 011a)', () => {
     expect(salvar().disabled).toBe(true);
     await digitar('30/09/2027');
     expect(salvar().disabled).toBe(false);
+  });
+
+  it('033a CA-3: aberto pela linha de Alertas, mostra o texto da linha e "Salvar e encerrar alerta"', async () => {
+    await montar({ linha: LICENCA_DO_1011, textoDoAlerta: 'Licença de fretamento — ônibus 1011' });
+    expect(tela.querySelector('.modal')!.classList).toContain('de-alertas');
+    expect(tela.querySelector('h2')!.textContent!.trim()).toBe('Anexar documento renovado');
+    expect(tela.querySelector('.sub')!.textContent!.trim()).toBe('Licença de fretamento — ônibus 1011');
+    expect(tela.querySelector('.area')!.textContent).toContain('Arraste o PDF ou a foto aqui, ou');
+    expect(tela.querySelector('.campo')!.textContent).toContain('Nova validade');
+    expect(campo().placeholder).toBe('dd/mm/aaaa');
+    expect(salvar().textContent!.trim()).toBe('Salvar e encerrar alerta');
+  });
+
+  it('033a CA-4: no "sem data" aberto por Alertas, continua "Informar documento" com "Salvar"', async () => {
+    await montar({ linha: CRLV_DO_1019, prefixo: '1019', textoDoAlerta: 'CRLV — ônibus 1019' });
+    expect(tela.querySelector('h2')!.textContent!.trim()).toBe('Informar documento');
+    expect(tela.querySelector('.sub')!.textContent!.trim()).toBe('CRLV do 1019 · ainda sem validade.');
+    expect(salvar().textContent!.trim()).toBe('Salvar');
   });
 
   it('CA-15: título e subtítulo do informar', async () => {

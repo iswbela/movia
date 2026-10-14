@@ -4,34 +4,141 @@
   <div class="pagina">
     <header class="cabecalho">
       <div class="titulos">
-        <h1>Relatórios</h1>
-        <p class="subtitulo">{{ subtitulo() }}</p>
+        <span class="rotulo-da-tela">Relatórios</span>
+        <h1>{{ titulo() }}</h1>
+        @if (linhaDoPeriodo()) {
+          <p class="periodo">{{ linhaDoPeriodo() }}</p>
+        }
       </div>
       @if (meses().length > 0) {
-        <label class="mes">
-          <span>Mês</span>
-          <select (change)="escolherMes($any($event.target).value)">
-            @for (m of meses(); track m.valor) {
-              <option [value]="m.valor" [selected]="m.valor === relatorio()?.mes">
-                {{ m.rotulo }}
-              </option>
-            }
-          </select>
-        </label>
+        <div class="seletor-do-mes">
+          <button
+            type="button"
+            class="pilula-do-mes"
+            aria-haspopup="true"
+            [attr.aria-expanded]="menuDoMes()"
+            (click)="alternarMenu($event)"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="4" y="5" width="16" height="16" rx="3"></rect>
+              <path d="M8 3v4M16 3v4M4 10h16"></path>
+            </svg>
+            <span class="rotulo-do-mes">{{ rotuloDoMes() }}</span>
+            <svg
+              class="seta"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+          @if (menuDoMes()) {
+            <ul class="menu-do-mes" aria-label="Escolha o mês">
+              @for (m of meses(); track m.valor) {
+                <li>
+                  <button
+                    type="button"
+                    [class.escolhido]="m.valor === relatorio()?.mes"
+                    [attr.aria-current]="m.valor === relatorio()?.mes ? 'true' : null"
+                    (click)="escolherMes(m.valor)"
+                  >
+                    {{ m.rotulo }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
       }
+      <span class="exportar">
+        <button type="button" class="botao-exportar" disabled>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path>
+          </svg>
+          Exportar PDF<span class="mv-somente-leitor"> (em breve)</span>
+        </button>
+        <span class="dica" aria-hidden="true">Em breve</span>
+      </span>
     </header>
 
     @switch (estado()) {
       @case ('carregando') {
-        <section class="cartao" aria-busy="true" aria-label="Carregando o relatório">
-          @for (i of [1, 2, 3, 4, 5]; track i) {
-            <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
-          }
-        </section>
+        <div class="conteudo" aria-busy="true" aria-label="Carregando o relatório">
+          <section class="indicadores">
+            @for (i of comDinheiro() ? [1, 2, 3, 4] : [1, 2]; track i) {
+              <div class="indicador esqueleto">
+                <span class="traco curto"></span><span class="traco alto"></span
+                ><span class="traco"></span>
+              </div>
+            }
+          </section>
+          <div class="linha-de-quadros">
+            @if (comDinheiro()) {
+              <section class="quadro esqueleto">
+                <span class="traco curto"></span>
+                <span class="rosca-esqueleto"></span>
+                @for (i of [1, 2, 3]; track i) {
+                  <span class="traco"></span>
+                }
+              </section>
+            }
+            @for (q of [1, 2]; track q) {
+              <section class="quadro esqueleto">
+                <span class="traco curto"></span>
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <span class="barra-esqueleto"></span>
+                }
+              </section>
+            }
+          </div>
+          <section class="quadro esqueleto">
+            <span class="traco curto"></span>
+            <div class="colunas-esqueleto">
+              @for (i of [5, 8, 6, 9, 7, 4, 8, 9, 6, 7, 8, 5, 9, 7]; track $index) {
+                <span [style.height.%]="i * 10"></span>
+              }
+            </div>
+          </section>
+          <section class="quadro esqueleto">
+            <span class="traco curto"></span>
+            @for (i of [1, 2, 3, 4, 5]; track i) {
+              <div class="linha-esqueleto">
+                <span></span><span></span><span></span><span></span>
+              </div>
+            }
+          </section>
+        </div>
       }
 
       @case ('erro') {
-        <section class="cartao estado" role="alert">
+        <section class="quadro estado" role="alert">
           <p class="estado-titulo">
             Não foi possível carregar o relatório. Verifique sua conexão e tente de novo.
           </p>
@@ -42,179 +149,522 @@
       @default {
         @if (relatorio(); as r) {
           @if (semViagens()) {
-            <section class="cartao estado" role="status">
+            <section class="quadro estado" role="status">
               <p class="estado-titulo">Nenhuma viagem neste mês.</p>
             </section>
           } @else {
-            <section class="resumo" aria-label="Resumo do mês">
-              <div class="indicador">
-                <span class="rotulo">Viagens realizadas</span>
-                <strong class="valor"
-                  >{{ inteiro(r.resumo.realizadas) }} / {{ inteiro(r.resumo.previstas) }}</strong
-                >
-                <span class="apoio">realizadas / previstas</span>
-              </div>
-              <div class="indicador">
-                <span class="rotulo">Não realizadas</span>
-                <strong class="valor">{{ inteiro(r.resumo.naoRealizadas) }}</strong>
-              </div>
-              <div class="indicador">
-                <span class="rotulo">Atrasos acima da tolerância</span>
-                <strong class="valor">{{ inteiro(r.resumo.atrasos) }}</strong>
-              </div>
-              <div class="indicador">
-                <span class="rotulo">Pontualidade</span>
-                <strong class="valor">{{ percentual(r.resumo.pontualidade) }}</strong>
-                <span class="apoio">(realizadas − atrasos) ÷ realizadas</span>
-              </div>
-            </section>
-
-            <div class="quadros">
-              <section
-                class="cartao quadro pontualidade-por-contrato"
-                aria-labelledby="titulo-da-pontualidade"
-              >
-                <h2 id="titulo-da-pontualidade">Pontualidade por contrato</h2>
-                <p class="apoio">Eixo de 97% a 100%</p>
-                <ul class="lista-de-pontualidade">
-                  @for (c of r.clientes; track c.clienteId) {
-                    <li>
-                      <div class="motivo">
-                        <span
-                          ><b class="nome">{{ c.cliente }}</b
-                          >&ngsp;<span class="atrasos"
-                            >· {{ plural(c.totais.atrasos, 'atraso', 'atrasos') }}</span
-                          ></span
-                        ><b>{{ percentual(c.totais.pontualidade) }}</b>
-                      </div>
-                      <span class="barra-pontualidade" aria-hidden="true"
-                        ><span [style.width.%]="larguraDaBarra(c.totais.pontualidade)"></span
-                      ></span>
-                    </li>
+            <div class="conteudo">
+              <section class="indicadores" aria-label="Indicadores do mês">
+                @if (comDinheiro()) {
+                  <div class="indicador cartao-faturamento">
+                    <span class="rotulo">Faturamento</span>
+                    @switch (estadoDoDinheiro()) {
+                      @case ('carregando') {
+                        <span class="traco alto" aria-hidden="true"></span
+                        ><span class="traco" aria-hidden="true"></span>
+                      }
+                      @case ('erro') {
+                        <strong class="valor">—</strong>
+                        <span class="apoio">Não foi possível carregar os valores do mês.</span>
+                      }
+                      @default {
+                        @if (faturamento() !== null) {
+                          <strong class="valor"
+                            ><small>R$ </small>{{ emMil(faturamento()!)
+                            }}<small> mil</small></strong
+                          >
+                          <span class="apoio">média de {{ mediaPorViagem() }} por viagem</span>
+                        } @else {
+                          <strong class="valor">—</strong>
+                          <span class="apoio">Sem medição de {{ nomeCurto() }}</span>
+                        }
+                      }
+                    }
+                  </div>
+                  <div class="indicador cartao-margem">
+                    <span class="rotulo">Margem operacional</span>
+                    @switch (estadoDoDinheiro()) {
+                      @case ('carregando') {
+                        <span class="traco alto" aria-hidden="true"></span
+                        ><span class="traco" aria-hidden="true"></span>
+                      }
+                      @case ('erro') {
+                        <strong class="valor">—</strong>
+                        <span class="apoio">Não foi possível carregar os valores do mês.</span>
+                      }
+                      @default {
+                        @if (resultado(); as res) {
+                          <strong class="valor" [class.negativa]="res.cor === 'negativa'"
+                            >{{ umaCasa(res.margem) }}<small>%</small></strong
+                          >
+                          <span class="apoio">{{ milReais(res.valor) }} após custos estimados</span>
+                        } @else {
+                          <strong class="valor">—</strong>
+                          <span class="apoio">{{ faltaParaAMargem() }}</span>
+                        }
+                      }
+                    }
+                  </div>
+                }
+                <div class="indicador cartao-viagens">
+                  <span class="rotulo">Viagens realizadas</span>
+                  <strong class="valor"
+                    >{{ inteiro(r.resumo.realizadas)
+                    }}<small> / {{ inteiro(r.resumo.previstas) }}</small></strong
+                  >
+                  <span class="apoio"
+                    >{{ porcento(r.resumo.realizadas, r.resumo.previstas) }} das previstas ·
+                    {{ plural(r.extras, 'extra', 'extras') }}</span
+                  >
+                </div>
+                <div class="indicador cartao-pontualidade">
+                  <span class="rotulo">Pontualidade</span>
+                  @if (r.resumo.pontualidade !== null) {
+                    <strong class="valor"
+                      >{{ umaCasa(r.resumo.pontualidade) }}<small>%</small></strong
+                    >
+                  } @else {
+                    <strong class="valor">—</strong>
                   }
-                </ul>
-                <div class="eixo" aria-hidden="true">
-                  @for (m of marcasDoEixo; track m.valor) {
-                    <span [style.left.%]="m.posicao">{{ m.valor }}%</span>
-                  }
+                  <span class="apoio">{{
+                    plural(
+                      r.resumo.atrasos,
+                      'atraso acima da tolerância',
+                      'atrasos acima da tolerância'
+                    )
+                  }}</span>
                 </div>
               </section>
 
-              <section class="cartao quadro motivos" aria-labelledby="titulo-dos-motivos">
-                <h2 id="titulo-dos-motivos">Atrasos e viagens perdidas</h2>
-                <p class="apoio">
-                  {{ plural(totalDeFalhas(), 'falha', 'falhas') }} em {{ nomeDoMes() }}, por motivo
-                </p>
-                <div class="legenda">
-                  <span
-                    ><span class="marca atraso" aria-hidden="true"></span>Atraso acima da tolerância
-                    · {{ inteiro(r.resumo.atrasos) }}</span
-                  >
-                  <span
-                    ><span class="marca nao-realizada" aria-hidden="true"></span>Não realizada ·
-                    {{ inteiro(r.resumo.naoRealizadas) }}</span
-                  >
-                </div>
-                @if (r.motivos.length === 0) {
-                  <p class="vazio">Nenhum atraso nem viagem perdida neste mês.</p>
-                } @else {
-                  <ul class="lista-de-motivos">
-                    @for (m of r.motivos; track m.motivo) {
+              <div class="linha-de-quadros">
+                @if (comDinheiro()) {
+                  <section class="quadro faturamento-por-cliente" aria-labelledby="titulo-da-rosca">
+                    <h2 id="titulo-da-rosca">Faturamento por cliente</h2>
+                    <p class="apoio">{{ mesComAno() }}</p>
+                    @switch (estadoDoDinheiro()) {
+                      @case ('carregando') {
+                        <div aria-busy="true" aria-label="Carregando os valores do mês">
+                          <span class="rosca-esqueleto"></span>
+                          @for (i of [1, 2, 3]; track i) {
+                            <span class="traco"></span>
+                          }
+                        </div>
+                      }
+                      @case ('erro') {
+                        <div class="erro-do-dinheiro" role="alert">
+                          <p>Não foi possível carregar os valores do mês.</p>
+                          <button type="button" class="botao" (click)="carregarDinheiro()">
+                            Tentar de novo
+                          </button>
+                        </div>
+                      }
+                      @default {
+                        @if (fatias().length === 0) {
+                          <p class="vazio">Nenhuma medição neste mês.</p>
+                        } @else {
+                          <div class="rosca">
+                            <svg viewBox="0 0 42 42" aria-hidden="true">
+                              <circle class="trilho" cx="21" cy="21" r="15.915"></circle>
+                            </svg>
+                            @for (f of fatias(); track f.cliente; let i = $index) {
+                              <svg
+                                viewBox="0 0 42 42"
+                                class="fatia"
+                                [class.apagada]="fatiaEmFoco() !== null && fatiaEmFoco() !== i"
+                                aria-hidden="true"
+                              >
+                                <circle
+                                  cx="21"
+                                  cy="21"
+                                  r="15.915"
+                                  [attr.class]="'cor-' + f.cor"
+                                  [attr.stroke-width]="fatiaEmFoco() === i ? 7 : 5.5"
+                                  [attr.stroke-dasharray]="f.traco"
+                                  [attr.stroke-dashoffset]="f.deslocamento"
+                                ></circle>
+                              </svg>
+                            }
+                            <div class="centro">
+                              <span class="grande">{{ centroDaRosca().grande }}</span>
+                              <span class="pequeno">{{ centroDaRosca().pequeno }}</span>
+                            </div>
+                          </div>
+                          <ul class="clientes-da-rosca" (mouseleave)="fatiaEmFoco.set(null)">
+                            @for (f of fatias(); track f.cliente; let i = $index) {
+                              <li
+                                tabindex="0"
+                                [class.em-foco]="fatiaEmFoco() === i"
+                                (mouseenter)="fatiaEmFoco.set(i)"
+                                (focus)="fatiaEmFoco.set(i)"
+                                (blur)="fatiaEmFoco.set(null)"
+                              >
+                                <span [class]="'marca cor-' + f.cor" aria-hidden="true"></span
+                                ><span class="nome">{{ f.cliente }}</span
+                                ><b class="participacao">{{ umaCasa(f.participacao) }}%</b
+                                ><span class="valor">{{ milReais(f.valor) }}</span>
+                              </li>
+                            }
+                          </ul>
+                        }
+                      }
+                    }
+                  </section>
+                }
+
+                <section
+                  class="quadro pontualidade-por-contrato"
+                  aria-labelledby="titulo-da-pontualidade"
+                >
+                  <h2 id="titulo-da-pontualidade">Pontualidade por contrato</h2>
+                  <p class="apoio">Eixo de 97% a 100%</p>
+                  <ul class="lista-de-pontualidade">
+                    @for (c of r.clientes; track c.clienteId) {
                       <li>
                         <div class="motivo">
-                          <span>{{ m.motivo }}</span
-                          ><b>{{ inteiro(m.total) }}</b>
+                          <span
+                            ><b class="nome">{{ c.cliente }}</b
+                            >&ngsp;<span class="atrasos"
+                              >· {{ plural(c.totais.atrasos, 'atraso', 'atrasos') }}</span
+                            ></span
+                          ><b>{{ percentual(c.totais.pontualidade) }}</b>
                         </div>
-                        <div
-                          class="barra-motivo"
-                          [attr.aria-label]="
-                            plural(m.atrasos, 'atraso', 'atrasos') +
-                            ' e ' +
-                            plural(m.naoRealizadas, 'não realizada', 'não realizadas')
-                          "
-                          role="img"
-                        >
-                          @if (m.atrasos > 0) {
-                            <span
-                              class="atraso"
-                              [style.width.%]="larguraDoMotivo(m.atrasos)"
-                            ></span>
-                          }
-                          @if (m.naoRealizadas > 0) {
-                            <span
-                              class="nao-realizada"
-                              [style.width.%]="larguraDoMotivo(m.naoRealizadas)"
-                            ></span>
-                          }
-                        </div>
+                        <span class="barra-pontualidade" aria-hidden="true"
+                          ><span [style.width.%]="larguraDaBarra(c.totais.pontualidade)"></span
+                        ></span>
                       </li>
                     }
                   </ul>
+                  <div class="eixo" aria-hidden="true">
+                    @for (m of marcasDoEixo; track m.valor) {
+                      <span [style.left.%]="m.posicao">{{ m.valor }}%</span>
+                    }
+                  </div>
+                  @if (menorPontualidade()) {
+                    <p class="rodape-do-quadro">{{ menorPontualidade() }}</p>
+                  }
+                </section>
+
+                <section class="quadro motivos" aria-labelledby="titulo-dos-motivos">
+                  <h2 id="titulo-dos-motivos">Atrasos e viagens perdidas</h2>
+                  <p class="apoio">
+                    {{ plural(totalDeFalhas(), 'falha', 'falhas') }} em {{ nomeCurto() }}, por
+                    motivo
+                  </p>
+                  <div class="legenda">
+                    <span
+                      ><span class="marca atraso" aria-hidden="true"></span>Atraso acima da
+                      tolerância · {{ inteiro(r.resumo.atrasos) }}</span
+                    >
+                    <span
+                      ><span class="marca nao-realizada" aria-hidden="true"></span>Não realizada ·
+                      {{ inteiro(r.resumo.naoRealizadas) }}</span
+                    >
+                  </div>
+                  @if (linhasDosMotivos().length === 0) {
+                    <p class="vazio">Nenhum atraso nem viagem perdida neste mês.</p>
+                  } @else {
+                    <ul class="lista-de-motivos">
+                      @for (m of linhasDosMotivos(); track m.motivo) {
+                        <li [class.outros]="m.outros">
+                          <div class="motivo">
+                            <span>{{ m.motivo }}</span
+                            ><b>{{ inteiro(m.total) }}</b>
+                          </div>
+                          <div
+                            class="barra-motivo"
+                            [attr.aria-label]="
+                              plural(m.atrasos, 'atraso', 'atrasos') +
+                              ' e ' +
+                              plural(m.naoRealizadas, 'não realizada', 'não realizadas')
+                            "
+                            role="img"
+                          >
+                            @if (m.atrasos > 0) {
+                              <span
+                                class="atraso"
+                                [style.width.%]="larguraDoMotivo(m.atrasos)"
+                              ></span>
+                            }
+                            @if (m.naoRealizadas > 0) {
+                              <span
+                                class="nao-realizada"
+                                [style.width.%]="larguraDoMotivo(m.naoRealizadas)"
+                              ></span>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+              </div>
+
+              <section class="quadro viagens-por-dia" aria-labelledby="titulo-dos-dias">
+                <div class="topo-do-quadro">
+                  <div class="titulo-do-quadro">
+                    <h2 id="titulo-dos-dias">Viagens por dia</h2>
+                    <p class="apoio">{{ mesComAno() }} · passe o mouse sobre um dia</p>
+                  </div>
+                  <div class="chips">
+                    <span class="chip neutro"
+                      ><b>{{ inteiro(r.resumo.previstas) }}</b> previstas</span
+                    >
+                    <span class="chip nao-realizadas"
+                      ><b>{{ inteiro(r.resumo.naoRealizadas) }}</b> não realizadas</span
+                    >
+                    <span class="chip extras"
+                      ><b>{{ inteiro(r.extras) }}</b> extras</span
+                    >
+                  </div>
+                </div>
+                <div class="legenda">
+                  <span><span class="marca dia-util" aria-hidden="true"></span>Dias úteis</span>
+                  <span
+                    ><span class="marca fim-de-semana" aria-hidden="true"></span>Fim de semana</span
+                  >
+                  <span
+                    ><span class="marca nao-realizada" aria-hidden="true"></span>Não
+                    realizadas</span
+                  >
+                  <span><span class="marca extra" aria-hidden="true"></span>Extras</span>
+                </div>
+                <div class="grafico-dos-dias">
+                  @for (m of marcasDaEscala(); track m.valor) {
+                    <div class="linha-da-escala" [style.bottom.%]="m.posicao">
+                      <span>{{ m.valor }}</span>
+                    </div>
+                  }
+                  <div class="colunas" (mouseleave)="diaEmFoco.set(null)">
+                    @for (b of barras(); track b.data; let i = $index) {
+                      <div
+                        class="coluna"
+                        tabindex="0"
+                        role="img"
+                        [attr.aria-label]="b.descricao"
+                        (mouseenter)="diaEmFoco.set(i)"
+                        (focus)="diaEmFoco.set(i)"
+                        (blur)="diaEmFoco.set(null)"
+                      >
+                        <div class="pilha" [style.height.%]="b.altura">
+                          <div class="parte extra" [style.flex-grow]="b.extras"></div>
+                          <div
+                            class="parte nao-realizada"
+                            [style.flex-grow]="b.naoRealizadas"
+                          ></div>
+                          <div
+                            class="parte realizada"
+                            [class.fim-de-semana]="b.fimDeSemana"
+                            [style.flex-grow]="b.realizadas"
+                          ></div>
+                        </div>
+                        @if (diaEmFoco() === i) {
+                          <div
+                            class="dica-do-dia"
+                            [style.bottom]="'calc(' + b.altura + '% + 10px)'"
+                            [style.left.%]="b.ancora"
+                            [style.transform]="'translateX(-' + b.ancora + '%)'"
+                          >
+                            <div class="titulo-da-dica">{{ b.titulo }}</div>
+                            @for (l of b.dica; track l.rotulo) {
+                              <div class="item-da-dica">
+                                <span>{{ l.rotulo }}</span
+                                ><b>{{ l.valor }}</b>
+                              </div>
+                            }
+                            @for (m of b.motivos; track $index) {
+                              <div class="motivo-da-dica">{{ m }}</div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+                <div class="dias-do-mes" aria-hidden="true">
+                  @for (b of barras(); track b.data; let i = $index) {
+                    <span
+                      [class.fim-de-semana]="b.fimDeSemana"
+                      [class.marcado]="b.numero === 1 || b.numero % 5 === 0"
+                      [class.em-foco]="diaEmFoco() === i"
+                      >{{ b.numero }}</span
+                    >
+                  }
+                </div>
+              </section>
+
+              <section class="quadro resultado" aria-labelledby="titulo-do-resultado">
+                <div class="topo-do-quadro">
+                  <div class="titulo-do-quadro">
+                    <h2 id="titulo-do-resultado">Resultado por contrato</h2>
+                    <p class="apoio">
+                      {{ mesComAno() }}
+                      @if (comDinheiro()) {
+                        · margem = faturamento − custos estimados (combustível, motoristas,
+                        manutenção e veículos)
+                      }
+                    </p>
+                  </div>
+                  @if (comDinheiro()) {
+                    <a
+                      class="link"
+                      routerLink="/financeiro/medicoes"
+                      [queryParams]="{ competencia: r.mes }"
+                      >Ir para medições →</a
+                    >
+                  }
+                </div>
+                @if (comDinheiro() && estadoDoDinheiro() === 'erro') {
+                  <div class="erro-do-dinheiro em-linha" role="alert">
+                    <p>Não foi possível carregar os valores do mês.</p>
+                    <button type="button" class="botao" (click)="carregarDinheiro()">
+                      Tentar de novo
+                    </button>
+                  </div>
                 }
+                <div class="rolagem">
+                  <table class="tabela-resultado" [class.com-dinheiro]="comDinheiro()">
+                    <thead>
+                      <tr>
+                        <th scope="col">Contrato</th>
+                        <th scope="col" class="num">Viagens</th>
+                        <th scope="col" class="num">Pontualidade</th>
+                        @if (comDinheiro()) {
+                          <th scope="col" class="num">Faturamento</th>
+                          <th scope="col" class="num">Custo</th>
+                          <th scope="col">Margem</th>
+                          <th scope="col">Medição</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (l of linhasDoResultado(); track l.clienteId) {
+                        <tr
+                          class="clicavel"
+                          tabindex="0"
+                          [attr.aria-label]="'Abrir o relatório de ' + l.cliente"
+                          (click)="abrir(l.clienteId)"
+                          (keydown.enter)="abrir(l.clienteId)"
+                        >
+                          <td class="contrato">
+                            <b>{{ l.cliente }}</b
+                            ><span>{{ l.contratos }}</span>
+                          </td>
+                          <td class="num">{{ l.viagens }}</td>
+                          <td class="num">{{ l.pontualidade }}</td>
+                          @if (comDinheiro()) {
+                            @if (estadoDoDinheiro() === 'carregando') {
+                              @for (i of [1, 2, 3, 4]; track i) {
+                                <td><span class="traco" aria-hidden="true"></span></td>
+                              }
+                            } @else {
+                              <td class="num faturamento">{{ l.faturamento }}</td>
+                              <td class="num custo">{{ l.custo }}</td>
+                              <td class="margem">
+                                @if (l.margem; as m) {
+                                  <span class="celula-da-margem">
+                                    <span class="barra-da-margem" aria-hidden="true"
+                                      ><span
+                                        [class]="'cor-' + m.cor"
+                                        [style.width.%]="m.largura"
+                                      ></span
+                                    ></span>
+                                    <b [class]="'valor-da-margem texto-' + m.cor">
+                                      @if (m.cor === 'negativa') {
+                                        <span aria-hidden="true">▼ </span>
+                                      }
+                                      {{ m.texto }}
+                                      @if (m.cor === 'negativa') {
+                                        prejuízo
+                                      }
+                                    </b>
+                                  </span>
+                                } @else {
+                                  —
+                                }
+                              </td>
+                              <td class="medicao">
+                                @for (md of l.medicoes; track md.id) {
+                                  <a
+                                    [class]="'selo-medicao status-' + md.selo.classe"
+                                    [routerLink]="['/financeiro/medicoes', md.id]"
+                                    (click)="$event.stopPropagation()"
+                                    (keydown.enter)="$event.stopPropagation()"
+                                    ><span aria-hidden="true">{{ md.selo.icone }}</span
+                                    >{{ md.selo.texto }}</a
+                                  >
+                                } @empty {
+                                  —
+                                }
+                              </td>
+                            }
+                          }
+                        </tr>
+                      }
+                      @if (r.semCliente.length > 0) {
+                        <tr
+                          class="clicavel sem-cliente"
+                          tabindex="0"
+                          aria-label="Abrir as ocorrências sem cliente"
+                          (click)="abrir(SEM_CLIENTE)"
+                          (keydown.enter)="abrir(SEM_CLIENTE)"
+                        >
+                          <td class="contrato">
+                            <b>Sem cliente (garagem ou sem viagem)</b
+                            ><span>{{
+                              plural(r.semCliente.length, 'ocorrência', 'ocorrências')
+                            }}</span>
+                          </td>
+                          <td class="num">—</td>
+                          <td class="num">—</td>
+                          @if (comDinheiro()) {
+                            <td class="num">—</td>
+                            <td class="num">—</td>
+                            <td>—</td>
+                            <td>—</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr class="total">
+                        <th scope="row">
+                          Total · {{ plural(totalDeContratos(), 'contrato', 'contratos') }}
+                        </th>
+                        <td class="num">
+                          {{ inteiro(r.resumo.realizadas) }} / {{ inteiro(r.resumo.previstas) }}
+                        </td>
+                        <td class="num">{{ percentual(r.resumo.pontualidade) }}</td>
+                        @if (comDinheiro()) {
+                          @if (estadoDoDinheiro() === 'carregando') {
+                            @for (i of [1, 2, 3]; track i) {
+                              <td><span class="traco" aria-hidden="true"></span></td>
+                            }
+                          } @else {
+                            <td class="num">
+                              {{ faturamento() !== null ? milReais(faturamento()!) : '—' }}
+                            </td>
+                            <td class="num">{{ custo() !== null ? milReais(custo()!) : '—' }}</td>
+                            <td class="margem">
+                              @if (resultado(); as res) {
+                                <span class="celula-da-margem">
+                                  <span class="barra-da-margem" aria-hidden="true"
+                                    ><span class="cor-total" [style.width.%]="res.largura"></span
+                                  ></span>
+                                  <b class="valor-da-margem">{{ res.texto }}</b>
+                                </span>
+                              } @else {
+                                —
+                              }
+                            </td>
+                          }
+                          <td></td>
+                        }
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
               </section>
             </div>
-
-            <section class="cartao tabela-cartao">
-              <div class="titulo-da-tabela">
-                <h2>Por cliente</h2>
-                <span class="total"
-                  >Abra um cliente para ver as viagens com falha e as ocorrências</span
-                >
-              </div>
-              <div class="rolagem">
-                <table class="tabela-relatorio">
-                  <thead>
-                    <tr>
-                      <th scope="col">Cliente</th>
-                      <th scope="col">Contrato</th>
-                      <th scope="col" class="num">Viagens</th>
-                      <th scope="col" class="num">Não realizadas</th>
-                      <th scope="col" class="num">Atrasos</th>
-                      <th scope="col" class="num">Pontualidade</th>
-                      <th scope="col" class="num">Ocorrências</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (c of r.clientes; track c.clienteId) {
-                      <tr
-                        class="clicavel"
-                        tabindex="0"
-                        [attr.aria-label]="'Abrir o relatório de ' + c.cliente"
-                        (click)="abrir(c.clienteId)"
-                        (keydown.enter)="abrir(c.clienteId)"
-                      >
-                        <td class="cliente">{{ c.cliente }}</td>
-                        <td class="contrato">{{ c.contratos.join(', ') }}</td>
-                        <td class="num">
-                          {{ inteiro(c.totais.realizadas) }} / {{ inteiro(c.totais.previstas) }}
-                        </td>
-                        <td class="num">{{ inteiro(c.totais.naoRealizadas) }}</td>
-                        <td class="num">{{ inteiro(c.totais.atrasos) }}</td>
-                        <td class="num">{{ percentual(c.totais.pontualidade) }}</td>
-                        <td class="num">{{ inteiro(c.ocorrencias.length) }}</td>
-                      </tr>
-                    }
-                    @if (r.semCliente.length > 0) {
-                      <tr
-                        class="clicavel sem-cliente"
-                        tabindex="0"
-                        aria-label="Abrir as ocorrências sem cliente"
-                        (click)="abrir(SEM_CLIENTE)"
-                        (keydown.enter)="abrir(SEM_CLIENTE)"
-                      >
-                        <td class="cliente">Sem cliente (garagem ou sem viagem)</td>
-                        <td>—</td>
-                        <td class="num">—</td>
-                        <td class="num">—</td>
-                        <td class="num">—</td>
-                        <td class="num">—</td>
-                        <td class="num">{{ inteiro(r.semCliente.length) }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </section>
           }
 
           @if (clienteAberto() || semClienteAberto()) {

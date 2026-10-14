@@ -17,8 +17,11 @@ public interface ManutencaoDaFrota {
 	 * @param preventivaVencida algum item do plano vencido (024, RN-2)
 	 * @param preventivaProxima algum item do plano próximo
 	 * @param consertosAbertos OS que não estão concluídas nem canceladas
+	 * @param preventivasVencidasOuProximas quantos itens do plano estão vencidos ou próximos (selo da aba
+	 *        Manutenção da ficha, 037b RN-3)
 	 */
-	record Resumo(boolean preventivaVencida, boolean preventivaProxima, int consertosAbertos) {
+	record Resumo(boolean preventivaVencida, boolean preventivaProxima, int consertosAbertos,
+			int preventivasVencidasOuProximas) {
 	}
 
 }

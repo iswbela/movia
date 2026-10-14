@@ -1,0 +1,185 @@
+/* Aba Problemas da ficha do ônibus (037c, RN-2 e RN-3), no desenho do design (linha do tempo de `probs`). */
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.linha-do-tempo {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 20px 100px minmax(0, 1fr) auto;
+  gap: 12px;
+  border-radius: 12px;
+  color: var(--mv-lista-texto);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-linha-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.marca {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.ponto {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+
+  &.aberto {
+    background: var(--mv-onibus-oficina-ponto);
+  }
+
+  &.andamento {
+    background: var(--mv-onibus-viagem-ponto);
+  }
+
+  &.resolvido {
+    background: var(--mv-onibus-pronto-ponto);
+  }
+}
+
+/* A linha de 2 px que liga um ponto ao próximo. */
+.fio {
+  position: absolute;
+  top: 19px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--mv-fio-da-linha-do-tempo);
+}
+
+.quando {
+  font: 700 14px/1.45 var(--mv-fonte);
+}
+
+.texto {
+  padding-bottom: 18px;
+  font: 400 14px/1.45 var(--mv-fonte);
+}
+
+.titulo {
+  font: 700 15px/1.45 var(--mv-fonte);
+}
+
+.descricao {
+  color: var(--mv-lista-secundario);
+}
+
+.situacao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.pilula {
+  padding: 1px 10px;
+  border-radius: 999px;
+  font: 700 14px/1.45 var(--mv-fonte);
+  white-space: nowrap;
+
+  &.aberto {
+    background: var(--mv-onibus-oficina-fundo);
+    color: var(--mv-onibus-oficina-texto);
+  }
+
+  &.andamento {
+    background: var(--mv-onibus-viagem-fundo);
+    color: var(--mv-onibus-viagem-texto);
+  }
+
+  &.resolvido {
+    background: var(--mv-onibus-pronto-fundo);
+    color: var(--mv-onibus-pronto-texto);
+  }
+}
+
+.vazio {
+  font: 400 15px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  .barra {
+    display: block;
+    height: 18px;
+    border-radius: 6px;
+    background: var(--mv-lista-esqueleto);
+  }
+}
+
+.erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+
+  p {
+    margin: 0;
+    font: 600 15px/1.45 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+}
+
+.tentar {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font: 700 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+/* Celular: a descrição desce para baixo do título, a pílula fica à direita. */
+@media (max-width: 767px) {
+  .item {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+
+  .quando {
+    grid-column: 2;
+  }
+
+  .texto {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .situacao {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .marca {
+    grid-row: 1 / 3;
+  }
+}

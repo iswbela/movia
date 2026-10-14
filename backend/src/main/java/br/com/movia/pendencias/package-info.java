@@ -13,5 +13,9 @@
  * na tela de Alertas, como mais uma {@link br.com.movia.documentos.FonteDeAlertas}; a API pública
  * {@link br.com.movia.pendencias.AvisosDeProblema} para a "Solução sugerida" (no módulo {@code escala}) e
  * {@link br.com.movia.pendencias.AvisosDasOcorrencias} para as Ocorrências.
+ *
+ * <p>041: o passo 2 do modal traz a próxima saída, a linha e o cliente (por junção no banco) e, para o ônibus sem
+ * viagem hoje, a situação pelas APIs públicas da Manutenção ({@link br.com.movia.manutencao.OnibusNaOficina}) e dos
+ * Documentos ({@link br.com.movia.documentos.DocumentosDosDonos}).
  */
 package br.com.movia.pendencias;

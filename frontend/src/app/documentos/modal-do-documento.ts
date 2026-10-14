@@ -15,6 +15,11 @@ export interface DadosDoModal {
   linha: LinhaDeDocumento;
   /** Hoje no fuso de São Paulo, aaaa-mm-dd. */
   hoje: string;
+  /**
+   * Aberto pela linha da tela de Alertas (033a, RN-8): na renovação, o subtítulo é o texto da linha
+   * ("Seguro APP/RC — ônibus 1003") e o botão, "Salvar e encerrar alerta", com o desenho de Alertas.
+   */
+  textoDoAlerta?: string;
 }
 
 const LIMITE = 10 * 1024 * 1024;
@@ -66,12 +71,19 @@ export class ModalDoDocumento {
   private readonly servico = inject(DocumentosService);
 
   protected readonly renovacao = !!this.dados.linha.documentoId;
+  /** Aberto pela tela de Alertas (033a). */
+  protected readonly deAlertas = this.dados.textoDoAlerta !== undefined;
   protected readonly titulo = this.renovacao ? 'Anexar documento renovado' : 'Informar documento';
   protected readonly subtitulo = this.renovacao
-    ? `${this.dados.linha.tipo} ${this.dados.dono.doDono} · validade atual ${dataBr(this.dados.linha.validade!)}.`
+    ? (this.dados.textoDoAlerta ??
+      `${this.dados.linha.tipo} ${this.dados.dono.doDono} · validade atual ${dataBr(this.dados.linha.validade!)}.`)
     : `${this.dados.linha.tipo} ${this.dados.dono.doDono} · ainda sem validade.`;
   protected readonly rotuloDaValidade = this.renovacao ? 'Nova validade' : 'Validade';
-  protected readonly rotuloDoBotao = this.renovacao ? 'Salvar e atualizar validade' : 'Salvar';
+  protected readonly rotuloDoBotao = this.renovacao
+    ? this.deAlertas
+      ? 'Salvar e encerrar alerta'
+      : 'Salvar e atualizar validade'
+    : 'Salvar';
 
   protected readonly validade = signal('');
   protected readonly tocouValidade = signal(false);

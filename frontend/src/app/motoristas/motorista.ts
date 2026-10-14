@@ -327,8 +327,13 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
     return [entrada.motivo ? `${frase} (${entrada.motivo})` : frase];
   }
   switch (entrada.operacao) {
-    case 'criacao':
-      return ['Fez o cadastro'];
+    case 'criacao': {
+      // Cadastrado pela importação da planilha (demanda 012b, RN-13).
+      const planilha = entrada.detalhe?.['planilha'];
+      return [
+        planilha ? `Fez o cadastro pela importação da planilha ${planilha}` : 'Fez o cadastro',
+      ];
+    }
     case 'desativacao':
       return [`Desativou o cadastro (${(entrada.motivo ?? '').toLowerCase()})`];
     case 'reativacao':

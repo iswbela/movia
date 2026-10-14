@@ -5,6 +5,9 @@ const ENTRADA = 30_000;
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
+// A entrada sozinha pode levar os 30 s do padrão do teste: cada teste tem o dobro.
+test.describe.configure({ timeout: 2 * ENTRADA });
+
 /**
  * Demanda 016a, ponta a ponta com o seed. O relógio é o de verdade e as datas dos documentos são
  * fixas (plano acelerado, seção 4): os números mudam com o tempo, então o teste confere que eles
@@ -78,4 +81,69 @@ test('016a CA-4: a manutenção só vê os alertas dos ônibus', async ({ page }
   await expect(page.locator('.alerta').first()).toBeVisible();
   await expect(page.locator('.alerta a.ver', { hasText: 'Ver motorista' })).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText('Rogério Campos');
+});
+
+test('033a CA-1 e CA-6: o diretor vê o mesmo total no sino e no menu, "Exportar" indisponível e nenhum "Anexar"', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  await page.goto('/alertas');
+  await expect(page.locator('.cartao-resumo')).toHaveCount(4);
+  const total = (await numerosDoResumo(page)).reduce((a, b) => a + b, 0);
+
+  await expect(page.locator('.sino')).toHaveAttribute('aria-label', `Alertas: ${total}`);
+  const itemDoMenu = page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', {
+    name: `Alertas, ${total} ${total === 1 ? 'alerta' : 'alertas'}`,
+  });
+  await expect(itemDoMenu.locator('.numero-do-menu')).toHaveText(String(total));
+  await expect(page.locator('.cabecalho')).not.toContainText('Configurar avisos');
+  await expect(page.getByRole('button', { name: 'Exportar (em breve)' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('button.anexar')).toHaveCount(0);
+  await expect(page.locator('.como-funciona')).toContainText(
+    'Anexar o documento renovado atualiza a validade e encerra o alerta.',
+  );
+});
+
+test('033a CA-3 e CA-4: a administradora anexa a aferição do 1006 pela linha e o alerta sai sem recarregar', async ({
+  page,
+}) => {
+  await entrar(page, 'marcela.bastos@exemplo.com.br');
+  await page.goto('/alertas');
+  await expect(page.locator('.cartao-resumo')).toHaveCount(4);
+  // "Anexar" só nas linhas de documento.
+  await expect(page.locator('.alerta', { hasText: 'preventiva' }).locator('button.anexar')).toHaveCount(0);
+  const documentos = await page.locator('.alerta .chip-categoria', { hasText: /^documento$/ }).count();
+  await expect(page.locator('button.anexar')).toHaveCount(documentos);
+
+  const texto = 'Aferição do cronotacógrafo — ônibus 1006';
+  const anexar = page.getByRole('button', { name: `Anexar: ${texto}` });
+
+  // Cancelar não grava e devolve o foco ao botão da linha.
+  await anexar.click();
+  const modal = page.getByRole('dialog');
+  await expect(modal.getByRole('heading', { name: 'Anexar documento renovado' })).toBeVisible();
+  await expect(modal).toContainText(texto);
+  await modal.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(modal).toHaveCount(0);
+  await expect(anexar).toBeFocused();
+
+  const total = (await numerosDoResumo(page)).reduce((a, b) => a + b, 0);
+  await anexar.click();
+  const daqui = new Date();
+  const umAno = `${String(daqui.getDate()).padStart(2, '0')}/${String(daqui.getMonth() + 1).padStart(2, '0')}/${daqui.getFullYear() + 1}`;
+  await modal.getByLabel('Nova validade').fill(umAno);
+  await modal.locator('input[type="file"]').setInputFiles({
+    name: 'afericao-1006.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n' + ' '.repeat(2048)),
+  });
+  await modal.getByRole('button', { name: 'Salvar e encerrar alerta' }).click();
+
+  await expect(page.getByRole('status').filter({ hasText: 'Alerta encerrado.' })).toHaveText(
+    /✓ Documento anexado e validade atualizada\. Alerta encerrado\./,
+  );
+  await expect(page.locator('.alerta', { hasText: texto })).toHaveCount(0);
+  await expect(page.locator('.sino')).toHaveAttribute('aria-label', `Alertas: ${total - 1}`);
+  await expect(page.locator('.numero-do-menu')).toHaveText(String(total - 1));
+  expect((await numerosDoResumo(page)).reduce((a, b) => a + b, 0)).toBe(total - 1);
 });

@@ -106,10 +106,10 @@ class AlertasComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].severidade")).containsExactly("vencido",
 				"vencido", "vencido", "vencido", "vencido", "critico", "critico", "atencao", "atencao", "atencao",
 				"atencao");
-		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].prazo")).containsExactly("vencido há 6 dias",
-				"vencido há 1 dia", "vencida há 1.200 km", "vencida há 150 km", "Em andamento · Júlio Ramos (tráfego)",
-				"vence em 9 dias", "vence em 14 dias", "vence em 22 dias", "vence em 25 dias", "vence em 28 dias",
-				"faltam 420 km");
+		// 033a, RN-7: os textos curtos do design, só na tela de Alertas.
+		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].prazo")).containsExactly("venceu há 6 dias",
+				"venceu ontem", "vencida há 1.200 km", "vencida há 150 km", "Em andamento · Júlio Ramos (tráfego)",
+				"9 dias", "14 dias", "22 dias", "25 dias", "28 dias", "faltam 420 km");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].validade")).containsExactly("2026-09-30",
 				"2026-10-05", null, null, null, "2026-10-15", "2026-10-20", "2026-10-28", "2026-10-31", "2026-11-03",
 				"2027-02-01");
@@ -146,11 +146,59 @@ class AlertasComOSeedTest {
 		// O dono é o ônibus, para o "Ver plano" (ficha na aba Manutenção).
 		assertThat(preventivas).allSatisfy(
 				p -> assertThat(p.get("donoId")).isEqualTo(((Map<?, ?>) p.get("detalhe")).get("veiculoId")));
-		// Os documentos não têm complemento nem detalhe.
+		// Os documentos não têm complemento.
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.alertas[?(@.categoria == 'documento')].complemento"))
 			.containsOnlyNulls();
-		assertThat(JsonPath.<List<Object>>read(corpo, "$.alertas[?(@.categoria == 'documento')].detalhe"))
-			.containsOnlyNulls();
+	}
+
+	@Test
+	void ca3_033a_linhaDeDocumentoLevaOTipoEODocumentoAtualParaOModal() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		String corpo = alertas(diretor);
+
+		List<Map<String, Object>> documentos = JsonPath.read(corpo, "$.alertas[?(@.categoria == 'documento')]");
+		assertThat(documentos).hasSize(7).allSatisfy(d -> {
+			Map<?, ?> detalhe = (Map<?, ?>) d.get("detalhe");
+			assertThat(detalhe.get("tipoId")).isNotNull();
+			assertThat(detalhe.get("documentoId")).isNotNull();
+			assertThat(detalhe.get("obrigatorio")).isEqualTo(true);
+			assertThat((String) d.get("texto")).isEqualTo(detalhe.get("tipo") + " — " + detalhe.get("dono"));
+		});
+		Map<?, ?> seguro = (Map<?, ?>) documentos.stream()
+			.filter(d -> d.get("texto").equals("Seguro APP/RC — ônibus 1003"))
+			.findFirst()
+			.orElseThrow()
+			.get("detalhe");
+		assertThat(seguro.get("tipo")).isEqualTo("Seguro APP/RC");
+		assertThat(seguro.get("dono")).isEqualTo("ônibus 1003");
+	}
+
+	@Test
+	void ca2_033a_textosCurtosSoEmAlertas_oInicioContinuaComOsDa011a() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+
+		assertThat(prazoNaTela(diretor, "Licença de fretamento — ônibus 1011")).isEqualTo("venceu há 6 dias");
+		// O Início (Home v2, 031) não usa os textos curtos: o 1011 aparece em "Precisa de atenção" com a data.
+		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
+		List<String> textos = JsonPath.read(inicio, "$.cartoes[?(@.chave == 'precisa-de-voce')].itens[*].texto");
+		assertThat(textos).anySatisfy(texto -> assertThat(texto).contains("1011")
+			.contains("licença de fretamento venceu em 30/09/2026")
+			.doesNotContain("venceu há"));
+
+		relogio.agora = Instant.parse("2026-10-14T09:40:00Z");
+		assertThat(prazoNaTela(diretor, "Seguro APP/RC — ônibus 1003")).isEqualTo("1 dia");
+
+		relogio.agora = Instant.parse("2026-10-15T09:40:00Z");
+		assertThat(prazoNaTela(diretor, "Seguro APP/RC — ônibus 1003")).isEqualTo("vence hoje");
+	}
+
+	@Test
+	void rn7_033a_prazoNaTelaDeAlertas() {
+		assertThat(AlertasController.prazoNaTela(-6)).isEqualTo("venceu há 6 dias");
+		assertThat(AlertasController.prazoNaTela(-1)).isEqualTo("venceu ontem");
+		assertThat(AlertasController.prazoNaTela(0)).isEqualTo("vence hoje");
+		assertThat(AlertasController.prazoNaTela(1)).isEqualTo("1 dia");
+		assertThat(AlertasController.prazoNaTela(9)).isEqualTo("9 dias");
 	}
 
 	@Test
@@ -166,7 +214,7 @@ class AlertasComOSeedTest {
 			.findFirst()
 			.orElseThrow();
 		assertThat(seguro.get("severidade")).isEqualTo("vencido");
-		assertThat(seguro.get("prazo")).isEqualTo("vencido há 1 dia");
+		assertThat(seguro.get("prazo")).isEqualTo("venceu ontem");
 		// As preventivas da massa são por km: o dia não as muda (017a).
 		assertThat(JsonPath.<List<String>>read(corpo, "$.alertas[*].severidade")).containsExactly("vencido",
 				"vencido", "vencido", "vencido", "vencido", "vencido", "critico", "critico", "critico", "atencao",
@@ -242,6 +290,12 @@ class AlertasComOSeedTest {
 		MockHttpServletResponse r = mvc.perform(api.comSessao(get("/api/alertas"))).andReturn().getResponse();
 		assertThat(r.getStatus()).isEqualTo(200);
 		return r.getContentAsString(StandardCharsets.UTF_8);
+	}
+
+	private String prazoNaTela(ClienteDaApi api, String texto) throws Exception {
+		List<String> prazos = JsonPath.read(alertas(api), "$.alertas[?(@.texto == '" + texto + "')].prazo");
+		assertThat(prazos).hasSize(1);
+		return prazos.getFirst();
 	}
 
 	private int total(ClienteDaApi api) throws Exception {

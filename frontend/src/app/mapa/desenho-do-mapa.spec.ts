@@ -1,120 +1,74 @@
-import { afastarSobrepostos, desenhoComLeaflet } from './desenho-do-mapa';
+import {
+  ENCOSTO,
+  Unidade,
+  ZOOM_DO_AGRUPAMENTO,
+  juntarEncostadas,
+  posicaoNaGrade,
+} from './desenho-do-mapa';
 
-describe('Mapa com Leaflet e OpenStreetMap (025, ADR-028)', () => {
-  it('desenha linhas, pontos e veículos sem HTML nos textos, com a atribuição do OpenStreetMap', () => {
-    const elemento = document.createElement('div');
-    document.body.appendChild(elemento);
-    const cliques: string[] = [];
-    const desenho = desenhoComLeaflet(elemento, {
-      aoClicarNoVeiculo: (id) => cliques.push(id),
-      aoFalharOFundo: () => undefined,
-    });
+function unidade(
+  nome: string,
+  quantos: number,
+  x: number,
+  y: number,
+  selecionada = false,
+): Unidade<string> {
+  return {
+    onibus: Array.from({ length: quantos }, (_, i) => `${nome}${i + 1}`),
+    localId: quantos > 1 ? nome : null,
+    x,
+    y,
+    selecionada,
+  };
+}
 
-    desenho.desenhar(
-      [
-        {
-          codigo: '101',
-          cor: '#e11d2e',
-          apagada: false,
-          pontos: [
-            { latitude: -19.942, longitude: -44.039, chegada: false, dica: 'Praça <b>1</b>' },
-            { latitude: -20.258, longitude: -43.801, chegada: true, dica: 'Portaria · Chegada' },
-          ],
-        },
-      ],
-      [
-        {
-          cliente: 'Mineração Pedra Alta',
-          latitude: -20.258,
-          longitude: -43.801,
-          apagada: false,
-          dica: 'Portaria — Mineração Pedra Alta · Linhas 101 e 102',
-        },
-      ],
-      [{ id: 'v010', prefixo: '1001', latitude: -20.126, longitude: -43.9, selecionado: true }],
-    );
-    desenho.ajustar([
-      [-19.942, -44.039],
-      [-20.258, -43.801],
+describe('Agrupamento das pílulas (040, RN-6)', () => {
+  it('o agrupamento por local vale abaixo do zoom 14 e as pílulas se encostam em 84 × 38 px', () => {
+    expect(ZOOM_DO_AGRUPAMENTO).toBe(14);
+    expect(ENCOSTO).toEqual([84, 38]);
+  });
+
+  it('CA-4: locais longe uns dos outros ficam separados (a Ferrovale com 3 e a garagem com 8)', () => {
+    const grupos = juntarEncostadas([
+      unidade('ferrovale', 3, 100, 300),
+      unidade('garagem', 8, 400, 200),
+      unidade('1001', 1, 700, 600),
     ]);
-    desenho.centralizar(-20.126, -43.9);
-
-    expect(elemento.querySelector('.leaflet-control-attribution')!.textContent).toContain(
-      '© OpenStreetMap',
-    );
-    const veiculo = elemento.querySelector<HTMLElement>('.mv-veiculo-no-mapa')!;
-    expect(veiculo.textContent).toBe('1001');
-    expect(veiculo.classList).toContain('selecionado');
-    // A portaria é um marcador só, com o nome do cliente sempre à vista.
-    const portarias = elemento.querySelectorAll<HTMLElement>('.mv-ponto-de-chegada');
-    expect(portarias).toHaveLength(1);
-    expect(portarias[0].title).toBe('Portaria — Mineração Pedra Alta · Linhas 101 e 102');
-    expect(elemento.querySelector('.mv-rotulo-da-portaria')!.textContent).toBe(
-      'Mineração Pedra Alta',
-    );
-    expect(elemento.querySelectorAll('path.leaflet-interactive').length).toBeGreaterThan(0);
-    expect(elemento.querySelector('b')).toBeNull();
-
-    veiculo.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(cliques).toEqual(['v010']);
-
-    desenho.destruir();
-    elemento.remove();
-  });
-});
-
-describe('Prefixos dos veículos que se sobrepõem (polimento do Mapa)', () => {
-  it('o primeiro fica no lugar e o vizinho desce para a vaga livre', () => {
-    // O 1001 e o 1002 no começo da volta: quase no mesmo pixel.
-    expect(
-      afastarSobrepostos([
-        [100, 100],
-        [110, 104],
-      ]),
-    ).toEqual([0, 28]);
+    expect(grupos.map((g) => [g.onibus.length, g.unidades.map((u) => u.localId)])).toEqual([
+      [8, ['garagem']],
+      [3, ['ferrovale']],
+      [1, [null]],
+    ]);
   });
 
-  it('um terceiro no mesmo lugar sobe; os distantes não mexem', () => {
-    expect(
-      afastarSobrepostos([
-        [100, 100],
-        [100, 100],
-        [100, 100],
-        [300, 100],
-        [100, 200],
-      ]),
-    ).toEqual([0, 28, -28, 0, 0]);
+  it('pílulas que se encostam viram uma bolha, no meio ponderado, e as maiores puxam as menores', () => {
+    const grupos = juntarEncostadas([
+      unidade('a', 1, 100, 100),
+      unidade('b', 3, 150, 120),
+      unidade('c', 1, 300, 100),
+    ]);
+    expect(grupos).toHaveLength(2);
+    expect(grupos[0].onibus).toEqual(['b1', 'b2', 'b3', 'a1']);
+    expect(grupos[0].x).toBeCloseTo((150 * 3 + 100) / 4, 6);
+    expect(grupos[0].y).toBeCloseTo((120 * 3 + 100) / 4, 6);
+    expect(grupos[1].onibus).toEqual(['c1']);
   });
 
-  it('no mapa, o segundo prefixo é desenhado mais abaixo', () => {
-    const elemento = document.createElement('div');
-    document.body.appendChild(elemento);
-    const desenho = desenhoComLeaflet(elemento, {
-      aoClicarNoVeiculo: () => undefined,
-      aoFalharOFundo: () => undefined,
-    });
+  it('a pílula do ônibus aberto nunca se junta, nem recebe outras', () => {
+    const grupos = juntarEncostadas([
+      unidade('a', 1, 100, 100, true),
+      unidade('b', 2, 110, 100),
+      unidade('c', 1, 120, 100),
+    ]);
+    expect(grupos.map((g) => g.onibus)).toEqual([['b1', 'b2', 'c1'], ['a1']]);
+  });
 
-    desenho.desenhar(
-      [],
-      [],
-      [
-        { id: 'v010', prefixo: '1001', latitude: -20.258, longitude: -43.801, selecionado: false },
-        {
-          id: 'v011',
-          prefixo: '1002',
-          latitude: -20.2581,
-          longitude: -43.8011,
-          selecionado: false,
-        },
-      ],
-    );
-
-    const prefixos = Array.from(elemento.querySelectorAll<HTMLElement>('.mv-veiculo-no-mapa'));
-    expect(prefixos.map((p) => p.textContent)).toEqual(['1001', '1002']);
-    // O Leaflet põe a âncora na margem: −12 px no lugar, −12 + 28 px quando desce.
-    expect(prefixos.map((p) => p.style.marginTop)).toEqual(['-12px', '16px']);
-
-    desenho.destruir();
-    elemento.remove();
+  it('a partir do zoom 14, a grade ao redor do ponto: 2 colunas até 4 ônibus, 3 depois', () => {
+    expect(posicaoNaGrade(0, 1)).toEqual([0, 0]);
+    expect(posicaoNaGrade(0, 2)).toEqual([-37, 0]);
+    expect(posicaoNaGrade(1, 2)).toEqual([37, 0]);
+    expect(posicaoNaGrade(3, 4)).toEqual([37, 18]);
+    expect(posicaoNaGrade(0, 8)).toEqual([-74, -36]);
+    expect(posicaoNaGrade(7, 8)).toEqual([0, 36]);
   });
 });

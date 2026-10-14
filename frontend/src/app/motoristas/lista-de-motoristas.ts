@@ -285,6 +285,11 @@ export class ListaDeMotoristas implements OnInit {
     void this.router.navigate(['/cadastros/motoristas', motorista.id]);
   }
 
+  /** "Importar planilha" (demanda 012b): a lista recarrega depois de cada importação. */
+  protected importar(): void {
+    void this.acoes.importar(() => this.recarregar());
+  }
+
   protected async novo(): Promise<void> {
     if (await this.acoes.novo()) {
       this.recarregar();

@@ -1,7 +1,7 @@
 ---
 id: 012b
 titulo: Importar a planilha de motoristas, com as validades de CNH, curso e exame, sem expor CPF e CNH
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [012, 011b, 011c, 013b]
 telas: ["Cadastros-Motoristas (cabeçalho da lista: botão Importar planilha; sem design próprio, segue o modal da 012)", "PROMPT-DESIGN B4 (referência de interação: arrastar → prévia → mapear colunas → mostrar o que entra)"]
@@ -166,10 +166,52 @@ Relógio dos testes: **06/10/2026, 06:40** (fuso `America/Sao_Paulo`). Dados: se
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Reaproveita o módulo `importacao` da 012** (leitura, ligação, conferência com assinatura, 409, gravação em bloco, registro e rotas `/api/importacoes/{oQue}`). O módulo ganha três pontos de extensão com padrão neutro em `ImportadorDePlanilha`, para a frota continuar igual: `amostra` (a máscara das amostras do passo 2, RN-6), `registraIdentificacaoDosErros` (as linhas com erro guardadas só com o nº e as mensagens, RN-12) e `noDetalhe` (os cadastrados lidos do cadastro para o detalhe, RN-12).
+- **Motoristas:** `motoristas.internal.ImportacaoDeMotoristas` implementa o importador `motoristas` (campos, sugestões, leitura do CPF e da CNH com zeros à esquerda, AD/AE, conferência pelo CPF, CNH de outro motorista, repetidos, "Não pode dirigir" e a gravação com os documentos pela `aplicarNoCadastro`, com `Auditoria.comDetalhe` para a planilha no histórico). As regras e mensagens do cadastro saem do `ServicoDeMotoristas` sem lançar exceção (`regras`) e a gravação de um novo já conferido vira `gravarNovo`, como na frota.
+- **Sem migração:** o registro usa a tabela `importacao` da V46 (`o_que = 'motoristas'`). A V57 reservada não é usada. Um parágrafo na ADR-031 (RN-1, RN-26 da 012), sem ADR nova.
+- **Tela:** "Importar planilha" no cabeçalho e no estado vazio da lista de motoristas (só administrador), `motoristas/importacao-de-motoristas.ts` com os textos, o modal da 012 sem o bloco "Para as linhas sem essa informação" quando não há padrões e sem identificação nas linhas com erro do detalhe; histórico "Fez o cadastro pela importação da planilha …".
+- **Riscos:** CPF, CNH ou telefone completos escaparem em amostra, mensagem, registro ou log (testes procuram os números em todas as respostas e na saída); a ordem das mensagens e o texto das diferenças dos já cadastrados.
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/012b-importar-planilha-de-motoristas-e-documentos`.
+Branch: `demanda/012b-importar-planilha-de-motoristas`. Sem migração (a V57 reservada não foi usada): o registro é a tabela `importacao` da V46, com `o_que = 'motoristas'`. Sem ADR nova: um parágrafo na ADR-031 (RN-1).
+
+**Como testar manualmente**
+1. Entre como `marcela.bastos@exemplo.com.br` (seed local) e abra Cadastros › Motoristas: "Importar planilha" fica à esquerda de "Novo motorista". Com `diretor.lessa@exemplo.com.br`, o botão não aparece.
+2. Monte no Excel a planilha da seção "Dados de teste" (cabeçalho Nome · CPF · Celular · CNH · Cat. · Admissão · Validade CNH · Toxicológico · Curso; linhas 2 a 4 com Rogério Campos, Hélio Correia e Sabrina Silva do seed; 5 a 8 como na tabela). O teste `ImportacaoDeMotoristasComOSeedTest.exemplo()` gera a mesma planilha.
+3. Arraste o arquivo: no passo 2, CPF, Celular e CNH aparecem como `*******` e os 4 últimos dígitos, e não há o bloco "Para as linhas sem essa informação". Ligue "Toxicológico" a "Validade: Exame toxicológico" e "Curso" a "Validade: Curso de transporte coletivo" e clique em "Continuar": 2 novos, 3 já cadastrados, 2 linhas com erro, "1 vai entrar como “Não pode dirigir”".
+4. Clique em "Importar 2 motoristas": o aviso "2 motoristas cadastrados pela planilha …. 2 linhas com erro ficaram de fora.", a lista com 33 motoristas e Otávio Prado em "Não pode dirigir". O histórico dele diz "Fez o cadastro pela importação da planilha …", com as três validades logo acima.
+5. Reabra o modal: "Últimas importações" mostra a importação; o detalhe traz Lívia Moreira e Otávio Prado (com link para a ficha) e as linhas 7 e 8 só com o número e as mensagens. Na lista de ônibus, a importação de motoristas não aparece.
+
+**Decisões**
+- **Reaproveitamento da 012:** `motoristas.internal.ImportacaoDeMotoristas` implementa `ImportadorDePlanilha` (`oQue = motoristas`); o módulo `importacao` ganhou três métodos `default` (neutros para a frota): `amostra` (máscara das amostras, RN-6), `registraIdentificacaoDosErros` (RN-12) e `noDetalhe` (nomes lidos do cadastro, RN-12). As regras e mensagens do cadastro saem de `ServicoDeMotoristas.regras` (sem lançar) e a gravação de um novo de `ServicoDeMotoristas.gravarNovo`, os mesmos do painel.
+- **Máscara das amostras (RN-6):** vale para valores com só dígitos, espaço e `. , - / ( ) +` e 9 dígitos ou mais; o resultado é sempre `*******` e os 4 últimos dígitos. Datas (8 dígitos) e textos com letras saem como estão.
+- **CPF na conferência:** mascarado como na ficha (`***.456.789-**`); CPF inválido vai vazio, e a tela mostra "—".
+- **Categoria:** vazia ou fora de D, E, AD e AE dá "Categoria da CNH: use D ou E" (a demanda só dá o texto para o valor inválido; o "Escolha a categoria da CNH" do painel não faz sentido na planilha).
+- **Mensagem da planilha acima de 5 MB:** "A planilha passa de 5 MB. Apague as colunas que não são dos motoristas ou envie um CSV." [HIPÓTESE: a RN-1 só troca o texto de "nenhuma linha"; o "da frota" não faz sentido aqui].
+- **Já cadastrado:** só as células com valor nas colunas ligadas são comparadas. Nome, Telefone e Número da CNH entram só pelo nome; Categoria da CNH, Admissão e as validades com os valores ("Validade da CNH (planilha 20/10/2027; sistema 20/10/2026)"), juntas com "e" como no exemplo da RN-8. O artigo de "Validade da/do <tipo>" sai da primeira palavra do tipo (feminino quando termina em "a", "ção" ou "dade", e a CNH), porque os nomes dos tipos são configuráveis. Desativado: "Já cadastrado (desativado). Nada muda.", como na 012.
+- **Repetidos:** o CPF repetido vale para todas as linhas (é a chave); a CNH repetida e a CNH de outro motorista são conferidas só entre as linhas que seriam novas, como placa e RENAVAM na 012. Novo sem aviso: "Vai ser cadastrado.", como na 012.
+- **Modal da 037c (merge da main):** o modal ficou no design novo (sem barra de passos, "Colunas encontradas" com o primeiro exemplo e os três no título, resumo em faixas). Os motoristas têm o título "Importar planilha de motoristas", a faixa "1 sem data de documento · completar depois" (como a frota) e "1 vai entrar como “Não pode dirigir”" no lugar do "parado". As amostras continuam mascaradas pela API.
+- **Perguntas não bloqueantes:** P-1 a P-3 seguem a decisão já registrada (recomendação do analista).
+- **CA-8 (hora no histórico):** como na 012, o histórico grava com `Instant.now()` (ADR-019); o teste confere o autor e a ordem, e o relógio da demo só no registro da importação (CA-10).
+
+**Testes por critério**
+- CA-1: `ImportacaoDeMotoristasComOSeedTest.ca1_*` (5 rotas × diretor, administrativo, tráfego, manutenção, cliente e um motorista criado no teste → 403 em ProblemDetail pt-BR) e `lista-de-motoristas-012b.spec.ts` (botão para a admin; diretor, administrativo e tráfego sem o botão).
+- CA-2: `ImportacaoDeMotoristasComOSeedTest.ca2_*` e `modal-de-importacao-012b.spec.ts` (CA-2).
+- CA-3: `ImportacaoDeMotoristasComOSeedTest.ca3_ca4_*` e `modal-de-importacao-012b.spec.ts` (CA-3, sem o bloco de padrões).
+- CA-4: `ImportacaoDeMotoristasComOSeedTest.ca3_ca4_*` (a resposta da leitura sem os números), `ValoresDaPlanilhaDeMotoristasTest.ca4_*` e `modal-de-importacao-012b.spec.ts` (CA-4).
+- CA-5: `ImportacaoDeMotoristasComOSeedTest.ca5_*` (resumo, as 7 linhas, a resposta e o log sem CPF nem CNH), `ValoresDaPlanilhaDeMotoristasTest.ca5_*` e `modal-de-importacao-012b.spec.ts` (CA-5).
+- CA-6: `ImportacaoDeMotoristasComOSeedTest.ca6_*` e `ValoresDaPlanilhaDeMotoristasTest.ca6_*`.
+- CA-7: `ImportacaoDeMotoristasComOSeedTest.ca7_ca8_ca10_*` e `lista-de-motoristas-012b.spec.ts` (CA-7, recarregar e o aviso).
+- CA-8: `ImportacaoDeMotoristasComOSeedTest.ca7_ca8_ca10_*` (ficha, documentos, histórico e CPF e CNH sensíveis na entrada de criação) e `lista-de-motoristas-012b.spec.ts` (CA-8, texto do histórico).
+- CA-9: `ImportacaoDeMotoristasComOSeedTest.ca9_*` e `modal-de-importacao-012b.spec.ts` (CA-9).
+- CA-10: `ImportacaoDeMotoristasComOSeedTest.ca7_ca8_ca10_*` (registro no banco sem nome, CPF, CNH nem telefone das linhas com erro; detalhe com os nomes; sem arquivo no storage) e `modal-de-importacao-012b.spec.ts` (CA-10).
+- CA-11: `ImportacaoDeMotoristasApiTest.ca11_*` (pela API e por query no contexto de B).
+- Os testes da 012 (`ImportacaoComOSeedTest`, `ImportacaoApiTest`, `modal-de-importacao.spec.ts`) continuam passando com os pontos de extensão.
+
+**Débitos técnicos**
+- Corrida com o painel durante a gravação (o banco recusa o CPF repetido) vira 409, como na 012; o aviso de violação de unicidade que o driver do banco escreve no log pode conter o valor da chave. O mesmo vale para o painel da 013b; fica para uma demanda de logs.
+- Sem ponta a ponta próprio da importação (a 012 também não tem): o fluxo do modal é coberto pelos testes de componente e de integração.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/012b-importar-planilha-de-motoristas-e-documentos.md`.
+Sem QA, por decisão da Isabela.

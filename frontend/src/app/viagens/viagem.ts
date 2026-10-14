@@ -41,6 +41,12 @@ export interface ResumoDaViagem {
   motivo: string | null;
   /** Criada pela tela há menos de 24 horas: selo "Nova" (018d, RN-5). */
   nova?: boolean;
+  /** "Contagem (Cidade Industrial) → Ferrovale": só na lista (032a, RN-23). */
+  linhaNome?: string;
+  /** Os prefixos dos ônibus dos trechos, em ordem ("1009", "1007"); vazio sem trechos (032a, RN-23). */
+  veiculosDosTrechos?: string[];
+  /** Excluída (018b, RN-10): só vem na lista pedida com as excluídas (032a, RN-9). */
+  excluida?: boolean;
 }
 
 export interface TrechoDaViagem {
@@ -74,6 +80,27 @@ export interface Viagem {
   turnoId?: string;
   /** A versão gravada: a edição e a correção mandam a que o painel abriu (018d, RN-14). */
   versao?: number;
+  /** O que o painel no design mostra a mais (032b, RN-21). */
+  complemento?: ComplementoDaViagem;
+}
+
+/** Contato do cliente, ônibus, motorista e a marca de "regular avulsa" (032b, RN-21). */
+export interface ComplementoDaViagem {
+  /** "Sílvia Rangel"; nulo sem contato no cadastro do cliente. */
+  contatoDoCliente: string | null;
+  /** O ônibus da viagem e os dos trechos. */
+  onibus: OnibusDaViagem[];
+  motorista: { id: string; cnh: string | null; situacao: string } | null;
+  /** Regular criada à mão (018d): "Regular avulsa". */
+  avulsa: boolean;
+}
+
+export interface OnibusDaViagem {
+  id: string;
+  prefixo: string;
+  tipo: 'onibus' | 'micro' | 'van' | string;
+  lugares: number;
+  ano: number;
 }
 
 /** Um contrato do painel "Nova viagem" (GET /api/viagens/opcoes-da-nova, 018d, RN-1). */
@@ -85,8 +112,14 @@ export interface ContratoDaNova {
   vigenciaInicio: string | null;
   vigenciaFim: string | null;
   turnos: { id: string; codigo: string; inicio: string; fim: string }[];
-  /** Sem duração, a chegada é digitada (RN-1). */
-  linhas: { id: string; codigo: string; nome: string; duracaoMin: number | null }[];
+  /** Sem duração, a chegada é digitada (RN-1). Os km são do cadastro da linha (032b, RN-22). */
+  linhas: {
+    id: string;
+    codigo: string;
+    nome: string;
+    duracaoMin: number | null;
+    km?: number | null;
+  }[];
 }
 
 export type GrupoDaOpcao = 'SUGERIDO' | 'OUTRO' | 'INDISPONIVEL';
@@ -101,6 +134,14 @@ export interface OpcaoDeEscolha {
   descricao: string | null;
   /** "na oficina", "já está na volta das 18:05"; no OUTRO, o aviso de lugares. */
   motivo: string | null;
+  /** A frase da recusa ("Paulo Barbosa já está na volta das 18:05 — escolha outro."); nula no livre. */
+  recusa?: string | null;
+  /** Ônibus (032b, RN-22): "onibus", "micro" ou "van", os lugares e o ano; nulos no motorista. */
+  tipo?: string | null;
+  lugares?: number | null;
+  ano?: number | null;
+  /** Motorista (032b): a categoria da CNH; nula no ônibus. */
+  cnh?: string | null;
 }
 
 /** O horário para as sugestões. */
@@ -179,9 +220,13 @@ export interface EntradaDoHistoricoDaViagem {
 export class ViagensService {
   private readonly http = inject(HttpClient);
 
+  /**
+   * A lista da aba, com as excluídas marcadas (032a, RN-9): a tela só as mostra com o filtro "Status:
+   * excluída", mas conta quantas há no menu do chip.
+   */
   listar(aba: Aba): Observable<ResumoDaViagem[]> {
     return this.http.get<ResumoDaViagem[]>('/api/viagens', {
-      params: new HttpParams().set('aba', aba),
+      params: new HttpParams().set('aba', aba).set('excluidas', true),
     });
   }
 

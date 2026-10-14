@@ -147,10 +147,11 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 	/**
 	 * Documento de tipo ativo que pede atenção numa data (019a, RN-5; 016a, RN-1 e RN-2): vencido,
 	 * crítico, atenção ou, para tipo obrigatório sem documento, sem data ({@code validade} e
-	 * {@code dias} nulos).
+	 * {@code dias} nulos). {@code tipoId} e {@code documentoId} (nulo no "sem data") abrem o modal da
+	 * renovação direto da linha da tela de Alertas (033a, RN-8).
 	 */
 	record Alerta(UUID donoId, String tipo, boolean obrigatorio, LocalDate validade, SituacaoDoDocumento situacao,
-			Long dias) {
+			Long dias, UUID tipoId, UUID documentoId) {
 	}
 
 	/** Os alertas dos donos e as faixas da empresa usadas no cálculo, lidos na mesma transação. */
@@ -183,14 +184,15 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 				if (situacao == SituacaoDoDocumento.VENCIDO || situacao == SituacaoDoDocumento.CRITICO
 						|| situacao == SituacaoDoDocumento.ATENCAO) {
 					lista.add(new Alerta(d.getDonoId(), t.getNome(), t.isObrigatorio(), d.getValidade(), situacao,
-							CalculoDaSituacao.dias(d.getValidade(), data)));
+							CalculoDaSituacao.dias(d.getValidade(), data), t.getId(), d.getId()));
 				}
 			}
 			for (UUID dono : donos) {
 				java.util.Set<UUID> tem = comDocumento.getOrDefault(dono, java.util.Set.of());
 				for (TipoDeDocumento t : tiposAtivos) {
 					if (t.isObrigatorio() && !tem.contains(t.getId())) {
-						lista.add(new Alerta(dono, t.getNome(), true, null, SituacaoDoDocumento.SEM_DATA, null));
+						lista.add(new Alerta(dono, t.getNome(), true, null, SituacaoDoDocumento.SEM_DATA, null, t.getId(),
+								null));
 					}
 				}
 			}

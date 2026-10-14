@@ -38,6 +38,15 @@ class AlertasController {
 	record Total(long total) {
 	}
 
+	/**
+	 * O que a linha de documento leva para "Anexar" abrir o modal da 011a sem ler a aba do dono (033a,
+	 * RN-8 e RN-14).
+	 * @param documentoId o documento atual; nulo no "sem data — completar" (modo "Informar documento")
+	 * @param dono como o dono aparece no texto ("ônibus 1003", "Rogério Campos")
+	 */
+	record DocumentoDoAlerta(UUID tipoId, UUID documentoId, String tipo, boolean obrigatorio, String dono) {
+	}
+
 	private final PainelDeAlertas painel;
 	private final ServicoDeDocumentos documentos;
 
@@ -73,9 +82,28 @@ class AlertasController {
 
 	private static AlertaNaTela naTela(PainelDeAlertas.AlertaDoDono a) {
 		ServicoDeDocumentos.Alerta alerta = a.alerta();
-		String prazo = alerta.dias() == null ? "sem data — completar" : AlertasNoInicio.textoDaSituacao(alerta.dias());
+		String prazo = alerta.dias() == null ? "sem data — completar" : prazoNaTela(alerta.dias());
 		return new AlertaNaTela(severidade(a.situacao()), "documento", a.texto(), prazo, alerta.validade(), null,
-				a.donoTipo().codigo(), a.donoId(), null);
+				a.donoTipo().codigo(), a.donoId(), new DocumentoDoAlerta(alerta.tipoId(), alerta.documentoId(),
+						alerta.tipo(), alerta.obrigatorio(), a.dono()));
+	}
+
+	/**
+	 * O prazo do documento com os textos curtos do design, só na tela de Alertas (033a, RN-7): "venceu
+	 * ontem", "venceu há 6 dias", "vence hoje", "1 dia", "9 dias". A aba Documentos e o Início continuam
+	 * com os da 011a ({@link AlertasNoInicio#textoDaSituacao(long)}).
+	 */
+	static String prazoNaTela(long dias) {
+		if (dias == -1) {
+			return "venceu ontem";
+		}
+		if (dias < 0) {
+			return "venceu há " + -dias + " dias";
+		}
+		if (dias == 0) {
+			return "vence hoje";
+		}
+		return dias + (dias == 1 ? " dia" : " dias");
 	}
 
 	private static AlertaNaTela naTela(PainelDeAlertas.AlertaDeFonte a) {

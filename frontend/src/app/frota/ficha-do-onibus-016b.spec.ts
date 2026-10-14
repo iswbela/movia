@@ -16,6 +16,7 @@ import { ModalAvisar } from '../pendencias/modal-avisar';
 import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { Onibus, ProblemaQueImpede, textoDoProblema } from './onibus';
+import { responderProblemas } from './problemas-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -92,6 +93,7 @@ describe('Ficha do ônibus com o problema avisado (016b)', () => {
     http
       .match((r) => r.url.endsWith('/documentos'))
       .forEach((r) => r.flush({ linhas: [], situacao: SITUACAO_VAZIA }));
+    responderProblemas(http);
     http.verify();
   });
 

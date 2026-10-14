@@ -1,31 +1,51 @@
-/* Aba Documentos da ficha do ônibus (design Cadastros-Onibus). */
+/* Aba Documentos das fichas (design Cadastros-Onibus, `fx.docs`; medidas da 037c, RN-8): a tabela em grade
+   de 5 colunas, cabeçalho em 14 px 700 e linhas com a borda de cima. */
 .rolagem {
   overflow-x: auto;
 }
 
 table {
-  width: 100%;
-  border-collapse: collapse;
+  display: flex;
+  flex-direction: column;
+  min-width: 900px;
   font: 400 14px/1.4 var(--mv-fonte);
   color: var(--mv-lista-texto);
 }
 
+thead,
+tbody {
+  display: contents;
+}
+
+tr {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.3fr) 120px 210px minmax(170px, 1fr) 170px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+thead tr {
+  padding: 0 0 10px;
+  border-top: 0;
+}
+
 th,
 td {
-  padding: 12px 14px;
-  border-top: 1px solid var(--mv-lista-divisor);
+  min-width: 0;
+  padding: 0;
   text-align: left;
-  vertical-align: middle;
 }
 
 th {
-  font: 600 14px/1.25 var(--mv-fonte);
-  color: var(--mv-lista-apoio);
+  font: 700 14px/1.25 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
   white-space: nowrap;
 }
 
 .documento {
-  font-weight: 600;
+  font: 700 15px/1.4 var(--mv-fonte);
 }
 
 .opcional {
@@ -44,7 +64,7 @@ th {
   gap: 6px;
   padding: 2px 10px;
   border-radius: 999px;
-  font: 600 14px/1.4 var(--mv-fonte);
+  font: 700 14px/1.4 var(--mv-fonte);
   white-space: nowrap;
 
   &.vencido {
@@ -74,7 +94,9 @@ th {
 }
 
 .arquivo {
-  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sem-arquivo {
@@ -83,7 +105,7 @@ th {
 
 .nome-do-arquivo {
   display: inline-block;
-  max-width: 240px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -118,7 +140,7 @@ th {
 }
 
 .acao {
-  text-align: right;
+  justify-self: end;
   white-space: nowrap;
 }
 
@@ -128,17 +150,18 @@ th {
   border-radius: 999px;
   background: var(--mv-lista-grafite);
   color: var(--mv-cor-branco);
-  font: 600 14px/1 var(--mv-fonte);
+  font: 700 14px/1.2 var(--mv-fonte);
+  white-space: nowrap;
   cursor: pointer;
 
   &.claro {
-    background: var(--mv-casca-fundo);
+    background: var(--mv-lista-chip-neutro);
     color: var(--mv-lista-texto);
   }
 }
 
 .nota {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   font: 400 14px/1.45 var(--mv-fonte);
   color: var(--mv-lista-apoio);
 }

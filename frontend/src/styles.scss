@@ -120,6 +120,11 @@
   --mv-lista-botao-hover: #f0f1f3;
   --mv-lista-mais-hover: #eceef1;
   --mv-sombra-menu-da-lista: 0 12px 32px rgba(20, 24, 40, 0.16);
+  /* Ficha do ônibus (037c): área tracejada dos arquivos e fio da linha do tempo da aba Problemas */
+  --mv-tracejado-do-arquivo: #dcdee2;
+  --mv-fio-da-linha-do-tempo: #ebedf0;
+  --mv-conserto-aberto-texto: #5c2a06;
+  --mv-botao-claro-hover: #e6e8ec;
 
   /* Documentos: situação de cada documento e "Parado (documento)" (design Cadastros-Onibus e Alertas, 011a) */
   --mv-documento-vencido-fundo: #fdecea;
@@ -135,6 +140,8 @@
   /* Selo da aba Documentos e bolinha do contador "parados por documento" */
   --mv-documento-selo-vencido: #e23a2b;
   --mv-documento-selo-pendente: #e0702a;
+  /* Área tracejada do modal "Anexar documento renovado" aberto por Alertas (033a) */
+  --mv-documento-area-borda: #dcdee2;
   /* Folga, férias e afastamento do motorista (034): cinza-azulado, com ícone e texto */
   --mv-ausencia-fundo: #e8edf4;
   --mv-ausencia-texto: #3b4a60;
@@ -197,6 +204,11 @@
   --mv-alerta-planejamento: #7a95a8;
   --mv-alerta-planejamento-texto: #4a6274;
   --mv-alerta-planejamento-fundo: #eceff3;
+  /* Textos de apoio mais claros do design Alertas: "Vencimentos e alertas", "N alertas", "Categoria" (033a) */
+  --mv-alerta-discreto: #8a8986;
+  /* Botões em pílula cinza da linha ("Anexar", 033a) */
+  --mv-alerta-botao-cinza-hover: #e6e8ec;
+  --mv-alerta-botao-claro-hover: #f0f1f3;
 
   /* Viagens: status com cor + ícone + texto (prompts-design B5) e barras da linha do tempo (018a) */
   --mv-viagem-no-horario-fundo: #eaf6ef;
@@ -214,10 +226,33 @@
   --mv-viagem-barra-cinza: #b9bcc2;
   --mv-viagem-barra-vermelha: #e23a2b;
 
-  /* Relatórios (029, design Relatorios): barra de pontualidade e quadro por motivo. */
+  /* Relatórios (029 e 039, design Relatorios): barras, rosca, viagens por dia e margem. O vermelho das não
+     realizadas é o da marca (ADR-011). */
   --mv-relatorio-barra: #2f6fd6;
   --mv-relatorio-atraso: #f0a86a;
-  --mv-relatorio-nao-realizada: #e23a2b;
+  --mv-relatorio-nao-realizada: var(--mv-cor-marca);
+  --mv-relatorio-azul: #2f6fd6;
+  --mv-relatorio-roxo: #7a56c2;
+  --mv-relatorio-laranja: #e0702a;
+  --mv-relatorio-verde: #2a9d4f;
+  --mv-relatorio-amarelo: #d9a300;
+  --mv-relatorio-dia-util-foco: #2259b8;
+  --mv-relatorio-fim-de-semana: #c5d5f1;
+  --mv-relatorio-fim-de-semana-foco: #93b0e3;
+  --mv-relatorio-dica-fundo: #24221f;
+  --mv-relatorio-dica-titulo: #bdbcba;
+  --mv-relatorio-dica-rotulo: #d6d5d3;
+  --mv-relatorio-dica-motivo: #ffb4a8;
+  --mv-relatorio-sombra-dica: 0 10px 28px rgba(20, 24, 40, 0.2);
+  --mv-relatorio-chip-neutro: #f5f6f8;
+  --mv-relatorio-grade: #eef0f3;
+  --mv-relatorio-eixo: #e3e6ea;
+  --mv-relatorio-trilho: #f1f2f4;
+  --mv-relatorio-discreto: #8a8986;
+  --mv-relatorio-dia-fim-de-semana: #b0afad;
+  --mv-relatorio-exportar-hover: #3a3835;
+  --mv-relatorio-pilula-hover: #f0f1f3;
+  --mv-raio-indicador: 18px;
 
   /* Financeiro (030a, design Financeiro): cores de estado do design; o vermelho de destaque é o da marca. */
   --mv-financeiro-vencida-fundo: #fdecea;
@@ -274,24 +309,36 @@
   --mv-botao-escuro-hover: #000000;
   --mv-aviso-sombra: 0 12px 32px rgba(20, 24, 40, 0.24);
 
-  /* Mapa (025): uma cor por contrato, na ordem dos contratos, sem o azul dos veículos em viagem.
-     O Leaflet desenha com atributos SVG: a tela lê estes valores com getComputedStyle. */
-  --mv-mapa-contrato-1: #e11d2e;
-  --mv-mapa-contrato-2: #2f9e44;
-  --mv-mapa-contrato-3: #e8590c;
-  --mv-mapa-contrato-4: #7048e8;
-  --mv-mapa-contrato-5: #0c8599;
-  --mv-mapa-contrato-6: #c2255c;
-  --mv-mapa-contrato-7: #5c940d;
-  --mv-mapa-contrato-8: #495057;
-  --mv-mapa-ponto-fundo: #ffffff;
-  --mv-mapa-veiculo: #2f6fd6;
-  --mv-mapa-veiculo-halo: rgba(47, 111, 214, 0.35);
-  --mv-mapa-veiculo-trilho: #f0eeed;
-  --mv-mapa-veiculo-chegada: #7d7979;
-  --mv-mapa-fundo: #eef0ec;
+  /* Mapa (040, design Mapa.html): a cor de cada situação (bolinha, anel da pílula e selo), com o fundo e
+     o texto do selo; o vermelho do documento é o da marca (ADR-011). O Leaflet desenha os traços com
+     atributos SVG: a tela lê estes valores com getComputedStyle. */
+  --mv-mapa-em-viagem: #2f6fd6;
+  --mv-mapa-em-viagem-fundo: #e8eefb;
+  --mv-mapa-em-viagem-texto: #2456a8;
+  --mv-mapa-aguardando: #2a9d4f;
+  --mv-mapa-aguardando-fundo: #eaf6ef;
+  --mv-mapa-aguardando-texto: #1b6b33;
+  --mv-mapa-garagem: #6b6966;
+  --mv-mapa-garagem-fundo: #f0f1f3;
+  --mv-mapa-garagem-texto: #4b4a48;
+  --mv-mapa-oficina: #e0702a;
+  --mv-mapa-oficina-fundo: #fff5ea;
+  --mv-mapa-oficina-texto: #a3470a;
+  --mv-mapa-documento: var(--mv-cor-marca);
+  --mv-mapa-documento-fundo: #fdecea;
+  --mv-mapa-documento-texto: var(--mv-cor-marca-hover);
+  --mv-mapa-grafite: #24221f;
+  --mv-mapa-grafite-hover: #3a3835;
+  --mv-mapa-trajeto-feito: #8a8986;
+  --mv-mapa-fundo: #eef0f2;
   --mv-mapa-fundo-sem-camada: #e9ebe7;
-  --mv-mapa-portaria: #1f2937;
+  --mv-mapa-sombra-controle: 0 2px 8px rgba(20, 24, 40, 0.12);
+  --mv-mapa-sombra-painel: 0 18px 48px rgba(20, 24, 40, 0.22);
+  --mv-mapa-texto-claro: #d6d4d0;
+  --mv-mapa-texto-claro-apoio: #b0afad;
+  --mv-mapa-apoio: #8a8986;
+  --mv-mapa-interruptor: #dcdee2;
+  --mv-mapa-divisor: #f0f1f3;
 
   /* Tipografia */
   --mv-fonte: 'Poppins', system-ui, sans-serif;
@@ -362,48 +409,4 @@ a:hover {
 
 .mv-veu-modal-claro {
   background: rgba(36, 34, 31, 0.45);
-}
-
-/* Marcadores do Mapa (025), criados pelo Leaflet fora dos componentes. */
-.mv-veiculo-no-mapa {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--mv-mapa-veiculo);
-  color: var(--mv-cor-branco);
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-
-  &.selecionado {
-    outline: 3px solid var(--mv-mapa-veiculo-halo);
-  }
-}
-
-/* A portaria do cliente: um marcador só para todas as linhas que chegam nela. */
-.mv-ponto-de-chegada {
-  border: 3px solid var(--mv-mapa-portaria);
-  border-radius: 4px;
-  background: var(--mv-cor-branco);
-}
-
-.mv-rotulo-da-portaria.leaflet-tooltip {
-  padding: 2px 8px;
-  border: none;
-  border-radius: 999px;
-  background: var(--mv-cor-branco);
-  color: var(--mv-mapa-portaria);
-  font-family: var(--mv-fonte);
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.15);
-
-  &::before {
-    display: none;
-  }
-
-  &.apagado {
-    opacity: 0.4;
-  }
 }
