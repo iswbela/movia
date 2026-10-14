@@ -16,7 +16,6 @@ import { Paginacao } from '../compartilhado/lista/paginacao';
 import { diaEmSaoPaulo } from '../compartilhado/lista/periodo';
 import { Relogio } from '../compartilhado/relogio';
 import { notaDoParadoHaDias } from '../documentos/documento';
-import { textoDoFaltam } from '../manutencao/manutencao';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoOnibus } from './acoes-do-onibus';
 import { ColunaDaFrota, EstadoDaListaDeOnibus } from './estado-da-lista';
@@ -30,6 +29,7 @@ import {
   textoDaIdade,
   textoDoKm,
 } from './onibus';
+import { Celula, SITUACOES_DO_DIA, celulaDaPreventiva, celulaDoVencimento } from './situacao-do-dia';
 
 const POR_PAGINA = 12;
 
@@ -44,22 +44,6 @@ interface Linha {
   manutencao: string[];
   pendencia: boolean;
 }
-
-/** Um texto de duas linhas da tabela: o rótulo em cinza e o valor com a cor da situação. */
-interface Celula {
-  rotulo: string;
-  texto: string;
-  tom: 'vencido' | 'alerta' | 'normal' | 'vazio';
-}
-
-/** Chip, ícone e ordem de cada situação do dia (037a, RN-2 e RN-15). */
-const SITUACOES: Record<SituacaoDoDia, { rotulo: string; icone: string; ordem: number }> = {
-  parado: { rotulo: 'Parado (documento)', icone: '■', ordem: 0 },
-  oficina: { rotulo: 'Na oficina', icone: '◔', ordem: 1 },
-  viagem: { rotulo: 'Em viagem', icone: '▶', ordem: 2 },
-  pronto: { rotulo: 'Pronto para rodar', icone: '✓', ordem: 3 },
-  desativado: { rotulo: 'Desativado', icone: '–', ordem: 4 },
-};
 
 /** Visões salvas fixas do design (037a, RN-9). */
 const VISOES: { rotulo: string; selecao: Record<string, string[]>; precisaDeLinhas: boolean }[] = [
@@ -114,7 +98,7 @@ export class ListaDeOnibus implements OnInit {
   private readonly indiceDaPagina = this.lista.pagina;
 
   protected readonly rotuloDoTipo = ROTULO_DO_TIPO;
-  protected readonly situacoes = SITUACOES;
+  protected readonly situacoes = SITUACOES_DO_DIA;
   protected readonly textoDaIdade = textoDaIdade;
   protected readonly textoDoKm = textoDoKm;
 
@@ -507,41 +491,12 @@ export class ListaDeOnibus implements OnInit {
 
   /** "Próximo vencimento" (037a, RN-13). */
   protected vencimentoDa(l: Linha): Celula {
-    const v = l.onibus.proximoVencimento;
-    if (!v) {
-      return { rotulo: '', texto: '—', tom: 'vazio' };
-    }
-    switch (v.situacao) {
-      case 'SEM_DATA':
-        return { rotulo: v.tipo, texto: 'sem data — completar', tom: 'alerta' };
-      case 'VENCIDO':
-        return { rotulo: v.tipo, texto: `venceu ${diaMes(v.validade!)}`, tom: 'vencido' };
-      case 'CRITICO':
-      case 'ATENCAO':
-        return {
-          rotulo: v.tipo,
-          texto:
-            v.dias === 0
-              ? 'vence hoje'
-              : `vence ${diaMes(v.validade!)} · em ${v.dias} ${v.dias === 1 ? 'dia' : 'dias'}`,
-          tom: 'alerta',
-        };
-      default:
-        return { rotulo: v.tipo, texto: diaMesAno(v.validade!), tom: 'normal' };
-    }
+    return celulaDoVencimento(l.onibus.proximoVencimento);
   }
 
   /** "Próxima preventiva" sem o "Próxima ·" (037a, RN-14); "—" no desativado ou sem plano. */
   protected preventivaDa(l: Linha): Celula {
-    const p = l.onibus.ativo ? l.onibus.proximaPreventiva : null;
-    if (!p) {
-      return { rotulo: '', texto: '—', tom: 'vazio' };
-    }
-    return {
-      rotulo: p.item,
-      texto: textoDoFaltam(p),
-      tom: p.situacao === 'vencida' ? 'vencido' : p.situacao === 'proxima' ? 'alerta' : 'normal',
-    };
+    return celulaDaPreventiva(l.onibus.proximaPreventiva, l.onibus.ativo);
   }
 
   protected abrirFicha(onibus: Onibus): void {
@@ -600,18 +555,6 @@ const HORA = new Intl.DateTimeFormat('pt-BR', {
   hourCycle: 'h23',
 });
 
-/** "2026-10-15" vira "15/10". */
-function diaMes(iso: string): string {
-  const [, mes, dia] = iso.split('-');
-  return `${dia}/${mes}`;
-}
-
-/** "2027-04-01" vira "01/04/27". */
-function diaMesAno(iso: string): string {
-  const [ano, mes, dia] = iso.split('-');
-  return `${dia}/${mes}/${ano.slice(2)}`;
-}
-
 /** A seleção sem filtros vazios, com os valores em ordem, para comparar com a de uma visão. */
 function chaveDaSelecao(s: Selecao): string {
   return JSON.stringify(
@@ -669,7 +612,7 @@ function valorDaColuna(l: Linha, coluna: ColunaDaFrota): string | number | null 
     case 'km':
       return o.kmAtual;
     case 'situacao':
-      return SITUACOES[l.situacao].ordem;
+      return SITUACOES_DO_DIA[l.situacao].ordem;
     case 'vencimento':
       // "sem data" primeiro, depois pelos dias para vencer (RN-15).
       if (!o.proximoVencimento) {

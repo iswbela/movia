@@ -76,8 +76,47 @@ export interface Onibus {
   documentos?: PiorDocumento | null;
   /** Só na lista: preventivas e consertos abertos (037a, RN-8). */
   manutencao?: ManutencaoDoOnibus | null;
-  /** Só na lista: algum problema avisado em aberto (037a, RN-7). */
+  /** Algum problema avisado em aberto (037a, RN-7). */
   problemaEmAberto?: boolean | null;
+  /** Só na ficha: próxima viagem, viagens de hoje e exigências de idade (037b, RN-13). */
+  ficha?: DadosDaFicha | null;
+}
+
+/** O que só a ficha tem (037b, RN-13). */
+export interface DadosDaFicha {
+  /** A próxima viagem programada, de hoje até 7 dias; nula sem nenhuma e para a manutenção. */
+  proximaViagem: { id: string; data: string; saida: string; linha: string } | null;
+  /** Quantas viagens programadas de hoje ainda estão com o ônibus (RN-5). */
+  viagensProgramadasDeHoje: number;
+  /**
+   * A idade máxima do contrato da linha padrão ou, na Reserva, dos contratos vigentes que a têm (RN-8);
+   * nula para a manutenção.
+   */
+  exigencias: { cliente: string; idadeMaxima: number | null }[] | null;
+}
+
+/** Uma viagem da aba Viagens da ficha (037b, RN-11). */
+export interface ViagemDoOnibus {
+  id: string;
+  numero: string;
+  data: string;
+  saidaPrevista: string | null;
+  cliente: string;
+  linha: string;
+  linhaNome: string | null;
+  turno: string;
+  sentido: string;
+  motorista: string | null;
+  status: 'programada' | 'em_andamento' | 'concluida' | 'cancelada' | 'nao_realizada';
+  atrasoMin: number;
+  acimaDaTolerancia: boolean;
+  extra: boolean;
+}
+
+/** As últimas e as próximas viagens do ônibus (037b, RN-10). */
+export interface ViagensDoOnibus {
+  ultimas: ViagemDoOnibus[];
+  proximas: ViagemDoOnibus[];
 }
 
 /** A situação do dia na lista (037a, RN-2), nesta precedência: desativado, parado, oficina, viagem, pronto. */
@@ -104,6 +143,9 @@ export interface LinhaPadrao {
   idadeMaxima: number | null;
   /** Quantas outras linhas o ônibus tem na escala padrão. */
   maisLinhas: number;
+  /** O nome da linha, "Contagem (Cidade Industrial) → Ferrovale" (037b, RN-7). */
+  nome?: string;
+  contratoId?: string;
 }
 
 export interface ProximoVencimento {
@@ -119,6 +161,8 @@ export interface ManutencaoDoOnibus {
   preventivaVencida: boolean;
   preventivaProxima: boolean;
   consertosAbertos: number;
+  /** Itens do plano vencidos ou próximos: com os consertos, o selo da aba Manutenção (037b, RN-3). */
+  preventivasVencidasOuProximas?: number;
 }
 
 /** A lista com a faixa de atenção da empresa (o "30" de "Vence em até 30 dias", 037a). */
@@ -277,6 +321,11 @@ export class OnibusService {
     return this.http
       .post<{ valor: string | null }>(`/api/onibus/${id}/mostrar/${campo}`, {})
       .pipe(map((r) => r.valor));
+  }
+
+  /** A aba Viagens da ficha (037b, RN-10). */
+  viagens(id: string): Observable<ViagensDoOnibus> {
+    return this.http.get<ViagensDoOnibus>(`/api/onibus/${id}/viagens`);
   }
 
   historico(id: string, pagina: number): Observable<PaginaDoHistorico> {
