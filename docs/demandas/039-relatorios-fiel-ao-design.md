@@ -192,6 +192,7 @@ Dados: seed local da IML (com 026, 028 e a extensão da 029), D = 06/10/2026, re
 - **Versões do design:** só há uma. As propriedades do protótipo (`comparar`, `tendencia`, `leitura`) controlam blocos que ficam fora (RN-9).
 - **Divergências de número com o protótipo:** o design mostra margens de 24,3%, 25,3% etc. e "R$ 410,6 mil". Vale a massa (028 e `docs/polimento.md`). O design mostra motivos que não existem na massa ("Pane mecânica"); valem os textos da massa (029).
 - **Ordem do resultado por contrato:** pelas previstas, que reproduz a ordem do design sem campo novo e resolve, nesta tela, o item "ordem das linhas igual ao design" do `docs/polimento.md`.
+- **Celular:** o design não tem versão de celular; para não rolar de lado em 375 px (`e2e/celular.spec.ts`), abaixo de 768 px só o dia 1 e os múltiplos de 5 têm número embaixo das barras.
 - **Polimento:** ao entregar, o dev tira de `docs/polimento.md` a linha "Relatórios · meta de pontualidade" (vira fora do escopo registrado aqui) e atualiza a linha 11 para dizer que Relatórios foi conferido.
 
 <!-- ===== Seções do DEV ===== -->
@@ -224,7 +225,7 @@ Branch: `demanda/039-relatorios-fiel-ao-design`.
 | CA-7 | `relatorios.spec.ts` "039 CA-7" (tráfego sem chamar `/api/medicoes` e `/api/rentabilidade`, administrativo, manutenção); `RelatoriosComOSeedTest.d039_ca7_trafegoVeOsDiasMasNaoOsValores` e `ca5_trafegoEAdministrativoVeem…` (029); `RelatoriosApiTest.ca5_quatroPerfisVeem_manutencaoMotoristaEClienteRecebem403` (029); `e2e/relatorios.spec.ts` "039 CA-7" e "029 CA-5" |
 | CA-8 | `RelatoriosApiTest.d039_ca8_empresaBVeSoOsDiasOVeiculoEOContratoDela` (dias, veículo, medições e rentabilidade só da empresa B) |
 | CA-9 | `relatorios.spec.ts` "039 CA-9: esqueleto de cada quadro…" e "039 CA-9: dinheiro carregando e depois com erro…" |
-| CA-10 | Capturas em 1440 × 900 do app (diretor, setembro) e do `Relatorios.dc.html`, anexadas ao PR |
+| CA-10 | Capturas em 1440 de largura do app (diretor, setembro, seed com D = 06/10/2026) e do `Relatorios.dc.html`, comparadas lado a lado; o resultado está na descrição do PR. As imagens não sobem pelo `gh`: anexar pela interface do GitHub |
 | CA-11 | `RelatoriosComOSeedTest` e `RelatoriosApiTest` da 029 passam sem mudar números; mudanças de apresentação listadas abaixo |
 
 **Mudanças nos testes da 029 (CA-11), só de apresentação**
