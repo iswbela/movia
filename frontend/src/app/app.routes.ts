@@ -11,6 +11,12 @@ export const routes: Routes = [
     loadComponent: () => import('./entrar/entrar').then((m) => m.Entrar),
   },
   {
+    // O resumo do dia pelo link público (020): sem login e fora da casca.
+    path: 'resumo/:codigo',
+    title: 'Resumo do dia · Movia',
+    loadComponent: () => import('./resumo/resumo-publico').then((m) => m.ResumoPublico),
+  },
+  {
     // Telas da gestão, dentro da casca do sistema (demanda 004).
     path: '',
     canActivate: [exigeEmpresa],
