@@ -49,7 +49,7 @@ test('006 CA-32: a admin da empresa entra, vê "Novo ônibus" com o prefixo suge
   await page.locator('tbody tr', { hasText: '1009' }).click();
   await expect(page).toHaveURL(/\/cadastros\/onibus\/[0-9a-f-]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1009');
-  await expect(page.getByText('2017 (9 anos) · 46 lugares · 778.310 km')).toBeVisible();
+  await expect(page.locator('.identidade .linha')).toContainText('2017 (9 anos) · 46 lugares · 778.310 km');
   await expect(page.getByRole('button', { name: 'Editar' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Voltar', exact: true }).click();

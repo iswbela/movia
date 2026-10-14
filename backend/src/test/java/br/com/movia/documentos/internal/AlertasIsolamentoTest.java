@@ -1,7 +1,9 @@
 package br.com.movia.documentos.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -11,6 +13,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -30,7 +34,9 @@ import br.com.movia.teste.TesteIntegrado;
 
 /**
  * Demanda 016a com empresas criadas no teste: isolamento e faixas por empresa (CA-7), desativado e
- * "sem data" (CA-3), nenhum registro no histórico ao ler e o perfil motorista barrado (CA-4).
+ * "sem data" (CA-3), nenhum registro no histórico ao ler e o perfil motorista barrado (CA-4). Desde a
+ * 033a, "Anexar" pela linha: o "sem data" vira "Informar documento" (CA-4) e a renovação não alcança a
+ * outra empresa (CA-8).
  */
 @AutoConfigureMockMvc
 class AlertasIsolamentoTest extends TesteIntegrado {
@@ -134,7 +140,111 @@ class AlertasIsolamentoTest extends TesteIntegrado {
 		}
 	}
 
+	@Test
+	void ca8_033a_adminDeBVeSoOSeguroDeBERenovarComOsIdsDeARecebe404() throws Exception {
+		UUID a = BancoComoDono.criarEmpresa("Viação Alfa da 033a", true);
+		UUID b = BancoComoDono.criarEmpresa("Viação Beta da 033a", true);
+		UUID onibusA = comSeguroEm9Dias(a, "9831");
+		UUID onibusB = comSeguroEm9Dias(b, "9832");
+		ClienteDaApi adminA = entrarComo(a, "administrador", "admin.a.033a@exemplo.com.br");
+		ClienteDaApi adminB = entrarComo(b, "administrador", "admin.b.033a@exemplo.com.br");
+
+		String deB = alertas(adminB);
+		assertThat(JsonPath.<List<String>>read(deB, "$.alertas[*].texto"))
+			.containsExactly("Seguro APP/RC — ônibus 9832");
+		assertThat(JsonPath.<List<String>>read(deB, "$.alertas[*].prazo")).containsExactly("9 dias");
+		assertThat(deB).doesNotContain("9831", onibusA.toString());
+		assertThat(total(adminB)).isEqualTo(1);
+
+		Map<String, Object> seguroA = JsonPath.<List<Map<String, Object>>>read(alertas(adminA), "$.alertas[*]")
+			.getFirst();
+		Map<?, ?> detalheA = (Map<?, ?>) seguroA.get("detalhe");
+		String tipoA = (String) detalheA.get("tipoId");
+		String documentoA = (String) detalheA.get("documentoId");
+		String tipoB = (String) JsonPath.<List<Map<String, Object>>>read(deB, "$.alertas[*].detalhe").getFirst()
+			.get("tipoId");
+
+		// O ônibus de A, com os ids de A ou com o tipo de B; e o tipo de A no ônibus de B.
+		assertThat(registrar(adminB, "/api/onibus/" + onibusA, tipoA, documentoA, HOJE.plusYears(1)).getStatus())
+			.isEqualTo(404);
+		assertThat(registrar(adminB, "/api/onibus/" + onibusA, tipoB, null, HOJE.plusYears(1)).getStatus())
+			.isEqualTo(404);
+		assertThat(registrar(adminB, "/api/onibus/" + onibusB, tipoA, documentoA, HOJE.plusYears(1)).getStatus())
+			.isEqualTo(404);
+
+		// Nada de A mudou: o seguro de A continua igual, com o mesmo documento.
+		List<Map<String, Object>> deA = JsonPath.read(alertas(adminA), "$.alertas[*]");
+		assertThat(deA).hasSize(1);
+		assertThat(((Map<?, ?>) deA.getFirst().get("detalhe")).get("documentoId")).isEqualTo(documentoA);
+		assertThat(deA.getFirst().get("validade")).isEqualTo(HOJE.plusDays(9).toString());
+	}
+
+	@Test
+	void ca4_033a_anexarNoSemDataInformaODocumentoEALinhaSaiDePlanejamento() throws Exception {
+		UUID e = BancoComoDono.criarEmpresa("Viação Epsilon da 033a", true);
+		DocumentosDeTeste.criarCatalogo(e);
+		UUID onibus = onibus(e, "9841");
+		todosEmDia(e, onibus);
+		UUID crlv = DocumentosDeTeste.idDoTipo(e, "veiculo", "CRLV");
+		DocumentosDeTeste.executarNoContexto(e, "delete from movia.documento where dono_id = ? and tipo_id = ?", onibus,
+				crlv);
+		ClienteDaApi admin = entrarComo(e, "administrador", "admin.e.033a@exemplo.com.br");
+
+		List<Map<String, Object>> antes = JsonPath.read(alertas(admin), "$.alertas[*]");
+		assertThat(antes).hasSize(1);
+		Map<String, Object> semData = antes.getFirst();
+		assertThat(semData.get("texto")).isEqualTo("CRLV — ônibus 9841");
+		assertThat(semData.get("severidade")).isEqualTo("planejamento");
+		assertThat(semData.get("prazo")).isEqualTo("sem data — completar");
+		Map<?, ?> detalhe = (Map<?, ?>) semData.get("detalhe");
+		assertThat(detalhe.get("tipoId")).isEqualTo(crlv.toString());
+		// Sem documento atual: a tela abre "Informar documento" (011a).
+		assertThat(detalhe.get("documentoId")).isNull();
+
+		MockHttpServletResponse r = registrar(admin, "/api/onibus/" + onibus, crlv.toString(), null,
+				HOJE.plusMonths(5));
+
+		assertThat(r.getStatus()).as(r.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(200);
+		assertThat(JsonPath.<Boolean>read(r.getContentAsString(StandardCharsets.UTF_8), "$.renovacao")).isFalse();
+		assertThat(JsonPath.<List<Object>>read(alertas(admin), "$.alertas")).isEmpty();
+		assertThat(total(admin)).isZero();
+	}
+
 	// --- apoio ---
+
+	/** Um ônibus com tudo em dia, menos o seguro, que vence daqui a 9 dias (Crítico nas faixas padrão). */
+	private static UUID comSeguroEm9Dias(UUID empresa, String prefixo) {
+		DocumentosDeTeste.criarCatalogo(empresa);
+		UUID onibus = onibus(empresa, prefixo);
+		todosEmDia(empresa, onibus);
+		DocumentosDeTeste.executarNoContexto(empresa,
+				"update movia.documento set validade = ? where dono_id = ? and tipo_id = ?", HOJE.plusDays(9), onibus,
+				DocumentosDeTeste.idDoTipo(empresa, "veiculo", "Seguro APP/RC"));
+		return onibus;
+	}
+
+	private ClienteDaApi entrarComo(UUID empresa, String perfil, String email) throws Exception {
+		UUID usuario = BancoComoDono.criarUsuario("Usuário " + perfil, email, SENHA, true);
+		BancoComoDono.vincular(empresa, usuario, perfil, true);
+		ClienteDaApi api = new ClienteDaApi(mvc);
+		assertThat(api.entrar(email, SENHA, false).getStatus()).isEqualTo(200);
+		return api;
+	}
+
+	/** O que o modal de "Anexar" manda (a API da 011a), sem arquivo. */
+	private MockHttpServletResponse registrar(ClienteDaApi api, String dono, String tipo, String atual,
+			LocalDate validade) throws Exception {
+		MockMultipartHttpServletRequestBuilder req = multipart(dono + "/documentos");
+		req.param("tipoId", tipo);
+		if (atual != null) {
+			req.param("documentoAtual", atual);
+		}
+		req.param("validade", validade.toString());
+		if (api.cookieDaSessao() != null) {
+			req.cookie(new jakarta.servlet.http.Cookie(ClienteDaApi.COOKIE, api.cookieDaSessao()));
+		}
+		return mvc.perform(req.with(csrf())).andReturn().getResponse();
+	}
 
 	private ClienteDaApi diretor(UUID empresa, String email) throws Exception {
 		UUID usuario = BancoComoDono.criarUsuario("Diretor", email, SENHA, true);

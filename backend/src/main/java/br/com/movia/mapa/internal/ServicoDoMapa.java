@@ -20,7 +20,7 @@ import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
 /**
- * Monta o mapa (025), só leitura, numa transação somente leitura com a empresa do contexto: o RLS
+ * Monta o mapa (025 e 040), só leitura, numa transação somente leitura com a empresa do contexto: o RLS
  * isola as empresas. As linhas e os pontos vêm da {@link LinhasDaEmpresa} e as viagens, da
  * {@link ViagensDaEmpresa}. Em viagem = viagem de hoje com o status gravado "em andamento" (RN-2); a
  * posição é estimada pela {@link EstimativaDaPosicao}, e nunca pelo campo {@code posicao} da massa,
@@ -32,8 +32,16 @@ class ServicoDoMapa {
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
-	/** @param agora "06:40", a hora da estimativa */
-	record Mapa(LocalDate dia, String agora, List<LinhaNoMapa> linhas, List<VeiculoNoMapa> veiculos) {
+	/**
+	 * @param agora "06:40", a hora da estimativa
+	 * @param linhas as linhas com os pontos, para desenhar o trajeto do ônibus aberto, os trajetos em andamento
+	 *        e a linha do endereço ({@code ?linha=101}); não ficam desenhadas o tempo todo (040)
+	 * @param onibus a frota ativa inteira, cada um com a situação e o lugar no mapa (040, RN-1 e RN-2)
+	 * @param locais a garagem e os pontos onde há ônibus parados (040, RN-2 e RN-9)
+	 * @param garagemCadastrada sem ela, os ônibus da garagem ficam só na lista (040, RN-2)
+	 */
+	record Mapa(LocalDate dia, String agora, List<LinhaNoMapa> linhas, List<FrotaNoMapa.OnibusNoMapa> onibus,
+			List<FrotaNoMapa.LocalNoMapa> locais, boolean garagemCadastrada) {
 	}
 
 	record LinhaNoMapa(UUID id, String codigo, String nome, UUID contratoId, String contrato, String cliente,
@@ -61,21 +69,26 @@ class ServicoDoMapa {
 
 	private final LinhasDaEmpresa linhas;
 	private final ViagensDaEmpresa viagens;
+	private final FrotaNoMapa frota;
 	private final TransactionTemplate leitura;
 
-	ServicoDoMapa(LinhasDaEmpresa linhas, ViagensDaEmpresa viagens, PlatformTransactionManager transacoes) {
+	ServicoDoMapa(LinhasDaEmpresa linhas, ViagensDaEmpresa viagens, FrotaNoMapa frota,
+			PlatformTransactionManager transacoes) {
 		this.linhas = linhas;
 		this.viagens = viagens;
+		this.frota = frota;
 		this.leitura = new TransactionTemplate(transacoes);
 		this.leitura.setReadOnly(true);
 	}
 
-	/** As linhas com os pontos e os veículos em viagem no instante {@code agora} (hora de Brasília). */
+	/** As linhas com os pontos e onde está cada ônibus no instante {@code agora} (hora de Brasília). */
 	Mapa montar(LocalDateTime agora) {
 		return leitura.execute(s -> {
 			Map<UUID, LinhasDaEmpresa.Linha> todas = linhas();
 			List<LinhaNoMapa> noMapa = todas.values().stream().map(ServicoDoMapa::linhaNoMapa).toList();
-			return new Mapa(agora.toLocalDate(), agora.format(HORA), noMapa, emViagem(agora, todas));
+			FrotaNoMapa.Frota daFrota = frota.montar(agora, todas, viagens.doDia(agora.toLocalDate()));
+			return new Mapa(agora.toLocalDate(), agora.format(HORA), noMapa, daFrota.onibus(), daFrota.locais(),
+					daFrota.garagemCadastrada());
 		});
 	}
 
@@ -132,7 +145,7 @@ class ServicoDoMapa {
 	}
 
 	/** Chegada prevista − saída prevista, em minutos; passa da meia-noite quando a chegada é menor. */
-	private static int duracao(ViagensDaEmpresa.Resumo v) {
+	static int duracao(ViagensDaEmpresa.Resumo v) {
 		if (v.saidaPrevista() == null || v.chegadaPrevista() == null) {
 			return 0;
 		}

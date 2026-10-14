@@ -117,11 +117,10 @@ test('011a CA-9: chip e quadro do 1011 (parado) e do 1009 (em dia); nenhuma fich
   );
   await expect(page.locator('.quadro')).toHaveClass(/parado/);
 
+  // 037b: o 1009 está na oficina (OS-0241, 024); o chip "● Na frota" deixou de existir.
   await abrirFicha(page, '1009');
-  await expect(page.locator('.topo .situacao')).toHaveText('●Na frota');
-  await expect(page.locator('.quadro')).toContainText(
-    'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
-  );
+  await expect(page.locator('.topo .situacao')).toHaveText('◔Na oficina');
+  await expect(page.locator('.quadro')).toContainText('Na oficina pela OS-0241');
   for (const p of ['1011', '1009', '1003']) {
     await abrirFicha(page, p);
     await expect(page.locator('main')).not.toContainText(/Pronto para rodar|Em viagem|Na oficina/);

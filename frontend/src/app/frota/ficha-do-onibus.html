@@ -38,170 +38,227 @@
               <button type="button" class="link" (click)="voltar()">Ônibus</button><span aria-hidden="true">›</span>
               <b aria-current="page">{{ o.prefixo }}</b>
             </nav>
-            @if (parado()) {
-              <span class="situacao parado"><span aria-hidden="true">■</span>Parado (documento)</span>
-            } @else if (naOficina()) {
-              <span class="situacao oficina"><span aria-hidden="true">▲</span>Na oficina</span>
-            } @else if (o.ativo) {
-              <span class="situacao frota"><span aria-hidden="true">●</span>Na frota</span>
-            } @else {
-              <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
-            }
+            <span [class]="'situacao ' + r.situacao"><span aria-hidden="true">{{ r.chip.icone }}</span>{{ r.chip.rotulo }}</span>
           </div>
 
           <div class="acoes">
             <nav class="abas" aria-label="Seções da ficha">
-              <button
-                type="button"
-                class="aba"
-                [class.atual]="abaAtual() === 'resumo'"
-                [attr.aria-current]="abaAtual() === 'resumo' ? 'page' : null"
-                (click)="irPara('resumo')"
-              >
-                Resumo
-              </button>
-              <button
-                type="button"
-                class="aba"
-                [class.atual]="abaAtual() === 'documentos'"
-                [attr.aria-current]="abaAtual() === 'documentos' ? 'page' : null"
-                (click)="irPara('documentos')"
-              >
-                Documentos
-                @if (selo().quantidade > 0) {
-                  <span class="selo" [class.vencido]="selo().vencido">
-                    {{ selo().quantidade }}<span class="mv-somente-leitor"> fora de em dia</span>
-                  </span>
-                }
-              </button>
-              <button
-                type="button"
-                class="aba"
-                [class.atual]="abaAtual() === 'manutencao'"
-                [attr.aria-current]="abaAtual() === 'manutencao' ? 'page' : null"
-                (click)="irPara('manutencao')"
-              >
-                Manutenção
-              </button>
+              @for (a of abas(); track a.aba) {
+                <button
+                  type="button"
+                  class="aba"
+                  [class.atual]="abaAtual() === a.aba"
+                  [attr.aria-current]="abaAtual() === a.aba ? 'page' : null"
+                  (click)="irPara(a.aba)"
+                >
+                  {{ a.rotulo }}
+                  @if (a.selo > 0) {
+                    <span class="selo" [class.vencido]="a.vencido">
+                      {{ a.selo }}<span class="mv-somente-leitor">{{ a.leitor }}</span>
+                    </span>
+                  }
+                </button>
+              }
             </nav>
             @if (podeAdministrar() && o.ativo) {
               <button type="button" class="editar" (click)="editar()">Editar</button>
             }
             @if (podeAvisar() && o.ativo) {
-              <button type="button" class="avisar" (click)="avisar()">Avisar um problema</button>
+              <button type="button" class="avisar" (click)="avisar()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                  <path d="M12 9v4" />
+                  <path d="M12 17h.01" />
+                </svg>
+                Avisar um problema
+              </button>
             }
             @if (podeAdministrar()) {
               <button type="button" class="mais" aria-label="Mais ações" [cdkMenuTriggerFor]="menuDaFicha">⋯</button>
             }
           </div>
           <ng-template #menuDaFicha>
-              <div class="menu" cdkMenu>
-                @if (o.ativo) {
-                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar()">Desativar</button>
-                } @else {
-                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar()">Reativar</button>
-                }
-              </div>
+            <div class="menu" cdkMenu>
+              @if (o.ativo) {
+                <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editar()">Editar</button>
+                <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar()">Desativar</button>
+              } @else {
+                <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar()">Reativar</button>
+              }
+            </div>
           </ng-template>
 
-          @if (abaAtual() === 'documentos') {
-            <section class="cartao principal" aria-label="Documentos">
-              <mv-aba-documentos
-                [dono]="donoDosDocumentos()!"
-                [ativo]="o.ativo"
-                [podeAlterar]="podeAdministrar()"
-                [estado]="estadoDosDocumentos()"
-                [aba]="abaDeDocumentos()"
-                (tentarDeNovo)="carregarDocumentos()"
-                (registrado)="aoRegistrar()"
-              />
-            </section>
-          } @else if (abaAtual() === 'manutencao') {
-            <section class="cartao principal" aria-label="Manutenção">
-              <mv-aba-manutencao [onibus]="o.id" [prefixo]="o.prefixo" (mudou)="carregar()" />
-            </section>
-          } @else {
-          <section class="cartao principal">
-            <div class="identidade">
-              <span class="tipo">{{ r.tipo }}</span>
-              <div class="nome">
-                <h1>{{ o.prefixo }}</h1>
-                <span class="placa">{{ o.placa }}</span>
-              </div>
-              <span class="linha">{{ r.linha }}</span>
-              <div [class]="'quadro ' + r.quadro.tom">
-                <span class="icone" aria-hidden="true">{{ iconeDoQuadro[r.quadro.tom] }}</span>
-                <span>{{ r.quadro.texto }}</span>
-                @if (problema(); as p) {
-                  <a class="ver-o-aviso" [routerLink]="['/pendencias', p.pendencia]">Ver o aviso</a>
-                }
-              </div>
-            </div>
-
-            <dl class="dados">
-              @for (d of r.dados; track d.rotulo) {
-                <div>
-                  <dt>{{ d.rotulo }}</dt>
-                  <dd>{{ d.valor }}</dd>
-                </div>
-              }
-              @for (s of sensiveis(); track s.campo) {
-                <div class="sensivel">
-                  <dt>{{ s.rotulo }}</dt>
-                  <dd>
-                    @if (s.mascarado) {
-                      <span class="valor" [class.revelado]="s.valor">{{ s.valor ?? s.mascarado }}</span>
-                      <button
-                        type="button"
-                        class="mostrar"
-                        [disabled]="s.carregando"
-                        [attr.aria-label]="(s.valor ? 'Ocultar ' : 'Mostrar ') + s.rotulo.replace('Chassi', 'chassi')"
-                        (click)="alternar(s.campo)"
-                      >
-                        {{ s.valor ? 'Ocultar' : 'Mostrar' }}
-                      </button>
-                    } @else {
-                      —
-                    }
-                  </dd>
-                  @if (s.erro) {
-                    <span class="erro-mostrar" role="alert">Não foi possível mostrar agora. Tente de novo.</span>
+          @switch (abaAtual()) {
+            @case ('documentos') {
+              <section class="cartao principal" aria-label="Documentos">
+                <mv-aba-documentos
+                  [dono]="donoDosDocumentos()!"
+                  [ativo]="o.ativo"
+                  [podeAlterar]="podeAdministrar()"
+                  [estado]="estadoDosDocumentos()"
+                  [aba]="abaDeDocumentos()"
+                  (tentarDeNovo)="carregarDocumentos()"
+                  (registrado)="aoRegistrar()"
+                />
+              </section>
+            }
+            @case ('manutencao') {
+              <section class="cartao principal" aria-label="Manutenção">
+                <mv-aba-manutencao [onibus]="o.id" [prefixo]="o.prefixo" (mudou)="carregar()" />
+              </section>
+            }
+            @case ('problemas') {
+              <section class="cartao principal" aria-label="Problemas">
+                <mv-aba-problemas-do-onibus
+                  [estado]="estadoDosProblemas()"
+                  [problemas]="problemas()"
+                  (tentarDeNovo)="carregarProblemas()"
+                />
+              </section>
+            }
+            @case ('viagens') {
+              <section class="cartao principal" aria-label="Viagens">
+                <mv-aba-viagens-do-onibus [onibus]="o" />
+              </section>
+            }
+            @default {
+              <section class="cartao bloco">
+                <div class="galeria" aria-label="Fotos">
+                  @for (f of ['Frente', 'Lateral', 'Interior']; track f) {
+                    <div class="foto" [class.frente]="f === 'Frente'">
+                      <span class="rotulo-da-foto">{{ f }}</span>
+                      <span class="sem-foto">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3" />
+                          <circle cx="7" cy="18" r="2" />
+                          <path d="M9 18h5" />
+                          <circle cx="16" cy="18" r="2" />
+                        </svg>
+                        Sem foto
+                      </span>
+                    </div>
                   }
                 </div>
-              }
-            </dl>
-
-            <section class="historico" aria-labelledby="mv-titulo-historico">
-              <h2 id="mv-titulo-historico">Histórico de alterações</h2>
-              @for (entrada of historico(); track $index) {
-                <div class="entrada">
-                  <span class="quem">{{ entrada.autorNome }} · {{ dataEHora(entrada.ocorridoEm) }}</span>
-                  @for (linha of linhasDaEntrada(entrada); track $index) {
-                    <b class="o-que">{{ linha }}</b>
-                  }
-                </div>
-              }
-              @switch (estadoDoHistorico()) {
-                @case ('carregando') {
-                  <div class="entrada esqueleto" aria-busy="true"><span class="barra"></span><span class="barra curta"></span></div>
-                }
-                @case ('erro') {
-                  <div class="entrada" role="alert">
-                    <span>Não foi possível carregar o histórico.</span>
-                    <button type="button" class="link" (click)="recarregarHistorico()">Tentar de novo</button>
+                <div class="identidade">
+                  <span class="tipo">{{ r.tipo }}</span>
+                  <div class="nome">
+                    <h1>{{ o.prefixo }}</h1>
+                    <span class="placa">{{ o.placa }}</span>
                   </div>
-                }
-                @default {
-                  @if (historico().length === 0) {
-                    <p class="vazio">Nenhuma alteração registrada desde o cadastro.</p>
+                  <span class="linha"
+                    >{{ r.linha.inicio }}{{ r.linha.ano }}<span class="idade" [class.no-limite]="r.idadeNoLimite">{{ r.linha.idade }}</span
+                    >{{ r.linha.resto }}</span
+                  >
+                  <div [class]="'quadro ' + r.quadro.tom">
+                    <span class="icone" aria-hidden="true">{{ iconeDoQuadro[r.quadro.tom] }}</span>
+                    <span class="texto-do-quadro"
+                      >{{ r.quadro.texto }}@if (problema(); as p) {<a class="ver-o-aviso" [routerLink]="['/pendencias', p.pendencia]">Ver o aviso</a>}</span
+                    >
+                    @if (r.quadro.trocarNaEscala) {
+                      <a class="trocar" routerLink="/escala">Trocar na Escala →</a>
+                    }
+                  </div>
+                  <div class="rapidos">
+                    @for (c of r.rapidos; track c.rotulo) {
+                      <div class="rapido">
+                        <span class="rotulo">{{ c.rotulo }}</span>
+                        <span [class]="'valor-rapido ' + c.tom">{{ c.valor }}</span>
+                        <span class="apoio-rapido">{{ c.apoio }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <section class="cartao principal">
+                <dl class="dados">
+                  @for (d of r.dados; track d.rotulo) {
+                    <div>
+                      <dt>{{ d.rotulo }}</dt>
+                      <dd>{{ d.valor }}</dd>
+                    </div>
                   }
-                  @if (temMaisHistorico()) {
-                    <button type="button" class="ver-mais" (click)="verMaisAntigas()">Ver mais antigas</button>
+                  @for (s of sensiveis(); track s.campo) {
+                    <div class="sensivel">
+                      <dt>{{ s.rotulo }}</dt>
+                      <dd>
+                        @if (s.mascarado) {
+                          <span class="valor" [class.revelado]="s.valor">{{ s.valor ?? s.mascarado }}</span>
+                          <button
+                            type="button"
+                            class="mostrar"
+                            [disabled]="s.carregando"
+                            [attr.aria-label]="(s.valor ? 'Ocultar ' : 'Mostrar ') + s.rotulo.replace('Chassi', 'chassi')"
+                            (click)="alternar(s.campo)"
+                          >
+                            {{ s.valor ? 'Ocultar' : 'Mostrar' }}
+                          </button>
+                        } @else {
+                          —
+                        }
+                      </dd>
+                      @if (s.erro) {
+                        <span class="erro-mostrar" role="alert">Não foi possível mostrar agora. Tente de novo.</span>
+                      }
+                    </div>
                   }
+                  @if (r.linhaPadrao; as l) {
+                    <div class="linha-padrao">
+                      <dt>Linha padrão</dt>
+                      <dd>{{ l.valor }}</dd>
+                      @if (l.apoio) {
+                        <dd class="apoio-do-dado">{{ l.apoio }}</dd>
+                      }
+                    </div>
+                  }
+                </dl>
+
+                @if (r.exigencias; as exigencias) {
+                  <section class="exigencias" aria-labelledby="mv-titulo-exigencias">
+                    <h2 id="mv-titulo-exigencias">Exigências do cliente</h2>
+                    @for (x of exigencias; track x.texto) {
+                      <p class="exigencia">
+                        <span class="marca" [class.atende]="x.atende" aria-hidden="true">{{ x.icone }}</span>
+                        <span [class.nao-atende]="!x.atende">{{ x.texto }}</span>
+                      </p>
+                    } @empty {
+                      <p class="exigencia">Nenhum contrato vigente tem limite de idade.</p>
+                    }
+                  </section>
                 }
-              }
-            </section>
-          </section>
+
+                <section class="historico" aria-labelledby="mv-titulo-historico">
+                  <h2 id="mv-titulo-historico">Histórico de alterações</h2>
+                  @for (entrada of historico(); track $index) {
+                    <div class="entrada">
+                      <span class="quem">{{ entrada.autorNome }} · {{ dataEHora(entrada.ocorridoEm) }}</span>
+                      @for (linha of linhasDaEntrada(entrada); track $index) {
+                        <b class="o-que">{{ linha }}</b>
+                      }
+                    </div>
+                  }
+                  @switch (estadoDoHistorico()) {
+                    @case ('carregando') {
+                      <div class="entrada esqueleto" aria-busy="true"><span class="barra"></span><span class="barra curta"></span></div>
+                    }
+                    @case ('erro') {
+                      <div class="entrada" role="alert">
+                        <span>Não foi possível carregar o histórico.</span>
+                        <button type="button" class="link" (click)="recarregarHistorico()">Tentar de novo</button>
+                      </div>
+                    }
+                    @default {
+                      @if (historico().length === 0) {
+                        <p class="vazio">Nenhuma alteração registrada desde o cadastro.</p>
+                      }
+                      @if (temMaisHistorico()) {
+                        <button type="button" class="ver-mais" (click)="verMaisAntigas()">Ver mais antigas</button>
+                      }
+                    }
+                  }
+                </section>
+              </section>
+            }
           }
         }
       }

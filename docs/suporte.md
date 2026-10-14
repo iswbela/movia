@@ -124,7 +124,7 @@ Troque o segredo quando houver suspeita de que ele vazou (por exemplo, junto com
 
 ## Conferência de prazos (demanda 017b)
 
-Todo dia às 04:30 (horário de Brasília), o Movia confere os prazos de cada empresa ativa e abre ou encerra as pendências de prazo dos documentos e das preventivas. Os alertas de Alertas, do sino e do Início **não dependem** da conferência: são calculados na hora. O que falta quando ela falha são os responsáveis dos itens novos e o encerramento dos itens já resolvidos (ADR-033).
+Todo dia às 04:30 (horário de Brasília), o Movia confere os prazos de cada empresa ativa e abre ou encerra as pendências de prazo dos documentos e das preventivas. Os alertas de Alertas, do sino e do Início **não dependem** da conferência: são calculados na hora. O que falta quando ela falha são os responsáveis dos itens novos e o encerramento dos itens já resolvidos (ADR-034).
 
 ### Onde olhar
 

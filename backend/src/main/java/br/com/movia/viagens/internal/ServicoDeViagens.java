@@ -105,6 +105,12 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 				fim);
 	}
 
+	@Override
+	public List<Resumo> doVeiculo(UUID veiculo, LocalDate inicio, LocalDate fim) {
+		return consultar("where v.excluida_em is null and v.veiculo_id = ? and v.data between ? and ?"
+				+ " order by v.data, v.saida_prevista nulls last, v.numero", veiculo, inicio, fim);
+	}
+
 	/**
 	 * Hoje, pela saída prevista; Já aconteceram, da mais recente para a mais antiga; Marcadas, da mais
 	 * próxima para a mais distante (RN-4).

@@ -16,8 +16,8 @@ import {
   Leitura,
   Ligacao,
   ResumoDaImportacao,
-  SituacaoDaLinha,
   emLista,
+  faixasDaConferencia,
   jaCadastrados,
   linhasComErro,
   quando,
@@ -39,9 +39,10 @@ interface GrupoDeCampos {
 }
 
 /**
- * Modal "Importar planilha" (demanda 012, design Cadastros-Onibus §C.8 e B4): 1. Arquivo, 2. Colunas,
- * 3. Conferir. Fechar antes de importar não grava nada. O arquivo fica só na memória da tela e vai de
- * novo a cada passo; a API lê e confere tudo outra vez ao importar (RN-19).
+ * Modal "Importar planilha" (demanda 012, design Cadastros-Onibus §C.8 e B4): o arquivo, as colunas e
+ * conferir, em sequência, sem a barra de passos e no padrão dos modais do design (037c, RN-14 a RN-17).
+ * Fechar antes de importar não grava nada. O arquivo fica só na memória da tela e vai de novo a cada
+ * passo; a API lê e confere tudo outra vez ao importar (RN-19).
  */
 @Component({
   selector: 'mv-modal-de-importacao',
@@ -55,6 +56,7 @@ export class ModalDeImportacao implements OnInit {
   private readonly servico = inject(ImportacaoService);
   private readonly router = inject(Router);
   protected readonly textos = this.config.textos;
+  protected readonly titulo = this.config.textos.titulo ?? 'Importar planilha';
   protected readonly quando = quando;
   protected readonly jaCadastrados = jaCadastrados;
   protected readonly linhasComErro = linhasComErro;
@@ -83,7 +85,8 @@ export class ModalDeImportacao implements OnInit {
 
   // Passo 3
   protected readonly conferencia = signal<Conferencia | null>(null);
-  protected readonly filtro = signal<SituacaoDaLinha | null>(null);
+  /** A situação da linha ou `marca:<marca>` (037c, RN-17). */
+  protected readonly filtro = signal<string | null>(null);
   protected readonly indiceDaPagina = signal(0);
   protected readonly importando = signal(false);
   protected readonly erroDoImportar = signal<string | null>(null);
@@ -119,20 +122,19 @@ export class ModalDeImportacao implements OnInit {
       !this.lendo(),
   );
 
-  protected readonly avisos = computed(() => {
+  /** As faixas do resumo: o número grande, o rótulo e o detalhe (037c, RN-17). */
+  protected readonly faixas = computed(() => {
     const c = this.conferencia();
-    if (!c) {
-      return [];
-    }
-    return Object.entries(this.textos.marcas)
-      .filter(([marca]) => (c.marcas[marca] ?? 0) > 0)
-      .map(([marca, t]) => ({ marca, texto: t.texto(c.marcas[marca]), atencao: t.atencao }));
+    return c ? faixasDaConferencia(c, this.textos) : [];
   });
 
   protected readonly pagina = computed(() => {
     const c = this.conferencia();
     const filtro = this.filtro();
-    const linhas = (c?.linhas ?? []).filter((l) => !filtro || l.situacao === filtro);
+    const marca = filtro?.startsWith('marca:') ? filtro.slice(6) : null;
+    const linhas = (c?.linhas ?? []).filter(
+      (l) => !filtro || (marca ? l.marcas.includes(marca) : l.situacao === filtro),
+    );
     return paginar(linhas, this.indiceDaPagina(), POR_PAGINA);
   });
 
@@ -339,9 +341,9 @@ export class ModalDeImportacao implements OnInit {
 
   // ===== Passo 3 =====
 
-  /** Cada contador aplica o filtro da lista; clicar de novo tira (RN-17). */
-  protected filtrar(situacao: SituacaoDaLinha): void {
-    this.filtro.set(this.filtro() === situacao ? null : situacao);
+  /** Cada faixa aplica o filtro da lista; clicar de novo tira (RN-17). */
+  protected filtrar(filtro: string): void {
+    this.filtro.set(this.filtro() === filtro ? null : filtro);
     this.indiceDaPagina.set(0);
   }
 
@@ -376,13 +378,6 @@ export class ModalDeImportacao implements OnInit {
       this.passo.set(2);
     } else if (this.passo() === 2) {
       this.passo.set(1);
-    }
-  }
-
-  /** A barra de passos: só volta para um passo já visto (o 3 depende da conferência). */
-  protected irPara(passo: 1 | 2 | 3): void {
-    if (passo === 1 || (passo === 2 && this.leitura()) || (passo === 3 && this.conferencia())) {
-      this.passo.set(passo);
     }
   }
 

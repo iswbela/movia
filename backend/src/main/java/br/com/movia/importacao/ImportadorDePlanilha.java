@@ -38,6 +38,30 @@ public interface ImportadorDePlanilha {
 	Conferencia conferir(List<LinhaLigada> linhas, Map<String, String> padroes);
 
 	/**
+	 * Como um valor da planilha aparece entre os exemplos do passo 2, antes de sair da API. Por padrão,
+	 * como está; os motoristas mascaram os números longos (012b, RN-6).
+	 */
+	default String amostra(String texto) {
+		return texto;
+	}
+
+	/**
+	 * Se o registro da importação guarda a identificação das linhas com erro (ex.: prefixo e placa). Os
+	 * motoristas guardam só o nº da linha e as mensagens (012b, RN-12).
+	 */
+	default boolean registraIdentificacaoDosErros() {
+		return true;
+	}
+
+	/**
+	 * Os cadastrados como aparecem no detalhe de uma importação já feita, na empresa da sessão. Por
+	 * padrão, o rótulo gravado; os motoristas gravam só o id e leem o nome do cadastro (012b, RN-12).
+	 */
+	default List<Cadastrado> noDetalhe(List<Cadastrado> cadastrados) {
+		return cadastrados;
+	}
+
+	/**
 	 * @param semLinhas a planilha sem nenhuma linha de dados, ex.: "A planilha não tem nenhuma linha de ônibus."
 	 * @param grandeDemais a planilha acima de 5 MB, ex.: "A planilha passa de 5 MB. Apague as colunas que não
 	 *        são da frota ou envie um CSV."
@@ -105,7 +129,7 @@ public interface ImportadorDePlanilha {
 
 	}
 
-	/** @param rotulo como o cadastro aparece no registro, ex.: o prefixo */
+	/** @param rotulo como o cadastro aparece no registro, ex.: o prefixo; nulo quando só o id é guardado */
 	record Cadastrado(UUID id, String rotulo) {
 	}
 

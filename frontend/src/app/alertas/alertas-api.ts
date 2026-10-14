@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { ItemDoPlano } from '../manutencao/manutencao';
@@ -27,8 +27,9 @@ export interface Alerta {
   donoTipo: 'veiculo' | 'motorista';
   donoId: string;
   /**
-   * Na preventiva, o item do plano com a OS aberta (024c), para os atalhos; nulo no documento. No aviso,
-   * `{ pendencia }` (016c): leia com {@link idDoAviso}.
+   * Na preventiva, o item do plano com a OS aberta (024c), para os atalhos. No aviso, `{ pendencia }`
+   * (016c): leia com {@link idDoAviso}. No documento, o tipo e o documento atual (033a): leia com
+   * {@link documentoDoAlerta}.
    */
   detalhe?: ItemDoPlano | null;
   /**
@@ -70,6 +71,21 @@ export interface ConferenciaFeita {
 
 export const NAO_CONFERIU = 'Não foi possível conferir agora. Tente de novo em alguns minutos.';
 
+/**
+ * O `detalhe` de uma linha de documento (033a, RN-8 e RN-14): o que "Anexar" precisa para abrir o modal
+ * da 011a sem ler a aba do dono.
+ */
+export interface DocumentoDoAlerta {
+  tipoId: string;
+  /** O documento atual; nulo no "sem data — completar" (modo "Informar documento"). */
+  documentoId: string | null;
+  /** "Seguro APP/RC". */
+  tipo: string;
+  obrigatorio: boolean;
+  /** Como o dono aparece no texto: "ônibus 1003", "Rogério Campos". */
+  dono: string;
+}
+
 /** Resposta de `GET /api/alertas`: as faixas da empresa e os alertas que o perfil vê. */
 export interface PainelDeAlertas {
   criticoDias: number;
@@ -80,6 +96,13 @@ export interface PainelDeAlertas {
 @Injectable({ providedIn: 'root' })
 export class AlertasService {
   private readonly http = inject(HttpClient);
+
+  /**
+   * O total do sino e do número ao lado de "Alertas" no menu (016a; 033a, RN-13): um valor só, de uma
+   * consulta por navegação. Nulo enquanto não chega ou se a consulta falhar (sem número). A tela de
+   * Alertas o atualiza depois de anexar, sem recarregar a página.
+   */
+  readonly totalNoTopo = signal<number | null>(null);
 
   listar(): Observable<PainelDeAlertas> {
     return this.http.get<PainelDeAlertas>('/api/alertas');
@@ -146,4 +169,13 @@ export function diaEHoraDeBrasilia(instante: string): string {
 export function rotaDoDono(a: Alerta): string {
   const base = a.donoTipo === 'veiculo' ? '/cadastros/onibus/' : '/cadastros/motoristas/';
   return base + a.donoId;
+}
+
+/** O tipo e o documento atual de uma linha de documento (033a); nulo nas outras categorias. */
+export function documentoDoAlerta(a: Alerta): DocumentoDoAlerta | null {
+  if (a.categoria !== 'documento' || !a.detalhe) {
+    return null;
+  }
+  const detalhe = a.detalhe as unknown as Partial<DocumentoDoAlerta>;
+  return detalhe.tipoId ? (detalhe as DocumentoDoAlerta) : null;
 }

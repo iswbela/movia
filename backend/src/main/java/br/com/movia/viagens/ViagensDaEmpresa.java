@@ -24,6 +24,12 @@ public interface ViagensDaEmpresa {
 	List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim);
 
 	/**
+	 * As viagens de {@code inicio} a {@code fim}, inclusive, em que o veículo é o da viagem, por dia e saída
+	 * prevista, sem as excluídas (aba Viagens da ficha do ônibus, 037b RN-10). Uma consulta.
+	 */
+	List<Resumo> doVeiculo(UUID veiculo, LocalDate inicio, LocalDate fim);
+
+	/**
 	 * A viagem com horários, km, trechos e os pontos da linha em ordem. A excluída também vem, com a marca
 	 * em {@link Viagem#exclusao()} (018b, RN-10: o link da falha da medição continua abrindo a viagem).
 	 */

@@ -69,7 +69,7 @@ class ServicoDeMotoristas {
 	record Dados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria, String admissao) {
 	}
 
-	private record Normalizados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
+	record Normalizados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
 			LocalDate admissao) {
 	}
 
@@ -140,17 +140,25 @@ class ServicoDeMotoristas {
 				if (!erros.isEmpty()) {
 					throw ProblemaDosMotoristas.camposInvalidos(erros);
 				}
-				UUID empresa = EmpresaContexto.atual().orElseThrow();
-				Motorista novo = motoristas.saveAndFlush(new Motorista(empresa, n.nome(), n.cpf(), n.telefone(),
-						n.cnhNumero(), n.cnhCategoria(), n.admissao()));
-				documentos.aplicarNoCadastro(DonoTipo.MOTORISTA, novo.getId(), ENTIDADE, linhas);
-				return novo;
+				return gravarNovo(n, linhas);
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
 			// Dois cadastros ao mesmo tempo: o banco garante a unicidade e o segundo recebe a mensagem.
 			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(n.cpf(), n.cnhNumero(), null)));
 		}
+	}
+
+	/**
+	 * Grava um motorista novo já conferido (sem erro e sem CPF ou CNH repetidos), com os documentos, na
+	 * transação de quem chama: o painel (011c) e a importação da planilha (012b).
+	 */
+	Motorista gravarNovo(Normalizados n, List<LinhaDoCadastro> linhas) {
+		UUID empresa = EmpresaContexto.atual().orElseThrow();
+		Motorista novo = motoristas.saveAndFlush(new Motorista(empresa, n.nome(), n.cpf(), n.telefone(), n.cnhNumero(),
+				n.cnhCategoria(), n.admissao()));
+		documentos.aplicarNoCadastro(DonoTipo.MOTORISTA, novo.getId(), ENTIDADE, linhas);
+		return novo;
 	}
 
 	/** Devolve quantos campos mudaram (0 quando nada mudou, sem entrada no histórico). */
@@ -242,6 +250,18 @@ class ServicoDeMotoristas {
 	 * Valida e normaliza (013b, RN-14 e RN-15). Na edição, CPF e CNH ausentes ficam nulos ("manter").
 	 */
 	private Normalizados validar(Dados d, Map<String, String> erros, boolean novo) {
+		Normalizados n = regras(d, erros, novo);
+		if (!erros.isEmpty()) {
+			throw ProblemaDosMotoristas.camposInvalidos(erros);
+		}
+		return n;
+	}
+
+	/**
+	 * As regras e mensagens do cadastro (013b, RN-14), sem lançar: os erros ficam em {@code erros}, pelo
+	 * nome do campo. Também para a importação da planilha (012b), que junta os erros de cada linha.
+	 */
+	Normalizados regras(Dados d, Map<String, String> erros, boolean novo) {
 		String nome = d.nome() == null ? "" : d.nome().strip().replaceAll("\\s+", " ");
 		if (nome.isEmpty()) {
 			erros.put("nome", "Informe o nome");
@@ -290,9 +310,6 @@ class ServicoDeMotoristas {
 			catch (DateTimeParseException invalida) {
 				erros.put("admissao", "Informe uma data válida (dd/mm/aaaa)");
 			}
-		}
-		if (!erros.isEmpty()) {
-			throw ProblemaDosMotoristas.camposInvalidos(erros);
 		}
 		return new Normalizados(nome, cpf, telefone, cnh, d.cnhCategoria(), admissao);
 	}

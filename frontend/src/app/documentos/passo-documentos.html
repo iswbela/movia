@@ -8,7 +8,7 @@
         }
       </div>
       <label class="campo">
-        Validade
+        <span class="mv-somente-leitor">Validade</span>
         <input
           inputmode="numeric"
           placeholder="dd/mm/aaaa"
@@ -26,17 +26,22 @@
       </label>
       <div class="arquivo">
         @if (estado(linha).arquivo; as a) {
-          <span class="escolhido">✓ {{ a.name }}</span>
-          <button type="button" class="link" (click)="trocarArquivo(linha); seletor.click()">
-            Trocar arquivo
+          <button
+            type="button"
+            class="anexado"
+            [attr.aria-label]="'Trocar arquivo de ' + linha.tipo + ' (' + a.name + ')'"
+            (click)="trocarArquivo(linha); seletor.click()"
+          >
+            ✓ arquivo anexado
           </button>
+          <span class="escolhido" [title]="a.name">{{ a.name }}</span>
         } @else if (linha.temArquivo) {
+          <button type="button" class="anexar" (click)="seletor.click()">Substituir arquivo</button>
           @if (linha.aberturaRegistrada) {
             <span class="atual"><span aria-hidden="true">🔒</span> Arquivo protegido</span>
           } @else {
-            <span class="atual">Arquivo atual: {{ linha.arquivoNome }}</span>
+            <span class="atual" [title]="linha.arquivoNome">Arquivo atual: {{ linha.arquivoNome }}</span>
           }
-          <button type="button" class="link" (click)="seletor.click()">Substituir arquivo</button>
         } @else {
           <button type="button" class="anexar" (click)="seletor.click()">Anexar arquivo</button>
         }

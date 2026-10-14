@@ -1,5 +1,5 @@
 -- Demanda 017b: a pendência de prazo, aberta e encerrada pela "Conferência de prazos", e o registro de
--- cada execução da conferência. A V53 e a V54 estão em branches abertas (030d e 035).
+-- cada execução da conferência (era a V55; renumerada para depois da V58, que entrou antes na main).
 --
 -- A pendência de prazo (RN-10): tipo "prazo", origem "regra", categoria "documento" ou "preventiva", a
 -- fonte (o documento ou o item do plano) e o alvo (o dono do documento ou o ônibus do item). As ligações

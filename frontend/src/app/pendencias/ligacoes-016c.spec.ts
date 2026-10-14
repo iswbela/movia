@@ -113,7 +113,8 @@ describe('Ligações do aviso nas outras telas (016c)', () => {
     await atualizar();
 
     const chips = Array.from(tela().querySelectorAll('.categorias .chip')).map((c) => limpo(c));
-    expect(chips.slice(0, 4)).toEqual(['Todas', 'documento', 'problema', 'preventiva']);
+    // 033a, RN-4: a ordem do design atual põe "problema" entre "Todas" e "documento".
+    expect(chips.slice(0, 4)).toEqual(['Todas', 'problema', 'documento', 'preventiva']);
     const linha = Array.from(tela().querySelectorAll('.alerta')).find((a) =>
       limpo(a).includes('Quebrou / não liga — ônibus 1009'),
     )!;

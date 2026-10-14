@@ -9,6 +9,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { EntradaDoHistorico, Onibus } from './onibus';
+import { responderProblemas } from './problemas-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -82,6 +83,7 @@ describe('Ficha do ônibus (demanda 006)', () => {
     http
       .match((r) => r.url.endsWith('/documentos'))
       .forEach((r) => r.flush({ linhas: [], situacao: SITUACAO_VAZIA }));
+    responderProblemas(http);
     http.verify();
   });
 
@@ -97,8 +99,9 @@ describe('Ficha do ônibus (demanda 006)', () => {
     expect(tela.querySelector('h1')!.textContent).toBe('1009');
     expect(tela.querySelector('.placa')!.textContent).toBe('HDP0R23');
     expect(texto()).toContain('2017 (9 anos) · 46 lugares · 778.310 km');
-    // 011a: o quadro diz a verdade sobre os documentos (substitui o texto da 006, RN-8).
-    expect(texto()).toContain('Na frota, com os documentos obrigatórios em dia e fora da oficina.');
+    // 037b, RN-5: o quadro diz se o ônibus está pronto; os textos "Na frota, …" deixaram de existir.
+    expect(texto()).toContain('Pronto para rodar');
+    expect(texto()).not.toContain('Na frota');
     const dados = Object.fromEntries(
       Array.from(tela.querySelectorAll('.dados > div')).map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]),
     );

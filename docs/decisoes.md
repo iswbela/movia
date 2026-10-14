@@ -82,6 +82,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Decisão (07/10/2026):** a tela Mapa segue o design, mas com **posições fictícias** e o selo "dados de exemplo". Não há rastreador nem GPS no MVP.
 - **Pendente:** fonte real das posições (rastreador, fornecedor e API), decidida depois.
 - **Atualização (09/10/2026, demanda 025):** as posições deixam de ser "fictícias" e passam a ser **estimadas** pelo horário e pelos pontos da linha: início = saída real (ou a prevista), duração = chegada prevista − saída prevista, e o veículo anda em linha reta entre os pontos, proporcional ao tempo (025, RN-3). O campo `posicao` da massa, que simula um rastreador, não é usado. A tela e o Início mostram "Posição estimada às HH:MM — sem rastreador" no lugar do selo "dados de exemplo".
+- **Atualização (14/10/2026, demanda 040):** o Mapa mostra a **frota inteira**, cada ônibus com uma situação calculada na leitura (em viagem, aguardando no destino, na garagem, na oficina ou parado por documento). Os parados ficam no último ponto do sentido da última viagem concluída (a portaria na ida, o primeiro ponto na volta) ou no **local da garagem** cadastrado por empresa (tabela `movia.garagem`, V58, com RLS). Sempre posição estimada: nada de "ao vivo", velocidade nem "GPS há N s". Sem garagem cadastrada, os ônibus da garagem ficam só na lista, com o aviso "Local da garagem não cadastrado".
 
 ## ADR-014 — Maven como ferramenta de build do backend
 - **Decisão (07/10/2026):** Maven, com o wrapper (`./mvnw`) versionado.
@@ -442,6 +443,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o arquivo trafega até três vezes (ler, conferir, importar); com o limite de 5 MB, é aceitável e evita guardar dado que não é da frota (LGPD);
   - a lista de títulos sugeridos (RN-10) é hipótese até a planilha do diretor chegar (P-7 da 012);
   - acima de 12 MB, o limite do servidor responde com a mensagem do anexo de documento (10 MB); a tela não deixa enviar acima de 5 MB.
+- **Motoristas (14/10/2026, demanda 012b):** a importação dos motoristas (`motoristas`) usa o mesmo módulo, rotas e tabela (`o_que = 'motoristas'`), sem migração nova. A chave do "já cadastrado" é o **CPF** (P-2 da 012b), e a categoria aceita AD e AE como D e E (P-1). Por causa da LGPD, o importador ganhou três pontos de extensão em `ImportadorDePlanilha`, neutros para a frota: `amostra` (os exemplos do passo 2 com só números e pontuação e 9 dígitos ou mais saem do servidor como `*******8900`, qualquer que seja a coluna), `registraIdentificacaoDosErros` (as linhas com erro dos motoristas ficam no registro só com o nº e as mensagens, sem nome, CPF, CNH nem telefone, P-3) e `noDetalhe` (o registro guarda só o id dos cadastrados, e o detalhe lê o nome do cadastro). A conferência mostra o CPF mascarado como na ficha, e nenhuma mensagem repete CPF, CNH nem telefone.
 
 ## ADR-032 — Configurações da empresa: o nome pela coluna, cada configuração no seu dono e a tela num módulo próprio
 - **Contexto:** a 035 deixa o administrador da empresa mudar o nome, o telefone e o logo da empresa, as faixas dos prazos dos documentos (ADR-025) e os limites da preventiva "próxima" (024). A V1 fechou a tabela `empresa` para a aplicação ("cadastro de empresas não é da aplicação"), e cada configuração já tinha, ou passa a ter, um módulo dono.
@@ -455,7 +457,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o logo sai por `GET /api/configuracoes/logo` para toda a gestão da empresa, com cache privado de um dia; o endereço leva o id do logo, então a troca aparece na hora;
   - mudar o código ou criar empresas continua com a equipe Movia, no banco.
 
-## ADR-033 — Conferência de prazos: alertas na leitura, pendência só para o responsável, idempotência no banco e a falha à vista
+## ADR-034 — Conferência de prazos: alertas na leitura, pendência só para o responsável, idempotência no banco e a falha à vista
 - **Contexto:** a 017b põe um responsável em cada documento e preventiva que vence. A ADR-025 recusou gravar a situação do documento porque isso exigiria uma tarefa agendada que pode falhar, e o HANDOFF §11 pede monitoramento do agendador.
 - **Decisão (14/10/2026, demanda 017b):**
   - **Alertas continuam calculados na leitura** (P-1). A conferência só materializa uma pendência de prazo (`pendencia` da 016b, tipo `prazo`, origem `regra`) por linha de Alertas fora de Planejamento, com quem cuida, status e histórico, sem guardar a severidade. Se ela falhar, nenhum alerta some; perde-se só o responsável dos itens novos e o encerramento dos resolvidos até a próxima conferência. A conferência lê as linhas pelo mesmo cálculo da tela (as faixas e os limites da preventiva da 035 valem nela sem código a mais).
