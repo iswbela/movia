@@ -261,6 +261,9 @@ class ConferenciaDePrazosComOSeedTest {
 	void ca5_semMensagem_semEfeitoDeProblema_escalaFrotaEInicioIguais() throws Exception {
 		long envios = Long.parseLong(umValor("select count(*) from movia.escala_envio"));
 		long alteracoesDaEscala = Long.parseLong(umValor("select count(*) from movia.escala_alteracao"));
+		relogio.agora = AS_0640;
+		Object frotaAntes = JsonPath.read(corpo(sessao(DIRETOR).inicio()), "$.cartoes[*].blocos[?(@.chave == 'frota')]");
+		relogio.agora = AS_0430;
 		conferir();
 		relogio.agora = AS_0640;
 
@@ -271,10 +274,8 @@ class ConferenciaDePrazosComOSeedTest {
 		List<Map<String, Object>> frota = JsonPath.read(inicio, "$.cartoes[*].blocos[?(@.chave == 'frota')]");
 		@SuppressWarnings("unchecked")
 		Map<String, Object> principal = (Map<String, Object>) frota.getFirst().get("principal");
-		assertThat(principal.get("valor") + " " + principal.get("rotulo")).isEqualTo("15 de 18 aptos");
-		assertThat(JsonPath.<List<Object>>read(inicio,
-				"$.cartoes[*].blocos[?(@.chave == 'frota')].detalhes[?(@.rotulo == 'na oficina')].valor"))
-			.containsExactly(2);
+		assertThat(principal.get("valor") + " " + principal.get("rotulo")).isEqualTo("15 de 18 prontos");
+		assertThat(frota).as("o cartão Frota não muda com a conferência").isEqualTo(frotaAntes);
 		List<String> rotas = JsonPath.read(inicio, "$.cartoes[?(@.chave == 'precisa-de-voce')].itens[*].rota");
 		List<String> prazos = idsDosPrazos();
 		assertThat(rotas).noneMatch(r -> prazos.stream().anyMatch(id -> r.endsWith(id)));

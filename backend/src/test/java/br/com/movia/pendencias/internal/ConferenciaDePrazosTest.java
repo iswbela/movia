@@ -11,6 +11,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -205,6 +206,52 @@ class ConferenciaDePrazosTest extends TesteIntegrado {
 				"select status, encerramento from movia.pendencia where id = '" + crlv.getFirst().get("id") + "'");
 		assertThat(cancelada.getFirst()).containsEntry("status", "cancelada")
 			.containsEntry("encerramento", "Ônibus " + b.prefixo() + " desativado.");
+	}
+
+	/**
+	 * CA-3 com as faixas e os limites configuráveis da 035: a conferência usa o mesmo cálculo de Alertas, então o
+	 * que o administrador grava em Configurações vale na próxima conferência, para documento e para preventiva.
+	 */
+	@Test
+	void ca3_asFaixasEOsLimitesDeConfiguracoes035ValemNaProximaConferencia() throws Exception {
+		relogio.agora = brasilia(2026, 10, 6, 4, 30);
+		Empresa c = empresa("7151");
+		UUID seguro = documento(c, "Seguro APP/RC", LocalDate.of(2026, 11, 15));
+		UUID freios = UUID.randomUUID();
+		DocumentosDeTeste.executarNoContexto(c.id(), """
+				insert into movia.plano_preventivo (id, empresa_id, veiculo_id, item, intervalo_km, ultimo_km)
+				values (?, ?, ?, 'Revisão de freios', 10000, 3500)""", freios, c.id(), c.onibus());
+
+		conferencia.conferir(c.resumo(), ConferenciaDePrazos.Inicio.AGENDADA, null);
+		assertThat(contar(c, "select count(*) from movia.pendencia")).as("seguro a 40 dias e faltam 1.500 km: em dia")
+			.isZero();
+
+		ClienteDaApi admin = entrarComo(c, "administrador");
+		String configuracoes = ler(admin, "/api/configuracoes");
+		int versaoDosPrazos = JsonPath.read(configuracoes, "$.prazos.versao");
+		int versaoDaPreventiva = JsonPath.read(configuracoes, "$.preventiva.versao");
+		MockHttpServletResponse prazos = mvc.perform(admin.comSessao(put("/api/configuracoes/prazos"))
+			.with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"criticoDias\": 15, \"atencaoDias\": 45, \"versao\": " + versaoDosPrazos + "}"))
+			.andReturn()
+			.getResponse();
+		assertThat(prazos.getStatus()).as(prazos.getContentAsString()).isEqualTo(200);
+		MockHttpServletResponse preventiva = mvc.perform(admin.comSessao(put("/api/configuracoes/preventiva"))
+			.with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"km\": 2000, \"dias\": 15, \"versao\": " + versaoDaPreventiva + "}"))
+			.andReturn()
+			.getResponse();
+		assertThat(preventiva.getStatus()).as(preventiva.getContentAsString()).isEqualTo(200);
+
+		relogio.agora = brasilia(2026, 10, 6, 5, 30);
+		conferencia.conferir(c.resumo(), ConferenciaDePrazos.Inicio.REPETICAO, null);
+		List<Map<String, Object>> abertas = linhas(c,
+				"select documento_id, plano_preventivo_id from movia.pendencia where status = 'aberta'");
+		assertThat(abertas).hasSize(2);
+		assertThat(abertas).anySatisfy(p -> assertThat(p.get("documento_id")).isEqualTo(seguro));
+		assertThat(abertas).anySatisfy(p -> assertThat(p.get("plano_preventivo_id")).isEqualTo(freios));
 	}
 
 	// --- Falha (CA-8, CA-14) e atrasada (CA-9) ---
