@@ -52,9 +52,11 @@ class SituacaoDaLista {
 	 *        opção do filtro Cliente / linha ("Mineração Pedra Alta (101–104)")
 	 * @param idadeMaxima a idade máxima do veículo no contrato da linha (014a); nula sem exigência
 	 * @param maisLinhas quantas outras linhas o ônibus tem na escala padrão
+	 * @param nome o nome da linha ("Contagem (Cidade Industrial) → Ferrovale"), para a ficha (037b, RN-7)
+	 * @param contratoId o contrato da linha, para as exigências da ficha (037b, RN-8)
 	 */
 	record LinhaPadrao(String codigo, UUID clienteId, String cliente, String menorLinhaDoCliente,
-			String maiorLinhaDoCliente, Integer idadeMaxima, int maisLinhas) {
+			String maiorLinhaDoCliente, Integer idadeMaxima, int maisLinhas, String nome, UUID contratoId) {
 	}
 
 	/** O documento que vence primeiro, ou o primeiro sem data (RN-13). */
@@ -78,7 +80,7 @@ class SituacaoDaLista {
 			Map<UUID, ProblemasQueImpedemRodar.Problema> naoRodam, Map<UUID, Extras> extras, int atencaoDias) {
 	}
 
-	private static final ManutencaoDaFrota.Resumo SEM_MANUTENCAO = new ManutencaoDaFrota.Resumo(false, false, 0);
+	private static final ManutencaoDaFrota.Resumo SEM_MANUTENCAO = new ManutencaoDaFrota.Resumo(false, false, 0, 0);
 
 	private final DocumentosDosDonos documentos;
 	private final OnibusNaOficina oficina;
@@ -216,7 +218,7 @@ class SituacaoDaLista {
 			padrao.put(veiculo, new LinhaPadrao(primeira.codigo(), cliente, primeira.cliente(),
 					codigos.stream().min(Comparator.naturalOrder()).orElse(primeira.codigo()),
 					codigos.stream().max(Comparator.naturalOrder()).orElse(primeira.codigo()),
-					idades.get(primeira.contratoId()), doVeiculo.size() - 1));
+					idades.get(primeira.contratoId()), doVeiculo.size() - 1, primeira.nome(), primeira.contratoId()));
 		});
 		return padrao;
 	}

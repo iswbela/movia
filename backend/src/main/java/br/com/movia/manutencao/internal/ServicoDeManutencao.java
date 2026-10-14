@@ -253,11 +253,11 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 	@Override
 	public Map<UUID, Resumo> resumo() {
 		return transacao.execute(s -> {
-			Map<UUID, boolean[]> preventivas = new LinkedHashMap<>();
+			Map<UUID, int[]> preventivas = new LinkedHashMap<>();
 			for (ItemDoPlano p : plano(null)) {
-				boolean[] marcas = preventivas.computeIfAbsent(p.veiculoId(), k -> new boolean[2]);
-				marcas[0] |= RegrasDoPlano.Situacao.VENCIDA.codigo.equals(p.situacao());
-				marcas[1] |= RegrasDoPlano.Situacao.PROXIMA.codigo.equals(p.situacao());
+				int[] marcas = preventivas.computeIfAbsent(p.veiculoId(), k -> new int[2]);
+				marcas[0] += RegrasDoPlano.Situacao.VENCIDA.codigo.equals(p.situacao()) ? 1 : 0;
+				marcas[1] += RegrasDoPlano.Situacao.PROXIMA.codigo.equals(p.situacao()) ? 1 : 0;
 			}
 			Map<UUID, Integer> consertos = new LinkedHashMap<>();
 			jdbc.sql("""
@@ -268,8 +268,9 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 					consertos.put(rs.getObject("veiculo_id", UUID.class), rs.getInt("abertas"));
 				});
 			Map<UUID, Resumo> resumo = new LinkedHashMap<>();
-			preventivas.forEach((v, m) -> resumo.put(v, new Resumo(m[0], m[1], consertos.getOrDefault(v, 0))));
-			consertos.forEach((v, n) -> resumo.putIfAbsent(v, new Resumo(false, false, n)));
+			preventivas.forEach((v, m) -> resumo.put(v,
+					new Resumo(m[0] > 0, m[1] > 0, consertos.getOrDefault(v, 0), m[0] + m[1])));
+			consertos.forEach((v, n) -> resumo.putIfAbsent(v, new Resumo(false, false, n, 0)));
 			return resumo;
 		});
 	}
