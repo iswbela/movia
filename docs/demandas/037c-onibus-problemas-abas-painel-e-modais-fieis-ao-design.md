@@ -1,7 +1,7 @@
 ---
 id: 037c
 titulo: Ver os problemas do ônibus numa aba e deixar Documentos, Manutenção, o painel, os modais e a importação iguais ao design
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [037b, 011a, 011c, 012, 016b, 023, 024, 024c]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (ficha: abas Problemas, Documentos e Manutenção; painel Novo ônibus / Editar; modais Desativar, Anexar documento renovado e Importar planilha da frota; no <script>: probsOf, PST, docs/DST, plan, osOpen, osHist, form, validate, modal)"]
@@ -169,6 +169,13 @@ Nenhuma bloqueante. A ligação da ocorrência com a OS (para o custo na aba Pro
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+Sem migração. Em cima da 037b (PR #86, empilhada sobre a 037a, PR #69).
+
+- **Backend (API pública):** `OcorrenciasDaEmpresa.doOnibusDesde(veiculo, desde, perfil)` com a descrição e o filtro da manutenção (023 RN-4); `AvisosDeProblema.doOnibus(veiculo, desde)` com os avisos do ônibus em todas as situações, a categoria, a observação e a ocorrência ligada.
+- **Rota nova** `GET /api/onibus/{id}/problemas` (frota, classe nova `ProblemasDoOnibus`): junta os dois dos últimos 90 dias, do mais recente para o mais antigo, com a situação já traduzida (`aberto`, `andamento`, `resolvido`). 404 para ônibus de outra empresa (RLS); 403 para motorista e cliente. A aba Manutenção continua na rota da 024, que já devolve peças e mão de obra de cada OS (o total é a soma, na tela).
+- **Frontend:** componente novo `frota/aba-problemas-do-onibus` (linha do tempo, vazio, carregando, erro); a ficha carrega os problemas junto com os documentos, para o selo da aba. `manutencao/aba-manutencao` refeita (plano com barras e "Abrir conserto", consertos abertos em cartões, histórico com custo). Medidas do design na aba Documentos, no passo Documentos (compartilhado com o motorista), no painel do ônibus, nos modais Desativar e do documento, e no modal da importação (compartilhado com a 012b).
+- **Testes:** integração com o seed (relógio 06/10/2026 06:40), isolamento A/B, componente (aba Problemas, Manutenção, painel, modais, importação), ponta a ponta das specs afetadas.
+- **Riscos:** testes antigos da 024 (aba Manutenção), 012 e 012b (barra de passos e título) e do painel mudam como a demanda manda; o modal da importação é compartilhado com a 012b (PR #80 aberto mexe nele).
 ## Notas do dev
 Branch: `demanda/037c-onibus-problemas-abas-painel-e-modais-fieis-ao-design`.
 
