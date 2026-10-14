@@ -1,7 +1,7 @@
 ---
 id: 026c
 titulo: Registrar a resposta do cliente, a nota fiscal e levar a medição a "Faturada", com a conta a receber
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [026b, 027]
 telas: ["PROMPT-DESIGN A10 Medições (ações Marcar como aprovada e Registrar nota fiscal)", "PROMPT-DESIGN §10, fluxo 4 (da aprovação à NF 1.285)", "Fluxo4.dc.html (coluna Próximo passo: stepEnviada, stepAprovada, stepFaturada; modal NF)", "PROMPT-DESIGN §11, Medição de setembro/2026 e Contas", "PROMPT-DESIGN B2 Contas a receber"]
@@ -242,4 +242,4 @@ Branch: `demanda/026c-medicoes-aprovacao-do-cliente-nota-fiscal-e-faturada`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/026c-medicoes-aprovacao-do-cliente-nota-fiscal-e-faturada.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.
