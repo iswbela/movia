@@ -184,13 +184,15 @@ class InicioComOSeedTest {
 	}
 
 	@Test
-	void ca5_diarioDeHojeEmBreve_semNumero() throws Exception {
+	void ca5_diarioDeHoje_desdeA031bComAsLinhasDoDia_semNumero() throws Exception {
 		String corpo = inicio(entrar(DIRETOR));
 
+		// 031b (RN-6): o diário deixa de vir "em breve"; as linhas são conferidas no DiarioDeHojeComOSeedTest.
 		Map<String, Object> diario = JsonPath.<List<Map<String, Object>>>read(corpo, bloco("diario")).getFirst();
-		assertThat(diario).containsEntry("emBreve", true).containsEntry("principal", null);
+		assertThat(diario).containsEntry("emBreve", false).containsEntry("principal", null);
 		assertThat((List<?>) diario.get("detalhes")).isEmpty();
 		assertThat((List<?>) diario.get("lista")).isEmpty();
+		assertThat((List<?>) diario.get("diario")).hasSize(5);
 	}
 
 	@Test

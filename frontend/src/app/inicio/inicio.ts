@@ -13,6 +13,7 @@ import {
   Bloco,
   InicioService,
   ItemPrecisaDeVoce,
+  LinhaDoDiario,
   Numero,
   PainelDoInicio,
   comMaiuscula,
@@ -26,6 +27,9 @@ import {
 
 /** De quanto em quanto tempo o Início se atualiza sozinho (polimento do Início, ADR-027). */
 export const ATUALIZACAO_AUTOMATICA_MS = 60_000;
+
+/** Quantas linhas do "Diário de hoje" aparecem antes de "Ver todas" (031b, RN-3; o design mostra 6). */
+export const LINHAS_DO_DIARIO = 6;
 
 /** Um atalho rápido (031, RN-13). */
 interface Atalho {
@@ -42,7 +46,7 @@ const VEEM_MOTORISTAS = ['administrador', 'diretor', 'administrativo', 'trafego'
 
 /**
  * Início da gestão no desenho do Home v2 (demanda 031): a foto com a saudação e a linha-resumo, os 4
- * cartões, "Agora na operação", "Diário de hoje" (em breve, 031b), as Notificações e os Atalhos rápidos,
+ * cartões, "Agora na operação", "Diário de hoje" (031b), as Notificações e os Atalhos rápidos,
  * desenhados a partir de `GET /api/inicio`. Cada perfil vê só o que a resposta traz. A tela se atualiza
  * sozinha a cada minuto, sem o esqueleto e só com a aba visível.
  */
@@ -117,8 +121,21 @@ export class Inicio implements OnInit {
         ?.cartoes.find((c) => c.chave === 'agora-na-operacao')
         ?.blocos.filter((b) => !b.emBreve && b.principal) ?? [],
   );
-  protected readonly diario = computed(
-    () => this.painel()?.cartoes.find((c) => c.chave === 'diario-de-hoje') ?? null,
+  /** O bloco do "Diário de hoje"; nulo quando o perfil não o vê. */
+  protected readonly diario = computed<Bloco | null>(
+    () =>
+      this.painel()
+        ?.cartoes.find((c) => c.chave === 'diario-de-hoje')
+        ?.blocos.find((b) => b.chave === 'diario') ?? null,
+  );
+  private readonly linhasDoDiario = computed<LinhaDoDiario[]>(() => this.diario()?.diario ?? []);
+  /** "Ver todas" aberto: todas as linhas de hoje na própria lista (031b, RN-3). */
+  protected readonly todasDoDiario = signal(false);
+  protected readonly temMaisNoDiario = computed(
+    () => this.linhasDoDiario().length > LINHAS_DO_DIARIO,
+  );
+  protected readonly linhasVisiveis = computed(() =>
+    this.todasDoDiario() ? this.linhasDoDiario() : this.linhasDoDiario().slice(0, LINHAS_DO_DIARIO),
   );
 
   protected readonly atalhos = computed<Atalho[]>(() => {
@@ -211,6 +228,10 @@ export class Inicio implements OnInit {
     evento.preventDefault();
     const alvo = this.documento.getElementById(ancora.replace(/^#/, ''));
     alvo?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }
+
+  protected alternarDiario(): void {
+    this.todasDoDiario.update((todas) => !todas);
   }
 
   protected avisar(): void {

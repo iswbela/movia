@@ -55,6 +55,24 @@ export interface LinhaDoBloco {
   percentual?: number | null;
 }
 
+/** De onde vem o fato do "Diário de hoje" (031b): dá o ícone e a cor do ícone. */
+export type TipoDoFato = 'ATRASO' | 'CONSERTO' | 'QUEBRA' | 'OCORRENCIA' | 'AVISO' | 'TROCA';
+
+/** Uma linha do "Diário de hoje" (031b): "<b>Linha 302</b> chegou 41 min atrasada · Atraso · Hoje, 06:31". */
+export interface LinhaDoDiario {
+  /** "HH:mm" no horário de Brasília. */
+  hora: string;
+  tipo: TipoDoFato;
+  /** O começo da frase, em negrito. */
+  destaque: string;
+  /** O resto da frase, em cinza. */
+  texto: string;
+  /** "Atraso", "Em andamento", "Resolvido", "Problema", "Registrado", "Enviado", "Não enviado", "Cancelado". */
+  selo: string;
+  /** Laranja (CRITICO), azul (INFORMATIVO), verde (POSITIVO), vermelho (BLOQUEANTE) ou cinza (NEUTRO). */
+  corDoSelo: Severidade;
+}
+
 export interface Bloco {
   chave: string;
   titulo: string | null;
@@ -62,6 +80,8 @@ export interface Bloco {
   principal: Numero | null;
   detalhes: Numero[];
   lista: LinhaDoBloco[];
+  /** Só no bloco "diario" (031b): as linhas de hoje, da mais recente para a mais antiga. */
+  diario?: LinhaDoDiario[] | null;
 }
 
 export interface ItemPrecisaDeVoce {

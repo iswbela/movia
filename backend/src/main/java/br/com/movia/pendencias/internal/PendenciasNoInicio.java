@@ -26,6 +26,11 @@ import br.com.movia.pendencias.internal.ServicoDePendencias.Pendencia;
  *
  * <p>031, RN-6: o resumo é "{prefixo} {frase da categoria}" ("1014 com pneu furado") ou "{nome} {frase}"
  * ("Thiago Santos faltou"); do aviso ligado à ocorrência, o da ocorrência ("1009 quebrou").
+ *
+ * <p>No "Diário de hoje" (031b, RN-2), cada problema avisado hoje, pela hora do aviso: "<b>Micro 1014</b> pneu
+ * furado, não roda" ou "<b>Thiago Santos</b> faltou", sem a observação, com o selo do status ("Problema",
+ * "Em andamento", "Resolvido" ou "Cancelado"). O de motorista não vai para a manutenção (RN-15). O aviso
+ * ligado a uma ocorrência tem o assunto dela, para a quebra não aparecer duas vezes.
  */
 @Component
 class PendenciasNoInicio implements ContribuicaoDoInicio {
@@ -47,7 +52,52 @@ class PendenciasNoInicio implements ContribuicaoDoInicio {
 			return Contribuicao.VAZIA;
 		}
 		List<Item> itens = servico.abertas(pedido.perfil()).stream().map(p -> item(p, pedido.hoje())).toList();
-		return new Contribuicao(List.of(), itens);
+		List<Fato> diario = servico.avisadasNoDia(pedido.perfil(), pedido.hoje())
+			.stream()
+			.map(PendenciasNoInicio::fato)
+			.toList();
+		return new Contribuicao(List.of(), itens, diario);
+	}
+
+	/**
+	 * O aviso no "Diário de hoje" (031b, RN-2): o alvo em negrito ("Micro 1014", "Thiago Santos") e a categoria
+	 * em minúsculas; no ônibus, com "não roda" ou "roda"; no motorista, a frase dele ("faltou").
+	 */
+	static Fato fato(Pendencia p) {
+		Categoria c = Categoria.doCodigo(p.categoria()).orElseThrow();
+		String destaque;
+		String texto;
+		if (p.alvo().motorista()) {
+			destaque = p.alvo().rotulo();
+			texto = c.fraseDoMotorista;
+		}
+		else {
+			destaque = p.alvo().rotulo().substring(0, 1).toUpperCase() + p.alvo().rotulo().substring(1);
+			texto = c.minusculo + (p.impedeRodar() ? ", não roda" : ", roda");
+		}
+		String selo;
+		Severidade cor;
+		switch (p.status()) {
+			case "em_andamento" -> {
+				selo = "Em andamento";
+				cor = Severidade.INFORMATIVO;
+			}
+			case "resolvida" -> {
+				selo = "Resolvido";
+				cor = Severidade.POSITIVO;
+			}
+			case "cancelada" -> {
+				selo = "Cancelado";
+				cor = Severidade.NEUTRO;
+			}
+			default -> {
+				selo = "Problema";
+				cor = Severidade.BLOQUEANTE;
+			}
+		}
+		return new Fato(TipoDoFato.AVISO, LocalDateTime.ofInstant(p.avisadaEm(), ServicoDePendencias.FUSO), destaque,
+				texto, selo, cor, p.alvo().motorista() ? LugaresDoInicio.SEM_MANUTENCAO : LugaresDoInicio.GESTAO,
+				p.ocorrencia() == null ? null : Fato.daOcorrencia(p.ocorrencia().id()));
 	}
 
 	private Item item(Pendencia p, LocalDate hoje) {

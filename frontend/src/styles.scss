@@ -165,6 +165,24 @@
   --mv-inicio-atalho-fundo: #f5f6f8;
   --mv-em-breve-fundo: #f0eeed;
   --mv-em-breve-texto: #605d5d;
+  /* "Diário de hoje" (031b): ícone de cada tipo (fundo e traço), selos, hora e "Ver todas" do design Home v2.
+     O alerta usa o vermelho da marca (ADR-011). */
+  --mv-diario-laranja-fundo: #fff0e3;
+  --mv-diario-laranja-icone: #e0702a;
+  --mv-diario-laranja-texto: #a3470a;
+  --mv-diario-azul-fundo: #e8eefb;
+  --mv-diario-azul-icone: #2f6fd6;
+  --mv-diario-azul-texto: #2456a8;
+  --mv-diario-vermelho-fundo: #fdecea;
+  --mv-diario-vermelho-texto: #b3261a;
+  --mv-diario-verde-fundo: #eaf6ef;
+  --mv-diario-verde-icone: #2a9d4f;
+  --mv-diario-verde-texto: #1b6b33;
+  --mv-diario-cinza-fundo: #f0f1f3;
+  --mv-diario-cinza-texto: #6b6966;
+  --mv-diario-hora: #8a8986;
+  --mv-diario-divisor: #f0f1f3;
+  --mv-diario-link: #2f6fd6;
 
   /* Alertas: bolinha e cor de cada severidade (design Alertas, 016a) */
   --mv-alerta-vencido: #e23a2b;

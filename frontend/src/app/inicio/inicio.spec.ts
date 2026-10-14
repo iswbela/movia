@@ -11,6 +11,7 @@ import {
   Bloco,
   Cartao,
   ItemPrecisaDeVoce,
+  LinhaDoDiario,
   Numero,
   PainelDoInicio,
   Severidade,
@@ -43,6 +44,38 @@ const cartao = (
   blocos: Bloco[],
   separado = false,
 ): Cartao => ({ chave, ordem, titulo, separado, blocos, itens: [], link: null });
+
+const linha = (
+  hora: string,
+  tipo: LinhaDoDiario['tipo'],
+  destaque: string,
+  texto: string,
+  selo: string,
+  corDoSelo: Severidade,
+): LinhaDoDiario => ({ hora, tipo, destaque, texto, selo, corDoSelo });
+
+/** As 5 linhas do diretor com a massa de hoje (031b, CA-1). */
+const linhasDoDiretor = (): LinhaDoDiario[] => [
+  linha('06:31', 'ATRASO', 'Linha 302', 'chegou 41 min atrasada', 'Atraso', 'CRITICO'),
+  linha('06:04', 'ATRASO', 'Linha 102', 'chegou 14 min atrasada', 'Atraso', 'CRITICO'),
+  linha(
+    '05:40',
+    'CONSERTO',
+    'Conserto do 1009',
+    'aberto na oficina',
+    'Em andamento',
+    'INFORMATIVO',
+  ),
+  linha('05:28', 'QUEBRA', 'Ônibus 1009', 'quebrou na linha 302', 'Problema', 'BLOQUEANTE'),
+  linha(
+    '04:31',
+    'OCORRENCIA',
+    'Passageiro',
+    'ocorrência registrada na linha 201',
+    'Registrado',
+    'NEUTRO',
+  ),
+];
 
 const item = (
   resumo: string,
@@ -143,10 +176,11 @@ function painelDoDiretor(): PainelDoInicio {
         {
           chave: 'diario',
           titulo: 'Diário de hoje',
-          emBreve: true,
+          emBreve: false,
           principal: null,
           detalhes: [],
           lista: [],
+          diario: linhasDoDiretor(),
         },
       ]),
     ],
@@ -392,14 +426,154 @@ describe('Início do Home v2 (demanda 031)', () => {
     expect(ultima.querySelector('.bolinha')!.classList).toContain('sev-ATENCAO');
   });
 
-  it('CA-5: "Diário de hoje" abaixo de "Agora na operação", com "Em breve" e sem linhas nem "Ver todas"', async () => {
+  it('CA-5: "Diário de hoje" abaixo de "Agora na operação"', async () => {
     await montar();
     await responder(painelDoDiretor());
 
-    const quadro = tela.querySelector('.quadro-branco')!;
     expect(textos('.quadro-branco h2')).toEqual(['Agora na operação', 'Diário de hoje']);
-    expect(limpo(quadro.querySelector('.cabeca-do-diario'))).toBe('Diário de hoje Em breve');
-    expect(limpo(quadro)).not.toContain('Ver todas');
+  });
+
+  describe('Diário de hoje (demanda 031b)', () => {
+    const diarioDe = (p: PainelDoInicio) => p.cartoes[5].blocos[0];
+
+    it('CA-1 e RN-1: as 5 linhas do dia na ordem, com o ícone do tipo, o começo em negrito, o selo e "Hoje, HH:MM", sem links nem "Ver todas"', async () => {
+      await montar();
+      await responder(painelDoDiretor());
+
+      expect(textos('.linha-do-diario')).toEqual([
+        'Linha 302 chegou 41 min atrasada Atraso Hoje, 06:31',
+        'Linha 102 chegou 14 min atrasada Atraso Hoje, 06:04',
+        'Conserto do 1009 aberto na oficina Em andamento Hoje, 05:40',
+        'Ônibus 1009 quebrou na linha 302 Problema Hoje, 05:28',
+        'Passageiro ocorrência registrada na linha 201 Registrado Hoje, 04:31',
+      ]);
+      expect(textos('.linha-do-diario b')).toEqual([
+        'Linha 302',
+        'Linha 102',
+        'Conserto do 1009',
+        'Ônibus 1009',
+        'Passageiro',
+      ]);
+      expect(textos('.linha-do-diario .resto')[0]).toBe('chegou 41 min atrasada');
+      const icones = Array.from(tela.querySelectorAll('.icone-do-diario'));
+      expect(icones.map((i) => i.className.replace('icone-do-diario', '').trim())).toEqual([
+        'ATRASO',
+        'ATRASO',
+        'CONSERTO',
+        'QUEBRA',
+        'OCORRENCIA',
+      ]);
+      expect(icones.every((i) => i.querySelector('svg') && i.getAttribute('aria-hidden'))).toBe(
+        true,
+      );
+      const selos = Array.from(tela.querySelectorAll('.selo-do-diario'));
+      expect(selos.map((s) => s.className.replace('selo-do-diario', '').trim())).toEqual([
+        'CRITICO',
+        'CRITICO',
+        'INFORMATIVO',
+        'BLOQUEANTE',
+        'NEUTRO',
+      ]);
+      expect(tela.querySelector('.diario a, .diario button')).toBeNull();
+      expect(tela.querySelector('.ver-todas')).toBeNull();
+      expect(limpo(tela.querySelector('.cabeca-do-diario'))).toBe('Diário de hoje');
+    });
+
+    it('CA-2 e RN-3: com 7 linhas, as 6 mais recentes e "Ver todas →", que mostra as 7 e vira "Ver menos"', async () => {
+      await montar();
+      const p = painelDoDiretor();
+      diarioDe(p).diario = [
+        linha('06:40', 'AVISO', 'Micro 1014', 'pneu furado, não roda', 'Problema', 'BLOQUEANTE'),
+        linha(
+          '06:40',
+          'TROCA',
+          'Ônibus 1007',
+          'assume as viagens 031, 034 e 051 da linha 302',
+          'Não enviado',
+          'CRITICO',
+        ),
+        ...linhasDoDiretor(),
+      ];
+      await responder(p);
+
+      expect(textos('.linha-do-diario')).toHaveLength(6);
+      expect(textos('.linha-do-diario')[0]).toBe(
+        'Micro 1014 pneu furado, não roda Problema Hoje, 06:40',
+      );
+      expect(textos('.linha-do-diario')[1]).toBe(
+        'Ônibus 1007 assume as viagens 031, 034 e 051 da linha 302 Não enviado Hoje, 06:40',
+      );
+      expect(tela.querySelector('.icone-do-diario.TROCA')).not.toBeNull();
+      expect(limpo(tela)).not.toContain('Passageiro');
+      const verTodas = tela.querySelector<HTMLButtonElement>('.ver-todas')!;
+      expect(limpo(verTodas)).toBe('Ver todas →');
+      expect(verTodas.getAttribute('aria-expanded')).toBe('false');
+
+      verTodas.click();
+      await atualizar();
+      expect(textos('.linha-do-diario')).toHaveLength(7);
+      expect(textos('.linha-do-diario').at(-1)).toContain('Passageiro');
+      expect(limpo(verTodas)).toBe('Ver menos');
+      expect(verTodas.getAttribute('aria-expanded')).toBe('true');
+
+      verTodas.click();
+      await atualizar();
+      expect(textos('.linha-do-diario')).toHaveLength(6);
+      expect(limpo(verTodas)).toBe('Ver todas →');
+    });
+
+    it('CA-4: sem nada hoje, "Nada registrado hoje." e sem "Ver todas"', async () => {
+      await montar();
+      const p = painelZerado();
+      diarioDe(p).diario = [];
+      await responder(p);
+
+      expect(limpo(tela.querySelector('.nada-no-diario'))).toBe('Nada registrado hoje.');
+      expect(tela.querySelector('.linha-do-diario, .ver-todas')).toBeNull();
+    });
+
+    it('CA-6: um fato novo aparece no topo na atualização de um minuto, sem o esqueleto', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      try {
+        await montar();
+        await responder(painelDoDiretor());
+
+        vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
+        const depois = painelDoDiretor();
+        depois.atualizadoEm = '2026-10-06T09:41:00Z';
+        diarioDe(depois).diario = [
+          linha(
+            '06:41',
+            'OCORRENCIA',
+            'Avaria',
+            'ocorrência registrada na linha 302',
+            'Registrado',
+            'NEUTRO',
+          ),
+          ...linhasDoDiretor(),
+        ];
+        http.expectOne('/api/inicio').flush(depois);
+        await atualizar();
+
+        expect(tela.querySelector('.esqueleto')).toBeNull();
+        expect(textos('.linha-do-diario')[0]).toBe(
+          'Avaria ocorrência registrada na linha 302 Registrado Hoje, 06:41',
+        );
+        expect(textos('.linha-do-diario')).toHaveLength(6);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('perfil que não vê o diário: sem o título nem as linhas', async () => {
+      await montar();
+      const p = painelDoDiretor();
+      p.cartoes = p.cartoes.filter((c) => c.chave !== 'diario-de-hoje');
+      await responder(p);
+
+      expect(textos('.quadro-branco h2')).toEqual(['Agora na operação']);
+      expect(tela.querySelector('.diario, .nada-no-diario')).toBeNull();
+    });
   });
 
   it('CA-6: os 4 atalhos; "Avisar um problema" abre o modal da 016b, "Trocar" leva à Escala e os "Em breve" não fazem nada', async () => {

@@ -20,6 +20,10 @@ import br.com.movia.viagens.ViagensDaEmpresa.Resumo;
  * </ul>
  * Os status são os gravados (018a, RN-8); "atrasadas" são as acima da tolerância; a cancelada (018b) fica
  * fora do total, como no design. Nenhum item em "Precisa de você agora".
+ *
+ * <p>No "Diário de hoje" (031b, RN-2): cada viagem concluída hoje acima da tolerância, pela chegada real,
+ * "<b>Linha 302</b> chegou 41 min atrasada", com o selo "Atraso", para toda a gestão. O assunto
+ * {@code viagem-<id>} tira a ocorrência de atraso da mesma viagem, que não repete o atraso.
  */
 @Component
 class ViagensNoInicio implements ContribuicaoDoInicio {
@@ -55,7 +59,13 @@ class ViagensNoInicio implements ContribuicaoDoInicio {
 		Bloco atrasadasHoje = new Bloco(LugaresDoInicio.AGORA_NA_OPERACAO, LugaresDoInicio.BLOCO_ATRASADAS, null,
 				new Numero(atrasadas, atrasadas == 1 ? "atrasada hoje" : "atrasadas hoje", Severidade.CRITICO, null),
 				List.of(), List.of(), LugaresDoInicio.GESTAO);
-		return new Contribuicao(List.of(cartao, emViagem, atrasadasHoje), List.of());
+		List<Fato> diario = servico.chegadasAtrasadas(pedido.hoje())
+			.stream()
+			.map(c -> new Fato(TipoDoFato.ATRASO, c.chegadaReal(), "Linha " + c.linha(),
+					"chegou " + c.minutos() + " min atrasada", "Atraso", Severidade.CRITICO, LugaresDoInicio.GESTAO,
+					Fato.daViagem(c.id())))
+			.toList();
+		return new Contribuicao(List.of(cartao, emViagem, atrasadasHoje), List.of(), diario);
 	}
 
 }

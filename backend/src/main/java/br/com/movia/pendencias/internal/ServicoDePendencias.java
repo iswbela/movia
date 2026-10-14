@@ -588,6 +588,19 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 			.list());
 	}
 
+	/**
+	 * Os problemas avisados no dia (horário de Brasília) que o perfil vê, em qualquer status, para o "Diário de
+	 * hoje" (031b). A manutenção não vê os de motorista (RN-15).
+	 */
+	List<Pendencia> avisadasNoDia(Perfil perfil, LocalDate dia) {
+		return transacao.execute(s -> jdbc.sql(CONSULTA
+				+ " where p.tipo = 'problema' and (p.avisada_em at time zone 'America/Sao_Paulo')::date = ?"
+				+ (perfil == Perfil.MANUTENCAO ? " and p.motorista_id is null" : "") + " order by p.avisada_em, p.id")
+			.param(dia)
+			.query((rs, i) -> lida(rs, null).pendencia())
+			.list());
+	}
+
 	// --- Leitura ---
 
 	private static final String CONSULTA = """

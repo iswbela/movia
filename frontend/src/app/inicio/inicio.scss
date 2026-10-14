@@ -299,11 +299,141 @@ a.cartao:focus-visible,
   color: var(--mv-lista-apoio);
 }
 
+// --- Diário de hoje (031b) ---
+
 .cabeca-do-diario {
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
   margin-top: 30px;
+}
+
+.ver-todas {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-diario-link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.nada-no-diario {
+  margin: 8px 0 0;
+  padding: 12px 0;
+  font-size: 14px;
+  color: var(--mv-lista-apoio);
+}
+
+.diario {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linha-do-diario {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 110px;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--mv-diario-divisor);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.icone-do-diario {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+
+  &.ATRASO {
+    background: var(--mv-diario-laranja-fundo);
+    color: var(--mv-diario-laranja-icone);
+  }
+
+  &.CONSERTO {
+    background: var(--mv-diario-azul-fundo);
+    color: var(--mv-diario-azul-icone);
+  }
+
+  &.QUEBRA,
+  &.AVISO {
+    background: var(--mv-diario-vermelho-fundo);
+    color: var(--mv-cor-marca);
+  }
+
+  &.OCORRENCIA {
+    background: var(--mv-diario-cinza-fundo);
+    color: var(--mv-diario-cinza-texto);
+  }
+
+  &.TROCA {
+    background: var(--mv-diario-verde-fundo);
+    color: var(--mv-diario-verde-icone);
+  }
+}
+
+.frase-do-diario {
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+
+  .resto {
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.selo-do-diario {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &.CRITICO {
+    background: var(--mv-diario-laranja-fundo);
+    color: var(--mv-diario-laranja-texto);
+  }
+
+  &.INFORMATIVO {
+    background: var(--mv-diario-azul-fundo);
+    color: var(--mv-diario-azul-texto);
+  }
+
+  &.BLOQUEANTE {
+    background: var(--mv-diario-vermelho-fundo);
+    color: var(--mv-diario-vermelho-texto);
+  }
+
+  &.POSITIVO {
+    background: var(--mv-diario-verde-fundo);
+    color: var(--mv-diario-verde-texto);
+  }
+
+  &.NEUTRO,
+  &.ATENCAO {
+    background: var(--mv-diario-cinza-fundo);
+    color: var(--mv-diario-cinza-texto);
+  }
+}
+
+.hora-do-diario {
+  font-size: 13px;
+  color: var(--mv-diario-hora);
+  text-align: right;
 }
 
 .em-breve {

@@ -1,5 +1,6 @@
 package br.com.movia.escala.internal;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -214,6 +215,35 @@ class LeituraDoDia {
 					rs.getString("tipo"), rs.getObject("viagem_id", UUID.class), rs.getObject("antes_id", UUID.class),
 					rs.getString("antes_rotulo"), rs.getObject("depois_id", UUID.class), rs.getString("depois_rotulo"),
 					rs.getObject("enviada_em") != null, rs.getObject("desfeita_em") != null, rs.getLong("ordem")))
+			.list();
+	}
+
+	/**
+	 * Uma viagem trocada na escala de D, para o "Diário de hoje" (031b).
+	 * @param tipo {@code veiculo} ou {@code motorista}
+	 * @param depois o prefixo ou o nome de quem entrou
+	 * @param viagem o nº da viagem ("031")
+	 * @param linha o código da linha ("302")
+	 */
+	record TrocaGravada(UUID acao, String tipo, UUID depoisId, String depois, Instant criadaEm,
+			boolean enviada, String viagem, String linha) {
+	}
+
+	/** As trocas de veículo e de motorista de D que não foram desfeitas, na ordem de gravação (015b e 015c). */
+	List<TrocaGravada> trocas(LocalDate dia) {
+		return jdbc.sql("""
+				select a.acao_id, a.tipo, a.depois_id, a.depois_rotulo, a.criada_em, a.enviada_em, v.numero, l.codigo
+				  from movia.escala_alteracao a
+				  join movia.viagem v on v.id = a.viagem_id
+				  join movia.linha l on l.id = v.linha_id
+				 where a.dia = ? and a.tipo in ('veiculo', 'motorista') and a.desfeita_em is null
+				 order by a.ordem""")
+			.param(dia)
+			.query((rs, i) -> new TrocaGravada(rs.getObject("acao_id", UUID.class), rs.getString("tipo"),
+					rs.getObject("depois_id", UUID.class), rs.getString("depois_rotulo"),
+					rs.getObject("criada_em", OffsetDateTime.class).toInstant(),
+					rs.getObject("enviada_em") != null, String.format("%03d", rs.getInt("numero")),
+					rs.getString("codigo")))
 			.list();
 	}
 

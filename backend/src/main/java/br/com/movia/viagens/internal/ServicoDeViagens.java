@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -124,6 +126,38 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			Map<UUID, Integer> tolerancias = new HashMap<>();
 			return registros.stream()
 				.map(r -> resumo(r, tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia), agora()))
+				.toList();
+		});
+	}
+
+	/**
+	 * Uma viagem que chegou atrasada, para o "Diário de hoje" (031b).
+	 * @param linha código da linha ("302")
+	 * @param chegadaReal no horário de Brasília
+	 * @param minutos chegada real menos a prevista; sem a prevista, o atraso gravado
+	 */
+	record ChegadaAtrasada(UUID id, String linha, LocalDateTime chegadaReal, int minutos) {
+	}
+
+	/**
+	 * As viagens concluídas com a chegada real no dia (horário de Brasília) e o atraso acima da tolerância do
+	 * contrato (RN-3), sem as excluídas, pela chegada.
+	 */
+	List<ChegadaAtrasada> chegadasAtrasadas(LocalDate dia) {
+		return transacao.execute(s -> {
+			List<Registro> registros = jdbc.sql(CONSULTA + """
+					where v.excluida_em is null and v.status = 'concluida' and v.chegada_real is not null
+					  and (v.chegada_real at time zone 'America/Sao_Paulo')::date = ?
+					order by v.chegada_real, v.numero""")
+				.param(dia)
+				.query(ServicoDeViagens::registro)
+				.list();
+			Map<UUID, Integer> tolerancias = new HashMap<>();
+			return registros.stream()
+				.filter(r -> r.atrasoMin() > tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia))
+				.map(r -> new ChegadaAtrasada(r.id(), r.linha(), r.chegadaReal().atZoneSameInstant(FUSO).toLocalDateTime(),
+						r.chegadaPrevista() == null ? r.atrasoMin()
+								: (int) Duration.between(r.chegadaPrevista(), r.chegadaReal()).toMinutes()))
 				.toList();
 		});
 	}
