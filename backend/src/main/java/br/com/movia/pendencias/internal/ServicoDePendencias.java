@@ -46,6 +46,10 @@ import br.com.movia.pendencias.ProblemasQueImpedemRodar;
  * <p>Demanda 016c: dar como resolvida e cancelar (RN-8 a RN-10), a ligação com a ocorrência e a OS
  * (RN-11 a RN-15) e a API pública para a "Solução sugerida" ({@link AvisosDeProblema}) e para as
  * Ocorrências ({@link AvisosDasOcorrencias}).
+ *
+ * <p>Demanda 017b: as pendências de prazo (abertas e encerradas pela {@link ConferenciaDePrazos}) usam o mesmo
+ * painel, "Assumir" e "Trocar responsável", mas ficam fora de "Precisa de você agora", dos avisos em Alertas e
+ * do aviso repetido, e recusam resolver, cancelar e a solução sugerida (409): elas se encerram pela fonte.
  */
 @Service
 class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema, AvisosDasOcorrencias {
@@ -72,6 +76,11 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	static final String DE_3_A_300 = "Use de 3 a 300 caracteres.";
 	static final int ENCERRAMENTO_MINIMO = 3;
 	static final int ENCERRAMENTO_MAXIMO = 300;
+	/** 017b, RN-13: o prazo se encerra pela fonte, nunca à mão. */
+	static final String PRAZO_SE_ENCERRA_SOZINHO =
+			"Este prazo se encerra sozinho quando o documento é renovado ou a preventiva é feita.";
+	/** Quem encerra o prazo na conferência (017b, RN-13): "Encerrado pelo sistema". */
+	static final String SISTEMA = "Sistema";
 
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -102,18 +111,34 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 
 	/**
 	 * A pendência como o painel mostra (RN-9).
-	 * @param nomeDaCategoria "Pneu furado"
+	 * @param nomeDaCategoria "Pneu furado"; no prazo, "Documento" ou "Preventiva"
+	 * @param avisadaPor nula no prazo, aberto pelo sistema (017b, RN-10)
 	 * @param podeAssumir falso para quem já é a pessoa responsável numa pendência em andamento
+	 * @param fonte o documento ou o item do plano do prazo (017b); nula no problema
 	 */
 	record Pendencia(UUID id, String tipo, String origem, String categoria, String nomeDaCategoria, Alvo alvo,
 			boolean impedeRodar, String observacao, Responsavel responsavel, Instant prazo, String status,
 			String avisadaPor, Instant avisadaEm, int versao, boolean podeAssumir, OcorrenciaLigada ocorrencia,
-			Conserto os, Encerramento encerramento, boolean solucaoAplicada) {
+			Conserto os, Encerramento encerramento, boolean solucaoAplicada, Fonte fonte) {
 
 		boolean aberta() {
 			return "aberta".equals(status) || "em_andamento".equals(status);
 		}
 
+		boolean deTipoPrazo() {
+			return "prazo".equals(tipo);
+		}
+
+	}
+
+	/**
+	 * A fonte de uma pendência de prazo (017b, RN-10 e RN-13).
+	 * @param categoria {@code documento} ou {@code preventiva}
+	 * @param nome o tipo do documento ("Seguro APP/RC", com "(opcional)" quando não é obrigatório) ou o item
+	 *        do plano ("Alinhamento e balanceamento")
+	 * @param titulo o texto da linha de Alertas: "Seguro APP/RC — ônibus 1003"
+	 */
+	record Fonte(String categoria, UUID id, String nome, String titulo) {
 	}
 
 	/**
@@ -333,6 +358,7 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		}
 		return transacao.execute(s -> {
 			Lida lida = travar(id, quem);
+			recusarPrazo(lida.pendencia());
 			if (texto.length() < ENCERRAMENTO_MINIMO || texto.length() > ENCERRAMENTO_MAXIMO) {
 				throw ProblemaDasPendencias.camposInvalidos(Map.of("texto", DE_3_A_300));
 			}
@@ -360,6 +386,7 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		String motivo = Auditoria.exigirMotivo(informado);
 		return transacao.execute(s -> {
 			Lida lida = travar(id, quem);
+			recusarPrazo(lida.pendencia());
 			if (motivo.length() < ENCERRAMENTO_MINIMO || motivo.length() > ENCERRAMENTO_MAXIMO) {
 				throw ProblemaDasPendencias.camposInvalidos(Map.of("motivo", DE_3_A_300));
 			}
@@ -392,7 +419,11 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	@Override
 	public AvisosDeProblema.Aviso aviso(UUID id) {
 		UsuarioLogado quem = sessao();
-		return transacao.execute(s -> avisoPublico(ler(id, quem).pendencia()));
+		return transacao.execute(s -> {
+			Pendencia p = ler(id, quem).pendencia();
+			recusarPrazo(p);
+			return avisoPublico(p);
+		});
 	}
 
 	@Override
@@ -411,6 +442,7 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		UsuarioLogado quem = sessao();
 		transacao.executeWithoutResult(s -> {
 			Pendencia atual = travar(id, quem).pendencia();
+			recusarPrazo(atual);
 			jdbc.sql("""
 					update movia.pendencia
 					   set os_id = coalesce(?, os_id), solucao_aplicada_em = ?, versao = versao + 1
@@ -533,7 +565,7 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 			return Optional.empty();
 		}
 		return transacao.execute(s -> jdbc.sql(CONSULTA + """
-				 where p.categoria = ? and p.status in ('aberta', 'em_andamento')
+				 where p.tipo = 'problema' and p.categoria = ? and p.status in ('aberta', 'em_andamento')
 				   and (p.veiculo_id = ? or p.motorista_id = ?)
 				 order by p.avisada_em desc limit 1""")
 			.param(c.get().codigo)
@@ -560,7 +592,7 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	private Map<UUID, Problema> problemas(String coluna, String ativo) {
 		return transacao.execute(s -> {
 			Map<UUID, Problema> problemas = new LinkedHashMap<>();
-			jdbc.sql(CONSULTA + " where p.impede_rodar and p.status in ('aberta', 'em_andamento') and p." + coluna
+			jdbc.sql(CONSULTA + " where p.tipo = 'problema' and p.impede_rodar and p.status in ('aberta', 'em_andamento') and p." + coluna
 					+ " is not null and " + ativo + " order by p.avisada_em, p.id")
 				.query((rs, i) -> Map.entry(rs.getObject(coluna, UUID.class), problema(rs)))
 				.list()
@@ -569,9 +601,14 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		});
 	}
 
-	/** As pendências abertas que o perfil vê, da avisada primeiro para a mais recente (Início, RN-14). */
+	/**
+	 * Os problemas abertos que o perfil vê, do avisado primeiro para o mais recente (Início, RN-14; Alertas,
+	 * 016c). Os prazos ficam de fora (017b, RN-22): a linha de Alertas e os itens de documento do Início já
+	 * contam o que vence.
+	 */
 	List<Pendencia> abertas(Perfil perfil) {
-		return transacao.execute(s -> jdbc.sql(CONSULTA + " where p.status in ('aberta', 'em_andamento')"
+		return transacao.execute(s -> jdbc.sql(CONSULTA
+				+ " where p.tipo = 'problema' and p.status in ('aberta', 'em_andamento')"
 				+ (perfil == Perfil.MANUTENCAO ? " and p.motorista_id is null" : "") + " order by p.avisada_em, p.id")
 			.query((rs, i) -> lida(rs, null).pendencia())
 			.list());
@@ -586,7 +623,8 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 			       mo.nome as motorista_nome, mo.ativo as motorista_ativo, p.ocorrencia_id, oc.numero as oc_numero,
 			       oc.tipo as oc_tipo, oc.data_hora as oc_data_hora, ocl.codigo as oc_linha, ocv.prefixo as oc_prefixo,
 			       p.os_id, os.numero as os_numero, os.status as os_status, p.encerrada_por_nome, p.encerrada_em,
-			       p.encerramento, p.solucao_aplicada_em
+			       p.encerramento, p.solucao_aplicada_em, p.documento_id, p.plano_preventivo_id,
+			       td.nome as documento_nome, td.obrigatorio as documento_obrigatorio, pp.item as plano_item
 			  from movia.pendencia p
 			  left join movia.veiculo ve on ve.id = p.veiculo_id
 			  left join movia.motorista mo on mo.id = p.motorista_id
@@ -595,6 +633,9 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 			  left join movia.linha ocl on ocl.id = ocvi.linha_id
 			  left join movia.veiculo ocv on ocv.id = oc.veiculo_id
 			  left join movia.ordem_servico os on os.id = p.os_id
+			  left join movia.documento doc on doc.id = p.documento_id
+			  left join movia.tipo_documento td on td.id = doc.tipo_id
+			  left join movia.plano_preventivo pp on pp.id = p.plano_preventivo_id
 			""";
 
 	/** A pendência que a sessão vê; 404 para a de outra empresa e, na manutenção, a de motorista. */
@@ -633,8 +674,18 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		return lida;
 	}
 
-	/** RN-10: o aviso resolvido ou cancelado não muda mais. */
+	/** 017b, RN-13: resolver, cancelar e a solução sugerida não valem para o prazo (409). */
+	private static void recusarPrazo(Pendencia p) {
+		if (p.deTipoPrazo()) {
+			throw ProblemaDasPendencias.encerrada(PRAZO_SE_ENCERRA_SOZINHO);
+		}
+	}
+
+	/** RN-10: o aviso resolvido ou cancelado não muda mais; o prazo encerrado também não (017b). */
 	private static void recusarEncerrada(Pendencia p) {
+		if (p.deTipoPrazo() && !p.aberta()) {
+			throw ProblemaDasPendencias.encerrada("Este prazo já foi encerrado.");
+		}
 		if ("resolvida".equals(p.status())) {
 			throw ProblemaDasPendencias.encerrada("Este aviso já foi resolvido.");
 		}
@@ -666,13 +717,30 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		Instant encerradaEm = instante(rs, "encerrada_em");
 		Encerramento encerramento = encerradaEm == null ? null
 				: new Encerramento(rs.getString("encerrada_por_nome"), encerradaEm, rs.getString("encerramento"));
+		Fonte fonte = fonte(rs, categoria, alvo);
+		String nomeDaCategoria = fonte == null ? Categoria.doCodigo(categoria).map(c -> c.nome).orElse(categoria)
+				: "documento".equals(categoria) ? "Documento" : "Preventiva";
 		Pendencia p = new Pendencia(rs.getObject("id", UUID.class), rs.getString("tipo"), rs.getString("origem"),
-				categoria, Categoria.doCodigo(categoria).map(c -> c.nome).orElse(categoria), alvo,
-				rs.getBoolean("impede_rodar"), rs.getString("observacao"),
+				categoria, nomeDaCategoria, alvo, rs.getBoolean("impede_rodar"), rs.getString("observacao"),
 				new Responsavel(papel, responsavelId, pessoa, Papel.rotulo(papel, pessoa)), instante(rs, "prazo"), status,
 				rs.getString("avisada_por_nome"), instante(rs, "avisada_em"), rs.getInt("versao"), !jaEhDele, oc, os,
-				encerramento, rs.getObject("solucao_aplicada_em") != null);
+				encerramento, rs.getObject("solucao_aplicada_em") != null, fonte);
 		return new Lida(p, responsavelId);
+	}
+
+	/** A fonte do prazo (017b), com o título da linha de Alertas; nula no problema. */
+	private static Fonte fonte(ResultSet rs, String categoria, Alvo alvo) throws SQLException {
+		UUID documento = rs.getObject("documento_id", UUID.class);
+		if (documento != null) {
+			String nome = rs.getString("documento_nome") + (rs.getBoolean("documento_obrigatorio") ? "" : " (opcional)");
+			return new Fonte(categoria, documento, nome, nome + " — " + alvo.rotulo());
+		}
+		UUID item = rs.getObject("plano_preventivo_id", UUID.class);
+		if (item != null) {
+			String nome = rs.getString("plano_item");
+			return new Fonte(categoria, item, nome, nome + " — " + alvo.rotulo());
+		}
+		return null;
 	}
 
 	private Problema problema(ResultSet rs) throws SQLException {

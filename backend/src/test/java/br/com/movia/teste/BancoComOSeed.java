@@ -46,6 +46,7 @@ public final class BancoComOSeed {
 		registro.add("movia.login.segredo", () -> TesteIntegrado.SEGREDO_DO_LOGIN);
 		registro.add("movia.arquivos.usuario", () -> "teste-sem-storage");
 		registro.add("movia.arquivos.senha", () -> "teste-sem-storage-senha");
+		PostgresDeTeste.desligarAgendas(registro);
 	}
 
 	/** Cria o banco vazio, com o schema do dono, e devolve a URL (o Flyway roda à parte, como na 018b, CA-17). */

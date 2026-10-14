@@ -44,6 +44,17 @@ public final class PostgresDeTeste {
 		registro.add("spring.flyway.user", () -> PAPEL_DONO);
 		registro.add("spring.flyway.password", () -> SENHA_DONO);
 		registro.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/teste");
+		desligarAgendas(registro);
+	}
+
+	/**
+	 * A conferência de prazos (017b) não roda sozinha nos testes: eles a chamam com o relógio de teste, sem
+	 * depender da hora em que rodam.
+	 */
+	public static void desligarAgendas(DynamicPropertyRegistry registro) {
+		registro.add("movia.prazos.conferencia.diaria", () -> "-");
+		registro.add("movia.prazos.conferencia.repeticao", () -> "-");
+		registro.add("movia.prazos.conferencia.alarme", () -> "-");
 	}
 
 	public static String imagemDoCompose() {

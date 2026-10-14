@@ -71,7 +71,7 @@ class CatalogoRlsTest extends TesteIntegrado {
 				"plano_preventivo", "ordem_servico_plano", "ausencia_motorista", "medicao", "medicao_item", "medicao_falha",
 				"medicao_evento", "conta_receber", "conta_pagar", "saldo_bancario", "rentabilidade_custo",
 				"rentabilidade_frota", "rentabilidade_premissa",
-				"escala_alteracao", "escala_envio", "pendencia", "importacao");
+				"escala_alteracao", "escala_envio", "pendencia", "importacao", "conferencia_de_prazos");
 		assertThat(problemas).as("tabelas que descumprem a RN-3").isEmpty();
 	}
 

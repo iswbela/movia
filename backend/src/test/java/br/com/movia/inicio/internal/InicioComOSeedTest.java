@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,10 +27,12 @@ import com.jayway.jsonpath.JsonPath;
 
 import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
+import br.com.movia.teste.PostgresDeTeste;
 
 /**
  * Demanda 019a: o {@code GET /api/inicio} com a massa da IML (seed do perfil local, com o
- * isolamento ligado) e o relógio dos testes, 06/10/2026, 06:40 em São Paulo.
+ * isolamento ligado) e o relógio dos testes, 06/10/2026, 06:40 em São Paulo. A conferência de prazos das
+ * 04:30 concluiu (017b): sem ela, o administrador e o diretor veriam o item "Sistema · prazos" às 06:40.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -86,6 +89,26 @@ class InicioComOSeedTest {
 	@AfterEach
 	void voltarODia() {
 		relogio.agora = DEMO;
+	}
+
+	/** 017b: a conferência de prazos das 04:30 concluiu na IML e na EVS, como no dia normal. */
+	@BeforeEach
+	void conferenciaDasQuatroEMeiaConcluida() throws java.sql.SQLException {
+		String url = PostgresDeTeste.container().getJdbcUrl().replace("/movia", "/movia_inicio_seed");
+		for (String empresa : List.of("6f1c2a40-1e55-4a7a-9c1d-000000000001", EVS)) {
+			try (java.sql.Connection c = java.sql.DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO,
+					PostgresDeTeste.SENHA_DONO); java.sql.Statement st = c.createStatement()) {
+				c.setAutoCommit(false);
+				st.execute("select set_config('app.empresa_id', '" + empresa + "', true)");
+				st.execute("""
+						insert into movia.conferencia_de_prazos (id, empresa_id, dia, iniciada_em, terminada_em, inicio,
+						    resultado)
+						select gen_random_uuid(), movia.empresa_atual(), date '2026-10-06',
+						       timestamptz '2026-10-06 04:30-03', timestamptz '2026-10-06 04:30-03', 'agendada', 'concluida'
+						 where not exists (select 1 from movia.conferencia_de_prazos where dia = date '2026-10-06')""");
+				c.commit();
+			}
+		}
 	}
 
 	@Test

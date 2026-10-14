@@ -79,6 +79,18 @@ movia:
     # variável, o backend não sobe.
     segredo: ${MOVIA_LOGIN_SEGREDO}
 
+  # Conferência de prazos (demanda 017b): horários em America/Sao_Paulo (cron do Spring; "-" desliga),
+  # quando a de hoje passa a contar como atrasada e quem cuida, por padrão, dos prazos abertos.
+  prazos:
+    conferencia:
+      diaria: ${MOVIA_PRAZOS_DIARIA:0 30 4 * * *}
+      repeticao: ${MOVIA_PRAZOS_REPETICAO:0 30 5-23 * * *}
+      alarme: ${MOVIA_PRAZOS_ALARME:0 0 6 * * *}
+      atrasada-apos: ${MOVIA_PRAZOS_ATRASADA_APOS:06:00}
+    responsavel:
+      documento: ${MOVIA_PRAZOS_RESPONSAVEL_DOCUMENTO:administrativo}
+      preventiva: ${MOVIA_PRAZOS_RESPONSAVEL_PREVENTIVA:manutencao}
+
 server:
   port: ${MOVIA_BACKEND_PORT:8090}
 
@@ -87,3 +99,11 @@ management:
     web:
       exposure:
         include: health
+  # A equipe Movia acompanha a conferência de prazos em /actuator/health/prazos (017b, RN-18): só a
+  # quantidade de empresas ativas sem conferência concluída hoje.
+  endpoint:
+    health:
+      group:
+        prazos:
+          include: conferenciaDePrazos
+          show-details: always
