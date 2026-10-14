@@ -357,12 +357,72 @@ Se uma contagem da massa não bater (ex.: os 272 de D−6 a D−1), o dev confer
 
 ## Plano técnico
 - **Backend (sem migração):** `ServicoDeViagens.daLista(aba, hoje, comExcluidas)` para a lista da tela: "Já aconteceram" passa a ser `data < D` ou `data = D` com status concluída ou não realizada; cada linha vem num `ViagemDaLista` (o `Resumo` desdobrado no JSON, mais `linhaNome`, `veiculosDosTrechos` e `excluida`). `GET /api/viagens` ganha `excluidas=true`. `doDia`, `doPeriodo` e o `Resumo` público não mudam (Início, Escala, Relatórios e Medições continuam iguais).
-- **Frontend:** `lista-de-viagens` refeita pelo design 1b (abas em pílula, faixa com busca, período e "Filtros", 8 chips, pílulas de filtros ativos, indicadores por aba, achado, gráficos de cada aba, tabela em grade com ordenação e paginação). Contas e textos em `lista-de-viagens.contas.ts` (funções puras, testadas à parte). A situação na tela (RN-12) é uma função nova, só da lista; o painel continua com a dele até a 032b. O "⋯" sai da linha (RN-17).
+- **Frontend:** `lista-de-viagens` refeita pelo design 1b (abas em pílula, faixa com busca, período e "Filtros", 8 chips, pílulas de filtros ativos, indicadores por aba, achado, gráficos de cada aba, tabela em grade com ordenação e paginação). Contas e textos em `contas-da-lista.ts` (funções puras, testadas à parte). A situação na tela (RN-12) é uma função nova, só da lista; o painel continua com a dele até a 032b. O "⋯" sai da linha (RN-17).
 - **Compartilhado:** `Paginacao` ganha dois parâmetros opcionais (prefixo "Mostrando" e texto do vazio), com os valores de hoje como padrão: Ônibus, Motoristas e as outras listas não mudam. O seletor de período da 1b fica na própria tela (o `mv-periodo` das outras listas não muda). A lista deixa de importar o SCSS da lista de ônibus (PR #69 mexe nele).
 - **Riscos:** os testes da 018a, 018b e 018d que usavam o "⋯" e os textos antigos mudam junto; o ponta a ponta de Viagens também.
 
 ## Notas do dev
-Branch: `demanda/032a-viagens-fiel-ao-design-lista`.
+Branch: `demanda/032a-viagens-fiel-ao-design-lista`. Sem migração e sem ADR novo.
+
+**Como testar manualmente** (seed local, `diretor.lessa@exemplo.com.br`):
+1. Menu Viagens: "Já aconteceram" abre em "Últimos 7 dias", com os filtros fechados ("Filtros ▾"), os 5 indicadores (282, 98,6%, 4, 0, 0), os 3 gráficos e "282 viagens · dd/mm a dd/mm". Clique na primeira coluna de "Viagens por dia": o período vira "Personalizado" naquele dia.
+2. "Setembro/2026" (o mês anterior): os indicadores do mês, a pontualidade por cliente, os motivos e, quando há, a faixa do achado; "Ver essas viagens →" marca Linha e Status.
+3. "Filtros": os 8 chips e "Só com problema"; cada valor vira uma pílula azul, e o número aparece no botão. "Limpar filtros" não mexe no período.
+4. Aba Hoje: os 5 indicadores, o gráfico "O dia, das 04h à 01h" (o traço abre a viagem) e a tabela pela saída prevista. "Em andamento" filtra a tabela.
+5. Aba Marcadas: "Próximos 7 dias", os 3 indicadores e as 14 colunas (fora do período, esmaecidas).
+6. `/viagens?aba=aconteceram&status=excluida` mostra as excluídas, riscadas.
+
+**Testes por critério de aceite**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `lista-de-viagens-032a.spec.ts` "CA-1"; `ViagensComOSeedTest.c032a_ca1_ca2_...`; e2e "032a CA-1, CA-2 e CA-5" |
+| CA-2 | `lista-de-viagens-032a.spec.ts` "CA-2"; `contas-da-lista.spec.ts` (RN-13, viagens por dia); `ViagensComOSeedTest.c032a_ca1_ca2_...`; e2e "032a CA-1, CA-2 e CA-5" |
+| CA-3 | `lista-de-viagens-032a.spec.ts` "CA-3"; `contas-da-lista.spec.ts` (achado, pontualidade e motivos); `ViagensComOSeedTest.c032a_ca3_ca4_...` (os números da massa: 1.384, 1.379, 13 e 5, os 5 clientes, "Trânsito intenso" 4 e "Chuva forte" 3, e os 3 atrasos da 104 em horas diferentes) |
+| CA-4 | `lista-de-viagens-032a.spec.ts` "CA-4"; `ViagensComOSeedTest.c032a_ca3_ca4_...` (o motivo da V-20260908-010) |
+| CA-5 | `ViagensApiTest.c032a_ca5_...`; `ViagensComOSeedTest.c032a_ca5_...` (1.614, sem a 010 e a 015, e Hoje com 53); e2e "032a CA-1, CA-2 e CA-5" |
+| CA-6 | `lista-de-viagens-032a.spec.ts` "CA-6"; e2e "032a CA-6 e CA-7" |
+| CA-7 | `lista-de-viagens-032a.spec.ts` "CA-7"; `contas-da-lista.spec.ts` (RN-16); e2e "032a CA-6 e CA-7" |
+| CA-8 | `lista-de-viagens-032a.spec.ts` "CA-8"; `viagens-018b.spec.ts` "CA-1"; e2e "018b CA-1 e CA-3 e 032a CA-8" |
+| CA-9 | `lista-de-viagens-032a.spec.ts` "CA-9"; `ViagensComOSeedTest.c032a_ca9_...`; e2e "032a CA-9" |
+| CA-10 | `lista-de-viagens-032a.spec.ts` "CA-10"; `viagens-018d.spec.ts` "CA-2 e CA-5"; e2e "018d CA-2, CA-3 e CA-5 e 032a CA-10" |
+| CA-11 | `lista-de-viagens-032a.spec.ts` "CA-11"; e2e "032a CA-11, CA-12, CA-13 e CA-15" |
+| CA-12 | `lista-de-viagens-032a.spec.ts` "CA-12"; e2e idem |
+| CA-13 | `lista-de-viagens-032a.spec.ts` "CA-13"; e2e idem e "018a CA-7" |
+| CA-14 | `lista-de-viagens-032a.spec.ts` "CA-14"; `ViagensApiTest.c032a_ca14_rn9_...` |
+| CA-15 | `lista-de-viagens-032a.spec.ts` "CA-15"; `contas-da-lista.spec.ts` (RN-16 e RN-18); e2e "032a CA-11, CA-12, CA-13 e CA-15" |
+| CA-16 | `lista-de-viagens-032a.spec.ts` "CA-16"; `ViagensApiTest.c032a_ca16_...` (403 com e sem as excluídas); e2e "032a CA-16" e "018a CA-5" |
+| CA-17 | `ViagensApiTest.c032a_ca17_...` (empresas A e B, com e sem as excluídas, com os trechos e os nomes de linha de B) |
+| CA-18 | `lista-de-viagens-032a.spec.ts` "CA-18"; e2e "032a CA-18" |
+| CA-19 | Capturas em `docs/qa/capturas/032a/` (app e design, 1440 × 900, nos 5 estados), anexadas ao PR |
+
+Também: RN-4 (troca de aba) e RN-19 e RN-21 (paginação e destaque) em `lista-de-viagens-032a.spec.ts`.
+
+**Decisões**
+- **A tela sempre pede as excluídas** (`excluidas=true`) e as esconde enquanto o Status não tem "excluída": assim o menu do chip Status mostra quantas há, como no design. A API sem o parâmetro continua como na 018b (RN-9).
+- **Status no endereço** pelos nomes da situação: `no_horario`, `atrasada`, `nao_realizada`, `em_andamento`, `programada`, `cancelada` e `excluida`. `status=concluida` (links antigos) vira `no_horario` mais `atrasada` (RN-7). Os links do Início (`em_andamento`, `programada` e `problema=atraso`) continuam valendo.
+- **Período no endereço:** `hoje`, `ontem`, `7-dias`, `mes-anterior` e `personalizado` (Já aconteceram); `amanha`, `proximos-7`, `proximos-30` e `personalizado` (Marcadas). Sem período ou com um valor desconhecido (como o antigo `periodo=tudo`), vale o inicial da aba. "Personalizado" começa com o intervalo que estava valendo, como no design; sem datas, vai do 1º dia do mês anterior a hoje (ou de amanhã a D+30).
+- **Estados (RN-22):** carregando e erro não mostram indicadores nem gráficos; a aba vazia mostra os indicadores em 0 ("—" na pontualidade) e os gráficos zerados.
+- **Situação na tela (RN-12):** só a lista usa os rótulos novos; o painel continua com os dele até a 032b, que leva o painel ao design.
+- **Gráfico do dia:** os traços da mesma faixa de 10 minutos empilham de 11 em 11 px, como no design (a RN-14 fala em 15 px; pela ADR-011, vale o design).
+- **Dica da coluna do dia:** sem os trechos zerados, inclusive "0 no horário" (RN-13).
+- **Ônibus sem prefixo:** o selo "a definir" aparece em toda viagem sem ônibus, como na RN-16 (inclui as falhas antigas de setembro, que a massa grava sem ônibus).
+- **Ordenação por Atraso:** a viagem que não terminou conta como sem atraso (abaixo de 0), como no design.
+- **Quantidade nos chips:** as viagens da aba no período, sem olhar os outros filtros, como no design; a opção marcada que não aparece fica com 0.
+- **Compartilhados:** `Paginacao` ganhou `prefixo` e `textoDoVazio` (com os padrões de hoje, nada muda nas outras listas); o chip mostra a quantidade com separador de milhar ("1.366"). O resto é da própria tela.
+- **Destaque (RN-21):** o sinal `AcoesDasViagens.destaque` leva a lista à página da viagem, em verde-claro, até a próxima troca de filtro ou de página. Quem o liga é a 032b, depois de criar.
+- **Estilos** em três arquivos (`lista-de-viagens.scss`, `graficos-da-lista.scss` e `tabela-da-lista.scss`), por causa do limite de 12 kB por folha de estilo do build. `viagens.scss` ficou como estava, porque a tela de manutenção o usa.
+
+**Testes que mudaram junto**
+- `viagens.spec.ts` (018a): saíram os testes da lista antiga (indicadores em pílula, faixa do Início, período "tudo", os textos "Atrasada" e "41 min" e o selo "Extra"); ficaram os do painel e dos estados, com o endereço novo da API.
+- `viagens-018b.spec.ts`: as ações saem pelo painel (o "⋯" saiu da linha, RN-17); indicadores e status nos textos novos; o CA-10 abre em "Setembro/2026", porque a viagem de 29/09 fica fora dos últimos 7 dias.
+- `viagens-018d.spec.ts`: o selo "nova" em minúscula, a extra no turno e a linha sem o "⋯".
+- `ViagensApiTest`, `ViagensComOSeedTest` e `RelatoriosComOSeedTest`: "Já aconteceram" passou de 1.604 para 1.614 sem período (as contas antigas olham só as de antes de hoje).
+- `e2e/viagens.spec.ts`: refeito para o design 1b; os números da massa (282, 53 e 308) não dependem do dia, e as datas são conferidas pelo formato.
+
+**Débitos**
+- O "Setembro/2026" com os números do CA-3 só é conferido no teste com o seed do backend (D fixo em 06/10/2026). No ponta a ponta, o seed entra relativo ao dia de hoje, e o mês anterior muda.
+- A pílula de status do painel continua com os textos antigos até a 032b.
 
 <!-- ===== Seções do QA ===== -->
 
