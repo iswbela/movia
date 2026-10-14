@@ -532,7 +532,7 @@ export function itensDoPrejuizo(r: Rentabilidade | null, p: Premissas | null): I
 // A gaveta do contrato (RN-9)
 // ---------------------------------------------------------------------------------------------------------
 
-const STATUS_DA_MEDICAO: Record<string, string> = {
+export const STATUS_DA_MEDICAO: Record<string, string> = {
   rascunho: 'rascunho',
   em_conferencia: 'em conferência',
   enviada_ao_cliente: 'enviada ao cliente',
@@ -555,6 +555,7 @@ export interface VistaDaGaveta {
   custos: { k: string; conta: string; v: string }[];
   deixa: string;
   notas: {
+    id: string;
     numero: string;
     descricao: string;
     vence: string;
@@ -594,6 +595,7 @@ export function notasDoCliente(contas: ContaDoFinanceiro[], clienteId: string, h
   return [...abertas, ...quitadas].map((c) => {
     const s = textoDoStatus(c, hoje);
     return {
+      id: c.id,
       numero: c.numero,
       descricao: c.descricao,
       vence: `vence ${diaMesAno(c.vencimento)}`,

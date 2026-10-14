@@ -1,6 +1,5 @@
 package br.com.movia.documentos.internal;
 
-import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -10,16 +9,16 @@ import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
 
 /**
- * Bloco "Alertas" do Início (019a, RN-5): quantos documentos dos donos ativos estão vencidos,
- * críticos e em atenção, e os 3 mais urgentes (vencidos do mais antigo para o mais novo, depois os
- * de menos dias para vencer). Só conta os donos que o perfil vê (a manutenção não vê motoristas).
- * A contagem é a da tela de Alertas ({@link PainelDeAlertas}), e cada número leva ao grupo dela
- * (016a).
+ * Cartão "Vencimentos" do Início (design Home v2, 031, RN-9): "{vencidos} vencidos" e "{críticos} vencem
+ * em até {dias} dias", em que {dias} é o limite da faixa crítica da empresa (hoje 15, {@link
+ * FaixasDeSeveridade}). As contagens são as dos grupos "vencido" e "crítico" da tela de Alertas ({@link
+ * PainelDeAlertas}, 016a), só com o que o perfil vê (a manutenção não vê motoristas). O cartão leva a
+ * {@code /alertas}.
  */
 @Component
 class AlertasNoInicio implements ContribuicaoDoInicio {
 
-	static final int MAIS_URGENTES = 3;
+	static final String ALERTAS = "/alertas";
 
 	private final PainelDeAlertas painel;
 
@@ -32,23 +31,12 @@ class AlertasNoInicio implements ContribuicaoDoInicio {
 		PainelDeAlertas.Painel p = painel.montar(pedido.perfil(), pedido.hoje());
 		long vencidos = p.contar(SituacaoDoDocumento.VENCIDO);
 		long criticos = p.contar(SituacaoDoDocumento.CRITICO);
-		long atencao = p.contar(SituacaoDoDocumento.ATENCAO);
-		List<Numero> detalhes = List.of(
-				new Numero(vencidos, vencidos == 1 ? "vencido" : "vencidos", Severidade.BLOQUEANTE,
-						"/alertas?severidade=vencido"),
-				new Numero(criticos, criticos == 1 ? "crítico" : "críticos", Severidade.CRITICO,
-						"/alertas?severidade=critico"),
-				new Numero(atencao, "atenção", Severidade.ATENCAO, "/alertas?severidade=atencao"));
-		List<Linha> urgentes = p.alertas()
-			.stream()
-			.filter(a -> a.alerta().dias() != null)
-			.sorted(Comparator.comparingLong((PainelDeAlertas.AlertaDoDono a) -> a.alerta().dias())
-				.thenComparing(PainelDeAlertas.AlertaDoDono::texto))
-			.limit(MAIS_URGENTES)
-			.map(a -> new Linha(a.texto(), textoDaSituacao(a.alerta().dias()), severidade(a.situacao())))
-			.toList();
-		return new Contribuicao(List.of(new Bloco(LugaresDoInicio.ALERTAS_E_OCORRENCIAS, LugaresDoInicio.BLOCO_ALERTAS,
-				null, null, detalhes, urgentes, LugaresDoInicio.GESTAO)), List.of());
+		String vencem = (criticos == 1 ? "vence" : "vencem") + " em até " + p.criticoDias()
+				+ (p.criticoDias() == 1 ? " dia" : " dias");
+		Bloco bloco = new Bloco(LugaresDoInicio.VENCIMENTOS, LugaresDoInicio.BLOCO_VENCIMENTOS, null,
+				new Numero(vencidos, vencidos == 1 ? "vencido" : "vencidos", Severidade.NEUTRO, ALERTAS),
+				List.of(new Numero(criticos, vencem, Severidade.CRITICO, null)), List.of(), LugaresDoInicio.GESTAO);
+		return new Contribuicao(List.of(bloco), List.of());
 	}
 
 	/** Os mesmos textos da aba Documentos (011a, RN-8). */
@@ -60,14 +48,6 @@ class AlertasNoInicio implements ContribuicaoDoInicio {
 			return "vence hoje";
 		}
 		return dias == 1 ? "vence amanhã" : "vence em " + dias + " dias";
-	}
-
-	private static Severidade severidade(SituacaoDoDocumento s) {
-		return switch (s) {
-			case VENCIDO -> Severidade.BLOQUEANTE;
-			case CRITICO -> Severidade.CRITICO;
-			default -> Severidade.ATENCAO;
-		};
 	}
 
 }

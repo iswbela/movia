@@ -1,7 +1,7 @@
 ---
 id: 015c
 titulo: Enviar as alterações da escala do dia aos motoristas com a prévia da mensagem
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [015b]
 telas: ["PROMPT-DESIGN A2 Escala do dia ('Enviar alterações'; estados 'alterações não enviadas' e 'tudo enviado')", "PROMPT-DESIGN §10, fluxos 1 e 2", "docs/design/prototipo/Escala.dc.html (botão 'Enviar alterações (N)', modal 'Enviar alterações aos motoristas', cartão '✓ Resolvido … Desfazer', aviso no rodapé)", "docs/design/prototipo/Fluxo2.dc.html (modal com as mensagens de Adriano Gomes e Rogério Campos)"]
@@ -173,3 +173,4 @@ Branch: `demanda/015c-escala-enviar-alteracoes-previa-da-mensagem`. Migração: 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

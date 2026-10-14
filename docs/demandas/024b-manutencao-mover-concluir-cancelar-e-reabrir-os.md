@@ -1,7 +1,7 @@
 ---
 id: 024b
 titulo: Mover a OS entre os status, concluir com custos e km, cancelar e reabrir como retrabalho
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [003, 024]
 telas: ["PROMPT-DESIGN A8 Manutenção (kanban, transições permitidas, mensagens de bloqueio, detalhe da OS, plano preventivo)", "PROMPT-DESIGN §10, fluxo 5 (Manutenção)", "Mapa.html: Manutenção (não acessível nesta sessão; conferir no PR, polimento.md linha 11)"]
@@ -334,4 +334,4 @@ Branch: `demanda/024b-manutencao-mover-concluir-cancelar-e-reabrir-os`. Migraç�
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/024b-manutencao-mover-concluir-cancelar-e-reabrir-os.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

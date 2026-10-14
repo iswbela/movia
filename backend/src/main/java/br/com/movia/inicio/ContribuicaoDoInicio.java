@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import br.com.movia.empresas.Perfil;
 
@@ -33,26 +34,89 @@ public interface ContribuicaoDoInicio {
 	record PedidoDoInicio(Perfil perfil, LocalDate hoje) {
 	}
 
-	/** Os blocos dos cartões e os itens de "Precisa de você agora" de um módulo. */
-	record Contribuicao(List<Bloco> blocos, List<Item> precisaDeVoce) {
+	/**
+	 * Os blocos dos cartões, os itens de "Precisa de você agora" e os fatos do "Diário de hoje" de um módulo.
+	 * @param diario os fatos de hoje do módulo (031b); o {@code inicio} junta os de todos os módulos no bloco
+	 *        {@link LugaresDoInicio#BLOCO_DIARIO}
+	 */
+	record Contribuicao(List<Bloco> blocos, List<Item> precisaDeVoce, List<Fato> diario) {
 
-		public static final Contribuicao VAZIA = new Contribuicao(List.of(), List.of());
+		public static final Contribuicao VAZIA = new Contribuicao(List.of(), List.of(), List.of());
+
+		public Contribuicao {
+			diario = diario == null ? List.of() : List.copyOf(diario);
+		}
+
+		/** Sem fatos no diário, o caso de antes da 031b. */
+		public Contribuicao(List<Bloco> blocos, List<Item> precisaDeVoce) {
+			this(blocos, precisaDeVoce, List.of());
+		}
+
+	}
+
+	/**
+	 * De onde vem um fato do "Diário de hoje" (031b, RN-2): dá o ícone e a cor do ícone na tela e desempata
+	 * os fatos da mesma hora, nesta ordem.
+	 */
+	enum TipoDoFato {
+
+		/** Viagem concluída hoje acima da tolerância: relógio, laranja. */
+		ATRASO,
+		/** OS aberta hoje: chave, azul. */
+		CONSERTO,
+		/** Quebra ou acidente registrado hoje: alerta, vermelho. */
+		QUEBRA,
+		/** Outra ocorrência registrada hoje: pessoa, cinza. */
+		OCORRENCIA,
+		/** Problema avisado hoje: alerta, vermelho. */
+		AVISO,
+		/** Troca na escala de hoje: setas, verde. */
+		TROCA
+
+	}
+
+	/**
+	 * Um fato do "Diário de hoje" (031b): "<b>Linha 302</b> chegou 41 min atrasada · Atraso · Hoje, 06:31".
+	 * Nada é gravado: o módulo lê o que já tem.
+	 * @param quando dia e hora do fato no horário de Brasília; o {@code inicio} só mostra os de hoje
+	 * @param destaque o começo da frase, em negrito ("Linha 302", "Conserto do 1009")
+	 * @param texto o resto da frase, em cinza, sem texto livre ("chegou 41 min atrasada")
+	 * @param selo "Atraso", "Em andamento", "Resolvido", …
+	 * @param corDoSelo laranja ({@code CRITICO}), azul ({@code INFORMATIVO}), verde ({@code POSITIVO}),
+	 *        vermelho ({@code BLOQUEANTE}) ou cinza ({@code NEUTRO})
+	 * @param perfis perfis que veem o fato
+	 * @param assunto o mesmo fato visto por dois módulos ({@code viagem-<id>}, {@code ocorrencia-<id>}): fica só
+	 *        o do tipo que vem antes em {@link TipoDoFato}. Nulo quando o fato não se repete
+	 */
+	record Fato(TipoDoFato tipo, LocalDateTime quando, String destaque, String texto, String selo,
+			Severidade corDoSelo, Set<Perfil> perfis, String assunto) {
+
+		/** O atraso da viagem e a ocorrência de atraso ligada a ela. */
+		public static String daViagem(UUID viagem) {
+			return "viagem-" + viagem;
+		}
+
+		/** A ocorrência e o aviso ligado a ela (016c). */
+		public static String daOcorrencia(UUID ocorrencia) {
+			return "ocorrencia-" + ocorrencia;
+		}
 
 	}
 
 	/**
 	 * Um pedaço de um cartão.
-	 * @param lugar chave do lugar ({@link LugaresDoInicio#FROTA_E_MOTORISTAS}, …)
+	 * @param lugar chave do lugar ({@link LugaresDoInicio#FROTA}, …)
 	 * @param chave chave do bloco no lugar ({@link LugaresDoInicio#BLOCO_FROTA}, …)
 	 * @param titulo título do design; nulo usa o do catálogo
-	 * @param principal número principal ("17 de 18 aptos"); nulo se o bloco não tem
-	 * @param detalhes números menores ("1 parado por documento"), na ordem da tela
+	 * @param principal número principal ("15 de 18 prontos"); nulo se o bloco não tem
+	 * @param detalhes números menores, na ordem da tela; a tela os junta com " · " na descrição do cartão
+	 *        ("4 em andamento · 2 chegaram atrasadas")
 	 * @param lista linhas de texto (ex.: os 3 alertas mais urgentes)
 	 * @param perfis perfis que veem o bloco
 	 * @param linhaDoTempo marcas de uma faixa do dia (ex.: as viagens de hoje pela saída prevista); nulo
 	 *        quando o bloco não tem faixa, lista vazia quando tem a faixa sem marcas (018a)
-	 * @param mapa mini mapa com marcadores (ex.: os veículos em viagem, 025); nulo quando o bloco não tem
-	 * @param faixa faixa de segmentos (ex.: 1 de 5 medições faturadas); nula quando o bloco não tem
+	 * @param mapa mini mapa com marcadores (025); nulo quando o bloco não tem. Sem uso desde a 031
+	 * @param faixa faixa de segmentos (polimento do Início); nula quando o bloco não tem. Sem uso desde a 031
 	 */
 	record Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes, List<Linha> lista,
 			Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa, Faixa faixa) {
@@ -170,12 +234,21 @@ public interface ContribuicaoDoInicio {
 	 *        mesmo assunto viram um cartão só. Nulo quando o item não se junta a outros
 	 * @param continuacao a frase que o item acrescenta quando se junta a outro do mesmo assunto ("Está
 	 *        escalado em 2 viagens: …"); nula usa o {@code texto}
+	 * @param resumo frase curta em minúsculas, sem ponto final ("1011 parado por documento", "viagem extra em
+	 *        conflito"), escrita pelo módulo: a descrição do cartão "Precisa de atenção" e o título da linha
+	 *        das Notificações (031, RN-6). No item juntado, vale o do primeiro
 	 */
 	record Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDateTime desde,
-			Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao) {
+			Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao, String resumo) {
 
 		public Item {
 			destaques = destaques == null ? List.of() : List.copyOf(destaques);
+		}
+
+		/** Item sem resumo (antes da 031). */
+		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDateTime desde,
+				Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao) {
+			this(rotulo, texto, severidade, acao, rota, desde, perfis, destaques, assunto, continuacao, null);
 		}
 
 		/** Item que começou num dia, sem destaques nem assunto, o caso de antes. */
@@ -189,7 +262,14 @@ public interface ContribuicaoDoInicio {
 		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
 				Set<Perfil> perfis, List<String> destaques, String assunto) {
 			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, destaques,
-					assunto, null);
+					assunto, null, null);
+		}
+
+		/** Item que começou num dia, com destaques, assunto e resumo (031). */
+		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
+				Set<Perfil> perfis, List<String> destaques, String assunto, String resumo) {
+			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, destaques,
+					assunto, null, resumo);
 		}
 
 	}

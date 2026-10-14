@@ -86,7 +86,7 @@ test('011a CA-11 (busca) e CA-12: contador depois da busca; 1011 desativado sai 
   expect(desativar.status()).toBe(200);
 
   await abrirListaDeOnibus(page);
-  await expect(page.locator('.contadores')).toContainText('17 na frota');
+  await expect(page.locator('.contadores')).toContainText('17 ônibus');
   const parados = page.locator('.contador.parados');
   await expect(parados).toHaveText('0 parados por documento');
   expect(await cores(parados)).toEqual({

@@ -7,6 +7,9 @@
 >
   <div class="topo">
     <div class="topo-linha">
+      @if (podeVoltar()) {
+        <button type="button" class="voltar" (click)="voltar.emit()">‹ Voltar</button>
+      }
       <span class="selo-tipo">Contrato</span>
       <button
         #fecharGaveta
@@ -100,14 +103,19 @@
           <div class="bloco">
             <div class="bloco-titulo">Notas fiscais do cliente</div>
             @for (n of v.notas; track n.numero) {
-              <div class="nota" [attr.data-numero]="n.numero">
+              <button
+                type="button"
+                class="nota"
+                [attr.data-numero]="n.numero"
+                (click)="abrirConta.emit(n.id)"
+              >
                 <span
                   ><b>{{ n.descricao }}</b
                   ><br /><span class="apoio">{{ n.vence }}</span></span
                 >
                 <span class="status" [attr.data-cor]="n.cor">{{ n.status }}</span>
                 <b>{{ n.valor }}</b>
-              </div>
+              </button>
             } @empty {
               <div class="apoio vazio">Nenhuma nota deste cliente.</div>
             }

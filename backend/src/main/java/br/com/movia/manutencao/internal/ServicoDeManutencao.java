@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.movia.manutencao.ManutencaoDaFrota;
 import br.com.movia.manutencao.OnibusNaOficina;
 import br.com.movia.manutencao.ProximaPreventiva;
 
@@ -29,7 +30,7 @@ import br.com.movia.manutencao.ProximaPreventiva;
  * "parado há" e o plano são calculados com o relógio do sistema (RN-2, RN-3 e RN-4).
  */
 @Service
-class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
+class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, ManutencaoDaFrota {
 
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 	/** A coluna Concluída mostra as concluídas nos últimos 30 dias (RN-4). */
@@ -132,6 +133,17 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 			.list());
 	}
 
+	/** As OS abertas no dia (horário de Brasília), pela abertura, para o "Diário de hoje" (031b). */
+	List<OrdemDeServico> abertasNoDia(LocalDate dia) {
+		Instant agora = relogio.instant();
+		return transacao.execute(s -> jdbc.sql(CONSULTA_OS + """
+				where (os.abertura at time zone 'America/Sao_Paulo')::date = ?
+				order by os.abertura, os.numero""")
+			.param(dia)
+			.query((rs, i) -> ordem(rs, agora))
+			.list());
+	}
+
 	/** O detalhe, com os itens do plano ligados à OS (024b RN-14). */
 	Optional<OrdemDeServico> buscar(UUID id) {
 		Instant agora = relogio.instant();
@@ -215,7 +227,7 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 		return transacao.execute(s -> {
 			Map<UUID, Passagem> naOficina = new LinkedHashMap<>();
 			jdbc.sql("""
-					select os.veiculo_id, os.id, os.numero, os.status, os.previsao
+					select os.veiculo_id, os.id, os.numero, os.status, os.previsao, os.tipo, os.abertura
 					  from movia.ordem_servico os
 					  join movia.veiculo ve on ve.id = os.veiculo_id
 					 where """ + NA_OFICINA + """
@@ -223,7 +235,7 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 					 order by os.abertura desc, os.numero desc""")
 				.query((rs, i) -> Map.entry(rs.getObject("veiculo_id", UUID.class),
 						new Passagem(rs.getObject("id", UUID.class), numero(rs.getInt("numero")), rs.getString("status"),
-								instante(rs, "previsao"))))
+								instante(rs, "previsao"), rs.getString("tipo"), instante(rs, "abertura"))))
 				.list()
 				.forEach(e -> naOficina.putIfAbsent(e.getKey(), e.getValue()));
 			return naOficina;
@@ -247,6 +259,30 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva {
 			.forEach(p -> proximas.putIfAbsent(p.veiculoId(), new Item(p.item(), p.situacao(), p.medida(),
 					p.faltamKm(), p.faltamDias(), p.progresso())));
 		return proximas;
+	}
+
+	@Override
+	public Map<UUID, Resumo> resumo() {
+		return transacao.execute(s -> {
+			Map<UUID, boolean[]> preventivas = new LinkedHashMap<>();
+			for (ItemDoPlano p : plano(null)) {
+				boolean[] marcas = preventivas.computeIfAbsent(p.veiculoId(), k -> new boolean[2]);
+				marcas[0] |= RegrasDoPlano.Situacao.VENCIDA.codigo.equals(p.situacao());
+				marcas[1] |= RegrasDoPlano.Situacao.PROXIMA.codigo.equals(p.situacao());
+			}
+			Map<UUID, Integer> consertos = new LinkedHashMap<>();
+			jdbc.sql("""
+					select veiculo_id, count(*) as abertas from movia.ordem_servico
+					 where status not in ('concluida', 'cancelada')
+					 group by veiculo_id""")
+				.query(rs -> {
+					consertos.put(rs.getObject("veiculo_id", UUID.class), rs.getInt("abertas"));
+				});
+			Map<UUID, Resumo> resumo = new LinkedHashMap<>();
+			preventivas.forEach((v, m) -> resumo.put(v, new Resumo(m[0], m[1], consertos.getOrDefault(v, 0))));
+			consertos.forEach((v, n) -> resumo.putIfAbsent(v, new Resumo(false, false, n)));
+			return resumo;
+		});
 	}
 
 	List<ItemDoPlano> plano(UUID veiculo) {

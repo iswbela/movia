@@ -117,41 +117,34 @@ class MapaComOSeedTest {
 	}
 
 	@Test
-	void ca6_cartaoEmViagemAgoraCom4VeiculosOMiniMapaEALegenda() throws Exception {
+	void ca6_031_noInicioSo4EmViagemEmAgoraNaOperacao_semOMiniMapaNemALista() throws Exception {
+		// 031, CA-7 e RN-11: o mini mapa e a lista saíram do Início; o Mapa continua no menu.
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
 		Map<String, Object> bloco = JsonPath.<List<Map<String, Object>>>read(corpo, EM_VIAGEM).getFirst();
 
 		assertThat(bloco.get("emBreve")).isEqualTo(false);
 		assertThat(JsonPath.<Integer>read(bloco, "$.principal.valor")).isEqualTo(4);
 		assertThat(JsonPath.<String>read(bloco, "$.principal.rotulo")).isEqualTo("em viagem");
-		assertThat(JsonPath.<String>read(bloco, "$.principal.link")).isEqualTo("/mapa");
-		assertThat(JsonPath.<List<String>>read(bloco, "$.lista[*].texto")).containsExactly("Linha 101 · 1001",
-				"Linha 102 · 1002", "Linha 103 · 1003", "Linha 501 · 1017");
-		assertThat(JsonPath.<List<String>>read(bloco, "$.lista[*].complemento")).containsExactly("chega 07:23",
-				"chega 07:11", "chega 06:50", "chega 06:51");
-		assertThat(JsonPath.<List<Integer>>read(bloco, "$.lista[*].percentual")).containsExactly(43, 52, 78, 69);
-		assertThat(JsonPath.<String>read(bloco, "$.mapa.legenda")).isEqualTo("posição estimada às 06:40");
-		assertThat(JsonPath.<List<String>>read(bloco, "$.mapa.marcadores[*].rotulo")).containsExactly("1001", "1002",
-				"1003", "1017");
+		assertThat(JsonPath.<Object>read(bloco, "$.principal.link")).isNull();
+		assertThat(JsonPath.<List<Object>>read(bloco, "$.lista")).isEmpty();
+		assertThat(bloco.get("mapa")).isNull();
+		assertThat(corpo).doesNotContain("posição estimada", "Linha 101 · 1001");
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[0].itens[?(@.rota == '/mapa')]")).isEmpty();
 	}
 
 	@Test
-	void ca6_evsMostra0EmViagem_eAManutencaoVeOCartaoSemLink() throws Exception {
+	void ca6_evsMostra0EmViagem_eAManutencaoVe4() throws Exception {
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
 		Map<String, Object> evs = JsonPath.<List<Map<String, Object>>>read(corpo(equipe.inicio()), EM_VIAGEM)
 			.getFirst();
 		assertThat(JsonPath.<Integer>read(evs, "$.principal.valor")).isZero();
-		assertThat(JsonPath.<List<Object>>read(evs, "$.lista")).isEmpty();
-		assertThat(JsonPath.<List<Object>>read(evs, "$.mapa.marcadores")).isEmpty();
 
 		Map<String, Object> manutencao = JsonPath
 			.<List<Map<String, Object>>>read(corpo(entrar("edson.pires@exemplo.com.br").inicio()), EM_VIAGEM)
 			.getFirst();
 		assertThat(JsonPath.<Integer>read(manutencao, "$.principal.valor")).isEqualTo(4);
 		assertThat(JsonPath.<Object>read(manutencao, "$.principal.link")).isNull();
-		assertThat(JsonPath.<List<String>>read(manutencao, "$.mapa.marcadores[*].rotulo")).hasSize(4);
 	}
 
 	// --- apoio ---

@@ -19,7 +19,8 @@ import br.com.movia.escala.VeiculosIndisponiveis;
 class ParadoPorDocumento implements VeiculosIndisponiveis {
 
 	static final Motivo PARADO = new Motivo("parado_documento", "Parado (documento)",
-			"está parado (documento vencido)", "está parada (documento vencido)");
+			"está parado (documento vencido)", "está parada (documento vencido)", "parado por documento",
+			"parada por documento");
 
 	private final DocumentosDosDonos documentos;
 

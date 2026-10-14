@@ -55,7 +55,7 @@ class RotuloNaEscalaTest {
 	}
 
 	private static Conflito conflito(Tipo tipo, String id) {
-		return new Conflito(id, tipo, "Bloqueante · qualquer", "texto", List.of(), 0, List.of(), null);
+		return new Conflito(id, tipo, "Bloqueante · qualquer", "texto", List.of(), 0, List.of(), null, null);
 	}
 
 }

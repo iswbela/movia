@@ -17,6 +17,8 @@ export interface ClienteDoFinanceiro {
   nome: string;
   contatoNome: string | null;
   contatoCargo: string | null;
+  /** "(31) 90000-0404": o WhatsApp da cobrança (030d); nulo sem telefone. */
+  contatoTelefone: string | null;
 }
 
 export interface ContratoDoFinanceiro {
@@ -49,6 +51,55 @@ export interface ContaDoFinanceiro {
   vencimento: string;
   /** Data do recebimento ou do pagamento; nula se não quitada. */
   quitadaEm: string | null;
+  /** A última cobrança pelo WhatsApp (030d, RN-10); nula se nunca foi cobrada. */
+  ultimaCobranca: UltimaCobranca | null;
+}
+
+export type Tom = 'cordial' | 'direto';
+
+/** A última cobrança de uma conta a receber (030d). */
+export interface UltimaCobranca {
+  /** O dia de São Paulo: "2026-10-06". */
+  dia: string;
+  /** "06:41". */
+  hora: string;
+  /** Quem cobrou: "Sr. Lessa". */
+  autor: string;
+  tom: Tom;
+  /** O contato cobrado: "Diego Furtado". */
+  contato: string;
+}
+
+/** "De onde vem" a conta (030d, GET /api/financeiro/contas/:id). */
+export interface DeOndeVem {
+  contaId: string;
+  /** Nulo sem contrato identificado e na conta a pagar. */
+  contrato: {
+    id: string;
+    numero: string;
+    /** "fixo_mensal_por_veiculo", "por_viagem" ou "por_km". */
+    modelo: string | null;
+    objeto: string | null;
+    vigenciaInicio: string;
+    vigenciaFim: string;
+  } | null;
+  /** O mês da conta: "2026-08"; nulo sem mês. */
+  competencia: string | null;
+  /** A medição do mês da conta no sistema; nula sem ela. */
+  medicao: {
+    id: string;
+    competencia: string;
+    status: string;
+    previstas: number;
+    realizadas: number;
+    extras: number;
+    pontualidade: number | null;
+    kmEmLinha: number;
+  } | null;
+  /** O dia da viagem mais antiga no sistema; nulo sem viagem. */
+  viagensDesde: string | null;
+  /** A medição do contrato no mês anterior ao de hoje; nula sem ela. */
+  mesAnterior: { competencia: string; valor: number; faturada: boolean } | null;
 }
 
 export interface MedicaoNaoEnviada {
@@ -94,6 +145,19 @@ export class FinanceiroService {
   /** A gaveta do contrato (030c, RN-9). */
   gaveta(contratoId: string): Observable<Gaveta> {
     return this.http.get<Gaveta>(`/api/rentabilidade/contratos/${contratoId}`);
+  }
+
+  /** "De onde vem" a conta (030d, RN-3 e RN-4). */
+  deOndeVem(contaId: string): Observable<DeOndeVem> {
+    return this.http.get<DeOndeVem>(`/api/financeiro/contas/${contaId}`);
+  }
+
+  /** Registra a cobrança da nota vencida pelo WhatsApp (030d, RN-7 e RN-8). */
+  cobrar(contaId: string, tom: Tom, texto: string): Observable<UltimaCobranca> {
+    return this.http.post<UltimaCobranca>(`/api/financeiro/contas/${contaId}/cobrancas`, {
+      tom,
+      texto,
+    });
   }
 }
 
@@ -677,7 +741,11 @@ export type DestinoDoItem =
   | { tipo: 'lista'; aba: Aba; periodo: Periodo; status: '' | Situacao }
   | { tipo: 'medicoes'; competencia: string }
   | { tipo: 'caixa'; dia: string }
-  | { tipo: 'contrato'; contratoId: string };
+  | { tipo: 'contrato'; contratoId: string }
+  /** A gaveta da conta (030d, "Ver a nota"). */
+  | { tipo: 'conta'; contaId: string }
+  /** O modal da cobrança (030d, "Cobrar o Diego"). */
+  | { tipo: 'cobrar'; contaId: string };
 
 export interface ItemDeAtencao {
   cor: 'vermelho' | 'laranja' | 'cinza';
@@ -690,6 +758,8 @@ export interface ItemDeAtencao {
   valor: string;
   prazo: string;
   acao: string;
+  /** O botão escuro da ação principal ("Cobrar o Diego", 030d, RN-11). */
+  escuro?: boolean;
   destino: DestinoDoItem;
 }
 
@@ -709,7 +779,7 @@ const MESES_CURTOS = [
 ];
 
 /** "medição ago/2026" na descrição vira "2026-08". */
-function competenciaDaDescricao(descricao: string): string | null {
+export function competenciaDaDescricao(descricao: string): string | null {
   const m = /medição (\w{3})\/(\d{4})/i.exec(descricao);
   if (!m) {
     return null;
@@ -757,6 +827,25 @@ export function itensDeAtencao(painel: PainelDoFinanceiro): ItemDeAtencao[] {
     .forEach((c) => {
       const cliente = c.clienteId ? clientes.get(c.clienteId) : undefined;
       const competencia = c.competenciaDaMedicao ?? competenciaDaDescricao(c.descricao);
+      const dias = diasEntre(c.vencimento, hoje);
+      const nota = `${descricaoCurta(c.descricao)}${cliente ? ` da ${nomeCurto(cliente.nome)}` : ''}`;
+      const comum = {
+        cor: 'vermelho' as const,
+        valor: reaisInteiros(c.valor),
+        prazo: `vencida há ${dias} ${dias === 1 ? 'dia' : 'dias'}`,
+      };
+      const ultima = c.ultimaCobranca;
+      // 030d, RN-10: cobrada hoje, segue vencida e aguarda a resposta.
+      if (ultima && ultima.dia === hoje) {
+        itens.push({
+          ...comum,
+          titulo: `${nota} segue vencida`,
+          contexto: `Cobrança enviada ao ${primeiroNome(ultima.contato)} hoje às ${ultima.hora} pelo WhatsApp (tom ${ultima.tom}) · aguardando resposta`,
+          acao: 'Ver a nota',
+          destino: { tipo: 'conta', contaId: c.id },
+        });
+        return;
+      }
       const contexto: string[] = [];
       if (competencia) contexto.push(`Medição de ${nomeDoMes(competencia)}`);
       contexto.push(`venceu em ${diaMes(c.vencimento)}`);
@@ -765,15 +854,18 @@ export function itensDeAtencao(painel: PainelDoFinanceiro): ItemDeAtencao[] {
           `contato: ${cliente.contatoNome}${cliente.contatoCargo ? `, ${cliente.contatoCargo}` : ''}`,
         );
       }
-      const dias = diasEntre(c.vencimento, hoje);
+      if (ultima) contexto.push(`última cobrança em ${diaMes(ultima.dia)}`);
+      const cobravel = podeCobrar(c, cliente, hoje);
+      // 030d, RN-5: sem telefone, não há "Cobrar" [HIPÓTESE no texto].
+      if (!cobravel) contexto.push('sem telefone do contato');
       itens.push({
-        cor: 'vermelho',
-        titulo: `${descricaoCurta(c.descricao)}${cliente ? ` da ${nomeCurto(cliente.nome)}` : ''} está vencida`,
+        ...comum,
+        titulo: `${nota} está vencida`,
         contexto: contexto.join(' · '),
-        valor: reaisInteiros(c.valor),
-        prazo: `vencida há ${dias} ${dias === 1 ? 'dia' : 'dias'}`,
-        acao: 'Ver as contas',
-        destino: { tipo: 'lista', aba: 'receber', periodo: 'ano', status: 'vencida' },
+        // 030d, RN-11: "Cobrar o Diego" abre o modal direto; sem telefone, "Ver a nota" abre a gaveta.
+        acao: cobravel ? `Cobrar o ${primeiroNome(cliente!.contatoNome!)}` : 'Ver a nota',
+        escuro: cobravel,
+        destino: cobravel ? { tipo: 'cobrar', contaId: c.id } : { tipo: 'conta', contaId: c.id },
       });
     });
 
@@ -826,6 +918,35 @@ export function itensDeAtencao(painel: PainelDoFinanceiro): ItemDeAtencao[] {
     });
   }
   return itens;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Cobrança pelo WhatsApp (030d)
+// ---------------------------------------------------------------------------------------------------------
+
+/** RN-5: a primeira palavra do contato que não termina em ponto ("Enf. Cláudia Reis" vira "Cláudia"). */
+export function primeiroNome(contato: string): string {
+  const palavras = contato.trim().split(/\s+/);
+  return palavras.find((p) => !p.endsWith('.')) ?? palavras[0] ?? '';
+}
+
+/** RN-5: conta a receber vencida de cliente com contato e telefone. */
+export function podeCobrar(
+  c: ContaDoFinanceiro,
+  cliente: ClienteDoFinanceiro | undefined,
+  hoje: string,
+): boolean {
+  return (
+    c.tipo === 'receber' &&
+    situacao(c, hoje) === 'vencida' &&
+    !!cliente?.contatoNome?.trim() &&
+    !!cliente.contatoTelefone?.trim()
+  );
+}
+
+/** RN-10: a última cobrança foi hoje (não dá para cobrar de novo no mesmo dia). */
+export function cobradaHoje(c: ContaDoFinanceiro, hoje: string): boolean {
+  return c.ultimaCobranca?.dia === hoje;
 }
 
 // ---------------------------------------------------------------------------------------------------------

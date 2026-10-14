@@ -562,3 +562,28 @@ a:focus-visible {
   font-size: 15px;
   color: var(--mv-lista-secundario);
 }
+
+// 030d: o botão escuro da ação principal do item ("Cobrar o Diego") e o aviso que some sozinho.
+.botao-do-item {
+  margin-top: 8px;
+  padding: 6px 14px;
+
+  &:hover {
+    background: var(--mv-botao-escuro-hover);
+  }
+}
+
+.aviso-da-cobranca {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 80;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 18px;
+  border-radius: 999px;
+  box-shadow: var(--mv-aviso-sombra);
+}

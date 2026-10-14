@@ -445,3 +445,39 @@ a:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+// 030d: "‹ Voltar" (aberta a partir de outra gaveta) e as notas que abrem a gaveta da conta.
+.voltar {
+  all: unset;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mv-lista-secundario);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mv-casca-fundo);
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-ativo-texto);
+    outline-offset: 2px;
+  }
+}
+
+button.nota {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--mv-lista-divisor);
+  font-size: 14px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-ativo-texto);
+    outline-offset: 2px;
+  }
+}

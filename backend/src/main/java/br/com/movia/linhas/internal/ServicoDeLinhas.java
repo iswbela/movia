@@ -3,6 +3,7 @@ package br.com.movia.linhas.internal;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +63,27 @@ class ServicoDeLinhas implements LinhasDaEmpresa {
 						turnos.getOrDefault(id, List.of()), rs.getInt("pontos"), rs.getBigDecimal("km_por_viagem"),
 						(Integer) rs.getObject("duracao_min", Integer.class));
 			}).list();
+		});
+	}
+
+	@Override
+	public Map<UUID, List<Resumo>> linhasDosVeiculos() {
+		return transacao.execute(s -> {
+			Map<UUID, Resumo> linhas = new LinkedHashMap<>();
+			listar(null).forEach(l -> linhas.put(l.id(), l));
+			Map<UUID, List<Resumo>> porVeiculo = new LinkedHashMap<>();
+			jdbc.sql("""
+					select distinct e.veiculo_id, e.linha_id from movia.escala_padrao e
+					 where e.veiculo_id is not null""")
+				.query(rs -> {
+					Resumo linha = linhas.get(rs.getObject("linha_id", UUID.class));
+					if (linha != null) {
+						porVeiculo.computeIfAbsent(rs.getObject("veiculo_id", UUID.class), k -> new ArrayList<>())
+							.add(linha);
+					}
+				});
+			porVeiculo.values().forEach(l -> l.sort(Comparator.comparing(Resumo::codigo)));
+			return porVeiculo;
 		});
 	}
 
