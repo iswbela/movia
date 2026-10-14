@@ -413,8 +413,10 @@ class FrotaNoMapa {
 				.filter(p -> p.latitude() != null && p.longitude() != null)
 				.map(p -> new double[] { p.latitude(), p.longitude() })
 				.toList();
-			if (!faltam.isEmpty()) {
-				rumo = rumo(de, faltam.getFirst());
+			// Antes de sair, o ônibus está no primeiro ponto: a seta aponta para o seguinte.
+			Optional<double[]> alvo = faltam.stream().filter(p -> distanciaKm(de, p) > 0.001).findFirst();
+			if (alvo.isPresent()) {
+				rumo = rumo(de, alvo.get());
 			}
 			else if (comCoordenada.size() > 1) {
 				rumo = rumo(comCoordenada.get(comCoordenada.size() - 2), comCoordenada.getLast());

@@ -365,18 +365,17 @@ export class Mapa implements OnDestroy {
     return this.aberto()?.tipo === 'onibus' && this.aberto()!.id === o.id;
   }
 
-  /** Ao abrir: a linha do endereço, o ônibus do endereço ou a frota inteira (RN-6 e RN-11). */
+  /** Ao abrir: o ônibus do endereço, a linha do endereço ou a frota inteira (RN-6 e RN-11). */
   private vistaInicial(): void {
     const prefixo = this.rota.snapshot.queryParamMap.get('onibus');
     const doEndereco = prefixo ? this.frota().find((o) => o.prefixo === prefixo) : undefined;
     const linha = this.cena().linha;
-    if (linha && linha.pontos.length > 0) {
+    if (doEndereco) {
+      this.abrirOnibus(doEndereco.id);
+    } else if (linha && linha.pontos.length > 0) {
       this.ajustar(linha.pontos.map((p) => [p.latitude, p.longitude]));
     } else {
       this.ajustar(posicoes(this.frota()));
-    }
-    if (doEndereco) {
-      this.abrirOnibus(doEndereco.id);
     }
   }
 

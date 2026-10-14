@@ -267,7 +267,6 @@ export const desenhoComLeaflet: FabricaDoDesenho = (alvo, opcoes) => {
   L.control
     .zoom({ position: 'bottomleft', zoomInTitle: 'Aproximar', zoomOutTitle: 'Afastar' })
     .addTo(mapa);
-  mapa.attributionControl.setPrefix(false);
   const fundo = L.tileLayer(TILES_DO_OSM, {
     maxZoom: 19,
     attribution: ATRIBUICAO_DO_OSM,
@@ -464,6 +463,18 @@ export const desenhoComLeaflet: FabricaDoDesenho = (alvo, opcoes) => {
 
   mapa.on('zoomend', desenharMarcadores);
 
+  /**
+   * O Leaflet ignora um novo ajuste enquanto anima o zoom anterior (o clique no chip logo depois de abrir,
+   * o ônibus do endereço logo depois do ajuste inicial): espera o zoom terminar.
+   */
+  function depoisDoZoom(acao: () => void): void {
+    if ((mapa as unknown as { _animatingZoom?: boolean })._animatingZoom) {
+      mapa.once('zoomend', acao);
+    } else {
+      acao();
+    }
+  }
+
   return {
     desenhar(nova) {
       cena = nova;
@@ -474,21 +485,25 @@ export const desenhoComLeaflet: FabricaDoDesenho = (alvo, opcoes) => {
       if (coordenadas.length === 0) {
         return;
       }
-      // O contêiner pode ter acabado de aparecer na tela: o Leaflet relê o tamanho antes de ajustar.
-      mapa.invalidateSize();
-      mapa.fitBounds(L.latLngBounds(coordenadas), {
-        paddingTopLeft: [60, 80],
-        paddingBottomRight: [larguraDoPainel(painelAberto) + 60, 50],
-        maxZoom: 15,
+      depoisDoZoom(() => {
+        // O contêiner pode ter acabado de aparecer na tela: o Leaflet relê o tamanho antes de ajustar.
+        mapa.invalidateSize();
+        mapa.fitBounds(L.latLngBounds(coordenadas), {
+          paddingTopLeft: [60, 80],
+          paddingBottomRight: [larguraDoPainel(painelAberto) + 60, 50],
+          maxZoom: 15,
+        });
       });
     },
     focar(latitude, longitude, zoomMinimo, painelAberto) {
-      mapa.invalidateSize();
-      const zoom = Math.max(zoomMinimo, mapa.getZoom());
-      const ponto = mapa
-        .project([latitude, longitude], zoom)
-        .add([larguraDoPainel(painelAberto) / 2, 0]);
-      mapa.setView(mapa.unproject(ponto, zoom), zoom);
+      depoisDoZoom(() => {
+        mapa.invalidateSize();
+        const zoom = Math.max(zoomMinimo, mapa.getZoom());
+        const ponto = mapa
+          .project([latitude, longitude], zoom)
+          .add([larguraDoPainel(painelAberto) / 2, 0]);
+        mapa.setView(mapa.unproject(ponto, zoom), zoom);
+      });
     },
     destruir() {
       mapa.remove();
