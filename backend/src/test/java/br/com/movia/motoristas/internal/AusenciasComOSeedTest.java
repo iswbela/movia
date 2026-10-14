@@ -175,7 +175,7 @@ class AusenciasComOSeedTest {
 		Map<String, Object> doThiago = conflito(escala, "MOTORISTA_AUSENTE");
 		assertThat(doThiago).containsEntry("texto",
 				"Thiago Santos está de folga e está escalado em 2 viagens: 015 (07:05) e 036 (18:05).")
-			.containsEntry("rotulo", "Bloqueante · motorista ausente");
+			.containsEntry("rotulo", "Alerta · motorista ausente");
 		assertThat((List<Object>) bloco(escala, "015").get("conflitos")).contains(doThiago.get("id"));
 		assertThat((List<Object>) bloco(escala, "036").get("conflitos")).contains(doThiago.get("id"));
 		Map<String, Object> sugestao = mapa(doThiago.get("sugestao"));
