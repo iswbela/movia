@@ -1,146 +1,102 @@
 @switch (estado()) {
   @case ('carregando') {
-    <div aria-busy="true" aria-label="Carregando a manutenção">
+    <div class="esqueleto" aria-busy="true" aria-label="Carregando a manutenção">
       @for (i of [1, 2, 3]; track i) {
-        <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
+        <span class="barra"></span>
       }
     </div>
   }
   @case ('erro') {
-    <div class="estado" role="alert">
-      <p class="estado-titulo">
-        Não foi possível carregar a manutenção. Verifique sua conexão e tente de novo.
-      </p>
-      <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+    <div class="erro" role="alert">
+      <p>Não foi possível carregar a manutenção. Verifique sua conexão e tente de novo.</p>
+      <button type="button" class="tentar" (click)="carregar()">Tentar de novo</button>
     </div>
   }
   @default {
     @if (dados(); as d) {
-      <section class="secao-manutencao" aria-labelledby="mv-titulo-os-do-onibus">
+      <section class="secao" aria-labelledby="mv-titulo-plano-do-onibus">
         <div class="titulo-com-acao">
-          <h2 id="mv-titulo-os-do-onibus">Ordens de serviço</h2>
+          <h3 id="mv-titulo-plano-do-onibus">Plano preventivo</h3>
           @if (podeMexer()) {
-            <button type="button" class="gerar-os nova-os" (click)="novaOs()">Nova OS</button>
+            <button type="button" class="abrir-conserto" (click)="novaOs()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Abrir conserto
+            </button>
           }
         </div>
-        @if (d.os.length === 0) {
-          <p class="vazio-coluna" role="status">Nenhuma OS para este ônibus.</p>
-        } @else {
-          <div class="rolagem">
-            <table class="tabela-os">
-              <thead>
-                <tr>
-                  <th scope="col">Nº</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Abertura</th>
-                  <th scope="col">Previsão ou conclusão</th>
-                  <th scope="col"><span class="mv-somente-leitor">Selos</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (os of d.os; track os.id) {
-                  <tr
-                    class="clicavel"
-                    tabindex="0"
-                    [attr.aria-label]="'Abrir a ' + os.numero"
-                    (click)="abrir(os)"
-                    (keydown.enter)="abrir(os)"
+        <div class="plano">
+          @for (p of d.plano; track p.id) {
+            <div class="item-do-plano">
+              <span class="nome-do-item"
+                ><b>{{ p.item }}</b><br /><span class="apoio">{{ textoDoACada(p) }}</span></span
+              >
+              <span
+                class="barra-do-plano"
+                role="progressbar"
+                [attr.aria-label]="'Intervalo já percorrido de ' + p.item"
+                [attr.aria-valuenow]="largura(p)"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                ><span [class]="'preenchido ' + (p.situacao ?? 'em_dia')" [style.width.%]="largura(p)"></span
+              ></span>
+              <span class="faltam">
+                <b [class]="p.situacao ?? 'em_dia'">{{ textoDoFaltam(p) }}</b>
+                @if (p.osAberta; as aberta) {
+                  <a
+                    class="link-da-os"
+                    [routerLink]="['/cadastros/onibus', onibus(), 'os', aberta.id]"
+                    [queryParams]="{ aba: 'manutencao' }"
+                    >{{ aberta.numero }} aberta</a
                   >
-                    <td class="numero-os">{{ os.numero }}</td>
-                    <td>{{ rotuloDoTipo[os.tipo] }}</td>
-                    <td>{{ rotuloDoStatus[os.status] }}</td>
-                    <td>{{ quando(os.abertura) }}</td>
-                    <td>{{ rotuloDaData(os) }}</td>
-                    <td>
-                      <span class="selos-os">
-                        @if (os.impedeRodar) {
-                          <span class="selo-os impede">Impede rodar</span>
-                        }
-                        @if (os.retrabalho) {
-                          <span class="selo-os retrabalho">RETRABALHO</span>
-                        }
-                        @if (textoDoParado(os); as parado) {
-                          <span class="selo-os parado">{{ parado }}</span>
-                        }
-                      </span>
-                    </td>
-                  </tr>
+                } @else if (podeMexer() && podeGerarOs(p)) {
+                  <button type="button" class="gerar-os" (click)="gerarOs(p)">Gerar OS</button>
                 }
-              </tbody>
-            </table>
+              </span>
+            </div>
+          } @empty {
+            <p class="vazio" role="status">Nenhum item no plano preventivo deste ônibus.</p>
+          }
+        </div>
+      </section>
+
+      <section class="secao" aria-labelledby="mv-titulo-consertos-abertos">
+        <h3 id="mv-titulo-consertos-abertos" class="titulo-da-secao">Consertos abertos</h3>
+        @if (abertas().length) {
+          <div class="cartoes">
+            @for (os of abertas(); track os.id) {
+              <button type="button" class="cartao-da-os" (click)="abrir(os)">
+                <span class="numero-e-selo">
+                  <b class="numero-da-os">{{ os.numero }}</b>
+                  @if (os.impedeRodar) {
+                    <span class="impede">impede de rodar</span>
+                  }
+                </span>
+                <span class="descricao-da-os">{{ os.descricao }}</span>
+                <span class="oficina">{{ oficinaEResponsavel(os) }}</span>
+                <span
+                  >Aberto {{ diaMesEHora(os.abertura) }} · previsão
+                  {{ os.previsao ? diaMesEHora(os.previsao) : 'a definir' }}</span
+                >
+              </button>
+            }
           </div>
+        } @else {
+          <p class="vazio" role="status">Nenhum conserto aberto.</p>
         }
       </section>
 
-      <section class="secao-manutencao" aria-labelledby="mv-titulo-plano-do-onibus">
-        <h2 id="mv-titulo-plano-do-onibus">Plano preventivo</h2>
-        @if (d.plano.length === 0) {
-          <p class="vazio-coluna" role="status">Nenhum item no plano preventivo deste ônibus.</p>
-        } @else {
-          <div class="rolagem">
-            <table class="tabela-plano">
-              <thead>
-                <tr>
-                  <th scope="col">Item</th>
-                  <th scope="col">Intervalo</th>
-                  <th scope="col">Último</th>
-                  <th scope="col">Próximo</th>
-                  <th scope="col">Faltam</th>
-                  <th scope="col">Situação</th>
-                  <th scope="col"><span class="mv-somente-leitor">OS</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of d.plano; track p.id) {
-                  <tr>
-                    <td>{{ p.item }}</td>
-                    <td>{{ textoDoIntervalo(p) }}</td>
-                    <td>{{ textoDoUltimo(p) }}</td>
-                    <td>{{ textoDoProximo(p) }}</td>
-                    <td class="faltam">
-                      <span>{{ textoDoFaltam(p) }}</span>
-                      <span
-                        class="progresso"
-                        role="progressbar"
-                        aria-label="Intervalo já percorrido"
-                        [attr.aria-valuenow]="p.progresso"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
-                        ><span
-                          [class]="'preenchido ' + (p.situacao ?? 'sem')"
-                          [style.width.%]="p.progresso"
-                        ></span
-                      ></span>
-                    </td>
-                    <td>
-                      @if (p.situacao) {
-                        <span [class]="'situacao-plano ' + p.situacao">{{
-                          rotuloDaSituacao[p.situacao]
-                        }}</span>
-                      } @else {
-                        —
-                      }
-                    </td>
-                    <td class="os-do-item">
-                      @if (p.osAberta; as aberta) {
-                        <a
-                          class="link-da-os"
-                          [routerLink]="['/cadastros/onibus', onibus(), 'os', aberta.id]"
-                          [queryParams]="{ aba: 'manutencao' }"
-                          >{{ aberta.numero }} aberta</a
-                        >
-                      } @else if (podeMexer() && podeGerarOs(p)) {
-                        <button type="button" class="gerar-os" (click)="gerarOs(p)">
-                          Gerar OS
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+      <section class="secao" aria-labelledby="mv-titulo-historico-de-consertos">
+        <h3 id="mv-titulo-historico-de-consertos" class="titulo-do-historico">Histórico de consertos</h3>
+        @for (h of historico(); track h.os.id) {
+          <button type="button" class="linha-do-historico" [attr.aria-label]="'Abrir a ' + h.os.numero" (click)="abrir(h.os)">
+            <span class="apoio">{{ h.dia }}</span>
+            <span class="descricao-do-historico">{{ h.os.descricao }}</span>
+            <b class="custo">{{ h.custo }}</b>
+          </button>
+        } @empty {
+          <p class="vazio" role="status">Nenhum conserto registrado ainda.</p>
         }
       </section>
     }

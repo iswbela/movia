@@ -12,6 +12,7 @@ import { AbaManutencao } from '../manutencao/aba-manutencao';
 import { SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
+import { AbaProblemasDoOnibus } from './aba-problemas-do-onibus';
 import { AbaViagensDoOnibus } from './aba-viagens-do-onibus';
 import { AcoesDoOnibus } from './acoes-do-onibus';
 import {
@@ -35,6 +36,7 @@ import {
   textoDaIdade,
   textoDoKm,
 } from './onibus';
+import { ProblemaDoOnibus, ProblemasDoOnibusService, problemasEmAberto } from './problemas-do-onibus';
 import { SITUACOES_DO_DIA, celulaDaPreventiva, celulaDoVencimento } from './situacao-do-dia';
 
 interface Revelado {
@@ -50,7 +52,7 @@ type Aba = 'resumo' | 'documentos' | 'manutencao' | 'problemas' | 'viagens';
 /**
  * Ficha do ônibus no desenho do design atual (demanda 037b), sobre a ficha da 006: dados, ações conforme
  * o perfil e o "Histórico de alterações". Abas com endereço próprio (`?aba=`): Resumo, Documentos (011a),
- * Manutenção (024), Problemas (o conteúdo entra com a 037c) e Viagens (037b, fora para a manutenção). A
+ * Manutenção (024 e 037c), Problemas (037c) e Viagens (037b, fora para a manutenção). A
  * situação do dia vem da API, calculada no mesmo lugar da lista (037a). Sem fotos nesta fase.
  */
 @Component({
@@ -61,6 +63,7 @@ type Aba = 'resumo' | 'documentos' | 'manutencao' | 'problemas' | 'viagens';
     CdkMenuItem,
     AbaDocumentos,
     AbaManutencao,
+    AbaProblemasDoOnibus,
     AbaViagensDoOnibus,
     RouterOutlet,
     RouterLink,
@@ -76,6 +79,7 @@ export class FichaDoOnibus implements OnInit {
 
   private readonly servico = inject(OnibusService);
   private readonly documentos = inject(DocumentosService);
+  private readonly servicoDeProblemas = inject(ProblemasDoOnibusService);
   private readonly acoes = inject(AcoesDoOnibus);
   private readonly router = inject(Router);
   private readonly relogio = inject(Relogio);
@@ -111,6 +115,10 @@ export class FichaDoOnibus implements OnInit {
 
   protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
   protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+
+  /** A aba Problemas (037c): carregada com a ficha, para o selo; o erro fica só na aba (RN-3). */
+  protected readonly problemas = signal<ProblemaDoOnibus[] | null>(null);
+  protected readonly estadoDosProblemas = signal<'carregando' | 'pronto' | 'erro'>('carregando');
 
   protected readonly donoDosDocumentos = computed(() => {
     const o = this.onibus();
@@ -151,7 +159,13 @@ export class FichaDoOnibus implements OnInit {
         vencido: false,
         leitor: ' em aberto ou perto de vencer',
       },
-      { aba: 'problemas', rotulo: 'Problemas', selo: 0, vencido: false, leitor: '' },
+      {
+        aba: 'problemas',
+        rotulo: 'Problemas',
+        selo: problemasEmAberto(this.problemas()),
+        vencido: false,
+        leitor: ' sem resolver',
+      },
     ];
     if (this.veLinhas()) {
       abas.push({ aba: 'viagens', rotulo: 'Viagens', selo: 0, vencido: false, leitor: '' });
@@ -230,6 +244,7 @@ export class FichaDoOnibus implements OnInit {
         this.estado.set('pronto');
         this.recarregarHistorico();
         this.carregarDocumentos();
+        this.carregarProblemas();
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
     });
@@ -263,6 +278,22 @@ export class FichaDoOnibus implements OnInit {
         this.estadoDosDocumentos.set('pronto');
       },
       error: () => this.estadoDosDocumentos.set('erro'),
+    });
+  }
+
+  protected carregarProblemas(): void {
+    if (!this.problemas()) {
+      this.estadoDosProblemas.set('carregando');
+    }
+    this.servicoDeProblemas.listar(this.id()).subscribe({
+      next: (p) => {
+        this.problemas.set(p);
+        this.estadoDosProblemas.set('pronto');
+      },
+      error: () => {
+        this.problemas.set(null);
+        this.estadoDosProblemas.set('erro');
+      },
     });
   }
 

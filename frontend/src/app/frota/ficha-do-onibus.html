@@ -109,10 +109,11 @@
             }
             @case ('problemas') {
               <section class="cartao principal" aria-label="Problemas">
-                <p class="vazio-da-aba">Os problemas avisados deste ônibus vão aparecer aqui.</p>
-                @if (problema(); as p) {
-                  <a class="ver-o-aviso" [routerLink]="['/pendencias', p.pendencia]">Ver o aviso em aberto</a>
-                }
+                <mv-aba-problemas-do-onibus
+                  [estado]="estadoDosProblemas()"
+                  [problemas]="problemas()"
+                  (tentarDeNovo)="carregarProblemas()"
+                />
               </section>
             }
             @case ('viagens') {
