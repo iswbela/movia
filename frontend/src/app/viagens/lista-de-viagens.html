@@ -462,9 +462,8 @@
                       ><b class="real" [class.atrasada]="l.realAtrasada">{{ l.real }}</b></span
                     >
                     <span role="cell" class="cliente-e-linha"
-                      ><b>{{ l.viagem.cliente }}</b><br /><span class="nome-da-linha">{{
-                        l.linha
-                      }}</span></span
+                      ><b>{{ l.viagem.cliente }}</b
+                      ><br /><span class="nome-da-linha">{{ l.linha }}</span></span
                     >
                     <span role="cell" class="turno">{{ l.turno }}</span>
                     <span role="cell" class="onibus">
@@ -496,7 +495,10 @@
                     }}</span>
                     <span role="cell" class="problema">
                       @if (l.problema) {
-                        <span class="icone-problema" [title]="l.problema" [attr.aria-label]="l.problema"
+                        <span
+                          class="icone-problema"
+                          [title]="l.problema"
+                          [attr.aria-label]="l.problema"
                           ><svg
                             width="18"
                             height="18"

@@ -386,9 +386,11 @@ describe('Lista de Viagens fiel ao design 1b (demanda 032a)', () => {
       ),
     ).toEqual([true, true, false, false, false]);
     expect(texto(tela.querySelector('.marcas-do-eixo'))).toMatch(/^\d+%100%$/);
-    expect(texto(tela.querySelector('[aria-label="Por que atrasou ou não aconteceu"] .subtitulo-do-grafico'))).toBe(
-      '8 ocorrências · 6 atrasos e 2 não realizadas',
-    );
+    expect(
+      texto(
+        tela.querySelector('[aria-label="Por que atrasou ou não aconteceu"] .subtitulo-do-grafico'),
+      ),
+    ).toBe('8 ocorrências · 6 atrasos e 2 não realizadas');
     expect(barras('.barra-do-motivo')).toEqual([
       ['Sem motivo informado', '4'],
       ['Trânsito intenso', '2'],
@@ -700,10 +702,7 @@ describe('Lista de Viagens fiel ao design 1b (demanda 032a)', () => {
   it('CA-14: a excluída só aparece com "Status: excluída", riscada; sem o filtro, não conta', async () => {
     await abrir('/viagens');
     const excluida = { ...viagem('2026-10-05', 3), excluida: true };
-    await carregar('aconteceram', [
-      ...PASSADAS.filter((v) => v.id !== excluida.id),
-      excluida,
-    ]);
+    await carregar('aconteceram', [...PASSADAS.filter((v) => v.id !== excluida.id), excluida]);
 
     expect(indicadoresNaTela()[0][1]).toBe('281');
     expect(texto(tela.querySelector('.total'))).toBe('281 viagens · 30/09 a 06/10');

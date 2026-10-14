@@ -332,7 +332,9 @@ describe('Viagens (demanda 018a)', () => {
     await abrir('/viagens?aba=hoje');
     await atualizar();
     expect(tela.querySelector('[aria-busy="true"]')).not.toBeNull();
-    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush({}, { status: 500, statusText: 'erro' });
+    http
+      .expectOne('/api/viagens?aba=hoje&excluidas=true')
+      .flush({}, { status: 500, statusText: 'erro' });
     await atualizar();
     expect(texto(tela.querySelector('[role="alert"]'))).toContain(
       'Não foi possível carregar as viagens.',

@@ -59,14 +59,7 @@ export function conta(v: ResumoDaViagem): boolean {
 // --- chips (RN-6) ---
 
 export type ChaveDoChip =
-  | 'cliente'
-  | 'linha'
-  | 'turno'
-  | 'sentido'
-  | 'tipo'
-  | 'status'
-  | 'motorista'
-  | 'onibus';
+  'cliente' | 'linha' | 'turno' | 'sentido' | 'tipo' | 'status' | 'motorista' | 'onibus';
 
 export const A_DEFINIR = 'A definir';
 
@@ -610,7 +603,10 @@ export function marcadasPorDia(
     contas.set(v.data, c);
   }
   const dias = Array.from({ length: 14 }, (_, i) => somarDias(hoje, i + 1));
-  const maior = Math.max(1, ...dias.map((d) => (contas.get(d)?.reg ?? 0) + (contas.get(d)?.ext ?? 0)));
+  const maior = Math.max(
+    1,
+    ...dias.map((d) => (contas.get(d)?.reg ?? 0) + (contas.get(d)?.ext ?? 0)),
+  );
   return dias.map((d) => {
     const c = contas.get(d) ?? { reg: 0, ext: 0 };
     return {

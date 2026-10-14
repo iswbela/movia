@@ -553,11 +553,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
     expect(await acoesNoPainel(V010)).toEqual([]);
-    expect(await acoesNoPainel(V007)).toEqual([
-      'Corrigir',
-      'Marcar como não realizada',
-      'Excluir',
-    ]);
+    expect(await acoesNoPainel(V007)).toEqual(['Corrigir', 'Marcar como não realizada', 'Excluir']);
   });
 
   it('CA-13 e CA-16: a API recusa ou falha, o modal continua aberto com a mensagem e o que foi preenchido', async () => {

@@ -162,9 +162,7 @@ describe('Contas da lista de Viagens (demanda 032a)', () => {
       [OUTROS_MOTIVOS, 3],
     ]);
     expect(porMotivo([v('x', { status: 'nao_realizada' })]).motivos[0].motivo).toBe(SEM_MOTIVO);
-    expect(porMotivo([atrasada('1')]).subtitulo).toBe(
-      '1 ocorrência · 1 atraso e 0 não realizadas',
-    );
+    expect(porMotivo([atrasada('1')]).subtitulo).toBe('1 ocorrência · 1 atraso e 0 não realizadas');
   });
 
   it('RN-14: um traço por viagem, empilhado na mesma faixa de 10 minutos, sem a cancelada', () => {
@@ -217,12 +215,12 @@ describe('Contas da lista de Viagens (demanda 032a)', () => {
       'A definir',
       'Vinícius Lima',
     ]);
-    expect(opcoesDoChip(lista, 'linha', ['104'], nomes).map((o) => [o.rotulo, o.quantidade])).toEqual(
-      [
-        ['104', 0],
-        ['302 · Contagem (Cidade Industrial) → Ferrovale', 3],
-      ],
-    );
+    expect(
+      opcoesDoChip(lista, 'linha', ['104'], nomes).map((o) => [o.rotulo, o.quantidade]),
+    ).toEqual([
+      ['104', 0],
+      ['302 · Contagem (Cidade Industrial) → Ferrovale', 3],
+    ]);
   });
 
   it('RN-16 e RN-18: os textos da linha e a ordem por Status e Atraso, com desempate', () => {
@@ -268,11 +266,15 @@ describe('Contas da lista de Viagens (demanda 032a)', () => {
     ]);
     expect(linhaDaTabela(v('1', { saidaReal: '05:16' })).realAtrasada).toBe(true);
     expect(linhaDaTabela(v('1', { saidaReal: '05:15' })).realAtrasada).toBe(false);
-    expect(
-      linhaDaTabela(v('1', { status: 'nao_realizada', motivo: 'Pneu furado' })).problema,
-    ).toBe('Pneu furado');
+    expect(linhaDaTabela(v('1', { status: 'nao_realizada', motivo: 'Pneu furado' })).problema).toBe(
+      'Pneu furado',
+    );
 
-    const lista = [v('003'), atrasada('002', { atrasoMin: 14 }), atrasada('001', { atrasoMin: 41 })];
+    const lista = [
+      v('003'),
+      atrasada('002', { atrasoMin: 14 }),
+      atrasada('001', { atrasoMin: 41 }),
+    ];
     expect(ordenarViagens(lista, 'atraso', 'desc').map((x) => x.numero)).toEqual([
       '001',
       '002',
