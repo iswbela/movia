@@ -139,24 +139,23 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
     expect(texto()).not.toMatch(/Pronto para rodar|Em viagem|Na oficina/);
   });
 
-  it('CA-9: o 1009 fica "● Na frota" com o quadro neutro', async () => {
+  it('CA-9 (037b): o 1009 sem pendência fica "✓ Pronto para rodar" com o quadro verde; sem "Na frota"', async () => {
     const aba1009: AbaDeDocumentos = {
       linhas: TIPOS.map((t) => linha(t)),
       situacao: { indisponivel: false, vencidos: [], semData: [] },
     };
     await montar(O1009, { documentos: aba1009 });
-    expect(tela.querySelector('.topo .situacao')!.textContent!.trim()).toBe('●Na frota');
-    expect(tela.querySelector('.quadro')!.classList).toContain('neutro');
-    expect(texto()).toContain(
-      'Na frota, com os documentos obrigatórios em dia e fora da oficina.',
-    );
+    expect(tela.querySelector('.topo .situacao')!.textContent!.trim()).toBe('✓Pronto para rodar');
+    expect(tela.querySelector('.quadro')!.classList).toContain('pronto');
+    expect(texto()).toContain('Pronto para rodar');
+    expect(texto()).not.toContain('Na frota');
     // RN-13: sem selo quando todos estão em dia.
     expect(tela.querySelector('.selo')).toBeNull();
   });
 
-  it('RN-13 e CA-5: barra com Resumo, Documentos e Manutenção (024); selo "1" vermelho no 1011', async () => {
+  it('RN-13 e CA-5: barra com Resumo, Documentos, Manutenção, Problemas e Viagens (037b); selo "1" vermelho no 1011', async () => {
     await montar(O1011);
-    expect(abas()).toEqual(['Resumo', 'Documentos 1 fora de em dia', 'Manutenção']);
+    expect(abas()).toEqual(['Resumo', 'Documentos 1 fora de em dia', 'Manutenção', 'Problemas', 'Viagens']);
     const selo = tela.querySelector('.selo')!;
     expect(selo.classList).toContain('vencido');
     expect(aba('Resumo').classList).toContain('atual');
@@ -168,10 +167,11 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
     const selo = tela.querySelector('.selo')!;
     expect(selo.textContent!.trim()).toContain('4');
     expect(selo.classList).not.toContain('vencido');
-    expect(tela.querySelector('.topo .situacao')!.textContent!.trim()).toBe('●Na frota');
+    // 037b, CA-10: o texto do pronto, um ponto e o que falta, no tom de aviso.
+    expect(tela.querySelector('.topo .situacao')!.textContent!.trim()).toBe('✓Pronto para rodar');
     expect(tela.querySelector('.quadro')!.classList).toContain('aviso');
     expect(texto()).toContain(
-      'Na frota. Falta informar a validade de: CRLV, seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
+      'Pronto para rodar — reserva livre agora. Falta informar a validade de: CRLV, seguro APP/RC, licença de fretamento e aferição do cronotacógrafo.',
     );
   });
 
@@ -256,7 +256,7 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
       situacao: { indisponivel: false, vencidos: [], semData: [] },
     });
     await atualizar();
-    expect(tela.querySelector('.topo .situacao')!.textContent!.trim()).toBe('●Na frota');
+    expect(tela.querySelector('.topo .situacao')!.textContent!.trim()).toBe('✓Pronto para rodar');
     expect(tela.querySelector('.selo')).toBeNull();
   });
 });

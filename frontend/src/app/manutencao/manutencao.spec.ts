@@ -313,9 +313,11 @@ describe('Ficha do ônibus, aba Manutenção e "Na oficina" (demanda 024)', () =
 
   it('CA-4: o 1009 com o chip "Na oficina", o quadro e a OS-0241 com os 5 itens do plano', async () => {
     await montar(O1009);
-    expect(texto(tela.querySelector('.topo .situacao'))).toBe('▲Na oficina');
+    // 037b: o ícone "◔" no lugar do "▲" (037a RN-2) e o quadro laranja da oficina com o mesmo texto.
+    expect(texto(tela.querySelector('.topo .situacao'))).toBe('◔Na oficina');
+    expect(tela.querySelector('.quadro')!.classList).toContain('oficina');
     expect(texto(tela.querySelector('.quadro'))).toBe(
-      '■Na oficina pela OS-0241 (em diagnóstico), com previsão de saída em 07/10/2026, 12:00. Não pode entrar na escala.',
+      '◔Na oficina pela OS-0241 (em diagnóstico), com previsão de saída em 07/10/2026, 12:00. Não pode entrar na escala.',
     );
 
     fixture.componentRef.setInput('aba', 'manutencao');
