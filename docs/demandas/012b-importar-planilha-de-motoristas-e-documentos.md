@@ -1,7 +1,7 @@
 ---
 id: 012b
 titulo: Importar a planilha de motoristas, com as validades de CNH, curso e exame, sem expor CPF e CNH
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [012, 011b, 011c, 013b]
 telas: ["Cadastros-Motoristas (cabeçalho da lista: botão Importar planilha; sem design próprio, segue o modal da 012)", "PROMPT-DESIGN B4 (referência de interação: arrastar → prévia → mapear colunas → mostrar o que entra)"]
@@ -213,4 +213,4 @@ Branch: `demanda/012b-importar-planilha-de-motoristas`. Sem migração (a V57 re
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/012b-importar-planilha-de-motoristas-e-documentos.md`.
+Sem QA, por decisão da Isabela.
