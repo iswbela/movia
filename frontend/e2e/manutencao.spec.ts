@@ -17,15 +17,15 @@ async function entrar(page: Page, email: string) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 }
 
-test('024 CA-5, CA-1 e CA-2: "2 na oficina" leva ao kanban, e a OS-0241 abre no painel', async ({
+test('024 CA-5, CA-1 e CA-2: a Frota do Início mostra a oficina, e a OS-0241 abre no painel', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  const naOficina = page
-    .locator('.cartao[data-chave="frota"]')
-    .getByRole('link', { name: /na oficina/ });
-  await expect(naOficina).toHaveText(/2\s*na oficina/);
-  await naOficina.click();
+  // 031, RN-8: o cartão Frota mostra os parados com o motivo e leva à Escala.
+  await expect(page.locator('.cartao[data-chave="frota"] .descricao')).toContainText(
+    '1009 (oficina), 1015 (revisão)',
+  );
+  await page.goto('/manutencao?aba=os');
   await expect(page).toHaveURL(/\/manutencao\?aba=os$/);
 
   await expect(page.locator('.abertas')).toHaveText('5 OS abertas');

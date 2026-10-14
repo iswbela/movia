@@ -152,18 +152,18 @@ const MAXIMO = 300;
   `,
   styles: `
     .modal {
-      width: min(560px, calc(100vw - 32px));
+      width: min(520px, calc(100vw - 32px));
       max-height: calc(100vh - 32px);
       box-sizing: border-box;
       overflow: auto;
-      padding: 26px 28px;
+      padding: 28px 30px;
       background: var(--mv-cor-branco);
       border-radius: 22px;
       box-shadow: 0 24px 64px rgba(20, 24, 40, 0.2);
     }
     h2 {
       margin: 0;
-      font: 700 22px/1.25 var(--mv-fonte);
+      font: 800 22px/1.25 var(--mv-fonte);
       letter-spacing: -0.01em;
       color: var(--mv-lista-texto);
       overflow-wrap: anywhere;
@@ -287,19 +287,24 @@ const MAXIMO = 300;
     }
     .secundario,
     .principal {
-      padding: 12px 22px;
       border: 0;
       border-radius: 999px;
-      font: 600 15px/1 var(--mv-fonte);
+      font: 600 15px/1.5 var(--mv-fonte);
       cursor: pointer;
     }
     .secundario {
-      background: var(--mv-lista-divisor);
+      padding: 12px 20px;
+      background: var(--mv-lista-chip-neutro);
       color: var(--mv-lista-texto);
     }
     .principal {
-      background: var(--mv-alerta-vencido);
+      padding: 12px 22px;
+      background: var(--mv-cor-marca);
       color: var(--mv-cor-branco);
+      font-weight: 700;
+    }
+    .principal:hover:not(:disabled) {
+      background: var(--mv-cor-marca-hover);
     }
     .principal:disabled {
       background: var(--mv-lista-borda-caixa);

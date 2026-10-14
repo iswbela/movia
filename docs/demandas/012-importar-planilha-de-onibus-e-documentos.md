@@ -1,7 +1,7 @@
 ---
 id: 012
 titulo: Importar a planilha da frota, com os ônibus e as validades dos documentos, sem digitar um por um
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [006, 011a, 011c]
 telas: ["Cadastros-Onibus.dc.html (cabeçalho: botão Importar planilha; modal Importar planilha, prompts-design.md §C.3 e §C.8)", "PROMPT-DESIGN B4 (referência de interação: arrastar o arquivo → prévia → mapear colunas → mostrar o que entra)"]
@@ -401,4 +401,4 @@ Branch: `demanda/012-importar-planilha-de-onibus-e-documentos`. Migração **V46
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/012-importar-planilha-de-onibus-e-documentos.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

@@ -1,7 +1,7 @@
 ---
 id: 025
 titulo: Mapa das linhas, dos pontos e dos veículos em viagem
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [014b, 018a, 019a]
 telas: ["PROMPT-DESIGN A1, item 3 (mapa com os veículos em viagem)", "Painel v2.dc.html, cartão Em viagem agora", "Mapa.html (item Mapa do menu, ADR-013)"]
@@ -142,3 +142,6 @@ Atenção: com o relógio real, os números mudam. Os da tabela valem às 06:40;
 - Acabamento em `docs/polimento.md` (6 linhas da 025).
 
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

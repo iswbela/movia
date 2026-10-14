@@ -1,0 +1,276 @@
+@if (!podeAdministrar() || estado() === 'sem-permissao') {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <span class="subtitulo">{{ nomeDaEmpresa() }}</span>
+      <h1>Configurações</h1>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="secoes" aria-busy="true" aria-label="Carregando as configurações">
+          @for (i of [1, 2, 3]; track i) {
+            <section class="cartao secao esqueleto">
+              <span class="barra larga"></span>
+              <span class="barra"></span>
+              <span class="barra curta"></span>
+            </section>
+          }
+        </div>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">Não foi possível carregar as configurações.</p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @default {
+        <div class="secoes">
+          <!-- 1. Dados da empresa (RN-3 a RN-6) -->
+          <section id="secao-empresa" class="cartao secao" aria-labelledby="titulo-empresa">
+            <h2 id="titulo-empresa">Dados da empresa</h2>
+            <form [formGroup]="empresa" (ngSubmit)="salvarEmpresa()" novalidate>
+              <div class="campos">
+                <label class="campo">
+                  <span class="rotulo">Nome da empresa</span>
+                  <input
+                    type="text"
+                    formControlName="nome"
+                    maxlength="200"
+                    autocomplete="organization"
+                    [attr.aria-invalid]="!!gravacaoDaEmpresa().erros['nome']"
+                    [attr.aria-describedby]="gravacaoDaEmpresa().erros['nome'] ? 'erro-nome' : null"
+                  />
+                  @if (gravacaoDaEmpresa().erros['nome']; as erro) {
+                    <span id="erro-nome" class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+
+                <div class="campo">
+                  <span class="rotulo" id="rotulo-codigo">Código</span>
+                  <span class="somente-leitura" aria-labelledby="rotulo-codigo">{{ dados()?.empresa?.codigo }}</span>
+                  <span class="ajuda">O código é fixo. Para mudar, fale com o suporte do Movia.</span>
+                </div>
+
+                <label class="campo">
+                  <span class="rotulo">Telefone para dúvidas dos motoristas</span>
+                  <input
+                    type="tel"
+                    inputmode="tel"
+                    formControlName="telefone"
+                    placeholder="(31) 99999-9999"
+                    (input)="mascarar($event)"
+                    [attr.aria-invalid]="!!gravacaoDaEmpresa().erros['telefone']"
+                    aria-describedby="ajuda-telefone"
+                  />
+                  <span id="ajuda-telefone" class="ajuda">Aparece no fim das mensagens da escala.</span>
+                  @if (gravacaoDaEmpresa().erros['telefone']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+              </div>
+
+              <div class="logo" role="group" aria-labelledby="rotulo-logo">
+                <span class="rotulo" id="rotulo-logo">Logo</span>
+                <div class="logo-linha">
+                  <div class="logo-previa">
+                    @if (logoNaTela(); as endereco) {
+                      <img [src]="endereco" alt="Prévia do logo da empresa" />
+                    } @else {
+                      <span class="selo" aria-label="Sem logo: o menu mostra o código">{{ dados()?.empresa?.codigo }}</span>
+                    }
+                  </div>
+                  <div class="logo-acoes">
+                    <label class="botao secundario arquivo">
+                      {{ logoNaTela() ? 'Trocar logo' : 'Enviar logo' }}
+                      <input type="file" accept="image/png,image/jpeg" (change)="escolherLogo($event)" />
+                    </label>
+                    @if (logoNaTela()) {
+                      <button type="button" class="botao secundario" (click)="confirmandoRemocao.set(true)">
+                        Remover logo
+                      </button>
+                    }
+                  </div>
+                </div>
+                <span class="ajuda">PNG ou JPG, até 1 MB. Aparece no alto do menu.</span>
+                @if (gravacaoDaEmpresa().erros['logo']; as erro) {
+                  <span class="erro-do-campo" role="alert">{{ erro }}</span>
+                }
+                @if (confirmandoRemocao()) {
+                  <div class="confirmacao" role="alertdialog" aria-labelledby="pergunta-remover">
+                    <p id="pergunta-remover">Remover o logo? O menu volta a mostrar o código da empresa.</p>
+                    <div class="acoes">
+                      <button type="button" class="botao secundario" (click)="confirmandoRemocao.set(false)">
+                        Cancelar
+                      </button>
+                      <button type="button" class="botao" (click)="confirmarRemocao()">Remover</button>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              @if (gravacaoDaEmpresa().mensagem; as mensagem) {
+                <p class="falha" role="alert">{{ mensagem }}</p>
+              }
+              <div class="acoes">
+                <button type="button" class="botao secundario" [disabled]="!empresaMudou()" (click)="descartarEmpresa()">
+                  Descartar
+                </button>
+                <button type="submit" class="botao" [disabled]="!empresaMudou() || gravacaoDaEmpresa().salvando">
+                  {{ gravacaoDaEmpresa().salvando ? 'Salvando…' : 'Salvar' }}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 2. Prazos dos documentos (RN-7 e RN-8) -->
+          <section id="secao-prazos" class="cartao secao" aria-labelledby="titulo-prazos">
+            <h2 id="titulo-prazos">Prazos dos documentos</h2>
+            <form [formGroup]="prazos" (ngSubmit)="salvarPrazos()" novalidate>
+              <div class="campos">
+                <label class="campo curto">
+                  <span class="rotulo">Crítico a partir de</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="numeric" formControlName="critico" [attr.aria-invalid]="!!gravacaoDosPrazos().erros['criticoDias']" />
+                    <span class="unidade">dias</span>
+                  </span>
+                  @if (gravacaoDosPrazos().erros['criticoDias']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Atenção a partir de</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="numeric" formControlName="atencao" [attr.aria-invalid]="!!gravacaoDosPrazos().erros['atencaoDias']" />
+                    <span class="unidade">dias</span>
+                  </span>
+                  @if (gravacaoDosPrazos().erros['atencaoDias']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+              </div>
+              <ul class="faixas" aria-label="Como funciona">
+                @for (f of faixas(); track f.severidade) {
+                  <li [class]="'faixa ' + f.severidade">
+                    <span class="icone" aria-hidden="true">
+                      @switch (f.severidade) {
+                        @case ('vencido') {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
+                        }
+                        @case ('critico') {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
+                        }
+                        @case ('atencao') {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                        }
+                        @default {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M16 3v4M8 3v4M4 11h16" /></svg>
+                        }
+                      }
+                    </span>
+                    <b>{{ f.rotulo }}</b> — {{ f.texto }}
+                  </li>
+                }
+              </ul>
+              @if (gravacaoDosPrazos().mensagem; as mensagem) {
+                <p class="falha" role="alert">{{ mensagem }}</p>
+              }
+              <div class="acoes">
+                <button type="button" class="botao secundario" [disabled]="!prazosMudaram()" (click)="descartarPrazos()">
+                  Descartar
+                </button>
+                <button type="submit" class="botao" [disabled]="!prazosMudaram() || gravacaoDosPrazos().salvando">
+                  {{ gravacaoDosPrazos().salvando ? 'Salvando…' : 'Salvar' }}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 3. Manutenção preventiva (RN-9) -->
+          <section id="secao-preventiva" class="cartao secao" aria-labelledby="titulo-preventiva">
+            <h2 id="titulo-preventiva">Manutenção preventiva</h2>
+            <form [formGroup]="preventiva" (ngSubmit)="salvarPreventiva()" novalidate>
+              <p class="frase" id="frase-preventiva">Próxima quando faltarem até</p>
+              <div class="campos">
+                <label class="campo curto">
+                  <span class="mv-somente-leitor">Próxima quando faltarem até (km)</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="numeric" formControlName="km" [attr.aria-invalid]="!!gravacaoDaPreventiva().erros['km']" />
+                    <span class="unidade">km</span>
+                  </span>
+                  @if (gravacaoDaPreventiva().erros['km']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <span class="ou" aria-hidden="true">ou</span>
+                <label class="campo curto">
+                  <span class="mv-somente-leitor">Próxima quando faltarem até (dias)</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="numeric" formControlName="dias" [attr.aria-invalid]="!!gravacaoDaPreventiva().erros['dias']" />
+                    <span class="unidade">dias</span>
+                  </span>
+                  @if (gravacaoDaPreventiva().erros['dias']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+              </div>
+              <ul class="faixas" aria-label="Situação do plano preventivo">
+                <li class="faixa vencido"><b>Vencida</b> — passou do km ou da data.</li>
+                <li class="faixa atencao"><b>Próxima</b> — {{ regraDaPreventiva() }}</li>
+                <li class="faixa em-dia"><b>Em dia</b> — o resto.</li>
+              </ul>
+              @if (gravacaoDaPreventiva().mensagem; as mensagem) {
+                <p class="falha" role="alert">{{ mensagem }}</p>
+              }
+              <div class="acoes">
+                <button type="button" class="botao secundario" [disabled]="!preventivaMudou()" (click)="descartarPreventiva()">
+                  Descartar
+                </button>
+                <button type="submit" class="botao" [disabled]="!preventivaMudou() || gravacaoDaPreventiva().salvando">
+                  {{ gravacaoDaPreventiva().salvando ? 'Salvando…' : 'Salvar' }}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Histórico de alterações (RN-12) -->
+          <section class="cartao secao historico" aria-labelledby="titulo-historico">
+            <h2 id="titulo-historico">Histórico de alterações</h2>
+            @for (entrada of historico(); track $index) {
+              <div class="entrada">
+                <span class="quem">{{ entrada.autor }} · {{ quandoBrasileiro(entrada.quando) }}</span>
+                @for (linha of entrada.linhas; track $index) {
+                  <b class="o-que">{{ linha }}</b>
+                }
+              </div>
+            }
+            @switch (estadoDoHistorico()) {
+              @case ('carregando') {
+                <div class="entrada esqueleto" aria-busy="true">
+                  <span class="barra"></span><span class="barra curta"></span>
+                </div>
+              }
+              @case ('erro') {
+                <div class="entrada" role="alert">
+                  <span>Não foi possível carregar o histórico.</span>
+                  <button type="button" class="link" (click)="recarregarHistorico()">Tentar de novo</button>
+                </div>
+              }
+              @default {
+                @if (historico().length === 0) {
+                  <p class="vazio">Nenhuma alteração registrada.</p>
+                }
+                @if (temMaisHistorico()) {
+                  <button type="button" class="ver-mais" (click)="verMaisAntigas()">Ver mais antigas</button>
+                }
+              }
+            }
+          </section>
+        </div>
+      }
+    }
+  </div>
+}

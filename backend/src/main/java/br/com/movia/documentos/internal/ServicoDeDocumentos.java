@@ -94,6 +94,36 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 	}
 
 	@Override
+	public Map<UUID, List<Linha>> listarDeVarios(DonoTipo donoTipo, Collection<UUID> donos) {
+		if (donos.isEmpty()) {
+			return Map.of();
+		}
+		LocalDate hoje = hoje();
+		return transacao.execute(s -> {
+			FaixasDeSeveridade f = faixasDaEmpresa();
+			List<TipoDeDocumento> ativos = tipos.findByDonoTipoAndAtivoTrueOrderByOrdemAscNomeAsc(donoTipo.codigo());
+			Map<UUID, Map<UUID, Documento>> porDono = new HashMap<>();
+			for (Documento d : documentos.findByDonoTipoAndDonoIdInAndAtualTrue(donoTipo.codigo(), donos)) {
+				porDono.computeIfAbsent(d.getDonoId(), k -> new HashMap<>()).put(d.getTipoId(), d);
+			}
+			Map<UUID, List<Linha>> resultado = new LinkedHashMap<>();
+			for (UUID dono : donos) {
+				Map<UUID, Documento> doDono = porDono.getOrDefault(dono, Map.of());
+				resultado.put(dono, ativos.stream().map(t -> linha(t, doDono.get(t.getId()), hoje, f)).toList());
+			}
+			return resultado;
+		});
+	}
+
+	@Override
+	public FaixasDaEmpresa faixas() {
+		return transacao.execute(s -> {
+			FaixasDeSeveridade f = faixasDaEmpresa();
+			return new FaixasDaEmpresa(f.getCriticoDias(), f.getAtencaoDias());
+		});
+	}
+
+	@Override
 	public Map<UUID, SituacaoDocumental> situacoes(DonoTipo donoTipo, Collection<UUID> donos, LocalDate data) {
 		if (donos.isEmpty()) {
 			return Map.of();

@@ -1,5 +1,6 @@
 package br.com.movia.escala.internal;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -43,12 +44,15 @@ class ServicoDaEscala {
 	 *        ainda não enviados aos motoristas (RN-9 da 015b; RN-1 e RN-3 da 015c)
 	 * @param acoes as ações ainda não enviadas, para "✓ Resolvido — … Desfazer" (RN-7 da 015c)
 	 * @param ultimoEnvio o último "Marcar como enviadas" de D, ou nulo (RN-2 da 015c)
+	 * @param enviadasHoje a soma das alterações marcadas como enviadas em D: "3 alterações enviadas hoje · tudo
+	 *        enviado" (RN-4 da 036)
 	 */
 	record EscalaDoDia(LocalDate dia, String agora, Resumo resumo, List<Grupo> grupos, List<ConflitoDoDia> conflitos,
 			Livres livres, int naoEnviadas, List<CalculoDoEnvio.AcaoPendente> acoes,
-			LeituraDoDia.UltimoEnvio ultimoEnvio) {
+			LeituraDoDia.UltimoEnvio ultimoEnvio, int enviadasHoje) {
 	}
 
+	/** @param viagens as do dia sem as canceladas; a não realizada conta, mas em nenhum status (RN-5 da 036) */
 	record Resumo(int viagens, int concluidas, int emAndamento, int programadas, int bloqueantes) {
 	}
 
@@ -79,9 +83,12 @@ class ServicoDaEscala {
 	 * @param sugestao a sugestão do sistema (RN-6); nula quando não há viagem programada para trocar
 	 * @param afastar "Afastar após a chegada" (RN-8), quando o motorista que não pode dirigir está numa
 	 *        viagem em andamento; nulo nos outros casos
+	 * @param rotulo "Alerta · veículo indisponível", "Vencido · documento"… ({@link RotuloNaEscala}, RN-11 da 036)
+	 * @param nivel {@code vencido} (vermelho) ou {@code alerta} (laranja)
+	 * @param destaques os trechos do texto em negrito (o prefixo, o nome, "3 viagens"), os mesmos do Início
 	 */
 	record ConflitoDoDia(String id, String tipo, String rotulo, String texto, List<ViagemCitada> viagens,
-			Sugestao sugestao, Afastar afastar) {
+			Sugestao sugestao, Afastar afastar, String nivel, List<String> destaques) {
 	}
 
 	/**
@@ -145,9 +152,60 @@ class ServicoDaEscala {
 		this.contratos = contratos;
 	}
 
-	/** Só os conflitos do dia, para o Início. */
-	List<Conflito> conflitos(LocalDate dia) {
-		return leitura.execute(s -> conflitos(dados.ler(dia)));
+	/**
+	 * O que o Início mostra da escala (031): os conflitos do dia e quantos motoristas de reserva estão livres.
+	 * @param reservaLivres motoristas ativos, sem viagem programada ou em andamento no dia, sem ausência e que
+	 *        podem dirigir: a lista "Livres" da Escala sem os esmaecidos (015a, RN-5)
+	 */
+	/** @param trocas as trocas de D, para o "Diário de hoje" (031b) */
+	record NoInicio(List<Conflito> conflitos, int reservaLivres, List<TrocaDoDia> trocas) {
+	}
+
+	/**
+	 * Uma troca da escala de D, juntando as viagens que a mesma ação passou para o mesmo veículo ou motorista
+	 * (031b, "uma linha por troca").
+	 * @param tipo {@code veiculo} ou {@code motorista}
+	 * @param quem o prefixo ou o nome de quem assumiu
+	 * @param quando a gravação da primeira viagem da troca
+	 * @param enviada todas as viagens da troca foram marcadas como enviadas aos motoristas (015c)
+	 * @param viagens os números, em ordem ("031", "034", "051")
+	 * @param linhas os códigos das linhas das viagens, sem repetir
+	 */
+	record TrocaDoDia(String tipo, String quem, Instant quando, boolean enviada, List<String> viagens,
+			List<String> linhas) {
+	}
+
+	NoInicio noInicio(LocalDate dia) {
+		return leitura.execute(s -> {
+			LeituraDoDia.Lido lido = dados.ler(dia);
+			return new NoInicio(conflitos(lido), reservaLivres(lido.quadro()), trocas(dados.trocas(dia)));
+		});
+	}
+
+	static List<TrocaDoDia> trocas(List<LeituraDoDia.TrocaGravada> gravadas) {
+		Map<String, List<LeituraDoDia.TrocaGravada>> porTroca = new LinkedHashMap<>();
+		for (LeituraDoDia.TrocaGravada t : gravadas) {
+			porTroca.computeIfAbsent(t.acao() + "/" + t.tipo() + "/" + t.depoisId(), k -> new ArrayList<>()).add(t);
+		}
+		List<TrocaDoDia> trocas = new ArrayList<>();
+		for (List<LeituraDoDia.TrocaGravada> grupo : porTroca.values()) {
+			LeituraDoDia.TrocaGravada primeira = grupo.getFirst();
+			trocas.add(new TrocaDoDia(primeira.tipo(), primeira.depois(), primeira.criadaEm(),
+					grupo.stream().allMatch(LeituraDoDia.TrocaGravada::enviada),
+					grupo.stream().map(LeituraDoDia.TrocaGravada::viagem).sorted().toList(),
+					grupo.stream().map(LeituraDoDia.TrocaGravada::linha).distinct().toList()));
+		}
+		return trocas;
+	}
+
+	static int reservaLivres(CalculoDosCandidatos.Quadro q) {
+		return (int) q.motoristas()
+			.stream()
+			.filter(CalculoDosCandidatos.MotoristaDaEmpresa::ativo)
+			.filter(m -> !q.ausencias().containsKey(m.id()))
+			.filter(m -> q.naoPodeDirigir(m.id()) == null)
+			.filter(m -> q.ativasDe(m.id(), CalculoDosCandidatos.ViagemDoDia::motoristaId).isEmpty())
+			.count();
 	}
 
 	/** Os conflitos do dia já lido, com os afastamentos (RN-8 da 015b). */
@@ -163,7 +221,7 @@ class ServicoDaEscala {
 		Map<UUID, String> ausentes = new HashMap<>();
 		lido.ausencias().forEach((m, a) -> ausentes.put(m, AusenciasDosMotoristas.Ausencia.naFrase(a.tipo())));
 		return CalculoDosConflitos.calcular(paraOCalculo, lido.motivos(), lido.quadro().naoPodemDirigir(),
-				lido.afastados(), lido.trechosDosMotoristas(), ausentes);
+				lido.afastados(), lido.trechosDosMotoristas(), ausentes, lido.resumosDosMotoristas());
 	}
 
 	EscalaDoDia montar(LocalDate dia, String agora) {
@@ -178,19 +236,21 @@ class ServicoDaEscala {
 			for (Conflito c : calculados) {
 				c.viagens().forEach(v -> conflitosDaViagem.computeIfAbsent(v.id(), k -> new ArrayList<>()).add(c.id()));
 			}
-			List<ConflitoDoDia> conflitos = calculados.stream()
-				.map(c -> new ConflitoDoDia(c.id(), c.tipo().name(), c.rotulo(), c.texto(),
+			List<ConflitoDoDia> conflitos = calculados.stream().map(c -> {
+				RotuloNaEscala.Rotulo rotulo = RotuloNaEscala.de(c, lido.trechosDosMotoristas());
+				return new ConflitoDoDia(c.id(), c.tipo().name(), rotulo.texto(), c.texto(),
 						c.viagens().stream().map(v -> new ViagemCitada(v.id(), v.numero())).toList(),
-						sugestao(sugestoes.get(c.id())), afastar(c, lido)))
-				.toList();
+						sugestao(sugestoes.get(c.id())), afastar(c, lido), rotulo.nivel(), c.destaques());
+			}).toList();
 
 			CalculoDoEnvio.Mudancas mudancas = mudancas(lido, null);
 
-			Resumo resumo = new Resumo(doDia.size(), contar(doDia, "concluida"), contar(doDia, "em_andamento"),
-					contar(doDia, "programada"), conflitos.size());
+			Resumo resumo = new Resumo(doDia.size() - contar(doDia, "cancelada"), contar(doDia, "concluida"),
+					contar(doDia, "em_andamento"), contar(doDia, "programada"), conflitos.size());
 			return new EscalaDoDia(dia, agora, resumo, grupos(doDia, conflitosDaViagem, mudancas.alteradas()),
 					conflitos, livres(lido, agora, sugestoes), mudancas.quantidade(),
-					CalculoDoEnvio.acoesPendentes(lido.alteracoes(), doDia), lido.ultimoEnvio());
+					CalculoDoEnvio.acoesPendentes(lido.alteracoes(), doDia), lido.ultimoEnvio(),
+					dados.enviadasNoDia(dia));
 		});
 	}
 

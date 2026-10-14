@@ -1,7 +1,7 @@
 ---
 id: 018a
 titulo: Viagens só para ver
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [014a, 014b, 019a]
 telas: ["PROMPT-DESIGN A3 Viagens (lista) e A4 Viagem (detalhe)", "prompts-design.md, bloco B (Viagens.dc.html no Mapa.html): abas, filtros, tabela e painel Ver", "Painel v2.dc.html, cartão Viagens de hoje (A1)", "PROMPT-DESIGN §11, Painel do dia e Viagens de hoje que já começaram ou têm problema"]
@@ -123,3 +123,6 @@ Dados: seed local da IML, com D = hoje. Os exemplos usam D = 06/10/2026.
 - Os detalhes de acabamento estão em `docs/polimento.md`.
 
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

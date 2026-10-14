@@ -1,7 +1,7 @@
 ---
 id: 015a
 titulo: Escala do dia só para ver, com os conflitos calculados
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [018a, 014b, 011a, 011b, 019a]
 telas: ["PROMPT-DESIGN A2 Escala do dia e §11 Conflitos da escala de hoje", "docs/design/prototipo/Escala.dc.html (quadro, Alertas de hoje, Livres agora)", "Painel v2.dc.html, faixa Precisa de você agora (A1)"]
@@ -122,3 +122,6 @@ Itens de "Precisa de você agora" (lugar `PRECISA_DE_VOCE`, ADR-027), um por con
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

@@ -9,6 +9,7 @@ import {
   emLista,
   naFrase,
   notaDoParado,
+  notaDoParadoHaDias,
   pendentes,
   quadroDoMotorista,
   quadroDoOnibus,
@@ -119,6 +120,33 @@ describe('Textos dos documentos (demanda 011a)', () => {
         semData: [],
       }),
     ).toBe('licença de fretamento venceu em 30/09');
+  });
+
+  it('037a RN-3: nota da lista de ônibus, "venceu há N dias" e " e mais N"', () => {
+    expect(notaDoParadoHaDias(SITUACAO_VAZIA, '2026-10-06')).toBe('');
+    expect(
+      notaDoParadoHaDias(
+        {
+          indisponivel: true,
+          vencidos: [{ tipo: 'Licença de fretamento', validade: '2026-09-30' }],
+          semData: [],
+        },
+        '2026-10-06',
+      ),
+    ).toBe('licença de fretamento venceu há 6 dias');
+    expect(
+      notaDoParadoHaDias(
+        {
+          indisponivel: true,
+          vencidos: [
+            { tipo: 'CRLV', validade: '2026-10-05' },
+            { tipo: 'Seguro APP/RC', validade: '2026-10-05' },
+          ],
+          semData: [],
+        },
+        '2026-10-06',
+      ),
+    ).toBe('CRLV venceu há 1 dia e mais 1');
   });
 
   it('RN-13: selo conta o que não está em dia; vermelho se algum venceu', () => {

@@ -155,6 +155,47 @@ class EscalaComOSeedTest {
 	}
 
 	@Test
+	void d036_ca1_ca5_osRotulosDoDesignComACorEOsDestaques_eNadaEnviadoHoje() throws Exception {
+		String corpo = corpo(chamar(entrar("julio.ramos@exemplo.com.br"), "/api/escala"));
+
+		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[*].rotulo")).containsExactly(
+				"Vencido · documento", "Alerta · veículo indisponível", "Alerta · sobreposição de horário");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[*].nivel")).containsExactly("vencido", "alerta",
+				"alerta");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[0].destaques")).containsExactly("Rogério Campos",
+				"2 viagens");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[1].destaques")).containsExactly("1009",
+				"3 viagens");
+		assertThat(JsonPath.<List<String>>read(corpo, "$.conflitos[2].destaques")).containsExactly("Paulo Barbosa",
+				"1016");
+		assertThat(JsonPath.<Integer>read(corpo, "$.resumo.viagens")).isEqualTo(53);
+		assertThat(JsonPath.<Integer>read(corpo, "$.enviadasHoje")).isZero();
+	}
+
+	@Test
+	void d036_ca3_aCanceladaSaiDoTotal_aNaoRealizadaFicaNoTotalESaiDasProgramadas() {
+		EscalaDoDia escala = naImlDesfazendo(() -> {
+			jdbc.sql("update movia.viagem set status = 'cancelada' where data = ? and numero = 40").param(D).update();
+			jdbc.sql("update movia.viagem set status = 'nao_realizada' where data = ? and numero = 45")
+				.param(D)
+				.update();
+			return servico.montar(D, "06:40");
+		});
+
+		assertThat(escala.resumo().viagens()).isEqualTo(52);
+		assertThat(escala.resumo().programadas()).isEqualTo(37);
+		assertThat(escala.resumo().concluidas()).isEqualTo(10);
+		assertThat(escala.resumo().emAndamento()).isEqualTo(4);
+		// Os dois blocos continuam no quadro, com o status para a tela riscar.
+		assertThat(escala.grupos()
+			.stream()
+			.flatMap(g -> g.linhas().stream())
+			.flatMap(l -> l.viagens().stream())
+			.filter(b -> List.of("040", "045").contains(b.numero()))
+			.map(ServicoDaEscala.Bloco::status)).containsExactlyInAnyOrder("cancelada", "nao_realizada");
+	}
+
+	@Test
 	void ca3_o1011NaViagem015GeraOConflitoDoParado() {
 		EscalaDoDia escala = naImlDesfazendo(() -> {
 			jdbc.sql("""

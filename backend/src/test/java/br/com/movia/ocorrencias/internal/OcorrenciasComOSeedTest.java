@@ -161,16 +161,13 @@ class OcorrenciasComOSeedTest {
 	}
 
 	@Test
-	void ca7_cartaoComTresAbertasEOLink_eAQuebraEmPrecisaDeVoce_manutencaoUma_evsZero() throws Exception {
+	void ca7_aQuebraEmPrecisaDeVoce_manutencaoTambem_evsSemItens_eOCartaoDasAbertasSaiuDoInicio() throws Exception {
 		String bloco = "$.cartoes[*].blocos[?(@.chave == 'ocorrencias')]";
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
 
-		assertThat(JsonPath.<List<Boolean>>read(corpo, bloco + ".emBreve")).containsExactly(false);
-		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".detalhes[*].valor")).containsExactly(3);
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].rotulo"))
-			.containsExactly("ocorrências abertas");
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].link"))
-			.containsExactly("/ocorrencias?status=aberta,em_tratamento");
+		// 031, CA-7: o número de ocorrências abertas saiu do Início; a lista fica em Ocorrências.
+		assertThat(JsonPath.<List<Object>>read(corpo, bloco)).isEmpty();
+		assertThat(corpo).doesNotContain("ocorrências abertas");
 		List<Map<String, Object>> quebras = JsonPath.read(corpo,
 				"$.cartoes[0].itens[?(@.rotulo == 'Quebra · em tratamento')]");
 		// 016c, RN-15: a OC-0405 está ligada ao aviso do 1009 e à OS-0241; a quebra aparece uma vez só, pelo
@@ -179,22 +176,17 @@ class OcorrenciasComOSeedTest {
 		assertThat(quebras.getFirst())
 			.containsEntry("texto", "Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.")
 			.containsEntry("severidade", "CRITICO")
-			.containsEntry("acao", "Ver ordem de serviço");
+			.containsEntry("acao", "Ver ordem de serviço")
+			.containsEntry("resumo", "1009 quebrou");
 		assertThat((String) quebras.getFirst().get("rota")).matches("/manutencao/os/[0-9a-f-]{36}");
 
 		String manutencao = corpo(entrar("edson.pires@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<Integer>>read(manutencao, bloco + ".detalhes[*].valor")).containsExactly(1);
-		assertThat(JsonPath.<List<String>>read(manutencao, bloco + ".detalhes[*].rotulo"))
-			.containsExactly("ocorrência aberta");
 		assertThat(JsonPath.<List<String>>read(manutencao, "$.cartoes[0].itens[*].texto"))
 			.contains("Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.");
 
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
 		String evs = corpo(equipe.inicio());
-		assertThat(JsonPath.<List<Integer>>read(evs, bloco + ".detalhes[*].valor")).containsExactly(0);
-		assertThat(JsonPath.<List<String>>read(evs, bloco + ".detalhes[*].rotulo"))
-			.containsExactly("ocorrências abertas");
 		assertThat(JsonPath.<List<Object>>read(evs, "$.cartoes[0].itens")).isEmpty();
 	}
 

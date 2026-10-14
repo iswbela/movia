@@ -215,7 +215,7 @@ test('009 CA-9, CA-10 e CA-12: a Marcela gera nova senha, e a sessão aberta da 
 
   // A próxima ação dele leva ao login com o aviso.
   await dele.getByRole('button', { name: 'Cadastros' }).click();
-  await dele.getByRole('link', { name: 'Ônibus' }).click();
+  await dele.getByRole('link', { name: 'Ônibus', exact: true }).click();
   await expect(dele.getByText('Sua sessão terminou. Entre novamente.')).toBeVisible();
   await entrar(dele, email, 'oficina2026');
   await expect(dele.getByText('E-mail ou senha incorretos.')).toBeVisible();

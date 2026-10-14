@@ -1,7 +1,7 @@
 ---
 id: 021b
 titulo: Esquecer as senhas erradas antigas, proteger o resumo do e-mail e permitir que a senha provisória encerre o bloqueio de login
-status: aprovada
+status: concluida
 prioridade: MVP
 depende_de: [021]
 telas: ["Movia Login 1a (Login)"]

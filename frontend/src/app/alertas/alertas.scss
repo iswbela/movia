@@ -385,3 +385,26 @@
     padding: 14px 16px;
   }
 }
+
+/* "Configurar avisos" (035, RN-8): secundário, à direita do título, só para o administrador. */
+.botao-configurar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1 var(--mv-fonte);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--mv-lista-linha-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}

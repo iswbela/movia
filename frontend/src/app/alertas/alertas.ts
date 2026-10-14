@@ -77,6 +77,8 @@ export class Alertas implements OnInit {
   protected readonly dataBrasileira = dataBrasileira;
   protected readonly rotaDoDono = rotaDoDono;
   protected readonly idDoAviso = idDoAviso;
+  /** "Configurar avisos" no cabeçalho: só o administrador, que muda os prazos (035, RN-8). */
+  protected readonly podeConfigurar = computed(() => this.sessaoService.podeAdministrar());
   /** Administrador, diretor e manutenção abrem OS: "Gerar OS" na preventiva sem OS (024c RN-11). */
   protected readonly podeAbrirOs = computed(() =>
     podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),

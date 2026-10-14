@@ -22,7 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
-import br.com.movia.empresas.EmpresaAtual;
+import br.com.movia.empresas.DadosDaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.empresas.UsuarioLogado;
@@ -75,11 +75,11 @@ class EnvioDasAlteracoes {
 	private final LeituraDoDia dados;
 	private final GravacaoDeViagens gravacao;
 	private final RegistroDeHistorico registro;
-	private final EmpresaAtual empresa;
+	private final DadosDaEmpresa empresa;
 	private final Clock relogio;
 
 	EnvioDasAlteracoes(JdbcClient jdbc, PlatformTransactionManager transacoes, LeituraDoDia dados,
-			GravacaoDeViagens gravacao, RegistroDeHistorico registro, EmpresaAtual empresa, Optional<Clock> relogio) {
+			GravacaoDeViagens gravacao, RegistroDeHistorico registro, DadosDaEmpresa empresa, Optional<Clock> relogio) {
 		this.jdbc = jdbc;
 		this.transacao = new TransactionTemplate(transacoes);
 		this.dados = dados;
@@ -335,7 +335,8 @@ class EnvioDasAlteracoes {
 	}
 
 	CalculoDoEnvio.Mensagem mensagem(CalculoDoEnvio.Mudancas mudancas, LocalDate hoje) {
-		return CalculoDoEnvio.mensagem(mudancas, empresa.identificacao().nome(), hoje, dados.telefones());
+		DadosDaEmpresa.Dados daEmpresa = empresa.ler();
+		return CalculoDoEnvio.mensagem(mudancas, daEmpresa.nome(), hoje, dados.telefones(), daEmpresa.telefone());
 	}
 
 	/** RN-9: o administrativo vê a situação, mas não vê a prévia nem envia nem desfaz. */

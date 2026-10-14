@@ -8,7 +8,9 @@
         <h1>Quem dirige o quê hoje</h1>
       </div>
       @if (dia()) {
-        <span class="dia">{{ dia() }}</span>
+        <span class="capsula-do-dia"
+          ><span class="dia">{{ dia() }}</span></span
+        >
       }
       @if (podeTrocar() && estado() === 'pronto') {
         <button
@@ -63,14 +65,11 @@
             <span class="contador programadas"
               ><span class="ponto" aria-hidden="true"></span>{{ c.programadas }}</span
             >
-            <span class="contador bloqueantes" [class.com-bloqueante]="c.temBloqueante"
-              ><span class="ponto" aria-hidden="true"></span>{{ c.bloqueantes }}</span
+            <span class="contador alertas"
+              ><span class="ponto" aria-hidden="true"></span>{{ c.alertas }}</span
             >
             @if (situacaoDoEnvio(); as situacao) {
-              <span class="nao-enviadas" [class.tudo-enviado]="!situacao.pendente" role="status"
-                ><span aria-hidden="true">{{ situacao.pendente ? '↻' : '✓' }}</span>
-                {{ situacao.texto }}</span
-              >
+              <span class="nao-enviadas" role="status">{{ situacao.texto }}</span>
             }
           </div>
         }
@@ -93,7 +92,6 @@
                         type="button"
                         [class]="'viagem-celular ' + sv.classe"
                         [class.selecionado]="selecionada()?.bloco?.id === v.bloco.id"
-                        [class.alterada]="v.bloco.alterada"
                         [attr.aria-expanded]="selecionada()?.bloco?.id === v.bloco.id"
                         [attr.aria-label]="descricao(v.bloco, v.linha)"
                         [attr.data-id]="v.bloco.id"
@@ -119,11 +117,7 @@
                           @if (sv.icone) {
                             <span aria-hidden="true">{{ sv.icone }}</span>
                           }
-                          {{
-                            v.bloco.conflitos.length > 0
-                              ? 'conflito'
-                              : textoDoStatus(v.bloco.status)
-                          }}
+                          {{ sv.classe === 'conflito' ? 'alerta' : textoDoStatus(v.bloco.status) }}
                         </span>
                       </button>
                       @if (selecionada()?.bloco?.id === v.bloco.id) {
@@ -160,7 +154,7 @@
                       }
                       @if (agora(); as a) {
                         <span class="agora-rotulo" [style.left.px]="a.esquerda"
-                          >agora · {{ a.hora }}</span
+                          >agora {{ a.hora }}</span
                         >
                       }
                     </div>
@@ -201,40 +195,23 @@
                               type="button"
                               [class]="'bloco ' + s.classe"
                               [class.selecionado]="selecionada()?.bloco?.id === b.id"
-                              [class.alterada]="b.alterada"
                               [style.left.px]="g2.esquerda"
                               [style.width.px]="g2.largura"
                               [attr.aria-label]="descricao(b, l)"
-                              [attr.title]="descricao(b, l)"
+                              [attr.title]="balao(b, l)"
                               [attr.data-numero]="b.numero"
                               [attr.data-id]="b.id"
                               (click)="selecionar(b, l)"
                             >
                               <span class="linha-1">
                                 @if (s.icone) {
-                                  <span aria-hidden="true">{{ s.icone }}</span>
+                                  <span class="icone-do-bloco" aria-hidden="true">{{
+                                    s.icone
+                                  }}</span>
                                 }
-                                @if (b.alterada) {
-                                  <span class="refeito" aria-hidden="true">↻</span>
-                                }
-                                {{ b.veiculo ?? '—' }}
-                              </span>
-                              @let r = rotuloDoBloco(b, g2.largura);
-                              <span class="linha-2">
-                                @if (r.atraso) {
-                                  <span class="atraso">{{ r.atraso }}</span>
-                                  @if (r.extra || r.texto) {
-                                    ·
-                                  }
-                                }
-                                @if (r.extra) {
-                                  <span class="extra">E</span>
-                                  @if (r.texto) {
-                                    ·
-                                  }
-                                }
-                                {{ r.texto }}</span
+                                {{ b.veiculo ?? '—' }}</span
                               >
+                              <span class="linha-2">{{ rotuloDoBloco(b, g2.largura) }}</span>
                             </button>
                           }
                         </div>
@@ -246,12 +223,9 @@
                   <span><span class="amostra concluida"></span>concluída</span>
                   <span><span class="amostra em-andamento"></span>em andamento</span>
                   <span><span class="amostra programada"></span>programada</span>
-                  <span><span class="amostra conflito"></span>conflito bloqueante</span>
+                  <span><span class="amostra conflito"></span>alerta</span>
                   <span><span class="amostra alterada"></span>alterado, não enviado</span>
-                  <span class="dica"
-                    >E = viagem extra · role para o lado para ver a noite · clique numa viagem para
-                    ver os detalhes</span
-                  >
+                  <span class="dica">{{ dicaDaLegenda() }}</span>
                 </div>
               }
             </section>
@@ -287,6 +261,9 @@
           @if (s.bloco.tipo === 'extra') {
             · extra
           }
+          @if (s.bloco.status === 'cancelada') {
+            · cancelada
+          }
         </p>
         <p class="dados-da-viagem">
           Linha {{ s.linha.codigo }} — {{ s.linha.nome }}<br />
@@ -301,25 +278,17 @@
           Motorista <b>{{ s.bloco.motorista ?? '—' }}</b> · Veículo
           <b>{{ s.bloco.veiculo ?? '—' }}</b>
         </p>
-        @if (s.bloco.alterada) {
-          <p class="alterada-nao-enviada">
-            <span aria-hidden="true">↻</span> Alterada, não enviada
-          </p>
-        }
-        @if (trocaNaSelecionada()) {
-          <div class="acoes-da-viagem">
+        <div class="acoes-da-viagem">
+          @if (trocaNaSelecionada()) {
             <button type="button" class="botao-pilula" (click)="trocar('motorista')">
               Trocar motorista
             </button>
             <button type="button" class="botao-pilula" (click)="trocar('veiculo')">
               Trocar veículo
             </button>
-          </div>
-        }
-        @for (c of conflitosDaSelecionada(); track c.id) {
-          <p class="conflito-da-viagem"><span aria-hidden="true">!</span> {{ c.texto }}</p>
-        }
-        <a class="ver-viagem" [routerLink]="['/viagens', s.bloco.id]">Ver viagem</a>
+          }
+          <a class="botao-pilula ver-viagem" [routerLink]="['/viagens', s.bloco.id]">Ver viagem</a>
+        </div>
       </section>
     }
   </ng-template>
@@ -362,36 +331,39 @@
         </p>
       }
       @for (c of escala()!.conflitos; track c.id) {
-        <article class="alerta-da-escala">
-          <span class="rotulo-do-alerta"
+        @let acao = comAcao(c);
+        <article class="alerta-da-escala" [class.com-acao]="acao" [class.sem-acao]="!acao">
+          <span class="rotulo-do-alerta" [class.vencido]="c.nivel === 'vencido'"
             ><span class="ponto" aria-hidden="true"></span>{{ c.rotulo }}</span
           >
-          <p class="texto-do-alerta">{{ c.texto }}</p>
-          <p class="viagens-do-alerta">
-            {{ c.viagens.length === 1 ? 'Viagem' : 'Viagens' }}
-            @for (v of c.viagens; track v.id; let ultima = $last) {
-              <button
-                type="button"
-                class="numero-da-viagem"
-                [attr.aria-label]="'Mostrar a viagem ' + v.numero + ' no quadro'"
-                (click)="mostrarNoQuadro(v.id)"
-              >
-                {{ v.numero }}</button
-              >{{ ultima ? '' : ' · ' }}
+          <!-- Cada pedaço é um elemento, sem texto solto entre eles: o espaço vem só do texto da API. -->
+          <p class="texto-do-alerta">
+            @for (t of trechosDoAlerta(c); track $index) {
+              @if (t.viagem; as v) {
+                <button
+                  type="button"
+                  class="numero-da-viagem"
+                  [attr.aria-label]="'Mostrar a viagem ' + v.numero + ' no quadro'"
+                  (click)="mostrarNoQuadro(v.id)"
+                >
+                  {{ v.numero }}
+                </button>
+              } @else if (t.negrito) {
+                <b>{{ t.texto }}</b>
+              } @else {
+                <span>{{ t.texto }}</span>
+              }
             }
           </p>
-          @if (c.sugestao; as sug) {
-            <p class="sugestao" [class.sem-candidato]="!sug.botao">
-              @if (sug.botao) {
-                <span class="rotulo-da-sugestao">Sugestão</span> —
-              }
-              {{ sug.texto }}
+          @if (acao) {
+            <p class="sugestao">
+              <span class="rotulo-da-sugestao">Sugestão</span> — {{ c.sugestao!.texto }}
             </p>
-            @if (podeTrocar() && sug.botao) {
-              <button type="button" class="aplicar" (click)="aplicarSugestao(c)">
-                {{ sug.botao }}
-              </button>
-            }
+            <button type="button" class="aplicar" (click)="aplicarSugestao(c)">
+              {{ c.sugestao!.botao }}
+            </button>
+          } @else if (c.sugestao; as sug) {
+            <p class="rodape-do-alerta">{{ sug.texto }}</p>
           }
           @if (podeTrocar() && c.afastar) {
             <button type="button" class="afastar" (click)="afastar(c)">
@@ -407,7 +379,7 @@
 
   <ng-template #livres>
     <section class="cartao painel" aria-labelledby="titulo-livres">
-      <div class="cabeca-da-secao">
+      <div class="cabeca-da-secao livres-cabeca">
         <span class="icone livre" aria-hidden="true">
           <svg
             width="20"
@@ -429,119 +401,91 @@
           </svg>
         </span>
         <h2 id="titulo-livres">Livres agora</h2>
-        <span class="quantos">{{ contagemDosLivres() }}</span>
+        <span class="contagem-dos-livres">{{ contagemDosLivres() }}</span>
       </div>
       @let la = livresAgora();
-      <ul class="livres" aria-label="Veículos livres">
-        @for (v of la.veiculos.diaTodo; track v.id) {
-          <ng-container *ngTemplateOutlet="veiculoLivre; context: { $implicit: v }" />
+      <ul class="livres" aria-label="Livres agora">
+        @for (x of la.veiculos; track x.id) {
+          <ng-container *ngTemplateOutlet="linhaLivre; context: { $implicit: x }" />
         }
         @if (veiculosEntreAbertos()) {
-          @for (v of la.veiculos.entre; track v.id) {
-            <ng-container *ngTemplateOutlet="veiculoLivre; context: { $implicit: v }" />
+          @for (x of la.veiculosEntre; track x.id) {
+            <ng-container *ngTemplateOutlet="linhaLivre; context: { $implicit: x }" />
           }
         }
-        @if (la.veiculos.entre.length > 0) {
+        @if (la.veiculosEntre.length > 0) {
           <li class="ver-entre">
             <button
               type="button"
               class="link"
               [attr.aria-expanded]="veiculosEntreAbertos()"
+              [attr.aria-label]="
+                (veiculosEntreAbertos() ? 'Esconder os ' : 'Ver os ') +
+                la.veiculosEntre.length +
+                ' veículos entre viagens'
+              "
               (click)="veiculosEntreAbertos.set(!veiculosEntreAbertos())"
             >
               {{
                 veiculosEntreAbertos()
                   ? 'Esconder os entre viagens'
-                  : 'Ver os ' + la.veiculos.entre.length + ' entre viagens'
+                  : 'Ver os ' + la.veiculosEntre.length + ' entre viagens'
               }}
             </button>
           </li>
         }
-        @for (v of la.veiculos.naoPodem; track v.id) {
-          <ng-container *ngTemplateOutlet="veiculoLivre; context: { $implicit: v }" />
-        }
-        @if (escala()!.livres.veiculos.length === 0) {
-          <li class="vazio">Nenhum veículo livre agora.</li>
-        }
-      </ul>
-      <ul class="livres" aria-label="Motoristas livres">
-        @for (m of la.motoristas.diaTodo; track m.id) {
-          <ng-container *ngTemplateOutlet="motoristaLivre; context: { $implicit: m }" />
+        @for (x of la.motoristas; track x.id) {
+          <ng-container *ngTemplateOutlet="linhaLivre; context: { $implicit: x }" />
         }
         @if (motoristasEntreAbertos()) {
-          @for (m of la.motoristas.entre; track m.id) {
-            <ng-container *ngTemplateOutlet="motoristaLivre; context: { $implicit: m }" />
+          @for (x of la.motoristasEntre; track x.id) {
+            <ng-container *ngTemplateOutlet="linhaLivre; context: { $implicit: x }" />
           }
         }
-        @if (la.motoristas.entre.length > 0) {
+        @if (la.motoristasEntre.length > 0) {
           <li class="ver-entre">
             <button
               type="button"
               class="link"
               [attr.aria-expanded]="motoristasEntreAbertos()"
+              [attr.aria-label]="
+                (motoristasEntreAbertos() ? 'Esconder os ' : 'Ver os ') +
+                la.motoristasEntre.length +
+                ' motoristas entre viagens'
+              "
               (click)="motoristasEntreAbertos.set(!motoristasEntreAbertos())"
             >
               {{
                 motoristasEntreAbertos()
                   ? 'Esconder os entre viagens'
-                  : 'Ver os ' + la.motoristas.entre.length + ' entre viagens'
+                  : 'Ver os ' + la.motoristasEntre.length + ' entre viagens'
               }}
             </button>
           </li>
         }
-        @for (m of la.motoristas.naoPodem; track m.id) {
-          <ng-container *ngTemplateOutlet="motoristaLivre; context: { $implicit: m }" />
+        @for (x of la.naoPodem; track x.id) {
+          <ng-container *ngTemplateOutlet="linhaLivre; context: { $implicit: x }" />
         }
-        @if (escala()!.livres.motoristas.length === 0) {
-          <li class="vazio">Nenhum motorista livre agora.</li>
+        @if (la.vazio) {
+          <li class="vazio">Nenhum veículo ou motorista livre agora.</li>
         }
       </ul>
-      @if (escala()!.livres.foraHoje.length > 0) {
+      @if (la.fora.length > 0) {
         <h3 class="fora-hoje">Fora hoje</h3>
         <ul class="livres" aria-label="Fora hoje">
-          @for (a of escala()!.livres.foraHoje; track a.id) {
-            <li class="livre fora">
-              <b>{{ a.nome }}</b>
-              <span class="selo neutro"><span aria-hidden="true">–</span>{{ a.texto }}</span>
-            </li>
+          @for (x of la.fora; track x.id) {
+            <ng-container *ngTemplateOutlet="linhaLivre; context: { $implicit: x }" />
           }
         </ul>
       }
     </section>
   </ng-template>
 
-  <ng-template #veiculoLivre let-v>
-    <li class="livre" [class.indisponivel]="!v.disponivel">
-      <b>{{ v.prefixo }}</b>
-      <span class="descricao"
-        >{{ descricaoDoVeiculo(v) }}
-        @if (v.disponivel) {
-          · {{ v.texto }}
-        }
-      </span>
-      @if (v.sugerido) {
-        <span class="selo sugerido"><span aria-hidden="true">★</span>{{ v.sugerido }}</span>
-      } @else {
-        <span class="selo" [class.ruim]="!v.disponivel"
-          ><span aria-hidden="true">{{ v.disponivel ? '✓' : '!' }}</span
-          >{{ v.disponivel ? 'Apto' : v.texto }}</span
-        >
-      }
-    </li>
-  </ng-template>
-
-  <ng-template #motoristaLivre let-m>
-    <li class="livre" [class.indisponivel]="!m.podeDirigir">
-      <b>{{ m.nome }}</b>
-      <span class="descricao">{{ m.podeDirigir ? m.texto : 'motorista' }}</span>
-      @if (m.sugerido) {
-        <span class="selo sugerido"><span aria-hidden="true">★</span>{{ m.sugerido }}</span>
-      } @else {
-        <span class="selo" [class.ruim]="!m.podeDirigir"
-          ><span aria-hidden="true">{{ m.podeDirigir ? '✓' : '!' }}</span
-          >{{ m.podeDirigir ? 'Pode dirigir' : m.texto }}</span
-        >
-      }
+  <ng-template #linhaLivre let-x>
+    <li class="livre" [class.indisponivel]="!x.pode" [attr.title]="x.dica">
+      <b>{{ x.nome }}</b>
+      <span class="descricao">{{ x.descricao }}</span>
+      <span [class]="'selo ' + x.cor">{{ x.selo }}</span>
     </li>
   </ng-template>
 }

@@ -1,7 +1,7 @@
 ---
 id: 015b
 titulo: Trocar motorista ou veículo na escala do dia e aplicar a sugestão do sistema
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [015a, 024, 011a, 011b, 014a]
 telas: ["PROMPT-DESIGN A2 Escala do dia (ações 'Trocar' e 'Aplicar sugestão'; regras)", "PROMPT-DESIGN §10, fluxos 1 e 2", "docs/design/prototipo/Escala.dc.html (Viagem selecionada, cartão do CF-1, modal 'Trocar o 1009 pelo 1007', Livres agora)", "docs/design/prototipo/Fluxo2.dc.html (viagens 012 e 042, 'Afastar após a chegada', 'Trocar motorista', 'Quem pode substituir às 21:05')"]
@@ -180,3 +180,4 @@ Branch: `demanda/015b-escala-trocar-e-aplicar-sugestao`. Migração: V39 (`V39__
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.
