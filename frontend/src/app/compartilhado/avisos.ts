@@ -7,7 +7,7 @@ export interface Aviso {
   acao?: AcaoDoAviso;
   /** Uma segunda ação, depois da primeira (ex.: "Ver viagem" e "Desfazer" da criação, 018d). */
   outraAcao?: AcaoDoAviso;
-  /** Quanto tempo fica, em milissegundos; sem valor, 10 segundos (ex.: o "Desfeito." de 3 s, 032b). */
+  /** Quanto tempo fica, em milissegundos; sem valor, 10 segundos (ex.: o "Desfeito." de 3 s, 032b, e os 12 s do "Avisar um problema", 041). */
   duracaoMs?: number;
 }
 
@@ -21,7 +21,7 @@ export interface AcaoDoAviso {
   forte?: boolean;
 }
 
-/** Avisos de rotina no rodapé da tela (ex.: "O 1019 foi cadastrado."), que somem em 10 segundos. */
+/** Avisos de rotina no rodapé da tela (ex.: "O 1019 foi cadastrado."), que somem em 10 segundos (ou na duração pedida). */
 @Injectable({ providedIn: 'root' })
 export class AvisosService {
   private readonly estado = signal<Aviso | null>(null);
