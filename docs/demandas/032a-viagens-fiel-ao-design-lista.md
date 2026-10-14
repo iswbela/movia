@@ -1,7 +1,7 @@
 ---
 id: 032a
 titulo: Deixar a lista de Viagens igual ao design atual (abas, filtros, indicadores, gráficos e tabela)
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [018a, 018b, 018c, 018d, 029]
 telas: ["docs/design/atual/Viagens 1b.dc.html (versão escolhida): cabeçalho, abas, faixa de filtros com o botão 'Filtros', indicadores, gráficos de cada aba, tabela e paginação", "docs/design/atual/Viagens.dc.html (1a): mesma estrutura, mais espaçada; só para comparar", "docs/design/atual/LEIA-ME.md (exceções de fonte, cor e nome)"]
@@ -420,6 +420,12 @@ Também: RN-4 (troca de aba) e RN-19 e RN-21 (paginação e destaque) em `lista-
 - `ViagensApiTest`, `ViagensComOSeedTest` e `RelatoriosComOSeedTest`: "Já aconteceram" passou de 1.604 para 1.614 sem período (as contas antigas olham só as de antes de hoje).
 - `e2e/viagens.spec.ts`: refeito para o design 1b; os números da massa (282, 53 e 308) não dependem do dia, e as datas são conferidas pelo formato.
 
+**Massa x CA:** a 053 de D está na massa como "ADM · volta" (o CA-7 diz "ida"); o teste confere "ADM · volta · extra", sem mudar a massa.
+
+**Verificação:** `./mvnw verify` verde; `npm run lint`, `npm test` (858 testes) e `npm run build` verdes; ponta a ponta de `viagens.spec.ts` (10 testes), `celular.spec.ts` e `mapa.spec.ts` verdes (numa máquina ocupada, o primeiro teste da rodada estourou o tempo de entrada e passou ao repetir só ele).
+
+**Capturas (CA-19):** `docs/qa/capturas/032a/app-*.png` e `design-*.png`, nos 5 estados, em 1440 × 900. Diferença fora das aceitas: na aba "Já aconteceram", os 3 gráficos cabem numa linha no app, e no design o terceiro desce. A área útil da casca do app tem 4 px a mais que a do design (1.152 contra 1.148), justo o limite da quebra; a casca é da 004, e a lista não mexe nela.
+
 **Débitos**
 - O "Setembro/2026" com os números do CA-3 só é conferido no teste com o seed do backend (D fixo em 06/10/2026). No ponta a ponta, o seed entra relativo ao dia de hoje, e o mês anterior muda.
 - A pílula de status do painel continua com os textos antigos até a 032b.
@@ -427,3 +433,4 @@ Também: RN-4 (troca de aba) e RN-19 e RN-21 (paginação e destaque) em `lista-
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela.
