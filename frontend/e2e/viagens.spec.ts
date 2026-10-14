@@ -108,9 +108,10 @@ test('032a CA-6 e CA-7: Hoje com os indicadores, os 53 traços, a linha da 007 e
   await expect(page).toHaveURL(/\/viagens\/[0-9a-f-]{36}\?aba=hoje$/);
   const painel = page.locator('.painel');
   await expect(painel.getByRole('heading', { level: 2 })).toHaveText('Viagem 007');
-  await expect(painel.locator('.trechos li')).toHaveCount(2);
-  await expect(painel.locator('.trechos li').first()).toContainText('Quebrou no ponto 2');
-  await expect(painel.locator('.pontos li')).toHaveCount(5);
+  // 032b: os trechos viram cartões, e os pontos, etapas da linha do tempo.
+  await expect(painel.locator('.cartao')).toHaveCount(3);
+  await expect(painel.locator('.cartao').first()).toContainText('Quebrou no ponto 2');
+  await expect(painel.locator('.etapa')).toHaveCount(7);
   await painel.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/viagens\?aba=hoje$/);
 

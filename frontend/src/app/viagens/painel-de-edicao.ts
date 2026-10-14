@@ -101,6 +101,7 @@ interface Mudanca {
   imports: [ReactiveFormsModule, A11yModule],
   templateUrl: './painel-de-edicao.html',
   styleUrl: './painel-de-edicao.scss',
+  host: { '(keydown.escape)': 'escapar($event)' },
 })
 export class PainelDeEdicao {
   private readonly dados = inject<DadosDoPainelDeEdicao>(DIALOG_DATA);
@@ -583,6 +584,14 @@ export class PainelDeEdicao {
     }
     this.falha.set(null);
     this.confirmando.set(true);
+  }
+
+  /** Esc com o modal de confirmação aberto volta ao painel, sem fechar tudo. */
+  protected escapar(evento: Event): void {
+    if (this.confirmando()) {
+      evento.stopPropagation();
+      this.voltar();
+    }
   }
 
   protected voltar(): void {

@@ -158,7 +158,7 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 					});
 			}
 			Cadastro vazio = new Cadastro(null, null, null, null);
-			return (veiculo ? d.veiculos(horario) : d.motoristas(horario)).stream()
+			List<Sugestao> lista = (veiculo ? d.veiculos(horario) : d.motoristas(horario)).stream()
 				.filter(Opcao::ativo)
 				.map(o -> {
 					Cadastro c = cadastros.getOrDefault(o.id(), vazio);
@@ -166,7 +166,33 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 							c.lugares(), c.ano(), c.cnh());
 				})
 				.toList();
+			return veiculo ? onibusPelaLotacao(lista, horario) : lista;
 		});
+	}
+
+	/**
+	 * 032b, RN-11: entre os ônibus sugeridos, o padrão da linha no turno continua primeiro (018d, RN-3); os
+	 * outros vêm pelos lugares mais próximos dos passageiros previstos e pelo prefixo, como os cartões do
+	 * design. Os outros grupos ficam na ordem de antes.
+	 */
+	private List<Sugestao> onibusPelaLotacao(List<Sugestao> lista, Horario horario) {
+		UUID padrao = horario.linha() == null ? null
+				: linhas.buscar(horario.linha())
+					.flatMap(l -> l.escalaPadrao().stream().filter(e -> e.turnoId().equals(horario.turno())).findFirst())
+					.map(LinhasDaEmpresa.EscalaDoTurno::veiculoId)
+					.orElse(null);
+		int passageiros = horario.passageiros() == null ? 0 : horario.passageiros();
+		java.util.Comparator<Sugestao> ordem = java.util.Comparator
+			.comparing((Sugestao o) -> !o.id().equals(padrao))
+			.thenComparingInt(o -> o.lugares() == null ? Integer.MAX_VALUE : Math.abs(o.lugares() - passageiros))
+			.thenComparing(Sugestao::rotulo);
+		List<Sugestao> sugeridos = lista.stream()
+			.filter(o -> o.grupo() == DisponibilidadeParaViagens.Grupo.SUGERIDO)
+			.sorted(ordem)
+			.toList();
+		List<Sugestao> todas = new ArrayList<>(sugeridos);
+		lista.stream().filter(o -> o.grupo() != DisponibilidadeParaViagens.Grupo.SUGERIDO).forEach(todas::add);
+		return todas;
 	}
 
 	// --- criar (RN-1 a RN-5) ---

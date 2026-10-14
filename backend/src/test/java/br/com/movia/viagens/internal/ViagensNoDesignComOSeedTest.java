@@ -180,6 +180,13 @@ class ViagensNoDesignComOSeedTest {
 			.containsEntry("lugares", 16)
 			.containsEntry("ano", 2024);
 		assertThat(opcao(sugestoes(julio, "veiculo", b), "1009")).containsEntry("motivo", "na oficina");
+		// RN-11: os cartões mostram os 4 primeiros sugeridos, pelos lugares mais próximos dos 12 previstos.
+		List<String> cartoes = sugestoes(julio, "veiculo", b).stream()
+			.filter(o -> "SUGERIDO".equals(o.get("grupo")))
+			.limit(4)
+			.map(o -> (String) o.get("rotulo"))
+			.toList();
+		assertThat(cartoes).contains("1018");
 		Map<String, Object> anderson = opcao(sugestoes(julio, "motorista", b), "Anderson Rodrigues");
 		assertThat(anderson).containsEntry("grupo", "SUGERIDO").containsEntry("cnh", "D");
 		assertThat(opcao(sugestoes(julio, "motorista", b), "Rogério Campos")).containsEntry("motivo",
