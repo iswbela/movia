@@ -14,7 +14,7 @@ async function entrar(page: Page, email: string) {
 
 async function abrirOnibus(page: Page) {
   await page.getByRole('button', { name: 'Cadastros' }).click();
-  await page.getByRole('link', { name: 'Ônibus' }).click();
+  await page.getByRole('link', { name: 'Ônibus', exact: true }).click();
   await expect(page).toHaveURL(/\/cadastros\/onibus$/);
 }
 
