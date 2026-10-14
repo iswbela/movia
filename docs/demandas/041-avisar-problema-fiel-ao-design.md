@@ -1,7 +1,7 @@
 ---
 id: 041
 titulo: Deixar o "Avisar um problema" igual ao design atual (3 passos e solução sugerida)
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [016b, 016c, 015b, 015c, 024c]
 telas: ["docs/design/atual/AvisarProblema.dc.html (modal dos 3 passos, Solução sugerida e mensagem final, inclusive o script do fim)"]
@@ -249,6 +249,13 @@ Dados: seed local da IML com a 016c, D = 06/10/2026, relógio às 06:40. Os cen�
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Sem migração.** Só leitura nova e campos novos nas respostas; nada muda no que é gravado.
+- **Backend, `pendencias` (`GET /api/pendencias/alvos`)**: cada alvo ganha `prefixo`, `proximaSaida` (a próxima saída programada depois de agora), `linha` e `cliente` (da próxima viagem ou, sem ela, da primeira de hoje) e `situacao` (sem viagem hoje: "na oficina (OS-0238)" pela `OnibusNaOficina` da Manutenção, "parado — licença de fretamento vencida" pela `DocumentosDosDonos`, "reserva · na garagem"; motorista: "sem viagem hoje · CNH D"). A ordem do JSON não muda (a tela ordena por horário). As duas dependências novas (`manutencao` e `documentos`) não criam ciclo.
+- **Backend, `escala` (`SolucaoSugerida`)**: a solução ganha `calculadaAs` ("06:40"), `referencia` (linha e cliente da primeira afetada ou da próxima viagem), `sentido` e `nomeDaLinha` em cada viagem afetada, `alertas` (motorista de viagem afetada que não pode dirigir pelos documentos, 011b) e `aptos` (até 3 aptos da 015b em ordem, cada um com o motivo e as prévias da 015c e da 016c, para o "Ou usar"). O que já existia não muda (CA-13).
+- **Frontend, `pendencias`**: `modal-avisar` reescrito com a moldura do design (passo N de 3, barra, rodapé), cartões com os ícones SVG do design, lista do passo 2 por horário, botões grandes do passo 3; `solucao-sugerida` vira cartões + "O que fazer" com caixas de marcar próprias; novo `para-e-prazo` (controle segmentado "Para", "Prazo · hoje até", "Outro dia", quem cuida); `modal-da-solucao` (painel) com a mesma moldura e sem "← Voltar"; mensagem final pelo `AvisosService` (campo opcional de duração, 12 s). `escolha-do-responsavel` fica para o "Trocar responsável" (016b), sem mudança.
+- **Testes**: seed da IML às 06:40 (`AvisarFielAoDesignComOSeedTest`), isolamento A/B dos alvos (`AlvosIsolamentoTest`), testes de componente do modal e da solução (`avisar-041.spec.ts`) e ponta a ponta (`e2e/avisar-041.spec.ts`).
+- **Riscos**: os testes de componente da 016b e da 016c olham a estrutura antiga (ajustados só no que a CA-13 lista); casca e `compartilhado` intocados, salvo o campo opcional de duração do aviso.
+
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/041-avisar-problema-fiel-ao-design`.
 
