@@ -91,10 +91,13 @@ test('celular: a barra inferior navega e "Mais" abre o resto do menu', async ({ 
   await expect(page).toHaveURL(/\/mapa/);
   await expect(mais).toBeHidden();
 
-  // Mapa no celular: "Em viagem agora" vira uma gaveta, aberta pela alça.
-  const alca = page.locator('.alca');
-  await expect(alca).toHaveAttribute('aria-expanded', 'false');
-  await alca.click();
-  await expect(alca).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('.em-viagem .veiculo').first()).toBeVisible();
+  // Mapa no celular (040, RN-12): a lista some e o painel ocupa a largura do mapa menos 32 px.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Onde está cada ônibus');
+  await expect(page.locator('.lista')).toBeHidden();
+  await page.goto('/mapa?onibus=1001');
+  const gaveta = page.locator('.gaveta');
+  await expect(gaveta.locator('mv-painel-do-onibus')).toContainText('1001');
+  const caixa = await page.locator('.caixa-do-mapa').boundingBox();
+  const painel = await gaveta.boundingBox();
+  expect(Math.round(painel!.width)).toBe(Math.round(caixa!.width - 32));
 });

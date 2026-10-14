@@ -1,31 +1,334 @@
-/* Mapa (025): o mapa à esquerda e a lista "Em viagem agora" à direita. */
-.grade-do-mapa {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 20px;
-  align-items: start;
+/* Mapa (040), como o design (Mapa.html), com Poppins e os tokens da casca, da lista e do mapa. */
+.pagina {
+  display: flex;
+  flex-direction: column;
 }
 
-@media (max-width: 1000px) {
-  .grade-do-mapa {
-    grid-template-columns: 1fr;
+.cabecalho {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 0 0 14px;
+}
+
+.titulos {
+  min-width: 0;
+}
+
+/* No lugar do "Ao vivo" do design: a bolinha verde parada e o aviso da estimativa (RN-10). */
+.estimada {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 14px/1.5 var(--mv-fonte);
+  color: var(--mv-mapa-aguardando-texto);
+  white-space: nowrap;
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--mv-mapa-aguardando);
   }
 }
 
-.area-do-mapa {
-  position: relative;
-  /* Os painéis do Leaflet (z-index 400 a 1000) ficam presos ao mapa, abaixo do topo e da barra. */
-  isolation: isolate;
-  padding: 0;
+h1 {
+  margin: 2px 0 0;
+  font: 700 26px/1.15 var(--mv-fonte);
+  letter-spacing: -0.02em;
+  color: var(--mv-lista-texto);
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+  white-space: nowrap;
+  cursor: pointer;
+
+  b {
+    font-weight: 700;
+    color: var(--mv-lista-texto);
+  }
+
+  i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--mv-lista-borda-caixa);
+  }
+
+  &.marcado {
+    box-shadow: inset 0 0 0 2px var(--mv-lista-grafite);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+/* O cartão branco com a lista e o mapa. */
+.trabalho {
+  display: flex;
+  height: calc(100dvh - 228px);
+  min-height: 420px;
+  border-radius: var(--mv-raio-secao);
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-sombra-secao);
   overflow: hidden;
 }
 
-.mapa {
-  height: 560px;
-  background: var(--mv-mapa-fundo);
+.estado {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: auto;
+  min-height: 0;
+  padding: 48px 24px;
+  text-align: center;
 }
 
-/* Fundo que não carrega: as linhas e os pontos continuam sobre um fundo liso. */
+.estado-titulo {
+  margin: 0;
+  font: 600 16px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.botao-tentar {
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-mapa-grafite-hover);
+  }
+}
+
+.lista {
+  width: 316px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--mv-casca-borda);
+}
+
+.busca {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 16px 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-apoio);
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: 400 14px/1.4 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 2px var(--mv-lista-borda-caixa);
+  }
+}
+
+.itens {
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 4px 8px 16px;
+}
+
+.grupo {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 14px 10px 6px;
+  font: 600 12px/1.5 var(--mv-fonte);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mv-mapa-apoio);
+}
+
+.grupo-itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  color: var(--mv-lista-texto);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-casca-fundo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: -2px;
+  }
+
+  &.marcado {
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+
+    .item-resumo {
+      color: var(--mv-mapa-texto-claro);
+    }
+
+    .item-nome span {
+      color: var(--mv-mapa-texto-claro-apoio);
+    }
+  }
+}
+
+.bolinha {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.item-texto {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.item-nome {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  font: 700 15px/1.5 var(--mv-fonte);
+  white-space: nowrap;
+
+  span {
+    font: 600 12px/1.5 var(--mv-fonte);
+    color: var(--mv-mapa-apoio);
+  }
+}
+
+.item-resumo {
+  overflow: hidden;
+  font: 400 14px/1.35 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vazio {
+  margin: 0;
+  padding: 28px 16px;
+  text-align: center;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+
+  p {
+    margin: 0 0 12px;
+  }
+}
+
+/* Esqueletos da lista e do mapa (CA-10). */
+.barra-esqueleto {
+  display: block;
+  width: 70%;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--mv-lista-esqueleto);
+}
+
+.item-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 18px;
+
+  span {
+    display: block;
+    height: 12px;
+    width: 40%;
+    border-radius: 6px;
+    background: var(--mv-lista-esqueleto);
+  }
+
+  span + span {
+    width: 75%;
+  }
+}
+
+.esqueleto-do-mapa {
+  background: var(--mv-lista-esqueleto);
+}
+
+.caixa-do-mapa {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  /* Os painéis do Leaflet (z-index 400 a 1000) ficam presos ao cartão, abaixo do topo da casca. */
+  isolation: isolate;
+}
+
+.mapa {
+  position: absolute;
+  inset: 0;
+  background: var(--mv-mapa-fundo);
+  font-family: var(--mv-fonte);
+}
+
+/* Fundo em tons de cinza, como o filtro do design nos tiles (RN-7). */
+.mapa ::ng-deep .leaflet-tile-pane {
+  filter: grayscale(0.85) contrast(0.92) brightness(1.04);
+}
+
+/* Fundo que não carrega: os ônibus continuam sobre um fundo liso. */
 .sem-fundo .mapa {
   background: var(--mv-mapa-fundo-sem-camada);
 }
@@ -34,290 +337,176 @@
   display: none;
 }
 
-.aviso-estimado,
-.aviso-sem-fundo {
+.mapa ::ng-deep .leaflet-container,
+.mapa ::ng-deep .leaflet-control-attribution {
+  font-family: var(--mv-fonte);
+}
+
+.controles {
   position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
   z-index: 500;
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  background: var(--mv-cor-branco);
-  color: var(--mv-texto-secundario);
-  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.15);
-}
-
-.aviso-estimado {
-  top: 12px;
-  right: 12px;
-}
-
-.aviso-sem-fundo {
-  top: 52px;
-  right: 12px;
-  background: var(--mv-erro-fundo);
-  color: var(--mv-erro-texto);
-}
-
-.legenda {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 0;
-  padding: 12px 16px;
-  list-style: none;
-  font-size: 13px;
-  color: var(--mv-texto-apoio);
+  gap: 8px;
+  pointer-events: none;
 
-  li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  > * {
+    pointer-events: auto;
   }
 }
 
-.amostra {
-  width: 14px;
-  height: 4px;
-  border-radius: 2px;
-}
-
-.esqueleto-do-mapa {
-  height: 560px;
-  background: var(--mv-fundo-selo);
-}
-
-.lateral {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
-}
-
-/* Como o cartão "Em viagem agora" do Painel v2. */
-.titulo-da-lista {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.vazio {
-  margin: 0;
-  color: var(--mv-texto-apoio);
-}
-
-.em-viagem {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.veiculo {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas:
-    'prefixo linha chegada'
-    'trilho trilho percentual';
-  gap: 6px 10px;
+.controle {
+  display: inline-flex;
   align-items: center;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--mv-borda-divisor);
-  border-radius: var(--mv-raio);
-  background: none;
-  font: inherit;
-  text-align: left;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-mapa-sombra-controle);
+  font: 600 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    background: var(--mv-fundo-hover);
+    background: var(--mv-casca-fundo);
   }
 
-  &.selecionado {
-    border-color: var(--mv-mapa-veiculo);
-  }
-}
-
-.prefixo-do-veiculo {
-  grid-area: prefixo;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--mv-mapa-veiculo);
-  color: var(--mv-cor-branco);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.linha-do-veiculo {
-  grid-area: linha;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.chegada {
-  grid-area: chegada;
-  font-size: 14px;
-  color: var(--mv-mapa-veiculo-chegada);
-}
-
-.trilho {
-  grid-area: trilho;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--mv-mapa-veiculo-trilho);
-  overflow: hidden;
-}
-
-.progresso {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--mv-mapa-veiculo);
-}
-
-.percentual {
-  grid-area: percentual;
-  font-size: 13px;
-  color: var(--mv-texto-apoio);
-}
-
-.painel-do-veiculo {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--mv-borda-divisor);
-
-  dl {
-    display: grid;
-    gap: 8px;
-    margin: 8px 0;
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
   }
 
-  dt {
-    font-size: 12px;
-    color: var(--mv-texto-apoio);
-  }
-
-  dd {
-    margin: 0;
-  }
-}
-
-.topo-do-painel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  h2 {
-    margin: 0;
+  .x {
     font-size: 18px;
+    line-height: 1;
+    color: var(--mv-lista-apoio);
   }
 }
 
-.fechar {
-  border: none;
-  background: none;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  color: var(--mv-texto-apoio);
+.interruptor {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--mv-mapa-interruptor);
+  transition: background 0.15s;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--mv-cor-branco);
+    transition: left 0.15s;
+  }
 }
 
-.aviso-do-painel {
+.ligado .interruptor {
+  background: var(--mv-lista-grafite);
+
+  &::after {
+    left: 14px;
+  }
+}
+
+.avisos-do-mapa {
+  position: absolute;
+  top: 64px;
+  left: 16px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.aviso-do-mapa {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: var(--mv-raio);
-  background: var(--mv-aviso-fundo);
-  color: var(--mv-aviso-texto);
-  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--mv-erro-fundo);
+  box-shadow: var(--mv-mapa-sombra-controle);
+  font: 600 13px/1.4 var(--mv-fonte);
+  color: var(--mv-erro-texto);
 }
 
-/* Alça da gaveta: só no celular. */
-.alca {
-  display: none;
+/* O painel flutuante à direita (RN-8). */
+.gaveta {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 600;
+  display: flex;
+  width: min(408px, calc(100% - 32px));
+  border-radius: 20px;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-mapa-sombra-painel);
+  overflow: hidden;
+  animation: entrar 0.22s ease;
+
+  > * {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+  }
 }
 
-/* Celular: o mapa ocupa a tela e "Em viagem agora" vira uma gaveta presa acima da barra inferior,
-   fechada com o título à mostra e aberta pela alça ou ao escolher um veículo. */
+@keyframes entrar {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+/* Telas baixas, como o design. */
+@media (max-height: 700px) {
+  h1 {
+    font-size: 22px;
+  }
+
+  .chip {
+    padding: 6px 12px;
+  }
+}
+
+/* Até 1100 px: lista de 260 px e "Ver toda a frota" só com o ícone (RN-12). */
+@media (max-width: 1100px) {
+  .lista {
+    width: 260px;
+  }
+
+  .rotulo-largo {
+    display: none;
+  }
+}
+
+/* Até 860 px: a lista some e o painel ocupa a largura do mapa menos 32 px (RN-12). */
+@media (max-width: 860px) {
+  .lista {
+    display: none;
+  }
+
+  .gaveta {
+    width: calc(100% - 32px);
+  }
+}
+
+/* Celular: a casca da 004 (topo e barra inferior) toma parte da altura. */
 @media (max-width: 768px) {
-  .mapa,
-  .esqueleto-do-mapa {
-    height: calc(100dvh - 200px);
-    min-height: 320px;
+  .trabalho {
+    height: calc(100dvh - 300px);
+    min-height: 380px;
   }
 
-  .aviso-estimado {
-    left: 56px;
-    right: 12px;
-    font-size: 12px;
-    text-align: center;
-  }
-
-  .grade-do-mapa {
-    gap: 12px;
-  }
-
-  .lateral {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(64px + env(safe-area-inset-bottom));
-    z-index: 25;
-    max-height: 60dvh;
-    overflow-y: auto;
-    gap: 10px;
-    padding: 4px 16px 16px;
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 24px rgba(20, 24, 40, 0.14);
-
-    &:not(.gaveta-aberta) > :not(.alca):not(.titulo-da-lista) {
-      display: none;
-    }
-
-    /* Fechada, a gaveta inteira (alça e título) abre ao toque. */
-    &:not(.gaveta-aberta) .alca {
-      position: absolute;
-      inset: 0;
-      height: auto;
-      place-items: start center;
-      padding-top: 8px;
-    }
-
-    &:not(.gaveta-aberta) {
-      padding-top: 22px;
-    }
-  }
-
-  .alca {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 28px;
-    margin-bottom: -6px;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--mv-cor-marca);
-      outline-offset: -2px;
-    }
-  }
-
-  .pegador {
-    width: 40px;
-    height: 5px;
-    border-radius: 999px;
-    background: var(--mv-borda-hover);
-  }
-
-  .titulo-da-lista {
-    font-size: 16px;
-  }
-
-  /* Espaço para o título da gaveta fechada não cobrir a legenda. */
-  .pagina {
-    padding-bottom: 56px;
+  .chips {
+    margin-left: 0;
   }
 }

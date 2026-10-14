@@ -8,7 +8,7 @@ A rodada de polimento de 10/10/2026 (PRs #33 a #38: Operação, Escala/Manutenç
 
 | Tela | O que falta | Origem |
 |---|---|---|
-| Todas | Conferir contra o `Mapa.html` do editor de design. O polimento usou as exportações de `docs/design/prototipo/`, que são anteriores às rodadas de ajuste; Viagens, Ocorrências, Manutenção, Contas e Rentabilidade não têm tela exportada. Exportar de novo e repassar. Relatórios já foi conferido contra `docs/design/atual/Relatorios.dc.html` (039) | 019a a 029 |
+| Todas | Conferir contra o design oficial (`docs/design/atual/`). O Mapa foi conferido contra o `Mapa.html` na demanda 040 (capturas em `docs/qa/capturas/040/`) e Relatórios contra `docs/design/atual/Relatorios.dc.html` (039). O polimento usou as exportações de `docs/design/prototipo/`, que são anteriores às rodadas de ajuste; Viagens, Ocorrências, Manutenção, Contas e Rentabilidade não têm tela exportada. Exportar de novo e repassar | 019a a 029 |
 | Celular | A barra inferior diz "Início" (nome da tela no produto) e não "Painel" (PROMPT-DESIGN §6); trocar em `casca/menu.ts` se a Isabela preferir | polimento |
 | Manutenção | Posição do item no menu (hoje em Cadastros, abaixo de Ônibus) | 024 |
 | Rentabilidade | Texto e ícone da margem negativa ("▼ prejuízo") são [HIPÓTESE]; o design não mostra margem negativa | 028 |

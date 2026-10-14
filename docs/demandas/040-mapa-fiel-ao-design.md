@@ -1,7 +1,7 @@
 ---
 id: 040
 titulo: Deixar o Mapa igual ao design atual — onde está cada ônibus
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [025, 024, 011a, 016b, 005]
 telas: ["docs/design/atual/Mapa.html (tela inteira, inclusive o script do fim)"]
@@ -201,7 +201,7 @@ Dados: seed local da IML (com 024, 011a e 016c), relógio 06/10/2026 às 06:40 (
 - "Avisar um problema" no topo: é da casca (016b) e da 041.
 
 ## Perguntas em aberto
-- [ ] (bloqueante? não) Depois da última viagem do dia, o ônibus continua "aguardando no destino" até o dia seguinte (RN-1). Na prática, ele volta para a garagem? — quem responde: diretor do cliente-piloto. Pergunta: "Quando o ônibus termina a última viagem do dia, ele dorme na garagem, na casa do motorista ou no cliente?" Até a resposta, vale a RN-1.
+- [ ] (bloqueante? não) Depois da última viagem do dia, o ônibus continua "aguardando no destino" até o dia seguinte (RN-1). Na prática, ele volta para a garagem? — quem responde: diretor do cliente-piloto. Pergunta: "Quando o ônibus termina a última viagem do dia, ele dorme na garagem, na casa do motorista ou no cliente?" Até a resposta, vale a RN-1. **Decidido pelo dev (14/10/2026), pela recomendação:** vale a RN-1; o ônibus continua "aguardando no destino" até a resposta do diretor.
 
 ## Notas do analista
 - **Tamanho:** no limite de 3 dias. O backend amplia `/api/mapa` com a frota (situação, local, desde, motivo, última viagem, próximas viagens de hoje e o telefone do motorista) e os locais, lendo as APIs públicas da frota, da manutenção (`OnibusNaOficina`), das pendências (`ProblemasQueImpedemRodar`), dos documentos (parado) e dos motoristas, mais a migração da garagem. O frontend reescreve a página (lista, chips, pílulas, agrupamento e os dois painéis). Se apertar, corte nesta ordem: (1) a junção das pílulas que se encostam (fica só o agrupamento por local); (2) "Trajetos em andamento"; (3) "Faltam ~N km". Esses cortes viram uma 040b.
@@ -213,10 +213,68 @@ Dados: seed local da IML (com 024, 011a e 016c), relógio 06/10/2026 às 06:40 (
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V58** (`V58__local_da_garagem.sql`): tabela própria `movia.garagem` (uma por empresa, `UNIQUE (empresa_id)`), com `empresa_id`, RLS forçado e política por `empresa_atual()`. Não usa a tabela da 035 (ainda sem merge). Seed `R__garagem_ficticia.sql` com a garagem da IML.
+- **Backend (módulo `mapa`)**: `/api/mapa` passa a devolver `onibus` (a frota ativa, com situação, resumo, posição, local, viagem atual com itinerário, motorista com telefone, última viagem, oficina, documento e próximas viagens) e `locais` (garagem e pontos com ônibus parados), além das `linhas`. Sai `veiculos` (só o Início usava a lista em viagem, e ele lê o serviço, sem mudança). Lê `OnibusNaOficina`, `ProblemasQueImpedemRodar`, `DocumentosDosDonos`, `ViagensDaEmpresa` e `LinhasDaEmpresa`; a ficha, os trechos, a chegada real, os telefones, a OS e a garagem por consulta de leitura (`LeituraDaFrota`), como a Escala já faz. `EstimativaDaPosicao` ganha só o itinerário (horário de passagem de cada ponto), sem mudar a estimativa.
+- **Frontend (`app/mapa`)**: a página reescrita como no design (cabeçalho, chips por situação, lista com busca e grupos, cartão do mapa com controles, pílulas, agrupamento por local, painel do ônibus e do local); o desenho com Leaflet (`desenho-do-mapa.ts`) passa a receber a cena (ônibus, locais, trajetos, linha do endereço) e agrupa as pílulas por zoom e por pixels.
+- **Riscos**: o agrupamento por pixels só se testa de ponta a ponta (a lógica fica numa função pura com teste de unidade); a mudança do contrato da API quebra os testes da 025 que contam linhas e veículos, que são reescritos para os CAs desta demanda.
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/040-mapa-fiel-ao-design`.
+Branch: `demanda/040-mapa-fiel-ao-design`.
+
+**Como testar manualmente**
+1. Suba o ambiente local (README) e entre como `diretor.lessa@exemplo.com.br`. Abra "Mapa".
+2. Confira o cabeçalho ("Onde está cada ônibus" e "Posição estimada às HH:MM — sem rastreador"), os chips (18 · 4 · 6 · 5 · 2 · 1) e os grupos da lista.
+3. Clique em "2 na oficina", volte a "18 ônibus", busque "thiago", "HDP" (placa do 1009 na massa) e "zzz", e use "Limpar busca e filtro".
+4. Abra o 1001 pela lista (trajeto no mapa, painel com itinerário e próximas viagens) e feche com Esc. Abra 1009, 1011, 1007, 1010 e 1012.
+5. Aproxime o mapa até a pílula "3 Portaria — Metalúrgica Ferrovale" e clique nela; clique num ônibus do painel do local.
+6. Ligue e desligue "Trajetos em andamento"; use "Ver toda a frota"; abra `/mapa?onibus=1009`; na ficha da linha 101, "Ver no mapa" e feche o chip "Linha: 101 ×".
+7. Entre como `edson.pires@exemplo.com.br` (sem "Mapa" no menu e 403 na API).
+
+**CAs e testes**
+| CA | Testes |
+|---|---|
+| CA-1 | `MapaComOSeedTest.ca1_040_aFrotaInteiraPorSituacaoNaOrdemDaLista`; `mapa.spec.ts` "CA-1: título, posição estimada, chips e os grupos…"; e2e `mapa.spec.ts` "025 CA-6 e 040 CA-1 a CA-3" |
+| CA-2 | `MapaComOSeedTest.ca2_040_osResumosDaLista`; `mapa.spec.ts` "CA-2: os resumos da lista"; e2e "040 CA-1 a CA-3" |
+| CA-3 | `MapaComOSeedTest.ca3_040_aBuscaDoThiagoEDaPlacaTemOQueProcurar`; `mapa.spec.ts` "CA-3: o chip filtra…" e "RN-5: a busca ignora maiúsculas e acentos…"; e2e "040 CA-1 a CA-3" |
+| CA-4 | `MapaComOSeedTest.ca4_040_osEmViagemNaPosicaoDa025EOsParadosNoLocal`; `desenho-do-mapa.spec.ts` (agrupamento, junção e grade); e2e "040 CA-4 a CA-6" (pílula "3" da Ferrovale e "8" da garagem) |
+| CA-5 | `MapaComOSeedTest.ca5_040_oPainelDo1001EmViagem`; `mapa.spec.ts` "CA-5: o painel do 1001…"; e2e "040 CA-4 a CA-6" |
+| CA-6 | `MapaComOSeedTest.ca6_040_osPaineisDosParados`; `mapa.spec.ts` "CA-6: os painéis…" e "CA-6: o painel do ônibus aberto pelo mapa…"; e2e "040 CA-4 a CA-6" |
+| CA-7 | `mapa.spec.ts` "CA-7: Trajetos em andamento…", "CA-7: /mapa?onibus=1009…", "CA-7: /mapa?linha=101…"; e2e "040 CA-7" |
+| CA-8 | `MapaComOSeedTest.ca8_040_trafegoEAdministrativoVeemOsTelefones…`; `MapaApiTest.ca4_040ca8_gestaoSemManutencaoVe_manutencaoClienteEMotoristaRecebem403` (motorista criado no teste); `mapa.spec.ts` "CA-8: …"; e2e "040 CA-8"; casca: `casca.spec.ts` (025 CA-4, sem mudança) |
+| CA-9 | `MapaApiTest.ca9_040_empresaBVe2OnibusOsLocaisEAGaragemDeB_eNaoGravaGaragemComOIdDeA` (inclui a gravação recusada pelo RLS); `CatalogoRlsTest` com `garagem` na lista |
+| CA-10 | `mapa.spec.ts` "CA-10: esqueleto…", "CA-10: fundo que não carrega…", "CA-10: sem garagem…", "CA-10: nenhum ônibus em viagem…"; `MapaApiTest.ca10_040_semGaragemOOnibusSemViagemFicaSoNaListaNaGaragem` |
+| CA-11 | Capturas lado a lado em `docs/qa/capturas/040/` (`design*.png` e `app*.png`, 1440 × 900 e 375 px, sem painel e com o painel do 1001); e2e `celular.spec.ts` confere a lista escondida e o painel na largura do mapa menos 32 px |
+| CA-12 | `EstimativaDaPosicaoTest` sem mudança; `MapaComOSeedTest.ca6_cartaoEmViagemAgora…` e `ca6_evsMostra0EmViagem…` (Início, 025) sem mudança; `inicio/cartoes/mapa.spec.ts` sem mudança |
+
+**Testes da 025 que mudaram (CA-12)**
+- `MapaComOSeedTest.ca1_12Linhas50PontosE4VeiculosComOsNumerosDaTabela` e `ca2_aApiDevolveO1001…` viraram `ca1_040…` e `ca4_040…` (a API não tem mais `veiculos`; as 12 linhas e os 50 pontos continuam na resposta, mas a tela não os desenha). Os números da 025 (43%, 07:23, 06:53, a posição do 1001) continuam conferidos em `ca4_040` e `ca5_040`.
+- `MapaComOSeedTest.ca4_trafegoEAdministrativoVeem…` virou `ca8_040…`.
+- `MapaApiTest`: os dois testes da 025 leem `onibus` no lugar de `veiculos`.
+- `mapa.spec.ts` e `desenho-do-mapa.spec.ts` (frontend) foram reescritos: saíram as 12 linhas e os 50 pontos desenhados, as portarias por cliente, as cores por contrato, a lista "Em viagem agora (N)", o filtro Cliente e Linha e a gaveta do celular.
+- e2e `mapa.spec.ts` reescrito; em `celular.spec.ts`, o trecho da gaveta "Em viagem agora" virou a conferência da RN-12.
+
+**Decisões**
+- Pergunta em aberto (ônibus depois da última viagem do dia): segue a RN-1, como recomenda o analista; continua "aguardando no destino" até a resposta do diretor.
+- Garagem em tabela própria (`movia.garagem`, uma por empresa), e não na tabela da 035, que ainda não está na `main`.
+- A API calcula a situação, o resumo da lista, a frase do "Chegou da linha…"/"Cobriu a linha…" e o itinerário; a tela só monta os painéis. As consultas que as APIs públicas não trazem (ficha, trechos, chegada real, telefone, OS e garagem) são leituras SQL no módulo `mapa`, como a Escala já faz.
+- "Próximas viagens de hoje": as viagens "programada" do ônibus no dia, pela saída prevista, até 4 (RN-8). Na massa, o 1001 tem também a volta das 22:05, além das 12:35, 14:05 e 20:35 que o CA-5 cita; a tela mostra as 4.
+- "Aguardando no destino": a última viagem concluída hoje, pela chegada real (sem ela, a prevista). O "desde" é a chegada real.
+- Na oficina: com OS, "OS-0241 · desde 05:40" (abertura da OS) e o link para `/manutencao/os/<id>`; só com o aviso, "Aviso: <categoria> · desde HH:MM" e "Ver o aviso" (`/pendencias/<id>`). O 1009 tem os dois; vale a OS.
+- Placa: a busca do CA-3 usa a placa da massa ("HDP", do HDP0R23), não a do protótipo ("QDQ").
+- CA-4, pílulas no zoom inicial: no próprio `Mapa.html` em 1440 × 900 (zoom 9), a Ferrovale e a garagem ficam a menos de 84 × 38 px e viram a bolha "13" (conferido no navegador; ver `docs/qa/capturas/040/design.png`). Como vale o design, a tela faz o mesmo; o e2e aproxima o mapa até aparecerem a pílula "3" da Ferrovale e a "8" da garagem.
+- A pílula do local mostra o nome do local cortado com reticências (RN-6), e não o apelido curto do protótipo ("Ferrovale").
+- Os ônibus em viagem também entram na junção das pílulas que se encostam, como no `drawMarkers` do design (antes de sair, os três da Pedra Alta ficam na portaria e viram uma bolha).
+- Rumo da seta: do ponto estimado ao próximo ponto ainda não passado; antes de sair, aponta para o ponto seguinte.
+- Abrir um ônibus põe `?onibus=<prefixo>` no endereço (e fechar tira), para o endereço da RN-11 valer também ao copiar o link; filtro e busca ficam fora.
+- "Nenhuma viagem marcada hoje…" aparece para qualquer ônibus fora da oficina e do documento sem viagem marcada, como no `tripsBlock` do design.
+- Frota vazia: a lista diz "Nenhum ônibus ativo na frota." [HIPÓTESE de texto].
+- Os tokens das cores por contrato (`--mv-mapa-contrato-*`) e as classes globais dos marcadores da 025 saíram de `styles.scss`; entraram os tokens por situação (`--mv-mapa-em-viagem`, `-fundo`, `-texto`…). O vermelho do documento é o da marca.
+
+**Débitos técnicos**
+- O agrupamento por pixels só se confere de ponta a ponta; a lógica (`juntarEncostadas`, `posicaoNaGrade`) tem teste de unidade.
+- As capturas do CA-11 foram tiradas no ambiente local com o relógio real (madrugada), então horários, percentuais e o lugar dos ônibus em viagem diferem dos das 06:40.
+- Tela para cadastrar e editar a garagem: fora do escopo (Configurações, demanda futura).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/040-mapa-fiel-ao-design.md`.
+Sem QA, por decisão da Isabela.
