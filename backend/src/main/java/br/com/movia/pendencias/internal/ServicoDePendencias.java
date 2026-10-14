@@ -150,14 +150,6 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	record Troca(Integer versao, String papel, UUID pessoaId, Boolean eu, String prazo) {
 	}
 
-	/**
-	 * Uma opção do passo 2 (RN-4).
-	 * @param rotulo "micro 1014" ou "Thiago Santos"
-	 * @param temViagemHoje tem viagem programada ou em andamento hoje: vem primeiro
-	 */
-	record OpcaoDeAlvo(String tipo, UUID id, String rotulo, String tipoDoVeiculo, boolean temViagemHoje) {
-	}
-
 	/** Uma pessoa para "Outra pessoa" (RN-6). @param perfil o código do perfil dela na empresa */
 	record PessoaDaEquipe(UUID id, String nome, String perfil) {
 	}
@@ -471,45 +463,6 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	}
 
 	// --- Apoio do modal ---
-
-	/**
-	 * Passo 2 (RN-4): ônibus e motoristas ativos, primeiro quem tem viagem programada ou em andamento
-	 * hoje, depois os demais, por prefixo e por nome. A manutenção não recebe motoristas (RN-15).
-	 */
-	List<OpcaoDeAlvo> alvos() {
-		UsuarioLogado quem = sessao();
-		LocalDate hoje = LocalDate.ofInstant(relogio.instant(), FUSO);
-		return transacao.execute(s -> {
-			List<OpcaoDeAlvo> opcoes = new ArrayList<>(jdbc.sql("""
-					select ve.id, ve.prefixo, ve.tipo,
-					       exists (select 1 from movia.viagem vi
-					                where vi.veiculo_id = ve.id and vi.data = ? and vi.excluida_em is null
-					                  and vi.status in ('programada', 'em_andamento')) as hoje
-					  from movia.veiculo ve
-					 where ve.ativo
-					 order by hoje desc, ve.prefixo""")
-				.param(hoje)
-				.query((rs, i) -> new OpcaoDeAlvo("veiculo", rs.getObject("id", UUID.class),
-						nomeDoTipo(rs.getString("tipo")) + " " + rs.getString("prefixo"), rs.getString("tipo"),
-						rs.getBoolean("hoje")))
-				.list());
-			if (!manutencao(quem)) {
-				opcoes.addAll(jdbc.sql("""
-						select mo.id, mo.nome,
-						       exists (select 1 from movia.viagem vi
-						                where vi.motorista_id = mo.id and vi.data = ? and vi.excluida_em is null
-						                  and vi.status in ('programada', 'em_andamento')) as hoje
-						  from movia.motorista mo
-						 where mo.ativo
-						 order by hoje desc, mo.nome""")
-					.param(hoje)
-					.query((rs, i) -> new OpcaoDeAlvo("motorista", rs.getObject("id", UUID.class), rs.getString("nome"),
-							null, rs.getBoolean("hoje")))
-					.list());
-			}
-			return opcoes;
-		});
-	}
 
 	/** "Outra pessoa" (RN-6): usuários ativos da empresa com os papéis da escolha, sem a equipe Movia. */
 	List<PessoaDaEquipe> equipe() {

@@ -21,6 +21,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.contratos.ContratosDaEmpresa;
+import br.com.movia.documentos.DocumentosDosDonos;
+import br.com.movia.documentos.DonoTipo;
+import br.com.movia.documentos.TextosDosDocumentos;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.escala.TrocasNaEscala;
@@ -30,6 +33,7 @@ import br.com.movia.escala.TrocasNaEscala.Grupo;
 import br.com.movia.escala.internal.CalculoDosCandidatos.Quadro;
 import br.com.movia.escala.internal.CalculoDosCandidatos.VeiculoDaFrota;
 import br.com.movia.escala.internal.CalculoDosCandidatos.ViagemDoDia;
+import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.manutencao.AberturaDeOs;
 import br.com.movia.pendencias.AvisosDeProblema;
 import br.com.movia.viagens.RecusaNaViagem;
@@ -55,6 +59,8 @@ class SolucaoSugerida {
 	static final Duration FOLGA_DO_CONSERTO_RAPIDO = Duration.ofHours(2);
 	/** RN-3: o conserto rápido precisa terminar este tempo antes da saída. [HIPÓTESE] P-1 */
 	static final Duration ANTECEDENCIA_DO_CONSERTO = Duration.ofMinutes(30);
+	/** 041, RN-6: quantos aptos o "Ou usar" percorre. */
+	static final int APTOS_NO_OU_USAR = 3;
 	/** RN-3: as categorias que se resolvem rápido. [HIPÓTESE] P-1 */
 	static final Set<String> CONSERTO_RAPIDO = Set.of("pneu_furado", "abastecer");
 
@@ -90,9 +96,28 @@ class SolucaoSugerida {
 	 * Uma viagem afetada (RN-2), com o que a troca precisa mandar de volta (RN-7).
 	 * @param saida "14:10"
 	 * @param substituto o sugerido para esta viagem; nulo sem nenhum
+	 * @param sentido {@code ida} ou {@code volta} (041, RN-6)
+	 * @param nomeDaLinha "Contagem (C. Industrial) → Ferrovale" (041, RN-6)
 	 */
 	record ViagemAfetada(UUID id, String numero, String saida, String chegada, String linha, String contrato,
-			String cliente, UUID veiculoId, String veiculo, UUID motoristaId, String motorista, Substituto substituto) {
+			String cliente, UUID veiculoId, String veiculo, UUID motoristaId, String motorista, Substituto substituto,
+			String sentido, String nomeDaLinha) {
+	}
+
+	/**
+	 * A linha e o cliente do topo da solução (041, RN-5): os da primeira viagem afetada, da próxima viagem do alvo
+	 * ou, sem nenhuma, da primeira de hoje. Nula sem viagem hoje.
+	 */
+	record Referencia(String linha, String cliente) {
+	}
+
+	/**
+	 * Um apto da 015b para todas as viagens afetadas, na ordem da 015b (041, RN-6: "Ou usar"), com o texto da troca
+	 * e as prévias das mensagens como ficariam com ele.
+	 * @param texto "Usar o ônibus 1007 nas 3 viagens"
+	 */
+	record Apto(Substituto substituto, String texto, List<Mensagem> mensagensAosMotoristas,
+			List<Mensagem> mensagensAoCliente) {
 	}
 
 	/**
@@ -131,11 +156,18 @@ class SolucaoSugerida {
 	 * @param substituto "Usar o ônibus 1007 nas 3 viagens"; nulo com um por viagem ou sem nenhum
 	 * @param motivo o motivo do substituto único, como na 015b
 	 * @param semSubstituto "Nenhum ônibus livre atende estas viagens. Troque pela Escala."
+	 * @param calculadaAs a hora do cálculo, "06:40" (041, RN-5)
+	 * @param referencia a linha e o cliente do topo (041, RN-5); nula sem viagem hoje
+	 * @param alertas "A viagem 042 (21:05) também tem um alerta: Rogério Campos está com o exame toxicológico
+	 *        vencido." (041, RN-6)
+	 * @param aptos até 3 aptos da 015b para todas as viagens, o sugerido primeiro (041, RN-6); vazia com um
+	 *        substituto por viagem ou sem nenhum
 	 */
 	record Solucao(String campo, List<ViagemAfetada> afetadas, List<String> emAndamento, List<String> avisos,
 			String nenhuma, String consertoRapido, String prazoSugerido, String substituto, String motivo,
 			String semSubstituto, Opcao trocar, Opcao avisarMotoristas, Opcao avisarCliente, Opcao abrirConserto,
-			List<Mensagem> mensagensAosMotoristas, List<Mensagem> mensagensAoCliente, ConsertoAberto consertoAberto) {
+			List<Mensagem> mensagensAosMotoristas, List<Mensagem> mensagensAoCliente, ConsertoAberto consertoAberto,
+			String calculadaAs, Referencia referencia, List<String> alertas, List<Apto> aptos) {
 	}
 
 	/**
@@ -194,11 +226,13 @@ class SolucaoSugerida {
 	private final AvisosDeProblema avisos;
 	private final AberturaDeOs aberturaDeOs;
 	private final ContratosDaEmpresa contratos;
+	private final LinhasDaEmpresa linhas;
+	private final DocumentosDosDonos documentos;
 	private final Clock relogio;
 
 	SolucaoSugerida(PlatformTransactionManager transacoes, LeituraDoDia dados, TrocasNaEscala trocas,
 			EnvioDasAlteracoes envio, AvisosDeProblema avisos, AberturaDeOs aberturaDeOs, ContratosDaEmpresa contratos,
-			Optional<Clock> relogio) {
+			LinhasDaEmpresa linhas, DocumentosDosDonos documentos, Optional<Clock> relogio) {
 		this.transacao = new TransactionTemplate(transacoes);
 		this.leitura = new TransactionTemplate(transacoes);
 		this.leitura.setReadOnly(true);
@@ -208,6 +242,8 @@ class SolucaoSugerida {
 		this.avisos = avisos;
 		this.aberturaDeOs = aberturaDeOs;
 		this.contratos = contratos;
+		this.linhas = linhas;
+		this.documentos = documentos;
 		this.relogio = relogio.orElse(Clock.system(ServicoDaEscala.FUSO));
 	}
 
@@ -303,15 +339,16 @@ class SolucaoSugerida {
 		String substituto = null;
 		String motivo = null;
 		String semSubstituto = null;
+		List<Candidato> aptosDaLista = List.of();
 		if (!afetadas.isEmpty()) {
 			List<Candidato> todos = candidatos(q, campo, afetadas);
-			Candidato um = todos.stream().filter(c -> c.grupo() == Grupo.APTO).findFirst().orElse(null);
+			aptosDaLista = todos.stream().filter(c -> c.grupo() == Grupo.APTO).limit(APTOS_NO_OU_USAR).toList();
+			Candidato um = aptosDaLista.isEmpty() ? null : aptosDaLista.getFirst();
 			if (um != null) {
 				motivo = motivo(q, campo, um, afetadas);
 				Substituto s = new Substituto(um.id(), um.rotulo(), rotulo(q, campo, um.id()), motivo);
 				afetadas.forEach(v -> porViagem.put(v.id(), s));
-				substituto = "Usar " + nome(q, campo, um) + (afetadas.size() == 1
-						? " na viagem " + afetadas.getFirst().numero() : " nas " + afetadas.size() + " viagens");
+				substituto = textoDoSubstituto(q, campo, um, afetadas);
 			}
 			else {
 				Map<UUID, UUID> escolhidos = new HashMap<>();
@@ -334,12 +371,10 @@ class SolucaoSugerida {
 			}
 		}
 
-		List<ViagemAfetada> lista = afetadas.stream().map(v -> {
-			ViagensDaEmpresa.Resumo r = resumos.get(v.id());
-			return new ViagemAfetada(v.id(), v.numero(), v.saida(), v.chegada(), r == null ? null : r.linha(),
-					r == null ? null : r.contrato(), r == null ? null : r.cliente(), v.veiculoId(), v.veiculo(),
-					v.motoristaId(), v.motorista(), porViagem.get(v.id()));
-		}).toList();
+		Map<UUID, String> nomesDasLinhas = nomesDasLinhas();
+		List<ViagemAfetada> lista = afetadas.stream()
+			.map(v -> afetada(v, resumos.get(v.id()), porViagem.get(v.id()), nomesDasLinhas))
+			.toList();
 
 		// RN-5: as opções, cada uma só para quem pode (RN-17).
 		boolean trocam = TROCAM.contains(perfil);
@@ -362,10 +397,109 @@ class SolucaoSugerida {
 		else if (alvo.veiculo() && ABREM_OS.contains(perfil) && !afetadas.isEmpty()) {
 			abrirConserto = new Opcao(true, true, "quebrou".equals(alvo.categoria()));
 		}
+		// 041: o topo, as notas dos documentos e os aptos do "Ou usar", cada um com as suas prévias.
+		List<Apto> aptos = new ArrayList<>();
+		if (substituto != null) {
+			for (Candidato c : aptosDaLista) {
+				Substituto sub = new Substituto(c.id(), c.rotulo(), rotulo(q, campo, c.id()), motivo(q, campo, c, afetadas));
+				Map<UUID, Substituto> comEle = new LinkedHashMap<>();
+				afetadas.forEach(v -> comEle.put(v.id(), sub));
+				List<ViagemAfetada> listaComEle = afetadas.stream()
+					.map(v -> afetada(v, resumos.get(v.id()), sub, nomesDasLinhas))
+					.toList();
+				aptos.add(new Apto(sub, textoDoSubstituto(q, campo, c, afetadas),
+						previaAosMotoristas(lido, campo, afetadas, comEle), previaAoCliente(campo, listaComEle)));
+			}
+		}
 		return new Solucao(campo == Campo.VEICULO ? "veiculo" : "motorista", lista, emAndamento,
 				List.copyOf(avisosDoContrato), afetadas.isEmpty() ? NENHUMA_AFETADA : null, consertoRapido,
 				prazoSugerido, substituto, motivo, semSubstituto, trocar, avisarMotoristas, avisarCliente,
-				abrirConserto, aosMotoristas, aoCliente, aberto);
+				abrirConserto, aosMotoristas, aoCliente, aberto, CalculoDosCandidatos.hora(agora),
+				referencia(lido, alvo, quem, afetadas, agora), alertasDosDocumentos(campo, afetadas, hoje),
+				List.copyOf(aptos));
+	}
+
+	/** "Usar o ônibus 1007 nas 3 viagens" ou "Usar o motorista Adriano Gomes na viagem 015". */
+	private static String textoDoSubstituto(Quadro q, Campo campo, Candidato c, List<ViagemDoDia> afetadas) {
+		return "Usar " + nome(q, campo, c) + (afetadas.size() == 1 ? " na viagem " + afetadas.getFirst().numero()
+				: " nas " + afetadas.size() + " viagens");
+	}
+
+	private static ViagemAfetada afetada(ViagemDoDia v, ViagensDaEmpresa.Resumo r, Substituto substituto,
+			Map<UUID, String> nomesDasLinhas) {
+		return new ViagemAfetada(v.id(), v.numero(), v.saida(), v.chegada(), r == null ? null : r.linha(),
+				r == null ? null : r.contrato(), r == null ? null : r.cliente(), v.veiculoId(), v.veiculo(),
+				v.motoristaId(), v.motorista(), substituto, r == null ? null : r.sentido(),
+				r == null || r.linhaId() == null ? null : nomesDasLinhas.get(r.linhaId()));
+	}
+
+	private Map<UUID, String> nomesDasLinhas() {
+		Map<UUID, String> nomes = new HashMap<>();
+		linhas.listar(null).forEach(l -> nomes.put(l.id(), l.nome()));
+		return nomes;
+	}
+
+	/** 041, RN-5: a primeira afetada, a próxima viagem do alvo ou a primeira de hoje (sem as canceladas). */
+	private static Referencia referencia(LeituraDoDia.Lido lido, Alvo alvo, UUID quem, List<ViagemDoDia> afetadas,
+			int agora) {
+		Quadro q = lido.quadro();
+		UUID viagem = afetadas.isEmpty() ? null : afetadas.getFirst().id();
+		if (viagem == null) {
+			viagem = q.ativasDe(quem, alvo.veiculo() ? ViagemDoDia::veiculoId : ViagemDoDia::motoristaId)
+				.stream()
+				.filter(v -> v.emAndamento() || v.inicio() > agora)
+				.map(ViagemDoDia::id)
+				.findFirst()
+				.orElse(null);
+		}
+		UUID procurada = viagem;
+		return lido.resumos()
+			.stream()
+			.filter(r -> procurada != null ? procurada.equals(r.id())
+					: quem.equals(alvo.veiculo() ? r.veiculoId() : r.motoristaId()) && !"cancelada".equals(r.status())
+							&& !"nao_realizada".equals(r.status()))
+			.findFirst()
+			.map(r -> new Referencia(r.linha(), r.cliente()))
+			.orElse(null);
+	}
+
+	/**
+	 * 041, RN-6: na troca de veículo, cada viagem afetada cujo motorista não pode dirigir pelos documentos (011b)
+	 * ganha a nota "A viagem 042 (21:05) também tem um alerta: Rogério Campos está com o exame toxicológico
+	 * vencido.". Na troca de motorista, ele já sai das viagens.
+	 */
+	private List<String> alertasDosDocumentos(Campo campo, List<ViagemDoDia> afetadas, LocalDate hoje) {
+		if (campo != Campo.VEICULO || afetadas.isEmpty()) {
+			return List.of();
+		}
+		Set<UUID> motoristas = afetadas.stream()
+			.map(ViagemDoDia::motoristaId)
+			.filter(Objects::nonNull)
+			.collect(Collectors.toSet());
+		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = motoristas.isEmpty() ? Map.of()
+				: documentos.situacoes(DonoTipo.MOTORISTA, motoristas, hoje);
+		List<String> alertas = new ArrayList<>();
+		for (ViagemDoDia v : afetadas) {
+			DocumentosDosDonos.SituacaoDocumental s = v.motoristaId() == null ? null : situacoes.get(v.motoristaId());
+			if (s != null && s.indisponivel() && !s.vencidos().isEmpty()) {
+				List<String> tipos = s.vencidos().stream().map(d -> comArtigo(d.tipo())).toList();
+				String fim = tipos.size() > 1 ? " vencidos." : tipos.getFirst().startsWith("a ") ? " vencida." : " vencido.";
+				alertas.add("A viagem " + v.numero() + " (" + v.saida() + ") também tem um alerta: " + v.motorista()
+						+ " está com " + TextosDosDocumentos.emLista(tipos) + fim);
+			}
+		}
+		return alertas;
+	}
+
+	/**
+	 * "o exame toxicológico", "a CNH", "a licença de fretamento". O nome do tipo é configurável: termina em "a" ou
+	 * "ão", ou é a CNH, é feminino. [HIPÓTESE] 041
+	 */
+	static String comArtigo(String tipo) {
+		String naFrase = TextosDosDocumentos.naFrase(tipo);
+		String primeira = naFrase.split(" ")[0].toLowerCase();
+		boolean feminino = "cnh".equals(primeira) || primeira.endsWith("a") || primeira.endsWith("ão");
+		return (feminino ? "a " : "o ") + naFrase;
 	}
 
 	// --- Resolver agora (RN-6 e RN-7) ---
@@ -451,11 +585,8 @@ class SolucaoSugerida {
 								? (rotulo.startsWith("van ") ? "a " : "o ") + q.veiculo(sub).map(VeiculoDaFrota::prefixo).orElse("?")
 								: rotulo);
 						ViagensDaEmpresa.Resumo r = resumos.get(v.id());
-						trocadas.add(new ViagemAfetada(v.id(), v.numero(), v.saida(), v.chegada(),
-								r == null ? null : r.linha(), r == null ? null : r.contrato(),
-								r == null ? null : r.cliente(), v.veiculoId(), v.veiculo(), v.motoristaId(), v.motorista(),
-								new Substituto(sub, campo == Campo.VEICULO
-										? q.veiculo(sub).map(VeiculoDaFrota::prefixo).orElse("?") : rotulo, rotulo, null)));
+						trocadas.add(afetada(v, r, new Substituto(sub, campo == Campo.VEICULO
+								? q.veiculo(sub).map(VeiculoDaFrota::prefixo).orElse("?") : rotulo, rotulo, null), Map.of()));
 					});
 			}
 
