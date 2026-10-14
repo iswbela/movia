@@ -4,12 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,13 +23,17 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jayway.jsonpath.JsonPath;
 
+import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
@@ -55,8 +64,17 @@ class RelatoriosComOSeedTest {
 		BancoComOSeed.registrar(registro, "movia_relatorios_seed");
 	}
 
+	/** A Irmãos Lessa no seed. */
+	static final UUID IML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
+
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@Autowired
+	PlatformTransactionManager transacoes;
 
 	@Test
 	void ca1_setembroAbertoComOResumoEOs5ClientesNaOrdem_eBateComAsMedicoes() throws Exception {
@@ -204,7 +222,110 @@ class RelatoriosComOSeedTest {
 		}
 	}
 
+	// --- demanda 039 ---
+
+	@Test
+	void d039_ca1_veiculosDasConcluidasDeSetembro_0Extras_eODinheiroDasMedicoesEDaRentabilidade() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		String json = corpo(chamar(diretor, "/api/relatorios?mes=2026-09"));
+
+		long noBanco = naIml(() -> jdbc.sql("""
+				select count(distinct veiculo_id) from movia.viagem
+				 where data between date '2026-09-01' and date '2026-09-30' and status = 'concluida'
+				   and excluida_em is null""").query(Long.class).single());
+		assertThat(noBanco).isPositive();
+		assertThat((Integer) JsonPath.read(json, "$.veiculos")).isEqualTo((int) noBanco);
+		assertThat((Integer) JsonPath.read(json, "$.extras")).isZero();
+		assertThat(JsonPath.<List<List<String>>>read(json, "$.clientes[*].contratos")).flatExtracting(l -> l).hasSize(5);
+
+		// RN-2 e RN-3: faturamento das medições, custo e margem da rentabilidade da mesma competência.
+		String medicoes = corpo(chamar(diretor, "/api/medicoes?competencia=2026-09"));
+		BigDecimal faturamento = JsonPath.<List<Object>>read(medicoes, "$.medicoes[*].valor")
+			.stream()
+			.map(v -> new BigDecimal(String.valueOf(v)))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(faturamento).isEqualByComparingTo("410535.00");
+		assertThat(BigDecimal.valueOf(410535).divide(BigDecimal.valueOf(1379), 0, RoundingMode.HALF_UP))
+			.isEqualByComparingTo("298");
+
+		String rentabilidade = corpo(chamar(diretor, "/api/rentabilidade?competencia=2026-09"));
+		assertThat((String) JsonPath.read(rentabilidade, "$.competencia")).isEqualTo("2026-09");
+		List<Map<String, Object>> contratos = JsonPath.read(rentabilidade, "$.contratos");
+		assertThat(contratos).hasSize(5);
+		BigDecimal custo = contratos.stream()
+			.map(c -> (Map<?, ?>) c.get("custos"))
+			.flatMap(c -> c.values().stream())
+			.map(v -> new BigDecimal(String.valueOf(v)))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(custo).isEqualByComparingTo("380241.08");
+		assertThat(faturamento.subtract(custo).multiply(BigDecimal.valueOf(100)).divide(faturamento, 1,
+				RoundingMode.HALF_UP)).isEqualByComparingTo("7.4");
+	}
+
+	@Test
+	void d039_ca4_trintaDiasDeSetembro_comAsPrevistasPorDiaDaSemana_e5NaoRealizadasComMotivo() throws Exception {
+		String json = corpo(chamar(entrar("diretor.lessa@exemplo.com.br"), "/api/relatorios?mes=2026-09"));
+
+		List<Map<String, Object>> dias = JsonPath.read(json, "$.dias");
+		assertThat(dias).hasSize(30);
+		assertThat(dias).extracting(d -> d.get("data")).startsWith("2026-09-01").endsWith("2026-09-30");
+		for (Map<String, Object> d : dias) {
+			LocalDate data = LocalDate.parse((String) d.get("data"));
+			int esperadas = data.getDayOfMonth() == 7 ? 36
+					: data.getDayOfWeek() == DayOfWeek.SATURDAY ? 36 : data.getDayOfWeek() == DayOfWeek.SUNDAY ? 28 : 52;
+			assertThat(d.get("previstas")).as(data.toString()).isEqualTo(esperadas);
+			assertThat((Integer) d.get("realizadas") + (Integer) d.get("naoRealizadas")).isEqualTo(d.get("previstas"));
+			assertThat((List<?>) d.get("motivos")).hasSize((Integer) d.get("naoRealizadas"));
+			assertThat(d.get("extras")).isEqualTo(0);
+		}
+		assertThat(dias.stream().mapToInt(d -> (Integer) d.get("previstas")).sum()).isEqualTo(1384);
+		assertThat(dias.stream().mapToInt(d -> (Integer) d.get("realizadas")).sum()).isEqualTo(1379);
+		assertThat(dias.stream().mapToInt(d -> (Integer) d.get("naoRealizadas")).sum()).isEqualTo(5);
+		assertThat(dias.stream().flatMap(d -> ((List<?>) d.get("motivos")).stream()))
+			.allMatch(m -> m instanceof String t && !t.isBlank());
+	}
+
+	@Test
+	void d039_ca6_outubroSoAteHoje_semMedicaoNemCustoDeOutubro() throws Exception {
+		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
+		String json = corpo(chamar(diretor, "/api/relatorios?mes=2026-10"));
+
+		assertThat(JsonPath.<List<String>>read(json, "$.dias[*].data")).containsExactly("2026-10-01", "2026-10-02",
+				"2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06");
+		List<Map<String, Object>> dias = JsonPath.read(json, "$.dias");
+		assertThat(dias.stream().mapToInt(d -> (Integer) d.get("previstas")).sum()).isEqualTo(230);
+		assertThat((Integer) JsonPath.read(json, "$.veiculos")).isPositive();
+
+		assertThat(JsonPath.<List<Object>>read(corpo(chamar(diretor, "/api/medicoes?competencia=2026-10")),
+				"$.medicoes")).isEmpty();
+		String rentabilidade = corpo(chamar(diretor, "/api/rentabilidade?competencia=2026-10"));
+		assertThat(JsonPath.<Object>read(rentabilidade, "$.competencia")).isNull();
+		assertThat(JsonPath.<List<Object>>read(rentabilidade, "$.contratos")).isEmpty();
+		// Sem o parâmetro, a Rentabilidade do Financeiro (030c) segue com a última competência.
+		assertThat((String) JsonPath.read(corpo(chamar(diretor, "/api/rentabilidade")), "$.competencia"))
+			.isEqualTo("2026-09");
+		assertThat(chamar(diretor, "/api/rentabilidade?competencia=outubro").getStatus()).isEqualTo(400);
+	}
+
+	@Test
+	void d039_ca7_trafegoVeOsDiasMasNaoOsValores() throws Exception {
+		ClienteDaApi trafego = entrar("julio.ramos@exemplo.com.br");
+		assertThat(JsonPath.<List<Object>>read(corpo(chamar(trafego, "/api/relatorios?mes=2026-09")), "$.dias"))
+			.hasSize(30);
+		assertThat(chamar(trafego, "/api/medicoes?competencia=2026-09").getStatus()).isEqualTo(403);
+		assertThat(chamar(trafego, "/api/rentabilidade?competencia=2026-09").getStatus()).isEqualTo(403);
+	}
+
 	// --- apoio ---
+
+	/** Lê na IML numa transação desfeita no fim, com o isolamento ligado. */
+	private <T> T naIml(java.util.function.Supplier<T> acao) {
+		TransactionTemplate transacao = new TransactionTemplate(transacoes);
+		return EmpresaContexto.executarComo(IML, () -> transacao.execute(s -> {
+			s.setRollbackOnly();
+			return acao.get();
+		}));
+	}
 
 	private ClienteDaApi entrar(String email) throws Exception {
 		ClienteDaApi api = new ClienteDaApi(mvc);

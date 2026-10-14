@@ -1,5 +1,7 @@
 package br.com.movia.rentabilidade.internal;
 
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -7,6 +9,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -26,10 +29,20 @@ class RentabilidadeController {
 		this.servico = servico;
 	}
 
-	/** A última competência com custos (RN-2), as premissas de referência e os contratos. */
+	/**
+	 * A última competência com custos (RN-2), as premissas de referência e os contratos. Com {@code competencia}
+	 * ("2026-09"), a competência pedida, para Relatórios (039, RN-2); sem custo nela, a lista vem vazia.
+	 */
 	@GetMapping
-	ServicoDeRentabilidade.Rentabilidade consultar() {
-		return servico.consultar();
+	ServicoDeRentabilidade.Rentabilidade consultar(@RequestParam(required = false) String competencia) {
+		if (competencia == null || competencia.isBlank()) {
+			return servico.consultar();
+		}
+		try {
+			return servico.consultar(YearMonth.parse(competencia));
+		} catch (DateTimeParseException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Competência inválida: use AAAA-MM.");
+		}
 	}
 
 	/** A gaveta do contrato (RN-9); 404 se o contrato não existe na empresa da sessão (RN-13). */
