@@ -374,7 +374,9 @@
 
   span {
     flex: 1;
+    min-width: 0;
     text-align: center;
+    white-space: nowrap;
     font: 600 12px/1.4 var(--mv-fonte);
     color: var(--mv-lista-apoio);
 
@@ -386,5 +388,12 @@
       color: var(--mv-lista-texto);
       font-weight: 800;
     }
+  }
+}
+
+// No celular, as 30 barras ficam finas: só o dia 1 e os múltiplos de 5 têm número, sem rolar de lado.
+@media (max-width: 768px) {
+  .dias-do-mes span:not(.marcado) {
+    visibility: hidden;
   }
 }

@@ -484,6 +484,7 @@
                   @for (b of barras(); track b.data; let i = $index) {
                     <span
                       [class.fim-de-semana]="b.fimDeSemana"
+                      [class.marcado]="b.numero === 1 || b.numero % 5 === 0"
                       [class.em-foco]="diaEmFoco() === i"
                       >{{ b.numero }}</span
                     >
