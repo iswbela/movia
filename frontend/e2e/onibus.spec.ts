@@ -14,7 +14,7 @@ async function entrar(page: Page, email: string) {
 
 async function abrirOnibus(page: Page) {
   await page.getByRole('button', { name: 'Cadastros' }).click();
-  await page.getByRole('link', { name: 'Ônibus' }).click();
+  await page.getByRole('link', { name: 'Ônibus', exact: true }).click();
   await expect(page).toHaveURL(/\/cadastros\/onibus$/);
 }
 
@@ -24,7 +24,7 @@ test('005 CA-1 e CA-3: pelo menu, o diretor vê a frota da Irmãos Lessa', async
   await abrirOnibus(page);
 
   await expect(page.getByRole('heading', { name: 'Sua frota' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ônibus' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Ônibus', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.contadores')).toContainText('18 ônibus');
   await expect(page.locator('.contadores')).toContainText('1 parado por documento');
   await expect(page.locator('tbody tr')).toHaveCount(12);
