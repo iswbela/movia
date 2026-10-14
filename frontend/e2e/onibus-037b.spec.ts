@@ -21,6 +21,12 @@ async function idDoOnibus(page: Page, prefixo: string): Promise<string> {
   return frota.find((o) => o.prefixo === prefixo)!.id;
 }
 
+/** Os rótulos das abas, com o texto do selo para leitor de tela. */
+async function rotulosDasAbas(page: Page): Promise<string[]> {
+  await expect(page.locator('.abas .aba').first()).toBeVisible();
+  return (await page.locator('.abas .aba').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+}
+
 async function abrirFicha(page: Page, prefixo: string, aba?: string) {
   const id = await idDoOnibus(page, prefixo);
   await page.goto(`/cadastros/onibus/${id}${aba ? `?aba=${aba}` : ''}`);
@@ -68,10 +74,10 @@ test('037b CA-1 e CA-5: a admin no 1009 vê as abas, as ações e o quadro da of
   const id = await abrirFicha(page, '1009');
 
   await expect(page.locator('.topo .situacao')).toHaveText('◔Na oficina');
-  await expect(page.locator('.abas .aba')).toHaveText([
+  expect(await rotulosDasAbas(page)).toEqual([
     'Resumo',
-    /^Documentos/,
-    /^Manutenção\s*1/,
+    'Documentos',
+    'Manutenção 1 em aberto ou perto de vencer',
     'Problemas',
     'Viagens',
   ]);
@@ -102,8 +108,13 @@ test('037b CA-2 e CA-11: a manutenção não tem a aba Viagens, nem linha padrã
   await entrar(page, 'edson.pires@exemplo.com.br');
   const id = await abrirFicha(page, '1004', 'viagens');
 
-  await expect(page.locator('.abas .aba')).toHaveText(['Resumo', /^Documentos/, /^Manutenção/, 'Problemas']);
   await expect(page.locator('.historico')).toBeVisible();
+  expect((await rotulosDasAbas(page)).map((r) => r.split(' ')[0])).toEqual([
+    'Resumo',
+    'Documentos',
+    'Manutenção',
+    'Problemas',
+  ]);
   await expect(page.locator('.identidade .linha')).toHaveText('2022 (4 anos) · 46 lugares · 340.578 km');
   await expect(page.locator('.exigencias')).toHaveCount(0);
   await expect(page.locator('.dados')).not.toContainText('Linha padrão');

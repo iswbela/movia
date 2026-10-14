@@ -1,7 +1,7 @@
 ---
 id: 037b
 titulo: Deixar a ficha do ônibus igual ao design atual, com o Resumo completo e a aba Viagens
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [037a, 006, 011a, 011c, 014a, 014b, 016b, 018a, 024, 015b]
 telas: ["docs/design/atual/Cadastros-Onibus.dc.html (ficha: topo com Voltar, caminho e chip; barra de abas e ações; aba Resumo com galeria, quadro de situação, cartões rápidos, dados, Exigências do cliente e Histórico; aba Viagens; no <script>: stText, facts, exig, quick, TABS, tripsOf, TR, nada)"]
@@ -191,7 +191,8 @@ Usuários do seed: Sr. Lessa, Marcela Bastos, Edson Pires, Renata Duarte. Empres
 - Lista (037a); painel, modais, abas Documentos e Manutenção e importação (037c); casca (038).
 
 ## Perguntas em aberto
-- [ ] **P-1** (bloqueante? não) A aba Custos do design soma oficina e diesel (estimado pelo consumo) e calcula o custo por km. Abrimos uma demanda de custos por ônibus, só com a oficina (que já existe nas OS) e o km rodado das viagens, deixando o diesel para quando houver abastecimento? — quem responde: Isabela.
+- [x] **P-1** (bloqueante? não) A aba Custos do design soma oficina e diesel (estimado pelo consumo) e calcula o custo por km. Abrimos uma demanda de custos por ônibus, só com a oficina (que já existe nas OS) e o km rodado das viagens, deixando o diesel para quando houver abastecimento? — quem responde: Isabela.
+  - **Decidido pelo dev, pela recomendação do analista (sem resposta da Isabela):** sim. A aba Custos fica para uma demanda de custos por ônibus, só com a oficina (OS) e o km rodado das viagens; o diesel entra quando houver abastecimento. Nada disso nesta demanda.
 
 ## Notas do analista
 - **Tamanho estimado:** M, cerca de 3 dias: 1 dia de API (ficha e rota de viagens) e 2 de tela. Se apertar, cortes nesta ordem: (1) "Trocar na Escala →" e o acréscimo das viagens de hoje (parte da RN-5, CA-5); (2) Exigências do cliente para a Reserva (parte da RN-8, CA-6).
@@ -210,9 +211,37 @@ Sem migração. Em cima da 037a (PR #69).
 - **Testes:** integração com o seed (relógio 06/10/2026 06:40), isolamento A/B, componente (ficha e aba Viagens), ponta a ponta das specs da ficha.
 - **Riscos:** muitos testes antigos conferem "Na frota" e o "▲" da oficina (006, 011a, 024): mudam como a demanda manda. Aba Problemas: entra na barra, mas o conteúdo é da 037c.
 ## Notas do dev
-Branch: `demanda/037b-onibus-ficha-fiel-ao-design`.
+Branch: `demanda/037b-onibus-ficha-fiel-ao-design`, empilhada sobre a 037a (PR #69). Sem migração.
+
+**Como testar manualmente**
+1. Suba o ambiente local com o seed e entre como `diretor.lessa@exemplo.com.br`. Abra Cadastros › Ônibus › 1004: chip "✓ Pronto para rodar", quadro verde "Pronto para rodar — próxima saída hoje às 13:20 (linha 104)", galeria com "Sem foto", cartões rápidos, "Linha padrão" nos dados e "Exigências do cliente".
+2. Clique em "Viagens" (`?aba=viagens`): "Últimas viagens" e "Próximas viagens", até 8 cada. Clique numa linha: abre a viagem em `/viagens/<id>`.
+3. Abra o 1009: chip "◔ Na oficina", selo "1" em Manutenção, quadro laranja com " 3 viagens de hoje ainda estão com ele." e "Trocar na Escala →". Troque as três na Escala e volte: o acréscimo e o link somem.
+4. Abra o 1010 (Reserva): "Pronto para rodar — reserva livre agora" e as cinco exigências, uma por contrato.
+5. Entre como `marcela.bastos@exemplo.com.br`: "Editar", "Avisar um problema" e o "⋯" com "Editar" e "Desativar". Entre como `edson.pires@exemplo.com.br`: sem a aba Viagens (`?aba=viagens` abre o Resumo), sem "Linha padrão" e sem "Exigências do cliente".
+
+**Decisões**
+- **Um lugar decide a situação:** a ficha usa o mesmo cálculo da lista (`SituacaoDaLista`, com um ônibus só) e ganha o campo `ficha` (classe nova `frota/internal/ResumoDaFicha`): próxima viagem, viagens programadas de hoje e exigências. A rota nova é `GET /api/onibus/{id}/viagens` (administrador, diretor, administrativo e tráfego; 404 para ônibus de outra empresa, pelo RLS).
+- **APIs públicas novas:** `ViagensDaEmpresa.doVeiculo(veiculo, inicio, fim)` (uma consulta); `ManutencaoDaFrota.Resumo.preventivasVencidasOuProximas` (selo de Manutenção = consertos abertos + itens vencidos ou próximos); `SituacaoDaLista.LinhaPadrao` com o nome da linha e o contrato.
+- **Próxima saída e "Próximas viagens":** as viagens com status `programada` de hoje até 7 dias, pela data e pela saída, mesmo a de hoje cuja hora já passou (ela continua programada). "Últimas viagens": concluída, não realizada, cancelada ou em andamento, de hoje para trás, até 30 dias.
+- **Manutenção:** a ficha não traz linha, cliente, próxima viagem nem exigências; traz só o número de viagens de hoje, porque o quadro da oficina mostra o acréscimo para ela (CA-5), sem o link. Em viagem, o quadro dela diz só "Em viagem agora".
+- **Dia da semana:** o calendário real ("qui 08/10" em 2026). O exemplo "qua 08/10" da RN-5 veio do protótipo.
+- **Idade em laranja** quando chega à idade máxima do contrato (maior ou igual), como na lista (037a RN-12).
+- **Reserva sem contrato com limite de idade:** "Nenhum contrato vigente tem limite de idade." [HIPÓTESE: a demanda não tem esse caso; não acontece no seed].
+- **Aba Problemas:** aparece na barra, sem selo, com "Os problemas avisados deste ônibus vão aparecer aqui." e o link para o aviso em aberto, se houver. O conteúdo é da 037c.
+- **"Avisar um problema"** usa os tokens do botão da casca da 038 (fundo `#fdecea`, texto `#C8152A`).
+- **P-1:** decidida pela recomendação do analista (ver "Perguntas em aberto").
+- **Textos compartilhados:** o chip da situação, o próximo vencimento e a próxima preventiva saíram da lista para `frota/situacao-do-dia.ts`; os textos da ficha ficam em `frota/ficha.ts` (funções puras).
+- **Testes antigos alterados, como a demanda manda:** 006 CA-5 e 011a CA-7, CA-9 e RN-13/RN-22 (fim do "Na frota"), 024 CA-4 (ícone "◔" e quadro laranja); ponta a ponta `onibus-006`, `documentos-onibus` e `manutencao` (com o selo, o nome da aba Manutenção virou `/^Manutenção/`), e os dois da 011a em `e2e-qa`.
+
+**Comparação visual (CA-17)** — `docs/qa/capturas/037b/`: `design-1009-resumo.png` × `app-1009-resumo.png` e `design-1004-viagens.png` × `app-1004-viagens.png`, em 1440 px como diretor, e `app-1004-celular.png` (390 px). O app foi capturado com o seed num dia real (14/10), por isso as datas e os números diferem do protótipo. Além das diferenças aceitas: o diretor não tem "Editar" nem "⋯" (só a admin, 006 RN-24); o nome do cliente é o completo do cadastro ("Metalúrgica Ferrovale"), e não o apelido do protótipo; o quadro da oficina tem o texto das demandas anteriores, mais longo.
+
+**Débitos**
+- `quadroDoOnibus` (documentos) ainda tem os ramos "Na frota, …"; a ficha não os usa mais. Ficaram porque os testes da 011a e da 024 os conferem como função.
+- O SCSS da ficha passou do orçamento de aviso do Angular (9,6 kB para 8 kB); o build só avisa, como já acontece com a lista e a Escala.
+- `ContratosApiTest.ca3` é instável fora desta demanda: confere que o JSON não contém "650", e um UUID aleatório pode conter (falhou uma vez no `verify` e passou na repetição).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/037b-onibus-ficha-fiel-ao-design.md`.
+Sem QA, por decisão da Isabela.
