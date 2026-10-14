@@ -250,7 +250,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
   }
 
   const linha = (numero: string) =>
-    Array.from(tela.querySelectorAll('tbody tr')).find(
+    Array.from(tela.querySelectorAll('.linha.clicavel')).find(
       (l) => texto(l.querySelector('.numero')) === numero,
     )!;
   const modal = () => document.querySelector('mv-modal-da-viagem');
@@ -260,21 +260,34 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     )!;
   const avisos = () => TestBed.inject(AvisosService);
 
-  async function menuDa(numero: string): Promise<string[]> {
-    (linha(numero).querySelector('.mais') as HTMLElement).click();
+  /**
+   * 032a, RN-17: a linha não tem mais o "⋯"; as ações ficam no painel, que abre ao clicar na linha.
+   * Devolve os botões de ação do painel.
+   */
+  async function acoesNoPainel(v: ResumoDaViagem): Promise<string[]> {
+    expect(linha(v.numero).querySelector('.mais')).toBeNull();
+    (linha(v.numero) as HTMLElement).click();
     await atualizar();
-    const itens = Array.from(document.querySelectorAll('.menu [cdkmenuitem], .menu button')).map(
-      texto,
-    );
-    return itens;
+    http.expectOne(`/api/viagens/${v.id}`).flush(detalhe(v));
+    http.expectOne(`/api/ocorrencias?viagem=${v.id}`).flush([]);
+    http.expectOne(`/api/viagens/${v.id}/historico`).flush([]);
+    await atualizar();
+    return Array.from(tela.querySelectorAll('.painel .acoes-do-painel button')).map(texto);
   }
 
-  async function escolherNoMenu(numero: string, rotulo: string) {
-    await menuDa(numero);
-    const item = Array.from(document.querySelectorAll<HTMLButtonElement>('.menu button')).find(
-      (b) => texto(b) === rotulo,
-    )!;
+  async function escolherNoPainel(v: ResumoDaViagem, rotulo: string) {
+    await acoesNoPainel(v);
+    const item = Array.from(
+      tela.querySelectorAll<HTMLButtonElement>('.painel .acoes-do-painel button'),
+    ).find((b) => texto(b) === rotulo)!;
     item.click();
+    await atualizar();
+  }
+
+  /** Depois de uma ação gravada, o painel aberto recarrega a viagem e o histórico (018b). */
+  async function painelRecarregou(v: ResumoDaViagem) {
+    http.expectOne(`/api/viagens/${v.id}`).flush(detalhe(v));
+    http.expectOne(`/api/viagens/${v.id}/historico`).flush([]);
     await atualizar();
   }
 
@@ -290,23 +303,21 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
   });
 
-  it('CA-1: o "⋯" da 053 com as 4 opções; cancelar com "Cliente cancelou", aviso com "Desfazer" e os indicadores', async () => {
+  it('CA-1: as 4 ações da 053 no painel (032a: sem o "⋯"); cancelar com "Cliente cancelou", aviso com "Desfazer" e os indicadores', async () => {
     await abrir('/viagens?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
 
-    // 018d, RN-17: "Editar" logo depois de "Ver viagem".
-    expect(await menuDa('053')).toEqual([
-      'Ver viagem',
+    // 018d, RN-17: "Editar" primeiro.
+    expect(await acoesNoPainel(V053)).toEqual([
       'Editar',
       'Cancelar viagem',
       'Marcar como não realizada',
       'Excluir',
     ]);
-    const item = Array.from(document.querySelectorAll<HTMLButtonElement>('.menu button')).find(
-      (b) => texto(b) === 'Cancelar viagem',
-    )!;
-    item.click();
+    Array.from(tela.querySelectorAll<HTMLButtonElement>('.painel .acoes-do-painel button'))
+      .find((b) => texto(b) === 'Cancelar viagem')!
+      .click();
     await atualizar();
 
     expect(texto(modal()!.querySelector('h2'))).toBe('Cancelar a viagem 053?');
@@ -327,34 +338,33 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     expect(avisos().atual()?.texto).toBe('Viagem 053 cancelada.');
     expect(avisos().atual()?.acao?.rotulo).toBe('Desfazer');
     const cancelada = { ...V053, status: 'cancelada' as const, motivo: 'Cliente cancelou' };
-    http.expectOne('/api/viagens?aba=hoje').flush([V007, V010, V015, cancelada]);
-    await atualizar();
-    expect(Array.from(tela.querySelectorAll('.indicadores .contador')).map(texto)).toEqual([
-      '4 viagens',
-      '1 concluída',
-      '1 em andamento',
-      '1 programada',
-      '1 cancelada',
-      '0 atrasadas',
-    ]);
-    expect(texto(linha('053').querySelector('.status-viagem'))).toBe('–Cancelada');
-    // A cancelada não tem barra na faixa do dia (RN-17).
-    expect(tela.querySelectorAll('.dia mv-linha-do-tempo .barra')).toHaveLength(3);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush([V007, V010, V015, cancelada]);
+    await painelRecarregou(cancelada);
+    // 032a, RN-10: a cancelada sai das contas e aparece no apoio de "Viagens hoje".
+    expect(
+      Array.from(tela.querySelectorAll('.indicador')).map((i) =>
+        texto(i.querySelector('.valor-do-indicador')),
+      ),
+    ).toEqual(['3', '1', '1', '1', '0']);
+    expect(texto(tela.querySelector('.apoio-do-indicador'))).toBe('ter 06/10 · 1 cancelada');
+    expect(texto(linha('053').querySelector('.status-viagem'))).toBe('⊘cancelada');
+    // A cancelada não tem traço no gráfico do dia (RN-17).
+    expect(tela.querySelectorAll('.traco')).toHaveLength(3);
 
     // CA-3: "Desfazer" volta a viagem e a lista recarrega.
     avisos().atual()!.acao!.executar!();
     http.expectOne('/api/viagens/v2026-10-06-053/desfazer-cancelamento').flush(null);
     await atualizar();
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
-    await atualizar();
-    expect(texto(linha('053').querySelector('.status-viagem'))).toBe('○Programada');
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
+    await painelRecarregou(V053);
+    expect(texto(linha('053').querySelector('.status-viagem'))).toBe('○programada');
   });
 
   it('CA-2: em "Outro", sem texto, "Cancelar viagem" fica desabilitado', async () => {
     await abrir('/viagens?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
-    await escolherNoMenu('053', 'Cancelar viagem');
+    await escolherNoPainel(V053, 'Cancelar viagem');
 
     botaoNoModal('Outro').click();
     await atualizar();
@@ -370,9 +380,9 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
 
   it('CA-4: a 015 de hoje não realizada com o motivo, de 3 a 300 caracteres; os indicadores ganham a não realizada', async () => {
     await abrir('/viagens?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
-    await escolherNoMenu('015', 'Marcar como não realizada');
+    await escolherNoPainel(V015, 'Marcar como não realizada');
     http.expectOne('/api/viagens/v2026-10-06-015/aviso-de-medicao').flush({ texto: null });
     await atualizar();
 
@@ -395,20 +405,23 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
       status: 'nao_realizada' as const,
       motivo: 'Motorista faltou sem aviso',
     };
-    http.expectOne('/api/viagens?aba=hoje').flush([V007, V010, naoRealizada, V053]);
-    await atualizar();
-    expect(Array.from(tela.querySelectorAll('.indicadores .contador')).map(texto)).toContain(
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush([V007, V010, naoRealizada, V053]);
+    await painelRecarregou(naoRealizada);
+    // 032a: "1 não realizada" no apoio de "Concluídas" e o motivo na dica do triângulo.
+    expect(Array.from(tela.querySelectorAll('.apoio-do-indicador')).map(texto)).toContain(
       '1 não realizada',
     );
-    expect(texto(linha('015'))).toContain('Motorista faltou sem aviso');
-    expect(tela.querySelectorAll('.dia mv-linha-do-tempo .barra.sev-BLOQUEANTE')).toHaveLength(1);
+    expect(linha('015').querySelector('.icone-problema')!.getAttribute('title')).toBe(
+      'Motorista faltou sem aviso',
+    );
+    expect(tela.querySelectorAll('.traco.nao-realizada')).toHaveLength(1);
   });
 
   it('CA-5: na concluída, o modal avisa que os dados reais saem e ficam no histórico', async () => {
     await abrir('/viagens?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
-    await escolherNoMenu('007', 'Marcar como não realizada');
+    await escolherNoPainel(V007, 'Marcar como não realizada');
     http.expectOne('/api/viagens/v2026-10-06-007/aviso-de-medicao').flush({ texto: null });
     await atualizar();
     expect(texto(modal())).toContain(
@@ -420,9 +433,9 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
 
   it('CA-6: a 001 de amanhã, criada por engano: confirmação simples, sem motivo', async () => {
     await abrir('/viagens?aba=marcadas');
-    http.expectOne('/api/viagens?aba=marcadas').flush([V001_AMANHA]);
+    http.expectOne('/api/viagens?aba=marcadas&excluidas=true').flush([V001_AMANHA]);
     await atualizar();
-    await escolherNoMenu('001', 'Excluir');
+    await escolherNoPainel(V001_AMANHA, 'Excluir');
     http.expectOne('/api/viagens/v2026-10-07-001/aviso-de-medicao').flush({ texto: null });
     await atualizar();
 
@@ -437,15 +450,15 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     pedido.flush(null);
     await atualizar();
     expect(avisos().atual()?.texto).toBe('Viagem 001 de 07/10/2026 excluída.');
-    http.expectOne('/api/viagens?aba=marcadas').flush([]);
-    await atualizar();
+    http.expectOne('/api/viagens?aba=marcadas&excluidas=true').flush([]);
+    await painelRecarregou(V001_AMANHA);
   });
 
   it('CA-7: a 003 de ontem com confirmação dupla; "Voltar" no passo 2 não exclui', async () => {
-    await abrir('/viagens?aba=aconteceram&periodo=tudo');
-    http.expectOne('/api/viagens?aba=aconteceram').flush([V003_ONTEM]);
+    await abrir('/viagens?aba=aconteceram');
+    http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([V003_ONTEM]);
     await atualizar();
-    await escolherNoMenu('003', 'Excluir');
+    await escolherNoPainel(V003_ONTEM, 'Excluir');
     http.expectOne('/api/viagens/v2026-10-05-003/aviso-de-medicao').flush({ texto: null });
     await atualizar();
 
@@ -475,15 +488,15 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     pedido.flush(null);
     await atualizar();
     expect(avisos().atual()?.texto).toBe('Viagem 003 de 05/10/2026 excluída.');
-    http.expectOne('/api/viagens?aba=aconteceram').flush([]);
-    await atualizar();
+    http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([]);
+    await painelRecarregou(V003_ONTEM);
   });
 
   it('CA-8: no passo 1, "Marcar como não realizada" abre o modal da RN-6 para a mesma viagem', async () => {
-    await abrir('/viagens?aba=aconteceram&periodo=tudo');
-    http.expectOne('/api/viagens?aba=aconteceram').flush([V003_ONTEM]);
+    await abrir('/viagens?aba=aconteceram');
+    http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([V003_ONTEM]);
     await atualizar();
-    await escolherNoMenu('003', 'Excluir');
+    await escolherNoPainel(V003_ONTEM, 'Excluir');
     http.expectOne('/api/viagens/v2026-10-05-003/aviso-de-medicao').flush({ texto: null });
     await atualizar();
 
@@ -498,10 +511,10 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
   });
 
   it('CA-10: com a medição enviada, o aviso e "Estou ciente" antes de confirmar', async () => {
-    await abrir('/viagens?aba=aconteceram&periodo=tudo');
-    http.expectOne('/api/viagens?aba=aconteceram').flush([V001_29]);
+    await abrir('/viagens?aba=aconteceram&periodo=mes-anterior');
+    http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([V001_29]);
     await atualizar();
-    await escolherNoMenu('001', 'Marcar como não realizada');
+    await escolherNoPainel(V001_29, 'Marcar como não realizada');
     http.expectOne('/api/viagens/v2026-09-29-001/aviso-de-medicao').flush({
       texto: 'Isso altera a medição de setembro/2026, já enviada à Laticínios Vertente.',
     });
@@ -519,15 +532,15 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     expect(pedido.request.body).toEqual({ motivo: 'Ônibus quebrou', cienteDaMedicao: true });
     pedido.flush(null);
     await atualizar();
-    http.expectOne('/api/viagens?aba=aconteceram').flush([V001_29]);
-    await atualizar();
+    http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([V001_29]);
+    await painelRecarregou(V001_29);
   });
 
   it('CA-11: sem medição enviada, o modal não mostra o aviso', async () => {
-    await abrir('/viagens?aba=aconteceram&periodo=tudo');
-    http.expectOne('/api/viagens?aba=aconteceram').flush([V003_ONTEM]);
+    await abrir('/viagens?aba=aconteceram');
+    http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([V003_ONTEM]);
     await atualizar();
-    await escolherNoMenu('003', 'Excluir');
+    await escolherNoPainel(V003_ONTEM, 'Excluir');
     http.expectOne('/api/viagens/v2026-10-05-003/aviso-de-medicao').flush({ texto: null });
     await atualizar();
     expect(modal()!.querySelector('.aviso-medicao')).toBeNull();
@@ -535,27 +548,19 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     await atualizar();
   });
 
-  it('CA-12: a 010 em andamento só tem "Ver viagem"; a 007 concluída não tem "Cancelar viagem"', async () => {
+  it('CA-12: a 010 em andamento não tem ação no painel; a 007 concluída não tem "Cancelar viagem"', async () => {
     await abrir('/viagens?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
-    expect(await menuDa('010')).toEqual(['Ver viagem']);
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
-    await atualizar();
-    expect(await menuDa('007')).toEqual([
-      'Ver viagem',
-      'Corrigir',
-      'Marcar como não realizada',
-      'Excluir',
-    ]);
+    expect(await acoesNoPainel(V010)).toEqual([]);
+    expect(await acoesNoPainel(V007)).toEqual(['Corrigir', 'Marcar como não realizada', 'Excluir']);
   });
 
   it('CA-13 e CA-16: a API recusa ou falha, o modal continua aberto com a mensagem e o que foi preenchido', async () => {
     await abrir('/viagens?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
-    await escolherNoMenu('053', 'Cancelar viagem');
+    await escolherNoPainel(V053, 'Cancelar viagem');
     botaoNoModal('Feriado').click();
     await atualizar();
 
@@ -583,21 +588,21 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     await atualizar();
   });
 
-  it('CA-14: o tráfego não vê "Excluir" na 003 de ontem; o administrativo só vê "Ver viagem"', async () => {
-    await abrir('/viagens?aba=aconteceram&periodo=tudo', 'trafego');
-    http.expectOne('/api/viagens?aba=aconteceram').flush([V003_ONTEM]);
+  it('CA-14: o tráfego não vê "Excluir" na 003 de ontem', async () => {
+    await abrir('/viagens?aba=aconteceram', 'trafego');
+    http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([V003_ONTEM]);
     await atualizar();
-    expect(await menuDa('003')).toEqual(['Ver viagem', 'Corrigir', 'Marcar como não realizada']);
+    expect(await acoesNoPainel(V003_ONTEM)).toEqual(['Corrigir', 'Marcar como não realizada']);
   });
 
   it('CA-14: o administrativo vê o painel e o histórico, sem botões de ação', async () => {
     await abrir('/viagens/v2026-10-06-053?aba=hoje', 'administrativo');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     http.expectOne('/api/viagens/v2026-10-06-053').flush(detalhe(V053));
     http.expectOne('/api/ocorrencias?viagem=v2026-10-06-053').flush([]);
     http.expectOne('/api/viagens/v2026-10-06-053/historico').flush([CANCELOU]);
     await atualizar();
-    expect(await menuDa('053')).toEqual(['Ver viagem']);
+    expect(linha('053').querySelector('.mais')).toBeNull();
     const painel = tela.querySelector('.painel')!;
     expect(painel.querySelector('.acoes-do-painel')).toBeNull();
     expect(Array.from(painel.querySelectorAll('.historico .entrada > *')).map(texto)).toEqual([
@@ -610,7 +615,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
 
   it('RN-13: o painel mostra as mesmas ações no cabeçalho; CA-6: a excluída abre com a faixa e sem ações', async () => {
     await abrir('/viagens/v2026-10-06-053?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     http.expectOne('/api/viagens/v2026-10-06-053').flush(detalhe(V053));
     http.expectOne('/api/ocorrencias?viagem=v2026-10-06-053').flush([]);
     http.expectOne('/api/viagens/v2026-10-06-053/historico').flush([]);
@@ -645,7 +650,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
 
   it('CA-16: histórico carregando com esqueleto; erro com "Tentar de novo" sem derrubar o painel; vazio', async () => {
     await abrir('/viagens/v2026-10-06-053?aba=hoje');
-    http.expectOne('/api/viagens?aba=hoje').flush(LISTA_HOJE);
+    http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     http.expectOne('/api/viagens/v2026-10-06-053').flush(detalhe(V053));
     http.expectOne('/api/ocorrencias?viagem=v2026-10-06-053').flush([]);
     await atualizar();

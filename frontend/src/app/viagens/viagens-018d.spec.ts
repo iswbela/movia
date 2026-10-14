@@ -679,11 +679,11 @@ describe('Lista e painel com criar, editar e corrigir (demanda 018d)', () => {
   });
 
   const linha = (numero: string) =>
-    Array.from(tela.querySelectorAll('tbody tr')).find(
+    Array.from(tela.querySelectorAll('.linha.clicavel')).find(
       (l) => texto(l.querySelector('.numero')) === numero,
     )!;
 
-  it('CA-2 e CA-5: "Nova viagem" para o tráfego; a nova com o selo "Nova" e "Motorista a definir"', async () => {
+  it('CA-2 e CA-5: "Nova viagem" para o tráfego; a nova com o selo "nova" e "Motorista a definir" (032a)', async () => {
     await abrir('/viagens?aba=marcadas', 'trafego');
     const nova = viagem('053', AMANHA, 'programada', {
       tipo: 'extra',
@@ -691,29 +691,26 @@ describe('Lista e painel com criar, editar e corrigir (demanda 018d)', () => {
       motorista: null,
       motoristaId: null,
     });
-    http.expectOne('/api/viagens?aba=marcadas').flush([V037, nova]);
+    http.expectOne('/api/viagens?aba=marcadas&excluidas=true').flush([V037, nova]);
     await atualizar();
     expect(Array.from(tela.querySelectorAll('.cabecalho button')).map(texto)).toContain(
       'Nova viagem',
     );
     const l053 = linha('053');
-    expect(texto(l053.querySelector('.selo-nova'))).toBe('Nova');
-    expect(texto(l053.querySelector('.selo-extra'))).toBe('Extra');
+    // 032a, RN-16: "nova" em minúscula abaixo do nº, e a extra no turno, sem o selo "Extra".
+    expect(texto(l053.querySelector('.selo-nova'))).toBe('nova');
+    expect(texto(l053.querySelector('.turno'))).toBe('ADM · volta · extra');
     expect(texto(l053.querySelector('.selo-a-definir'))).toBe('Motorista a definir');
     expect(linha('037').querySelector('.selo-nova')).toBeNull();
   });
 
-  it('CA-12: o administrativo não vê "Nova viagem" nem "Editar"', async () => {
+  it('CA-12: o administrativo não vê "Nova viagem"; a linha não tem o "⋯" (032a, RN-17)', async () => {
     await abrir('/viagens?aba=marcadas', 'administrativo');
-    http.expectOne('/api/viagens?aba=marcadas').flush([V037]);
+    http.expectOne('/api/viagens?aba=marcadas&excluidas=true').flush([V037]);
     await atualizar();
     expect(Array.from(tela.querySelectorAll('.cabecalho button')).map(texto)).not.toContain(
       'Nova viagem',
     );
-    (linha('037').querySelector('.mais') as HTMLElement).click();
-    await atualizar();
-    expect(Array.from(document.querySelectorAll('.menu button')).map(texto)).toEqual([
-      'Ver viagem',
-    ]);
+    expect(linha('037').querySelector('.mais')).toBeNull();
   });
 });

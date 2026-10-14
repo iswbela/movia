@@ -31,6 +31,12 @@ export class AcoesDasViagens {
   /** Cresce a cada ação gravada (inclusive o "Desfazer"). */
   readonly mudou = signal(0);
 
+  /**
+   * A viagem que a lista destaca em verde-claro, na página dela, até a próxima troca de filtro ou de
+   * página (032a, RN-21). Quem pede é a 032b, depois de criar.
+   */
+  readonly destaque = signal<string | null>(null);
+
   // --- criar, editar e corrigir (018d) ---
 
   /**

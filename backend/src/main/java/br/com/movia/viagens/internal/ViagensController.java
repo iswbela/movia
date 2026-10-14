@@ -70,16 +70,20 @@ class ViagensController {
 		this.relogio = relogio.orElse(Clock.system(ServicoDeViagens.FUSO));
 	}
 
-	/** {@code aba}: {@code aconteceram} (padrão), {@code hoje} ou {@code marcadas}. */
+	/**
+	 * {@code aba}: {@code aconteceram} (padrão), {@code hoje} ou {@code marcadas}. {@code excluidas=true}
+	 * traz também as excluídas, com a marca (032a, RN-9 e RN-23).
+	 */
 	@GetMapping
-	List<ViagensDaEmpresa.Resumo> listar(@RequestParam(defaultValue = "aconteceram") String aba) {
+	List<ViagemDaLista> listar(@RequestParam(defaultValue = "aconteceram") String aba,
+			@RequestParam(defaultValue = "false") boolean excluidas) {
 		ServicoDeViagens.Aba qual = switch (aba) {
 			case "aconteceram" -> ServicoDeViagens.Aba.ACONTECERAM;
 			case "hoje" -> ServicoDeViagens.Aba.HOJE;
 			case "marcadas" -> ServicoDeViagens.Aba.MARCADAS;
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Aba desconhecida.");
 		};
-		return servico.daAba(qual, LocalDate.ofInstant(relogio.instant(), ServicoDeViagens.FUSO));
+		return servico.daLista(qual, LocalDate.ofInstant(relogio.instant(), ServicoDeViagens.FUSO), excluidas);
 	}
 
 	@GetMapping("/{id}")

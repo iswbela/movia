@@ -35,6 +35,27 @@ class ViagensApiTest extends TesteIntegrado {
 	record Cenario(UUID empresa, UUID viagem) {
 	}
 
+	/** As do 032a: a 015 de hoje programada e a 003 de ontem, concluída e excluída. */
+	record Extras(UUID programadaDeHoje, UUID excluidaDeOntem) {
+	}
+
+	Extras extras(Cenario c) {
+		UUID programada = UUID.randomUUID();
+		UUID excluida = UUID.randomUUID();
+		LocalDate hoje = LocalDate.now(FUSO);
+		for (Object[] v : new Object[][] { { programada, hoje, 15, "programada", null },
+				{ excluida, hoje.minusDays(1), 3, "concluida", "Lançada em duplicidade" } }) {
+			DocumentosDeTeste.executarNoContexto(c.empresa(), """
+					insert into movia.viagem (id, empresa_id, data, numero, contrato_id, linha_id, turno_id, sentido, status,
+					    saida_prevista, passageiros_previstos, excluida_em, excluida_por, motivo_exclusao)
+					select ?, v.empresa_id, ?, ?, v.contrato_id, v.linha_id, v.turno_id, 'ida', ?,
+					    (?::date + time '07:00') at time zone 'America/Sao_Paulo', 36,
+					    case when ?::text is null then null else now() end, case when ?::text is null then null else 'Sr. Teste' end, ?
+					  from movia.viagem v where v.id = ?""", v[0], v[1], v[2], v[3], v[1], v[4], v[4], v[4], c.viagem());
+		}
+		return new Extras(programada, excluida);
+	}
+
 	/**
 	 * Uma empresa com um contrato (tolerância 10), a linha 302 com 2 pontos, os ônibus 1009 e 1007, um
 	 * motorista e a viagem 007 de hoje, concluída com 41 min de atraso e os 2 trechos da quebra.
@@ -171,9 +192,95 @@ class ViagensApiTest extends TesteIntegrado {
 	void abasSeparamPelaData_eAbaDesconhecidaE400() throws Exception {
 		Cenario c = cenario("Metalúrgica Ferrovale", "Vinícius Lima");
 		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor");
-		assertThat(JsonPath.<List<Object>>read(corpo(chamar(diretor, "/api/viagens")), "$")).isEmpty();
 		assertThat(JsonPath.<List<Object>>read(corpo(chamar(diretor, "/api/viagens?aba=marcadas")), "$")).isEmpty();
 		assertThat(chamar(diretor, "/api/viagens?aba=outra").getStatus()).isEqualTo(400);
+	}
+
+	// --- 032a: a lista fiel ao design ---
+
+	@Test
+	void c032a_ca5_jaAconteceramTrazAsDeHojeTerminadas_semAProgramadaDeHoje_eHojeContinuaComTodas() throws Exception {
+		Cenario c = cenario("Metalúrgica Ferrovale", "Vinícius Lima");
+		Extras e = extras(c);
+		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor");
+
+		// A 007 de hoje (concluída) vem nas duas abas; a 015 de hoje (programada), só em Hoje; a excluída, em nenhuma.
+		assertThat(JsonPath.<List<String>>read(corpo(chamar(diretor, "/api/viagens")), "$[*].id"))
+			.containsExactly(c.viagem().toString());
+		assertThat(JsonPath.<List<String>>read(corpo(chamar(diretor, "/api/viagens?aba=aconteceram")), "$[*].id"))
+			.containsExactly(c.viagem().toString());
+		assertThat(JsonPath.<List<String>>read(corpo(chamar(diretor, "/api/viagens?aba=hoje")), "$[*].id"))
+			.containsExactlyInAnyOrder(c.viagem().toString(), e.programadaDeHoje().toString());
+	}
+
+	@Test
+	void c032a_rn23_cadaViagemTrazONomeDaLinhaEOsOnibusDosTrechosEmOrdem_semMudarOsCamposDeAntes() throws Exception {
+		Cenario c = cenario("Metalúrgica Ferrovale", "Vinícius Lima");
+		extras(c);
+		String json = corpo(chamar(entrarComo(c.empresa(), "diretor"), "/api/viagens?aba=hoje"));
+
+		assertThat(JsonPath.<List<String>>read(json, "$[*].numero")).containsExactly("007", "015");
+		assertThat((String) JsonPath.read(json, "$[0].linha")).isEqualTo("302");
+		assertThat((String) JsonPath.read(json, "$[0].linhaNome")).isEqualTo("Contagem → Ferrovale");
+		assertThat(JsonPath.<List<String>>read(json, "$[0].veiculosDosTrechos")).containsExactly("1009", "1007");
+		assertThat((String) JsonPath.read(json, "$[0].veiculo")).isEqualTo("1007");
+		assertThat((Boolean) JsonPath.read(json, "$[0].excluida")).isFalse();
+		assertThat((Boolean) JsonPath.read(json, "$[0].acimaDaTolerancia")).isTrue();
+		assertThat(JsonPath.<List<String>>read(json, "$[1].veiculosDosTrechos")).isEmpty();
+	}
+
+	@Test
+	void c032a_ca14_rn9_comOPedidoAsExcluidasVemComAMarca_semEleNada() throws Exception {
+		Cenario c = cenario("Metalúrgica Ferrovale", "Vinícius Lima");
+		Extras e = extras(c);
+		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor");
+
+		String sem = corpo(chamar(diretor, "/api/viagens?aba=aconteceram&excluidas=false"));
+		assertThat(JsonPath.<List<String>>read(sem, "$[*].id")).containsExactly(c.viagem().toString());
+		String com = corpo(chamar(diretor, "/api/viagens?aba=aconteceram&excluidas=true"));
+		assertThat(JsonPath.<List<String>>read(com, "$[*].id")).containsExactly(c.viagem().toString(),
+				e.excluidaDeOntem().toString());
+		assertThat(JsonPath.<List<Boolean>>read(com, "$[*].excluida")).containsExactly(false, true);
+		assertThat(JsonPath.<List<String>>read(com, "$[*].numero")).containsExactly("007", "003");
+	}
+
+	@Test
+	void c032a_ca16_manutencaoClienteEMotoristaRecebem403ComESemAsExcluidas() throws Exception {
+		Cenario c = cenario("Metalúrgica Ferrovale", "Vinícius Lima");
+		for (String perfil : List.of("manutencao", "cliente", "motorista")) {
+			ClienteDaApi api = entrarComo(c.empresa(), perfil);
+			assertThat(chamar(api, "/api/viagens?aba=aconteceram").getStatus()).as(perfil).isEqualTo(403);
+			assertThat(chamar(api, "/api/viagens?aba=aconteceram&excluidas=true").getStatus()).as(perfil)
+				.isEqualTo(403);
+		}
+		for (String perfil : List.of("trafego", "administrativo")) {
+			assertThat(chamar(entrarComo(c.empresa(), perfil), "/api/viagens?aba=aconteceram&excluidas=true")
+				.getStatus()).as(perfil).isEqualTo(200);
+		}
+	}
+
+	@Test
+	void c032a_ca17_empresaBSoVeAsSuasComTrechosENomesDeLinha_comESemAsExcluidas() throws Exception {
+		Cenario a = cenario("Cliente Alfa Isolado", "Motorista Exclusivo da Alfa");
+		Extras ea = extras(a);
+		Cenario b = cenario("Cliente Beta Isolado", "Motorista da Beta");
+		Extras eb = extras(b);
+		DocumentosDeTeste.executarNoContexto(a.empresa(),
+				"update movia.linha set nome = 'Linha só da Alfa' where id = (select linha_id from movia.viagem where id = ?)",
+				a.viagem());
+		ClienteDaApi diretorB = entrarComo(b.empresa(), "diretor");
+
+		for (String url : List.of("/api/viagens?aba=aconteceram", "/api/viagens?aba=aconteceram&excluidas=true")) {
+			String json = corpo(chamar(diretorB, url));
+			List<String> ids = JsonPath.read(json, "$[*].id");
+			assertThat(ids).as(url).contains(b.viagem().toString())
+				.doesNotContain(a.viagem().toString(), ea.excluidaDeOntem().toString(), ea.programadaDeHoje().toString());
+			assertThat(JsonPath.<List<String>>read(json, "$[*].linhaNome")).as(url).containsOnly("Contagem → Ferrovale");
+			assertThat(JsonPath.<List<String>>read(json, "$[0].veiculosDosTrechos")).as(url).containsExactly("1009", "1007");
+			assertThat(json).as(url).doesNotContain("Alfa");
+		}
+		assertThat(JsonPath.<List<String>>read(corpo(chamar(diretorB, "/api/viagens?aba=aconteceram&excluidas=true")),
+				"$[*].id")).containsExactly(b.viagem().toString(), eb.excluidaDeOntem().toString());
 	}
 
 }
