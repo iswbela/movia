@@ -36,8 +36,8 @@ class ServicoDoFinanceiro {
 	static final Set<String> NAO_ENVIADAS = Set.of("rascunho", "em_conferencia", "contestada");
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
-	/** Contato no cadastro; campos nulos quando faltam. */
-	record Cliente(UUID id, String nome, String contatoNome, String contatoCargo) {
+	/** Contato no cadastro; campos nulos quando faltam. O telefone ("(31) 90000-0404") é o da cobrança (030d). */
+	record Cliente(UUID id, String nome, String contatoNome, String contatoCargo, String contatoTelefone) {
 	}
 
 	record Contrato(UUID id, String numero, UUID clienteId) {
@@ -51,10 +51,17 @@ class ServicoDoFinanceiro {
 	 * @param contrato número do contrato (RN-5); nulo sem contrato (conta a pagar, ou cliente com mais de um)
 	 * @param competenciaDaMedicao "2026-09" quando a conta tem medição ligada; nula sem ela
 	 * @param quitadaEm data do recebimento ou do pagamento; nula se não quitada
+	 * @param ultimaCobranca a última cobrança pelo WhatsApp (030d, RN-10); nula se nunca foi cobrada
 	 */
 	record Conta(UUID id, String tipo, String numero, String descricao, String categoria, UUID clienteId,
 			String contrato, String competenciaDaMedicao, BigDecimal valor, LocalDate vencimento,
-			LocalDate quitadaEm) {
+			LocalDate quitadaEm, CobrancasDasContas.Cobranca ultimaCobranca) {
+
+		Conta comCobranca(CobrancasDasContas.Cobranca cobranca) {
+			return new Conta(id, tipo, numero, descricao, categoria, clienteId, contrato, competenciaDaMedicao, valor,
+					vencimento, quitadaEm, cobranca);
+		}
+
 	}
 
 	/**
@@ -78,13 +85,15 @@ class ServicoDoFinanceiro {
 	private final ContasDaEmpresa contas;
 	private final ContratosDaEmpresa contratos;
 	private final MedicoesDaEmpresa medicoes;
+	private final CobrancasDasContas cobrancas;
 
 	ServicoDoFinanceiro(TransactionTemplate transacao, ContasDaEmpresa contas, ContratosDaEmpresa contratos,
-			MedicoesDaEmpresa medicoes) {
+			MedicoesDaEmpresa medicoes, CobrancasDasContas cobrancas) {
 		this.transacao = transacao;
 		this.contas = contas;
 		this.contratos = contratos;
 		this.medicoes = medicoes;
+		this.cobrancas = cobrancas;
 	}
 
 	Painel consultar(ZonedDateTime agora) {
@@ -93,7 +102,7 @@ class ServicoDoFinanceiro {
 		return transacao.execute(s -> {
 			List<Cliente> clientes = contratos.clientes()
 				.stream()
-				.map(c -> new Cliente(c.id(), c.nome(), c.contatoNome(), c.contatoCargo()))
+				.map(c -> new Cliente(c.id(), c.nome(), c.contatoNome(), c.contatoCargo(), c.contatoTelefone()))
 				.toList();
 			List<Contrato> todosOsContratos = contratos.listar()
 				.stream()
@@ -107,7 +116,10 @@ class ServicoDoFinanceiro {
 			Map<UUID, List<Contrato>> porCliente = todosOsContratos.stream()
 				.filter(c -> c.clienteId() != null)
 				.collect(Collectors.groupingBy(Contrato::clienteId));
-			List<Conta> doPainel = lidas.stream().map(c -> conta(c, medicoesLigadas, porCliente)).toList();
+			Map<UUID, CobrancasDasContas.Cobranca> cobradas = cobrancas.ultimas();
+			List<Conta> doPainel = lidas.stream()
+				.map(c -> conta(c, medicoesLigadas, porCliente).comCobranca(cobradas.get(c.id())))
+				.toList();
 			List<MedicaoNaoEnviada> naoEnviadas = medicoes.daCompetencia(anterior)
 				.stream()
 				.filter(m -> NAO_ENVIADAS.contains(m.status()))
@@ -136,7 +148,7 @@ class ServicoDoFinanceiro {
 			Map<UUID, List<Contrato>> contratosDoCliente) {
 		if (c.tipo() == ContasDaEmpresa.Tipo.PAGAR) {
 			return new Conta(c.id(), "pagar", c.numero(), c.descricao(), c.categoria(), null, null, null, c.valor(),
-					c.vencimento(), c.quitadaEm());
+					c.vencimento(), c.quitadaEm(), null);
 		}
 		MedicoesDaEmpresa.Resumo medicao = c.medicaoId() == null ? null : medicoesLigadas.get(c.medicaoId());
 		String contrato;
@@ -147,7 +159,7 @@ class ServicoDoFinanceiro {
 			contrato = doCliente.size() == 1 ? doCliente.getFirst().numero() : null;
 		}
 		return new Conta(c.id(), "receber", c.numero(), c.descricao(), CATEGORIA_DA_RECEITA, c.clienteId(), contrato,
-				medicao == null ? null : medicao.competencia(), c.valor(), c.vencimento(), c.quitadaEm());
+				medicao == null ? null : medicao.competencia(), c.valor(), c.vencimento(), c.quitadaEm(), null);
 	}
 
 }

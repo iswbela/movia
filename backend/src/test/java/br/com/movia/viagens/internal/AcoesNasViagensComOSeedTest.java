@@ -125,8 +125,13 @@ class AcoesNasViagensComOSeedTest {
 		String inicio = corpo(diretor.inicio());
 		assertThat(JsonPath.<List<String>>read(inicio, "$.cartoes[0].itens[*].rotulo"))
 			.doesNotContain("Bloqueante · horário");
-		assertThat(numeros(inicio)).contains("38 programadas", "1 cancelada").doesNotContain("0 não realizadas");
-		assertThat(JsonPath.<List<Object>>read(inicio, blocoDasViagens() + ".linhaDoTempo[*]")).hasSize(52);
+		// 031: a cancelada sai do total do cartão "Viagens de hoje" e da linha-resumo do topo.
+		assertThat(JsonPath.<List<String>>read(inicio, blocoDasViagens() + ".principal.rotulo"))
+			.containsExactly("de 52 feitas");
+		assertThat(JsonPath.<List<String>>read(inicio, blocoDasViagens() + ".principal.apoio.rotulo"))
+			.containsExactly("viagens hoje");
+		assertThat(JsonPath.<List<Integer>>read(inicio, blocoDasViagens() + ".principal.apoio.valor"))
+			.containsExactly(52);
 
 		// CA-3: desfazer volta a Programada sem motivo, o CF-3 volta e o histórico ganha a entrada no topo.
 		assertThat(acao(diretor, id053, "desfazer-cancelamento", null).getStatus()).isEqualTo(200);
@@ -176,12 +181,10 @@ class AcoesNasViagensComOSeedTest {
 		assertThat(contar(hoje, "programada")).isEqualTo(38);
 
 		String inicio = corpo(diretor.inicio());
-		assertThat(numeros(inicio)).contains("38 programadas", "1 não realizada").doesNotContain("0 canceladas");
-		List<Map<String, Object>> marcas = JsonPath.read(inicio, blocoDasViagens() + ".linhaDoTempo[*]");
-		assertThat(marcas).hasSize(53);
-		assertThat(marcas).filteredOn(m -> ((String) m.get("texto")).startsWith("015 ·"))
-			.singleElement()
-			.satisfies(m -> assertThat(m).containsEntry("severidade", "BLOQUEANTE"));
+		// 031: a não realizada continua no total do cartão "Viagens de hoje".
+		assertThat(JsonPath.<List<String>>read(inicio, blocoDasViagens() + ".principal.rotulo"))
+			.containsExactly("de 53 feitas");
+		assertThat(numeros(inicio)).containsExactly("4 em andamento", "2 chegaram atrasadas");
 
 		List<Map<String, Object>> historico = historico(diretor, id015);
 		assertThat(historico.getFirst()).containsEntry("operacao", "alteracao")
@@ -543,7 +546,7 @@ class AcoesNasViagensComOSeedTest {
 		return "$.cartoes[*].blocos[?(@.chave == 'viagens')]";
 	}
 
-	/** Os números do cartão "Viagens de hoje", como a tela mostra. */
+	/** A descrição do cartão "Viagens de hoje" ("4 em andamento", "2 chegaram atrasadas"), como a tela mostra. */
 	private static List<String> numeros(String inicio) {
 		List<Map<String, Object>> detalhes = JsonPath.<List<List<Map<String, Object>>>>read(inicio,
 				blocoDasViagens() + ".detalhes").getFirst();

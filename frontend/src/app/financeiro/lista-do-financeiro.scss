@@ -336,3 +336,13 @@
     font-size: 15px;
   }
 }
+
+// 030d: a linha abre a gaveta da conta.
+.linha.clicavel {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-ativo-texto);
+    outline-offset: -2px;
+  }
+}

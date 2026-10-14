@@ -82,8 +82,11 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 	record TurnoDaNova(UUID id, String codigo, String inicio, String fim) {
 	}
 
-	/** @param duracaoMin nula: a chegada é obrigatória (RN-1) */
-	record LinhaDaNova(UUID id, String codigo, String nome, Integer duracaoMin) {
+	/**
+	 * @param duracaoMin nula: a chegada é obrigatória (RN-1)
+	 * @param km os km por viagem do cadastro da linha, para "11 km" no painel (032b, RN-22); nulo sem
+	 */
+	record LinhaDaNova(UUID id, String codigo, String nome, Integer duracaoMin, java.math.BigDecimal km) {
 	}
 
 	/** Um contrato que não terminou, com a vigência para a tela filtrar pela data (RN-1). */
@@ -109,7 +112,7 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 					.list();
 				List<LinhaDaNova> doContrato = todas.stream()
 					.filter(l -> c.id().equals(l.contratoId()))
-					.map(l -> new LinhaDaNova(l.id(), l.codigo(), l.nome(), l.duracaoMin()))
+					.map(l -> new LinhaDaNova(l.id(), l.codigo(), l.nome(), l.duracaoMin(), l.kmPorViagem()))
 					.toList();
 				lista.add(new ContratoDaNova(c.id(), c.numero(), c.cliente(), c.vigenciaInicio(), c.vigenciaFim(),
 						turnos, doContrato));
@@ -118,16 +121,78 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 		});
 	}
 
+	/**
+	 * Uma opção da lista com o que o cartão de sugestão mostra (032b, RN-22): "Van 1018" / "16 lug. · 2024" no
+	 * ônibus e "CNH D" no motorista. Os campos da {@link Opcao} continuam com os mesmos nomes (018d).
+	 * @param tipo {@code onibus}, {@code micro} ou {@code van}; nulo no motorista
+	 * @param cnh a categoria da CNH; nula no ônibus
+	 */
+	record Sugestao(UUID id, String rotulo, DisponibilidadeParaViagens.Grupo grupo, String descricao, String motivo,
+			String recusa, String tipo, Integer lugares, Integer ano, String cnh) {
+	}
+
+	private record Cadastro(String tipo, Integer lugares, Integer ano, String cnh) {
+	}
+
 	/** As opções de veículo ou motorista para o horário (RN-3); os desativados não aparecem. */
-	List<Opcao> sugestoes(boolean veiculo, Horario horario) {
+	List<Sugestao> sugestoes(boolean veiculo, Horario horario) {
 		exigirPerfil();
 		if (horario.data() == null || hora(horario.saida()) == null || hora(horario.chegada()) == null) {
 			throw new RecusaNaViagem(422, "saidaPrevista", "Informe a data, a saída e a chegada.");
 		}
 		DisponibilidadeParaViagens d = fonte();
-		return transacao.execute(s -> (veiculo ? d.veiculos(horario) : d.motoristas(horario)).stream()
-			.filter(Opcao::ativo)
-			.toList());
+		return transacao.execute(s -> {
+			Map<UUID, Cadastro> cadastros = new java.util.HashMap<>();
+			if (veiculo) {
+				jdbc.sql("select id, tipo, lugares, ano from movia.veiculo")
+					.query(rs -> {
+						cadastros.put(rs.getObject("id", UUID.class),
+								new Cadastro(rs.getString("tipo"), rs.getInt("lugares"), rs.getInt("ano"), null));
+					});
+			}
+			else {
+				jdbc.sql("select id, cnh_categoria from movia.motorista")
+					.query(rs -> {
+						cadastros.put(rs.getObject("id", UUID.class),
+								new Cadastro(null, null, null, rs.getString("cnh_categoria")));
+					});
+			}
+			Cadastro vazio = new Cadastro(null, null, null, null);
+			List<Sugestao> lista = (veiculo ? d.veiculos(horario) : d.motoristas(horario)).stream()
+				.filter(Opcao::ativo)
+				.map(o -> {
+					Cadastro c = cadastros.getOrDefault(o.id(), vazio);
+					return new Sugestao(o.id(), o.rotulo(), o.grupo(), o.descricao(), o.motivo(), o.recusa(), c.tipo(),
+							c.lugares(), c.ano(), c.cnh());
+				})
+				.toList();
+			return veiculo ? onibusPelaLotacao(lista, horario) : lista;
+		});
+	}
+
+	/**
+	 * 032b, RN-11: entre os ônibus sugeridos, o padrão da linha no turno continua primeiro (018d, RN-3); os
+	 * outros vêm pelos lugares mais próximos dos passageiros previstos e pelo prefixo, como os cartões do
+	 * design. Os outros grupos ficam na ordem de antes.
+	 */
+	private List<Sugestao> onibusPelaLotacao(List<Sugestao> lista, Horario horario) {
+		UUID padrao = horario.linha() == null ? null
+				: linhas.buscar(horario.linha())
+					.flatMap(l -> l.escalaPadrao().stream().filter(e -> e.turnoId().equals(horario.turno())).findFirst())
+					.map(LinhasDaEmpresa.EscalaDoTurno::veiculoId)
+					.orElse(null);
+		int passageiros = horario.passageiros() == null ? 0 : horario.passageiros();
+		java.util.Comparator<Sugestao> ordem = java.util.Comparator
+			.comparing((Sugestao o) -> !o.id().equals(padrao))
+			.thenComparingInt(o -> o.lugares() == null ? Integer.MAX_VALUE : Math.abs(o.lugares() - passageiros))
+			.thenComparing(Sugestao::rotulo);
+		List<Sugestao> sugeridos = lista.stream()
+			.filter(o -> o.grupo() == DisponibilidadeParaViagens.Grupo.SUGERIDO)
+			.sorted(ordem)
+			.toList();
+		List<Sugestao> todas = new ArrayList<>(sugeridos);
+		lista.stream().filter(o -> o.grupo() != DisponibilidadeParaViagens.Grupo.SUGERIDO).forEach(todas::add);
+		return todas;
 	}
 
 	// --- criar (RN-1 a RN-5) ---
@@ -149,6 +214,7 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 				.orElseThrow(() -> new RecusaNaViagem(422, "contrato", "Contrato não encontrado."));
 			Planejado p = planejar(contrato, n.linhaId(), n.turnoId(), n.sentido(), n.data(), n.saidaPrevista(),
 					n.chegadaPrevista(), n.passageirosPrevistos(), n.observacao());
+			conferirASaidaDeHoje(p);
 			Horario horario = new Horario(null, p.data(), p.saida(), p.chegada(), p.passageiros(), p.linha().id(),
 					p.turno().id());
 			Referencia veiculo = escolhido(n.veiculoId(), horario, true);
@@ -233,6 +299,10 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 			Planejado p = planejar(contrato, linhaId, e.turnoId(), e.sentido(), e.data(), e.saidaPrevista(),
 					e.chegadaPrevista(), e.passageirosPrevistos(), e.observacao(),
 					mesmaSaidaELinha ? g.chegadaPrevista() : null);
+			// 032b, RN-13: só quando a data ou a saída mudam; a marcada de hoje que atrasou continua editável.
+			if (!p.data().equals(g.data()) || !p.saida().equals(g.saidaPrevista())) {
+				conferirASaidaDeHoje(p);
+			}
 			Horario horario = new Horario(g.id(), p.data(), p.saida(), p.chegada(), p.passageiros(), p.linha().id(),
 					p.turno().id());
 			boolean outroHorario = !p.data().equals(g.data()) || !p.saida().equals(g.saidaPrevista())
@@ -432,6 +502,24 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 		}
 		return new Planejado(data, new Referencia(linha.id(), linha.codigo()), turno, sentido, hhmm(s), chegou,
 				passageiros, observacao(observacao), linha.kmPorViagem());
+	}
+
+	/**
+	 * 032b, RN-13: a viagem de hoje precisa sair depois da hora atual, como a dica do painel ("Para hoje, a
+	 * saída precisa ser depois das 06:40.").
+	 */
+	private void conferirASaidaDeHoje(Planejado p) {
+		if (!p.data().equals(gravacao.hoje())) {
+			return;
+		}
+		LocalTime agora = gravacao.agora()
+			.atZoneSameInstant(ServicoDeViagens.FUSO)
+			.toLocalTime()
+			.truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
+		if (!hora(p.saida()).isAfter(agora)) {
+			throw new RecusaNaViagem(422, "saidaPrevista",
+					"Para hoje, a saída precisa ser depois das " + hhmm(agora) + ".");
+		}
 	}
 
 	/** RN-3 e RN-4: o escolhido tem de estar entre as opções da empresa e poder ser escolhido. */

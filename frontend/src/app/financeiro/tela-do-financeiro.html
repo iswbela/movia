@@ -218,7 +218,7 @@
             </div>
           </section>
         } @else {
-          @let a = aviso()!;
+          @let a = avisoDoPeriodo()!;
           <section class="secao aviso-vazio" aria-live="polite">
             <div class="aviso-titulo">{{ a.titulo }}</div>
             <div class="aviso-texto">{{ a.texto }}</div>
@@ -253,7 +253,11 @@
                       }
                     </div>
                     <div class="apoio">{{ i.contexto }}</div>
-                    <button type="button" class="botao-claro" (click)="abrirItem(i)">
+                    <button
+                      type="button"
+                      [class]="i.escuro ? 'botao-escuro botao-do-item' : 'botao-claro'"
+                      (click)="abrirItem(i)"
+                    >
                       {{ i.acao }}
                     </button>
                   </div>
@@ -282,7 +286,7 @@
           [estado]="estadoDaRentabilidade()"
           [(textos)]="textosDasPremissas"
           (tentarDeNovo)="carregarRentabilidade()"
-          (abrirContrato)="contratoAberto.set($event)"
+          (abrirContrato)="abrirGaveta({ tipo: 'contrato', id: $event })"
         />
 
         <!-- CONTAS (RN-12) E MOVIMENTAÇÕES (RN-13) -->
@@ -393,7 +397,14 @@
                 </button>
               </div>
               @for (l of linhas(); track l.id) {
-                <div role="row" class="linha" [attr.data-numero]="l.numero">
+                <div
+                  role="row"
+                  class="linha clicavel"
+                  tabindex="0"
+                  [attr.data-numero]="l.numero"
+                  (click)="abrirGaveta({ tipo: 'conta', id: l.id })"
+                  (keydown.enter)="abrirGaveta({ tipo: 'conta', id: l.id })"
+                >
                   <span role="cell"
                     >{{ l.data }}<br /><span class="apoio">{{ l.diaDaSemana }}</span></span
                   >
@@ -449,14 +460,47 @@
     }
   </div>
 
-  @if (contratoAberto() && rentabilidade() && painel(); as p) {
-    <mv-gaveta-do-contrato
-      [contratoId]="contratoAberto()!"
-      [rentabilidade]="rentabilidade()!"
-      [premissas]="premissas()"
-      [contas]="p.contas"
-      [hoje]="p.hoje"
-      (fechar)="contratoAberto.set(null)"
+  @if (gavetaAberta(); as g) {
+    @if (painel(); as p) {
+      @if (g.tipo === 'contrato') {
+        @if (rentabilidade(); as r) {
+          <mv-gaveta-do-contrato
+            [contratoId]="g.id"
+            [rentabilidade]="r"
+            [premissas]="premissas()"
+            [contas]="p.contas"
+            [hoje]="p.hoje"
+            [podeVoltar]="gavetas().length > 1"
+            (fechar)="fecharGavetas()"
+            (voltar)="voltarGaveta()"
+            (abrirConta)="abrirGaveta({ tipo: 'conta', id: $event }, true)"
+          />
+        }
+      } @else {
+        <mv-gaveta-da-conta
+          [contaId]="g.id"
+          [painel]="p"
+          [caixa]="caixa()"
+          [contratosAbriveis]="contratosAbriveis()"
+          [podeVoltar]="gavetas().length > 1"
+          (fechar)="fecharGavetas()"
+          (voltar)="voltarGaveta()"
+          (abrirContrato)="abrirGaveta({ tipo: 'contrato', id: $event }, true)"
+          (cobrar)="contaACobrar.set($event)"
+        />
+      }
+    }
+  }
+
+  @if (dadosDaCobranca(); as d) {
+    <mv-modal-de-cobranca
+      [dados]="d"
+      (fechar)="contaACobrar.set(null)"
+      (cobrada)="aoCobrar($event)"
     />
+  }
+
+  @if (aviso(); as a) {
+    <div class="aviso-da-cobranca" role="status">{{ a }}</div>
   }
 }

@@ -137,23 +137,12 @@ class FinanceiroComOSeedTest {
 	}
 
 	@Test
-	void ca8_linksDoCartaoProximos30DiasAbremOFinanceiro() throws Exception {
+	void ca8_oCartaoProximos30DiasSaiuDoInicio_osLinksDoFinanceiroFicamNaTela() throws Exception {
+		// 031 CA-7: o cartão "Próximos 30 dias" saiu do Início; os estados de /financeiro que ele abria
+		// (030a CA-8) continuam conferidos no financeiro.spec.ts.
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
-		String bloco = "$.cartoes[*].blocos[?(@.chave == 'contas')]";
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".principal.link"))
-			.containsExactly("/financeiro?aba=receber");
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".principal.apoio.link"))
-			.containsExactly("/financeiro?aba=receber&periodo=ano&status=vencida");
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[0].link"))
-			.containsExactly("/financeiro?aba=pagar");
-		assertThat(JsonPath.<List<String>>read(corpo,
-				"$.cartoes[?(@.chave == 'proximos-30-dias')].link.rota"))
-			.containsExactly("/financeiro");
-		// 030b: o saldo de hoje e o previsto abrem o Caixa projetado.
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[1].link"))
-			.containsExactly("/financeiro?ver=caixa");
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[2].link"))
-			.containsExactly("/financeiro?ver=caixa");
+		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[*].blocos[?(@.chave == 'contas')]")).isEmpty();
+		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[*].chave")).doesNotContain("proximos-30-dias");
 	}
 
 	// --- 030b: caixa projetado ---
@@ -193,11 +182,9 @@ class FinanceiroComOSeedTest {
 		assertThat(dias.stream().filter(d -> numero(d.get("saldo")).compareTo(menor) == 0).map(d -> d.get("data")))
 			.containsExactly("2026-10-09", "2026-10-10", "2026-10-11", "2026-10-12");
 
-		// CA-1: "Em 05/11" é o "saldo previsto" do cartão "Próximos 30 dias" do Início.
-		String inicio = corpo(diretor.inicio());
-		List<Object> previsto = JsonPath.read(inicio,
-				"$.cartoes[*].blocos[?(@.chave == 'contas')].detalhes[?(@.rotulo == 'saldo previsto')].valor");
-		assertThat(inteiro(dias.getLast().get("saldo"))).isEqualByComparingTo(numero(previsto.getFirst()));
+		// CA-1: "Em 05/11" é o saldo previsto dos próximos 30 dias (R$ 355.788, o que o Início mostrava
+		// antes da 031).
+		assertThat(inteiro(dias.getLast().get("saldo"))).isEqualByComparingTo("355788");
 	}
 
 	@Test

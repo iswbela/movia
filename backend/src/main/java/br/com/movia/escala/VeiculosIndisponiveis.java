@@ -25,8 +25,18 @@ public interface VeiculosIndisponiveis {
 	 * @param masculino o trecho do texto do conflito para ônibus e micro ("está parado (documento
 	 *        vencido)", "está na oficina")
 	 * @param feminino o mesmo trecho para a van ("está parada (documento vencido)")
+	 * @param resumo o trecho curto do resumo do conflito no Início ("1009 escalado e na oficina", 031 RN-6):
+	 *        "parado por documento", "na oficina" ou "sem rodar"
+	 * @param resumoFeminino o mesmo trecho para a van ("parada por documento")
 	 */
-	record Motivo(String situacao, String rotulo, String masculino, String feminino) {
+	record Motivo(String situacao, String rotulo, String masculino, String feminino, String resumo,
+			String resumoFeminino) {
+
+		/** Motivo sem o trecho do resumo (antes da 031): o resumo diz "indisponível". */
+		public Motivo(String situacao, String rotulo, String masculino, String feminino) {
+			this(situacao, rotulo, masculino, feminino, "indisponível", "indisponível");
+		}
+
 	}
 
 }

@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +39,6 @@ class ContasComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final String BLOCO = "$.cartoes[*].blocos[?(@.chave == 'contas')]";
 
 	@TestConfiguration
@@ -127,42 +125,14 @@ class ContasComOSeedTest {
 	}
 
 	@Test
-	void ca6_cartaoProximos30DiasComOsQuatroValoresEOEmAtraso_trafegoNaoRecebe_evsSemSaldo() throws Exception {
+	void ca6_031_oCartaoProximos30DiasSaiuDoInicio_eNenhumItemDeContas() throws Exception {
+		// 031 CA-7: o caixa dos próximos 30 dias fica no Financeiro; o Início não traz o bloco nem os valores.
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<Boolean>>read(corpo, BLOCO + ".emBreve")).containsExactly(false);
-		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.valorFormatado"))
-			.containsExactly("R$ 410.618");
-		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.rotulo")).containsExactly("a receber");
-		assertThat(JsonPath.<List<String>>read(corpo, BLOCO + ".principal.link"))
-			.containsExactly("/financeiro?aba=receber");
-		// Polimento do Início: o em atraso vai embaixo do a receber, e os valores sem os centavos, como no A1.
-		Map<String, Object> atraso = JsonPath.<List<Map<String, Object>>>read(corpo, BLOCO + ".principal.apoio")
-			.getFirst();
-		assertThat(atraso.get("valorFormatado") + " " + atraso.get("rotulo")).isEqualTo("+ R$ 24.200 em atraso");
-		assertThat(atraso).containsEntry("severidade", "BLOQUEANTE")
-			.containsEntry("link", "/financeiro?aba=receber&periodo=ano&status=vencida");
-		List<Map<String, Object>> detalhes = JsonPath.read(corpo, BLOCO + ".detalhes[*]");
-		assertThat(detalhes).extracting(d -> d.get("valorFormatado") + " " + d.get("rotulo")).containsExactly(
-				"R$ 303.230 a pagar", "R$ 248.400 saldo hoje", "R$ 355.788 saldo previsto");
-		assertThat(detalhes.get(0)).containsEntry("link", "/financeiro?aba=pagar");
-		assertThat(detalhes.get(2)).containsEntry("severidade", "POSITIVO");
-		assertThat(((Map<?, ?>) detalhes.get(2).get("apoio")).get("rotulo")).isEqualTo("se tudo for pago e recebido");
-		// Nenhum item em "Precisa de você agora" [HIPÓTESE].
+		assertThat(JsonPath.<List<Object>>read(corpo, BLOCO)).isEmpty();
+		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[*].chave")).doesNotContain("proximos-30-dias");
+		assertThat(corpo).doesNotContain("410.618", "a receber", "saldo hoje");
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[0].itens[*].rota"))
 			.noneMatch(r -> String.valueOf(r).contains("contas"));
-
-		String trafego = corpo(entrar("julio.ramos@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<String>>read(trafego, "$.cartoes[*].chave")).doesNotContain("proximos-30-dias");
-		assertThat(trafego).doesNotContain("410.618", "a receber");
-
-		// Empresa sem conta nem saldo: "R$ 0 a receber" e o saldo hoje "Não informado", sem saldo previsto.
-		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
-		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
-		String evs = corpo(equipe.inicio());
-		assertThat(JsonPath.<List<String>>read(evs, BLOCO + ".principal.valorFormatado")).containsExactly("R$ 0");
-		assertThat(JsonPath.<List<Map<String, Object>>>read(evs, BLOCO + ".detalhes[*]"))
-			.extracting(d -> d.get("valorFormatado") + " " + d.get("rotulo"))
-			.containsExactly("R$ 0 a pagar", "Não informado saldo hoje");
 	}
 
 	@Test

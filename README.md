@@ -2,7 +2,7 @@
 
 Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínuo**: escala, viagens, frota, manutenção, motoristas, medição mensal e financeiro. Cliente-piloto: Irmãos Lessa.
 
-**Status:** esqueleto (001), login com seleção de empresa (002) e auditoria (003).
+**Versão:** 1.0.0 (MVP para o cliente-piloto). Telas e ações de cadastros, operação (escala, viagens, ocorrências, alertas, pendências, manutenção, mapa) e financeiro (medições, contas, rentabilidade, relatórios). Andamento por demanda em `docs/demandas/`.
 
 ## Por onde começar
 
@@ -121,7 +121,7 @@ No seed local, `equipe.movia@exemplo.com.br` é admin do sistema.
 
 ### Tipos de documento e faixas de aviso
 
-Tipos de documento e faixas de severidade são configuração de cada empresa (ADR-025). Ainda não há tela: a equipe Movia muda direto no banco, com o papel dono (`movia_owner`). Essas mudanças não vão para o histórico. As tabelas têm RLS, então cada comando define a empresa antes, na mesma transação.
+Tipos de documento e faixas de severidade são configuração de cada empresa (ADR-025). As faixas, o administrador da empresa muda em Configurações (demanda 035, com histórico). Os tipos ainda não têm tela: a equipe Movia muda direto no banco, com o papel dono (`movia_owner`). As mudanças feitas no banco não vão para o histórico. As tabelas têm RLS, então cada comando define a empresa antes, na mesma transação.
 
 ```sql
 BEGIN;
@@ -129,9 +129,6 @@ SELECT set_config('app.empresa_id', '<id da empresa>', true);
 
 -- Catálogo padrão de uma empresa nova (7 tipos e faixas 15/30); não repete o que já existe
 SELECT movia.criar_catalogo_de_documentos('<id da empresa>');
-
--- Mudar as faixas (o banco exige 0 <= crítico < atenção <= 365)
-UPDATE movia.faixa_severidade SET critico_dias = 10, atencao_dias = 45;
 
 -- Tipo novo, não obrigatório, para ônibus (dono_tipo: veiculo ou motorista)
 INSERT INTO movia.tipo_documento (id, empresa_id, nome, dono_tipo, obrigatorio, abertura_registrada, ordem)

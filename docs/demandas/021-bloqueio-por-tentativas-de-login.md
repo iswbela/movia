@@ -1,7 +1,7 @@
 ---
 id: 021
 titulo: Bloquear por alguns minutos a entrada com um e-mail depois de várias senhas erradas seguidas
-status: aprovada
+status: concluida
 prioridade: MVP
 depende_de: [002, 003]
 telas: ["Movia Login 1a (Login)"]

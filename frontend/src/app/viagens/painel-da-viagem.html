@@ -7,11 +7,14 @@
   cdkTrapFocus
   [cdkTrapFocusAutoCapture]="true"
 >
-  <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
-
   @switch (estado()) {
     @case ('carregando') {
-      <div aria-busy="true" aria-label="Carregando a viagem">
+      <div class="cabecalho">
+        <div class="topo">
+          <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+        </div>
+      </div>
+      <div class="corpo" aria-busy="true" aria-label="Carregando a viagem">
         <h2 id="titulo-da-viagem" class="mv-somente-leitor">Carregando a viagem</h2>
         @for (i of [1, 2, 3, 4]; track i) {
           <span class="esqueleto"></span>
@@ -19,294 +22,210 @@
       </div>
     }
     @case ('erro') {
-      <div class="estado" role="alert">
+      <div class="cabecalho">
+        <div class="topo">
+          <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+        </div>
+      </div>
+      <div class="corpo estado" role="alert">
         <h2 id="titulo-da-viagem">Não foi possível carregar a viagem.</h2>
         <p>Verifique sua conexão e tente de novo.</p>
-        <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        <button type="button" class="botao-grafite" (click)="carregar()">Tentar de novo</button>
       </div>
     }
     @case ('nao-encontrada') {
-      <div class="estado" role="status">
+      <div class="cabecalho">
+        <div class="topo">
+          <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+        </div>
+      </div>
+      <div class="corpo estado" role="status">
         <h2 id="titulo-da-viagem">Viagem não encontrada.</h2>
       </div>
     }
     @default {
       @if (viagem(); as v) {
-        @let r = v.resumo;
-        @let s = statusNaTela({ status: r.status, acimaDaTolerancia: false });
-        <header class="cabecalho-do-painel">
-          <span class="codigo">{{ r.codigo }} · {{ textoDaData(r.data) }}</span>
-          <h2 id="titulo-da-viagem">Viagem {{ r.numero }}</h2>
-          <div class="selos">
-            <span class="status-viagem" [class]="'status-viagem ' + s.classe"
-              ><span aria-hidden="true">{{ s.icone }}</span
-              >{{ r.status === 'concluida' ? 'Concluída' : s.texto }}</span
-            >
-            @if (r.atrasoMin > 0) {
+        @if (tela(); as t) {
+          <header class="cabecalho">
+            <div class="topo">
+              <span class="dia">{{ t.dia }}</span>
+              <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+            </div>
+            <div class="titulo">
+              <h2 id="titulo-da-viagem">Viagem {{ v.resumo.numero }}</h2>
               <span
-                class="status-viagem"
-                [class]="'status-viagem ' + (r.acimaDaTolerancia ? 'atrasada' : 'no-horario')"
-                >{{ r.acimaDaTolerancia ? 'Atrasada' : 'Atraso' }} · {{ r.atrasoMin }} min</span
+                [class]="'pilula status-viagem ' + t.situacao.classe"
+                [class.riscado]="t.situacao.riscado"
+                ><span aria-hidden="true">{{ t.situacao.icone }}</span
+                >{{ t.situacao.rotulo }}</span
               >
-            }
-            @if (r.tipo === 'extra') {
-              <span class="selo-extra">Extra</span>
-            }
-            @if (r.nova) {
-              <span class="selo-nova">Nova</span>
-            }
+              @if (t.atraso; as atraso) {
+                <span class="pilula pilula-atraso">{{ atraso }}</span>
+              }
+              @if (v.resumo.nova) {
+                <span class="pilula pilula-nova">nova</span>
+              }
+            </div>
+            <p class="linha-da-viagem">{{ t.linha }}</p>
+          </header>
+
+          <div class="corpo">
+            <section aria-labelledby="mv-titulo-linha-do-tempo">
+              <h3 id="mv-titulo-linha-do-tempo">Linha do tempo</h3>
+              <ol class="linha-do-tempo">
+                @for (e of t.etapas; track $index; let ultima = $last) {
+                  <li [class]="'etapa ' + e.cor" [class.ultima]="ultima">
+                    <span class="marca" aria-hidden="true"><span class="ponto"></span></span>
+                    <b class="hora">{{ e.hora }}</b>
+                    <span class="texto"
+                      ><b>{{ e.titulo }}</b
+                      ><br /><span class="descricao">{{ e.descricao }}</span></span
+                    >
+                  </li>
+                }
+              </ol>
+              <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: v.resumo.linha }"
+                >Ver no mapa</a
+              >
+            </section>
+
+            <section aria-labelledby="mv-titulo-onibus-e-motorista">
+              <h3 id="mv-titulo-onibus-e-motorista">Ônibus e motorista</h3>
+              <div class="cartoes">
+                @for (c of t.cartoes; track $index) {
+                  <div class="cartao">
+                    <span class="rotulo"
+                      >{{ c.rotulo }}
+                      @if (c.rotuloLigado; as l) {
+                        @if (l.link.length) {
+                          <a [routerLink]="l.link">{{ l.texto }}</a>
+                        } @else {
+                          {{ l.texto }}
+                        }
+                      }
+                    </span>
+                    <br />
+                    @if (c.link) {
+                      <a class="valor" [routerLink]="c.link">{{ c.valor }}</a>
+                    } @else {
+                      <b class="valor">{{ c.valor }}</b>
+                    }
+                    @if (c.complemento) {
+                      <span class="complemento"> · {{ c.complemento }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+
+            <dl class="fatos">
+              @for (f of t.fatos; track f.rotulo) {
+                <div>
+                  <dt>{{ f.rotulo }}</dt>
+                  <dd>{{ f.valor }}</dd>
+                </div>
+              }
+            </dl>
+
+            <section aria-labelledby="mv-titulo-problemas">
+              <h3 id="mv-titulo-problemas">Problemas ligados à viagem</h3>
+              @for (p of t.problemas; track $index) {
+                <div class="caixa-de-problema">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                    ></path>
+                    <path d="M12 9v4M12 17h.01"></path>
+                  </svg>
+                  <span>{{ p }}</span>
+                </div>
+              }
+              @if (erroNasOcorrencias()) {
+                <p class="nota" role="alert">
+                  Não foi possível carregar as ocorrências.
+                  <button type="button" class="tentar" (click)="carregarOcorrencias()">
+                    Tentar de novo
+                  </button>
+                </p>
+              } @else if (ocorrencias(); as lista) {
+                @for (oc of lista; track oc.id) {
+                  <div class="caixa-de-problema ocorrencia">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                      ></path>
+                      <path d="M12 9v4M12 17h.01"></path>
+                    </svg>
+                    <span
+                      ><a [routerLink]="['/ocorrencias', oc.id]">{{ oc.numero }}</a> ·
+                      {{ rotuloDoTipo(oc.tipo) }} · {{ seloDoStatus(oc.status).texto }}</span
+                    >
+                  </div>
+                }
+                @if (lista.length === 0 && t.problemas.length === 0) {
+                  <p class="nota">Nenhum problema registrado.</p>
+                }
+              } @else {
+                <span
+                  class="esqueleto"
+                  aria-busy="true"
+                  aria-label="Carregando as ocorrências"
+                ></span>
+              }
+            </section>
+
+            <section class="historico" aria-labelledby="mv-titulo-historico-viagem">
+              <h3 id="mv-titulo-historico-viagem">Histórico de alterações</h3>
+              @if (erroNoHistorico()) {
+                <p class="nota" role="alert">
+                  Não foi possível carregar o histórico.
+                  <button type="button" class="tentar" (click)="carregarHistorico()">
+                    Tentar de novo
+                  </button>
+                </p>
+              } @else if (historico(); as entradas) {
+                @for (e of entradas; track $index) {
+                  <div class="entrada">
+                    <span class="quem">{{ quemEQuando(e) }}</span>
+                    <b class="o-que">{{ fraseDaEntrada(e) }}</b>
+                    @for (linha of linhasDaEntrada(e); track $index) {
+                      <span class="campo">{{ linha }}</span>
+                    }
+                  </div>
+                } @empty {
+                  <p class="nota">Nenhuma alteração registrada.</p>
+                }
+              } @else {
+                <div aria-busy="true" aria-label="Carregando o histórico">
+                  <span class="esqueleto"></span>
+                  <span class="esqueleto"></span>
+                </div>
+              }
+            </section>
           </div>
-          @let a = acoesDaViagem();
-          @let e = edicao();
-          @if (e || a.cancelar || a.naoRealizada || a.excluir) {
-            <div class="acoes-do-painel">
-              @if (e) {
-                <button type="button" class="acao" (click)="editar(v)">
-                  {{ e === 'editar' ? 'Editar' : 'Corrigir' }}
-                </button>
+
+          @if (comRodape()) {
+            @let a = acoesDaViagem();
+            <footer class="rodape">
+              @if (edicao()) {
+                <button type="button" class="botao-grafite" (click)="editar(v)">Editar</button>
               }
               @if (a.cancelar) {
-                <button type="button" class="acao" (click)="cancelar(v)">Cancelar viagem</button>
+                <button type="button" class="botao-cinza" (click)="cancelar(v)">
+                  Cancelar viagem
+                </button>
               }
               @if (a.naoRealizada) {
-                <button type="button" class="acao" (click)="naoRealizada(v)">
+                <button type="button" class="botao-cinza" (click)="naoRealizada(v)">
                   Marcar como não realizada
                 </button>
               }
               @if (a.excluir) {
-                <button type="button" class="acao" (click)="excluir(v)">Excluir</button>
+                <button type="button" class="botao-excluir" (click)="excluir(v)">Excluir</button>
               }
-            </div>
+            </footer>
           }
-        </header>
-
-        @if (v.exclusao; as e) {
-          <p class="faixa-excluida" role="status">{{ faixaDeExcluida(e) }}</p>
         }
-
-        <section>
-          <h3>Contrato e linha</h3>
-          <dl>
-            <div>
-              <dt>Cliente</dt>
-              <dd>{{ r.cliente }}</dd>
-            </div>
-            <div>
-              <dt>Contrato</dt>
-              <dd>{{ r.contrato }}</dd>
-            </div>
-            <div>
-              <dt>Linha</dt>
-              <dd>
-                <a [routerLink]="['/cadastros/linhas', r.linhaId]"
-                  >{{ r.linha }} · {{ v.linhaNome }}</a
-                >
-              </dd>
-            </div>
-            <div>
-              <dt>Turno e sentido</dt>
-              <dd>{{ r.turno }} · {{ r.sentido }}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section>
-          <h3>Horários</h3>
-          <dl>
-            <div>
-              <dt>Saída prevista</dt>
-              <dd>{{ r.saidaPrevista ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Saída real</dt>
-              <dd>{{ r.saidaReal ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Chegada prevista</dt>
-              <dd>{{ v.chegadaPrevista ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Chegada real</dt>
-              <dd>{{ v.chegadaReal ?? '—' }}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section>
-          <h3>Ônibus e motorista</h3>
-          <dl>
-            <div>
-              <dt>Ônibus</dt>
-              <dd>
-                @if (r.veiculoId) {
-                  <a [routerLink]="['/cadastros/onibus', r.veiculoId]">{{ r.veiculo }}</a>
-                } @else {
-                  —
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>Motorista</dt>
-              <dd>
-                @if (r.motoristaId) {
-                  <a [routerLink]="['/cadastros/motoristas', r.motoristaId]">{{ r.motorista }}</a>
-                } @else {
-                  —
-                }
-              </dd>
-            </div>
-          </dl>
-          @if (v.trechos.length > 0) {
-            <ol class="trechos" aria-label="Trechos">
-              @for (t of v.trechos; track t.ordem) {
-                <li>
-                  <strong>Ônibus {{ t.veiculo ?? '—' }}</strong>
-                  <span>{{ t.inicio ?? '—' }} → {{ t.fim ?? '—' }}</span>
-                  <span>km {{ textoDoKm(t.kmInicial) }} → {{ textoDoKm(t.kmFinal) }}</span>
-                  @if (t.observacao) {
-                    <span class="nota">{{ t.observacao }}</span>
-                  }
-                </li>
-              }
-            </ol>
-          }
-        </section>
-
-        <section>
-          <h3>Passageiros e km</h3>
-          <dl>
-            <div>
-              <dt>Passageiros (embarcados/previstos)</dt>
-              <dd>{{ textoDosPassageiros(r) }}</dd>
-            </div>
-            <div>
-              <dt>Km previsto</dt>
-              <dd>{{ textoDoKm(v.kmPrevisto) }}</dd>
-            </div>
-            <div>
-              <dt>Km inicial</dt>
-              <dd>{{ textoDoKm(v.kmInicial) }}</dd>
-            </div>
-            <div>
-              <dt>Km final</dt>
-              <dd>{{ textoDoKm(v.kmFinal) }}</dd>
-            </div>
-            <div>
-              <dt>Km rodado</dt>
-              <dd>{{ textoDoKm(v.kmRodado) }}</dd>
-            </div>
-          </dl>
-        </section>
-
-        @if (v.observacao || r.motivo) {
-          <section>
-            <h3>Observação</h3>
-            @if (v.observacao) {
-              <p class="observacao">{{ v.observacao }}</p>
-            }
-            @if (r.motivo) {
-              <p class="observacao"><strong>Motivo:</strong> {{ r.motivo }}</p>
-            }
-          </section>
-        }
-
-        <section>
-          <h3>Pontos de embarque</h3>
-          @if (v.pontos.length > 0) {
-            <ol class="pontos" aria-label="Pontos de embarque, com o horário previsto">
-              @for (p of pontosComHorario(v); track p.ordem) {
-                <li>
-                  <span class="hora">{{ p.horario ?? '—' }}</span
-                  >&ngsp;<span>{{ p.nome }}</span>
-                </li>
-              }
-            </ol>
-          } @else {
-            <p class="nota">—</p>
-          }
-        </section>
-
-        <section>
-          <h3>Ocorrências</h3>
-          @if (erroNasOcorrencias()) {
-            <p class="nota" role="alert">
-              Não foi possível carregar as ocorrências.
-              <button type="button" class="tentar" (click)="carregarOcorrencias()">
-                Tentar de novo
-              </button>
-            </p>
-          } @else if (ocorrencias(); as lista) {
-            @if (lista.length > 0) {
-              <ul class="ocorrencias-da-viagem">
-                @for (oc of lista; track oc.id) {
-                  @let so = seloDoStatus(oc.status);
-                  @let g = seloDaGravidade(oc.gravidade);
-                  <li>
-                    <span class="hora">{{ oc.data === r.data ? oc.hora : textoDoQuando(oc) }}</span>
-                    <a [routerLink]="['/ocorrencias', oc.id]">{{ oc.numero }}</a>
-                    <span>{{ rotuloDoTipo(oc.tipo) }}</span>
-                    <span [class]="'selo-ocorrencia gravidade-' + g.classe"
-                      ><span aria-hidden="true">{{ g.icone }}</span
-                      >{{ g.texto }}</span
-                    >
-                    <span [class]="'selo-ocorrencia status-' + so.classe"
-                      ><span aria-hidden="true">{{ so.icone }}</span
-                      >{{ so.texto }}</span
-                    >
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="nota">Nenhuma ocorrência nesta viagem.</p>
-            }
-          } @else {
-            <span class="esqueleto" aria-busy="true" aria-label="Carregando as ocorrências"></span>
-          }
-        </section>
-
-        <section class="historico" aria-labelledby="mv-titulo-historico-viagem">
-          <h3 id="mv-titulo-historico-viagem">Histórico de alterações</h3>
-          @if (erroNoHistorico()) {
-            <p class="nota" role="alert">
-              Não foi possível carregar o histórico.
-              <button type="button" class="tentar" (click)="carregarHistorico()">
-                Tentar de novo
-              </button>
-            </p>
-          } @else if (historico(); as entradas) {
-            @for (e of entradas; track $index) {
-              <div class="entrada">
-                <span class="quem">{{ quemEQuando(e) }}</span>
-                <b class="o-que">{{ fraseDaEntrada(e) }}</b>
-                @for (linha of linhasDaEntrada(e); track $index) {
-                  <span class="campo">{{ linha }}</span>
-                }
-              </div>
-            } @empty {
-              <p class="nota">Nenhuma alteração registrada.</p>
-            }
-          } @else {
-            <div aria-busy="true" aria-label="Carregando o histórico">
-              <span class="esqueleto"></span>
-              <span class="esqueleto"></span>
-            </div>
-          }
-        </section>
-
-        <section>
-          <h3>Mais sobre a viagem</h3>
-          <!-- 025: substitui o "Mapa · Em breve" da 018a. -->
-          <p>
-            <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: r.linha }"
-              >Ver no mapa</a
-            >
-          </p>
-          <ul class="em-breve">
-            @for (item of emBreve; track item) {
-              <li>{{ item }} <span class="chip-em-breve">Em breve</span></li>
-            }
-          </ul>
-        </section>
       }
     }
   }

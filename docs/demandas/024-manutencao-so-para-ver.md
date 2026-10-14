@@ -1,7 +1,7 @@
 ---
 id: 024
 titulo: Manutenção só para ver (OS em kanban e planos preventivos)
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [005, 011a, 019a]
 telas: ["Mapa.html: Manutenção (kanban de OS, detalhe da OS, plano preventivo) e ficha do ônibus, aba Manutenção", "PROMPT-DESIGN A8 Manutenção, A6 (aba Manutenção) e §11 Ordens de serviço"]
@@ -97,3 +97,6 @@ Detalhe **"N na oficina"** no cartão 3 (Frota e motoristas), dono 019a. O módu
 - "Parado há" sempre em horas.
 
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

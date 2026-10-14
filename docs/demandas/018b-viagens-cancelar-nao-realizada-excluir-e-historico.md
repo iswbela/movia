@@ -1,7 +1,7 @@
 ---
 id: 018b
 titulo: Cancelar, marcar como não realizada e excluir viagens, com histórico na viagem
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [018a, 018c, 015a, 026]
 telas: ["PROMPT-DESIGN A3 Viagens (lista): ações cancelar, não realizada e regras de exclusão", "PROMPT-DESIGN A4 Viagem (detalhe): histórico de alterações", "prompts-design.md, bloco B (Viagens.dc.html), itens 5, 6 e 9 (tabela, painel Ver e Remover)", "docs/polimento.md: menu ⋯ por linha em Viagens", "Cadastros-Onibus.dc.html: padrão do menu ⋯, do modal e do Histórico de alterações (como na 006 e na 013b)"]
@@ -381,3 +381,4 @@ Branch: `demanda/018b-viagens-cancelar-nao-realizada-excluir-e-historico`. Migra
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

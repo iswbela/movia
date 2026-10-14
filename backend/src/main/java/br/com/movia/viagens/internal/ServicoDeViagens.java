@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +26,8 @@ import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.viagens.ViagensDaEmpresa;
 
 /**
- * Consultas das viagens (demanda 018a), só leitura, sem as excluídas nas listas (018b, RN-10), na transação com a empresa do contexto: o RLS
+ * Consultas das viagens (demanda 018a), só leitura, sem as excluídas nas listas (018b, RN-10; a lista da tela
+ * as pede só com o filtro "Status: excluída", 032a), na transação com a empresa do contexto: o RLS
  * isola as empresas. A tolerância vem da {@link ContratosDaEmpresa} e os pontos, da
  * {@link LinhasDaEmpresa}. Contrato, cliente, linha, turno, veículo e motorista vêm por junção no
  * banco, só para mostrar o nome, como nas linhas (014b).
@@ -88,6 +92,14 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 	}
 
 	@Override
+	public Optional<LocalDate> primeiroDia() {
+		return transacao.execute(s -> jdbc.sql("""
+				select data from movia.viagem where excluida_em is null order by data limit 1""")
+			.query(LocalDate.class)
+			.optional());
+	}
+
+	@Override
 	public List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim) {
 		return consultar("where v.excluida_em is null and v.data between ? and ? order by v.data, v.saida_prevista nulls last, v.numero", inicio,
 				fim);
@@ -98,12 +110,68 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 	 * próxima para a mais distante (RN-4).
 	 */
 	List<Resumo> daAba(Aba aba, LocalDate hoje) {
-		String filtro = switch (aba) {
-			case HOJE -> "where v.excluida_em is null and v.data = ? order by v.saida_prevista nulls last, v.numero";
-			case ACONTECERAM -> "where v.excluida_em is null and v.data < ? order by v.data desc, v.saida_prevista desc nulls last, v.numero desc";
-			case MARCADAS -> "where v.excluida_em is null and v.data > ? order by v.data, v.saida_prevista nulls last, v.numero";
+		return consultar(filtro(aba, false) + ordem(aba), parametros(aba, hoje));
+	}
+
+	/**
+	 * A lista da tela (032a, RN-23): Já aconteceram também traz as de hoje que terminaram (concluída ou
+	 * não realizada, RN-3); cada viagem vem com o nome da linha e os prefixos dos trechos, em ordem. Com
+	 * {@code comExcluidas}, as excluídas também vêm, com a marca (RN-9); sem ele, nada muda (018b, RN-10).
+	 */
+	List<ViagemDaLista> daLista(Aba aba, LocalDate hoje, boolean comExcluidas) {
+		String filtro = filtro(aba, comExcluidas);
+		Object[] parametros = parametros(aba, hoje);
+		return transacao.execute(s -> {
+			Map<UUID, List<String>> trechos = new HashMap<>();
+			var consultaDosTrechos = jdbc.sql("""
+					select t.viagem_id, ve.prefixo
+					  from movia.viagem_trecho t
+					  join movia.viagem v on v.id = t.viagem_id
+					  left join movia.veiculo ve on ve.id = t.veiculo_id
+					""" + filtro + " order by t.viagem_id, t.ordem");
+			for (Object p : parametros) {
+				consultaDosTrechos = consultaDosTrechos.param(p);
+			}
+			consultaDosTrechos.query(rs -> {
+				trechos.computeIfAbsent(rs.getObject("viagem_id", UUID.class), id -> new ArrayList<>())
+					.add(rs.getString("prefixo"));
+			});
+			var consulta = jdbc.sql(CONSULTA + filtro + ordem(aba));
+			for (Object p : parametros) {
+				consulta = consulta.param(p);
+			}
+			List<Registro> registros = consulta.query(ServicoDeViagens::registro).list();
+			Map<UUID, Integer> tolerancias = new HashMap<>();
+			OffsetDateTime agora = agora();
+			return registros.stream()
+				.map(r -> new ViagemDaLista(
+						resumo(r, tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia), agora), r.linhaNome(),
+						trechos.getOrDefault(r.id(), List.of()), r.excluidaEm() != null))
+				.toList();
+		});
+	}
+
+	/** Hoje: as de D; Já aconteceram: antes de D e as de D já terminadas (032a, RN-3); Marcadas: depois de D. */
+	private static String filtro(Aba aba, boolean comExcluidas) {
+		String excluidas = comExcluidas ? "" : "v.excluida_em is null and ";
+		return switch (aba) {
+			case HOJE -> "where " + excluidas + "v.data = ?";
+			case ACONTECERAM -> "where " + excluidas
+					+ "(v.data < ? or (v.data = ? and v.status in ('concluida', 'nao_realizada')))";
+			case MARCADAS -> "where " + excluidas + "v.data > ?";
 		};
-		return consultar(filtro, hoje);
+	}
+
+	private static String ordem(Aba aba) {
+		return switch (aba) {
+			case HOJE -> " order by v.saida_prevista nulls last, v.numero";
+			case ACONTECERAM -> " order by v.data desc, v.saida_prevista desc nulls last, v.numero desc";
+			case MARCADAS -> " order by v.data, v.saida_prevista nulls last, v.numero";
+		};
+	}
+
+	private static Object[] parametros(Aba aba, LocalDate hoje) {
+		return aba == Aba.ACONTECERAM ? new Object[] { hoje, hoje } : new Object[] { hoje };
 	}
 
 	private List<Resumo> consultar(String filtro, Object... parametros) {
@@ -116,6 +184,38 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 			Map<UUID, Integer> tolerancias = new HashMap<>();
 			return registros.stream()
 				.map(r -> resumo(r, tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia), agora()))
+				.toList();
+		});
+	}
+
+	/**
+	 * Uma viagem que chegou atrasada, para o "Diário de hoje" (031b).
+	 * @param linha código da linha ("302")
+	 * @param chegadaReal no horário de Brasília
+	 * @param minutos chegada real menos a prevista; sem a prevista, o atraso gravado
+	 */
+	record ChegadaAtrasada(UUID id, String linha, LocalDateTime chegadaReal, int minutos) {
+	}
+
+	/**
+	 * As viagens concluídas com a chegada real no dia (horário de Brasília) e o atraso acima da tolerância do
+	 * contrato (RN-3), sem as excluídas, pela chegada.
+	 */
+	List<ChegadaAtrasada> chegadasAtrasadas(LocalDate dia) {
+		return transacao.execute(s -> {
+			List<Registro> registros = jdbc.sql(CONSULTA + """
+					where v.excluida_em is null and v.status = 'concluida' and v.chegada_real is not null
+					  and (v.chegada_real at time zone 'America/Sao_Paulo')::date = ?
+					order by v.chegada_real, v.numero""")
+				.param(dia)
+				.query(ServicoDeViagens::registro)
+				.list();
+			Map<UUID, Integer> tolerancias = new HashMap<>();
+			return registros.stream()
+				.filter(r -> r.atrasoMin() > tolerancias.computeIfAbsent(r.contratoId(), this::tolerancia))
+				.map(r -> new ChegadaAtrasada(r.id(), r.linha(), r.chegadaReal().atZoneSameInstant(FUSO).toLocalDateTime(),
+						r.chegadaPrevista() == null ? r.atrasoMin()
+								: (int) Duration.between(r.chegadaPrevista(), r.chegadaReal()).toMinutes()))
 				.toList();
 		});
 	}

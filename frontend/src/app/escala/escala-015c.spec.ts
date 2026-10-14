@@ -91,7 +91,9 @@ function massa(): EscalaDoDia {
       {
         id: 'cf1',
         tipo: 'VEICULO_INDISPONIVEL',
-        rotulo: 'Bloqueante · veículo indisponível',
+        rotulo: 'Alerta · veículo indisponível',
+        nivel: 'alerta',
+        destaques: ['1009', '3 viagens'],
         texto:
           'Ônibus 1009 está na oficina e continua escalado em 3 viagens: 031 (14:10), 034 (15:05) e 051 (23:53).',
         viagens: [
@@ -107,6 +109,7 @@ function massa(): EscalaDoDia {
     naoEnviadas: 0,
     acoes: [],
     ultimoEnvio: null,
+    enviadasHoje: 0,
   };
 }
 
@@ -137,6 +140,7 @@ function depoisDoEnvio(): EscalaDoDia {
   m.naoEnviadas = 0;
   m.acoes = [];
   m.ultimoEnvio = { quantidade: 3, hora: '06:40' };
+  m.enviadasHoje = 3;
   return m;
 }
 
@@ -183,28 +187,30 @@ describe('Textos do envio (015c)', () => {
     expect(NADA_A_ENVIAR).toBe('Nenhuma alteração para enviar');
   });
 
-  it('RN-2: pendentes, tudo enviado ou nada', () => {
-    expect(situacaoDoEnvio(3, null)).toEqual({
+  it('015c RN-2 e 036 RN-4/CA-8: pendentes, "N alterações enviadas hoje · tudo enviado" (a soma do dia) ou nada', () => {
+    expect(situacaoDoEnvio(3, 0)).toEqual({
       pendente: true,
       texto: '3 alterações ainda não enviadas aos motoristas',
     });
-    expect(situacaoDoEnvio(0, { quantidade: 3, hora: '06:43' })).toEqual({
+    expect(situacaoDoEnvio(0, 3)).toEqual({
       pendente: false,
-      texto: '3 alterações enviadas às 06:43 · tudo enviado',
+      texto: '3 alterações enviadas hoje · tudo enviado',
     });
-    expect(situacaoDoEnvio(1, { quantidade: 3, hora: '06:43' })?.texto).toBe(
-      '1 alteração ainda não enviada aos motoristas',
-    );
-    expect(situacaoDoEnvio(0, null)).toBeNull();
+    expect(situacaoDoEnvio(0, 4)?.texto).toBe('4 alterações enviadas hoje · tudo enviado');
+    expect(situacaoDoEnvio(0, 1)?.texto).toBe('1 alteração enviada hoje · tudo enviado');
+    expect(situacaoDoEnvio(1, 3)?.texto).toBe('1 alteração ainda não enviada aos motoristas');
+    expect(situacaoDoEnvio(0, 0)).toBeNull();
   });
 
   it('RN-5 e RN-6: afetados, alertas pendentes e o aviso do envio', () => {
     expect(afetados(2)).toBe('2 motoristas afetados.');
     expect(afetados(1)).toBe('1 motorista afetado.');
+    // 036 RN-14: o rodapé do design.
     expect(alertasPendentes(2)).toBe(
-      'Os outros 2 alertas continuam pendentes e não impedem este envio.',
+      'Os outros 2 alertas continuam pendentes — não impedem este envio.',
     );
-    expect(alertasPendentes(0)).toBeNull();
+    expect(alertasPendentes(1)).toBe('O outro alerta continua pendente — não impede este envio.');
+    expect(alertasPendentes(0)).toBe('Não há outros alertas pendentes.');
     expect(
       avisoDoEnvio({
         quantidade: 3,
@@ -317,13 +323,17 @@ describe('Escala: enviar as alterações e desfazer (demanda 015c)', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
   });
 
-  it('CA-1, CA-4 e CA-5: prévia do fluxo 1, copiar, WhatsApp e marcar como enviadas', async () => {
+  it('015c CA-1, CA-4 e CA-5 e 036 CA-8: prévia do fluxo 1, copiar, WhatsApp e marcar como enviadas', async () => {
     await com(depoisDoCf1());
 
     expect(texto(botaoEnviar())).toBe('Enviar alterações (3)');
     expect(botaoEnviar()!.getAttribute('aria-disabled')).toBe('false');
     expect(texto(tela.querySelector('.nao-enviadas'))).toBe(
-      '↻ 3 alterações ainda não enviadas aos motoristas',
+      '3 alterações ainda não enviadas aos motoristas',
+    );
+    // 036 CA-8: o botão vermelho (aria-disabled falso) e o cartão verde no topo dos alertas.
+    expect(texto(tela.querySelector('.resolvido'))).toBe(
+      '✓ Resolvido — 1009 → 1007 nas viagens 031, 034 e 051. Desfazer',
     );
     botaoEnviar()!.click();
     await atualizar();
@@ -337,8 +347,8 @@ describe('Escala: enviar as alterações e desfazer (demanda 015c)', () => {
     // CA-1
     expect(texto(modal())).toContain('2 motoristas afetados. Prévia da mensagem:');
     expect(modal()!.querySelector('pre.mensagem')!.textContent).toBe(PREVIA_DO_FLUXO_1);
-    expect(texto(modal())).toContain(
-      'Os outros 2 alertas continuam pendentes e não impedem este envio.',
+    expect(texto(modal()!.querySelector('.rodape'))).toBe(
+      'Os outros 2 alertas continuam pendentes — não impedem este envio.',
     );
     expect(texto(modal())).toContain(NOTA_DO_ENVIO);
     expect(botaoEm(modal(), 'Voltar')).toBeDefined();
@@ -390,7 +400,7 @@ describe('Escala: enviar as alterações e desfazer (demanda 015c)', () => {
       );
     }
     expect(texto(tela.querySelector('.nao-enviadas'))).toBe(
-      '✓ 3 alterações enviadas às 06:40 · tudo enviado',
+      '3 alterações enviadas hoje · tudo enviado',
     );
     expect(texto(botaoEnviar())).toBe('Enviar alterações');
     expect(botaoEnviar()!.getAttribute('aria-disabled')).toBe('true');
@@ -445,7 +455,7 @@ describe('Escala: enviar as alterações e desfazer (demanda 015c)', () => {
     await com(depoisDoCf1(), 'administrativo');
 
     expect(texto(tela.querySelector('.nao-enviadas'))).toBe(
-      '↻ 3 alterações ainda não enviadas aos motoristas',
+      '3 alterações ainda não enviadas aos motoristas',
     );
     expect(tela.querySelector('.bloco[data-numero="031"]')!.classList).toContain('alterada');
     expect(botaoEnviar()).toBeNull();

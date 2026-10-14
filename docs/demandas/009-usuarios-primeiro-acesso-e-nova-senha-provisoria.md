@@ -1,7 +1,7 @@
 ---
 id: 009
 titulo: Criar a própria senha no primeiro acesso e receber uma nova senha provisória quando esquecer
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [008]
 telas: ["Movia Login 1a (Login), adaptada para \"Crie sua senha\" (sem design próprio)", "Cadastros › Usuários (008), menu ⋯ e modais"]
@@ -213,4 +213,4 @@ Branch: `demanda/009-usuarios-primeiro-acesso-e-nova-senha-provisoria`. Migraç�
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/009-usuarios-primeiro-acesso-e-nova-senha-provisoria.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

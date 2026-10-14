@@ -8,6 +8,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoOnibus } from './acoes-do-onibus';
 import { EstadoDaListaDeOnibus } from './estado-da-lista';
 import { FROTA_DE_TESTE } from './frota-de-teste';
+import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
 import { Onibus } from './onibus';
 
@@ -17,12 +18,26 @@ class RelogioDaDemo extends Relogio {
   }
 }
 
-/** A frota do seed com o 1008 desativado como "vendido" em 07/10/2026. */
-const FROTA_COM_1008_DESATIVADO: Onibus[] = FROTA_DE_TESTE.map((o) =>
+/** A frota do seed com o 1008 desativado como "vendido" em 07/10/2026 (a API devolve a situação, 037a). */
+const FROTA_COM_1008_DESATIVADO: Onibus[] = FROTA_DO_DIA.map((o) =>
   o.prefixo === '1008'
-    ? { ...o, ativo: false, desativadoEm: '2026-10-07T17:32:00Z', motivoDesativacao: 'vendido' as const }
+    ? {
+        ...o,
+        ativo: false,
+        situacao: 'desativado' as const,
+        desativadoEm: '2026-10-07T17:32:00Z',
+        motivoDesativacao: 'vendido' as const,
+      }
     : o,
 );
+
+const VALOR_DA_SITUACAO: Record<string, string> = {
+  'Pronto para rodar': 'pronto',
+  'Em viagem': 'viagem',
+  'Na oficina': 'oficina',
+  'Parado (documento)': 'parado',
+  Desativados: 'desativado',
+};
 
 describe('Lista de ônibus com situação e ações (demanda 006)', () => {
   let fixture: ComponentFixture<ListaDeOnibus>;
@@ -74,7 +89,7 @@ describe('Lista de ônibus com situação e ações (demanda 006)', () => {
 
   async function marcarSituacao(...rotulos: string[]) {
     TestBed.inject(EstadoDaListaDeOnibus).selecao.set({
-      situacao: rotulos.map((r) => (r === 'Na frota' ? 'frota' : 'desativado')),
+      situacao: rotulos.map((r) => VALOR_DA_SITUACAO[r]),
     });
     await atualizar();
   }
@@ -88,9 +103,16 @@ describe('Lista de ônibus com situação e ações (demanda 006)', () => {
   it('CA-1: sem filtro, o desativado some; com "Desativados", aparece esmaecido com a nota', async () => {
     await montar('diretor');
     expect(prefixos()).not.toContain('1008');
-    // 011a: o contador "parados por documento" vem logo depois de "na frota".
-    expect(contadores().slice(0, 4)).toEqual(['17 na frota', '1 parado por documento', '0 na oficina', '10 ônibus']);
-    expect(linha('1009').textContent).toContain('Na frota');
+    // 037a: os cinco contadores da situação do dia; o chip "Na frota" deixou de existir.
+    expect(contadores()).toEqual([
+      '17 ônibus',
+      '14 prontos para rodar',
+      '4 em viagem agora',
+      '2 na oficina',
+      '1 parado por documento',
+    ]);
+    expect(linha('1004').textContent).toContain('Pronto para rodar');
+    expect(tela.textContent).not.toContain('Na frota');
 
     await marcarSituacao('Desativados');
     expect(prefixos()).toEqual(['1008']);
@@ -98,7 +120,7 @@ describe('Lista de ônibus com situação e ações (demanda 006)', () => {
     expect(linha('1008').textContent).toContain('Desativado');
     expect(linha('1008').textContent).toContain('vendido em 07/10');
 
-    await marcarSituacao('Na frota', 'Desativados');
+    await marcarSituacao('Pronto para rodar', 'Em viagem', 'Na oficina', 'Parado (documento)', 'Desativados');
     expect(tela.querySelector('.total')!.textContent).toBe('18 ônibus de 17');
   });
 

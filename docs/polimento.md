@@ -8,7 +8,7 @@ A rodada de polimento de 10/10/2026 (PRs #33 a #38: Operação, Escala/Manutenç
 
 | Tela | O que falta | Origem |
 |---|---|---|
-| Todas | Conferir contra o design oficial (`docs/design/atual/`). O Mapa foi conferido contra o `Mapa.html` na demanda 040 (capturas em `docs/qa/capturas/040/`). O polimento usou as exportações de `docs/design/prototipo/`, que são anteriores às rodadas de ajuste; Viagens, Ocorrências, Manutenção, Contas e Rentabilidade não têm tela exportada. Exportar de novo e repassar | 019a a 029 |
+| Todas | Conferir contra o design oficial (`docs/design/atual/`). O Mapa foi conferido contra o `Mapa.html` na demanda 040 (capturas em `docs/qa/capturas/040/`) e Relatórios contra `docs/design/atual/Relatorios.dc.html` (039). O polimento usou as exportações de `docs/design/prototipo/`, que são anteriores às rodadas de ajuste; Viagens, Ocorrências, Manutenção, Contas e Rentabilidade não têm tela exportada. Exportar de novo e repassar | 019a a 029 |
 | Celular | A barra inferior diz "Início" (nome da tela no produto) e não "Painel" (PROMPT-DESIGN §6); trocar em `casca/menu.ts` se a Isabela preferir | polimento |
 | Manutenção | Posição do item no menu (hoje em Cadastros, abaixo de Ônibus) | 024 |
 | Rentabilidade | Texto e ícone da margem negativa ("▼ prejuízo") são [HIPÓTESE]; o design não mostra margem negativa | 028 |
@@ -24,7 +24,6 @@ A rodada de polimento de 10/10/2026 (PRs #33 a #38: Operação, Escala/Manutenç
 | Medições e Rentabilidade | Ordem das linhas igual ao design pela regra "posição da primeira linha do contrato, depois o número" [HIPÓTESE]; não há campo de ordem | polimento |
 | Rentabilidade | Nota "Custo de motorista usado: R$ 5.300,00/mês… 30 dos 31 motoristas" é texto fixo da massa; virar dado com as regras de rateio. Km estimado e custo por km fora da tela | 028 |
 | Rentabilidade | As margens do `Relatorios.dc.html` (24,3%, 25,3%…) diferem da §11; vale a §11, que bate com a massa | 028 |
-| Relatórios | Meta de pontualidade (99% e barra laranja do design): não há meta cadastrada | 029 |
 | Relatórios | "Sem motivo registrado" para falha sem motivo e seletor com o mês atual e os 11 anteriores são [HIPÓTESE] | 029 |
 
 ## Depende de outra demanda

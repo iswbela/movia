@@ -197,8 +197,10 @@ class CriarEditarCorrigirComOSeedTest {
 			.hasSize(1);
 
 		String inicio = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<Integer>>read(inicio, blocoDasViagens() + ".principal.valor")).containsExactly(54);
-		assertThat(numeros(inicio)).contains("40 programadas");
+		assertThat(JsonPath.<List<String>>read(inicio, blocoDasViagens() + ".principal.rotulo"))
+			.containsExactly("de 54 feitas");
+		assertThat(JsonPath.<List<Integer>>read(inicio, blocoDasViagens() + ".principal.apoio.valor"))
+			.containsExactly(54);
 	}
 
 	@Test
@@ -314,7 +316,7 @@ class CriarEditarCorrigirComOSeedTest {
 		List<Map<String, Object>> hoje = lista(diretor, "hoje");
 		assertThat(daViagem(hoje, D, "004")).containsEntry("atrasoMin", 8).containsEntry("acimaDaTolerancia", false);
 		assertThat(hoje.stream().filter(v -> (Boolean) v.get("acimaDaTolerancia"))).hasSize(1);
-		assertThat(numeros(corpo(diretor.inicio()))).contains("1 atrasada acima da tolerância");
+		assertThat(numeros(corpo(diretor.inicio()))).contains("1 chegou atrasada");
 
 		List<Map<String, Object>> historico = historico(diretor, id004);
 		assertThat(historico).hasSize(1);
@@ -627,7 +629,7 @@ class CriarEditarCorrigirComOSeedTest {
 		return "$.cartoes[*].blocos[?(@.chave == 'viagens')]";
 	}
 
-	/** Os números do cartão "Viagens de hoje", como a tela mostra. */
+	/** A descrição do cartão "Viagens de hoje" ("4 em andamento", "2 chegaram atrasadas"), como a tela mostra. */
 	private static List<String> numeros(String inicio) {
 		List<Map<String, Object>> detalhes = JsonPath.<List<List<Map<String, Object>>>>read(inicio,
 				blocoDasViagens() + ".detalhes").getFirst();

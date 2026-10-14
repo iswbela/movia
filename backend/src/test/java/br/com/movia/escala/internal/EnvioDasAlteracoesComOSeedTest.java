@@ -219,6 +219,44 @@ class EnvioDasAlteracoesComOSeedTest {
 		assertThat(JsonPath.<Integer>read(previa, "$.quantidade")).isEqualTo(2);
 	}
 
+	// --- Demanda 035, CA-3: o telefone da empresa no fim da mensagem ---
+
+	@Test
+	void ca3_035_comTelefoneDaEmpresa_aPreviaEOWhatsAppTerminamComDuvidas_eSemTelefoneVoltaA015c() throws Exception {
+		donoNaIml("update movia.empresa set nome = 'Irmãos Lessa Transportes'",
+				"insert into movia.empresa_dados (empresa_id, telefone, versao) values ('" + IML + "', '3133334444', 1)");
+		try {
+			ClienteDaApi julio = entrar(JULIO);
+			aplicarSugestao(julio, escala(julio), "VEICULO_INDISPONIVEL");
+			String previa = previa(julio);
+			assertThat(JsonPath.<String>read(previa, "$.texto")).isEqualTo(
+					PREVIA_DO_FLUXO_1.replace("Irmãos Lessa", "Irmãos Lessa Transportes") + "\nDúvidas: (31) 3333-4444.");
+			for (String link : JsonPath.<List<String>>read(previa, "$.motoristas[*].whatsapp")) {
+				assertThat(URLDecoder.decode(link.substring(link.indexOf("?text=") + 6), StandardCharsets.UTF_8))
+					.startsWith("*Irmãos Lessa Transportes — escala de hoje (06/10) alterada*")
+					.endsWith("\nDúvidas: (31) 3333-4444.");
+			}
+
+			donoNaIml("update movia.empresa_dados set telefone = null, versao = 2");
+			assertThat(JsonPath.<String>read(previa(julio), "$.texto"))
+				.isEqualTo(PREVIA_DO_FLUXO_1.replace("Irmãos Lessa", "Irmãos Lessa Transportes"));
+		}
+		finally {
+			donoNaIml("delete from movia.empresa_dados", "update movia.empresa set nome = 'Irmãos Lessa'");
+		}
+	}
+
+	private void donoNaIml(String... comandos) throws Exception {
+		try (Connection c = dono(); Statement st = c.createStatement()) {
+			c.setAutoCommit(false);
+			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			for (String comando : comandos) {
+				st.execute(comando);
+			}
+			c.commit();
+		}
+	}
+
 	// --- CA-3: consolidação ---
 
 	@Test
@@ -254,6 +292,23 @@ class EnvioDasAlteracoesComOSeedTest {
 		assertThat(JsonPath.<Integer>read(previa, "$.quantidade")).isEqualTo(1);
 		assertThat(JsonPath.<String>read(previa, "$.texto"))
 			.endsWith("Bruno Carvalho: viagem 031 (14:10), linha 302 — veículo agora é o *1010* (antes 1007).");
+	}
+
+	@Test
+	void d036_ca8_enviadasHojeSomaTodosOsEnviosDoDia() throws Exception {
+		ClienteDaApi julio = entrar(JULIO);
+		assertThat(JsonPath.<Integer>read(escala(julio), "$.enviadasHoje")).isZero();
+		aplicarSugestao(julio, escala(julio), "VEICULO_INDISPONIVEL");
+		assertThat(JsonPath.<Integer>read(escala(julio), "$.enviadasHoje")).isZero();
+		corpo(marcar(julio, JsonPath.read(previa(julio), "$.alteracoes")));
+		assertThat(JsonPath.<Integer>read(escala(julio), "$.enviadasHoje")).isEqualTo(3);
+
+		// Mais uma troca enviada no mesmo dia: 3 + 1.
+		trocarVeiculo(julio, "031", "1010");
+		corpo(marcar(julio, JsonPath.read(previa(julio), "$.alteracoes")));
+		String depois = escala(julio);
+		assertThat(JsonPath.<Integer>read(depois, "$.enviadasHoje")).isEqualTo(4);
+		assertThat(JsonPath.<Integer>read(depois, "$.naoEnviadas")).isZero();
 	}
 
 	// --- CA-6: desfazer ---

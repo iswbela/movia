@@ -34,18 +34,16 @@ async function noMapa(page: Page): Promise<number> {
 const prefixos = (page: Page) =>
   page.locator('.itens .item').evaluateAll((els) => els.map((e) => e.getAttribute('data-prefixo')));
 
-test('025 CA-6 e 040 CA-1 a CA-3: do cartão Em viagem agora ao Mapa, com a frota, os chips, a lista e a busca', async ({
+test('025 CA-1 e 040 CA-1 a CA-3: do Início ao Mapa pelo menu, com a frota, os chips, a lista e a busca', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  const cartao = page.locator('.cartao[data-chave="em-viagem-agora"]');
-  await expect(cartao.locator('mv-mini-mapa .prefixo')).toHaveText([
-    '1001',
-    '1002',
-    '1003',
-    '1017',
-  ]);
-  await cartao.locator('mv-mini-mapa a.caixa').click();
+  // 031: o mini mapa saiu do Início; "Agora na operação" mostra só o número, e o Mapa fica no menu.
+  await expect(page.locator('.quadro[data-chave="em-viagem"]')).toHaveText(/4\s*em viagem/);
+  await page
+    .getByRole('navigation', { name: 'Menu principal' })
+    .getByRole('link', { name: 'Mapa' })
+    .click();
   await expect(page).toHaveURL(/\/mapa$/);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Onde está cada ônibus');
@@ -291,6 +289,8 @@ test('040 CA-8: tráfego e administrativo veem os telefones; manutenção e clie
 
   await entrar(page, 'edson.pires@exemplo.com.br');
   await expect(page.getByRole('navigation', { name: 'Menu principal' })).not.toContainText('Mapa');
+  await expect(page.locator('.quadro[data-chave="em-viagem"]')).toHaveText(/4\s*em viagem/);
+  await expect(page.locator('.quadros a')).toHaveCount(0);
   expect((await page.request.get('/api/mapa')).status()).toBe(403);
   await page.goto('/mapa');
   await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();

@@ -1,0 +1,155 @@
+// Escala do dia: cabeçalho, chips e estados, com as medidas do design atual (036).
+
+// --- Cabeçalho (RN-3) ---
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.titulos {
+  margin-right: auto;
+  min-width: 0;
+}
+
+.subtitulo {
+  display: block;
+  font: 600 13px/1.5 var(--mv-fonte);
+  color: var(--mv-escala-apoio);
+}
+
+h1 {
+  margin: 2px 0 0;
+  font: 800 28px/1.15 var(--mv-fonte);
+  letter-spacing: -0.02em;
+  color: var(--mv-lista-texto);
+}
+
+.capsula-do-dia {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-sombra-secao);
+}
+
+.dia {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font: 600 14px/1.5 var(--mv-fonte);
+}
+
+// --- Chips (RN-4) ---
+
+.contadores {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.contador {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font: 600 14px/1.5 var(--mv-fonte);
+  cursor: default;
+
+  .ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  &.todos {
+    background: var(--mv-cor-branco);
+    color: var(--mv-lista-texto);
+    box-shadow: var(--mv-sombra-secao);
+  }
+
+  &.concluidas {
+    background: var(--mv-escala-concluida-fundo);
+    color: var(--mv-escala-concluida-texto);
+
+    .ponto {
+      background: var(--mv-escala-concluida-ponto);
+    }
+  }
+
+  &.em-andamento {
+    background: var(--mv-escala-andamento-fundo);
+    color: var(--mv-escala-andamento-texto);
+
+    .ponto {
+      background: var(--mv-escala-andamento-ponto);
+    }
+  }
+
+  &.programadas {
+    background: var(--mv-escala-programada-fundo);
+    color: var(--mv-lista-apoio);
+
+    .ponto {
+      background: var(--mv-escala-programada-ponto);
+    }
+  }
+
+  // "N alertas": sempre laranja, também com 0.
+  &.alertas {
+    background: var(--mv-alerta-critico-fundo);
+    color: var(--mv-alerta-critico-texto);
+
+    .ponto {
+      background: var(--mv-alerta-critico);
+    }
+  }
+
+  &.esqueleto {
+    width: 110px;
+    height: 37px;
+    padding: 0;
+    background: var(--mv-lista-esqueleto);
+  }
+}
+
+// --- Cartões e estados ---
+
+.cartao {
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-secao);
+  box-shadow: var(--mv-sombra-secao);
+}
+
+.estado {
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.estado-titulo,
+.sem-resultado p {
+  margin: 0;
+  font: 600 17px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.sem-resultado {
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.botao {
+  margin-top: 14px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+}

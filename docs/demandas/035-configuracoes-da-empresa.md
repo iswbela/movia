@@ -1,7 +1,7 @@
 ---
 id: 035
 titulo: Configurar os dados da empresa (nome, logo e telefone) e os prazos de aviso de documentos e preventiva
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [004, 007, 011a, 016a, 024]
 telas: ["Menu lateral, item 'Configurações' (hoje 'Em breve', 004 RN-2)", "docs/design/prototipo/Alertas.dc.html (modal 'Configurar avisos': 'Crítico a partir de 15 dias', 'Atenção a partir de 30 dias'; quadro 'Como funciona'; 'Os prazos são configuráveis.')", "PROMPT-DESIGN A9 ('configurar antecedência dos avisos … só um modal simples'), A8 (plano preventivo: em dia, próxima, vencida) e §3 ('nome e logo do cliente-piloto no topo')"]
@@ -133,11 +133,62 @@ Seeds do perfil local e massa `docs/design/dados-ficticios.json` (D = 06/10/2026
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V54** (`V54__configuracoes_da_empresa.sql`): `GRANT UPDATE (nome) ON movia.empresa` à aplicação (só a coluna; a política do RLS já limita à empresa do contexto; inserir e apagar continuam fechados; ADR-032); tabelas `empresa_dados` (telefone e logo atual, com `versao`) e `empresa_logo` (todo logo enviado, sem apagar), donas do módulo `empresas`; coluna `versao` em `faixa_severidade`; tabela `preventiva_limite` (km e dias da "próxima", com `versao`), dona do módulo `manutencao`. Todas com `empresa_id`, RLS forçado e índice começando por `empresa_id`. Reversão comentada no fim do arquivo.
+- **Donos de cada configuração** (APIs públicas, sem acesso a internals): `empresas.DadosDaEmpresa` (nome, telefone e logo atual), `documentos.FaixasDosPrazos` (faixas) e `documentos.ArquivosDaEmpresa` (guardar e ler o logo no object storage da ADR-024), `manutencao.LimitesDaPreventiva` (limites da "próxima"). Cada gravação confere a versão da seção e devolve "conflito" sem gravar.
+- **Módulo novo `configuracoes`**: só a tela. `ConfiguracoesController` (`/api/configuracoes`, `/empresa`, `/prazos`, `/preventiva`, `/historico` só para o administrador; `/logo` para a gestão), orquestra numa transação a gravação no dono e o histórico (`RegistroDeHistorico`, entidade `configuracoes`, registro = id da empresa). Ninguém depende dele.
+- **Leitura com os valores da empresa**: `RegrasDoPlano` recebe os limites (padrão 1.000 km e 15 dias); as faixas já eram lidas da tabela. Sessão (`GET /api/sessao`) passa a trazer o nome vigente e o id do logo atual, para o menu.
+- **Escala (015c)**: `CalculoDoEnvio.mensagem` ganha o rodapé "Dúvidas: (31) 3333-4444." no texto completo e no link de cada motorista; a solução sugerida (029) usa o mesmo rodapé.
+- **Frontend**: rota `/configuracoes` (tela com três cartões, histórico e `?secao=`), item do menu só para o administrador, logo no alto do menu (36 px), botão "Configurar avisos" em Alertas só para o administrador.
+- **Riscos**: conflito com PRs paralelos na casca e no menu (mudança pequena); o nome da sessão era fixo no login (agora é relido a cada `GET /api/sessao`).
+
 ## Notas do dev
-Branch: `demanda/035-configuracoes-da-empresa`.
+Branch: `demanda/035-configuracoes-da-empresa`. Migração **V54** (`V54__configuracoes_da_empresa.sql`). ADR-032.
+
+**Como testar manualmente** (perfil local, seed, relógio de 06/10/2026):
+1. Entre como `marcela.bastos@exemplo.com.br`: "Configurações" está no menu (sem "Em breve") e abre `/configuracoes` com "Irmãos Lessa", código "IML" só para leitura, telefone vazio, sem logo, 15 e 30 dias, 1.000 km e 15 dias e "Nenhuma alteração registrada.".
+2. Mude o nome para "Irmãos Lessa Transportes" e o telefone para "(31) 3333-4444" e salve: o alto do menu muda na hora e o histórico mostra as duas linhas. Nome vazio, com 121 caracteres ou telefone com 9 dígitos mostram as mensagens da RN-3 e da RN-4.
+3. Envie um PNG ou JPG de até 1 MB: aparece a prévia; ao salvar, o menu mostra só o logo (36 px). Como `julio.ramos@` (tráfego), o logo também está no menu. "Remover logo" pede confirmação e volta o selo "IML".
+4. Em Alertas, "Configurar avisos" (só para o administrador) leva a `/configuracoes?secao=prazos`. Salve 7 e 20: o seguro do 1003 passa a "Atenção", o curso do Thiago Santos sai e o subtítulo do Crítico diz "até 7 dias".
+5. Salve 400 km na preventiva: no Plano preventivo, a troca de óleo do 1005 passa a "em dia"; volte para 1.000.
+6. Com o telefone cadastrado, faça a troca 1009 → 1007 na Escala e abra "Enviar alterações": o texto e o link de cada motorista terminam com "Dúvidas: (31) 3333-4444.".
+7. Como `diretor.lessa@`, `patricia.moura@`, `julio.ramos@` ou `edson.pires@`: sem "Configurações" no menu, `/configuracoes` mostra "Acesso não autorizado" e Alertas não tem "Configurar avisos".
+
+**CAs e testes**
+- CA-1: `ConfiguracoesComOSeedTest.ca1_marcelaAbreAsConfiguracoesDaIml_comOsValoresDaMassa`; `configuracoes.spec.ts` "CA-1: abre com…" e "CA-1: ?secao=prazos rola…"; e2e `e2e/configuracoes.spec.ts`.
+- CA-2: `ConfiguracoesApiTest.ca2_nomeETelefone_mudamNaSessaoENoHistorico_eOsInvalidosSaoRecusadosSemGravar`; `configuracoes.spec.ts` "CA-2: …" (2 testes); e2e.
+- CA-3: `CalculoDoEnvioTest.ca3_035_comTelefoneDaEmpresa_oTextoEOWhatsAppDeCadaMotoristaTerminamComDuvidas`; `EnvioDasAlteracoesComOSeedTest.ca3_035_comTelefoneDaEmpresa_aPreviaEOWhatsAppTerminamComDuvidas_eSemTelefoneVoltaA015c`.
+- CA-4: `ConfiguracoesApiTest.ca4_logo_enviaRecusaERemove_eOArquivoAnteriorContinuaNoStorage`; `LogoComStorageForaDoArTest.ca4_storageForaDoAr_503ENadaMudaNoBanco`; `configuracoes.spec.ts` "CA-4: …"; `casca.spec.ts` "035 CA-4: com logo…"; e2e.
+- CA-5: `ConfiguracoesComOSeedTest.ca5_faixas7e20_mudamOsAlertasNaProximaLeitura_eOInicioBateComAlertas`; `configuracoes.spec.ts` "CA-5: …"; e2e.
+- CA-6: `ConfiguracoesComOSeedTest.ca6_preventiva400km_o1005FicaEmDia_eVoltaAProximaCom1000`; `RegrasDoPlanoTest.ca6_035_comOsLimitesDaEmpresa_420kmFicaEmDiaCom400EProximaCom1000`; `configuracoes.spec.ts` "CA-6: …".
+- CA-7: `ConfiguracoesApiTest.ca7_soOAdministradorLeEGrava_osOutrosRecebem403_eOLogoSaiParaAGestao` e `ca7_adminDoSistemaMudaOTelefone_eOHistoricoMostraEquipeMovia`; `ConfiguracoesComOSeedTest.ca7_osOutrosPerfisDaMassaRecebem403_eAEquipeMoviaMudaOTelefoneDaEvs`; `configuracoes.spec.ts` "CA-7: …"; `alertas.spec.ts` "035 RN-8 e CA-7: …"; `casca.spec.ts` "008 CA-1 … 035 CA-7"; e2e.
+- CA-8: `ConfiguracoesApiTest.ca8_oAdministradorDeBMudaTudo_eNadaMudaEmA`; `CatalogoRlsTest` (com `empresa_dados`, `empresa_logo` e `preventiva_limite`).
+- CA-9: `ConfiguracoesApiTest.ca9_quemSalvaDepoisComATelaVelhaRecebe409_masSalvaOutraSecao_eSemMudancaNadaGrava`; `configuracoes.spec.ts` "CA-9: …".
+- CA-10: `configuracoes.spec.ts` "CA-10: …" (2 testes); e2e "035 CA-10: no celular" (390 px).
+
+**Decisões**
+- Módulos (nota do analista): cada configuração fica no dono, com API pública (`empresas.DadosDaEmpresa`, `documentos.FaixasDosPrazos`, `documentos.ArquivosDaEmpresa`, `manutencao.LimitesDaPreventiva`); a tela fica num módulo novo `configuracoes`, sem tabelas, de que ninguém depende (ADR-032).
+- Nome da empresa: `GRANT UPDATE (nome)` só na coluna, com a política do RLS existente limitando à própria empresa (ADR-032). `GET /api/sessao` passa a ler o nome e o logo vigentes a cada chamada.
+- Histórico: entidade `configuracoes`, registro = id da empresa; uma entrada por gravação de seção, uma linha por campo; o texto é montado na leitura.
+- Nome com 1 caractere: "Use pelo menos 2 caracteres." (a RN-3 pede de 2 a 120 sem dar a mensagem).
+- Validação com 422 e a mensagem de cada campo (padrão de Usuários); 409 para a versão velha; 503 para o storage fora do ar.
+- "Dados da empresa" sai por `POST /api/configuracoes/empresa` em multipart (dados + arquivo), como o cadastro com documentos; prazos e preventiva por `PUT` JSON.
+- "Remover logo" pede confirmação na própria seção, sem modal; a remoção vale ao salvar a seção. Se o logo não carregar, o menu volta ao selo.
+- A solução sugerida da Escala, que reaproveita a mensagem da 015c, também ganha o rodapé, para o texto mostrado e o link do WhatsApp serem iguais.
+- README: as faixas saem do "a equipe Movia muda no banco"; HANDOFF §12: "upload de logo por empresa" sai das demandas futuras.
+
+**Verificação (14/10/2026)**
+- Backend: `./mvnw verify` completo, 750 testes, sem falhas (BUILD SUCCESS).
+- Frontend: `npm run lint`, `npm test` (850 testes) e `npm run build` ok.
+- Ponta a ponta: `scripts/verificar.sh --so-e2e e2e/configuracoes.spec.ts` (portas 5462/9064/8162/4262), 4 testes passaram. Na primeira rodada, o CA-5 do ponta a ponta esperava o curso do Thiago Santos fora dos alertas, mas as validades da massa são datas fixas e, em 14/10, ele vence em 20 dias (ainda "Atenção" com 20). O teste passou a conferir os subtítulos "até 7 dias" e "até 20 dias"; o efeito em cada documento continua coberto por `ConfiguracoesComOSeedTest` (CA-5), com o relógio da massa.
+
+**Débitos técnicos**
+- Os logos antigos ficam no storage e registrados em `empresa_logo`, sem tela para vê-los.
+- `faixa_severidade` continua mapeada como entidade JPA sem a coluna `versao` (lida e gravada por SQL em `FaixasDosPrazosJdbc`).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
 
 > **Nota da coordenação (10/10/2026):** com o logo cadastrado, o alto do menu mostra **só o logo, com 36 px de altura**, como no design atual e na 038 (RN-1). Sem logo, continua o selo com o código e o nome.
+
+Sem QA, por decisão da Isabela.

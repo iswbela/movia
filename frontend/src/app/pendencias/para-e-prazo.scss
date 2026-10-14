@@ -1,0 +1,141 @@
+// "Para", "Prazo · hoje até" e quem cuida, dentro da linha "Abrir pendência" (041, RN-7; design AvisarProblema).
+
+:host {
+  display: block;
+  margin: 12px 0 0 36px;
+}
+
+.para-e-prazo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rotulo {
+  font: 600 13px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.segmentado {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--mv-casca-fundo);
+}
+
+.opcao {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mv-lista-secundario);
+  font: 600 14px/1.5 var(--mv-fonte);
+  cursor: pointer;
+
+  &.marcada {
+    background: var(--mv-lista-grafite);
+    color: var(--mv-cor-branco);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+  }
+}
+
+.campos-do-prazo {
+  display: flex;
+  gap: 8px;
+}
+
+input {
+  padding: 8px 12px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 12px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-texto);
+  font: 700 15px/1.5 var(--mv-fonte);
+  font-variant-numeric: tabular-nums;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 1px;
+  }
+}
+
+.prazo.invalido input {
+  border-color: var(--mv-erro-campo);
+}
+
+.quem-cuida {
+  padding-bottom: 10px;
+  font: 400 13px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.links {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.link-outra {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-lista-texto);
+  font: 700 13px/1.5 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-lista-grafite);
+    outline-offset: 2px;
+  }
+}
+
+.outra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font: 600 13px/1.5 var(--mv-fonte);
+    color: var(--mv-lista-apoio);
+  }
+
+  select {
+    padding: 8px 12px;
+    border: 1px solid var(--mv-lista-borda-chip);
+    border-radius: 12px;
+    background: var(--mv-casca-fundo);
+    color: var(--mv-lista-texto);
+    font: 600 14px/1.5 var(--mv-fonte);
+  }
+
+  &.invalido select {
+    border-color: var(--mv-erro-campo);
+  }
+}
+
+.erro {
+  margin: 8px 0 0;
+  color: var(--mv-erro-campo);
+  font: 600 14px/1.4 var(--mv-fonte);
+}

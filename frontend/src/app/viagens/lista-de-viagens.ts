@@ -1,4 +1,3 @@
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import {
   Component,
   DestroyRef,
@@ -14,48 +13,55 @@ import { ActivatedRoute, ParamMap, Router, RouterOutlet } from '@angular/router'
 import { map } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
-import { ChipDeFiltro, OpcaoComContagem } from '../compartilhado/lista/chip-de-filtro';
-import {
-  DefinicaoDeFiltro,
-  Direcao,
-  Selecao,
-  comparar,
-  contarOpcao,
-  filtrar,
-  ordenar,
-  paginar,
-} from '../compartilhado/lista/lista';
+import { ChipDeFiltro } from '../compartilhado/lista/chip-de-filtro';
+import { paginar } from '../compartilhado/lista/lista';
 import { Paginacao } from '../compartilhado/lista/paginacao';
 import {
+  Atalho,
   PERSONALIZADO,
-  Periodo,
   atalhosDoFuturo,
   atalhosDoPassado,
   diaEmSaoPaulo,
-  intervalo,
+  mesAnterior,
+  somarDias,
 } from '../compartilhado/lista/periodo';
 import { Relogio } from '../compartilhado/relogio';
 import { normalizar } from '../compartilhado/texto';
-import { LinhaDoTempo } from '../inicio/cartoes/linha-do-tempo';
-import { Marca } from '../inicio/inicio-api';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDasViagens } from './acoes-da-viagem';
 import {
+  CHIPS,
+  COLUNAS,
+  ChaveDoChip,
+  ColunaDasViagens,
+  Direcao,
+  Indicador,
+  achado,
+  direcaoInicial,
+  indicadores,
+  linhaDaTabela,
+  marcadasPorDia,
+  minutosDoDia,
+  opcoesDoChip,
+  ordemInicial,
+  ordenarViagens,
+  pontualidadePorCliente,
+  porMotivo,
+  posicaoNoDia,
+  rotuloDaPilula,
+  textoDoPeriodo,
+  tracosDoDia,
+  valorNoChip,
+  viagensPorDia,
+} from './contas-da-lista';
+import {
   Aba,
-  AcoesDaViagem,
   ResumoDaViagem,
-  acoesDaViagem,
-  edicaoDaViagem,
-  podeCriarViagem,
   ViagensService,
   milhar,
-  plural,
+  podeCriarViagem,
   podeVerViagens,
-  statusNaTela,
   temProblema,
-  textoDaData,
-  textoDaSaida,
-  textoDosPassageiros,
 } from './viagem';
 
 const POR_PAGINA = 20;
@@ -69,104 +75,31 @@ const VAZIO_DA_ABA: Record<Aba, string> = {
   hoje: 'Nenhuma viagem hoje.',
   marcadas: 'Nenhuma viagem marcada.',
 };
-const STATUS: { valor: string; rotulo: string }[] = [
-  { valor: 'programada', rotulo: 'Programada' },
-  { valor: 'em_andamento', rotulo: 'Em andamento' },
-  { valor: 'concluida', rotulo: 'Concluída' },
-  { valor: 'cancelada', rotulo: 'Cancelada' },
-  { valor: 'nao_realizada', rotulo: 'Não realizada' },
-];
-/** Filtros de chip guardados no endereço, separados por vírgula. */
-const CHAVES_DOS_CHIPS = ['cliente', 'linha', 'status'] as const;
-/** "Já aconteceram" começa no mês anterior, o "Setembro/2026" do bloco B de prompts-design. */
-const PERIODO_INICIAL = 'mes-anterior';
-/** Em "Já aconteceram", sem período depois de tirar o inicial. */
-const SEM_PERIODO = 'tudo';
+const TITULO_DA_ABA: Record<Aba, string> = {
+  aconteceram: 'Viagens que já aconteceram',
+  hoje: 'Viagens de hoje',
+  marcadas: 'Viagens marcadas',
+};
+/** O período inicial de cada aba (RN-4). */
+const PERIODO_INICIAL: Record<Aba, string | null> = {
+  aconteceram: '7-dias',
+  hoje: null,
+  marcadas: 'proximos-7',
+};
+/** As horas do gráfico do dia (RN-14). */
+const HORAS_DO_DIA = [4, 7, 10, 13, 16, 19, 22, 25].map((h) => ({
+  rotulo: `${String(h % 24).padStart(2, '0')}h`,
+  esquerda: posicaoNoDia(h * 60),
+}));
+const CHAVES = CHIPS.map((c) => c.chave);
 
-export type ColunaDasViagens =
-  | 'numero'
-  | 'data'
-  | 'saida'
-  | 'cliente'
-  | 'turno'
-  | 'onibus'
-  | 'motorista'
-  | 'passageiros'
-  | 'status'
-  | 'atraso';
-
-const COLUNAS: { chave: ColunaDasViagens; rotulo: string }[] = [
-  { chave: 'numero', rotulo: 'Nº' },
-  { chave: 'data', rotulo: 'Data' },
-  { chave: 'saida', rotulo: 'Saída prevista → real' },
-  { chave: 'cliente', rotulo: 'Cliente / Linha' },
-  { chave: 'turno', rotulo: 'Turno e sentido' },
-  { chave: 'onibus', rotulo: 'Ônibus' },
-  { chave: 'motorista', rotulo: 'Motorista' },
-  { chave: 'passageiros', rotulo: 'Passageiros' },
-  { chave: 'status', rotulo: 'Status' },
-  { chave: 'atraso', rotulo: 'Atraso' },
-];
-
-function valorDaColuna(v: ResumoDaViagem, coluna: ColunaDasViagens): string | number | null {
-  switch (coluna) {
-    case 'numero':
-      return v.numero;
-    case 'data':
-      return `${v.data} ${v.saidaPrevista ?? ''}`;
-    case 'saida':
-      return v.saidaPrevista;
-    case 'cliente':
-      return `${v.cliente} ${v.linha}`;
-    case 'turno':
-      return `${v.turno} ${v.sentido}`;
-    case 'onibus':
-      return v.veiculo;
-    case 'motorista':
-      return v.motorista;
-    case 'passageiros':
-      return v.passageirosEmbarcados;
-    case 'status':
-      return statusNaTela(v).texto;
-    case 'atraso':
-      return v.atrasoMin;
-  }
-}
-
-/** A barra da viagem na faixa do dia, com a cor e o texto do Início (ViagensNoInicio). */
-function marcaDa(v: ResumoDaViagem): Marca | null {
-  // 018b, RN-17: a cancelada não tem barra.
-  if (!v.saidaPrevista || v.status === 'cancelada') {
-    return null;
-  }
-  const severidade = temProblema(v)
-    ? 'BLOQUEANTE'
-    : v.status === 'concluida'
-      ? 'POSITIVO'
-      : v.status === 'em_andamento'
-        ? 'INFORMATIVO'
-        : 'NEUTRO';
-  const status =
-    v.status === 'concluida'
-      ? v.acimaDaTolerancia
-        ? 'concluída com atraso'
-        : 'concluída'
-      : statusNaTela(v).texto.toLowerCase();
-  return {
-    hora: v.saidaPrevista,
-    severidade,
-    texto: `${v.numero} · ${v.saidaPrevista} · ${status}`,
-  };
-}
-
-/** O que o endereço guarda: aba, busca, chips, problema e período (018a). */
+/** O que o endereço guarda: aba, busca, os 8 chips, problema e período (RN-7). */
 interface Filtros {
   aba: Aba;
   busca: string;
-  selecao: Selecao;
-  /** "sim": atraso acima da tolerância ou não realizada; "atraso": só o atraso (link do Início). */
+  selecao: Partial<Record<ChaveDoChip, string[]>>;
+  /** "sim": "Só com problema"; "atraso": só o atraso acima da tolerância (link do Início). */
   problema: '' | 'sim' | 'atraso';
-  /** Chave do atalho de período; nulo sem período. */
   periodo: string | null;
   de: string;
   ate: string;
@@ -174,11 +107,20 @@ interface Filtros {
 
 function lerFiltros(p: ParamMap): Filtros {
   const aba = (ABAS.find((a) => a.chave === p.get('aba'))?.chave ?? 'aconteceram') as Aba;
-  const selecao: Record<string, string[]> = {};
-  for (const chave of CHAVES_DOS_CHIPS) {
+  const selecao: Partial<Record<ChaveDoChip, string[]>> = {};
+  for (const chave of CHAVES) {
     const valor = p.get(chave);
     if (valor) {
-      selecao[chave] = valor.split(',');
+      let valores = valor.split(',');
+      // RN-7: o endereço antigo "status=concluida" vale como "no horário" mais "atrasada".
+      if (chave === 'status' && valores.includes('concluida')) {
+        valores = [
+          ...new Set(
+            valores.flatMap((v) => (v === 'concluida' ? ['no_horario', 'atrasada'] : [v])),
+          ),
+        ];
+      }
+      selecao[chave] = valores;
     }
   }
   const problema = p.get('problema');
@@ -186,42 +128,31 @@ function lerFiltros(p: ParamMap): Filtros {
   const de = comPeriodo ? (p.get('de') ?? '') : '';
   const ate = comPeriodo ? (p.get('ate') ?? '') : '';
   // `de` e `ate` sem atalho valem como período personalizado.
-  let periodo = p.get('periodo') ?? (de || ate ? PERSONALIZADO : null);
-  if (periodo === null && aba === 'aconteceram') {
-    periodo = PERIODO_INICIAL;
-  }
+  const periodo = comPeriodo
+    ? (p.get('periodo') ?? (de || ate ? PERSONALIZADO : PERIODO_INICIAL[aba]))
+    : null;
   return {
     aba,
     busca: p.get('q') ?? '',
     selecao,
     problema: problema === 'sim' || problema === 'atraso' ? problema : '',
-    periodo: comPeriodo && periodo !== SEM_PERIODO ? periodo : null,
+    periodo,
     de,
     ate,
   };
 }
 
 /**
- * Viagens só para ver (demanda 018a): as abas Já aconteceram, Hoje e Marcadas, com busca, chips
- * (Cliente, Linha, Status), "Só com problema", período com atalhos e, em Hoje, os indicadores e a
- * faixa do dia, tudo no endereço, no padrão de listas (ADR-008). O detalhe abre no painel lateral, na
- * rota filha `/viagens/:id`, que continua aberto quando um filtro muda.
+ * Viagens (demandas 018a e 032a), no design 1b: as abas Já aconteceram, Hoje e Marcadas, a faixa com a
+ * busca, o período e o botão "Filtros" (8 chips e "Só com problema"), os filtros ativos, os indicadores
+ * e o gráfico de cada aba, e a tabela com ordenação e paginação. Os filtros ficam no endereço (ADR-008);
+ * o detalhe abre no painel lateral, na rota filha `/viagens/:id`.
  */
 @Component({
   selector: 'mv-lista-de-viagens',
-  imports: [
-    ChipDeFiltro,
-    Paginacao,
-    Periodo,
-    SemPermissao,
-    RouterOutlet,
-    LinhaDoTempo,
-    CdkMenuTrigger,
-    CdkMenu,
-    CdkMenuItem,
-  ],
+  imports: [ChipDeFiltro, Paginacao, SemPermissao, RouterOutlet],
   templateUrl: './lista-de-viagens.html',
-  styleUrls: ['../frota/lista-de-onibus.scss', './viagens.scss'],
+  styleUrls: ['./lista-de-viagens.scss', './graficos-da-lista.scss', './tabela-da-lista.scss'],
 })
 export class ListaDeViagens implements OnInit {
   private readonly servico = inject(ViagensService);
@@ -235,197 +166,168 @@ export class ListaDeViagens implements OnInit {
 
   protected readonly abas = ABAS;
   protected readonly colunas = COLUNAS;
+  protected readonly horasDoDia = HORAS_DO_DIA;
   protected readonly permitido = computed(() =>
     podeVerViagens(this.sessaoService.sessao()?.perfil?.codigo),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly viagens = signal<ResumoDaViagem[]>([]);
   private abaCarregada: Aba | null = null;
-  protected readonly filtrosAbertos = signal(true);
+  /** Os filtros começam fechados (RN-5). */
+  protected readonly filtrosAbertos = signal(false);
   protected readonly indiceDaPagina = signal(0);
-  /** Sem coluna escolhida, vale a ordem da API (data e saída). */
-  protected readonly ordem = signal<{ coluna: ColunaDasViagens; direcao: Direcao } | null>(null);
-  /** Hora da última carga, para a marca "agora" da faixa do dia. */
-  protected readonly carregadaEm = signal(new Date().toISOString());
+  protected readonly ordem = signal<{ coluna: ColunaDasViagens; direcao: Direcao }>(
+    ordemInicial('aconteceram'),
+  );
 
   protected readonly filtros = toSignal(this.rota.queryParamMap.pipe(map(lerFiltros)), {
     initialValue: lerFiltros(this.rota.snapshot.queryParamMap),
   });
   protected readonly aba = computed(() => this.filtros().aba);
   protected readonly vazioDaAba = computed(() => VAZIO_DA_ABA[this.aba()]);
-
-  /** Os atalhos da aba: os do passado em Já aconteceram, os do futuro em Marcadas. */
-  protected readonly atalhos = computed(() => {
-    const hoje = diaEmSaoPaulo(this.relogio.agora());
-    return this.aba() === 'marcadas' ? atalhosDoFuturo(hoje) : atalhosDoPassado(hoje, false);
-  });
-  private readonly atalho = computed(() =>
-    this.atalhos().find((a) => a.chave === this.filtros().periodo),
-  );
-  private readonly intervalo = computed(() =>
-    intervalo(this.atalho(), this.filtros().de, this.filtros().ate),
-  );
-  protected readonly periodoMarcado = computed(() => this.atalho()?.chave ?? null);
-
+  protected readonly tituloDaAba = computed(() => TITULO_DA_ABA[this.aba()]);
+  protected readonly hoje = computed(() => diaEmSaoPaulo(this.relogio.agora()));
   private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
-  private readonly hoje = computed(() => diaEmSaoPaulo(this.relogio.agora()));
-  protected readonly statusNaTela = statusNaTela;
-  protected readonly temProblema = temProblema;
-  protected readonly textoDaData = textoDaData;
-  protected readonly textoDaSaida = textoDaSaida;
-  protected readonly textoDosPassageiros = textoDosPassageiros;
 
-  /** Cliente e Linha com as opções da aba carregada; Status com os 5 status gravados. */
-  protected readonly definicoes = computed<DefinicaoDeFiltro<ResumoDaViagem>[]>(() => {
-    const lista = this.viagens();
-    const clientes = [...new Set(lista.map((v) => v.cliente))].sort(comparar);
-    const linhas = [...new Set(lista.map((v) => v.linha))].sort(comparar);
-    return [
-      {
-        chave: 'cliente',
-        rotulo: 'Cliente',
-        opcoes: clientes.map((c) => ({ valor: c, rotulo: c })),
-        valoresDo: (v) => [v.cliente],
-      },
-      {
-        chave: 'linha',
-        rotulo: 'Linha',
-        opcoes: linhas.map((l) => ({ valor: l, rotulo: l })),
-        valoresDo: (v) => [v.linha],
-      },
-      { chave: 'status', rotulo: 'Status', opcoes: STATUS, valoresDo: (v) => [v.status] },
-    ];
+  /** "Hoje", "Ontem", "Últimos 7 dias", "Setembro/2026" e "Personalizado"; em Marcadas, os do futuro. */
+  protected readonly atalhos = computed<Atalho[]>(() =>
+    this.aba() === 'marcadas' ? atalhosDoFuturo(this.hoje()) : atalhosDoPassado(this.hoje(), true),
+  );
+  protected readonly periodoMarcado = computed(() => {
+    const chave = this.filtros().periodo;
+    return this.atalhos().some((a) => a.chave === chave) ? chave : PERIODO_INICIAL[this.aba()];
   });
+  protected readonly personalizado = computed(
+    () => this.aba() !== 'hoje' && this.periodoMarcado() === PERSONALIZADO,
+  );
 
-  /** Busca por nº, linha, motorista ou ônibus da viagem (não olha os trechos), problema e período. */
-  private readonly antesDosChips = computed(() => {
+  /** O intervalo em vigor, sempre com as duas pontas (para o total e os gráficos). */
+  protected readonly intervalo = computed(() => {
+    const hoje = this.hoje();
     const f = this.filtros();
-    const { de, ate } = this.intervalo();
-    const termo = normalizar(f.busca);
-    return this.viagens().filter(
-      (v) =>
-        (!termo ||
-          [v.numero, v.linha, v.motorista, v.veiculo].some(
-            (c) => c != null && normalizar(c).includes(termo),
-          )) &&
-        (f.problema === '' || (f.problema === 'atraso' ? v.acimaDaTolerancia : temProblema(v))) &&
-        (!de || v.data >= de) &&
-        (!ate || v.data <= ate),
-    );
+    if (this.aba() === 'hoje') {
+      return { de: hoje, ate: hoje };
+    }
+    const atalho = this.atalhos().find((a) => a.chave === this.periodoMarcado())!;
+    if (atalho.chave !== PERSONALIZADO) {
+      return { de: atalho.de, ate: atalho.ate };
+    }
+    return this.aba() === 'aconteceram'
+      ? { de: f.de || mesAnterior(hoje).de, ate: f.ate || hoje }
+      : { de: f.de || somarDias(hoje, 1), ate: f.ate || somarDias(hoje, 30) };
   });
-  protected readonly filtradas = computed(() =>
-    filtrar(this.antesDosChips(), this.definicoes(), this.filtros().selecao),
+
+  /** As viagens da aba no período (RN-3 e RN-4), ainda com as excluídas. */
+  private readonly noPeriodo = computed(() => {
+    const { de, ate } = this.intervalo();
+    return this.viagens().filter((v) => v.data >= de && v.data <= ate);
+  });
+
+  private readonly nomesDasLinhas = computed(
+    () => new Map(this.viagens().map((v) => [v.linha, v.linhaNome ?? ''])),
   );
 
-  protected readonly chips = computed(() =>
-    this.definicoes().map((d) => ({
-      chave: d.chave,
-      rotulo: d.rotulo,
-      selecionados: this.filtros().selecao[d.chave] ?? [],
-      opcoes: d.opcoes.map((o): OpcaoComContagem => ({
-        ...o,
-        quantidade: contarOpcao(
-          this.antesDosChips(),
-          this.definicoes(),
-          this.filtros().selecao,
-          d.chave,
-          o.valor,
-        ),
-      })),
-    })),
-  );
+  protected readonly filtradas = computed(() => {
+    const f = this.filtros();
+    const termo = normalizar(f.busca);
+    return this.noPeriodo().filter((v) => passa(v, f, termo));
+  });
 
-  /** "Cliente: Mineração Pedra Alta ×", o problema e o período, cada um removível. */
+  protected readonly chips = computed(() => {
+    const selecao = this.filtros().selecao;
+    return CHIPS.map((c) => ({
+      ...c,
+      selecionados: selecao[c.chave] ?? [],
+      opcoes: opcoesDoChip(
+        this.noPeriodo(),
+        c.chave,
+        selecao[c.chave] ?? [],
+        this.nomesDasLinhas(),
+      ),
+    }));
+  });
+
+  /** Uma pílula por valor de chip, "Só com problema" e a busca; o período não vira pílula (RN-8). */
   protected readonly filtrosAtivos = computed(() => {
     const f = this.filtros();
-    const ativos: { chave: string; texto: string }[] = this.definicoes()
-      .filter((d) => (f.selecao[d.chave] ?? []).length > 0)
-      .map((d) => ({
-        chave: d.chave,
-        texto: `${d.rotulo}: ${d.opcoes
-          .filter((o) => f.selecao[d.chave].includes(o.valor))
-          .map((o) => o.rotulo)
-          .join(', ')}`,
-      }));
+    const ativos: { chave: string; valor?: string; texto: string }[] = [];
+    for (const chave of CHAVES) {
+      for (const valor of f.selecao[chave] ?? []) {
+        ativos.push({ chave, valor, texto: rotuloDaPilula(chave, valor) });
+      }
+    }
     if (f.problema === 'sim') {
       ativos.push({ chave: 'problema', texto: 'Só com problema' });
     } else if (f.problema === 'atraso') {
       ativos.push({ chave: 'problema', texto: 'Atraso acima da tolerância' });
     }
-    const atalho = this.atalho();
-    if (atalho?.chave === PERSONALIZADO) {
-      if (f.de) {
-        ativos.push({ chave: 'de', texto: `De: ${textoDaData(f.de)}` });
-      }
-      if (f.ate) {
-        ativos.push({ chave: 'ate', texto: `Até: ${textoDaData(f.ate)}` });
-      }
-    } else if (atalho) {
-      ativos.push({ chave: 'periodo', texto: `Período: ${atalho.rotulo}` });
+    if (f.busca.trim()) {
+      ativos.push({ chave: 'q', texto: `Busca: “${f.busca.trim()}”` });
     }
     return ativos;
   });
-  protected readonly temBuscaOuFiltro = computed(
-    () => this.filtros().busca.trim() !== '' || this.filtrosAtivos().length > 0,
-  );
 
-  /**
-   * "53 viagens · 10 concluídas · 4 em andamento · 38 programadas · 1 cancelada · 2 atrasadas", com os
-   * filtros. Cancelada e não realizada só aparecem quando há (018b, RN-17).
-   */
-  protected readonly indicadores = computed(() => {
-    const l = this.filtradas();
-    const conta = (s: string) => l.filter((v) => v.status === s).length;
-    const atrasadas = l.filter((v) => v.acimaDaTolerancia).length;
-    const canceladas = conta('cancelada');
-    const naoRealizadas = conta('nao_realizada');
-    return [
-      { texto: plural(l.length, 'viagem', 'viagens'), classe: 'todos' },
-      { texto: plural(conta('concluida'), 'concluída', 'concluídas'), classe: 'no-horario' },
-      { texto: `${conta('em_andamento')} em andamento`, classe: 'em-andamento' },
-      { texto: plural(conta('programada'), 'programada', 'programadas'), classe: 'programada' },
-      ...(canceladas > 0
-        ? [{ texto: plural(canceladas, 'cancelada', 'canceladas'), classe: 'cancelada' }]
-        : []),
-      ...(naoRealizadas > 0
-        ? [
-            {
-              texto: plural(naoRealizadas, 'não realizada', 'não realizadas'),
-              classe: 'nao-realizada',
-            },
-          ]
-        : []),
-      {
-        texto: plural(atrasadas, 'atrasada', 'atrasadas'),
-        classe: atrasadas > 0 ? 'atrasada' : 'programada',
-      },
-    ];
-  });
-  /** Faixa do dia da aba Hoje (prompts-design B4): uma barra por viagem que passa nos filtros. */
-  protected readonly marcas = computed(() =>
-    this.filtradas()
-      .map(marcaDa)
-      .filter((m): m is Marca => m !== null),
+  protected readonly indicadores = computed(() =>
+    indicadores(this.aba(), this.filtradas(), {
+      ...this.intervalo(),
+      agora: this.horaAgora(),
+    }),
   );
+  protected readonly achado = computed(() =>
+    this.aba() === 'aconteceram' && !(this.filtros().selecao.linha ?? []).length
+      ? achado(this.filtradas())
+      : null,
+  );
+  protected readonly porDia = computed(() =>
+    viagensPorDia(this.filtradas(), this.intervalo().de, this.intervalo().ate),
+  );
+  protected readonly espacoDasColunas = computed(() => (this.porDia().length > 20 ? 3 : 10));
+  protected readonly pontualidade = computed(() => pontualidadePorCliente(this.filtradas()));
+  protected readonly motivos = computed(() => porMotivo(this.filtradas()));
+  protected readonly tracos = computed(() => tracosDoDia(this.filtradas()));
+  /** A marca "agora", que some fora das 04h à 01h (018a, RN-8). */
+  protected readonly agora = computed(() => {
+    const hora = this.horaAgora();
+    const m = minutosDoDia(hora);
+    return m >= 240 && m <= 1500 ? { hora, esquerda: posicaoNoDia(m) } : null;
+  });
+  /** Marcadas por dia: as da aba, com os filtros, sem o período (os dias fora dele esmaecem). */
+  protected readonly marcadasPorDia = computed(() => {
+    const f = this.filtros();
+    const termo = normalizar(f.busca);
+    return marcadasPorDia(
+      this.viagens().filter((v) => passa(v, f, termo)),
+      this.hoje(),
+      this.intervalo().de,
+      this.intervalo().ate,
+    );
+  });
+
   protected readonly rotuloDoTotal = computed(() => {
-    const texto = plural(this.filtradas().length, 'viagem', 'viagens');
-    return this.temBuscaOuFiltro() ? `${texto} de ${milhar(this.viagens().length)}` : texto;
+    const n = this.filtradas().length;
+    const { de, ate } = this.intervalo();
+    return `${milhar(n)} ${n === 1 ? 'viagem' : 'viagens'} · ${textoDoPeriodo(de, ate)}`;
   });
+
+  private readonly ordenadas = computed(() =>
+    ordenarViagens(this.filtradas(), this.ordem().coluna, this.ordem().direcao),
+  );
+  /** RN-21: a viagem destacada leva a página para a dela. */
+  protected readonly destaque = this.acoes.destaque;
   protected readonly pagina = computed(() => {
-    const ordem = this.ordem();
-    const lista = ordem
-      ? ordenar(
-          this.filtradas(),
-          (v) => valorDaColuna(v, ordem.coluna),
-          ordem.direcao,
-          (v) => `${v.data} ${v.saidaPrevista ?? ''} ${v.numero}`,
-        )
-      : this.filtradas();
-    return paginar(lista, this.indiceDaPagina(), POR_PAGINA);
+    const lista = this.ordenadas();
+    const destaque = this.destaque();
+    const i = destaque ? lista.findIndex((v) => v.id === destaque) : -1;
+    const indice = i >= 0 ? Math.floor(i / POR_PAGINA) : this.indiceDaPagina();
+    const p = paginar(lista, indice, POR_PAGINA);
+    return { ...p, linhas: p.itens.map(linhaDaTabela) };
   });
+
+  /** "Nova viagem" no cabeçalho (018d, RN-1 e RN-15). */
+  protected readonly podeCriar = computed(() => podeCriarViagem(this.perfil()));
 
   constructor() {
-    // 018b: depois de uma ação (no "⋯", no painel ou no "Desfazer"), a lista recarrega sem o esqueleto.
+    // 018b: depois de uma ação (no painel ou no "Desfazer"), a lista recarrega sem o esqueleto.
     effect(() => {
       const n = this.acoes.mudou();
       if (n !== this.ultimaMudanca) {
@@ -433,39 +335,6 @@ export class ListaDeViagens implements OnInit {
         untracked(() => this.carregar(this.aba(), true));
       }
     });
-  }
-
-  /** As ações do "⋯" para a viagem e o perfil (018b, RN-2, RN-13 e RN-16). */
-  protected acoesDa(v: ResumoDaViagem): AcoesDaViagem {
-    return acoesDaViagem(v, this.hoje(), this.perfil());
-  }
-
-  /** "Nova viagem" no cabeçalho (018d, RN-1 e RN-15). */
-  protected readonly podeCriar = computed(() => podeCriarViagem(this.perfil()));
-
-  /** "Editar" na marcada ou "Corrigir" na concluída, logo depois de "Ver viagem" (018d, RN-17). */
-  protected edicaoDa(v: ResumoDaViagem): 'editar' | 'corrigir' | null {
-    return edicaoDaViagem(v, this.hoje(), this.perfil());
-  }
-
-  protected nova(): void {
-    void this.acoes.nova();
-  }
-
-  protected editar(v: ResumoDaViagem): void {
-    void (this.edicaoDa(v) === 'corrigir' ? this.acoes.corrigir(v) : this.acoes.editar(v));
-  }
-
-  protected cancelar(v: ResumoDaViagem): void {
-    void this.acoes.cancelar(v);
-  }
-
-  protected naoRealizada(v: ResumoDaViagem): void {
-    void this.acoes.naoRealizada(v);
-  }
-
-  protected excluir(v: ResumoDaViagem): void {
-    void this.acoes.excluir(v, this.acoesDa(v));
   }
 
   ngOnInit(): void {
@@ -480,12 +349,13 @@ export class ListaDeViagens implements OnInit {
       .subscribe((aba) => {
         if (aba !== this.abaCarregada) {
           this.indiceDaPagina.set(0);
+          this.ordem.set(ordemInicial(aba));
           this.carregar(aba);
         }
       });
   }
 
-  /** {@code silencioso}: recarrega sem trocar a tabela pelo esqueleto (depois de uma ação, 018b). */
+  /** {@code silencioso}: recarrega sem trocar a tela pelo esqueleto (depois de uma ação, 018b). */
   protected carregar(aba: Aba = this.aba(), silencioso = false): void {
     this.abaCarregada = aba;
     if (!silencioso) {
@@ -494,7 +364,6 @@ export class ListaDeViagens implements OnInit {
     this.servico.listar(aba).subscribe({
       next: (lista) => {
         if (aba === this.abaCarregada) {
-          this.carregadaEm.set(this.relogio.agora().toISOString());
           this.viagens.set(lista);
           this.estado.set('pronto');
         }
@@ -504,13 +373,14 @@ export class ListaDeViagens implements OnInit {
   }
 
   /**
-   * Troca de aba: a busca e os chips continuam e o período volta ao inicial da aba. O painel fecha,
-   * porque a viagem aberta é de outra aba.
+   * Troca de aba: o período e a ordem voltam aos iniciais da aba e o Status é limpo; a busca e os
+   * outros filtros continuam (RN-4). O painel fecha, porque a viagem aberta é de outra aba.
    */
   protected abrirAba(aba: Aba): void {
     this.indiceDaPagina.set(0);
+    this.destaque.set(null);
     void this.router.navigate(['/viagens'], {
-      queryParams: { aba, periodo: null, de: null, ate: null },
+      queryParams: { aba, periodo: null, de: null, ate: null, status: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -528,53 +398,90 @@ export class ListaDeViagens implements OnInit {
     this.mudarEndereco({ problema: this.filtros().problema ? null : 'sim' });
   }
 
-  /** Um atalho de período; nulo tira o período. */
-  protected escolherPeriodo(chave: string | null): void {
-    this.mudarEndereco({ periodo: chave ?? this.semPeriodo(), de: null, ate: null });
+  /** Um atalho; "Personalizado" começa com o intervalo que estava valendo, como no design. */
+  protected escolherPeriodo(chave: string): void {
+    if (chave === PERSONALIZADO) {
+      const { de, ate } = this.intervalo();
+      this.mudarEndereco({ periodo: PERSONALIZADO, de, ate });
+    } else {
+      this.mudarEndereco({ periodo: chave, de: null, ate: null });
+    }
   }
 
-  protected mudarDatas(evento: { chave: 'de' | 'ate'; valor: string }): void {
-    this.mudarEndereco({ periodo: PERSONALIZADO, [evento.chave]: evento.valor || null });
+  protected mudarData(chave: 'de' | 'ate', evento: Event): void {
+    const valor = (evento.target as HTMLInputElement).value;
+    this.mudarEndereco({ periodo: PERSONALIZADO, ...this.intervalo(), [chave]: valor || null });
   }
 
-  protected remover(chave: string): void {
-    this.mudarEndereco(chave === 'periodo' ? { periodo: this.semPeriodo() } : { [chave]: null });
+  /** Clicar numa coluna do gráfico mostra aquele dia (RN-13 e RN-15). */
+  protected verDia(data: string): void {
+    this.mudarEndereco({ periodo: PERSONALIZADO, de: data, ate: data });
   }
 
+  protected remover(ativo: { chave: string; valor?: string }): void {
+    if (ativo.valor !== undefined) {
+      const restantes = (this.filtros().selecao[ativo.chave as ChaveDoChip] ?? []).filter(
+        (v) => v !== ativo.valor,
+      );
+      this.marcar(ativo.chave, restantes);
+    } else {
+      this.mudarEndereco({ [ativo.chave]: null });
+    }
+  }
+
+  /** Tira chips, busca e "Só com problema"; o período fica (RN-8). */
   protected limparTudo(): void {
     this.mudarEndereco({
       q: null,
-      cliente: null,
-      linha: null,
-      status: null,
       problema: null,
-      periodo: this.semPeriodo(),
-      de: null,
-      ate: null,
+      ...Object.fromEntries(CHAVES.map((c) => [c, null])),
     });
   }
 
-  /** Clicar na coluna ordena do menor para o maior; de novo, do maior para o menor. */
+  /** O cartão que filtra marca o filtro; clicar de novo tira (RN-10). */
+  protected marcado(i: Indicador): boolean {
+    const marcados = i.filtro ? (this.filtros().selecao[i.filtro.chave] ?? []) : [];
+    return marcados.length === 1 && marcados[0] === i.filtro!.valor;
+  }
+
+  protected filtrarPeloIndicador(i: Indicador): void {
+    if (i.filtro) {
+      this.marcar(i.filtro.chave, this.marcado(i) ? [] : [i.filtro.valor]);
+    }
+  }
+
+  /** "Ver essas viagens →": Linha e Status: atrasada (RN-11). */
+  protected verAchado(linha: string): void {
+    this.mudarEndereco({ linha, status: 'atrasada' });
+  }
+
+  protected filtrarCliente(cliente: string): void {
+    this.marcar('cliente', [cliente]);
+  }
+
+  /** Clicar na coluna ativa inverte; em outra, começa pela direção dela (RN-18). */
   protected ordenarPor(coluna: ColunaDasViagens): void {
     const atual = this.ordem();
-    this.ordem.set({
-      coluna,
-      direcao: atual?.coluna === coluna && atual.direcao === 'asc' ? 'desc' : 'asc',
-    });
-    this.indiceDaPagina.set(0);
+    this.ordem.set(
+      atual.coluna === coluna
+        ? { coluna, direcao: atual.direcao === 'asc' ? 'desc' : 'asc' }
+        : { coluna, direcao: direcaoInicial(coluna) },
+    );
+    this.irParaPagina(0);
   }
 
   protected setaDa(coluna: ColunaDasViagens): string {
     const atual = this.ordem();
-    return atual?.coluna !== coluna ? '↕' : atual.direcao === 'asc' ? '↑' : '↓';
+    return atual.coluna !== coluna ? '↕' : atual.direcao === 'asc' ? '↑' : '↓';
   }
 
   protected ariaSortDa(coluna: ColunaDasViagens): 'ascending' | 'descending' | 'none' {
     const atual = this.ordem();
-    return atual?.coluna !== coluna ? 'none' : atual.direcao === 'asc' ? 'ascending' : 'descending';
+    return atual.coluna !== coluna ? 'none' : atual.direcao === 'asc' ? 'ascending' : 'descending';
   }
 
   protected irParaPagina(indice: number): void {
+    this.destaque.set(null);
     this.indiceDaPagina.set(indice);
   }
 
@@ -582,18 +489,26 @@ export class ListaDeViagens implements OnInit {
     void this.router.navigate(['/viagens', v.id], { queryParamsHandling: 'preserve' });
   }
 
+  protected nova(): void {
+    void this.acoes.nova();
+  }
+
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
   }
 
-  /** Sem período: "tudo" em Já aconteceram, que tem um período inicial; nada nas outras abas. */
-  private semPeriodo(): string | null {
-    return this.aba() === 'aconteceram' ? SEM_PERIODO : null;
+  private horaAgora(): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(this.relogio.agora());
   }
 
   /** Muda os filtros sem sair da rota atual: com o painel aberto, ele continua aberto. */
   private mudarEndereco(parametros: Record<string, string | null>): void {
-    this.indiceDaPagina.set(0);
+    this.irParaPagina(0);
     void this.router.navigate([], {
       relativeTo: this.rota.firstChild ?? this.rota,
       queryParams: parametros,
@@ -601,4 +516,30 @@ export class ListaDeViagens implements OnInit {
       replaceUrl: true,
     });
   }
+}
+
+/** Busca (nº, linha, motorista ou ônibus, como na 018a), problema e chips; a excluída só com o Status (RN-9). */
+function passa(v: ResumoDaViagem, f: Filtros, termo: string): boolean {
+  const verExcluidas = (f.selecao.status ?? []).includes('excluida');
+  if (v.excluida && !verExcluidas) {
+    return false;
+  }
+  if (f.problema === 'sim' && !temProblema(v)) {
+    return false;
+  }
+  if (f.problema === 'atraso' && !v.acimaDaTolerancia) {
+    return false;
+  }
+  for (const chave of CHAVES) {
+    const marcados = f.selecao[chave] ?? [];
+    if (marcados.length && !marcados.includes(valorNoChip(v, chave))) {
+      return false;
+    }
+  }
+  return (
+    !termo ||
+    [v.numero, v.linha, v.motorista, v.veiculo].some(
+      (c) => c != null && normalizar(c).includes(termo),
+    )
+  );
 }
