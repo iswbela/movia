@@ -1,7 +1,7 @@
 ---
 id: 033a
 titulo: Deixar a tela de Alertas e o sino iguais ao design atual e anexar o documento renovado direto da linha do alerta
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [011a, 011b, 016a, 017a]
 telas: ["docs/design/atual/Alertas.dc.html (versão 1a, cartões): cabeçalho, resumo por severidade, filtro Categoria, grupos, linha do alerta, quadro 'Como funciona', modal 'Anexar documento renovado', aviso no rodapé (toast)", "docs/design/atual/Alertas.dc.html: sino do topo e número ao lado de 'Alertas' no menu lateral", "docs/design/atual/Alertas 1b.dc.html (versão 1b, tabela): avaliada e não adotada (RN-1)"]
@@ -194,6 +194,12 @@ Usuários do seed: `marcela.bastos@exemplo.com.br` (administrador), `diretor.les
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend (`documentos`), sem migração:** o alerta de documento passa a levar, em `detalhe`, o `tipoId`, o `documentoId` atual (nulo no "sem data"), o nome do tipo, se é obrigatório e o nome do dono, para o modal da 011a abrir direto da linha (RN-14, primeira opção). O prazo dos documentos **só na tela de Alertas** passa aos textos do design ("venceu ontem", "venceu há N dias", "vence hoje", "N dia(s)"), numa função própria do `AlertasController`; o Início e a aba Documentos continuam com `AlertasNoInicio.textoDaSituacao` (RN-7). A renovação usa a API que já existe (`POST /api/onibus|motoristas/{id}/documentos`), sem mudança.
+- **Frontend `alertas/`:** cabeçalho com "Exportar" indisponível, pesos 800, linha do alerta na estrutura do design (texto + chip e prazo no mesmo bloco, botões à direita), "Anexar" (pílula cinza) só para o administrador nas linhas de documento, quadro "Como funciona" com os textos da RN-9, chip "problema" entre "Todas" e "documento" (016c já está na `main`). "Anexar" abre o `ModalDoDocumento` (011a) com o texto da linha no subtítulo e "Salvar e encerrar alerta"; ao salvar, recarrega a lista em silêncio, atualiza o total do topo e mostra o aviso do rodapé (`AvisosService`).
+- **Casca:** o total do sino passa a um sinal do `AlertasService`, lido pelo sino e pelo novo número ao lado de "Alertas" no menu (mesma consulta); a tela de Alertas atualiza esse sinal depois de anexar. Selo do sino e do menu no vermelho da marca. Mudança mínima em `casca.ts/html/scss` (a 035, PR #78, mexe na casca).
+- **Modal (011a):** dois campos opcionais nos dados (`subtitulo` e `rotuloDoBotao`), sem mudar o comportamento na ficha.
+- **Testes:** `AlertasComOSeedTest` (textos de prazo, detalhe), novo `AnexarNosAlertasComOSeedTest` (seed + MinIO, relógio em 06/10/2026: CA-2 a CA-5), `AlertasIsolamentoTest` (CA-4 "sem data" e CA-8), specs de componente de Alertas, casca e modal, e o e2e `alertas.spec.ts`.
+- **Riscos:** testes da 016a/017a/016c que conferem os textos de prazo em Alertas mudam de propósito; conflito pequeno com a 035 na casca e no cabeçalho de Alertas ("Configurar avisos").
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/033a-alertas-fiel-ao-design`.
 
