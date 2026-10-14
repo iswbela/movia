@@ -5,6 +5,9 @@ const ENTRADA = 30_000;
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
+// A entrada sozinha pode levar os 30 s do padrão do teste: cada teste tem o dobro.
+test.describe.configure({ timeout: 2 * ENTRADA });
+
 /**
  * Demanda 016a, ponta a ponta com o seed. O relógio é o de verdade e as datas dos documentos são
  * fixas (plano acelerado, seção 4): os números mudam com o tempo, então o teste confere que eles
