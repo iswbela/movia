@@ -194,24 +194,36 @@
   --mv-gaveta-sombra: -24px 0 48px rgba(20, 24, 40, 0.14);
   --mv-gaveta-listra: #fafafa;
 
-  /* Mapa (025): uma cor por contrato, na ordem dos contratos, sem o azul dos veículos em viagem.
-     O Leaflet desenha com atributos SVG: a tela lê estes valores com getComputedStyle. */
-  --mv-mapa-contrato-1: #e11d2e;
-  --mv-mapa-contrato-2: #2f9e44;
-  --mv-mapa-contrato-3: #e8590c;
-  --mv-mapa-contrato-4: #7048e8;
-  --mv-mapa-contrato-5: #0c8599;
-  --mv-mapa-contrato-6: #c2255c;
-  --mv-mapa-contrato-7: #5c940d;
-  --mv-mapa-contrato-8: #495057;
-  --mv-mapa-ponto-fundo: #ffffff;
-  --mv-mapa-veiculo: #2f6fd6;
-  --mv-mapa-veiculo-halo: rgba(47, 111, 214, 0.35);
-  --mv-mapa-veiculo-trilho: #f0eeed;
-  --mv-mapa-veiculo-chegada: #7d7979;
-  --mv-mapa-fundo: #eef0ec;
+  /* Mapa (040, design Mapa.html): a cor de cada situação (bolinha, anel da pílula e selo), com o fundo e
+     o texto do selo; o vermelho do documento é o da marca (ADR-011). O Leaflet desenha os traços com
+     atributos SVG: a tela lê estes valores com getComputedStyle. */
+  --mv-mapa-em-viagem: #2f6fd6;
+  --mv-mapa-em-viagem-fundo: #e8eefb;
+  --mv-mapa-em-viagem-texto: #2456a8;
+  --mv-mapa-aguardando: #2a9d4f;
+  --mv-mapa-aguardando-fundo: #eaf6ef;
+  --mv-mapa-aguardando-texto: #1b6b33;
+  --mv-mapa-garagem: #6b6966;
+  --mv-mapa-garagem-fundo: #f0f1f3;
+  --mv-mapa-garagem-texto: #4b4a48;
+  --mv-mapa-oficina: #e0702a;
+  --mv-mapa-oficina-fundo: #fff5ea;
+  --mv-mapa-oficina-texto: #a3470a;
+  --mv-mapa-documento: var(--mv-cor-marca);
+  --mv-mapa-documento-fundo: #fdecea;
+  --mv-mapa-documento-texto: var(--mv-cor-marca-hover);
+  --mv-mapa-grafite: #24221f;
+  --mv-mapa-grafite-hover: #3a3835;
+  --mv-mapa-trajeto-feito: #8a8986;
+  --mv-mapa-fundo: #eef0f2;
   --mv-mapa-fundo-sem-camada: #e9ebe7;
-  --mv-mapa-portaria: #1f2937;
+  --mv-mapa-sombra-controle: 0 2px 8px rgba(20, 24, 40, 0.12);
+  --mv-mapa-sombra-painel: 0 18px 48px rgba(20, 24, 40, 0.22);
+  --mv-mapa-texto-claro: #d6d4d0;
+  --mv-mapa-texto-claro-apoio: #b0afad;
+  --mv-mapa-apoio: #8a8986;
+  --mv-mapa-interruptor: #dcdee2;
+  --mv-mapa-divisor: #f0f1f3;
 
   /* Tipografia */
   --mv-fonte: 'Poppins', system-ui, sans-serif;
@@ -282,48 +294,4 @@ a:hover {
 
 .mv-veu-modal-claro {
   background: rgba(36, 34, 31, 0.45);
-}
-
-/* Marcadores do Mapa (025), criados pelo Leaflet fora dos componentes. */
-.mv-veiculo-no-mapa {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--mv-mapa-veiculo);
-  color: var(--mv-cor-branco);
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-
-  &.selecionado {
-    outline: 3px solid var(--mv-mapa-veiculo-halo);
-  }
-}
-
-/* A portaria do cliente: um marcador só para todas as linhas que chegam nela. */
-.mv-ponto-de-chegada {
-  border: 3px solid var(--mv-mapa-portaria);
-  border-radius: 4px;
-  background: var(--mv-cor-branco);
-}
-
-.mv-rotulo-da-portaria.leaflet-tooltip {
-  padding: 2px 8px;
-  border: none;
-  border-radius: 999px;
-  background: var(--mv-cor-branco);
-  color: var(--mv-mapa-portaria);
-  font-family: var(--mv-fonte);
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.15);
-
-  &::before {
-    display: none;
-  }
-
-  &.apagado {
-    opacity: 0.4;
-  }
 }
