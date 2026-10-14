@@ -401,6 +401,7 @@ describe('Caixa projetado: a tela (030b)', () => {
 
   it('Início: ?ver=caixa rola até o Caixa projetado', async () => {
     const rolar = vi.fn();
+    const tinhaProprio = Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'scrollIntoView');
     const original = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = rolar;
     try {
@@ -408,7 +409,12 @@ describe('Caixa projetado: a tela (030b)', () => {
       await new Promise((r) => setTimeout(r));
       expect(rolar).toHaveBeenCalled();
     } finally {
-      HTMLElement.prototype.scrollIntoView = original;
+      // Sem o próprio, devolve o herdado; atribuir undefined esconderia o stub de outros testes.
+      if (tinhaProprio) {
+        HTMLElement.prototype.scrollIntoView = original;
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
     }
   });
 });
