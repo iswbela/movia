@@ -79,8 +79,11 @@ export class Casca implements OnInit {
   private readonly urlAtual = signal('');
   /** Na tela de Alertas, o sino fica vermelho-claro (038 RN-7). */
   protected readonly naTelaDeAlertas = computed(() => this.urlAtual().startsWith('/alertas'));
-  /** Total de alertas do sino (016a); nulo enquanto não chega ou se a consulta falhar (sem selo). */
-  protected readonly totalDeAlertas = signal<number | null>(null);
+  /**
+   * Total de alertas do sino e do número do menu (016a; 033a, RN-13); nulo enquanto não chega ou se a
+   * consulta falhar (sem número). Fica no serviço para a tela de Alertas atualizá-lo depois de anexar.
+   */
+  protected readonly totalDeAlertas = this.alertas.totalNoTopo;
   /** Uma contagem do sino por vez: o clique no menu e a navegação que ele causa pedem juntos. */
   private contando = false;
 
@@ -164,6 +167,12 @@ export class Casca implements OnInit {
 
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
+  }
+
+  /** Nome acessível do item "Alertas" com o número (033a, RN-13): "Alertas, 10 alertas". */
+  protected nomeDoItem(item: ItemDoMenu): string | null {
+    const total = item.rota === '/alertas' ? this.totalDeAlertas() : null;
+    return total ? `${item.rotulo}, ${total} ${total === 1 ? 'alerta' : 'alertas'}` : null;
   }
 
   private contarAlertas(): void {

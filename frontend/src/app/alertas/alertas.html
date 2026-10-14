@@ -17,6 +17,11 @@
           Configurar avisos
         </a>
       }
+      <!-- Exportar ainda não existe (016a, fora do escopo): indisponível, no padrão do menu (033a, RN-10). -->
+      <button type="button" class="botao-claro indisponivel" aria-disabled="true">
+        Exportar<span class="mv-somente-leitor"> (em breve)</span>
+        <span class="dica" aria-hidden="true">Em breve</span>
+      </button>
     </header>
 
     @switch (estado()) {
@@ -102,33 +107,40 @@
                   @for (a of g.itens; track a.donoId + a.texto) {
                     <div class="alerta">
                       <div class="corpo">
-                        <div class="texto">{{ a.texto }}</div>
-                        <span class="chip-categoria">{{ a.categoria }}</span>
+                        <div class="bloco">
+                          <div class="texto">{{ a.texto }}</div>
+                          <span class="chip-categoria">{{ a.categoria }}</span>
+                        </div>
+                        <div class="prazo">
+                          <div class="dias">{{ a.prazo }}</div>
+                          <div class="data">{{ a.complemento ?? dataBrasileira(a.validade) }}</div>
+                        </div>
                       </div>
-                      <div class="prazo">
-                        <div class="dias">{{ a.prazo }}</div>
-                        <div class="data">{{ a.complemento ?? dataBrasileira(a.validade) }}</div>
-                      </div>
-                      @if (idDoAviso(a); as aviso) {
-                        <a class="ver" [routerLink]="['/pendencias', aviso]">Ver o aviso</a>
-                      } @else if (a.categoria === 'preventiva' && a.detalhe) {
-                        @if (a.detalhe.osAberta; as os) {
-                          <a class="ver" [routerLink]="['/manutencao/os', os.id]">Ver {{ os.numero }}</a>
-                        } @else if (podeAbrirOs()) {
-                          <button type="button" class="ver" (click)="gerarOs(a)">Gerar OS</button>
+                      <div class="acoes-do-alerta">
+                        @if (idDoAviso(a); as aviso) {
+                          <a class="ver" [routerLink]="['/pendencias', aviso]">Ver o aviso</a>
+                        } @else if (a.categoria === 'preventiva' && a.detalhe) {
+                          @if (a.detalhe.osAberta; as os) {
+                            <a class="ver" [routerLink]="['/manutencao/os', os.id]">Ver {{ os.numero }}</a>
+                          } @else if (podeAbrirOs()) {
+                            <button type="button" class="ver" (click)="gerarOs(a)">Gerar OS</button>
+                          } @else {
+                            <a
+                              class="ver"
+                              [routerLink]="['/cadastros/onibus', a.donoId]"
+                              [queryParams]="{ aba: 'manutencao' }"
+                              >Ver plano</a
+                            >
+                          }
                         } @else {
-                          <a
-                            class="ver"
-                            [routerLink]="['/cadastros/onibus', a.donoId]"
-                            [queryParams]="{ aba: 'manutencao' }"
-                            >Ver plano</a
-                          >
+                          <a class="ver" [routerLink]="rotaDoDono(a)" [queryParams]="{ aba: 'documentos' }">{{
+                            textoDoLink(a)
+                          }}</a>
                         }
-                      } @else {
-                        <a class="ver" [routerLink]="rotaDoDono(a)" [queryParams]="{ aba: 'documentos' }">{{
-                          textoDoLink(a)
-                        }}</a>
-                      }
+                        @if (podeAnexar() && documentoDoAlerta(a)) {
+                          <button type="button" class="anexar" [attr.aria-label]="'Anexar: ' + a.texto" (click)="anexar(a)">Anexar</button>
+                        }
+                      </div>
                     </div>
                   }
                 </section>
@@ -161,7 +173,7 @@
                 <span><b>Planejamento</b> — {{ resumo()[3].subtitulo }}.</span>
               </li>
             </ul>
-            <p class="nota">Renovar o documento na ficha atualiza a validade e tira o alerta.</p>
+            <p class="nota">Anexar o documento renovado atualiza a validade e encerra o alerta.</p>
           </aside>
         </div>
       }

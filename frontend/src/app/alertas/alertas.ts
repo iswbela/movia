@@ -1,8 +1,21 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
+import { AvisosService } from '../compartilhado/avisos';
+import { Relogio } from '../compartilhado/relogio';
+import { hojeEmSaoPaulo } from '../documentos/aba-documentos';
+import {
+  DocumentoRegistrado,
+  LinhaDeDocumento,
+  SituacaoDoDocumento,
+  donoMotorista,
+  donoOnibus,
+} from '../documentos/documento';
+import { DadosDoModal, ModalDoDocumento } from '../documentos/modal-do-documento';
 import { AcoesDaOs } from '../manutencao/acoes-da-os';
 import { podeMexerNaOs } from '../manutencao/manutencao';
 import { SessaoService } from '../nucleo/sessao';
@@ -13,6 +26,7 @@ import {
   SEVERIDADES,
   SeveridadeDoAlerta,
   dataBrasileira,
+  documentoDoAlerta,
   idDoAviso,
   rotaDoDono,
 } from './alertas-api';
@@ -25,13 +39,13 @@ const ROTULOS: Record<SeveridadeDoAlerta, string> = {
 };
 
 /**
- * Categorias do design. "documento" (016a), "problema" (016c, logo depois de documento) e "preventiva"
+ * Categorias, na ordem do design (033a, RN-4). "problema" (016c), "documento" (016a) e "preventiva"
  * (017a) existem; as outras ficam "Em breve" (004, RN-2).
  */
 const CATEGORIAS = [
   { valor: 'todas', rotulo: 'Todas', disponivel: true },
-  { valor: 'documento', rotulo: 'documento', disponivel: true },
   { valor: 'problema', rotulo: 'problema', disponivel: true },
+  { valor: 'documento', rotulo: 'documento', disponivel: true },
   { valor: 'preventiva', rotulo: 'preventiva', disponivel: true },
   { valor: 'jornada', rotulo: 'jornada', disponivel: false },
   { valor: 'contrato', rotulo: 'contrato', disponivel: false },
@@ -40,11 +54,20 @@ const CATEGORIAS = [
   { valor: 'multa', rotulo: 'multa', disponivel: false },
 ] as const;
 
+/** Situação da linha do modal (011a) a partir do grupo do alerta. */
+const SITUACAO_DO_GRUPO: Record<SeveridadeDoAlerta, SituacaoDoDocumento> = {
+  vencido: 'VENCIDO',
+  critico: 'CRITICO',
+  atencao: 'ATENCAO',
+  planejamento: 'SEM_DATA',
+};
+
 /**
- * Vencimentos e alertas (demandas 016a e 017a, design Alertas): resumo por severidade, filtro de
- * categoria, grupos e o quadro "Como funciona". Documentos e preventivas, tudo calculado na hora pelo
- * backend. Na linha de preventiva, o atalho é "Ver OS-<nº>" (OS aberta ligada ao item), "Gerar OS"
- * (quem abre OS, 024c RN-11) ou "Ver plano" (017a, RN-5).
+ * Vencimentos e alertas (demandas 016a, 017a e 033a, design Alertas versão 1a): resumo por severidade,
+ * filtro de categoria, grupos e o quadro "Como funciona". Documentos e preventivas, tudo calculado na
+ * hora pelo backend. Na linha de preventiva, o atalho é "Ver OS-<nº>" (OS aberta ligada ao item),
+ * "Gerar OS" (quem abre OS, 024c RN-11) ou "Ver plano" (017a, RN-5). Na linha de documento, o
+ * administrador tem "Anexar", que abre o modal da 011a (033a, RN-8).
  */
 @Component({
   selector: 'mv-alertas',
@@ -59,6 +82,9 @@ export class Alertas implements OnInit {
   private readonly sessaoService = inject(SessaoService);
   private readonly destruir = inject(DestroyRef);
   private readonly acoes = inject(AcoesDaOs);
+  private readonly dialogo = inject(Dialog);
+  private readonly avisos = inject(AvisosService);
+  private readonly relogio = inject(Relogio);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>('carregando');
   protected readonly painel = signal<PainelDeAlertas | null>(null);
@@ -68,6 +94,9 @@ export class Alertas implements OnInit {
   protected readonly dataBrasileira = dataBrasileira;
   protected readonly rotaDoDono = rotaDoDono;
   protected readonly idDoAviso = idDoAviso;
+  protected readonly documentoDoAlerta = documentoDoAlerta;
+  /** Só o administrador renova documentos (011a RN-28; 011b): "Anexar" (033a, RN-8). */
+  protected readonly podeAnexar = this.sessaoService.podeAdministrar;
   /** "Configurar avisos" no cabeçalho: só o administrador, que muda os prazos (035, RN-8). */
   protected readonly podeConfigurar = computed(() => this.sessaoService.podeAdministrar());
   /** Administrador, diretor e manutenção abrem OS: "Gerar OS" na preventiva sem OS (024c RN-11). */
@@ -170,6 +199,62 @@ export class Alertas implements OnInit {
           }
         : p,
     );
+  }
+
+  /**
+   * "Anexar" na linha de documento (033a, RN-8): o modal da 011a com o texto da linha. Ao salvar, a
+   * lista, o resumo, o sino e o número do menu se atualizam sem recarregar a página, e o aviso do
+   * rodapé diz se o alerta foi encerrado. Cancelar não grava, e o foco volta ao botão da linha.
+   */
+  protected async anexar(a: Alerta): Promise<void> {
+    const doc = documentoDoAlerta(a);
+    if (!doc) {
+      return;
+    }
+    const dono =
+      a.donoTipo === 'veiculo'
+        ? donoOnibus(a.donoId, doc.dono.split(' ').pop() ?? doc.dono)
+        : donoMotorista(a.donoId, doc.dono);
+    const linha: LinhaDeDocumento = {
+      tipoId: doc.tipoId,
+      tipo: doc.tipo,
+      obrigatorio: doc.obrigatorio,
+      aberturaRegistrada: false,
+      documentoId: doc.documentoId,
+      validade: a.validade,
+      situacao: SITUACAO_DO_GRUPO[a.severidade],
+      diasParaVencer: null,
+      temArquivo: false,
+      arquivoNome: null,
+    };
+    const ref = this.dialogo.open<DocumentoRegistrado, DadosDoModal>(ModalDoDocumento, {
+      data: { dono, linha, hoje: hojeEmSaoPaulo(this.relogio.agora()), textoDoAlerta: a.texto },
+      ariaLabelledBy: 'mv-titulo-documento',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    const registrado = await firstValueFrom(ref.closed);
+    if (!registrado) {
+      return;
+    }
+    this.servico.listar().subscribe({
+      next: (p) => {
+        this.painel.set(p);
+        this.servico.totalNoTopo.set(p.alertas.length);
+        const continua = p.alertas.some(
+          (x) => x.donoId === a.donoId && documentoDoAlerta(x)?.tipoId === doc.tipoId,
+        );
+        this.avisos.mostrar({
+          texto: continua
+            ? '✓ Documento anexado e validade atualizada.'
+            : '✓ Documento anexado e validade atualizada. Alerta encerrado.',
+        });
+      },
+      // O documento foi salvo; sem a lista nova, a tela pede para carregar de novo.
+      error: () => {
+        this.avisos.mostrar({ texto: '✓ Documento anexado e validade atualizada.' });
+        this.estado.set('erro');
+      },
+    });
   }
 
   protected textoDoLink(a: Alerta): string {
