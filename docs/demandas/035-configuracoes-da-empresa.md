@@ -176,6 +176,11 @@ Branch: `demanda/035-configuracoes-da-empresa`. Migração **V54** (`V54__config
 - A solução sugerida da Escala, que reaproveita a mensagem da 015c, também ganha o rodapé, para o texto mostrado e o link do WhatsApp serem iguais.
 - README: as faixas saem do "a equipe Movia muda no banco"; HANDOFF §12: "upload de logo por empresa" sai das demandas futuras.
 
+**Verificação (14/10/2026)**
+- Backend: `./mvnw verify` completo, 750 testes, sem falhas (BUILD SUCCESS).
+- Frontend: `npm run lint`, `npm test` (850 testes) e `npm run build` ok.
+- Ponta a ponta: `scripts/verificar.sh --so-e2e e2e/configuracoes.spec.ts` (portas 5462/9064/8162/4262), 4 testes passaram. Na primeira rodada, o CA-5 do ponta a ponta esperava o curso do Thiago Santos fora dos alertas, mas as validades da massa são datas fixas e, em 14/10, ele vence em 20 dias (ainda "Atenção" com 20). O teste passou a conferir os subtítulos "até 7 dias" e "até 20 dias"; o efeito em cada documento continua coberto por `ConfiguracoesComOSeedTest` (CA-5), com o relógio da massa.
+
 **Débitos técnicos**
 - Os logos antigos ficam no storage e registrados em `empresa_logo`, sem tela para vê-los.
 - `faixa_severidade` continua mapeada como entidade JPA sem a coluna `versao` (lida e gravada por SQL em `FaixasDosPrazosJdbc`).

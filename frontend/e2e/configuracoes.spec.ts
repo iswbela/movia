@@ -111,7 +111,9 @@ test('035 CA-1 e CA-5: ?secao=prazos rola até os prazos, e as faixas 7 e 20 val
 
     await page.goto('/alertas');
     await expect(page.locator('.cartao-resumo.critico .sub')).toHaveText('até 7 dias');
-    await expect(page.locator('.alerta', { hasText: 'Curso de transporte coletivo — Thiago Santos' })).toHaveCount(0);
+    // As validades dos documentos da massa são datas fixas: qual documento muda de faixa depende do dia em que o
+    // teste roda. O efeito em cada documento está em ConfiguracoesComOSeedTest (CA-5), com o relógio da massa.
+    await expect(page.locator('.cartao-resumo.atencao .sub')).toHaveText('até 20 dias');
   } finally {
     await page.goto('/configuracoes?secao=prazos');
     const volta = secao(page, 'Prazos dos documentos');
