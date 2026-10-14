@@ -118,6 +118,7 @@ class ServicoDeImportacao {
 				.map(l -> l.celulas().get(coluna).texto().strip())
 				.filter(t -> !t.isEmpty())
 				.limit(3)
+				.map(importador::amostra)
 				.toList();
 			colunas.add(new Coluna(i, planilha.titulos().get(i), exemplos, sugestoes.get(i)));
 		}
@@ -158,7 +159,8 @@ class ServicoDeImportacao {
 				List<RegistroDasImportacoes.LinhaComErro> comErro = r.linhas()
 					.stream()
 					.filter(l -> l.situacao() == Situacao.COM_ERRO)
-					.map(l -> new RegistroDasImportacoes.LinhaComErro(l.linha(), l.identificacao(), l.mensagens()))
+					.map(l -> new RegistroDasImportacoes.LinhaComErro(l.linha(),
+							importador.registraIdentificacaoDosErros() ? l.identificacao() : List.of(), l.mensagens()))
 					.toList();
 				UUID id = registro.registrar(new RegistroDasImportacoes.Novo(empresa, importador.oQue(),
 						Instant.now(relogio), autor.usuarioId(), autor.nome(), p.arquivo(), p.aba(), r.linhasLidas(),
@@ -182,7 +184,10 @@ class ServicoDeImportacao {
 
 	RegistroDasImportacoes.Detalhe detalhe(String oQue, UUID id) {
 		ImportadorDePlanilha importador = importador(oQue);
-		return transacao.execute(s -> registro.detalhe(importador.oQue(), id))
+		return transacao
+			.execute(s -> registro.detalhe(importador.oQue(), id)
+				.map(d -> new RegistroDasImportacoes.Detalhe(d.resumo(), importador.noDetalhe(d.cadastrados()),
+						d.linhasComErro())))
 			.orElseThrow(ProblemaDaImportacao::naoEncontrada);
 	}
 

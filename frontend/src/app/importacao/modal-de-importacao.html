@@ -96,7 +96,9 @@
                                 @for (l of d.linhasComErro; track l.linha) {
                                   <li>
                                     <span class="num">Linha {{ l.linha }}</span>
-                                    <span>{{ l.identificacao.join(' · ') }}</span>
+                                    @if (l.identificacao.length) {
+                                      <span>{{ l.identificacao.join(' · ') }}</span>
+                                    }
                                     <span class="msg">{{ l.mensagens.join(' ') }}</span>
                                   </li>
                                 }
@@ -169,25 +171,28 @@
         }
         <p class="apoio">* Campo obrigatório.</p>
 
-        <fieldset class="padroes">
-          <legend>Para as linhas sem essa informação</legend>
-          @for (p of l.padroes; track p.campo) {
-            <div class="padrao" role="group" [attr.aria-label]="p.rotulo">
-              <span class="rotulo-do-padrao">{{ p.rotulo }}</span>
-              @for (o of p.opcoes; track o.valor) {
-                <button
-                  type="button"
-                  class="opcao"
-                  [class.marcada]="padroes()[p.campo] === o.valor"
-                  [attr.aria-pressed]="padroes()[p.campo] === o.valor"
-                  (click)="escolherPadrao(p.campo, o.valor)"
-                >
-                  {{ o.rotulo }}
-                </button>
-              }
-            </div>
-          }
-        </fieldset>
+        <!-- Os motoristas não têm valores padrão (012b, RN-4): sem o bloco. -->
+        @if (l.padroes.length) {
+          <fieldset class="padroes">
+            <legend>Para as linhas sem essa informação</legend>
+            @for (p of l.padroes; track p.campo) {
+              <div class="padrao" role="group" [attr.aria-label]="p.rotulo">
+                <span class="rotulo-do-padrao">{{ p.rotulo }}</span>
+                @for (o of p.opcoes; track o.valor) {
+                  <button
+                    type="button"
+                    class="opcao"
+                    [class.marcada]="padroes()[p.campo] === o.valor"
+                    [attr.aria-pressed]="padroes()[p.campo] === o.valor"
+                    (click)="escolherPadrao(p.campo, o.valor)"
+                  >
+                    {{ o.rotulo }}
+                  </button>
+                }
+              </div>
+            }
+          </fieldset>
+        }
       }
       @if (faltando(); as falta) {
         <p class="erro" role="alert">{{ falta }}</p>
