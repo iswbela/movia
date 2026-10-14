@@ -1,7 +1,7 @@
 ---
 id: 033a
 titulo: Deixar a tela de Alertas e o sino iguais ao design atual e anexar o documento renovado direto da linha do alerta
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [011a, 011b, 016a, 017a]
 telas: ["docs/design/atual/Alertas.dc.html (versão 1a, cartões): cabeçalho, resumo por severidade, filtro Categoria, grupos, linha do alerta, quadro 'Como funciona', modal 'Anexar documento renovado', aviso no rodapé (toast)", "docs/design/atual/Alertas.dc.html: sino do topo e número ao lado de 'Alertas' no menu lateral", "docs/design/atual/Alertas 1b.dc.html (versão 1b, tabela): avaliada e não adotada (RN-1)"]
@@ -201,9 +201,48 @@ Usuários do seed: `marcela.bastos@exemplo.com.br` (administrador), `diretor.les
 - **Testes:** `AlertasComOSeedTest` (textos de prazo, detalhe), novo `AnexarNosAlertasComOSeedTest` (seed + MinIO, relógio em 06/10/2026: CA-2 a CA-5), `AlertasIsolamentoTest` (CA-4 "sem data" e CA-8), specs de componente de Alertas, casca e modal, e o e2e `alertas.spec.ts`.
 - **Riscos:** testes da 016a/017a/016c que conferem os textos de prazo em Alertas mudam de propósito; conflito pequeno com a 035 na casca e no cabeçalho de Alertas ("Configurar avisos").
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/033a-alertas-fiel-ao-design`.
+Branch: `demanda/033a-alertas-fiel-ao-design`. Sem migração.
+
+**Como testar manualmente** (seed local, `docker compose up --build`):
+1. Entre como `diretor.lessa@exemplo.com.br` e abra Alertas: cabeçalho sem "versão 1a", "Exportar" cinza com "Em breve" ao passar o mouse, números em 800, prazos curtos ("venceu há N dias", "venceu ontem", "N dias"), "Ver veículo"/"Ver motorista" em todas as linhas de documento, nenhum "Anexar". O número ao lado de "Alertas" no menu é o mesmo do sino.
+2. Abra a ficha do 1011 na aba Documentos e o Início: os textos continuam "vencido há N dias" / "vence em N dias".
+3. Entre como `marcela.bastos@exemplo.com.br`: "Anexar" nas linhas de documento (não nas de preventiva nem na do aviso). Anexe o seguro do 1003 com uma validade de 2027: o modal fecha, aparece "✓ Documento anexado e validade atualizada. Alerta encerrado.", a linha sai e o resumo, o sino e o menu mudam sem recarregar. "Cancelar" ou Esc fecham sem gravar e o foco volta ao "Anexar".
+
+**Testes por CA**
+| CA | Testes |
+|---|---|
+| CA-1 | `AlertasComOSeedTest.ca1_016a_017a_ca14_016c_…` (textos de prazo do design), `ca3_033a_linhaDeDocumentoLevaOTipoEODocumentoAtualParaOModal`; `alertas.spec.ts` › "033a" › CA-1 (cabeçalho, linhas, "Como funciona"); `casca.spec.ts` › "033a" › CA-1 e CA-6; e2e `alertas.spec.ts` › "033a CA-1 e CA-6" |
+| CA-2 | `AlertasComOSeedTest.ca2_033a_textosCurtosSoEmAlertas_oInicioContinuaComOsDa011a` (06/10, 14/10 e 15/10, Alertas e Início), `rn7_033a_prazoNaTelaDeAlertas`; a aba Documentos continua com `textoDaSituacao` (`documento.spec.ts`, sem mudança) |
+| CA-3 | `AnexarNosAlertasComOSeedTest.ca3_ca4_anexarOSeguroDo1003…` (5 · 1 · 4 · 0 com o aviso do 1009, sino 10, Início 5/1/4, histórico com Marcela Bastos, validade e arquivo); `alertas.spec.ts` › CA-3 (7 "Anexar", modal, envio, aviso, total 9 sem recarregar); `modal-do-documento.spec.ts` › 033a CA-3; `casca.spec.ts` › CA-3; e2e "033a CA-3 e CA-4" (aferição do 1006) |
+| CA-4 | `AnexarNosAlertasComOSeedTest.ca4_dataPassada…`, `ca4_novaValidadeAindaNaFaixa…`, `ca3_ca4_…` (409), `ca4_anexarOToxicologico…` (arquivo sensível); `AlertasIsolamentoTest.ca4_033a_anexarNoSemData…`; `alertas.spec.ts` › CA-4 (20/10, data passada, Cancelar e foco, "Informar documento", rota do motorista); `modal-do-documento.spec.ts` › 033a CA-4 |
+| CA-5 | `AnexarNosAlertasComOSeedTest.ca5_…` (403 em ProblemDetail para administrativo, tráfego, manutenção e diretor; Edson 4 · 1 · 3 · 0 e 8, com o aviso do 1009); `alertas.spec.ts` › CA-5 por perfil; cliente e motorista: `AlertasComOSeedTest.ca4_016a_ca6_017a_cliente…`, `AlertasIsolamentoTest.ca4_motoristaRecebe403…`, `casca.spec.ts` › 016a RN-5 |
+| CA-6 | `casca.spec.ts` › "033a" (mesmo total, uma consulta por navegação, zero, falha) |
+| CA-7 | `alertas.spec.ts` › CA-1 e CA-7 (Exportar não faz nada), CA-7 (RN-4) chips |
+| CA-8 | `AlertasIsolamentoTest.ca8_033a_adminDeBVeSoOSeguroDeBERenovarComOsIdsDeARecebe404` |
+| CA-9 | `alertas.spec.ts` › 016a CA-8 (esqueleto, erro, vazio), CA-2 (filtros), RN-5 (403), 033a CA-9 (rede cai e 409 ao salvar) |
+| CA-10 | capturas em `docs/qa/capturas/033a/` (design, design-modal, app-diretor, app-administradora, app-modal, app-celular) |
+
+**Decisões**
+- RN-14: o alerta de documento traz em `detalhe` o `tipoId`, o `documentoId` atual (nulo no "sem data"), o nome do tipo, se é obrigatório e o nome do dono; o modal abre sem ler a aba do dono.
+- RN-7: os textos curtos ficam numa função própria do `AlertasController` (`prazoNaTela`); o Início usa a da 011a, sem mudança.
+- O total do sino virou um sinal do `AlertasService` (`totalNoTopo`), lido pelo sino e pelo número do menu; depois de anexar, a tela de Alertas recarrega a lista em silêncio e atualiza esse sinal com o tamanho dela (é o mesmo cálculo do `/api/alertas/total`).
+- O modal da 011a ganhou o campo opcional `textoDoAlerta`: com ele, o subtítulo é o texto da linha, o botão é "Salvar e encerrar alerta" e o desenho é o do modal de Alertas (título 800, botão vermelho da marca). No "sem data" continua "Informar documento" / "Salvar".
+- O aviso do rodapé usa o `AvisosService` (pílula grafite, centro embaixo), sem "Desfazer". Textos [HIPÓTESE] da RN-8 adotados como estão.
+- RN-4: o chip "problema" foi para entre "Todas" e "documento" (ordem do design); o teste `ligacoes-016c.spec.ts` foi ajustado, com comentário.
+- RN-12/RN-13: selo do sino e número do menu no vermelho da marca (`--mv-cor-marca`), como pede o CA-10.
+- CA-4, "nova validade ainda na faixa": no teste com o seed, o seguro do 1003 já é renovado para 2027 no CA-3 (mesma massa), então o caso "continua em alerta" usa a aferição do 1006 (04/11/2026, "29 dias", continua em Atenção). Nos testes de componente, o caso é o do seguro com 20/10/2026.
+- CA-8: com o ônibus ou o tipo de A, a renovação responde 404 e nada de A muda. Mandar o id do documento de A no ônibus de B, com o tipo de B, responde 409 (o documento informado não é o atual de B) e também não muda nada: não mexi na API (RN-14).
+- O e2e anexa a aferição do 1006 (e não o seguro do 1003), porque o seguro do 1003 aparece em outros specs; o e2e usa o relógio de verdade.
+- No celular, prazo longo (o "Em andamento · Júlio Ramos (tráfego)" do aviso da 016c) desce para baixo do texto em vez de espremê-lo.
+- Novos tokens: `--mv-alerta-discreto`, `--mv-alerta-botao-cinza-hover`, `--mv-alerta-botao-claro-hover` e `--mv-documento-area-borda`.
+
+**Diferenças em relação ao design (todas aceitas no CA-10):** Poppins e o vermelho da marca; sem "versão 1a · ver 1b", "Reiniciar demo", busca e "Quem recebe os avisos"; números e linhas da massa (com o aviso do 1009 da 016c); nomes do catálogo da 011a; "Ver veículo"/"Ver motorista" em todas as linhas de documento; sem "Em andamento" e "Adiar"; sem "Configurar avisos"; "Exportar" indisponível; sem o cartão "Problemas de hoje" e a linha "Problema" do "Como funciona"; chips "Em breve"; "Como funciona" sem os trechos de jornada, contrato, idade e consumo e sem "Os prazos são configuráveis."; toast sem "Desfazer". Fora da lista: o véu do modal é o claro do sistema (`mv-veu-modal-claro`), o mesmo da ficha.
+
+**Débitos e pendências**
+- "Configurar avisos" e "Os prazos são configuráveis." entram com a 035 (PR #78), que mexe no cabeçalho desta tela e na casca: o merge das duas pode pedir ajuste manual nesses trechos.
+- A linha "Problema" do "Como funciona" e o cartão "Problemas de hoje" seguem para a 016c/revisão da coordenação (ver "Notas do analista").
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/033a-alertas-fiel-ao-design.md`.
+Sem QA, por decisão da Isabela.

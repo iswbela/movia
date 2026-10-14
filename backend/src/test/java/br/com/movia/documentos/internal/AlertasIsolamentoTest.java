@@ -181,7 +181,7 @@ class AlertasIsolamentoTest extends TesteIntegrado {
 
 	@Test
 	void ca4_033a_anexarNoSemDataInformaODocumentoEALinhaSaiDePlanejamento() throws Exception {
-		UUID e = BancoComoDono.criarEmpresa("Viação Épsilon da 033a", true);
+		UUID e = BancoComoDono.criarEmpresa("Viação Epsilon da 033a", true);
 		DocumentosDeTeste.criarCatalogo(e);
 		UUID onibus = onibus(e, "9841");
 		todosEmDia(e, onibus);
