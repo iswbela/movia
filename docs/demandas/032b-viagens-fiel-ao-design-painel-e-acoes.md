@@ -1,7 +1,7 @@
 ---
 id: 032b
 titulo: Deixar o painel da viagem, os formulários e os modais de Viagens iguais ao design atual
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [032a, 018a, 018b, 018d, 023]
 telas: ["docs/design/atual/Viagens 1b.dc.html (igual à 1a nestas partes): painel 'Detalhes da viagem', painel 'Nova viagem' / 'Editar a viagem NNN', painel 'Corrigir a viagem NNN', modais 'salvar', 'cancelar', 'delF', 'delP' (2 passos) e o aviso de rodapé", "docs/design/atual/LEIA-ME.md (exceções de fonte, cor e nome)"]
@@ -358,8 +358,66 @@ Sem migração e sem ADR novo. Para não mexer na API pública de Viagens (`Viag
 **Riscos:** os testes de componente da 018a, 018b e 018d que olham o painel, os modais e os avisos mudam junto; a regra de hoje no servidor pode afetar testes que criam viagem para hoje com saída já passada.
 
 ## Notas do dev
-Branch: `demanda/032b-viagens-fiel-ao-design-painel-e-acoes`.
+Branch: `demanda/032b-viagens-fiel-ao-design-painel-e-acoes`, empilhada sobre a da 032a (PR #81). Sem migração e sem ADR novo.
+
+**Como testar manualmente** (seed local, `diretor.lessa@exemplo.com.br`, salvo indicação):
+1. Viagens › Hoje › 007: "Ter dd/mm/aaaa", "Viagem 007", "! atrasada", "41 min de atraso", a linha do tempo com a troca de ônibus (05:28 e 06:05), os cartões dos trechos e do Vinícius Lima, os fatos (Sílvia Rangel), a caixa do atraso e a da OC-0405, e o rodapé "Editar", "Marcar como não realizada" e "Excluir".
+2. Marcadas › Amanhã › 037: tudo com anel cinza, a volta com os pontos ao contrário, "1016 · van · 16 lugares · 2023", "Nenhum problema registrado." e "Cancelar viagem" no rodapé.
+3. `julio.ramos@exemplo.com.br` › "Nova viagem": Atlas Log, 402, amanhã, 17:50, Volta e 12; os cartões "Van 1018" e "Anderson Rodrigues", as linhas cinza dos indisponíveis e "Ver todos os ônibus". "Salvar viagem" › "Marcar a viagem extra?" › "Confirmar e salvar": a lista vai para Marcadas › Amanhã, sem filtros, com a nova em verde-claro, e o aviso "✓ Viagem NNN marcada para qua dd/mm" com "Desfazer".
+4. Hoje › 004 › "Editar": "Corrigir a viagem 004 · ter dd/mm"; mude a chegada real e veja o atraso calculado mudar.
+5. Hoje › 053 › "Cancelar viagem" e Já aconteceram › Ontem › 003 › "Excluir" (2 passos).
+
+**Testes por critério de aceite**
+
+| CA | Teste |
+|---|---|
+| CA-1 | `viagens-032b.spec.ts` "CA-1" (contas e tela); `ViagensNoDesignComOSeedTest.c032b_ca1_...`; e2e "032b CA-1" |
+| CA-2 | `viagens-032b.spec.ts` "CA-2" (contas e tela); `ViagensNoDesignComOSeedTest.c032b_ca2_...` |
+| CA-3 | `viagens-032b.spec.ts` "CA-3" (contas e tela); `viagens-018b.spec.ts` "RN-13 ... a excluída"; e2e "018b CA-1 e CA-3, 032a CA-8 e 032b CA-11" (a cancelada sem rodapé) |
+| CA-4 | `viagens-032b.spec.ts` "CA-4" (contas e painel); `ViagensNoDesignComOSeedTest.c032b_ca4_rn22_...`; e2e "032b CA-4 e CA-5, ..." |
+| CA-5 | `viagens-032b.spec.ts` "CA-5: marca os cartões ..." e "CA-5 e RN-12: a nova de D+1 ..."; e2e "032b CA-4 e CA-5, ..." |
+| CA-6 | `viagens-032b.spec.ts` "CA-6"; `ViagensNoDesignComOSeedTest.c032b_ca6_rn13_...` (422 com a frase e nada gravado, na criação e na edição) |
+| CA-7 | `viagens-032b.spec.ts` "CA-7: editar a 037 ..." e "CA-7 e CA-9: ✓ Viagem 037 alterada ..."; `viagens-018d.spec.ts` "RN-12" (as linhas do histórico) |
+| CA-8 | `viagens-032b.spec.ts` "CA-8" |
+| CA-9 | `viagens-032b.spec.ts` "CA-9" (painel, atraso calculado e aviso); `CriarEditarCorrigirComOSeedTest` (018d, a gravação e o histórico) |
+| CA-10 | `viagens-032b.spec.ts` "CA-10" |
+| CA-11 | `viagens-032b.spec.ts` "CA-11" (modal e avisos); `viagens-018b.spec.ts` "CA-1" e "CA-2"; e2e "018b CA-1 e CA-3, 032a CA-8 e 032b CA-11" |
+| CA-12 | `viagens-032b.spec.ts` "CA-12" e "CA-11 ... CA-12, CA-13 e CA-15"; `viagens-018b.spec.ts` "CA-6" (o painel fecha) |
+| CA-13 | `viagens-032b.spec.ts` "CA-13"; `viagens-018b.spec.ts` "CA-7" |
+| CA-14 | `viagens-032b.spec.ts` "CA-14"; `viagens-018b.spec.ts` "CA-8" |
+| CA-15 | `viagens-032b.spec.ts` "CA-15 e CA-18" e os avisos; `viagens-018b.spec.ts` "CA-4" |
+| CA-16 | `viagens-032b.spec.ts` "CA-16"; `ViagensNoDesignApiTest.ca16_...`; `viagens-018b.spec.ts` "CA-14" |
+| CA-17 | `ViagensNoDesignApiTest.ca17_...` (empresas A e B criadas no teste) |
+| CA-18 | `viagens-032b.spec.ts` "CA-18" (painel, nova, correção e modal) |
+| CA-19 | Capturas em `docs/qa/capturas/032b/` (app e design, 1440 × 900, nos 8 estados), anexadas ao PR |
+
+**Decisões**
+- **Detalhe sem mexer na API pública:** o `GET /api/viagens/{id}` devolve os campos de sempre mais `complemento` (contato do cliente, ônibus com tipo, lugares e ano, CNH e situação do motorista e a marca de avulsa), montado no controlador (`DetalheDaViagem` e `ComplementoDoDetalhe`). Assim `ViagensDaEmpresa`, que a 030d também altera, fica como está.
+- **Situação do motorista no cartão:** pelos documentos obrigatórios na data da viagem, com o mesmo texto das sugestões da escala ("exame toxicológico vencido"). Numa viagem antiga, vale o que estava vencido naquele dia.
+- **Sugestões:** a lista mantém os campos da 018d e ganha `tipo`, `lugares`, `ano` e `cnh`, lidos no módulo de viagens. O módulo da escala, que calcula quem está livre, não mudou.
+- **Ordem dos ônibus sugeridos:** o padrão da linha no turno continua primeiro (018d, RN-3); os outros vêm pelos lugares mais próximos dos passageiros previstos e pelo prefixo, como no design. Sem isso, a Van 1018 do CA-4 ficava fora dos 4 cartões (a frota vinha na ordem do cadastro).
+- **RN-13 na edição:** a regra "para hoje, a saída precisa ser depois das HH:MM" vale na criação e, na edição, só quando a data ou a saída mudam. A marcada de hoje que atrasou continua editável (por exemplo, para trocar o motorista que faltou). A dica do painel segue a mesma regra.
+- **Dicas além das da RN-12:** depois do que falta, da data e de hoje, o rodapé ainda pede a chegada (linha sem duração), o turno e os passageiros (1 a 99), e, com conflito, "Resolva o conflito de ônibus ou motorista." (do design). Assim o salvar nunca fica habilitado com algo que o servidor recusa.
+- **Conflito:** além da recusa da API ao salvar (CA-8), o escolhido que passa a indisponível depois de trocar o horário também mostra a caixa, como no design. A recusa fecha o modal e pede as listas de novo.
+- **Cliente com dois contratos vigentes:** a pílula vira "Cliente · CT-..." [HIPÓTESE da demanda].
+- **Modal de confirmação** fica dentro do painel (não é outro diálogo), para a recusa voltar direto aos cartões e a falha manter o modal aberto (CA-18).
+- **"Corrigir" virou um componente próprio** (`painel-de-correcao`), com os estilos do painel de edição.
+- **Avisos:** o "Desfazer" no estilo do design (negrito, salmão, sem sublinhado) e o "Desfeito." de 3 s são opções novas do aviso compartilhado (`forte` e `duracaoMs`); as outras telas não mudam. O "Desfazer" da criação também mostra "Desfeito.".
+- **Exclusão:** a marcada fecha o painel (sai da lista); a que já aconteceu deixa o painel aberto, já com "– excluída" e a etapa "Viagem excluída".
+- **"Excluída por Sr. Lessa"** no passo 2 usa o nome da sessão; o motivo vai com a primeira letra em minúscula ("lançada na data errada"), e o texto livre de "Outro" não perde as maiúsculas do meio.
+- **Em andamento:** além da saída, os embarques de hoje que já passaram da hora ficam verdes, como no design; a primeira etapa ainda pendente fica azul.
+
+**Verificação:** testes do backend afetados (`ViagensNoDesignComOSeedTest`, `ViagensNoDesignApiTest`, `CriarEditarCorrigirComOSeedTest`, `EdicaoDeViagensApiTest`, `ViagensApiTest`, `ViagensComOSeedTest`, `AcoesNasViagensComOSeedTest`, `GravacaoDeViagensApiTest` e `ModulosTest`) verdes; `./mvnw verify` verde (751 testes; numa primeira rodada, o `ContratosApiTest.ca3_...` falhou porque um UUID sorteado continha "650", um dos valores que o teste procura no texto: falha intermitente que não é desta demanda, e a segunda rodada passou inteira); `npm run lint`, `npm test` (875 testes) e `npm run build` verdes; ponta a ponta de `viagens.spec.ts` (11 testes), `medicoes.spec.ts`, `mapa.spec.ts` e `escala.spec.ts` verdes.
+
+**Capturas (CA-19):** `docs/qa/capturas/032b/app-*.png` e `design-*.png`, nos 8 estados, em 1440 × 900. Fora das diferenças aceitas: a massa do protótipo não tem a 1018 nem o Anderson livres no horário, então a captura do design marca o primeiro cartão de cada lista; e, na Poppins, os nomes completos dos clientes quebram as pílulas de cliente em três linhas (no design, os nomes curtos cabem em uma).
+
+**Testes que mudaram junto**
+- `viagens.spec.ts` (018a): os testes do painel olham a linha do tempo, os cartões, os fatos e as caixas de problema; saíram os de "Pontos de embarque" e "Em breve".
+- `viagens-018b.spec.ts`: o rodapé no lugar de `.acoes-do-painel`, "Editar" também na concluída, os textos novos dos modais e dos avisos, o painel que fecha na exclusão da marcada e a etapa "Viagem excluída" no lugar da faixa.
+- `viagens-018d.spec.ts`: os testes do painel "Nova viagem", "Editar" e "Corrigir" e dos avisos de criar e editar passaram para `viagens-032b.spec.ts` (as listas de escolha saíram); ficaram as regras e a lista.
+- e2e `viagens.spec.ts`: o cancelamento da 053 com os textos novos e "Desfeito.", o painel da 007 e a nova viagem pelos cartões; `medicoes.spec.ts`: a pílula "não realizada" em minúscula.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela.
