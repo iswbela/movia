@@ -1,7 +1,7 @@
 ---
 id: 032b
 titulo: Deixar o painel da viagem, os formulários e os modais de Viagens iguais ao design atual
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [032a, 018a, 018b, 018d, 023]
 telas: ["docs/design/atual/Viagens 1b.dc.html (igual à 1a nestas partes): painel 'Detalhes da viagem', painel 'Nova viagem' / 'Editar a viagem NNN', painel 'Corrigir a viagem NNN', modais 'salvar', 'cancelar', 'delF', 'delP' (2 passos) e o aviso de rodapé", "docs/design/atual/LEIA-ME.md (exceções de fonte, cor e nome)"]
@@ -341,6 +341,21 @@ Se um registro não estiver no seed como descrito, o dev escolhe outro com a mes
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+Sem migração e sem ADR novo. Para não mexer na API pública de Viagens (`ViagensDaEmpresa`, que a 030d também altera), o que o painel e o formulário pedem a mais fica no próprio controlador.
+
+**Backend (`viagens`)**
+- `DetalheDaViagem` (interno): `GET /api/viagens/{id}` passa a devolver a `Viagem` de sempre (mesmos campos, via `@JsonUnwrapped`) mais um `complemento`: contato do cliente, tipo, lugares e ano dos ônibus da viagem e dos trechos, categoria da CNH e situação do motorista para dirigir (pelos documentos obrigatórios na data da viagem, `DocumentosDosDonos`) e a marca de "regular avulsa" (`criada_por`) (RN-21).
+- `ServicoDeEdicao`: as opções da nova trazem os km da linha; as sugestões trazem tipo, lugares e ano do ônibus e a CNH do motorista, lidos por junção como nas listas (RN-22); a regra "para hoje, a saída precisa ser depois das HH:MM" na criação e na edição (RN-13).
+- Testes novos em classes próprias (`ViagensNoDesignComOSeedTest` e `ViagensNoDesignApiTest`), para não cruzar com os PRs abertos que mexem em `ViagensApiTest` e `ViagensComOSeedTest`.
+
+**Frontend (`viagens`)**
+- `painel-da-viagem`: refeito no design (cabeçalho, linha do tempo, cartões, fatos, problemas, histórico e rodapé). As contas da linha do tempo, dos cartões, dos fatos e dos problemas ficam em funções puras (`painel-no-design.ts`).
+- `painel-de-edicao` (nova e editar) com pílulas e cartões de sugestão, a dica no rodapé e o modal de confirmação; `painel-de-correcao` (novo, saído do mesmo componente) com o atraso calculado ao vivo.
+- `modal-da-viagem`: textos e visual da RN-15 a RN-19 (pílulas de motivo, exclusão em 2 passos com o mês da medição).
+- `acoes-da-viagem`: os avisos novos, a lista na aba e no período da nova, sem filtros, com o destaque da 032a (`destaque`).
+- `compartilhado/avisos`: opção de duração (o "Desfeito." de 3 s) e o "Desfazer" no estilo do design, só para quem pede (as outras telas não mudam).
+
+**Riscos:** os testes de componente da 018a, 018b e 018d que olham o painel, os modais e os avisos mudam junto; a regra de hoje no servidor pode afetar testes que criam viagem para hoje com saída já passada.
 
 ## Notas do dev
 Branch: `demanda/032b-viagens-fiel-ao-design-painel-e-acoes`.
