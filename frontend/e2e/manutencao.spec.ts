@@ -76,16 +76,17 @@ test('024 CA-3 e CA-4: plano com o filtro "Vencida" e a ficha do 1009 na oficina
   // 037b: a aba tem o selo "1" (a OS-0241), que entra no nome acessível.
   await page.getByRole('button', { name: /^Manutenção/ }).click();
   await expect(page).toHaveURL(/\?aba=manutencao$/);
-  await expect(page.locator('.tabela-os tbody tr')).toHaveCount(1);
-  await expect(page.locator('.tabela-plano tbody tr')).toHaveCount(5);
+  // 037c: a OS aberta num cartão de "Consertos abertos" e o plano em linhas com barra.
+  await expect(page.locator('.cartao-da-os')).toHaveCount(1);
+  await expect(page.locator('.item-do-plano')).toHaveCount(5);
 
   // Polimento: a OS abre sobre a ficha e, ao fechar, volta para a aba Manutenção dela.
-  await page.locator('.tabela-os tbody tr').first().click();
+  await page.locator('.cartao-da-os').first().click();
   await expect(page).toHaveURL(/\/os\/[^/?]+\?aba=manutencao$/);
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'OS-0241' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/cadastros\/onibus\/[^/]+\?aba=manutencao$/);
-  await expect(page.locator('.tabela-os tbody tr')).toHaveCount(1);
+  await expect(page.locator('.cartao-da-os')).toHaveCount(1);
 
   // Polimento: "2 na oficina" na lista de ônibus filtra o 1009 e o 1015.
   await page.goto('/cadastros/onibus');

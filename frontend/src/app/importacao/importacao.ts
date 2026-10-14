@@ -209,7 +209,7 @@ export interface FaixaDaConferencia {
   numero: number;
   rotulo: string;
   detalhe: string | null;
-  tom: 'novo' | 'ja' | 'erro' | 'marca';
+  tom: 'novo' | 'ja' | 'erros' | 'marca';
 }
 
 /** "1019, 1020 e 1021": a identificação dos novos (a 1ª coluna), até 5, depois "e mais N". */
@@ -246,7 +246,7 @@ export function faixasDaConferencia(c: Conferencia, textos: TextosDaImportacao):
       numero: c.comErro,
       rotulo: semONumero(linhasComErro(c.comErro), c.comErro),
       detalhe: c.comErro === 1 ? 'fica de fora' : 'ficam de fora',
-      tom: 'erro',
+      tom: 'erros',
     });
   }
   for (const [marca, t] of Object.entries(textos.marcas)) {

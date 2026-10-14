@@ -326,7 +326,7 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
       '3 sem data de documento · completar depois',
       '1 vai entrar parado por documento',
     ]);
-    expect(tela.querySelector('.faixa.erro')!.textContent).toContain('linhas com erro');
+    expect(tela.querySelector('.faixa.erros')!.textContent).toContain('linhas com erro');
     expect(tela.querySelectorAll('.faixa.marca')).toHaveLength(2);
     expect(botao('Importar 3 ônibus')).toBeDefined();
     expect(texto()).toContain(

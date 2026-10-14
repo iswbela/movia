@@ -177,7 +177,31 @@ Sem migração. Em cima da 037b (PR #86, empilhada sobre a 037a, PR #69).
 - **Testes:** integração com o seed (relógio 06/10/2026 06:40), isolamento A/B, componente (aba Problemas, Manutenção, painel, modais, importação), ponta a ponta das specs afetadas.
 - **Riscos:** testes antigos da 024 (aba Manutenção), 012 e 012b (barra de passos e título) e do painel mudam como a demanda manda; o modal da importação é compartilhado com a 012b (PR #80 aberto mexe nele).
 ## Notas do dev
-Branch: `demanda/037c-onibus-problemas-abas-painel-e-modais-fieis-ao-design`.
+Branch: `demanda/037c-onibus-problemas-abas-painel-e-modais`, empilhada sobre a 037b (PR #86), que está sobre a 037a (PR #69). Sem migração e sem ADR novo.
+
+**Como testar manualmente**
+1. Suba o ambiente local com o seed e entre como `diretor.lessa@exemplo.com.br`. Abra Cadastros › Ônibus › 1009 › "Problemas" (`?aba=problemas`): selo "1" laranja, a linha do tempo com "dd/mm · 05:28", "Quebra · OC-0405", a descrição e "em andamento" em azul. Clique no item: abre a OC-0405 em Ocorrências.
+2. 1006: "Avaria · OC-0402" com "resolvido" em verde e sem selo; 1010: "Nenhum problema nos últimos 90 dias.". Avise um "Pneu furado" no 1004 sem assumir: o item aparece no topo, "em aberto", com o selo "1"; dê o aviso como resolvido: o item fica "resolvido" e o selo some.
+3. Entre como `edson.pires@exemplo.com.br` e abra a aba Manutenção do 1009: "Plano preventivo" com as 5 barras e "Abrir conserto" (abre o painel "Nova OS" com o 1009), o cartão da OS-0241 em "Consertos abertos" e "Nenhum conserto registrado ainda.". No 1006: "Nenhum conserto aberto." e "Troca do retrovisor direito." com "R$ 800,00". Como `julio.ramos@exemplo.com.br` ou `patricia.moura@exemplo.com.br`, sem "Abrir conserto".
+4. Como `marcela.bastos@exemplo.com.br`: aba Documentos do 1011 (licença com "Anexar renovado" grafite, modal no padrão); "Novo ônibus" (620 px, "Continuar" cinza até os dados estarem certos, cada documento numa faixa cinza e "✓ arquivo anexado"); "⋯" › "Desativar" no 1009 (aviso laranja da linha 302) e no 1010 (sem o aviso); "Importar planilha" (título "Importar planilha da frota", sem barra de passos, "Colunas encontradas" e o resumo em faixas).
+
+**Decisões** (perguntas não bloqueantes decididas pela recomendação do analista)
+- **Rota nova** `GET /api/onibus/{id}/problemas` num controller próprio (`frota/internal/ProblemasDoOnibusController`) e a junção em `ProblemasDoOnibus`. As APIs públicas novas são interfaces novas, `ocorrencias.OcorrenciasDoOnibus` (com a descrição e o filtro da manutenção, 023 RN-4, e o status do aviso ligado, 016c RN-13) e `pendencias.AvisosDoOnibus` (todas as situações, por período), com implementações em classes novas: assim não se mexe em `ServicoDeOcorrencias`, `ServicoDePendencias` nem `OnibusController`, que os PRs abertos do Início e da 041 alteram.
+- **Aviso ligado a uma ocorrência** que já está na lista não entra de novo: a ocorrência traz o status dele. É o caso do 1009 no seed (o aviso de quebra ligado à OC-0405); sem isso, o selo seria "2" e não "1" (CA-1). Se a ocorrência não aparece para o perfil, o aviso aparece.
+- **Aviso cancelado** não entra: a RN-2 não tem pílula para ele, e cancelado é o aviso que não era um problema [HIPÓTESE].
+- **90 dias:** do dia de hoje menos 90 em diante, pelo dia em Brasília (a ocorrência de 91 dias atrás fica fora; a de 90 entra).
+- **Aba Manutenção:** o custo total (peças + mão de obra) é somado na tela, porque a rota da 024 já devolve as duas partes de cada OS; "—" quando nenhuma das duas foi informada. "a cada …" usa a medida que decide a barra (km ou dias). Os cartões e as linhas do histórico abrem a OS no painel sobre a ficha (o comportamento da 024, que volta para a aba ao fechar), e não em `/manutencao/os/<id>`. "Gerar OS" e "OS-xxxx aberta" (024c RN-4) continuam, discretos, abaixo do texto da direita de cada item do plano: o design não os tem, mas a regra da 024c não muda.
+- **Passo Documentos:** o botão vira "✓ arquivo anexado" (verde) e serve para trocar o arquivo; o nome do arquivo fica logo abaixo, em cinza (011c RN-8). O rótulo "Validade" fica só para leitor de tela, como no design.
+- **Desativar:** o aviso usa a linha padrão do ônibus (037a); a legenda "Motivo" fica só para leitor de tela.
+- **Importação:** o título vem dos textos de cada importação (`titulo`, opcional; sem ele, "Importar planilha"), para a 012b (PR #80) ganhar o desenho com o título dela. As faixas usam os textos que já existiam; "sem data de documento · completar depois" ganhou o rótulo da faixa. As faixas das marcas também filtram a lista (pelas linhas com a marca). Os novos aparecem até 5 na faixa, depois "e mais N". O "×" do cabeçalho saiu (padrão dos modais do design; "Cancelar" e Esc fecham), e a área tracejada não é clicável inteira: o arquivo se escolhe pelo botão "escolha um arquivo", acessível pelo teclado.
+- **Tokens novos** em `styles.scss`: o tracejado dos arquivos, o fio da linha do tempo, o texto dos cartões de conserto e o hover dos botões claros.
+- **Testes antigos alterados, como a demanda manda:** 024 CA-4 e o polimento (cartões no lugar da tabela de OS), 024c CA-2, CA-4 e CA-12 ("Abrir conserto"), 012 CA-3, CA-6, CA-9 e CA-16 (sem barra, colunas e faixas), 011c RN-10 do passo Documentos, 037b CA-1 (selo em Problemas) e o ponta a ponta do 011c (`cadastro-com-documentos`).
+
+**Comparação visual (CA-13)** — `docs/qa/capturas/037c/`, em 1440×900: `design-*.png` × `app-*.png` para a aba Problemas e a Manutenção do 1009, a aba Documentos e o modal "Anexar documento renovado" do 1011, o painel "Novo ônibus" nos dois passos, o modal "Desativar" do 1009 e a importação nos três passos. O app foi capturado com o seed num dia real, por isso as datas diferem; a importação usou uma planilha CSV pequena, e não a de exemplo da 012. Além das diferenças aceitas, a linha do tempo não tem o custo nem "O sistema percebeu".
+
+**Débitos**
+- O PR #80 (012b) e o #82 (033a) mexem no `modal-de-importacao.html` e no `modal-do-documento.scss`: quem mergear depois resolve os conflitos (pequenos; os dois mudam trechos diferentes).
+- O SCSS da ficha continua acima do orçamento de aviso do Angular (só aviso no build).
 
 <!-- ===== Seções do QA ===== -->
 
