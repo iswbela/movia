@@ -146,11 +146,13 @@
   font-weight: 700;
 
   &.curto {
-    width: 200px;
+    width: 220px;
   }
 
+  // Na Poppins o rótulo é mais largo que na fonte do design: fica numa linha só, sem alargar o campo.
   &.passageiros {
     width: 150px;
+    white-space: nowrap;
   }
 }
 
