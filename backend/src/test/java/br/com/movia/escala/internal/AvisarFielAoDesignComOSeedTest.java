@@ -173,6 +173,8 @@ class AvisarFielAoDesignComOSeedTest {
 		assertThat(JsonPath.<String>read(s, "$.afetadas[0].sentido")).isEqualTo("ida");
 		assertThat(JsonPath.<String>read(s, "$.afetadas[0].motorista")).isEqualTo("Bruno Carvalho");
 		assertThat(JsonPath.<String>read(s, "$.afetadas[0].veiculo")).isEqualTo("1009");
+		assertThat(JsonPath.<String>read(s, "$.afetadas[0].nomeDoVeiculo")).isEqualTo("ônibus 1009");
+		assertThat(JsonPath.<String>read(s, "$.afetadas[0].nomeDaLinha")).isEqualTo("Contagem (Cidade Industrial) → Ferrovale");
 		assertThat(JsonPath.<String>read(s, "$.aptos[0].substituto.rotulo")).isEqualTo("1007");
 		assertThat(JsonPath.<String>read(s, "$.aptos[0].substituto.motivo"))
 			.isEqualTo("46 lugares, 2023. Atende ao contrato e está livre nos 3 horários.");

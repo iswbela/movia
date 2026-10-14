@@ -9,7 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { AvisosService } from '../compartilhado/avisos';
 import { Relogio } from '../compartilhado/relogio';
 import { ROTULO_DO_STATUS as ROTULO_DO_STATUS_DA_OS, StatusDaOs } from '../manutencao/manutencao';
-import { ModalDaSolucao } from './modal-da-solucao';
+import { FimDaSolucao, ModalDaSolucao } from './modal-da-solucao';
 import { DadosDoEncerramento, FimDoEncerramento, ModalEncerrar } from './modal-encerrar';
 import { FimDaTroca, ModalTrocarResponsavel } from './modal-trocar-responsavel';
 import {
@@ -25,7 +25,7 @@ import {
   textoDoPrazo,
   textoDoRoda,
 } from './pendencia';
-import { Aplicada } from './solucao';
+import { DURACAO_DA_MENSAGEM_FINAL } from './textos-do-aviso';
 
 /**
  * O painel da pendência (016b, RN-9), em `/pendencias/:id`, no padrão do painel lateral (Viagens,
@@ -214,15 +214,22 @@ export class PainelDaPendencia implements OnInit {
     this.mudando.set(true);
     this.mensagem.set(null);
     try {
-      const ref = this.dialogo.open<Aplicada, Pendencia>(ModalDaSolucao, {
+      const ref = this.dialogo.open<FimDaSolucao, Pendencia>(ModalDaSolucao, {
         data: p,
         ariaLabelledBy: 'mv-titulo-da-solucao-do-aviso',
         backdropClass: 'mv-veu-modal-claro',
       });
-      const aplicada = await firstValueFrom(ref.closed);
-      if (aplicada) {
-        this.avisos.mostrar({ texto: aplicada.mensagem });
-        this.recarregar();
+      const fim = await firstValueFrom(ref.closed);
+      if (fim) {
+        // A mensagem final do design (041, RN-10), com "Ver o aviso".
+        this.avisos.mostrar({
+          texto: fim.mensagem,
+          acao: { rotulo: 'Ver o aviso', rota: ['/pendencias', p.id] },
+          duracao: DURACAO_DA_MENSAGEM_FINAL,
+        });
+        if (fim.mudou) {
+          this.recarregar();
+        }
       }
     } finally {
       setTimeout(() => this.mudando.set(false));

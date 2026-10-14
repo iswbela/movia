@@ -98,10 +98,11 @@ class SolucaoSugerida {
 	 * @param substituto o sugerido para esta viagem; nulo sem nenhum
 	 * @param sentido {@code ida} ou {@code volta} (041, RN-6)
 	 * @param nomeDaLinha "Contagem (C. Industrial) → Ferrovale" (041, RN-6)
+	 * @param nomeDoVeiculo "ônibus 1009", "micro 1012" (041, RN-6); nulo sem veículo
 	 */
 	record ViagemAfetada(UUID id, String numero, String saida, String chegada, String linha, String contrato,
 			String cliente, UUID veiculoId, String veiculo, UUID motoristaId, String motorista, Substituto substituto,
-			String sentido, String nomeDaLinha) {
+			String sentido, String nomeDaLinha, String nomeDoVeiculo) {
 	}
 
 	/**
@@ -373,7 +374,7 @@ class SolucaoSugerida {
 
 		Map<UUID, String> nomesDasLinhas = nomesDasLinhas();
 		List<ViagemAfetada> lista = afetadas.stream()
-			.map(v -> afetada(v, resumos.get(v.id()), porViagem.get(v.id()), nomesDasLinhas))
+			.map(v -> afetada(q, v, resumos.get(v.id()), porViagem.get(v.id()), nomesDasLinhas))
 			.toList();
 
 		// RN-5: as opções, cada uma só para quem pode (RN-17).
@@ -405,7 +406,7 @@ class SolucaoSugerida {
 				Map<UUID, Substituto> comEle = new LinkedHashMap<>();
 				afetadas.forEach(v -> comEle.put(v.id(), sub));
 				List<ViagemAfetada> listaComEle = afetadas.stream()
-					.map(v -> afetada(v, resumos.get(v.id()), sub, nomesDasLinhas))
+					.map(v -> afetada(q, v, resumos.get(v.id()), sub, nomesDasLinhas))
 					.toList();
 				aptos.add(new Apto(sub, textoDoSubstituto(q, campo, c, afetadas),
 						previaAosMotoristas(lido, campo, afetadas, comEle), previaAoCliente(campo, listaComEle)));
@@ -425,12 +426,13 @@ class SolucaoSugerida {
 				: " nas " + afetadas.size() + " viagens");
 	}
 
-	private static ViagemAfetada afetada(ViagemDoDia v, ViagensDaEmpresa.Resumo r, Substituto substituto,
+	private static ViagemAfetada afetada(Quadro q, ViagemDoDia v, ViagensDaEmpresa.Resumo r, Substituto substituto,
 			Map<UUID, String> nomesDasLinhas) {
 		return new ViagemAfetada(v.id(), v.numero(), v.saida(), v.chegada(), r == null ? null : r.linha(),
 				r == null ? null : r.contrato(), r == null ? null : r.cliente(), v.veiculoId(), v.veiculo(),
 				v.motoristaId(), v.motorista(), substituto, r == null ? null : r.sentido(),
-				r == null || r.linhaId() == null ? null : nomesDasLinhas.get(r.linhaId()));
+				r == null || r.linhaId() == null ? null : nomesDasLinhas.get(r.linhaId()),
+				v.veiculoId() == null ? null : rotulo(q, Campo.VEICULO, v.veiculoId()));
 	}
 
 	private Map<UUID, String> nomesDasLinhas() {
@@ -585,7 +587,7 @@ class SolucaoSugerida {
 								? (rotulo.startsWith("van ") ? "a " : "o ") + q.veiculo(sub).map(VeiculoDaFrota::prefixo).orElse("?")
 								: rotulo);
 						ViagensDaEmpresa.Resumo r = resumos.get(v.id());
-						trocadas.add(afetada(v, r, new Substituto(sub, campo == Campo.VEICULO
+						trocadas.add(afetada(q, v, r, new Substituto(sub, campo == Campo.VEICULO
 								? q.veiculo(sub).map(VeiculoDaFrota::prefixo).orElse("?") : rotulo, rotulo, null), Map.of()));
 					});
 			}

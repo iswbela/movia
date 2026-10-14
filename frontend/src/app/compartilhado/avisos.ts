@@ -7,6 +7,8 @@ export interface Aviso {
   acao?: AcaoDoAviso;
   /** Uma segunda ação, depois da primeira (ex.: "Ver viagem" e "Desfazer" da criação, 018d). */
   outraAcao?: AcaoDoAviso;
+  /** Quanto tempo fica na tela, em ms; sem ele, 10 segundos (ex.: 12 s no "Avisar um problema", 041). */
+  duracao?: number;
 }
 
 export interface AcaoDoAviso {
@@ -17,7 +19,7 @@ export interface AcaoDoAviso {
   executar?: () => void;
 }
 
-/** Avisos de rotina no rodapé da tela (ex.: "O 1019 foi cadastrado."), que somem em 10 segundos. */
+/** Avisos de rotina no rodapé da tela (ex.: "O 1019 foi cadastrado."), que somem em 10 segundos (ou na duração pedida). */
 @Injectable({ providedIn: 'root' })
 export class AvisosService {
   private readonly estado = signal<Aviso | null>(null);
@@ -28,7 +30,7 @@ export class AvisosService {
   mostrar(aviso: Aviso): void {
     clearTimeout(this.temporizador);
     this.estado.set(aviso);
-    this.temporizador = setTimeout(() => this.fechar(), 10_000);
+    this.temporizador = setTimeout(() => this.fechar(), aviso.duracao ?? 10_000);
   }
 
   fechar(): void {
