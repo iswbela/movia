@@ -5,6 +5,12 @@
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 
+-- As cobranças pelo WhatsApp (030d) saem, com as linhas delas no histórico, para a demonstração recomeçar
+-- (RN-14). Só no perfil local, como as viagens criadas na tela (ADR-030).
+DELETE FROM movia.historico h USING movia.conta_cobranca c
+ WHERE h.entidade = 'conta_cobranca' AND h.registro_id = c.id;
+DELETE FROM movia.conta_cobranca;
+
 INSERT INTO movia.conta_receber (id, empresa_id, numero, cliente_id, descricao, valor, vencimento, recebido_em)
 SELECT c.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', c.numero, c.cliente_id, c.descricao, c.valor, dia.d + c.vencimento,
        dia.d + c.recebido_em

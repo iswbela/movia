@@ -88,6 +88,14 @@ class ServicoDeViagens implements ViagensDaEmpresa {
 	}
 
 	@Override
+	public Optional<LocalDate> primeiroDia() {
+		return transacao.execute(s -> jdbc.sql("""
+				select data from movia.viagem where excluida_em is null order by data limit 1""")
+			.query(LocalDate.class)
+			.optional());
+	}
+
+	@Override
 	public List<Resumo> doPeriodo(LocalDate inicio, LocalDate fim) {
 		return consultar("where v.excluida_em is null and v.data between ? and ? order by v.data, v.saida_prevista nulls last, v.numero", inicio,
 				fim);

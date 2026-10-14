@@ -1,0 +1,106 @@
+<div class="veu" (click)="fechar.emit()" aria-hidden="true"></div>
+<aside
+  role="dialog"
+  aria-modal="true"
+  class="gaveta"
+  [attr.aria-label]="cabeca()?.titulo ?? 'Conta'"
+>
+  <div class="topo">
+    <div class="topo-linha">
+      @if (podeVoltar()) {
+        <button type="button" class="voltar" (click)="voltar.emit()">‹ Voltar</button>
+      }
+      @if (cabeca(); as c) {
+        <span class="selo-tipo" [class.receita]="c.receita">{{
+          c.receita ? 'Receita' : 'Despesa'
+        }}</span>
+      }
+      <button
+        #fecharGaveta
+        type="button"
+        class="fechar"
+        aria-label="Fechar"
+        (click)="fechar.emit()"
+      >
+        ×
+      </button>
+    </div>
+    @if (cabeca(); as c) {
+      <h3>{{ c.titulo }}</h3>
+      <div class="apoio">{{ c.sub }}</div>
+      <div class="valor-linha">
+        <b class="valor">{{ c.valor }}</b>
+        <span class="status" [attr.data-cor]="c.corDoStatus">{{ c.status }}</span>
+        <span class="quando">{{ c.quando }}</span>
+      </div>
+      @if (c.faixa) {
+        <div class="faixa">{{ c.faixa }}</div>
+      }
+      @if (c.cobrada) {
+        <div class="cobrada">✓ {{ c.cobrada }}</div>
+      }
+      @if (c.cobrar) {
+        <button type="button" class="botao-escuro cobrar" (click)="cobrar.emit(contaId())">
+          {{ c.cobrar }}
+        </button>
+      }
+    } @else {
+      <h3>Conta não encontrada</h3>
+    }
+  </div>
+
+  <div class="conteudo">
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="esqueleto" aria-busy="true" aria-label="Carregando de onde vem a conta">
+          <div class="bloco-esqueleto curto"></div>
+          <div class="bloco-esqueleto medio"></div>
+        </div>
+      }
+
+      @case ('erro') {
+        <div class="erro" role="alert">
+          <p>
+            Não foi possível carregar de onde vem a conta. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao-escuro" (click)="carregar()">Tentar de novo</button>
+        </div>
+      }
+
+      @default {
+        <div>
+          <div class="bloco-titulo">De onde vem</div>
+          <div class="linha-do-tempo">
+            @for (p of passos(); track p.rotulo; let primeiro = $first; let ultimo = $last) {
+              <div class="passo">
+                <span class="trilho" aria-hidden="true"
+                  ><span class="ponto" [class.primeiro]="primeiro"></span
+                  ><span class="fio" [class.ultimo]="ultimo"></span
+                ></span>
+                <div class="passo-corpo">
+                  <div class="apoio">{{ p.rotulo }}</div>
+                  <div class="passo-titulo">{{ p.titulo }}</div>
+                  <div class="passo-texto">{{ p.texto }}</div>
+                  @if (p.acao; as a) {
+                    <button
+                      type="button"
+                      class="passo-acao"
+                      (click)="abrirContrato.emit(a.contratoId)"
+                    >
+                      {{ a.texto }} →
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+        @if (conta()?.tipo === 'pagar') {
+          <div class="sem-ligacao">
+            A ligação desta conta com veículo, ordem de serviço ou folha ainda não existe no Movia.
+          </div>
+        }
+      }
+    }
+  </div>
+</aside>

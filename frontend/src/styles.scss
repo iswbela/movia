@@ -215,6 +215,20 @@
   --mv-gaveta-sombra: -24px 0 48px rgba(20, 24, 40, 0.14);
   --mv-gaveta-listra: #fafafa;
 
+  /* Gaveta da conta e cobrança pelo WhatsApp (030d, design Financeiro): a linha do tempo "De onde vem",
+     a faixa azul do caixa projetado, o modal com o balão do WhatsApp e o aviso escuro. */
+  --mv-gaveta-linha-do-tempo: #ebedf0;
+  --mv-gaveta-ponto: #c9ccd2;
+  --mv-gaveta-botao-hover: #ebedf0;
+  --mv-nota-faixa-fundo: #e8eefb;
+  --mv-nota-faixa-texto: #2456a8;
+  --mv-modal-veu: rgba(36, 34, 31, 0.45);
+  --mv-whatsapp-fundo: #efeae2;
+  --mv-whatsapp-balao: #dcf3e1;
+  --mv-whatsapp-texto: #1d2b22;
+  --mv-botao-escuro-hover: #000000;
+  --mv-aviso-sombra: 0 12px 32px rgba(20, 24, 40, 0.24);
+
   /* Mapa (025): uma cor por contrato, na ordem dos contratos, sem o azul dos veículos em viagem.
      O Leaflet desenha com atributos SVG: a tela lê estes valores com getComputedStyle. */
   --mv-mapa-contrato-1: #e11d2e;
