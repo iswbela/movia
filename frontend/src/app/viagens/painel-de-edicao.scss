@@ -1,119 +1,471 @@
-// Painel da viagem (018d): o que ele acrescenta ao painel do ônibus (frota/painel-do-onibus.scss).
+// Painéis "Nova viagem", "Editar" e "Corrigir" no design 1b (032b), docs/design/atual/Viagens 1b.dc.html,
+// linhas 296 a 414, com Poppins e o vermelho da marca (RN-1). As outras cores vêm do design.
+
+:host {
+  --pe-borda: #e3e5e9;
+  --pe-anel: #d6d8dc;
+  --pe-campo: #f5f6f8;
+  --pe-cinza: #f0f1f3;
+  --pe-cinza-hover: #e6e8ec;
+  --pe-desabilitado: #8a8986;
+  --pe-verde: #2a9d4f;
+  --pe-verde-fundo: #eaf6ef;
+  --pe-laranja: #a3470a;
+  --pe-laranja-fundo: #fff5ea;
+  --pe-problema-fundo: #fdecea;
+  --pe-problema-texto: #7f1d14;
+  --pe-sombra: -24px 0 64px rgba(20, 24, 40, 0.18);
+  --pe-sombra-modal: 0 24px 64px rgba(20, 24, 40, 0.2);
+  --pe-veu: rgba(36, 34, 31, 0.45);
+
+  display: block;
+  height: 100%;
+  color: var(--mv-lista-texto);
+  font: 400 14px/1.45 var(--mv-fonte);
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--pe-sombra);
+}
+
+.cabecalho {
+  padding: 20px 26px 14px;
+  border-bottom: 1px solid var(--mv-lista-divisor);
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  h2 {
+    margin: 0;
+    font: 800 22px/1.25 var(--mv-fonte);
+    letter-spacing: -0.01em;
+  }
+}
+
+.apoio {
+  margin: 2px 0 0;
+  color: var(--mv-lista-secundario);
+  text-wrap: pretty;
+}
+
+.fechar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+  font: 400 22px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-divisor);
+  }
+}
+
+.corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  overflow: auto;
+  padding: 18px 26px 28px;
+}
+
+.rotulo {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--mv-lista-secundario);
+  font-weight: 700;
+}
+
+.nota {
+  margin: 6px 0 0;
+  color: var(--mv-lista-apoio);
+}
+
+.pilulas,
+.todos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pilula {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--pe-anel);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &.marcada {
+    background: var(--mv-lista-grafite);
+    box-shadow: none;
+    color: var(--mv-cor-branco);
+  }
+
+  &.fixa {
+    cursor: default;
+  }
+
+  &.pequena {
+    padding: 6px 12px;
+    box-shadow: inset 0 0 0 1px var(--pe-borda);
+  }
+
+  &.menos-lugares:not(.marcada) {
+    background: var(--pe-laranja-fundo);
+    color: var(--pe-laranja);
+  }
+}
+
+.todos {
+  gap: 6px;
+  margin-top: 8px;
+}
 
 .campo {
-  select,
-  textarea {
-    min-width: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--mv-lista-borda-chip);
-    border-radius: 12px;
-    background: var(--mv-casca-fundo);
-    font: 600 15px/1.3 var(--mv-fonte);
-    color: var(--mv-lista-texto);
-    outline: none;
-
-    &:focus {
-      border-color: var(--mv-cor-marca);
-      box-shadow: 0 0 0 4px var(--mv-cor-marca-halo);
-    }
-
-    &[aria-invalid='true'] {
-      border-color: var(--mv-aviso-campo);
-    }
-
-    &:disabled {
-      color: var(--mv-lista-apoio);
-    }
-  }
-
-  textarea {
-    resize: vertical;
-    font-weight: 500;
-  }
-
-  // RN-3: os indisponíveis esmaecidos, com o motivo.
-  option.indisponivel {
-    color: var(--mv-lista-desabilitado);
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--mv-lista-secundario);
+  font-weight: 700;
 
   &.curto {
-    max-width: 220px;
+    width: 220px;
+  }
+
+  // Na Poppins o rótulo é mais largo que na fonte do design: fica numa linha só, sem alargar o campo.
+  &.passageiros {
+    width: 150px;
+    white-space: nowrap;
   }
 }
 
-.calculada {
-  padding: 10px 12px;
+input,
+textarea,
+select {
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--pe-borda);
   border-radius: 12px;
-  background: var(--mv-lista-divisor);
-  font: 600 15px/1.3 var(--mv-fonte);
+  background: var(--pe-campo);
   color: var(--mv-lista-texto);
-  font-variant-numeric: tabular-nums;
+  font: 600 15px/1.4 var(--mv-fonte);
 }
 
-.fixos {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 14px;
-  margin: 0;
+textarea {
+  padding: 10px 12px;
+  font-weight: 500;
+  resize: vertical;
+}
 
-  dt {
-    font: 600 14px/1.3 var(--mv-fonte);
+.dois {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.chegada {
+  margin: -10px 0 0;
+  color: var(--mv-lista-secundario);
+}
+
+.linha-de-escolhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+// Cartões de sugestão (RN-11).
+.cabeca {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  .rotulo {
+    margin: 0;
+  }
+
+  .nota {
+    margin: 0;
+  }
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cartao {
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--pe-borda);
+  color: var(--mv-lista-texto);
+  font: 400 14px/1.35 var(--mv-fonte);
+  text-align: left;
+  cursor: pointer;
+
+  b {
+    font-size: 15px;
+  }
+
+  span {
     color: var(--mv-lista-secundario);
   }
 
-  dd {
-    margin: 4px 0 0;
-    font: 600 15px/1.3 var(--mv-fonte);
-    color: var(--mv-lista-texto);
+  &.marcado {
+    background: var(--pe-verde-fundo);
+    box-shadow: inset 0 0 0 2px var(--pe-verde);
   }
+}
+
+.conflito {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--pe-problema-fundo);
+  color: var(--pe-problema-texto);
+
+  b {
+    flex: 1;
+    min-width: 200px;
+  }
+}
+
+.grafite {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font: 700 14px/1.2 var(--mv-fonte);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lugares {
+  margin: 8px 0 0;
+  color: var(--pe-laranja);
+  font-weight: 600;
+}
+
+.indisponiveis {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  color: var(--mv-lista-apoio);
+  opacity: 0.75;
+}
+
+.ver-todos,
+.link {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-lista-texto);
+  font: 700 14px/1.4 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .estado-das-listas {
-  margin: 0;
-  font: 600 14px/1.4 var(--mv-fonte);
-  color: var(--mv-aviso-campo);
+  margin: 8px 0 0;
+  color: var(--pe-problema-texto);
 }
 
-.aviso-de-lugares {
-  font: 500 14px/1.4 var(--mv-fonte);
-  color: var(--mv-viagem-atrasada-texto);
-}
-
+// Aviso de medição (Corrigir, RN-14).
 .aviso-de-medicao {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--mv-viagem-atrasada-fundo);
-  color: var(--mv-viagem-atrasada-texto);
-  font: 600 14px/1.4 var(--mv-fonte);
-
-  p {
-    margin: 0 0 8px;
-  }
-}
-
-.ciente {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  color: var(--mv-lista-texto);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--pe-laranja-fundo);
+  color: var(--pe-laranja);
+  font-size: 15px;
 
-  input {
+  .texto {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  svg {
+    flex: none;
     width: 18px;
     height: 18px;
-    accent-color: var(--mv-lista-grafite);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.resumo {
+  margin: 0;
+  color: var(--mv-lista-secundario);
+}
+
+.atraso-calculado {
+  margin: -6px 0 0;
+  color: var(--mv-lista-secundario);
 }
 
 .nota-dos-trechos {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--mv-viagem-programada-fundo);
-  font: 500 14px/1.4 var(--mv-fonte);
-  color: var(--mv-viagem-programada-texto);
+  color: var(--mv-lista-apoio);
 }
 
-.principal:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.so-leitura {
+  color: var(--mv-lista-apoio);
+}
+
+// Rodapé com a dica (RN-12).
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px 20px;
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+.dica {
+  margin-right: auto;
+  color: var(--pe-laranja);
+  font-weight: 600;
+}
+
+.cinza,
+.salvar {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 15px/1.2 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.cinza {
+  background: var(--pe-cinza);
+  color: var(--mv-lista-texto);
+
+  &:hover {
+    background: var(--pe-cinza-hover);
+  }
+}
+
+.salvar {
+  padding: 11px 20px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font-weight: 700;
+
+  &:disabled {
+    background: var(--pe-cinza);
+    color: var(--pe-desabilitado);
+    cursor: not-allowed;
+  }
+}
+
+// Modal de confirmação ao salvar (RN-12).
+.veu-da-confirmacao {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--pe-veu);
+}
+
+.confirmacao {
+  box-sizing: border-box;
+  width: min(600px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 28px 30px;
+  border-radius: 22px;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--pe-sombra-modal);
+
+  h3 {
+    margin: 0;
+    font: 800 22px/1.25 var(--mv-fonte);
+    letter-spacing: -0.01em;
+  }
+
+  .linha {
+    margin: 8px 0 0;
+    color: var(--mv-lista-secundario);
+    font-size: 15px;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  .falha {
+    margin: 14px 0 0;
+    color: var(--pe-laranja);
+    font-weight: 600;
+  }
+
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .cinza,
+  .salvar {
+    padding: 12px 22px;
+  }
+
+  .cinza {
+    padding: 12px 20px;
+  }
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--mv-cor-marca);
+  outline-offset: 2px;
 }

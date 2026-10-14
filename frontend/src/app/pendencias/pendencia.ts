@@ -21,20 +21,18 @@ export type CodigoDoPapel =
 export interface Categoria {
   codigo: CodigoDaCategoria;
   nome: string;
-  /** Ícone do botão grande (texto, sem imagem). */
-  icone: string;
   aceita: 'veiculo' | 'motorista' | 'ambos';
 }
 
-/** Na ordem do passo 1 (RN-3). */
+/** Na ordem do passo 1 (RN-3). Os ícones e as cores do design ficam no modal (041, RN-2). */
 export const CATEGORIAS: readonly Categoria[] = [
-  { codigo: 'pneu_furado', nome: 'Pneu furado', icone: '◎', aceita: 'veiculo' },
-  { codigo: 'quebrou', nome: 'Quebrou / não liga', icone: '⚠', aceita: 'veiculo' },
-  { codigo: 'ar_condicionado', nome: 'Ar-condicionado', icone: '❄', aceita: 'veiculo' },
-  { codigo: 'motorista_faltou', nome: 'Motorista faltou', icone: '✖', aceita: 'motorista' },
-  { codigo: 'acidente', nome: 'Acidente', icone: '✚', aceita: 'ambos' },
-  { codigo: 'abastecer', nome: 'Precisa abastecer', icone: '⛽', aceita: 'veiculo' },
-  { codigo: 'outro', nome: 'Outro', icone: '…', aceita: 'ambos' },
+  { codigo: 'pneu_furado', nome: 'Pneu furado', aceita: 'veiculo' },
+  { codigo: 'quebrou', nome: 'Quebrou / não liga', aceita: 'veiculo' },
+  { codigo: 'ar_condicionado', nome: 'Ar-condicionado', aceita: 'veiculo' },
+  { codigo: 'motorista_faltou', nome: 'Motorista faltou', aceita: 'motorista' },
+  { codigo: 'acidente', nome: 'Acidente', aceita: 'ambos' },
+  { codigo: 'abastecer', nome: 'Precisa abastecer', aceita: 'veiculo' },
+  { codigo: 'outro', nome: 'Outro', aceita: 'ambos' },
 ];
 
 export function categoria(codigo: string): Categoria | undefined {
@@ -61,8 +59,11 @@ export const PAPEIS_DA_ESCOLHA: readonly CodigoDoPapel[] = [
   'diretor',
 ];
 
-/** Quem cuida por padrão (RN-6, [HIPÓTESE]): `eu` é a pessoa da sessão. */
-export function responsavelPadrao(c: CodigoDaCategoria, tipo: TipoDoAlvo): 'eu' | CodigoDoPapel {
+/**
+ * Quem cuida por padrão (016b RN-6, [HIPÓTESE]): `eu` é a pessoa da sessão. Acidente vem com "Eu", para
+ * ônibus e para motorista, como no design (041, RN-9).
+ */
+export function responsavelPadrao(c: CodigoDaCategoria): 'eu' | CodigoDoPapel {
   switch (c) {
     case 'pneu_furado':
     case 'quebrou':
@@ -71,8 +72,6 @@ export function responsavelPadrao(c: CodigoDaCategoria, tipo: TipoDoAlvo): 'eu' 
     case 'motorista_faltou':
     case 'abastecer':
       return 'trafego';
-    case 'acidente':
-      return tipo === 'motorista' ? 'trafego' : 'manutencao';
     default:
       return 'eu';
   }
@@ -99,10 +98,19 @@ export interface Alvo {
   rotulo: string;
 }
 
-/** Uma opção do passo 2 (RN-4). */
+/** Uma opção do passo 2 (016b RN-4; 041 RN-3). */
 export interface OpcaoDeAlvo extends Alvo {
   tipoDoVeiculo: string | null;
   temViagemHoje: boolean;
+  /** "1014"; nulo no motorista. */
+  prefixo?: string | null;
+  /** "12:35": a próxima saída de hoje depois de agora; nula sem nenhuma. */
+  proximaSaida?: string | null;
+  /** O código da linha da próxima viagem ou, sem ela, da primeira de hoje; nulo sem viagem hoje. */
+  linha?: string | null;
+  cliente?: string | null;
+  /** Sem viagem hoje: "na oficina (OS-0238)", "reserva · na garagem", "sem viagem hoje · CNH D". */
+  situacao?: string | null;
 }
 
 export interface PessoaDaEquipe {
@@ -465,4 +473,3 @@ export function linhasDoHistorico(e: EntradaDoHistorico, tipo: TipoDoAlvo, agora
   }
   return linhas;
 }
-

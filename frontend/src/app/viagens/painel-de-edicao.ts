@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -7,6 +8,19 @@ import { Subscription } from 'rxjs';
 
 import { diaEmSaoPaulo } from '../compartilhado/lista/periodo';
 import { Relogio } from '../compartilhado/relogio';
+import { diaEMes } from './contas-da-lista';
+import {
+  descricaoDaLinha,
+  descricaoDoCartaoDeMotorista,
+  descricaoDoCartaoDeOnibus,
+  diaCurto,
+  dicaDaData,
+  dicaDoQueFalta,
+  linhaDoIndisponivel,
+  rotuloDoCartaoDeOnibus,
+  rotulosDosClientes,
+  textoDaChegada,
+} from './formulario-no-design';
 import {
   ContratoDaNova,
   HorarioDaViagem,
@@ -14,50 +28,33 @@ import {
   Viagem,
   ViagensService,
   somarMinutos,
-  textoDaData,
 } from './viagem';
 
-export type ModoDoPainel = 'nova' | 'editar' | 'corrigir';
+export type ModoDoPainel = 'nova' | 'editar';
 
 export interface DadosDoPainelDeEdicao {
   modo: ModoDoPainel;
-  /** A viagem em edição ou correção; ausente na nova. */
+  /** A viagem em edição; ausente na nova. */
   viagem?: Viagem;
 }
 
 export type ResultadoDoPainelDeEdicao =
   | { tipo: 'criada'; id: string; numero: string; data: string }
-  | { tipo: 'editada'; mudou: boolean; numero: string; data: string }
-  | { tipo: 'corrigida'; mudou: boolean; numero: string };
+  | { tipo: 'editada'; mudou: boolean; numero: string; data: string; mudancas: number };
 
 type EstadoDaLista = 'aguardando' | 'carregando' | 'pronto' | 'erro';
-
-/** Os campos que podem ter erro, com o nome que o servidor manda em `campo` (422). */
-type Campo =
-  | 'tipo'
-  | 'contrato'
-  | 'linha'
-  | 'data'
-  | 'saidaPrevista'
-  | 'chegadaPrevista'
-  | 'turno'
-  | 'sentido'
-  | 'passageirosPrevistos'
-  | 'veiculo'
-  | 'motorista'
-  | 'observacao'
-  | 'saidaReal'
-  | 'chegadaReal'
-  | 'passageirosEmbarcados'
-  | 'kmInicial'
-  | 'kmFinal'
-  | 'motivo';
+type Campo = 'veiculo' | 'motorista';
 
 const HORA = /^([01]?\d|2[0-3]):[0-5]\d$/;
 const INTEIRO = /^\d+$/;
 export const FALHA_AO_SALVAR = 'Não foi possível salvar. Nada foi alterado. Tente de novo.';
 export const FALHA_NAS_SUGESTOES = 'Não foi possível carregar as sugestões.';
-const TRECHOS = 'Esta viagem trocou de ônibus no meio. Os trechos não são corrigidos aqui.';
+const HORA_AGORA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 
 /** "7:05" vira "07:05"; o que não é horário fica como está. */
 function hhmm(texto: string): string {
@@ -65,31 +62,46 @@ function hhmm(texto: string): string {
   return HORA.test(t) ? t.padStart(5, '0') : t;
 }
 
-function inteiroOuNulo(texto: string): number | null {
-  const t = texto.trim();
+function inteiroOuNulo(texto: string | number | null): number | null {
+  const t = String(texto ?? '').trim();
   return INTEIRO.test(t) ? Number(t) : null;
 }
 
-/** A vigência do contrato inclui a data (RN-1). */
+/** A vigência do contrato inclui a data (018d, RN-1). */
 export function vigenteEm(c: ContratoDaNova, data: string): boolean {
   return (
     (!c.vigenciaInicio || c.vigenciaInicio <= data) && (!c.vigenciaFim || c.vigenciaFim >= data)
   );
 }
 
+/** Um cartão de sugestão (RN-11). */
+export interface CartaoDeSugestao {
+  id: string;
+  rotulo: string;
+  descricao: string;
+  marcado: boolean;
+}
+
+/** Uma linha do modal de confirmação da edição: "Motorista: Paulo Barbosa → Anderson Rodrigues". */
+interface Mudanca {
+  campo: string;
+  antes: string;
+  depois: string;
+}
+
 /**
- * Painel lateral da viagem (demanda 018d), no padrão do painel do ônibus: "Nova viagem" (RN-1 a RN-5),
- * "Editar a viagem NNN" na marcada (RN-6 e RN-7) e "Corrigir a viagem NNN" na concluída (RN-8 a
- * RN-10, com o motivo e o aviso de medição, RN-13). As listas de ônibus e motorista vêm do servidor com
- * os sugeridos primeiro e os indisponíveis esmaecidos, com o motivo (RN-3). O servidor confere tudo de
- * novo; um erro dele aparece no campo, e uma falha de gravação mantém o painel aberto com o que foi
- * preenchido.
+ * Painel lateral "Nova viagem" e "Editar a viagem NNN" (018d) no design 1b (032b, RN-10 a RN-13): botões em
+ * pílula para tipo, cliente, linha, sentido e turno; cartões de sugestão de ônibus e motorista, com os
+ * indisponíveis em cinza e a lista completa; a dica no rodapé, que desabilita o salvar; e o modal de
+ * confirmação. O servidor confere tudo de novo: a recusa de ônibus ou motorista vira a caixa do conflito
+ * com "Usar ..."; a falha mantém o painel e o modal abertos com o que foi preenchido.
  */
 @Component({
   selector: 'mv-painel-de-edicao',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, A11yModule],
   templateUrl: './painel-de-edicao.html',
-  styleUrls: ['../frota/painel-do-onibus.scss', './painel-de-edicao.scss'],
+  styleUrl: './painel-de-edicao.scss',
+  host: { '(keydown.escape)': 'escapar($event)' },
 })
 export class PainelDeEdicao {
   private readonly dados = inject<DadosDoPainelDeEdicao>(DIALOG_DATA);
@@ -103,13 +115,11 @@ export class PainelDeEdicao {
   private readonly resumo = this.viagem?.resumo ?? null;
   protected readonly hoje = diaEmSaoPaulo(this.relogio.agora());
   protected readonly titulo =
+    this.modo === 'nova' ? 'Nova viagem' : `Editar a viagem ${this.resumo?.numero ?? ''}`;
+  protected readonly apoio =
     this.modo === 'nova'
-      ? 'Nova viagem'
-      : `${this.modo === 'editar' ? 'Editar' : 'Corrigir'} a viagem ${this.resumo?.numero ?? ''}`;
-  protected readonly textoDaData = textoDaData;
-  /** RN-10: com trechos, ônibus e km ficam só leitura. */
-  protected readonly comTrechos = (this.viagem?.trechos.length ?? 0) > 0;
-  protected readonly notaDosTrechos = TRECHOS;
+      ? 'Os ônibus e motoristas sugeridos já estão livres no horário escolhido.'
+      : 'Viagem marcada: tipo e cliente não mudam. Toda mudança entra no histórico.';
   protected readonly falhaNasSugestoes = FALHA_NAS_SUGESTOES;
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -126,28 +136,26 @@ export class PainelDeEdicao {
     veiculoId: this.resumo?.veiculoId ?? '',
     motoristaId: this.resumo?.motoristaId ?? '',
     observacao: this.viagem?.observacao ?? '',
-    saidaReal: this.resumo?.saidaReal ?? '',
-    chegadaReal: this.viagem?.chegadaReal ?? '',
-    embarcados:
-      this.resumo?.passageirosEmbarcados != null ? String(this.resumo.passageirosEmbarcados) : '',
-    kmInicial: this.viagem?.kmInicial != null ? String(this.viagem.kmInicial) : '',
-    kmFinal: this.viagem?.kmFinal != null ? String(this.viagem.kmFinal) : '',
-    motivo: '',
-    ciente: false,
   });
+  private readonly original = this.form.getRawValue();
   private readonly valores = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
-  private readonly v = computed(() => ({ ...this.form.getRawValue(), ...this.valores() }));
+  protected readonly v = computed(() => ({ ...this.form.getRawValue(), ...this.valores() }));
 
-  // --- contratos, linhas e turnos (nova e editar) ---
+  // --- contratos, linhas e turnos ---
 
   protected readonly estadoDasOpcoes = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly contratos = signal<ContratoDaNova[]>([]);
-  /** RN-1: só os vigentes na data (sem data, todos os que não terminaram). */
-  protected readonly contratosNaData = computed(() => {
+  /** RN-10: uma pílula por contrato vigente na data; na edição, só a da viagem. */
+  protected readonly pilulasDeCliente = computed(() => {
     const data = this.v().data;
-    return this.contratos().filter((c) => !data || vigenteEm(c, data));
+    const lista =
+      this.modo === 'editar'
+        ? this.contratos().filter((c) => c.id === this.resumo?.contratoId)
+        : this.contratos().filter((c) => !data || vigenteEm(c, data));
+    const rotulos = rotulosDosClientes(lista);
+    return lista.map((c) => ({ id: c.id, rotulo: rotulos.get(c.id) ?? c.cliente }));
   });
   protected readonly contrato = computed(
     () => this.contratos().find((c) => c.id === this.v().contratoId) ?? null,
@@ -157,7 +165,8 @@ export class PainelDeEdicao {
   protected readonly linha = computed(
     () => this.linhas().find((l) => l.id === this.v().linhaId) ?? null,
   );
-  /** Com a duração da linha, a chegada é calculada e não se edita (RN-1). */
+  protected readonly descricaoDaLinha = computed(() => descricaoDaLinha(this.linha()));
+  /** Com a duração da linha, a chegada é calculada; sem ela, aparece o campo (018d, RN-1). */
   protected readonly comDuracao = computed(() => this.linha()?.duracaoMin != null);
   protected readonly chegada = computed(() => {
     const v = this.v();
@@ -180,31 +189,28 @@ export class PainelDeEdicao {
     }
     return somarMinutos(saida, linha.duracaoMin);
   });
+  protected readonly textoDaChegada = computed(() => {
+    const linha = this.linha();
+    const chegada = this.chegada();
+    return linha?.duracaoMin != null && chegada
+      ? textoDaChegada(chegada, linha, this.v().data)
+      : null;
+  });
 
-  // --- ônibus e motorista (RN-3) ---
+  // --- ônibus e motorista (RN-11) ---
 
   protected readonly estadoDosVeiculos = signal<EstadoDaLista>('aguardando');
   protected readonly estadoDosMotoristas = signal<EstadoDaLista>('aguardando');
   protected readonly veiculos = signal<OpcaoDeEscolha[]>([]);
   protected readonly motoristas = signal<OpcaoDeEscolha[]>([]);
+  protected readonly todosOsVeiculos = signal(false);
+  protected readonly todosOsMotoristas = signal(false);
   private pedidos = new Subscription();
   private ultimoHorario = '';
 
   /** O horário completo para as sugestões; nulo enquanto falta algo. */
   private readonly horario = computed<HorarioDaViagem | null>(() => {
     const v = this.v();
-    if (this.modo === 'corrigir') {
-      const r = this.resumo!;
-      return {
-        data: r.data,
-        saida: r.saidaPrevista ?? '00:00',
-        chegada: this.viagem?.chegadaPrevista ?? r.saidaPrevista ?? '00:01',
-        passageiros: null,
-        linha: r.linhaId,
-        turno: this.viagem?.turnoId ?? null,
-        viagem: r.id,
-      };
-    }
     const saida = hhmm(v.saida);
     const chegada = this.chegada();
     if (!v.data || !HORA.test(saida) || !chegada) {
@@ -221,130 +227,178 @@ export class PainelDeEdicao {
     };
   });
 
-  protected readonly sugeridosDeVeiculo = computed(() => this.doGrupo(this.veiculos(), 'SUGERIDO'));
-  protected readonly outrosVeiculos = computed(() => this.doGrupo(this.veiculos(), 'OUTRO'));
-  protected readonly veiculosIndisponiveis = computed(() =>
-    this.doGrupo(this.veiculos(), 'INDISPONIVEL'),
+  protected readonly cartoesDeOnibus = computed(() =>
+    this.cartoes(this.veiculos(), this.v().veiculoId, rotuloDoCartaoDeOnibus, (o) =>
+      o.grupo === 'SUGERIDO' ? descricaoDoCartaoDeOnibus(o) : (o.motivo ?? ''),
+    ),
   );
-  protected readonly sugeridosDeMotorista = computed(() =>
-    this.doGrupo(this.motoristas(), 'SUGERIDO'),
+  protected readonly cartoesDeMotorista = computed(() =>
+    this.cartoes(
+      this.motoristas(),
+      this.v().motoristaId,
+      (o) => o.rotulo,
+      (o) => (o.grupo === 'SUGERIDO' ? descricaoDoCartaoDeMotorista(o) : (o.motivo ?? '')),
+    ),
+  );
+  protected readonly veiculosIndisponiveis = computed(() =>
+    this.veiculos()
+      .filter((o) => o.grupo === 'INDISPONIVEL')
+      .map(linhaDoIndisponivel),
   );
   protected readonly motoristasIndisponiveis = computed(() =>
-    this.doGrupo(this.motoristas(), 'INDISPONIVEL'),
+    this.motoristas()
+      .filter((o) => o.grupo === 'INDISPONIVEL')
+      .map(linhaDoIndisponivel),
   );
-  /** RN-4: "O 1016 tem 16 lugares para 20 passageiros previstos." (não bloqueia). */
+  /** "Ver todos": os que podem ser escolhidos; os com menos lugares em laranja (RN-11). */
+  protected readonly listaDeVeiculos = computed(() =>
+    this.veiculos()
+      .filter((o) => o.grupo !== 'INDISPONIVEL')
+      .sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR', { numeric: true })),
+  );
+  protected readonly listaDeMotoristas = computed(() =>
+    this.motoristas().filter((o) => o.grupo !== 'INDISPONIVEL'),
+  );
+  /** O aviso de lugares do escolhido com menos lugares (018d, RN-4): não bloqueia. */
   protected readonly avisoDeLugares = computed(() => {
     const escolhido = this.veiculos().find((o) => o.id === this.v().veiculoId);
     return escolhido?.grupo === 'OUTRO' ? escolhido.motivo : null;
   });
 
-  // --- correção: aviso de medição (RN-13) ---
+  /** A recusa do servidor ao salvar (018d, RN-4), por campo, até a pessoa trocar a escolha. */
+  private readonly recusas = signal<Partial<Record<Campo, string>>>({});
+  protected readonly conflitoDoOnibus = computed(() =>
+    this.conflito('veiculo', this.veiculos(), this.v().veiculoId),
+  );
+  protected readonly conflitoDoMotorista = computed(() =>
+    this.conflito('motorista', this.motoristas(), this.v().motoristaId),
+  );
 
-  protected readonly estadoDoAviso = signal<'carregando' | 'pronto' | 'erro'>('pronto');
-  protected readonly avisoDeMedicao = signal<string | null>(null);
+  // --- dica, confirmação e gravação (RN-12) ---
 
-  // --- erros e gravação ---
-
-  private readonly tocados = signal<ReadonlySet<Campo>>(new Set());
-  protected readonly tentouSalvar = signal(false);
-  protected readonly salvando = signal(false);
-  protected readonly errosDoServidor = signal<Partial<Record<Campo, string>>>({});
-  protected readonly falha = signal<string | null>(null);
-
-  private readonly erros = computed<Partial<Record<Campo, string>>>(() => {
+  /** Os campos mudados na edição, com os nomes da tela. */
+  protected readonly mudancas = computed<Mudanca[]>(() => {
+    if (this.modo !== 'editar' || !this.resumo) {
+      return [];
+    }
     const v = this.v();
-    const e: Partial<Record<Campo, string>> = {};
-    if (this.modo === 'corrigir') {
-      if (v.saidaReal.trim() && !HORA.test(v.saidaReal.trim())) {
-        e.saidaReal = 'Informe a saída real em HH:mm.';
+    const o = this.original;
+    const r = this.resumo;
+    const lista: Mudanca[] = [];
+    const comparar = (campo: string, antes: string, depois: string) => {
+      if (antes !== depois) {
+        lista.push({ campo, antes, depois });
       }
-      if (v.chegadaReal.trim() && !HORA.test(v.chegadaReal.trim())) {
-        e.chegadaReal = 'Informe a chegada real em HH:mm.';
+    };
+    const linha = (id: string) =>
+      id === r.linhaId ? r.linha : (this.linhas().find((l) => l.id === id)?.codigo ?? '—');
+    comparar('Linha', linha(o.linhaId), linha(v.linhaId));
+    comparar('Data', o.data ? diaEMes(o.data) : '—', v.data ? diaEMes(v.data) : '—');
+    comparar('Saída', hhmm(o.saida), hhmm(v.saida));
+    if (!this.comDuracao()) {
+      comparar('Chegada prevista', hhmm(o.chegada), hhmm(v.chegada));
+    }
+    comparar('Sentido', nomeDoSentido(o.sentido), nomeDoSentido(v.sentido));
+    const turno = (id: string) => this.turnos().find((t) => t.id === id)?.codigo ?? r.turno;
+    comparar('Turno', turno(o.turnoId), turno(v.turnoId));
+    comparar('Passageiros previstos', o.passageiros.trim(), String(v.passageiros ?? '').trim());
+    comparar('Ônibus', this.nomeDoOnibus(o.veiculoId), this.nomeDoOnibus(v.veiculoId));
+    comparar('Motorista', this.nomeDoMotorista(o.motoristaId), this.nomeDoMotorista(v.motoristaId));
+    comparar('Observação', o.observacao.trim() || '—', v.observacao.trim() || '—');
+    return lista;
+  });
+
+  /** A dica do rodapé: enquanto há dica, o salvar fica desabilitado (RN-12). */
+  protected readonly dica = computed<string | null>(() => {
+    const v = this.v();
+    const falta = dicaDoQueFalta(v);
+    if (falta) {
+      return falta;
+    }
+    const mudouOHorario =
+      this.modo === 'nova' ||
+      v.data !== this.original.data ||
+      hhmm(v.saida) !== hhmm(this.original.saida);
+    if (mudouOHorario) {
+      const data = dicaDaData(
+        v.data,
+        hhmm(v.saida),
+        this.hoje,
+        HORA_AGORA.format(this.relogio.agora()),
+      );
+      if (data) {
+        return data;
       }
-      const embarcados = v.embarcados.trim();
-      if (embarcados && (!INTEIRO.test(embarcados) || Number(embarcados) > 999)) {
-        e.passageirosEmbarcados = 'Informe de 0 a 999 passageiros.';
-      }
-      for (const campo of ['kmInicial', 'kmFinal'] as const) {
-        if (v[campo].trim() && !INTEIRO.test(v[campo].trim())) {
-          e[campo] = 'Informe o km só com números.';
-        }
-      }
-      const ini = inteiroOuNulo(v.kmInicial);
-      const fim = inteiroOuNulo(v.kmFinal);
-      if (ini != null && fim != null && fim < ini) {
-        e.kmFinal = 'O km final precisa ser maior ou igual ao inicial.';
-      }
-      const motivo = v.motivo.trim();
-      if (!motivo) {
-        e.motivo = 'Informe o motivo.';
-      } else if (motivo.length < 3) {
-        e.motivo = 'Escreva o motivo com pelo menos 3 caracteres.';
-      } else if (motivo.length > 300) {
-        e.motivo = 'O motivo tem no máximo 300 caracteres.';
-      }
-    } else {
-      if (!v.contratoId) {
-        e.contrato = 'Escolha o cliente e o contrato.';
-      }
-      if (!v.linhaId) {
-        e.linha = 'Escolha uma linha do contrato.';
-      }
-      if (!v.data) {
-        e.data = 'Informe a data.';
-      } else if (v.data < this.hoje) {
-        e.data = 'A data precisa ser de hoje em diante.';
-      }
-      if (!HORA.test(v.saida.trim())) {
-        e.saidaPrevista = 'Informe a saída em HH:mm.';
-      }
-      if (!this.comDuracao() && !HORA.test(v.chegada.trim())) {
-        e.chegadaPrevista = 'Informe a chegada em HH:mm.';
-      }
-      if (!v.turnoId) {
-        e.turno = 'Escolha um turno do contrato.';
-      }
-      const passageiros = inteiroOuNulo(v.passageiros);
-      if (passageiros == null || passageiros < 1 || passageiros > 99) {
-        e.passageirosPrevistos = 'Informe de 1 a 99 passageiros previstos.';
-      }
+    }
+    if (!this.comDuracao() && !HORA.test(v.chegada.trim())) {
+      return 'Falta a chegada prevista.';
+    }
+    if (!v.turnoId) {
+      return 'Falta o turno.';
+    }
+    const passageiros = inteiroOuNulo(v.passageiros);
+    if (passageiros == null) {
+      return 'Faltam os passageiros previstos.';
+    }
+    if (passageiros < 1 || passageiros > 99) {
+      return 'Informe de 1 a 99 passageiros previstos.';
     }
     if (v.observacao.length > 500) {
-      e.observacao = 'A observação tem no máximo 500 caracteres.';
+      return 'A observação tem no máximo 500 caracteres.';
     }
-    return e;
+    if (this.conflitoDoOnibus() || this.conflitoDoMotorista()) {
+      return 'Resolva o conflito de ônibus ou motorista.';
+    }
+    if (this.modo === 'editar' && this.mudancas().length === 0) {
+      return 'Nada foi alterado.';
+    }
+    return null;
   });
-  protected readonly temErro = computed(() => Object.keys(this.erros()).length > 0);
 
-  /**
-   * "Salvar" fica desabilitado com as listas carregando (CA-14), sem o motivo na correção (CA-9) e sem
-   * "Estou ciente" no aviso de medição (CA-10).
-   */
-  protected readonly salvarDesabilitado = computed(() => {
-    if (this.salvando()) {
-      return true;
-    }
-    if (this.modo === 'corrigir') {
-      return (
-        !this.v().motivo.trim() ||
-        this.estadoDoAviso() === 'carregando' ||
-        (this.avisoDeMedicao() !== null && !this.v().ciente)
-      );
-    }
-    return (
+  protected readonly carregando = computed(
+    () =>
+      this.estadoDasOpcoes() === 'carregando' ||
       this.estadoDosVeiculos() === 'carregando' ||
-      this.estadoDosMotoristas() === 'carregando' ||
-      this.estadoDasOpcoes() === 'carregando'
-    );
+      this.estadoDosMotoristas() === 'carregando',
+  );
+  protected readonly salvarDesabilitado = computed(
+    () => !!this.dica() || this.carregando() || this.salvando(),
+  );
+
+  protected readonly confirmando = signal(false);
+  protected readonly salvando = signal(false);
+  /** A frase do servidor (409, 403 ou 422 de outro campo) ou a falha de gravação, no modal. */
+  protected readonly falha = signal<string | null>(null);
+
+  /** O modal "Marcar a viagem extra?" ou "Salvar as alterações da viagem 037?" (RN-12). */
+  protected readonly confirmacao = computed(() => {
+    const v = this.v();
+    if (this.modo === 'editar') {
+      return {
+        titulo: `Salvar as alterações da viagem ${this.resumo?.numero ?? ''}?`,
+        linhas: this.mudancas().map((m) => `${m.campo}: ${m.antes} → ${m.depois}`),
+        confirmar: 'Salvar alterações',
+      };
+    }
+    const c = this.contrato();
+    const l = this.linha();
+    const onibus = v.veiculoId ? this.nomeDoOnibus(v.veiculoId) : 'ônibus a definir';
+    const motorista = v.motoristaId ? this.nomeDoMotorista(v.motoristaId) : 'motorista a definir';
+    return {
+      titulo: v.tipo === 'extra' ? 'Marcar a viagem extra?' : 'Marcar a viagem avulsa?',
+      linhas: [
+        `${c?.cliente ?? ''} · linha ${l?.codigo ?? ''} · ${l?.nome ?? ''} · ${v.data ? diaCurto(v.data) : ''}, ${hhmm(v.saida)} → ${this.chegada() ?? '—'} · ${onibus} · ${motorista}`,
+        v.data === this.hoje
+          ? 'Ela entra em Marcadas com o selo "nova" e já aparece na Escala de hoje.'
+          : 'Ela entra em Marcadas com o selo "nova".',
+      ],
+      confirmar: 'Confirmar e salvar',
+    };
   });
 
   constructor() {
     this.destroy.onDestroy(() => this.pedidos.unsubscribe());
-    if (this.modo === 'corrigir') {
-      this.carregarAviso();
-    } else {
-      this.carregarOpcoes();
-    }
+    this.carregarOpcoes();
     // As listas recarregam quando o horário muda (data, saída, chegada, passageiros, linha ou turno).
     effect(() => {
       const h = this.horario();
@@ -353,15 +407,6 @@ export class PainelDeEdicao {
         if (chave !== this.ultimoHorario) {
           this.ultimoHorario = chave;
           this.carregarSugestoes(h);
-        }
-      });
-    });
-    // RN-1: com um só contrato vigente na data, ele vem escolhido.
-    effect(() => {
-      const lista = this.contratosNaData();
-      untracked(() => {
-        if (this.modo === 'nova' && lista.length === 1 && !this.form.controls.contratoId.value) {
-          this.escolherContrato(lista[0].id);
         }
       });
     });
@@ -375,20 +420,6 @@ export class PainelDeEdicao {
         this.estadoDasOpcoes.set('pronto');
       },
       error: () => this.estadoDasOpcoes.set('erro'),
-    });
-  }
-
-  protected carregarAviso(): void {
-    if (!this.resumo) {
-      return;
-    }
-    this.estadoDoAviso.set('carregando');
-    this.servico.avisoDeMedicao(this.resumo.id).subscribe({
-      next: (a) => {
-        this.avisoDeMedicao.set(a.texto);
-        this.estadoDoAviso.set('pronto');
-      },
-      error: () => this.estadoDoAviso.set('erro'),
     });
   }
 
@@ -427,9 +458,73 @@ export class PainelDeEdicao {
     );
   }
 
-  private doGrupo(lista: OpcaoDeEscolha[], grupo: OpcaoDeEscolha['grupo']): OpcaoDeEscolha[] {
-    return lista.filter((o) => o.grupo === grupo);
+  /**
+   * Até 4 cartões dos sugeridos, na ordem do servidor (o padrão da linha primeiro); o escolhido que não
+   * está entre eles entra na frente, marcado (RN-11).
+   */
+  private cartoes(
+    lista: OpcaoDeEscolha[],
+    escolhido: string,
+    rotulo: (o: OpcaoDeEscolha) => string,
+    descricao: (o: OpcaoDeEscolha) => string,
+  ): CartaoDeSugestao[] {
+    const cartao = (o: OpcaoDeEscolha): CartaoDeSugestao => ({
+      id: o.id,
+      rotulo: rotulo(o),
+      descricao: descricao(o),
+      marcado: o.id === escolhido,
+    });
+    const sugeridos = lista.filter((o) => o.grupo === 'SUGERIDO').slice(0, 4);
+    if (escolhido && !sugeridos.some((o) => o.id === escolhido)) {
+      const o = lista.find((x) => x.id === escolhido);
+      if (o) {
+        return [cartao(o), ...sugeridos.slice(0, 3).map(cartao)];
+      }
+    }
+    return sugeridos.map(cartao);
   }
+
+  /** A frase do conflito e o primeiro sugerido para "Usar ..." (RN-11). */
+  private conflito(
+    campo: Campo,
+    lista: OpcaoDeEscolha[],
+    escolhido: string,
+  ): { texto: string; alternativa: OpcaoDeEscolha | null } | null {
+    if (!escolhido) {
+      return null;
+    }
+    const opcao = lista.find((o) => o.id === escolhido);
+    const texto =
+      this.recusas()[campo] ??
+      (opcao?.grupo === 'INDISPONIVEL' ? (opcao.recusa ?? linhaDoIndisponivel(opcao)) : null);
+    if (!texto) {
+      return null;
+    }
+    const alternativa = lista.find((o) => o.grupo === 'SUGERIDO' && o.id !== escolhido) ?? null;
+    return { texto, alternativa };
+  }
+
+  private nomeDoOnibus(id: string): string {
+    if (!id) {
+      return 'a definir';
+    }
+    return (
+      this.veiculos().find((o) => o.id === id)?.rotulo ??
+      (id === this.resumo?.veiculoId ? (this.resumo.veiculo ?? '—') : '—')
+    );
+  }
+
+  private nomeDoMotorista(id: string): string {
+    if (!id) {
+      return 'a definir';
+    }
+    return (
+      this.motoristas().find((o) => o.id === id)?.rotulo ??
+      (id === this.resumo?.motoristaId ? (this.resumo.motorista ?? '—') : '—')
+    );
+  }
+
+  // --- escolhas ---
 
   protected escolherTipo(tipo: 'extra' | 'regular'): void {
     this.form.controls.tipo.setValue(tipo);
@@ -439,141 +534,127 @@ export class PainelDeEdicao {
     this.form.controls.sentido.setValue(sentido);
   }
 
-  /** Trocar o contrato limpa a linha e o turno, que são do contrato. */
-  protected escolherContrato(id: string): void {
-    this.form.patchValue({ contratoId: id, linhaId: '', turnoId: '' });
+  /** RN-10: escolher o cliente limpa a linha e marca o primeiro turno do contrato. */
+  protected escolherCliente(id: string): void {
+    if (this.modo === 'editar') {
+      return;
+    }
     const c = this.contratos().find((x) => x.id === id);
-    if (c?.linhas.length === 1) {
-      this.form.controls.linhaId.setValue(c.linhas[0].id);
-    }
-    if (c?.turnos.length === 1) {
-      this.form.controls.turnoId.setValue(c.turnos[0].id);
-    }
-    this.digitou('contrato');
+    this.form.patchValue({ contratoId: id, linhaId: '', turnoId: c?.turnos[0]?.id ?? '' });
   }
 
-  /** "Usar 1018": aplica a sugestão ao lado do conflito (RN-4). */
-  protected usar(campo: 'veiculo' | 'motorista', o: OpcaoDeEscolha): void {
-    if (campo === 'veiculo') {
-      this.form.controls.veiculoId.setValue(o.id);
-    } else {
-      this.form.controls.motoristaId.setValue(o.id);
-    }
-    this.digitou(campo);
+  protected escolherLinha(id: string): void {
+    this.form.controls.linhaId.setValue(id);
   }
 
-  protected tocou(campo: Campo): void {
-    this.tocados.update((s) => new Set(s).add(campo));
+  protected escolherTurno(id: string): void {
+    this.form.controls.turnoId.setValue(id);
   }
 
-  /** Digitar de novo apaga o erro que o servidor deu no campo. */
-  protected digitou(campo: Campo): void {
-    this.falha.set(null);
-    if (this.errosDoServidor()[campo]) {
-      this.errosDoServidor.update((e) => ({ ...e, [campo]: undefined }));
-    }
+  /** Clicar no cartão marcado desmarca: fica "a definir" (RN-11). */
+  protected alternar(campo: Campo, id: string): void {
+    const controle =
+      campo === 'veiculo' ? this.form.controls.veiculoId : this.form.controls.motoristaId;
+    controle.setValue(controle.value === id ? '' : id);
+    this.limparRecusa(campo);
   }
 
-  protected erroDe(campo: Campo): string | null {
-    const servidor = this.errosDoServidor()[campo];
-    if (servidor) {
-      return servidor;
+  /** A pílula da lista completa e o "Usar ..." do conflito escolhem, sem desmarcar. */
+  protected usar(campo: Campo, id: string): void {
+    (campo === 'veiculo' ? this.form.controls.veiculoId : this.form.controls.motoristaId).setValue(
+      id,
+    );
+    this.limparRecusa(campo);
+  }
+
+  private limparRecusa(campo: Campo): void {
+    if (this.recusas()[campo]) {
+      this.recusas.update((r) => ({ ...r, [campo]: undefined }));
     }
-    if (!this.tentouSalvar() && !this.tocados().has(campo)) {
-      return null;
-    }
-    return this.erros()[campo] ?? null;
   }
 
   protected cancelar(): void {
     this.dialogo.close();
   }
 
-  protected salvar(): void {
-    this.tentouSalvar.set(true);
+  /** "Salvar viagem" ou "Salvar alterações" abre a confirmação (RN-12). */
+  protected pedirConfirmacao(): void {
+    if (this.salvarDesabilitado()) {
+      return;
+    }
     this.falha.set(null);
-    if (this.temErro() || this.salvarDesabilitado()) {
+    this.confirmando.set(true);
+  }
+
+  /** Esc com o modal de confirmação aberto volta ao painel, sem fechar tudo. */
+  protected escapar(evento: Event): void {
+    if (this.confirmando()) {
+      evento.stopPropagation();
+      this.voltar();
+    }
+  }
+
+  protected voltar(): void {
+    if (!this.salvando()) {
+      this.confirmando.set(false);
+      this.falha.set(null);
+    }
+  }
+
+  protected salvar(): void {
+    if (this.salvando()) {
       return;
     }
     this.salvando.set(true);
+    this.falha.set(null);
     const v = this.v();
+    const comuns = {
+      linhaId: v.linhaId,
+      turnoId: v.turnoId,
+      sentido: v.sentido,
+      data: v.data,
+      saidaPrevista: hhmm(v.saida),
+      chegadaPrevista: this.chegada(),
+      passageirosPrevistos: inteiroOuNulo(v.passageiros),
+      veiculoId: v.veiculoId || null,
+      motoristaId: v.motoristaId || null,
+      observacao: v.observacao.trim() || null,
+    };
     const erro = (e: HttpErrorResponse) => this.recusado(e);
     if (this.modo === 'nova') {
-      this.servico
-        .criar({
-          tipo: v.tipo,
-          contratoId: v.contratoId,
-          linhaId: v.linhaId,
-          data: v.data,
-          saidaPrevista: hhmm(v.saida),
-          chegadaPrevista: this.chegada(),
-          turnoId: v.turnoId,
-          sentido: v.sentido,
-          passageirosPrevistos: inteiroOuNulo(v.passageiros),
-          veiculoId: v.veiculoId || null,
-          motoristaId: v.motoristaId || null,
-          observacao: v.observacao.trim() || null,
-        })
-        .subscribe({
-          next: (r) => this.dialogo.close({ tipo: 'criada', ...r }),
-          error: erro,
-        });
-    } else if (this.modo === 'editar') {
-      this.servico
-        .editar(this.resumo!.id, {
-          versao: this.viagem?.versao ?? 0,
-          linhaId: v.linhaId,
-          turnoId: v.turnoId,
-          sentido: v.sentido,
-          data: v.data,
-          saidaPrevista: hhmm(v.saida),
-          chegadaPrevista: this.chegada(),
-          passageirosPrevistos: inteiroOuNulo(v.passageiros),
-          veiculoId: v.veiculoId || null,
-          motoristaId: v.motoristaId || null,
-          observacao: v.observacao.trim() || null,
-        })
-        .subscribe({
-          next: (r) => this.dialogo.close({ tipo: 'editada', ...r }),
-          error: erro,
-        });
+      this.servico.criar({ tipo: v.tipo, contratoId: v.contratoId, ...comuns }).subscribe({
+        next: (r) => this.dialogo.close({ tipo: 'criada', ...r }),
+        error: erro,
+      });
     } else {
+      const mudancas = this.mudancas().length;
       this.servico
-        .corrigir(this.resumo!.id, {
-          versao: this.viagem?.versao ?? 0,
-          saidaReal: v.saidaReal.trim() ? hhmm(v.saidaReal) : null,
-          chegadaReal: v.chegadaReal.trim() ? hhmm(v.chegadaReal) : null,
-          passageirosEmbarcados: inteiroOuNulo(v.embarcados),
-          veiculoId: v.veiculoId || null,
-          motoristaId: v.motoristaId || null,
-          kmInicial: inteiroOuNulo(v.kmInicial),
-          kmFinal: inteiroOuNulo(v.kmFinal),
-          observacao: v.observacao.trim() || null,
-          motivo: v.motivo.trim(),
-          cienteDaMedicao: v.ciente,
-        })
+        .editar(this.resumo!.id, { versao: this.viagem?.versao ?? 0, ...comuns })
         .subscribe({
-          next: (r) =>
-            this.dialogo.close({ tipo: 'corrigida', mudou: r.mudou, numero: this.resumo!.numero }),
+          next: (r) => this.dialogo.close({ tipo: 'editada', ...r, mudancas }),
           error: erro,
         });
     }
   }
 
-  /** 422 com o campo vai para o campo; 409 e 403 mostram a frase do servidor; o resto, a falha (CA-14). */
+  /**
+   * A recusa de ônibus ou motorista fecha o modal e vira a caixa do conflito, com as listas de novo
+   * (CA-8); as outras frases do servidor e a falha ficam no modal, com o painel como estava (CA-18).
+   */
   private recusado(e: HttpErrorResponse): void {
     this.salvando.set(false);
     const titulo: string | undefined = e.error?.title;
-    const campo: Campo | undefined = e.error?.campo;
-    if (e.status === 422 && campo && titulo) {
-      this.errosDoServidor.update((atual) => ({ ...atual, [campo]: titulo }));
-      this.falha.set('Corrija os campos marcados para continuar.');
+    const campo: string | undefined = e.error?.campo;
+    if (e.status === 422 && titulo && (campo === 'veiculo' || campo === 'motorista')) {
+      this.recusas.update((r) => ({ ...r, [campo]: titulo }));
+      this.confirmando.set(false);
+      this.recarregarSugestoes();
       return;
     }
-    if ((e.status === 422 || e.status === 409 || e.status === 403) && titulo) {
-      this.falha.set(titulo);
-      return;
-    }
-    this.falha.set(FALHA_AO_SALVAR);
+    this.falha.set([403, 409, 422].includes(e.status) && titulo ? titulo : FALHA_AO_SALVAR);
   }
+}
+
+function nomeDoSentido(s: string): string {
+  return s === 'volta' ? 'Volta' : 'Ida';
 }
