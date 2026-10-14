@@ -158,7 +158,7 @@ test.describe('038 CA-8: 1280×800 e teclado', () => {
     expect(larguras.pagina).toBeLessThanOrEqual(larguras.tela);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     // Menos de 1 px: o navegador arredonda a rolagem em meio pixel.
-    expect(Math.abs((await page.locator('aside').boundingBox())!.y)).toBeLessThan(1);
+    expect(Math.abs((await page.locator('aside.lateral').boundingBox())!.y)).toBeLessThan(1);
 
     // Depois do último item do menu, o Tab passa por "Avisar um problema", o sino e o usuário.
     await page.locator('aside nav a.item', { hasText: 'Configurações' }).focus();

@@ -1,7 +1,7 @@
 ---
 id: 019a
 titulo: Início (Home) só para ver, com o contrato de cartões
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [011a, 011b, 013a]
 telas: ["Mapa.html, tela de Início/Painel [HIPÓTESE: conferida pela exportação local docs/design/prototipo/Painel v2.dc.html]", "PROMPT-DESIGN A1 Painel do dia e §11 Painel do dia"]
@@ -108,3 +108,6 @@ Backend: `InicioComOSeedTest` sobe a aplicação num banco com o seed do perfil 
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

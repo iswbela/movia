@@ -137,15 +137,9 @@ class MedicoesApiTest extends TesteIntegrado {
 			.containsExactly(b.viagem().toString());
 		assertThat(detalheDeB).doesNotContain("Alfa", a.viagem().toString());
 
+		// O cartão do mês anterior saiu do Início (031); nada de A aparece nele.
 		String inicioDeB = corpo(diretorB.inicio());
-		String bloco = "$.cartoes[*].blocos[?(@.chave == 'medicoes')]";
-		assertThat(JsonPath.<List<String>>read(inicioDeB, bloco + ".principal.valorFormatado"))
-			.containsExactly("R$ 1.234,50");
-		assertThat(JsonPath.<List<String>>read(inicioDeB, bloco + ".detalhes[*].valorFormatado"))
-			.containsExactly("99,0%");
-		assertThat(JsonPath.<List<String>>read(inicioDeB, bloco + ".faixa.legenda.valorFormatado"))
-			.containsExactly("Nenhuma de 1");
-		assertThat(inicioDeB).doesNotContain("777.777");
+		assertThat(inicioDeB).doesNotContain("777.777", "Alfa", "medicoes");
 	}
 
 }

@@ -1,7 +1,7 @@
 ---
 id: 023
 titulo: Ocorrências só para ver
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [018a, 019a, 005, 013a]
 telas: ["PROMPT-DESIGN B3 Ocorrências (lista) e §11 Ocorrências", "Painel v2.dc.html: cartão Alertas e ocorrências e item de quebra em Precisa de você agora (A1)", "padrão de lista e painel lateral da casca (Viagens, 018a)"]
@@ -135,3 +135,6 @@ Contribuição para `GET /api/inicio` (ADR-027):
 - Os detalhes de acabamento estão em `docs/polimento.md`.
 
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

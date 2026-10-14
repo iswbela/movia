@@ -170,38 +170,33 @@ class ViagensComOSeedTest {
 	}
 
 	@Test
-	void ca7_cartaoViagensDeHojeComNumerosLinksELinhaDoTempo() throws Exception {
+	void ca7_cartaoViagensDeHoje_feitasDoTotal_emAndamentoEAtrasadas_semALinhaDoTempo() throws Exception {
+		// 031, RN-7: "10 de 53 feitas" e "4 em andamento · 2 chegaram atrasadas"; a linha do tempo saiu do
+		// Início e continua na aba Hoje.
 		String corpo = corpo(entrar("diretor.lessa@exemplo.com.br").inicio());
 		String bloco = "$.cartoes[*].blocos[?(@.chave == 'viagens')]";
 
 		assertThat(JsonPath.<List<Boolean>>read(corpo, bloco + ".emBreve")).containsExactly(false);
-		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".principal.valor")).containsExactly(53);
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].rotulo")).containsExactly("concluídas",
-				"em andamento", "programadas", "atrasadas acima da tolerância");
-		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".detalhes[*].valor")).containsExactly(10, 4, 39, 2);
-		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].link")).containsExactly(
-				"/viagens?aba=hoje&status=concluida", "/viagens?aba=hoje&status=em_andamento",
-				"/viagens?aba=hoje&status=programada", "/viagens?aba=hoje&problema=atraso");
-		List<String> cores = JsonPath.read(corpo, bloco + ".linhaDoTempo[*].severidade");
-		assertThat(cores).hasSize(53);
-		assertThat(cores.stream().collect(Collectors.groupingBy(c -> c, Collectors.counting())))
-			.containsEntry("POSITIVO", 8L)
-			.containsEntry("BLOQUEANTE", 2L)
-			.containsEntry("INFORMATIVO", 4L)
-			.containsEntry("NEUTRO", 39L);
+		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".principal.valor")).containsExactly(10);
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".principal.rotulo")).containsExactly("de 53 feitas");
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".principal.link")).containsExactly("/viagens?aba=hoje");
+		assertThat(JsonPath.<List<String>>read(corpo, bloco + ".detalhes[*].rotulo")).containsExactly("em andamento",
+				"chegaram atrasadas");
+		assertThat(JsonPath.<List<Integer>>read(corpo, bloco + ".detalhes[*].valor")).containsExactly(4, 2);
+		assertThat(JsonPath.<List<Object>>read(corpo, bloco + ".linhaDoTempo")).containsOnlyNulls();
 		assertThat(JsonPath.<List<Object>>read(corpo, "$.cartoes[0].itens[*].texto").toString()).doesNotContain("viagem");
 
-		// RN-6: a manutenção vê os números sem link.
+		// RN-6 da 018a: a manutenção vê os números sem link.
 		String manutencao = corpo(entrar("edson.pires@exemplo.com.br").inicio());
-		assertThat(JsonPath.<List<Integer>>read(manutencao, bloco + ".principal.valor")).containsExactly(53);
-		assertThat(JsonPath.<List<String>>read(manutencao, bloco + ".detalhes[*].link")).containsOnlyNulls();
+		assertThat(JsonPath.<List<Integer>>read(manutencao, bloco + ".principal.valor")).containsExactly(10);
+		assertThat(JsonPath.<List<String>>read(manutencao, bloco + ".principal.link")).containsOnlyNulls();
 
-		// Outra empresa: 0 e nenhuma barra.
+		// Outra empresa: 0 de 0.
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
 		String evs = corpo(equipe.inicio());
 		assertThat(JsonPath.<List<Integer>>read(evs, bloco + ".principal.valor")).containsExactly(0);
-		assertThat(JsonPath.<List<Object>>read(evs, bloco + ".linhaDoTempo[*]")).isEmpty();
+		assertThat(JsonPath.<List<String>>read(evs, bloco + ".principal.rotulo")).containsExactly("de 0 feitas");
 	}
 
 	@Test

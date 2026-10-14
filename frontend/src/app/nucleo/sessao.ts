@@ -14,6 +14,8 @@ export interface Sessao {
   perfil: { codigo: string; rotulo: string; acessaGestao: boolean } | null;
   empresas: OpcaoDeEmpresa[];
   contato: string | null;
+  /** Id do logo atual da empresa (035, RN-6); null ou ausente sem logo: o menu mostra o selo com o código. */
+  logo?: string | null;
   /**
    * Entrou com a senha provisória (demanda 009): a sessão só cria a senha e sai, sem empresa. Ausente
    * nas sessões comuns.
@@ -157,6 +159,14 @@ export class SessaoService {
       return of(null);
     }
     return this.http.get('/api/sessao').pipe(catchError(() => of(null)));
+  }
+
+  /**
+   * O administrador mudou o nome ou o logo nas Configurações (035, CA-2 e CA-4): o alto do menu muda sem
+   * recarregar a página.
+   */
+  atualizarEmpresa(nome: string, logo: string | null): void {
+    this.estado.update((s) => (s?.empresa ? { ...s, empresa: { ...s.empresa, nome }, logo } : s));
   }
 
   private definir(sessao: Sessao): void {

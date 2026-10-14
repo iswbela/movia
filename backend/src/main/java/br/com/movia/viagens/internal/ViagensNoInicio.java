@@ -1,6 +1,5 @@
 package br.com.movia.viagens.internal;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -11,16 +10,25 @@ import br.com.movia.inicio.LugaresDoInicio;
 import br.com.movia.viagens.ViagensDaEmpresa.Resumo;
 
 /**
- * "Viagens de hoje" no Início (018a): o total, os números por status com o link para a aba Hoje já
- * filtrada e a linha do tempo, uma marca por viagem na saída prevista (sem as canceladas; com os
- * números de canceladas e não realizadas quando há, 018b). Os status são os gravados
- * (RN-8). A manutenção vê os números sem link, porque não abre a lista (RN-6). Nenhum item em
- * "Precisa de você agora".
+ * As viagens de hoje no Início (018a; design Home v2, 031):
+ * <ul>
+ * <li>cartão "Viagens de hoje": as concluídas "de {total} feitas", com "{em andamento} em andamento" e
+ * "{atrasadas} chegaram atrasadas" (RN-7). Leva à aba Hoje; a manutenção vê os números sem link, porque não
+ * abre a lista (018a, RN-6). O apoio do número é o total para a linha-resumo do topo ("53 viagens hoje",
+ * RN-4);</li>
+ * <li>em "Agora na operação", os quadros "em viagem" e "atrasadas hoje" (RN-11), com os mesmos números.</li>
+ * </ul>
+ * Os status são os gravados (018a, RN-8); "atrasadas" são as acima da tolerância; a cancelada (018b) fica
+ * fora do total, como no design. Nenhum item em "Precisa de você agora".
+ *
+ * <p>No "Diário de hoje" (031b, RN-2): cada viagem concluída hoje acima da tolerância, pela chegada real,
+ * "<b>Linha 302</b> chegou 41 min atrasada", com o selo "Atraso", para toda a gestão. O assunto
+ * {@code viagem-<id>} tira a ocorrência de atraso da mesma viagem, que não repete o atraso.
  */
 @Component
 class ViagensNoInicio implements ContribuicaoDoInicio {
 
-	private static final String LISTA = "/viagens?aba=hoje";
+	static final String LISTA = "/viagens?aba=hoje";
 
 	private final ServicoDeViagens servico;
 
@@ -31,76 +39,33 @@ class ViagensNoInicio implements ContribuicaoDoInicio {
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
 		List<Resumo> hoje = servico.doDia(pedido.hoje());
-		boolean comLink = pedido.perfil() != Perfil.MANUTENCAO;
-		long concluidas = contar(hoje, "concluida");
-		long emAndamento = contar(hoje, "em_andamento");
-		long programadas = contar(hoje, "programada");
-		long canceladas = contar(hoje, "cancelada");
-		long naoRealizadas = contar(hoje, "nao_realizada");
+		String link = pedido.perfil() == Perfil.MANUTENCAO ? null : LISTA;
+		// Como no design (vTotal), a cancelada não conta no total do dia.
+		long total = hoje.stream().filter(v -> !"cancelada".equals(v.status())).count();
+		long concluidas = hoje.stream().filter(v -> "concluida".equals(v.status())).count();
+		long emAndamento = hoje.stream().filter(v -> "em_andamento".equals(v.status())).count();
 		long atrasadas = hoje.stream().filter(Resumo::acimaDaTolerancia).count();
 
-		List<Numero> detalhes = new ArrayList<>(List.of(
-				new Numero(concluidas, concluidas == 1 ? "concluída" : "concluídas", Severidade.POSITIVO,
-						link(comLink, "&status=concluida")),
-				new Numero(emAndamento, "em andamento", Severidade.INFORMATIVO, link(comLink, "&status=em_andamento")),
-				new Numero(programadas, programadas == 1 ? "programada" : "programadas", Severidade.NEUTRO,
-						link(comLink, "&status=programada"))));
-		// 018b, RN-17: cancelada e não realizada só aparecem quando há, para a soma bater com o total.
-		if (canceladas > 0) {
-			detalhes.add(new Numero(canceladas, canceladas == 1 ? "cancelada" : "canceladas", Severidade.NEUTRO,
-					link(comLink, "&status=cancelada")));
-		}
-		if (naoRealizadas > 0) {
-			detalhes.add(new Numero(naoRealizadas, naoRealizadas == 1 ? "não realizada" : "não realizadas",
-					Severidade.BLOQUEANTE, link(comLink, "&status=nao_realizada")));
-		}
-		detalhes.add(new Numero(atrasadas, (atrasadas == 1 ? "atrasada" : "atrasadas") + " acima da tolerância",
-				atrasadas > 0 ? Severidade.BLOQUEANTE : Severidade.NEUTRO, link(comLink, "&problema=atraso")));
-
-		List<Marca> linhaDoTempo = new ArrayList<>();
-		for (Resumo v : hoje) {
-			// 018b, RN-17: a cancelada não tem barra na linha do tempo.
-			if (v.saidaPrevista() != null && !"cancelada".equals(v.status())) {
-				Severidade cor = cor(v);
-				linhaDoTempo.add(new Marca(v.saidaPrevista(), cor, v.numero() + " · " + v.saidaPrevista() + " · "
-						+ textoDoStatus(v)));
-			}
-		}
-		Bloco bloco = new Bloco(LugaresDoInicio.VIAGENS_DE_HOJE, LugaresDoInicio.BLOCO_VIAGENS, null,
-				new Numero(hoje.size(), hoje.size() == 1 ? "viagem" : "viagens", Severidade.NEUTRO, link(comLink, "")),
-				detalhes, List.of(), LugaresDoInicio.GESTAO, linhaDoTempo);
-		return new Contribuicao(List.of(bloco), List.of());
-	}
-
-	private static long contar(List<Resumo> viagens, String status) {
-		return viagens.stream().filter(v -> status.equals(v.status())).count();
-	}
-
-	private static String link(boolean comLink, String filtro) {
-		return comLink ? LISTA + filtro : null;
-	}
-
-	/** Vermelha com atraso acima da tolerância ou não realizada; verde, azul ou cinza pelo status. */
-	private static Severidade cor(Resumo v) {
-		if (v.acimaDaTolerancia() || "nao_realizada".equals(v.status())) {
-			return Severidade.BLOQUEANTE;
-		}
-		return switch (v.status()) {
-			case "concluida" -> Severidade.POSITIVO;
-			case "em_andamento" -> Severidade.INFORMATIVO;
-			default -> Severidade.NEUTRO;
-		};
-	}
-
-	private static String textoDoStatus(Resumo v) {
-		String status = switch (v.status()) {
-			case "concluida" -> v.acimaDaTolerancia() ? "concluída com atraso" : "concluída";
-			case "em_andamento" -> "em andamento";
-			case "cancelada" -> "cancelada";
-			case "nao_realizada" -> "não realizada";
-			default -> "programada";
-		};
-		return status;
+		Bloco cartao = new Bloco(LugaresDoInicio.VIAGENS_DE_HOJE, LugaresDoInicio.BLOCO_VIAGENS, null,
+				new Numero(concluidas, "de " + total + (total == 1 ? " feita" : " feitas"), Severidade.NEUTRO, link, null,
+						new Numero(total, total == 1 ? "viagem hoje" : "viagens hoje", Severidade.NEUTRO, null)),
+				List.of(new Numero(emAndamento, "em andamento", Severidade.INFORMATIVO, null),
+						new Numero(atrasadas, atrasadas == 1 ? "chegou atrasada" : "chegaram atrasadas",
+								atrasadas > 0 ? Severidade.CRITICO : Severidade.NEUTRO, null)),
+				List.of(), LugaresDoInicio.GESTAO);
+		Bloco emViagem = new Bloco(LugaresDoInicio.AGORA_NA_OPERACAO, LugaresDoInicio.BLOCO_EM_VIAGEM, null,
+				new Numero(emAndamento, "em viagem", Severidade.INFORMATIVO, null), List.of(), List.of(),
+				LugaresDoInicio.GESTAO);
+		Bloco atrasadasHoje = new Bloco(LugaresDoInicio.AGORA_NA_OPERACAO, LugaresDoInicio.BLOCO_ATRASADAS, null,
+				new Numero(atrasadas, atrasadas == 1 ? "atrasada hoje" : "atrasadas hoje", Severidade.CRITICO, null),
+				List.of(), List.of(), LugaresDoInicio.GESTAO);
+		List<Fato> diario = servico.chegadasAtrasadas(pedido.hoje())
+			.stream()
+			.map(c -> new Fato(TipoDoFato.ATRASO, c.chegadaReal(), "Linha " + c.linha(),
+					"chegou " + c.minutos() + " min atrasada", "Atraso", Severidade.CRITICO, LugaresDoInicio.GESTAO,
+					Fato.daViagem(c.id())))
+			.toList();
+		return new Contribuicao(List.of(cartao, emViagem, atrasadasHoje), List.of(), diario);
 	}
 
 }

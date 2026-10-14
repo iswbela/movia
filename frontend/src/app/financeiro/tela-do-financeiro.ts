@@ -1,4 +1,12 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -7,6 +15,7 @@ import { SemPermissao } from '../casca/sem-permissao';
 import { SessaoService } from '../nucleo/sessao';
 import { Caixa, comOItemDoCaixa, itemDoCaixa } from './caixa';
 import { CartaoDoCaixa } from './cartao-do-caixa';
+import { DadosDaCobranca, avisoDaCobranca, dadosDaCobranca } from './cobranca';
 import {
   Barra,
   CampoDaOrdem,
@@ -20,6 +29,7 @@ import {
   SEM_FILTROS,
   Situacao,
   TipoDaConta,
+  UltimaCobranca,
   atende,
   avisoDoPeriodoVazio,
   dataMaisAntiga,
@@ -41,7 +51,9 @@ import {
   textoDeHoje,
   visao,
 } from './financeiro';
+import { GavetaDaConta } from './gaveta-da-conta';
 import { GavetaDoContrato } from './gaveta-do-contrato';
+import { ModalDeCobranca } from './modal-de-cobranca';
 import {
   Rentabilidade,
   TextosDasPremissas,
@@ -58,15 +70,30 @@ import { SecaoDeRentabilidade } from './secao-de-rentabilidade';
  * O Caixa projetado (030b) vem numa chamada à parte: se ela falhar, o resto da tela continua; `?ver=caixa`
  * (os links de saldo do Início) rola até ele. A rentabilidade (030c) também vem à parte, com as premissas
  * digitadas guardadas só aqui (nada é gravado, RN-7), o item de atenção do prejuízo e a gaveta do contrato;
- * `?ver=rentabilidade` (o endereço antigo da 028) rola até ela.
+ * `?ver=rentabilidade` (o endereço antigo da 028) rola até ela. A gaveta da conta (030d) abre pela linha das
+ * Movimentações, pelas notas da gaveta do contrato e por "Ver a nota"; as gavetas formam uma pilha ("‹ Voltar").
+ * O modal da cobrança registra a cobrança e abre o WhatsApp; a conta cobrada é atualizada aqui, sem recarregar.
  */
+/** Uma gaveta da pilha: a da conta (030d) ou a do contrato (030c). */
+interface Gaveta {
+  tipo: 'conta' | 'contrato';
+  id: string;
+}
+
 @Component({
   selector: 'mv-tela-do-financeiro',
-  imports: [SemPermissao, CartaoDoCaixa, SecaoDeRentabilidade, GavetaDoContrato],
+  imports: [
+    SemPermissao,
+    CartaoDoCaixa,
+    SecaoDeRentabilidade,
+    GavetaDoContrato,
+    GavetaDaConta,
+    ModalDeCobranca,
+  ],
   templateUrl: './tela-do-financeiro.html',
   styleUrls: ['./tela-do-financeiro.scss', './lista-do-financeiro.scss'],
 })
-export class TelaDoFinanceiro implements OnInit {
+export class TelaDoFinanceiro implements OnInit, OnDestroy {
   private readonly servico = inject(FinanceiroService);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
@@ -85,8 +112,36 @@ export class TelaDoFinanceiro implements OnInit {
   protected readonly estadoDaRentabilidade = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   /** As premissas digitadas (RN-6), só na tela (RN-7). */
   protected readonly textosDasPremissas = signal<TextosDasPremissas | null>(null);
-  /** A gaveta do contrato aberta (RN-9). */
-  protected readonly contratoAberto = signal<string | null>(null);
+  /** As gavetas abertas, a de cima por último (030c, RN-9; 030d, RN-1: "‹ Voltar" volta à anterior). */
+  protected readonly gavetas = signal<Gaveta[]>([]);
+  protected readonly gavetaAberta = computed(() => this.gavetas().at(-1) ?? null);
+  /** A conta do modal da cobrança (030d, RN-6). */
+  protected readonly contaACobrar = signal<string | null>(null);
+  /** O aviso que some sozinho (030d, RN-7). */
+  protected readonly aviso = signal<string | null>(null);
+  private temporizador: ReturnType<typeof setTimeout> | undefined;
+
+  /** Os contratos que a gaveta do contrato sabe abrir: os da rentabilidade carregada. */
+  protected readonly contratosAbriveis = computed(
+    () => new Set((this.rentabilidade()?.contratos ?? []).map((c) => c.contratoId)),
+  );
+
+  /** Os dados do modal da cobrança: a conta, o cliente, a sessão e o relógio da tela. */
+  protected readonly dadosDaCobranca = computed((): DadosDaCobranca | null => {
+    const id = this.contaACobrar();
+    const p = this.painel();
+    const conta = p?.contas.find((c) => c.id === id);
+    if (!p || !conta) return null;
+    const sessao = this.sessaoService.sessao();
+    return dadosDaCobranca(
+      conta,
+      p.clientes.find((c) => c.id === conta.clienteId),
+      p.hoje,
+      p.hora,
+      sessao?.usuario.nome ?? '',
+      sessao?.empresa?.nome ?? '',
+    );
+  });
 
   /** As premissas da conta: as digitadas, com o valor de referência no campo inválido. */
   protected readonly premissas = computed(() => {
@@ -132,7 +187,7 @@ export class TelaDoFinanceiro implements OnInit {
     const desde = dataMaisAntiga(p.contas);
     return !!desde && this.intervalo()[0] < `${desde.slice(0, 7)}-01`;
   });
-  protected readonly aviso = computed(() => {
+  protected readonly avisoDoPeriodo = computed(() => {
     const p = this.painel();
     return p ? avisoDoPeriodoVazio(p, this.tela().periodo, this.intervalo()) : null;
   });
@@ -188,7 +243,7 @@ export class TelaDoFinanceiro implements OnInit {
     () =>
       `Período: ${rotuloDoPeriodo(this.tela().periodo)} (${this.rotuloDoIntervalo()}) · ordenado por ${
         this.tela().ordem.campo === 'valor' ? 'valor' : 'data'
-      }`,
+      } · clique numa linha para ver de onde vem`,
   );
   protected readonly rotuloLongo = computed(
     () => `${rotuloDoPeriodo(this.tela().periodo)} · ${this.rotuloDoIntervalo()}`,
@@ -199,6 +254,10 @@ export class TelaDoFinanceiro implements OnInit {
     return desde ? mesEAno(desde) : '';
   });
   protected readonly diaDeHoje = computed(() => diaMes(this.painel()?.hoje ?? '2000-01-01'));
+
+  ngOnDestroy(): void {
+    clearTimeout(this.temporizador);
+  }
 
   ngOnInit(): void {
     if (this.permitido()) {
@@ -324,9 +383,62 @@ export class TelaDoFinanceiro implements OnInit {
     return o.campo === campo && o.direcao < 0 ? '↓' : '↑';
   }
 
+  /** Abre uma gaveta: por cima da aberta (com "‹ Voltar") ou sozinha. */
+  protected abrirGaveta(gaveta: Gaveta, porCima = false): void {
+    this.gavetas.set(porCima ? [...this.gavetas(), gaveta] : [gaveta]);
+  }
+
+  protected voltarGaveta(): void {
+    this.gavetas.set(this.gavetas().slice(0, -1));
+  }
+
+  protected fecharGavetas(): void {
+    this.gavetas.set([]);
+  }
+
+  /** RN-1: Esc fecha primeiro o modal, se houver; depois, as gavetas. */
+  @HostListener('document:keydown.escape')
+  protected aoApertarEsc(): void {
+    if (this.contaACobrar()) {
+      this.contaACobrar.set(null);
+    } else if (this.gavetas().length) {
+      this.fecharGavetas();
+    }
+  }
+
+  /** RN-7 e RN-10: a conta passa a ter a cobrança, o modal fecha e o aviso aparece. */
+  protected aoCobrar(cobranca: UltimaCobranca): void {
+    const dados = this.dadosDaCobranca();
+    const p = this.painel();
+    if (p && dados) {
+      this.painel.set({
+        ...p,
+        contas: p.contas.map((c) =>
+          c.id === dados.contaId ? { ...c, ultimaCobranca: cobranca } : c,
+        ),
+      });
+      this.mostrarAviso(avisoDaCobranca(dados));
+    }
+    this.contaACobrar.set(null);
+  }
+
+  private mostrarAviso(texto: string): void {
+    clearTimeout(this.temporizador);
+    this.aviso.set(texto);
+    this.temporizador = setTimeout(() => this.aviso.set(null), 4200);
+  }
+
   private irPara(destino: DestinoDoItem): void {
     if (destino.tipo === 'contrato') {
-      this.contratoAberto.set(destino.contratoId);
+      this.abrirGaveta({ tipo: 'contrato', id: destino.contratoId });
+      return;
+    }
+    if (destino.tipo === 'conta') {
+      this.abrirGaveta({ tipo: 'conta', id: destino.contaId });
+      return;
+    }
+    if (destino.tipo === 'cobrar') {
+      this.contaACobrar.set(destino.contaId);
       return;
     }
     if (destino.tipo === 'caixa') {

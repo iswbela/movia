@@ -1,7 +1,7 @@
 ---
 id: 034
 titulo: Registrar folgas, férias e afastamentos na ficha do motorista e vê-los na escala do dia
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [013b, 015a, 015b]
 telas: ["PROMPT-DESIGN A7 Motoristas (status 'escalado hoje, reserva, folga, férias')", "PROMPT-DESIGN A2 Escala do dia (painel de livres, 'quem pode substituir quem'; conflitos bloqueantes) e §11 'Motoristas fora da escala de hoje'", "docs/design/prototipo/Escala.dc.html (Livres agora, 'Fora hoje')", "ficha do motorista da 013a/011b (abas Resumo e Documentos, 'Histórico de alterações')"]
@@ -192,3 +192,4 @@ Branch: `demanda/034-motoristas-folgas-ferias-e-afastamentos`. Migração **V48*
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

@@ -97,8 +97,6 @@ class OcorrenciasApiTest extends TesteIntegrado {
 			.doesNotContain("Alfa");
 
 		String inicioDeB = corpo(diretorB.inicio());
-		String bloco = "$.cartoes[*].blocos[?(@.chave == 'ocorrencias')]";
-		assertThat(JsonPath.<List<Integer>>read(inicioDeB, bloco + ".detalhes[*].valor")).containsExactly(1);
 		assertThat(JsonPath.<List<String>>read(inicioDeB, "$.cartoes[0].itens[*].rota"))
 			.contains("/ocorrencias/" + b.ocorrencia());
 		assertThat(inicioDeB).doesNotContain("3101", a.ocorrencia().toString());
