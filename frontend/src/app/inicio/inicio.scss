@@ -45,14 +45,9 @@ h2 {
   overflow: hidden;
   background: var(--mv-inicio-hero-fundo);
 
-  .foto {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 28% 62%;
-    transform: scaleX(-1);
+  // Com a foto, o fundo é branco: continua o degradê, que começa branco no lado esquerdo da foto.
+  &.com-foto {
+    background: var(--mv-cor-branco);
   }
 
   .degrade {
@@ -60,6 +55,27 @@ h2 {
     inset: 0;
     background: var(--mv-inicio-hero-degrade);
     pointer-events: none;
+  }
+}
+
+// A foto tem o ônibus na metade direita (a partir de ~52% da largura). A moldura segue a proporção da
+// imagem e fica presa à direita, então o degradê, medido nela, termina antes do ônibus em qualquer largura.
+.moldura-da-foto {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  aspect-ratio: 2000 / 685;
+
+  .foto {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .degrade {
+    background: var(--mv-inicio-hero-degrade-da-foto);
   }
 }
 
@@ -703,6 +719,20 @@ a.cartao:focus-visible,
     flex-basis: 100%;
     max-width: none;
     min-width: 0;
+  }
+
+  // Sem largura para o texto ao lado do ônibus: a foto vira uma faixa abaixo do texto.
+  .hero.com-foto {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .moldura-da-foto {
+    position: relative;
+    order: 1;
+    width: 100%;
+    height: auto;
   }
 
   .texto-do-hero {

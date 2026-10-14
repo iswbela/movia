@@ -307,7 +307,7 @@ describe('Início do Home v2 (demanda 031)', () => {
     expect(rolar).toHaveBeenCalled();
   });
 
-  it('CA-1 e RN-2: sem a imagem configurada, o topo fica com o fundo neutro; com ela, a foto espelhada e o texto alternativo', async () => {
+  it('CA-1 e RN-2: sem a imagem configurada, o topo fica com o fundo neutro; com ela, a foto, o degradê sobre ela e o texto alternativo', async () => {
     await montar();
     await responder(painelDoDiretor());
     expect(tela.querySelector('.hero img')).toBeNull();
@@ -321,6 +321,7 @@ describe('Início do Home v2 (demanda 031)', () => {
     const foto = tela.querySelector<HTMLImageElement>('.hero img')!;
     expect(foto.getAttribute('src')).toBe('/inicio/onibus.png');
     expect(foto.alt).toBe('Ônibus na estrada ao amanhecer');
+    expect(tela.querySelector('.hero.com-foto .moldura-da-foto .degrade')).not.toBeNull();
     // Se a imagem não carregar, fica o fundo do design.
     foto.dispatchEvent(new Event('error'));
     await atualizar();
