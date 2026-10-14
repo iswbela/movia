@@ -1,6 +1,8 @@
-/* Modal "Anexar documento renovado" (design Cadastros-Onibus e Alertas). */
+/* Modal "Anexar documento renovado" (design Cadastros-Onibus e Alertas; padrão dos modais da 037c, RN-11
+   e RN-13). */
 .modal {
-  width: min(560px, calc(100vw - 48px));
+  box-sizing: border-box;
+  width: min(620px, calc(100vw - 48px));
   padding: 28px 30px;
   background: var(--mv-cor-branco);
   border-radius: 22px;
@@ -9,7 +11,7 @@
 
 h2 {
   margin: 0;
-  font: 600 22px/1.25 var(--mv-fonte);
+  font: 800 22px/1.25 var(--mv-fonte);
   letter-spacing: -0.01em;
   color: var(--mv-lista-texto);
 }
@@ -23,7 +25,7 @@ h2 {
 .area {
   margin-top: 16px;
   padding: 26px;
-  border: 2px dashed var(--mv-lista-borda-caixa);
+  border: 2px dashed var(--mv-tracejado-do-arquivo);
   border-radius: 16px;
   text-align: center;
   font: 400 14px/1.5 var(--mv-fonte);
@@ -35,7 +37,7 @@ h2 {
   }
 
   &.escolhido {
-    border-color: var(--mv-documento-em-dia-texto);
+    border-color: var(--mv-onibus-pronto-ponto);
     background: var(--mv-documento-em-dia-fundo);
     color: var(--mv-documento-em-dia-texto);
   }
@@ -63,16 +65,15 @@ h2 {
 }
 
 .campo {
-  margin-top: 16px;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-width: 240px;
-  font: 600 14px/1.3 var(--mv-fonte);
+  font: 700 14px/1.3 var(--mv-fonte);
   color: var(--mv-lista-secundario);
 
   input {
-    padding: 10px 12px;
+    padding: 11px 14px;
     border: 1px solid var(--mv-lista-borda-chip);
     border-radius: 12px;
     background: var(--mv-casca-fundo);
@@ -126,11 +127,13 @@ h2 {
 }
 
 .principal {
+  font-weight: 700;
   background: var(--mv-lista-grafite);
   color: var(--mv-cor-branco);
 
   &:disabled {
-    background: var(--mv-lista-borda-caixa);
+    background: var(--mv-lista-interruptor-desligado);
+    color: var(--mv-lista-apoio);
     cursor: not-allowed;
   }
 }

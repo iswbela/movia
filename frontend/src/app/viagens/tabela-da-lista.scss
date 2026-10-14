@@ -1,0 +1,224 @@
+// Viagens (032a): a tabela da lista em grade, no design 1b. As cores vêm de lista-de-viagens.scss (:host).
+
+// --- tabela e paginação (RN-16 a RN-19) ---
+
+.tabela-cartao {
+  overflow: hidden;
+}
+
+.titulo-da-tabela {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 18px 20px;
+  box-sizing: border-box;
+
+  h2 {
+    margin: 0;
+    font: 800 18px/1.5 var(--mv-fonte);
+  }
+}
+
+.total {
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  min-width: 1128px;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns:
+    48px 62px 112px minmax(160px, 1.3fr) 92px 96px minmax(130px, 1fr)
+    100px 132px 64px 22px;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 16px;
+  border-top: 1px solid var(--mv-lista-divisor);
+  font: 400 14px/1.35 var(--mv-fonte);
+
+  &.cabeca {
+    align-items: end;
+    padding: 10px 16px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  &.clicavel {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--mv-lista-linha-hover);
+    }
+  }
+
+  &.destacada {
+    background: var(--vg-no-horario-fundo);
+  }
+
+  b {
+    font-weight: 700;
+  }
+}
+
+.ordenar {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-lista-secundario);
+  font: 700 14px/1.25 var(--mv-fonte);
+  text-align: left;
+  cursor: pointer;
+
+  .seta-ordem {
+    opacity: 0.4;
+  }
+
+  &:hover,
+  &.ordenada {
+    color: var(--mv-lista-texto);
+  }
+
+  &.ordenada .seta-ordem {
+    opacity: 1;
+  }
+}
+
+.celula-numero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.selo-nova {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--vg-no-horario-fundo);
+  color: var(--vg-no-horario-texto);
+  font: 700 14px/1.2 var(--mv-fonte);
+}
+
+.semana {
+  color: var(--mv-lista-apoio);
+}
+
+.saida {
+  white-space: nowrap;
+}
+
+.seta-saida {
+  color: var(--mv-lista-apoio);
+}
+
+.real {
+  font-weight: 600 !important;
+
+  &.atrasada {
+    color: var(--vg-atrasada-texto);
+  }
+}
+
+.cliente-e-linha,
+.onibus,
+.motorista {
+  min-width: 0;
+}
+
+.nome-da-linha,
+.nome-do-motorista {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nome-da-linha {
+  color: var(--mv-lista-apoio);
+}
+
+.onibus b {
+  font-weight: 600;
+}
+
+.selo-a-definir {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--vg-atrasada-fundo);
+  color: var(--vg-atrasada-texto);
+  font: 700 14px/1.35 var(--mv-fonte);
+  white-space: nowrap;
+}
+
+.status-viagem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font: 700 14px/1.35 var(--mv-fonte);
+  white-space: nowrap;
+
+  &.no-horario {
+    background: var(--vg-no-horario-fundo);
+    color: var(--vg-no-horario-texto);
+  }
+
+  &.atrasada {
+    background: var(--vg-atrasada-fundo);
+    color: var(--vg-atrasada-texto);
+  }
+
+  &.nao-realizada {
+    background: var(--vg-nao-realizada-fundo);
+    color: var(--vg-nao-realizada-texto);
+  }
+
+  &.em-andamento {
+    background: var(--vg-em-andamento-fundo);
+    color: var(--vg-em-andamento-texto);
+  }
+
+  &.programada {
+    background: var(--vg-programada-fundo);
+    color: var(--vg-programada-texto);
+  }
+
+  &.cancelada,
+  &.excluida {
+    background: var(--vg-cancelada-fundo);
+    color: var(--vg-cancelada-texto);
+  }
+
+  &.riscado {
+    text-decoration: line-through;
+  }
+}
+
+.atraso {
+  white-space: nowrap;
+  color: var(--mv-lista-apoio);
+  font-weight: 500;
+
+  &.acima {
+    color: var(--vg-atrasada-texto);
+    font-weight: 800;
+  }
+}
+
+.icone-problema {
+  display: grid;
+  place-items: center;
+  color: var(--mv-cor-marca);
+}

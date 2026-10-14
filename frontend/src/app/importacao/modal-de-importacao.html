@@ -1,43 +1,8 @@
-<div class="modal" role="document">
-  <header class="cabecalho">
-    <h2 id="mv-titulo-importacao">Importar planilha</h2>
-    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
-  </header>
-
-  <nav class="passos" aria-label="Passos da importação">
-    <button
-      type="button"
-      class="passo"
-      [class.feito]="passo() >= 1"
-      [attr.aria-current]="passo() === 1 ? 'step' : null"
-      (click)="irPara(1)"
-    >
-      <span class="barra" aria-hidden="true"></span>1. Arquivo
-    </button>
-    <button
-      type="button"
-      class="passo"
-      [class.feito]="passo() >= 2"
-      [attr.aria-current]="passo() === 2 ? 'step' : null"
-      (click)="irPara(2)"
-    >
-      <span class="barra" aria-hidden="true"></span>2. Colunas
-    </button>
-    <button
-      type="button"
-      class="passo"
-      [class.feito]="passo() >= 3"
-      [attr.aria-current]="passo() === 3 ? 'step' : null"
-      (click)="irPara(3)"
-    >
-      <span class="barra" aria-hidden="true"></span>3. Conferir
-    </button>
-  </nav>
+<div class="modal" role="document" [attr.data-passo]="passo()">
+  <h2 id="mv-titulo-importacao">{{ titulo }}</h2>
 
   <!-- ===== 1. Arquivo ===== -->
   <div class="corpo" [hidden]="passo() !== 1">
-    <p class="apresentacao">{{ textos.apresentacao }}</p>
-
     <div
       class="area"
       [class.arrastando]="arrastando()"
@@ -49,15 +14,16 @@
       @if (lendo() && passo() === 1) {
         <p class="lendo" role="status">Lendo a planilha…</p>
       } @else {
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 16V4M7 9l5-5 5 5" />
-          <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5M9 13h6M9 17h6" />
         </svg>
-        <p class="convite">
-          Arraste a planilha aqui, ou
+        <p class="convite">Arraste a planilha do Excel aqui</p>
+        <p class="ou">
+          ou
           <button type="button" class="escolher" (click)="entrada.click()">escolha um arquivo</button>
+          (.xlsx ou .csv)
         </p>
-        <p class="dica">Excel (.xlsx) ou CSV, até 5 MB e 500 linhas.</p>
       }
       <input
         #entrada
@@ -72,6 +38,7 @@
     @if (erroDoArquivo(); as erro) {
       <p class="erro" role="alert">{{ erro }}</p>
     }
+    <p class="dica">Excel (.xlsx) ou CSV, até 5 MB e 500 linhas.</p>
 
     <section class="ultimas" aria-labelledby="mv-titulo-ultimas">
       <h3 id="mv-titulo-ultimas">Últimas importações</h3>
@@ -154,9 +121,12 @@
   <!-- ===== 2. Colunas ===== -->
   <div class="corpo" [hidden]="passo() !== 2">
     @if (leitura(); as l) {
-      <p class="apresentacao">
-        <strong>{{ l.arquivo }}</strong> · {{ l.linhas }} {{ l.linhas === 1 ? 'linha' : 'linhas' }}. Diga qual
-        coluna da sua planilha vai para cada campo do sistema.
+      <p class="faixa-do-arquivo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" />
+        </svg>
+        <b>{{ l.arquivo }}</b>{{ ' ' }}<span class="apoio">· {{ l.linhas }} {{ l.linhas === 1 ? 'linha' : 'linhas' }}</span>
       </p>
       @if (l.abas.length > 1) {
         <label class="aba">
@@ -174,37 +144,28 @@
       @if (erroDaLeitura(); as erro) {
         <p class="erro" role="alert">{{ erro }}</p>
       } @else {
-        <table class="tabela ligacao">
-          <thead>
-            <tr>
-              <th scope="col">Coluna da planilha</th>
-              <th scope="col">Primeiros valores</th>
-              <th scope="col">Campo do sistema</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of l.colunas; track c.indice) {
-              <tr [class.ignorada]="!escolhas()[c.indice]">
-                <th scope="row">{{ c.titulo }}</th>
-                <td class="exemplos">{{ c.exemplos.length ? c.exemplos.join(' · ') : '—' }}</td>
-                <td>
-                  <select [attr.aria-label]="'Campo do sistema para a coluna ' + c.titulo" (change)="escolherCampo(c.indice, $event)">
-                    <option value="" [selected]="!escolhas()[c.indice]">Não importar</option>
-                    @for (g of grupos(); track g.grupo) {
-                      <optgroup [label]="g.grupo">
-                        @for (f of g.campos; track f.chave) {
-                          <option [value]="f.chave" [selected]="escolhas()[c.indice] === f.chave">
-                            {{ f.rotulo }}{{ f.obrigatorio ? ' *' : '' }}
-                          </option>
-                        }
-                      </optgroup>
+        <h3 class="titulo-das-colunas">Colunas encontradas</h3>
+        <ul class="colunas-encontradas">
+          @for (c of l.colunas; track c.indice) {
+            <li class="coluna-encontrada" [class.ignorada]="!escolhas()[c.indice]">
+              <b class="titulo-da-coluna">{{ c.titulo }}</b>
+              <span class="seta" aria-hidden="true">→</span>
+              <select [attr.aria-label]="'Campo do sistema para a coluna ' + c.titulo" (change)="escolherCampo(c.indice, $event)">
+                <option value="" [selected]="!escolhas()[c.indice]">Não importar</option>
+                @for (g of grupos(); track g.grupo) {
+                  <optgroup [label]="g.grupo">
+                    @for (f of g.campos; track f.chave) {
+                      <option [value]="f.chave" [selected]="escolhas()[c.indice] === f.chave">
+                        {{ f.rotulo }}{{ f.obrigatorio ? ' *' : '' }}
+                      </option>
                     }
-                  </select>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                  </optgroup>
+                }
+              </select>
+              <span class="exemplo" [title]="c.exemplos.join(' · ')">ex.: {{ c.exemplos[0] || '—' }}</span>
+            </li>
+          }
+        </ul>
         @if (avisoDaTroca(); as aviso) {
           <p class="aviso" role="status">{{ aviso }}</p>
         }
@@ -245,49 +206,21 @@
   <!-- ===== 3. Conferir ===== -->
   <div class="corpo" [hidden]="passo() !== 3">
     @if (conferencia(); as c) {
-      <div class="contadores">
-        <button
-          type="button"
-          class="contador"
-          [class.ativo]="filtro() === 'NOVO'"
-          [attr.aria-pressed]="filtro() === 'NOVO'"
-          (click)="filtrar('NOVO')"
-        >
-          {{ textos.novos(c.novos) }}
-        </button>
-        <button
-          type="button"
-          class="contador"
-          [class.ativo]="filtro() === 'JA_CADASTRADO'"
-          [attr.aria-pressed]="filtro() === 'JA_CADASTRADO'"
-          (click)="filtrar('JA_CADASTRADO')"
-        >
-          {{ jaCadastrados(c.jaCadastrados) }}
-        </button>
-        <button
-          type="button"
-          class="contador"
-          [class.com-erro]="c.comErro > 0"
-          [class.ativo]="filtro() === 'COM_ERRO'"
-          [attr.aria-pressed]="filtro() === 'COM_ERRO'"
-          (click)="filtrar('COM_ERRO')"
-        >
-          @if (c.comErro > 0) {
-            <span class="ponto" aria-hidden="true"></span>
-          }
-          {{ linhasComErro(c.comErro) }}
-        </button>
+      <div class="faixas">
+        @for (f of faixas(); track f.filtro) {
+          <button
+            type="button"
+            [class]="'faixa ' + f.tom"
+            [class.ativo]="filtro() === f.filtro"
+            [attr.aria-pressed]="filtro() === f.filtro"
+            (click)="filtrar(f.filtro)"
+          >
+            <b class="numero">{{ f.numero }}</b>{{ ' ' }}<span><b>{{ f.rotulo }}</b>@if (f.detalhe) {<span> · {{ f.detalhe }}</span>}</span>
+          </button>
+        }
       </div>
-      @if (avisos().length) {
-        <ul class="avisos">
-          @for (a of avisos(); track a.marca) {
-            <li [class.atencao]="a.atencao">
-              <span class="icone" aria-hidden="true">{{ a.atencao ? '!' : 'i' }}</span>{{ a.texto }}
-            </li>
-          }
-        </ul>
-      }
 
+      <div class="rolagem">
       <table class="tabela conferencia">
         <thead>
           <tr>
@@ -328,6 +261,7 @@
           }
         </tbody>
       </table>
+      </div>
       @if (pagina().quantidadeDePaginas > 1) {
         <mv-paginacao [pagina]="pagina()" (ir)="indiceDaPagina.set($event)" />
       }
@@ -337,6 +271,8 @@
       }
     }
   </div>
+
+  <p class="apresentacao">{{ textos.apresentacao }}</p>
 
   <footer class="rodape">
     @if (passo() === 3 && conferencia(); as c) {

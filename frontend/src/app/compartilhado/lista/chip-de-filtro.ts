@@ -4,6 +4,8 @@ import { Component, computed, input, output, signal } from '@angular/core';
 
 import { normalizar } from '../texto';
 
+const MILHAR = new Intl.NumberFormat('pt-BR');
+
 export interface OpcaoComContagem {
   valor: string;
   rotulo: string;
@@ -87,7 +89,7 @@ export interface OpcaoComContagem {
                 </svg>
               </span>
               <span class="rotulo-opcao">{{ opcao.rotulo }}</span>
-              <span class="quantidade">{{ opcao.quantidade }}</span>
+              <span class="quantidade">{{ milhar(opcao.quantidade) }}</span>
             </label>
           } @empty {
             <p class="nada">Nada encontrado.</p>
@@ -103,6 +105,8 @@ export interface OpcaoComContagem {
   styleUrl: './chip-de-filtro.scss',
 })
 export class ChipDeFiltro {
+  /** Com o separador de milhar: "1.366" (Viagens, 032a). */
+  protected readonly milhar = (n: number) => MILHAR.format(n);
   readonly rotulo = input.required<string>();
   readonly opcoes = input.required<readonly OpcaoComContagem[]>();
   readonly selecionados = input.required<readonly string[]>();

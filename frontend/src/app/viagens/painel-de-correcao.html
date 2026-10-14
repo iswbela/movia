@@ -1,0 +1,176 @@
+<form class="painel" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <header class="cabecalho">
+    <div class="topo">
+      <h2 id="mv-titulo-painel">{{ titulo }}</h2>
+      <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+    </div>
+    <p class="apoio">
+      Esta viagem já aconteceu: só dá para corrigir o que realmente aconteceu. Toda correção entra
+      no histórico.
+    </p>
+  </header>
+
+  <div class="corpo">
+    @if (estadoDoAviso() === 'erro') {
+      <p class="estado-das-listas" role="alert">
+        Não foi possível conferir a medição.
+        <button type="button" class="link" (click)="carregarAviso()">Tentar de novo</button>
+      </p>
+    }
+    @if (avisoDeMedicao(); as aviso) {
+      <div class="aviso-de-medicao" role="note">
+        <span class="texto">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+            ></path>
+            <path d="M12 9v4M12 17h.01"></path>
+          </svg>
+          <b>{{ aviso }}</b>
+        </span>
+        <label>
+          <input type="checkbox" formControlName="ciente" />
+          Estou ciente
+        </label>
+      </div>
+    }
+
+    <p class="resumo">{{ resumo }}</p>
+
+    <div class="dois">
+      <label class="campo">
+        Saída real
+        <input type="time" formControlName="saidaReal" />
+      </label>
+      <label class="campo">
+        Chegada real
+        <input type="time" formControlName="chegadaReal" />
+      </label>
+    </div>
+    @if (atraso(); as a) {
+      <p class="atraso-calculado" aria-live="polite">{{ a }}</p>
+    }
+
+    <label class="campo curto">
+      Passageiros embarcados
+      <input type="number" min="0" formControlName="embarcados" />
+    </label>
+
+    @if (comTrechos) {
+      <p class="nota-dos-trechos" role="note">{{ notaDosTrechos }}</p>
+    }
+
+    <div class="dois">
+      <div class="campo" role="group" aria-labelledby="mv-rotulo-onibus-real">
+        <span id="mv-rotulo-onibus-real">Ônibus que realmente fez</span>
+        @if (comTrechos) {
+          <input
+            class="so-leitura"
+            aria-label="Ônibus que realmente fez"
+            readonly
+            [value]="r.veiculo ?? '—'"
+          />
+        } @else {
+          @switch (estadoDasListas()) {
+            @case ('carregando') {
+              <select disabled aria-busy="true">
+                <option>Carregando…</option>
+              </select>
+            }
+            @case ('erro') {
+              <span class="estado-das-listas" role="alert">
+                {{ falhaNasSugestoes }}
+                <button type="button" class="link" (click)="carregarListas()">
+                  Tentar de novo
+                </button>
+              </span>
+            }
+            @default {
+              <select formControlName="veiculoId" aria-label="Ônibus que realmente fez">
+                <option value="">—</option>
+                @for (o of veiculos(); track o.id) {
+                  <option [value]="o.id">{{ o.rotulo }}</option>
+                }
+              </select>
+            }
+          }
+        }
+      </div>
+      <div class="campo" role="group" aria-labelledby="mv-rotulo-motorista-real">
+        <span id="mv-rotulo-motorista-real">Motorista que realmente fez</span>
+        @switch (estadoDasListas()) {
+          @case ('carregando') {
+            <select disabled aria-busy="true">
+              <option>Carregando…</option>
+            </select>
+          }
+          @case ('erro') {
+            <span class="estado-das-listas" role="alert">
+              {{ falhaNasSugestoes }}
+              <button type="button" class="link" (click)="carregarListas()">Tentar de novo</button>
+            </span>
+          }
+          @default {
+            <select formControlName="motoristaId" aria-label="Motorista que realmente fez">
+              <option value="">—</option>
+              @for (o of motoristas(); track o.id) {
+                <option [value]="o.id">{{ o.rotulo }}</option>
+              }
+            </select>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="dois">
+      <label class="campo">
+        Km inicial
+        <input
+          formControlName="kmInicial"
+          inputmode="numeric"
+          [readOnly]="comTrechos"
+          [class.so-leitura]="comTrechos"
+        />
+      </label>
+      <label class="campo">
+        Km final
+        <input
+          formControlName="kmFinal"
+          inputmode="numeric"
+          [readOnly]="comTrechos"
+          [class.so-leitura]="comTrechos"
+        />
+      </label>
+    </div>
+
+    <label class="campo">
+      Observação
+      <textarea
+        formControlName="observacao"
+        rows="2"
+        maxlength="500"
+        placeholder="Opcional"
+      ></textarea>
+    </label>
+
+    <label class="campo">
+      Motivo da correção (obrigatório)
+      <textarea
+        formControlName="motivo"
+        rows="3"
+        maxlength="300"
+        placeholder="Ex.: horário corrigido pelo disco do tacógrafo"
+      ></textarea>
+    </label>
+  </div>
+
+  <footer class="rodape">
+    <span class="dica" role="status">{{ falha() ?? dica() }}</span>
+    <button type="button" class="cinza" [disabled]="salvando()" (click)="cancelar()">
+      Cancelar
+    </button>
+    <button type="submit" class="salvar" [disabled]="salvarDesabilitado()">
+      {{ salvando() ? 'Salvando…' : 'Salvar correção' }}
+    </button>
+  </footer>
+</form>

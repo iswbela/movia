@@ -366,7 +366,8 @@ class PendenciasComOSeedTest {
 
 	@Test
 	void ca12_fichaDo1014NaOficinaPeloAviso_eOCartaoFrotaContaUmaVez() throws Exception {
-		assertThat(numerosDaFrota()).containsExactly("15 de 18 aptos", "2 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("15 de 18 prontos",
+				"3 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido)");
 		String id = avisarPneuFuradoNo1014();
 
 		String ficha = ler(DIRETOR, "/api/onibus/" + veiculo("1014"));
@@ -374,18 +375,21 @@ class PendenciasComOSeedTest {
 		assertThat(JsonPath.<String>read(ficha, "$.problema.nomeDaCategoria")).isEqualTo("pneu furado");
 		assertThat(JsonPath.<String>read(ficha, "$.problema.avisadaPor")).isEqualTo("Sr. Lessa");
 		assertThat(JsonPath.<String>read(ficha, "$.problema.responsavel")).isEqualTo("Oficina");
-		assertThat(numerosDaFrota()).containsExactly("14 de 18 aptos", "3 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("14 de 18 prontos",
+				"4 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido), 1014 (não roda)");
 
 		avisar(DIRETOR, "{\"categoria\": \"quebrou\", \"veiculoId\": \"" + veiculo("1009")
 				+ "\", \"impedeRodar\": true, \"papel\": \"manutencao\"}");
-		assertThat(numerosDaFrota()).containsExactly("14 de 18 aptos", "3 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("14 de 18 prontos",
+				"4 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido), 1014 (não roda)");
 		String ficha1009 = ler(DIRETOR, "/api/onibus/" + veiculo("1009"));
 		assertThat(JsonPath.<String>read(ficha1009, "$.oficina.numero")).isEqualTo("OS-0241");
 		assertThat(JsonPath.<String>read(ficha1009, "$.problema.categoria")).isEqualTo("quebrou");
 
 		avisar(DIRETOR, "{\"categoria\": \"quebrou\", \"veiculoId\": \"" + veiculo("1011")
 				+ "\", \"impedeRodar\": true, \"papel\": \"manutencao\"}");
-		assertThat(numerosDaFrota()).containsExactly("14 de 18 aptos", "3 na oficina", "1 parado por documento");
+		assertThat(numerosDaFrota()).containsExactly("14 de 18 prontos",
+				"4 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido), 1014 (não roda)");
 
 		List<Map<String, Object>> lista = JsonPath.read(ler(DIRETOR, "/api/onibus"), "$[?(@.prefixo == '1014')]");
 		assertThat(lista.getFirst().get("problema")).isNotNull();
@@ -558,7 +562,7 @@ class PendenciasComOSeedTest {
 				new AssertionError("sem o item " + rotulo + " em " + itens));
 	}
 
-	/** "15 de 18 aptos", "2 na oficina", "1 parado por documento". */
+	/** "15 de 18 prontos" e os parados com o motivo (031, RN-8). */
 	private List<String> numerosDaFrota() throws Exception {
 		String inicio = corpo(sessao(DIRETOR).inicio());
 		List<Map<String, Object>> frota = JsonPath.read(inicio, FROTA);
@@ -569,7 +573,8 @@ class PendenciasComOSeedTest {
 		List<Map<String, Object>> detalhes = (List<Map<String, Object>>) bloco.get("detalhes");
 		java.util.ArrayList<String> numeros = new java.util.ArrayList<>();
 		numeros.add(principal.get("valor") + " " + principal.get("rotulo"));
-		detalhes.forEach(d -> numeros.add(d.get("valor") + " " + d.get("rotulo")));
+		detalhes.forEach(d -> numeros.add("".equals(d.get("valorFormatado")) ? (String) d.get("rotulo")
+				: d.get("valor") + " " + d.get("rotulo")));
 		return numeros;
 	}
 

@@ -177,7 +177,8 @@ describe('Modal "Importar planilha" com os motoristas (demanda 012b)', () => {
     Array.from(tela.querySelectorAll<HTMLButtonElement>('button')).find(
       (b) => b.textContent!.trim() === rotulo,
     );
-  const selects = () => Array.from(visivel().querySelectorAll<HTMLSelectElement>('table select'));
+  const selects = () =>
+    Array.from(visivel().querySelectorAll<HTMLSelectElement>('.coluna-encontrada select'));
   const rotuloEscolhido = (s: HTMLSelectElement) =>
     s.options[s.selectedIndex].textContent!.replace(' *', '').trim();
 
@@ -214,6 +215,7 @@ describe('Modal "Importar planilha" com os motoristas (demanda 012b)', () => {
 
   it('CA-2: as últimas importações são as de motoristas: sem nenhuma, "Nenhuma importação feita ainda."', async () => {
     await montar();
+    expect(tela.querySelector('h2')!.textContent!.trim()).toBe('Importar planilha de motoristas');
     expect(textoVisivel()).toContain('Nenhuma importação feita ainda.');
   });
 
@@ -247,30 +249,36 @@ describe('Modal "Importar planilha" com os motoristas (demanda 012b)', () => {
   it('CA-4: as amostras aparecem como a API mandou, mascaradas; nome, categoria e datas como estão', async () => {
     await montar();
     await chegarAoPasso2();
-    const exemplos = Array.from(visivel().querySelectorAll('td.exemplos')).map((td) =>
-      td.textContent!.trim(),
-    );
-    expect(exemplos[1]).toBe('*******0731 · *******1057 · *******3150');
-    expect(exemplos[2]).toBe('*******1009 · *******1025 · *******1018');
-    expect(exemplos[3]).toBe('*******4535 · *******3824 · *******1113');
-    expect(exemplos[0]).toBe('Rogério Campos · Hélio Correia · Sabrina Silva');
-    expect(exemplos[4]).toBe('D · D · E');
-    expect(exemplos[6]).toBe('11/02/2030 · 01/01/2029 · 20/10/2027');
+    // 037c: cada coluna mostra o primeiro exemplo, e os três no título.
+    const colunas = Array.from(visivel().querySelectorAll('.coluna-encontrada .exemplo'));
+    const exemplo = (i: number) => colunas[i].textContent!.trim();
+    const todos = (i: number) => colunas[i].getAttribute('title');
+    expect(exemplo(1)).toBe('ex.: *******0731');
+    expect(todos(1)).toBe('*******0731 · *******1057 · *******3150');
+    expect(exemplo(2)).toBe('ex.: *******1009');
+    expect(todos(2)).toBe('*******1009 · *******1025 · *******1018');
+    expect(exemplo(3)).toBe('ex.: *******4535');
+    expect(todos(3)).toBe('*******4535 · *******3824 · *******1113');
+    expect(exemplo(0)).toBe('ex.: Rogério Campos');
+    expect(exemplo(4)).toBe('ex.: D');
+    expect(exemplo(6)).toBe('ex.: 11/02/2030');
   });
 
   it('CA-5: o resumo com "Não pode dirigir" e a lista Linha · Nome · CPF · Situação · O que acontece', async () => {
     await montar();
     await chegarAoPasso3();
-    const contadores = Array.from(tela.querySelectorAll('.contador')).map((c) =>
-      c.textContent!.trim(),
+    // 037c: o resumo em faixas, com o número grande; o "Não pode dirigir" no lugar do "parado".
+    const faixas = Array.from(tela.querySelectorAll('.faixa')).map((b) =>
+      b.textContent!.replace(/\s+/g, ' ').trim(),
     );
-    expect(contadores).toEqual(['2 motoristas novos', '3 já cadastrados', '2 linhas com erro']);
-    const avisos = Array.from(tela.querySelectorAll('.avisos li'));
-    expect(avisos.map((a) => a.textContent!.replace(/^[!i]/, '').trim())).toEqual([
-      '1 com documento sem data — completar depois',
+    expect(faixas).toEqual([
+      '2 motoristas novos · Lívia Moreira e Otávio Prado',
+      '3 já cadastrados · sem mudança',
+      '2 linhas com erro · ficam de fora',
+      '1 sem data de documento · completar depois',
       '1 vai entrar como “Não pode dirigir”',
     ]);
-    expect(avisos[1].classList).toContain('atencao');
+    expect(tela.querySelectorAll('.faixa.marca')).toHaveLength(2);
     expect(
       Array.from(tela.querySelectorAll('.conferencia th')).map((t) => t.textContent!.trim()),
     ).toEqual(['Linha', 'Nome', 'CPF', 'Situação', 'O que acontece']);

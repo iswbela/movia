@@ -35,6 +35,11 @@ const OPCOES: OpcaoDeAlvo[] = [
     rotulo: 'micro 1014',
     tipoDoVeiculo: 'micro',
     temViagemHoje: true,
+    prefixo: '1014',
+    proximaSaida: '12:35',
+    linha: '202',
+    cliente: 'Laticínios Vertente',
+    situacao: null,
   },
   {
     tipo: 'veiculo',
@@ -42,6 +47,11 @@ const OPCOES: OpcaoDeAlvo[] = [
     rotulo: 'ônibus 1003',
     tipoDoVeiculo: 'onibus',
     temViagemHoje: true,
+    prefixo: '1003',
+    proximaSaida: '13:05',
+    linha: '103',
+    cliente: 'Mineração Pedra Alta',
+    situacao: null,
   },
   {
     tipo: 'veiculo',
@@ -49,6 +59,11 @@ const OPCOES: OpcaoDeAlvo[] = [
     rotulo: 'ônibus 1010',
     tipoDoVeiculo: 'onibus',
     temViagemHoje: false,
+    prefixo: '1010',
+    proximaSaida: null,
+    linha: null,
+    cliente: null,
+    situacao: 'reserva · na garagem',
   },
   {
     tipo: 'motorista',
@@ -56,6 +71,11 @@ const OPCOES: OpcaoDeAlvo[] = [
     rotulo: 'Thiago Santos',
     tipoDoVeiculo: null,
     temViagemHoje: true,
+    prefixo: null,
+    proximaSaida: '07:05',
+    linha: '401',
+    cliente: 'Atlas Log — Centro de Distribuição',
+    situacao: null,
   },
   {
     tipo: 'motorista',
@@ -63,6 +83,11 @@ const OPCOES: OpcaoDeAlvo[] = [
     rotulo: 'Adriano Gomes',
     tipoDoVeiculo: null,
     temViagemHoje: false,
+    prefixo: null,
+    proximaSaida: null,
+    linha: null,
+    cliente: null,
+    situacao: 'sem viagem hoje · CNH D',
   },
 ];
 
@@ -219,6 +244,9 @@ describe('Textos da pendência (016b)', () => {
   });
 });
 
+// 041: o modal ficou igual ao design. Mudaram só a estrutura e os textos listados na CA-13 da 041 (lista única
+// por horário no passo 2, "Nada encontrado…", a mensagem final, "Eu" no acidente) e o caminho até a solução: o
+// passo 3 aparece também no "Motorista faltou" e a solução abre por "Ver solução sugerida".
 describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
   let fixture: ComponentFixture<ModalAvisar>;
   let http: HttpTestingController;
@@ -273,11 +301,20 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
     await atualizar();
   }
 
-  async function clicarNoAlvo(rotulo: string) {
+  async function clicarNoAlvo(nome: string) {
     const b = Array.from(tela.querySelectorAll<HTMLButtonElement>('.alvo')).find(
-      (a) => limpo(a.querySelector('.nome-do-alvo')) === rotulo,
+      (a) => limpo(a.querySelector('.nome-do-alvo')) === nome,
     );
-    expect(b, rotulo).toBeTruthy();
+    expect(b, nome).toBeTruthy();
+    b!.click();
+    await atualizar();
+  }
+
+  /** O "Sim" ou o "Não" do passo 3 (041: botões grandes com o texto de apoio). */
+  async function responder(resposta: 'Sim' | 'Não') {
+    const b = Array.from(tela.querySelectorAll<HTMLButtonElement>('.resposta')).find(
+      (r) => limpo(r.querySelector('b')) === resposta,
+    );
     b!.click();
     await atualizar();
   }
@@ -292,12 +329,14 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
     await atualizar();
   }
 
-  /** Sem aviso repetido e com a solução sem viagens afetadas (016c): só "Só registrar". */
-  function semRepetido() {
+  /** "Ver solução sugerida", sem aviso repetido e com a solução sem viagens afetadas (016c). */
+  async function verASolucao() {
+    await clicar('Ver solução sugerida');
     http
       .expectOne((r) => r.url === '/api/pendencias/repetido')
       .flush(null, { status: 204, statusText: 'No Content' });
     semSolucao();
+    await atualizar();
   }
 
   function semSolucao() {
@@ -325,18 +364,20 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
     expect(tela.querySelectorAll('.alvos .esqueleto').length).toBeGreaterThan(0);
     http.expectOne('/api/pendencias/alvos').flush(OPCOES);
     await atualizar();
-    expect(botoes('.nome-do-alvo')).toEqual(['micro 1014', 'ônibus 1003', 'ônibus 1010']);
+    expect(botoes('.nome-do-alvo')).toEqual(['Micro 1014', 'Ônibus 1003', 'Ônibus 1010']);
     await digitar('#mv-busca-alvo', '1014');
-    expect(botoes('.nome-do-alvo')).toEqual(['micro 1014']);
-    await clicarNoAlvo('micro 1014');
+    expect(botoes('.nome-do-alvo')).toEqual(['Micro 1014']);
+    await clicarNoAlvo('Micro 1014');
     expect(limpo(tela.querySelector('h2'))).toBe('Dá para rodar?');
-    await clicar('Não');
-    semRepetido();
-    await atualizar();
+    await responder('Não');
+    await verASolucao();
 
-    expect(limpo(tela.querySelector('.resumo'))).toBe('Micro 1014 · Pneu furado · Não roda');
+    expect(limpo(tela.querySelector('.linha-do-alvo'))).toBe(
+      'Pneu furado · Micro 1014 · sem viagem hoje',
+    );
     expect(marcado()).toBe('Oficina');
     expect(tela.querySelector<HTMLInputElement>('#mv-prazo-hora')!.value).toBe('');
+    await clicar('Outro dia');
     expect(tela.querySelector<HTMLInputElement>('#mv-prazo-dia')!.value).toBe('2026-10-06');
     await digitar('#mv-prazo-hora', '12:15');
 
@@ -356,49 +397,64 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
       prazo: '2026-10-06T12:15',
     });
     pedido.flush(PNEU);
-    expect(fechar).toHaveBeenCalledWith({ id: 'p1', mensagem: 'Aviso registrado.' });
+    expect(fechar).toHaveBeenCalledWith({
+      id: 'p1',
+      mensagem: 'Problema registrado. Fica nos alertas até alguém decidir.',
+    });
   });
 
-  it('CA-2: motorista faltou só lista motoristas, sem a pergunta, com Tráfego; acidente em dois grupos; outro com Eu', async () => {
+  it('CA-2: motorista faltou só lista motoristas, sem a pergunta, com Tráfego; acidente numa lista só; outro com Eu', async () => {
     await montar();
     await clicarNaCategoria('Motorista faltou');
     http.expectOne('/api/pendencias/alvos').flush(OPCOES);
     await atualizar();
     expect(botoes('.nome-do-alvo')).toEqual(['Thiago Santos', 'Adriano Gomes']);
     await clicarNoAlvo('Thiago Santos');
-    semRepetido();
-    await atualizar();
+    expect(limpo(tela.querySelector('h2'))).toBe('Mais algum detalhe?');
+    expect(tela.querySelector('.resposta')).toBeNull();
+    await verASolucao();
     expect(limpo(tela.querySelector('h2'))).toBe('Solução sugerida');
-    expect(limpo(tela.querySelector('legend'))).toBe('Quem cuida?');
-    expect(limpo(tela.querySelector('.resumo'))).toBe(
-      'Thiago Santos · Motorista faltou · Não vai dirigir',
+    expect(limpo(tela.querySelector('.linha-do-alvo'))).toBe(
+      'Motorista faltou · Thiago Santos · sem viagem hoje',
     );
     expect(marcado()).toBe('Tráfego');
 
+    await clicar('← Voltar');
     await clicar('Voltar');
     await clicar('Voltar');
     await clicarNaCategoria('Acidente');
-    expect(botoes('.grupo')).toEqual(['Ônibus', 'Motoristas']);
+    // 041: ônibus e motoristas numa lista só, por horário (os grupos da 016b saem).
+    expect(tela.querySelector('.grupo')).toBeNull();
+    expect(botoes('.nome-do-alvo')).toEqual([
+      'Thiago Santos',
+      'Micro 1014',
+      'Ônibus 1003',
+      'Ônibus 1010',
+      'Adriano Gomes',
+    ]);
 
     await clicar('Voltar');
     await clicarNaCategoria('Outro');
     await clicarNoAlvo('Thiago Santos');
     expect(limpo(tela.querySelector('h2'))).toBe('Ele pode dirigir hoje?');
-    await clicar('Sim');
-    semRepetido();
-    await atualizar();
+    await responder('Sim');
+    await verASolucao();
     expect(marcado()).toBe('Eu');
-    expect(limpo(tela.querySelector('.resumo'))).toBe('Thiago Santos · Outro · Pode dirigir');
+    expect(limpo(tela.querySelector('.linha-do-alvo'))).toBe(
+      'Outro · Thiago Santos · sem viagem hoje',
+    );
 
-    await clicar('Voltar');
+    await clicar('← Voltar');
     await clicar('Voltar');
     await digitar('#mv-busca-alvo', 'zzz');
-    expect(limpo(tela.querySelector('.vazio'))).toBe('Nenhum ônibus ou motorista encontrado.');
+    expect(limpo(tela.querySelector('.vazio'))).toBe(
+      'Nada encontrado na escala de hoje. Confira o prefixo ou o nome.',
+    );
   });
 
   it('CA-3: da ficha do 1014, o passo 2 é pulado e não há "Motorista faltou"; da ficha do motorista, só o que aceita motorista', async () => {
     await montar('diretor', { alvo: { tipo: 'veiculo', id: 'v1014', rotulo: 'micro 1014' } });
-    expect(limpo(tela.querySelector('.sub'))).toBe('Micro 1014');
+    expect(limpo(tela.querySelector('.chip'))).toBe('Micro 1014');
     expect(categorias()).not.toContain('Motorista faltou');
     await clicarNaCategoria('Pneu furado');
     expect(limpo(tela.querySelector('h2'))).toBe('Dá para rodar?');
@@ -411,10 +467,11 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
     expect(categorias()).toEqual(['Motorista faltou', 'Acidente', 'Outro']);
   });
 
-  it('CA-5: o aviso repetido aparece acima do botão, com "Ver o aviso", e não impede avisar', async () => {
+  it('CA-5: o aviso repetido aparece embaixo de quem cuida, com "Ver o aviso", e não impede avisar', async () => {
     await montar('trafego', { alvo: { tipo: 'veiculo', id: 'v1014', rotulo: 'micro 1014' } });
     await clicarNaCategoria('Pneu furado');
-    await clicar('Não');
+    await responder('Não');
+    await clicar('Ver solução sugerida');
     const repetido = http.expectOne((r) => r.url === '/api/pendencias/repetido');
     expect(repetido.request.params.get('categoria')).toBe('pneu_furado');
     expect(repetido.request.params.get('veiculoId')).toBe('v1014');
@@ -439,9 +496,8 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
   it('CA-18: sem rede ao avisar, o modal fica aberto com as escolhas e a mensagem', async () => {
     await montar('diretor', { alvo: { tipo: 'veiculo', id: 'v1014', rotulo: 'micro 1014' } });
     await clicarNaCategoria('Pneu furado');
-    await clicar('Não');
-    semRepetido();
-    await atualizar();
+    await responder('Não');
+    await verASolucao();
     await clicar('Só registrar');
     http
       .expectOne((r) => r.method === 'POST' && r.url === '/api/pendencias')
@@ -450,7 +506,9 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
     expect(limpo(tela.querySelector('.falha'))).toBe(
       'Não foi possível avisar agora. Verifique sua conexão e tente de novo.',
     );
-    expect(limpo(tela.querySelector('.resumo'))).toBe('Micro 1014 · Pneu furado · Não roda');
+    expect(limpo(tela.querySelector('.linha-do-alvo'))).toBe(
+      'Pneu furado · Micro 1014 · sem viagem hoje',
+    );
     expect(fechar).not.toHaveBeenCalled();
   });
 
@@ -459,7 +517,7 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
     await clicarNaCategoria('Pneu furado');
     http.expectOne('/api/pendencias/alvos').flush(null, { status: 500, statusText: 'Erro' });
     await atualizar();
-    expect(limpo(tela.querySelector('.alvos [role="alert"] p'))).toBe(
+    expect(limpo(tela.querySelector('.alvos[role="alert"] p'))).toBe(
       'Não foi possível carregar os ônibus e motoristas.',
     );
     await clicar('Tentar de novo');
@@ -469,9 +527,8 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
   it('CA-4: o erro do campo da API aparece no fechamento', async () => {
     await montar('diretor', { alvo: { tipo: 'veiculo', id: 'v1014', rotulo: 'micro 1014' } });
     await clicarNaCategoria('Pneu furado');
-    await clicar('Não');
-    semRepetido();
-    await atualizar();
+    await responder('Não');
+    await verASolucao();
     await digitar('#mv-prazo-hora', '06:00');
     await clicar('Só registrar');
     http
@@ -484,7 +541,7 @@ describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
         { status: 422, statusText: 'Unprocessable' },
       );
     await atualizar();
-    expect(limpo(tela.querySelector('.prazo .erro'))).toBe('O prazo precisa ser depois de agora.');
+    expect(limpo(tela.querySelector('.erro-do-prazo'))).toBe('O prazo precisa ser depois de agora.');
     expect(fechar).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-/* Ficha do ônibus (design Cadastros-Onibus), sem fotos nem abas nesta fase. */
+/* Ficha do ônibus no desenho do design atual (Cadastros-Onibus, demanda 037b). Sem fotos nesta fase. */
 .pagina {
   display: flex;
   flex-direction: column;
@@ -22,11 +22,11 @@
   background: var(--mv-cor-branco);
   box-shadow: var(--mv-sombra-secao);
   color: var(--mv-lista-texto);
-  font: 600 14px/1 var(--mv-fonte);
+  font: 700 14px/1 var(--mv-fonte);
   cursor: pointer;
 
   &:hover {
-    background: var(--mv-lista-divisor);
+    background: var(--mv-lista-botao-hover);
   }
 }
 
@@ -53,33 +53,39 @@
   cursor: pointer;
 }
 
+/* Chip da situação do dia (037a, RN-2). */
 .situacao {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 2px 10px;
   border-radius: 999px;
-  font: 600 14px/1.4 var(--mv-fonte);
+  font: 700 14px/1.4 var(--mv-fonte);
   white-space: nowrap;
 
-  &.frota {
-    background: var(--mv-situacao-frota-fundo);
-    color: var(--mv-situacao-frota-texto);
+  &.pronto {
+    background: var(--mv-onibus-pronto-fundo);
+    color: var(--mv-onibus-pronto-texto);
+  }
+
+  &.viagem {
+    background: var(--mv-onibus-viagem-fundo);
+    color: var(--mv-onibus-viagem-texto);
+  }
+
+  &.oficina {
+    background: var(--mv-onibus-oficina-fundo);
+    color: var(--mv-onibus-oficina-texto);
+  }
+
+  &.parado {
+    background: var(--mv-onibus-parado-fundo);
+    color: var(--mv-onibus-parado-texto);
   }
 
   &.desativado {
     background: var(--mv-situacao-desativado-fundo);
     color: var(--mv-situacao-desativado-texto);
-  }
-
-  &.parado {
-    background: var(--mv-documento-vencido-fundo);
-    color: var(--mv-documento-vencido-texto);
-  }
-
-  &.oficina {
-    background: var(--mv-documento-critico-fundo);
-    color: var(--mv-documento-critico-texto);
   }
 }
 
@@ -91,7 +97,7 @@
   gap: 10px;
 }
 
-/* Barra de abas do design: só Resumo e Documentos (RN-13 da 011a). */
+/* Barra de abas do design numa cápsula branca (037b, RN-3). */
 .abas {
   display: inline-flex;
   flex-wrap: wrap;
@@ -148,7 +154,7 @@
   border-radius: 999px;
   background: var(--mv-lista-grafite);
   color: var(--mv-cor-branco);
-  font: 600 14px/1 var(--mv-fonte);
+  font: 700 14px/1 var(--mv-fonte);
   cursor: pointer;
 
   &:hover {
@@ -156,18 +162,22 @@
   }
 }
 
-// "Avisar um problema" (016b, RN-18), entre "Editar" e "⋯".
+// "Avisar um problema" (016b, RN-18), entre "Editar" e "⋯": pílula vermelho-clara com o ícone de alerta,
+// no desenho do topo da 038 (037b, RN-2).
 .avisar {
-  padding: 10px 18px;
-  border: 1px solid var(--mv-lista-borda-chip);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 0;
   border-radius: 999px;
-  background: var(--mv-cor-branco);
-  color: var(--mv-lista-texto);
-  font: 600 14px/1 var(--mv-fonte);
+  background: var(--mv-avisar-fundo);
+  color: var(--mv-avisar-texto);
+  font: 700 14px/1 var(--mv-fonte);
   cursor: pointer;
 
   &:hover {
-    background: var(--mv-lista-linha-hover);
+    background: var(--mv-avisar-fundo-hover);
   }
 }
 
@@ -186,11 +196,12 @@
   border-radius: 50%;
   background: var(--mv-cor-branco);
   box-shadow: var(--mv-sombra-secao);
-  font: 600 20px/1 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+  font: 800 20px/1 var(--mv-fonte);
   cursor: pointer;
 
   &:hover {
-    background: var(--mv-lista-divisor);
+    background: var(--mv-lista-botao-hover);
   }
 }
 
@@ -199,7 +210,7 @@
   padding: 6px;
   background: var(--mv-cor-branco);
   border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(20, 24, 40, 0.16);
+  box-shadow: var(--mv-sombra-menu-da-lista);
   display: flex;
   flex-direction: column;
 
@@ -231,13 +242,72 @@
   padding: 20px 22px;
   display: flex;
   flex-direction: column;
+  gap: 18px;
+}
+
+/* Bloco principal do Resumo: galeria e, ao lado, a identidade (037b, RN-4). */
+.bloco {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 24px;
 }
 
+.galeria {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  height: 380px;
+  min-width: 0;
+}
+
+.foto {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--mv-onibus-foto-fundo);
+  display: grid;
+  place-items: center;
+
+  &.frente {
+    grid-row: 1 / span 2;
+  }
+}
+
+.rotulo-da-foto {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 3px rgba(20, 24, 40, 0.12);
+  font: 700 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.sem-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+
+  svg {
+    color: var(--mv-onibus-foto-icone);
+  }
+}
+
 .identidade {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 6px 8px 6px 0;
 }
 
 .tipo {
@@ -253,7 +323,7 @@
 
   h1 {
     margin: 0;
-    font: 600 52px/1 var(--mv-fonte);
+    font: 800 52px/1 var(--mv-fonte);
     letter-spacing: -0.03em;
     color: var(--mv-lista-texto);
   }
@@ -264,7 +334,7 @@
   border-radius: 8px;
   background: var(--mv-casca-fundo);
   box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
-  font: 600 17px/1.3 var(--mv-fonte);
+  font: 700 17px/1.3 var(--mv-fonte);
   letter-spacing: 0.08em;
 }
 
@@ -273,29 +343,42 @@
   color: var(--mv-lista-secundario);
 }
 
+/* A idade no limite do contrato, como na lista (037a, RN-12). */
+.idade.no-limite {
+  font-weight: 700;
+  color: var(--mv-aviso-campo);
+}
+
+/* Quadro de situação (037b, RN-5), nas cores do chip da situação. */
 .quadro {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
   border-radius: 16px;
-  background: var(--mv-situacao-frota-fundo);
-  color: var(--mv-situacao-frota-texto);
-  font: 600 15px/1.45 var(--mv-fonte);
+  background: var(--mv-onibus-pronto-fundo);
+  color: var(--mv-onibus-pronto-texto);
+  font: 700 17px/1.4 var(--mv-fonte);
+
+  &.viagem {
+    background: var(--mv-onibus-viagem-fundo);
+    color: var(--mv-onibus-viagem-texto);
+  }
+
+  &.oficina,
+  &.aviso {
+    background: var(--mv-onibus-oficina-fundo);
+    color: var(--mv-onibus-oficina-texto);
+  }
+
+  &.parado {
+    background: var(--mv-onibus-parado-fundo);
+    color: var(--mv-onibus-parado-texto);
+  }
 
   &.desativado {
     background: var(--mv-situacao-desativado-fundo);
     color: var(--mv-situacao-desativado-texto);
-  }
-
-  &.parado {
-    background: var(--mv-documento-vencido-fundo);
-    color: var(--mv-documento-vencido-texto);
-  }
-
-  &.aviso {
-    background: var(--mv-documento-critico-fundo);
-    color: var(--mv-documento-critico-texto);
   }
 
   .icone {
@@ -306,7 +389,65 @@
     background: var(--mv-cor-branco);
     display: grid;
     place-items: center;
+    font-size: 16px;
   }
+}
+
+.texto-do-quadro {
+  flex: 1;
+  min-width: 0;
+  text-wrap: pretty;
+}
+
+.trocar {
+  font: 700 14px/1.3 var(--mv-fonte);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* Cartões rápidos (037b, RN-6). */
+.rapidos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: auto;
+}
+
+.rapido {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--mv-casca-fundo);
+  display: flex;
+  flex-direction: column;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.valor-rapido {
+  font: 800 18px/1.3 var(--mv-fonte);
+  letter-spacing: -0.01em;
+  color: var(--mv-lista-texto);
+
+  &.vencido {
+    color: var(--mv-onibus-parado-texto);
+  }
+
+  &.alerta {
+    color: var(--mv-onibus-oficina-texto);
+  }
+
+  &.vazio {
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.apoio-rapido {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dados {
@@ -322,15 +463,55 @@
 
   dd {
     margin: 0;
-    font: 600 15px/1.45 var(--mv-fonte);
+    font: 700 15px/1.45 var(--mv-fonte);
     color: var(--mv-lista-texto);
+  }
+
+  .apoio-do-dado {
+    font: 600 14px/1.45 var(--mv-fonte);
+    color: var(--mv-lista-apoio);
+  }
+}
+
+/* Exigências do cliente (037b, RN-8): só a idade máxima. */
+.exigencias {
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--mv-casca-fundo);
+
+  h2 {
+    margin: 0;
+    font: 800 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-secundario);
+  }
+}
+
+.exigencia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  font: 400 15px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  .marca {
+    font-weight: 800;
+    color: var(--mv-onibus-oficina-texto);
+
+    &.atende {
+      color: var(--mv-onibus-pronto-texto);
+    }
+  }
+
+  .nao-atende {
+    color: var(--mv-onibus-oficina-texto);
   }
 }
 
 .historico {
   h2 {
     margin: 0 0 4px;
-    font: 600 14px/1.3 var(--mv-fonte);
+    font: 800 14px/1.3 var(--mv-fonte);
     color: var(--mv-lista-secundario);
   }
 }
@@ -425,7 +606,8 @@
   padding: 10px 0;
 }
 
-button:focus-visible {
+button:focus-visible,
+a:focus-visible {
   outline: 2px solid var(--mv-cor-marca);
   outline-offset: 2px;
 }
@@ -467,4 +649,23 @@ button:focus-visible {
   margin-top: 4px;
   font: 400 14px/1.4 var(--mv-fonte);
   color: var(--mv-erro-campo);
+}
+
+/* Celular: o Resumo vira uma coluna, com a galeria em cima (037b, RN-14). */
+@media (max-width: 767px) {
+  .bloco {
+    grid-template-columns: 1fr;
+  }
+
+  .galeria {
+    height: 260px;
+  }
+
+  .rapidos {
+    grid-template-columns: 1fr;
+  }
+
+  .quadro {
+    flex-wrap: wrap;
+  }
 }

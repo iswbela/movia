@@ -1,137 +1,237 @@
-<section class="solucao" aria-labelledby="mv-titulo-da-solucao">
-  <h3 id="mv-titulo-da-solucao" class="titulo-da-solucao">O que o sistema sugere</h3>
-  @switch (estado()) {
-    @case ('carregando') {
-      <div class="carregando" aria-busy="true" aria-label="Calculando a solução">
-        @for (i of [1, 2, 3]; track i) {
-          <span class="esqueleto"></span>
-        }
-      </div>
+<section class="solucao" aria-label="Solução sugerida">
+  @if (avisoNoTopo(); as aviso) {
+    <p class="aviso-laranja escala-mudou" role="status">
+      <mv-icone-do-aviso nome="atencao" [traco]="2" /><b>{{ aviso }}</b>
+    </p>
+  } @else if (estado() === 'pronto') {
+    @for (aviso of solucao()?.avisos ?? []; track aviso) {
+      <p class="aviso-laranja aviso-do-contrato" role="note">
+        <mv-icone-do-aviso nome="atencao" [traco]="2" /><b>{{ aviso }}</b>
+      </p>
     }
-    @case ('erro') {
-      <div class="falha-da-solucao" role="alert">
-        <p>Não foi possível calcular a solução agora.</p>
-        <button type="button" class="secundario" (click)="tentarDeNovo.emit()">Tentar de novo</button>
-      </div>
-    }
-    @default {
-      @if (solucao(); as s) {
-        @for (aviso of s.avisos; track aviso) {
-          <p class="aviso-do-contrato" role="note">
-            <span aria-hidden="true">! </span>{{ aviso }}
-          </p>
+  }
+
+  <div class="cartoes">
+    <section class="cartao viagens" aria-labelledby="mv-titulo-das-viagens">
+      <h3 class="titulo-do-cartao" id="mv-titulo-das-viagens">Viagens afetadas hoje</h3>
+      @switch (estado()) {
+        @case ('carregando') {
+          <div class="carregando" aria-busy="true" aria-label="Calculando a solução">
+            @for (i of [1, 2, 3]; track i) {
+              <span class="esqueleto linha-esqueleto"></span>
+            }
+          </div>
         }
-        @if (s.nenhuma) {
-          <p class="nenhuma">{{ s.nenhuma }}</p>
-        } @else {
-          <h4>Viagens afetadas hoje</h4>
-          <ul class="afetadas">
-            @for (v of s.afetadas; track v.id) {
-              <li>
-                <span class="numero">{{ v.numero }} ({{ v.saida }})</span>
-                <span class="onde"
-                  >linha {{ v.linha ?? '—' }}{{ v.cliente ? ' · ' + v.cliente : '' }}</span
-                >
-                @if (!s.substituto && v.substituto) {
-                  <span class="por-viagem">→ {{ v.substituto.rotulo }}</span>
+        @case ('erro') {
+          <div class="falha-da-solucao" role="alert">
+            <p>Não foi possível calcular a solução agora.</p>
+            <button type="button" class="botao-cinza" (click)="tentarDeNovo.emit()">
+              Tentar de novo
+            </button>
+          </div>
+        }
+        @default {
+          @if (solucao(); as s) {
+            @if (recolhida()) {
+              <div class="sem-impacto conserto-rapido">
+                <span class="bolinha-verde"
+                  ><mv-icone-do-aviso nome="certo" [tamanho]="15" [traco]="3"
+                /></span>
+                <span class="sem-impacto-texto">{{ consertoRapido() }}</span>
+              </div>
+              <p class="sem-impacto-apoio">{{ proximaViagem() }}</p>
+            } @else if (s.afetadas.length > 0) {
+              <ul class="afetadas">
+                @for (v of s.afetadas; track v.id) {
+                  <li>
+                    <b class="hora">{{ v.saida }}</b>
+                    <span class="onde">
+                      <span
+                        ><b>Linha {{ v.linha ?? '—' }}</b> · viagem {{ v.numero
+                        }}{{ v.sentido ? ' · ' + v.sentido : '' }}</span
+                      >
+                      <span class="quem">{{ quem(v) }}</span>
+                    </span>
+                  </li>
                 }
-              </li>
+              </ul>
+            } @else {
+              <div class="sem-impacto nenhuma">
+                <span class="bolinha-verde"
+                  ><mv-icone-do-aviso nome="certo" [tamanho]="15" [traco]="3"
+                /></span>
+                <span class="sem-impacto-texto">{{ s.nenhuma }}</span>
+              </div>
+            }
+            @for (n of notas(); track n) {
+              <p class="nota">{{ n }}</p>
+            }
+          }
+        }
+      }
+    </section>
+
+    @if (estado() === 'carregando') {
+      <section class="cartao esqueleto-do-cartao" aria-hidden="true">
+        <span class="esqueleto linha-esqueleto curta"></span>
+        <span class="esqueleto linha-esqueleto"></span>
+      </section>
+    } @else if (mostrarSubstituto()) {
+      <section class="cartao substituto" aria-labelledby="mv-titulo-do-substituto">
+        <h3 class="titulo-do-cartao" id="mv-titulo-do-substituto">{{ tituloDoSubstituto() }}</h3>
+        @if (substituto(); as sub) {
+          <p class="nome-do-substituto">{{ noComeco(sub.nome) }}</p>
+          @if (motivo()) {
+            <p class="motivo">{{ motivo() }}</p>
+          }
+          @if (ouUsar(); as alt) {
+            <button type="button" class="ou-usar" (click)="mudouOApto.emit(alt.indice)">
+              {{ alt.rotulo }}
+            </button>
+          }
+        } @else {
+          <ul class="por-viagem">
+            @for (v of solucao()?.afetadas ?? []; track v.id) {
+              @if (v.substituto) {
+                <li>{{ v.numero }} → {{ v.substituto.rotulo }}</li>
+              }
             }
           </ul>
         }
-        @for (t of s.emAndamento; track t) {
-          <p class="em-andamento">{{ t }}</p>
-        }
-        @if (s.consertoRapido) {
-          <p class="conserto-rapido"><span aria-hidden="true">✓ </span>{{ s.consertoRapido }}</p>
-        }
-        @if (s.substituto) {
-          <p class="substituto">
-            <b>{{ s.substituto }}</b>
-            @if (s.motivo) {
-              <span class="motivo">{{ s.motivo }}</span>
-            }
-          </p>
-        }
-        @if (s.semSubstituto) {
-          <p class="sem-substituto" role="note">
-            {{ s.semSubstituto }} <a routerLink="/escala">Abrir a Escala</a>
-          </p>
-        }
+      </section>
+    }
+  </div>
 
-        <div class="opcoes-da-solucao">
-          @if (s.trocar.mostrar) {
-            <label class="opcao-da-solucao" [class.indisponivel]="!s.trocar.disponivel">
-              <input
-                type="checkbox"
-                [checked]="escolhas().trocar"
-                [disabled]="!s.trocar.disponivel"
-                (change)="marcar('trocar', $event)"
-              />
-              <span>Trocar nas viagens afetadas</span>
-            </label>
-          }
-          @if (s.avisarMotoristas.mostrar) {
-            <label class="opcao-da-solucao" [class.indisponivel]="!escolhas().trocar">
-              <input
-                type="checkbox"
-                [checked]="escolhas().avisarMotoristas"
-                [disabled]="!s.avisarMotoristas.disponivel || !escolhas().trocar"
-                (change)="marcar('avisarMotoristas', $event)"
-              />
-              <span>Avisar os motoristas pelo WhatsApp</span>
-            </label>
-            @if (escolhas().avisarMotoristas) {
-              <ul class="previas" aria-label="Prévia das mensagens aos motoristas">
-                @for (m of s.mensagensAosMotoristas; track m.para) {
-                  <li>
-                    <span class="para">{{ m.para }}</span>
-                    @for (l of linhas(m); track $index) {
-                      <span class="linha-da-previa">{{ l }}</span>
-                    }
-                  </li>
-                }
-              </ul>
-            }
-          }
-          @if (s.avisarCliente.mostrar) {
-            <label class="opcao-da-solucao" [class.indisponivel]="!escolhas().trocar">
-              <input
-                type="checkbox"
-                [checked]="escolhas().avisarCliente"
-                [disabled]="!s.avisarCliente.disponivel || !escolhas().trocar"
-                (change)="marcar('avisarCliente', $event)"
-              />
-              <span>Avisar o cliente</span>
-            </label>
-            @if (escolhas().avisarCliente) {
-              <ul class="previas" aria-label="Prévia das mensagens ao cliente">
-                @for (m of s.mensagensAoCliente; track m.para) {
-                  <li>
-                    <span class="para">{{ m.para }}</span>
-                    <span class="linha-da-previa">{{ m.texto }}</span>
-                  </li>
-                }
-              </ul>
-            }
-          }
-          @if (s.consertoAberto; as os) {
-            <p class="conserto-aberto">
-              {{ os.texto }}
-              <a [routerLink]="['/manutencao/os', os.id]">Ver ordem de serviço</a>
-            </p>
-          } @else if (s.abrirConserto.mostrar) {
-            <label class="opcao-da-solucao">
-              <input
-                type="checkbox"
-                [checked]="escolhas().abrirConserto"
-                (change)="marcar('abrirConserto', $event)"
-              />
-              <span>Abrir o conserto na oficina</span>
-            </label>
+  <h3 class="titulo-o-que-fazer">O que fazer</h3>
+  <div class="o-que-fazer">
+    @if (estado() === 'carregando') {
+      <div class="carregando" aria-busy="true" aria-label="Carregando o que fazer">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="linha-esqueleto-do-que-fazer">
+            <span class="esqueleto caixa-esqueleto"></span>
+            <span class="esqueleto linha-esqueleto"></span>
+          </div>
+        }
+      </div>
+    } @else if (solucao(); as s) {
+      @if (trocam || s.trocar.mostrar) {
+        <div class="linha" [class.apagada]="!podeTrocar()">
+          <label class="opcao-da-solucao">
+            <input
+              type="checkbox"
+              class="escondido"
+              [checked]="escolhas().trocar && podeTrocar()"
+              [disabled]="!podeTrocar()"
+              (change)="marcar('trocar', $event)"
+            />
+            <span class="caixa" aria-hidden="true"
+              ><mv-icone-do-aviso nome="certo" [tamanho]="14" [traco]="3.5"
+            /></span>
+            <span class="texto-da-opcao">
+              <span class="titulo-da-opcao">Trocar nas viagens afetadas</span>
+              <span class="apoio">{{ textoDoTrocar() }}</span>
+            </span>
+          </label>
+          @if (s.semSubstituto && s.afetadas.length > 0) {
+            <a class="link-da-linha" routerLink="/escala">Abrir a Escala</a>
           }
         </div>
       }
+      @if (trocam || s.avisarMotoristas.mostrar) {
+        <div class="linha" [class.apagada]="!podeAvisarMotoristas()">
+          <label class="opcao-da-solucao">
+            <input
+              type="checkbox"
+              class="escondido"
+              [checked]="escolhas().avisarMotoristas && podeAvisarMotoristas()"
+              [disabled]="!podeAvisarMotoristas()"
+              (change)="marcar('avisarMotoristas', $event)"
+            />
+            <span class="caixa" aria-hidden="true"
+              ><mv-icone-do-aviso nome="certo" [tamanho]="14" [traco]="3.5"
+            /></span>
+            <span class="texto-da-opcao">
+              <span class="titulo-da-opcao">Avisar os motoristas pelo WhatsApp</span>
+              <span class="apoio">{{ paraOsMotoristas() }}</span>
+            </span>
+          </label>
+          @if (escolhas().avisarMotoristas && podeAvisarMotoristas() && previaDosMotoristas()) {
+            <div class="previa previa-dos-motoristas">
+              <span class="titulo-da-previa">Prévia da mensagem</span>
+              <p class="texto-da-previa">{{ previaDosMotoristas() }}</p>
+            </div>
+          }
+        </div>
+      }
+      @if (trocam || s.avisarCliente.mostrar) {
+        <div class="linha" [class.apagada]="!podeAvisarCliente()">
+          <label class="opcao-da-solucao">
+            <input
+              type="checkbox"
+              class="escondido"
+              [checked]="escolhas().avisarCliente && podeAvisarCliente()"
+              [disabled]="!podeAvisarCliente()"
+              (change)="marcar('avisarCliente', $event)"
+            />
+            <span class="caixa" aria-hidden="true"
+              ><mv-icone-do-aviso nome="certo" [tamanho]="14" [traco]="3.5"
+            /></span>
+            <span class="texto-da-opcao">
+              <span class="titulo-da-opcao">Avisar o cliente</span>
+              <span class="apoio">{{ paraOCliente() }}</span>
+            </span>
+          </label>
+          @if (escolhas().avisarCliente && podeAvisarCliente()) {
+            @for (m of aoCliente(); track m.para) {
+              <div class="previa previa-do-cliente">
+                <span class="titulo-da-previa">Prévia da mensagem</span>
+                <p class="texto-da-previa">{{ m.texto }}</p>
+              </div>
+            }
+          }
+        </div>
+      }
+      @if (s.consertoAberto; as os) {
+        <div class="linha">
+          <p class="conserto-aberto">
+            {{ os.texto }}
+            <a [routerLink]="['/manutencao/os', os.id]">Ver ordem de serviço</a>
+          </p>
+        </div>
+      } @else if (s.abrirConserto.mostrar) {
+        <div class="linha">
+          <label class="opcao-da-solucao">
+            <input
+              type="checkbox"
+              class="escondido"
+              [checked]="escolhas().abrirConserto"
+              (change)="marcar('abrirConserto', $event)"
+            />
+            <span class="caixa" aria-hidden="true"
+              ><mv-icone-do-aviso nome="certo" [tamanho]="14" [traco]="3.5"
+            /></span>
+            <span class="texto-da-opcao">
+              <span class="titulo-da-opcao">Abrir o conserto na oficina</span>
+              <span class="apoio">Corretiva · oficina Própria</span>
+            </span>
+          </label>
+        </div>
+      }
     }
-  }
+    @if (estado() !== 'carregando') {
+      <div class="linha ultima abrir-pendencia">
+        <label class="opcao-da-solucao sempre">
+          <input type="checkbox" class="escondido" checked disabled />
+          <span class="caixa" aria-hidden="true"
+            ><mv-icone-do-aviso nome="certo" [tamanho]="14" [traco]="3.5"
+          /></span>
+          <span class="texto-da-opcao">
+            <span class="titulo-da-opcao">Abrir pendência</span>
+            <span class="apoio tarefa">{{ tarefa() }}</span>
+          </span>
+        </label>
+        <ng-content />
+      </div>
+    }
+  </div>
 </section>

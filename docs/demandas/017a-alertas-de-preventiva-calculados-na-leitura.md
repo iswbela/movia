@@ -1,7 +1,7 @@
 ---
 id: 017a
 titulo: Ver em Alertas as preventivas vencidas e próximas, calculadas na hora a partir do plano
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [016a, 024, 024b, 024c]
 telas: ["Alertas.dc.html (linhas de preventiva: 'Alinhamento e balanceamento — ônibus 1003 · vencida há 1.200 km · Gerar OS', 'Revisão de freios — micro 1015 · Ver OS-0238', 'Troca de óleo e filtros — ônibus 1005 · faltam 420 km · Ver OS-0240'; chip de categoria 'preventiva'; quadro 'Como funciona')", "PROMPT-DESIGN A9 Vencimentos e alertas (categoria preventiva)", "PROMPT-DESIGN A8 Manutenção (plano preventivo, 'Gerar OS')", "PROMPT-DESIGN A1, cartão Ocorrências e alertas (da 019a e 016a)"]
@@ -146,4 +146,4 @@ Branch: `demanda/017a-alertas-de-preventiva-calculados-na-leitura`. Sem migraç�
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/017a-alertas-de-preventiva-calculados-na-leitura.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

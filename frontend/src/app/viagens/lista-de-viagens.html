@@ -26,24 +26,26 @@
       }
     </header>
 
-    <div class="abas" role="tablist" aria-label="Viagens">
-      @for (a of abas; track a.chave) {
-        <button
-          type="button"
-          role="tab"
-          class="aba"
-          [class.ativa]="aba() === a.chave"
-          [attr.aria-selected]="aba() === a.chave"
-          (click)="abrirAba(a.chave)"
-        >
-          {{ a.rotulo }}
-        </button>
-      }
+    <div class="linha-das-abas">
+      <div class="abas" role="tablist" aria-label="Viagens">
+        @for (a of abas; track a.chave) {
+          <button
+            type="button"
+            role="tab"
+            class="aba"
+            [class.ativa]="aba() === a.chave"
+            [attr.aria-selected]="aba() === a.chave"
+            (click)="abrirAba(a.chave)"
+          >
+            {{ a.rotulo }}
+          </button>
+        }
+      </div>
     </div>
 
     @switch (estado()) {
       @case ('carregando') {
-        <section class="cartao" aria-busy="true" aria-label="Carregando as viagens">
+        <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando as viagens">
           @for (i of [1, 2, 3, 4, 5, 6]; track i) {
             <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
           }
@@ -55,23 +57,12 @@
           <p class="estado-titulo">
             Não foi possível carregar as viagens. Verifique sua conexão e tente de novo.
           </p>
-          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+          <button type="button" class="botao-grafite" (click)="carregar()">Tentar de novo</button>
         </section>
       }
 
       @default {
-        @if (aba() === 'hoje') {
-          <section class="cartao dia" aria-label="Indicadores de hoje">
-            <div class="contadores indicadores">
-              @for (i of indicadores(); track $index) {
-                <span class="contador" [class]="'contador ' + i.classe">{{ i.texto }}</span>
-              }
-            </div>
-            <mv-linha-do-tempo [marcas]="marcas()" [atualizadoEm]="carregadaEm()" />
-          </section>
-        }
-
-        <section class="cartao barra">
+        <section class="cartao faixa" aria-label="Busca e filtros">
           <div class="linha-da-busca">
             <label class="busca">
               <svg
@@ -95,6 +86,36 @@
                 (input)="buscar($event)"
               />
             </label>
+            @if (aba() !== 'hoje') {
+              <div class="periodo" role="group" aria-label="Período">
+                @for (a of atalhos(); track a.chave) {
+                  <button
+                    type="button"
+                    class="atalho"
+                    [class.marcado]="periodoMarcado() === a.chave"
+                    [attr.aria-pressed]="periodoMarcado() === a.chave"
+                    (click)="escolherPeriodo(a.chave)"
+                  >
+                    {{ a.rotulo }}
+                  </button>
+                }
+              </div>
+            }
+            @if (personalizado()) {
+              <div class="datas">
+                <input
+                  type="date"
+                  aria-label="De"
+                  [value]="intervalo().de"
+                  (change)="mudarData('de', $event)"
+                />até<input
+                  type="date"
+                  aria-label="Até"
+                  [value]="intervalo().ate"
+                  (change)="mudarData('ate', $event)"
+                />
+              </div>
+            }
             <button
               type="button"
               class="botao-filtros"
@@ -102,7 +123,23 @@
               [attr.aria-expanded]="filtrosAbertos()"
               (click)="filtrosAbertos.set(!filtrosAbertos())"
             >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 5h18M6 12h12M10 19h4" />
+              </svg>
               Filtros
+              @if (filtrosAtivos().length > 0) {
+                <span class="quantos-filtros">{{ filtrosAtivos().length }}</span>
+              }
               <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
             </button>
           </div>
@@ -117,36 +154,29 @@
                   (mudou)="marcar(chip.chave, $event)"
                 />
               }
-              <label class="interruptor">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  [checked]="filtros().problema !== ''"
-                  (change)="alternarProblema()"
-                />
-                Só com problema
-              </label>
-              @if (aba() !== 'hoje') {
-                <mv-periodo
-                  [atalhos]="atalhos()"
-                  [selecionado]="periodoMarcado()"
-                  [de]="filtros().de"
-                  [ate]="filtros().ate"
-                  (escolher)="escolherPeriodo($event)"
-                  (datas)="mudarDatas($event)"
-                />
-              }
+              <button
+                type="button"
+                class="interruptor"
+                role="switch"
+                [attr.aria-checked]="filtros().problema !== ''"
+                (click)="alternarProblema()"
+              >
+                <span class="trilho" [class.ligado]="filtros().problema !== ''"
+                  ><span class="botao-do-trilho"></span></span
+                >Só com problema
+              </button>
             </div>
           }
 
           @if (filtrosAtivos().length > 0) {
             <div class="ativos">
-              @for (ativo of filtrosAtivos(); track ativo.chave) {
+              @for (ativo of filtrosAtivos(); track ativo.chave + (ativo.valor ?? '')) {
                 <button
                   type="button"
                   class="filtro-ativo"
+                  title="Remover filtro"
                   [attr.aria-label]="'Remover filtro ' + ativo.texto"
-                  (click)="remover(ativo.chave)"
+                  (click)="remover(ativo)"
                 >
                   {{ ativo.texto }}<span aria-hidden="true" class="x">×</span>
                 </button>
@@ -156,17 +186,230 @@
           }
         </section>
 
+        <section class="indicadores" aria-label="Indicadores">
+          @for (i of indicadores(); track i.rotulo) {
+            @if (i.filtro) {
+              <button
+                type="button"
+                class="indicador clicavel"
+                [class.marcado]="marcado(i)"
+                [attr.aria-pressed]="marcado(i)"
+                title="Clique para filtrar a tabela"
+                (click)="filtrarPeloIndicador(i)"
+              >
+                <span class="rotulo-do-indicador">{{ i.rotulo }}</span>
+                <span class="valor-do-indicador" [class]="'valor-do-indicador ' + (i.cor ?? '')">{{
+                  i.valor
+                }}</span>
+                <span class="apoio-do-indicador">{{ i.apoio }}</span>
+              </button>
+            } @else {
+              <div class="indicador">
+                <span class="rotulo-do-indicador">{{ i.rotulo }}</span>
+                <span class="valor-do-indicador" [class]="'valor-do-indicador ' + (i.cor ?? '')">{{
+                  i.valor
+                }}</span>
+                <span class="apoio-do-indicador">{{ i.apoio }}</span>
+              </div>
+            }
+          }
+        </section>
+
+        @if (achado(); as a) {
+          <button type="button" class="achado" (click)="verAchado(a.linha)">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 3v18h18" />
+              <path d="m7 14 4-4 4 4 5-6" />
+            </svg>
+            <b>{{ a.texto }}</b>
+            <span class="ver-achado">Ver essas viagens →</span>
+          </button>
+        }
+
+        @switch (aba()) {
+          @case ('aconteceram') {
+            <div class="graficos">
+              <section class="cartao grafico por-dia" aria-label="Viagens por dia">
+                <div class="topo-do-grafico">
+                  <h2>Viagens por dia</h2>
+                  <span class="legenda"><span class="cor no-horario"></span>no horário</span>
+                  <span class="legenda"><span class="cor atrasada"></span>atrasada</span>
+                  <span class="legenda"><span class="cor nao-realizada"></span>não realizada</span>
+                </div>
+                <div class="colunas" [style.gap.px]="espacoDasColunas()">
+                  @for (d of porDia(); track d.data) {
+                    <button
+                      type="button"
+                      class="coluna"
+                      [title]="d.dica"
+                      [attr.aria-label]="d.dica"
+                      (click)="verDia(d.data)"
+                    >
+                      <span class="pedaco nao-realizada" [style.height.%]="d.naoRealizadas"></span>
+                      <span class="pedaco atrasada" [style.height.%]="d.atrasadas"></span>
+                      <span class="pedaco no-horario" [style.height.%]="d.noHorario"></span>
+                    </button>
+                  }
+                </div>
+                <div class="rotulos" [style.gap.px]="espacoDasColunas()">
+                  @for (d of porDia(); track d.data) {
+                    <span class="rotulo-da-coluna" [class.com-falha]="d.comFalha"
+                      >{{ d.rotulo }}
+                      @if (d.rotulo2) {
+                        <br />{{ d.rotulo2 }}
+                      }
+                    </span>
+                  }
+                </div>
+              </section>
+
+              <section class="cartao grafico" aria-label="Pontualidade por cliente">
+                <h2>Pontualidade por cliente</h2>
+                <div class="subtitulo-do-grafico">clique num cliente para filtrar</div>
+                <div class="barras-dos-clientes">
+                  @for (c of pontualidade().clientes; track c.cliente) {
+                    <button
+                      type="button"
+                      class="barra-do-cliente"
+                      [title]="c.cliente"
+                      (click)="filtrarCliente(c.cliente)"
+                    >
+                      <span class="nome-da-barra">{{ c.cliente }}</span>
+                      <span class="trilho-da-barra"
+                        ><span
+                          class="enchimento"
+                          [class.bom]="c.bom"
+                          [style.width.%]="c.largura"
+                        ></span
+                      ></span>
+                      <b class="valor-da-barra" [class.bom]="c.bom">{{ c.valor }}</b>
+                    </button>
+                  }
+                </div>
+                <div class="eixo">
+                  <span></span>
+                  <span class="marcas-do-eixo"
+                    ><span class="inicio-do-eixo">{{ pontualidade().minimo }}%</span
+                    ><span class="fim-do-eixo">100%</span></span
+                  >
+                  <span></span>
+                </div>
+              </section>
+
+              <section class="cartao grafico" aria-label="Por que atrasou ou não aconteceu">
+                <h2>Por que atrasou ou não aconteceu</h2>
+                <div class="subtitulo-do-grafico">{{ motivos().subtitulo }}</div>
+                <div class="barras-dos-motivos">
+                  @for (m of motivos().motivos; track m.motivo) {
+                    <div class="barra-do-motivo">
+                      <span class="nome-da-barra" [title]="m.motivo">{{ m.motivo }}</span>
+                      <span class="trilho-da-barra"
+                        ><span class="enchimento atrasada" [style.width.%]="m.largura"></span
+                      ></span>
+                      <b class="valor-da-barra">{{ m.quantidade }}</b>
+                    </div>
+                  }
+                </div>
+              </section>
+            </div>
+          }
+
+          @case ('hoje') {
+            <section class="cartao grafico" aria-label="O dia, das 04h à 01h">
+              <div class="topo-do-grafico">
+                <h2>O dia, das 04h à 01h</h2>
+                <span class="subtitulo-do-grafico"
+                  >cada traço é uma saída · clique para ver a viagem</span
+                >
+              </div>
+              <div class="dia">
+                @for (h of horasDoDia; track h.rotulo) {
+                  <span class="guia" [style.left.%]="h.esquerda"></span>
+                  <span class="hora" [style.left.%]="h.esquerda">{{ h.rotulo }}</span>
+                }
+                @if (agora(); as a) {
+                  <span class="agora" [style.left.%]="a.esquerda"></span>
+                  <span class="rotulo-agora" [style.left.%]="a.esquerda">agora {{ a.hora }}</span>
+                }
+                @for (t of tracos(); track t.viagem.id) {
+                  <button
+                    type="button"
+                    class="traco"
+                    [class]="'traco ' + t.classe"
+                    [style.left.%]="t.esquerda"
+                    [style.bottom.px]="t.baixo"
+                    [title]="t.dica"
+                    [attr.aria-label]="t.dica"
+                    (click)="abrir(t.viagem)"
+                  ></button>
+                }
+              </div>
+              <div class="legendas-do-dia">
+                <span class="legenda"><span class="cor no-horario"></span>no horário</span>
+                <span class="legenda"><span class="cor atrasada"></span>atrasada</span>
+                <span class="legenda"><span class="cor em-andamento"></span>em andamento</span>
+                <span class="legenda"><span class="cor programada"></span>programada</span>
+              </div>
+            </section>
+          }
+
+          @case ('marcadas') {
+            <section class="cartao grafico" aria-label="Viagens marcadas por dia">
+              <div class="topo-do-grafico">
+                <h2>Viagens marcadas por dia · próximos 14 dias</h2>
+                <span class="legenda"><span class="cor regular"></span>regular</span>
+                <span class="legenda"><span class="cor extra"></span>extra</span>
+              </div>
+              <div class="colunas marcadas">
+                @for (d of marcadasPorDia(); track d.data) {
+                  <button
+                    type="button"
+                    class="coluna"
+                    [class.fora]="!d.noPeriodo"
+                    [title]="d.dica"
+                    [attr.aria-label]="d.dica"
+                    (click)="verDia(d.data)"
+                  >
+                    <span class="total-da-coluna">{{ d.total }}</span>
+                    <span class="pedaco extra" [style.height.%]="d.extras"></span>
+                    <span class="pedaco regular" [style.height.%]="d.regulares"></span>
+                  </button>
+                }
+              </div>
+              <div class="rotulos marcadas">
+                @for (d of marcadasPorDia(); track d.data) {
+                  <span class="rotulo-da-coluna" [class.fora]="!d.noPeriodo"
+                    >{{ d.rotulo }}<br />{{ d.rotulo2 }}</span
+                  >
+                }
+              </div>
+            </section>
+          }
+        }
+
         <section class="cartao tabela-cartao">
           <div class="titulo-da-tabela">
-            <h2>Viagens</h2>
+            <h2>{{ tituloDaAba() }}</h2>
             <span class="total">{{ rotuloDoTotal() }}</span>
           </div>
 
           @if (filtradas().length === 0) {
-            @if (temBuscaOuFiltro()) {
+            @if (filtrosAtivos().length > 0) {
               <div class="sem-resultado" role="status">
                 <p>Nenhuma viagem com esses filtros</p>
-                <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
+                <button type="button" class="botao-grafite" (click)="limparTudo()">
+                  Limpar filtros
+                </button>
               </div>
             } @else {
               <div class="sem-resultado" role="status">
@@ -175,148 +418,116 @@
             }
           } @else {
             <div class="rolagem">
-              <table>
-                <thead>
-                  <tr>
-                    @for (coluna of colunas; track coluna.chave) {
-                      <th scope="col" [attr.aria-sort]="ariaSortDa(coluna.chave)">
-                        <button
-                          type="button"
-                          class="ordenar"
-                          [class.ordenada]="ariaSortDa(coluna.chave) !== 'none'"
-                          (click)="ordenarPor(coluna.chave)"
-                        >
-                          {{ coluna.rotulo
-                          }}<span class="seta-ordem" aria-hidden="true">{{
-                            setaDa(coluna.chave)
-                          }}</span>
-                        </button>
-                      </th>
-                    }
-                    <th scope="col"><span class="mv-somente-leitor">Problema</span></th>
-                    <th scope="col"><span class="mv-somente-leitor">Ações</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (v of pagina().itens; track v.id) {
-                    @let s = statusNaTela(v);
-                    <tr
-                      class="clicavel"
-                      tabindex="0"
-                      [attr.aria-label]="'Abrir a viagem ' + v.numero"
-                      (click)="abrir(v)"
-                      (keydown.enter)="abrir(v)"
-                    >
-                      <td class="numero">{{ v.numero }}</td>
-                      <td>{{ textoDaData(v.data) }}</td>
-                      <td class="saida">{{ textoDaSaida(v) }}</td>
-                      <td>
-                        <span class="cliente">{{ v.cliente }}</span>
-                        <span class="nota">{{ v.linha }}</span>
-                      </td>
-                      <td>{{ v.turno }} · {{ v.sentido }}</td>
-                      <td>
-                        @if (v.veiculo) {
-                          {{ v.veiculo }}
-                        } @else if (v.status === 'programada') {
-                          <span class="selo-a-definir">Ônibus a definir</span>
-                        } @else {
-                          —
-                        }
-                      </td>
-                      <td>
-                        @if (v.motorista) {
-                          {{ v.motorista }}
-                        } @else if (v.status === 'programada') {
-                          <span class="selo-a-definir">Motorista a definir</span>
-                        } @else {
-                          —
-                        }
-                      </td>
-                      <td>{{ textoDosPassageiros(v) }}</td>
-                      <td>
-                        <span class="status-viagem" [class]="'status-viagem ' + s.classe"
-                          ><span aria-hidden="true">{{ s.icone }}</span
-                          >{{ s.texto }}</span
-                        >
-                        @if (v.tipo === 'extra') {
-                          <span class="selo-extra">Extra</span>
-                        }
-                        @if (v.nova) {
-                          <span class="selo-nova">Nova</span>
-                        }
-                        @if (v.status === 'nao_realizada' && v.motivo) {
-                          <span class="nota">{{ v.motivo }}</span>
-                        }
-                      </td>
-                      <td class="atraso">{{ v.atrasoMin > 0 ? v.atrasoMin + ' min' : '—' }}</td>
-                      <td class="problema">
-                        @if (temProblema(v)) {
-                          <span
-                            class="icone-problema"
-                            title="Com problema"
-                            aria-label="Com problema"
-                            >⚠</span
-                          >
-                        }
-                      </td>
-                      <td class="acoes-da-linha">
-                        @let a = acoesDa(v);
-                        <button
-                          type="button"
-                          class="mais"
-                          [attr.aria-label]="'Ações da viagem ' + v.numero"
-                          [cdkMenuTriggerFor]="menuDaLinha"
-                          (click)="$event.stopPropagation()"
-                          (keydown.enter)="$event.stopPropagation()"
-                        >
-                          ⋯
-                        </button>
-                        <ng-template #menuDaLinha>
-                          <div class="menu" cdkMenu>
-                            <button type="button" cdkMenuItem (cdkMenuItemTriggered)="abrir(v)">
-                              Ver viagem
-                            </button>
-                            @let e = edicaoDa(v);
-                            @if (e) {
-                              <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editar(v)">
-                                {{ e === 'editar' ? 'Editar' : 'Corrigir' }}
-                              </button>
-                            }
-
-                            @if (a.cancelar) {
-                              <button
-                                type="button"
-                                cdkMenuItem
-                                (cdkMenuItemTriggered)="cancelar(v)"
-                              >
-                                Cancelar viagem
-                              </button>
-                            }
-                            @if (a.naoRealizada) {
-                              <button
-                                type="button"
-                                cdkMenuItem
-                                (cdkMenuItemTriggered)="naoRealizada(v)"
-                              >
-                                Marcar como não realizada
-                              </button>
-                            }
-                            @if (a.excluir) {
-                              <button type="button" cdkMenuItem (cdkMenuItemTriggered)="excluir(v)">
-                                Excluir
-                              </button>
-                            }
-                          </div>
-                        </ng-template>
-                      </td>
-                    </tr>
+              <div class="tabela" role="table" aria-label="Viagens">
+                <div class="linha cabeca" role="row">
+                  @for (coluna of colunas; track coluna.chave) {
+                    <span role="columnheader" [attr.aria-sort]="ariaSortDa(coluna.chave)">
+                      <button
+                        type="button"
+                        class="ordenar"
+                        title="Ordenar por esta coluna"
+                        [class.ordenada]="ariaSortDa(coluna.chave) !== 'none'"
+                        (click)="ordenarPor(coluna.chave)"
+                      >
+                        <span>{{ coluna.rotulo }}</span
+                        ><span class="seta-ordem" aria-hidden="true">{{
+                          setaDa(coluna.chave)
+                        }}</span>
+                      </button>
+                    </span>
                   }
-                </tbody>
-              </table>
+                  <span role="columnheader"><span class="mv-somente-leitor">Problema</span></span>
+                </div>
+                @for (l of pagina().linhas; track l.viagem.id) {
+                  <div
+                    class="linha clicavel"
+                    role="row"
+                    tabindex="0"
+                    [class.destacada]="destaque() === l.viagem.id"
+                    [attr.aria-label]="'Abrir a viagem ' + l.viagem.numero"
+                    (click)="abrir(l.viagem)"
+                    (keydown.enter)="abrir(l.viagem)"
+                  >
+                    <span role="cell" class="celula-numero">
+                      <b class="numero">{{ l.viagem.numero }}</b>
+                      @if (l.viagem.nova) {
+                        <span class="selo-nova">nova</span>
+                      }
+                    </span>
+                    <span role="cell" class="data"
+                      >{{ l.dia }}<br /><span class="semana">{{ l.semana }}</span></span
+                    >
+                    <span role="cell" class="saida"
+                      >{{ l.prevista }}<span class="seta-saida"> → </span
+                      ><b class="real" [class.atrasada]="l.realAtrasada">{{ l.real }}</b></span
+                    >
+                    <span role="cell" class="cliente-e-linha"
+                      ><b>{{ l.viagem.cliente }}</b
+                      ><br /><span class="nome-da-linha">{{ l.linha }}</span></span
+                    >
+                    <span role="cell" class="turno">{{ l.turno }}</span>
+                    <span role="cell" class="onibus">
+                      @if (l.onibus) {
+                        <b>{{ l.onibus }}</b>
+                      } @else {
+                        <span class="selo-a-definir">a definir</span>
+                      }
+                    </span>
+                    <span role="cell" class="motorista">
+                      @if (l.viagem.motorista) {
+                        <span class="nome-do-motorista">{{ l.viagem.motorista }}</span>
+                      } @else {
+                        <span class="selo-a-definir">Motorista a definir</span>
+                      }
+                    </span>
+                    <span role="cell" class="passageiros">{{ l.passageiros }}</span>
+                    <span role="cell"
+                      ><span
+                        class="status-viagem"
+                        [class]="'status-viagem ' + l.situacao.classe"
+                        [class.riscado]="l.situacao.riscado"
+                        ><span aria-hidden="true">{{ l.situacao.icone }}</span
+                        >{{ l.situacao.rotulo }}</span
+                      ></span
+                    >
+                    <span role="cell" class="atraso" [class.acima]="l.atrasoAcima">{{
+                      l.atraso
+                    }}</span>
+                    <span role="cell" class="problema">
+                      @if (l.problema) {
+                        <span
+                          class="icone-problema"
+                          [title]="l.problema"
+                          [attr.aria-label]="l.problema"
+                          ><svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                            />
+                            <path d="M12 9v4M12 17h.01" /></svg
+                        ></span>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
             </div>
-            <mv-paginacao [pagina]="pagina()" (ir)="irParaPagina($event)" />
           }
+          <mv-paginacao
+            [pagina]="pagina()"
+            prefixo=""
+            textoDoVazio="0 viagens"
+            (ir)="irParaPagina($event)"
+          />
         </section>
       }
     }

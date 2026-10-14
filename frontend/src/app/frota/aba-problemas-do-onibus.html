@@ -1,0 +1,43 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <div class="esqueleto" aria-busy="true" aria-label="Carregando os problemas">
+      @for (i of [1, 2, 3]; track i) {
+        <span class="barra"></span>
+      }
+    </div>
+  }
+  @case ('erro') {
+    <div class="erro" role="alert">
+      <p>Não foi possível carregar os problemas. Verifique sua conexão e tente de novo.</p>
+      <button type="button" class="tentar" (click)="tentarDeNovo.emit()">Tentar de novo</button>
+    </div>
+  }
+  @default {
+    <ol class="linha-do-tempo" aria-label="Problemas dos últimos 90 dias">
+      @for (p of itens(); track p.id; let ultimo = $last) {
+        <li>
+          <a class="item" [routerLink]="p.rota">
+            <span class="marca" aria-hidden="true">
+              <span [class]="'ponto ' + p.situacao"></span>
+              @if (!ultimo) {
+                <span class="fio"></span>
+              }
+            </span>
+            <b class="quando">{{ p.quando }}</b>
+            <span class="texto">
+              <b class="titulo">{{ p.titulo }}</b>
+              @if (p.descricao) {
+                <br /><span class="descricao">{{ p.descricao }}</span>
+              }
+            </span>
+            <span class="situacao">
+              <span [class]="'pilula ' + p.situacao">{{ p.rotulo }}</span>
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li class="vazio">Nenhum problema nos últimos 90 dias.</li>
+      }
+    </ol>
+  }
+}

@@ -20,6 +20,7 @@ import {
 import { ITENS, KANBAN, OS_0230, OS_0241, PLANO, SEM_HISTORICO, item, sessao } from './os-de-teste';
 import { PainelDaOs } from './painel-da-os';
 import { TelaDeManutencao } from './tela-de-manutencao';
+import { responderProblemas } from '../frota/problemas-de-teste';
 
 const texto = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -116,7 +117,10 @@ describe('Manutenção (demanda 024)', () => {
     )!;
   const url = () => TestBed.inject(Router).url;
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    responderProblemas(http);
+    http.verify();
+  });
 
   it('CA-1: colunas 2 · 1 · 1 · 1 · 3, "5 OS abertas", selos, "Em breve" e sem arrastar', async () => {
     await abrir('/manutencao');
@@ -309,13 +313,18 @@ describe('Ficha do ônibus, aba Manutenção e "Na oficina" (demanda 024)', () =
     fixture.detectChanges();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    responderProblemas(http);
+    http.verify();
+  });
 
   it('CA-4: o 1009 com o chip "Na oficina", o quadro e a OS-0241 com os 5 itens do plano', async () => {
     await montar(O1009);
-    expect(texto(tela.querySelector('.topo .situacao'))).toBe('▲Na oficina');
+    // 037b: o ícone "◔" no lugar do "▲" (037a RN-2) e o quadro laranja da oficina com o mesmo texto.
+    expect(texto(tela.querySelector('.topo .situacao'))).toBe('◔Na oficina');
+    expect(tela.querySelector('.quadro')!.classList).toContain('oficina');
     expect(texto(tela.querySelector('.quadro'))).toBe(
-      '■Na oficina pela OS-0241 (em diagnóstico), com previsão de saída em 07/10/2026, 12:00. Não pode entrar na escala.',
+      '◔Na oficina pela OS-0241 (em diagnóstico), com previsão de saída em 07/10/2026, 12:00. Não pode entrar na escala.',
     );
 
     fixture.componentRef.setInput('aba', 'manutencao');
@@ -325,12 +334,15 @@ describe('Ficha do ônibus, aba Manutenção e "Na oficina" (demanda 024)', () =
       plano: ITENS.map((i) => item('1009', i)),
     });
     await atualizar();
-    const linhas = Array.from(tela.querySelectorAll('tbody tr')).map((l) => texto(l));
-    expect(linhas[0]).toContain('OS-0241');
-    expect(linhas[0]).toContain('Em diagnóstico');
-    expect(linhas[0]).toContain('Previsão 07/10/2026, 12:00');
-    expect(linhas[0]).toContain('Impede rodar');
-    expect(linhas).toHaveLength(6);
+    // 037c (RN-5 a RN-7): a OS aberta num cartão de "Consertos abertos"; o plano em linhas com barra.
+    const cartoes = Array.from(tela.querySelectorAll('.cartao-da-os')).map((l) => texto(l));
+    expect(cartoes).toHaveLength(1);
+    expect(cartoes[0]).toContain('OS-0241');
+    expect(cartoes[0]).toContain('impede de rodar');
+    expect(cartoes[0]).toContain('Própria · Edson Pires');
+    expect(cartoes[0]).toContain('Aberto 06/10 05:40 · previsão 07/10 12:00');
+    expect(tela.querySelectorAll('.item-do-plano')).toHaveLength(5);
+    expect(texto(tela)).toContain('Nenhum conserto registrado ainda.');
   });
 
   it('CA-4: o 1011 parado e na oficina mostra "Parado (documento)"; o 1001 sem OS', async () => {
@@ -343,7 +355,8 @@ describe('Ficha do ônibus, aba Manutenção e "Na oficina" (demanda 024)', () =
     expect(texto(tela.querySelector('.topo .situacao'))).toBe('■Parado (documento)');
     http.expectOne(`/api/manutencao/onibus/${O1011.id}`).flush({ os: [], plano: [] });
     await atualizar();
-    expect(texto(tela)).toContain('Nenhuma OS para este ônibus.');
+    expect(texto(tela)).toContain('Nenhum conserto aberto.');
+    expect(texto(tela)).toContain('Nenhum conserto registrado ainda.');
   });
 });
 
@@ -360,7 +373,10 @@ describe('OS aberta pela ficha do ônibus (polimento da 024)', () => {
     harness.detectChanges();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    responderProblemas(http);
+    http.verify();
+  });
 
   it('abre o painel sobre a ficha e, ao fechar, volta para a aba Manutenção da ficha', async () => {
     await TestBed.configureTestingModule({
@@ -401,7 +417,7 @@ describe('OS aberta pela ficha do ônibus (polimento da 024)', () => {
     await atualizar();
     const tela = harness.routeNativeElement as HTMLElement;
 
-    tela.querySelector<HTMLElement>('tr.clicavel')!.click();
+    tela.querySelector<HTMLElement>('.cartao-da-os')!.click();
     await atualizar();
     expect(url()).toBe(`/cadastros/onibus/${O1009.id}/os/os-0241?aba=manutencao`);
     http.expectOne('/api/manutencao/os/os-0241').flush(OS_0241);

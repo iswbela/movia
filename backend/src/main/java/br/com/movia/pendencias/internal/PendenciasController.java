@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.movia.auditoria.HistoricoDeRegistros;
+import br.com.movia.pendencias.internal.AlvosDoAviso.OpcaoDeAlvo;
 import br.com.movia.pendencias.internal.ServicoDePendencias.Aviso;
-import br.com.movia.pendencias.internal.ServicoDePendencias.OpcaoDeAlvo;
 import br.com.movia.pendencias.internal.ServicoDePendencias.Pendencia;
 import br.com.movia.pendencias.internal.ServicoDePendencias.PessoaDaEquipe;
 import br.com.movia.pendencias.internal.ServicoDePendencias.Repetido;
@@ -55,9 +55,11 @@ class PendenciasController {
 	}
 
 	private final ServicoDePendencias servico;
+	private final AlvosDoAviso alvos;
 
-	PendenciasController(ServicoDePendencias servico) {
+	PendenciasController(ServicoDePendencias servico, AlvosDoAviso alvos) {
 		this.servico = servico;
+		this.alvos = alvos;
 	}
 
 	@PostMapping
@@ -105,10 +107,10 @@ class PendenciasController {
 		return new PaginaDoHistorico(itens, p.pagina(), p.total(), (long) (p.pagina() + 1) * p.tamanho() < p.total());
 	}
 
-	/** Passo 2 do modal (RN-4). */
+	/** Passo 2 do modal (RN-4; 041, RN-3). */
 	@GetMapping("/alvos")
 	List<OpcaoDeAlvo> alvos() {
-		return servico.alvos();
+		return alvos.listar();
 	}
 
 	/** "Outra pessoa" (RN-6). */

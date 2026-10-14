@@ -785,7 +785,7 @@ describe('Aba Manutenção da ficha do ônibus (demanda 024c)', () => {
 
   it('CA-4: "Nova OS" abre com o 1001 escolhido; aberta a OS, a aba mostra a OS nova e a ficha atualiza', async () => {
     await montar();
-    expect(texto(tela)).toContain('Nenhuma OS para este ônibus.');
+    expect(texto(tela)).toContain('Nenhum conserto aberto.');
     const nova = os('OS-0242', '1001', 'aberta', { id: 'os-0242', veiculoId: 'o1001' });
     abrirDialogo.mockReturnValue({
       closed: of({ tipo: 'aberta', os: nova }),
@@ -793,7 +793,8 @@ describe('Aba Manutenção da ficha do ônibus (demanda 024c)', () => {
     const ficha = vi.fn();
     fixture.componentInstance.mudou.subscribe(ficha);
 
-    tela.querySelector<HTMLButtonElement>('.nova-os')!.click();
+    // 037c, RN-5: "Abrir conserto" no lugar de "Nova OS", com a mesma ação (024c).
+    tela.querySelector<HTMLButtonElement>('.abrir-conserto')!.click();
     await atualizar();
 
     expect(abrirDialogo).toHaveBeenCalledWith(
@@ -802,7 +803,7 @@ describe('Aba Manutenção da ficha do ônibus (demanda 024c)', () => {
     );
     http.expectOne('/api/manutencao/onibus/o1001').flush({ os: [nova], plano: [] });
     await atualizar();
-    expect(Array.from(tela.querySelectorAll('.tabela-os .numero-os')).map((n) => texto(n))).toEqual(
+    expect(Array.from(tela.querySelectorAll('.cartao-da-os .numero-da-os')).map((n) => texto(n))).toEqual(
       ['OS-0242'],
     );
     expect(ficha).toHaveBeenCalled();
@@ -815,11 +816,11 @@ describe('Aba Manutenção da ficha do ônibus (demanda 024c)', () => {
       veiculoId: 'o1001',
     });
     await montar('manutencao', [vencido, ...ITENS_DA_0238.slice(1)]);
-    expect(tela.querySelectorAll('.tabela-plano .gerar-os')).toHaveLength(1);
+    expect(tela.querySelectorAll('.item-do-plano .gerar-os')).toHaveLength(1);
 
     TestBed.resetTestingModule();
     await montar('trafego', [vencido]);
-    expect(tela.querySelector('.nova-os')).toBeNull();
+    expect(tela.querySelector('.abrir-conserto')).toBeNull();
     expect(tela.querySelectorAll('.gerar-os')).toHaveLength(0);
   });
 });

@@ -119,6 +119,23 @@ class ServicoDeOcorrencias implements OcorrenciasDaEmpresa {
 		});
 	}
 
+	/**
+	 * As do dia (horário de Brasília) que o perfil vê, da mais recente para a mais antiga, com o status do aviso
+	 * ligado (016c), para o "Diário de hoje" (031b).
+	 */
+	List<Resumo> doDia(Perfil perfil, LocalDate dia) {
+		boolean manutencao = perfil == Perfil.MANUTENCAO;
+		return transacao.execute(s -> {
+			Map<UUID, AvisoDaOcorrencia> ligados = avisos.porOcorrencia();
+			return jdbc
+				.sql(CONSULTA + "where (o.data_hora at time zone 'America/Sao_Paulo')::date = ?"
+						+ (manutencao ? SO_DE_VEICULO : "") + ORDEM)
+				.param(dia)
+				.query((rs, i) -> comAviso(registro(rs, manutencao).resumo(), ligados))
+				.list();
+		});
+	}
+
 	/** A lista do perfil, da mais recente para a mais antiga; com {@code viagem}, só as dela. */
 	List<Resumo> listar(Perfil perfil, UUID viagem) {
 		boolean manutencao = perfil == Perfil.MANUTENCAO;

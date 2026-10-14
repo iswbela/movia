@@ -1,5 +1,6 @@
 package br.com.movia.escala.internal;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -77,10 +78,11 @@ class LeituraDoDia {
 	 * @param ausencias motorista → ausência em D
 	 * @param trechosDosMotoristas motorista que não vai dirigir por um problema avisado → o trecho do texto do
 	 *        conflito ("não vai dirigir (faltou, avisado às 06:42)", 016b RN-12); o do documento vence
+	 * @param resumosDosMotoristas os mesmos motoristas → o fim do resumo do conflito no Início ("faltou", 031)
 	 */
 	record Lido(Quadro quadro, List<ViagensDaEmpresa.Resumo> resumos, Map<UUID, Motivo> motivos,
 			Map<UUID, Ausencia> ausencias, List<Alteracao> alteracoes, UltimoEnvio ultimoEnvio,
-			Map<UUID, String> trechosDosMotoristas) {
+			Map<UUID, String> trechosDosMotoristas, Map<UUID, String> resumosDosMotoristas) {
 
 		/** Motorista → viagens em que ele foi afastado após a chegada (RN-8); o desfeito não conta (015c). */
 		Map<UUID, Set<UUID>> afastados() {
@@ -151,10 +153,12 @@ class LeituraDoDia {
 		// Problema avisado (016b, RN-12): só quem não está parado por documento; o texto do documento vence.
 		Map<UUID, String> rotulosDosMotoristas = new HashMap<>();
 		Map<UUID, String> trechosDosMotoristas = new HashMap<>();
+		Map<UUID, String> resumosDosMotoristas = new HashMap<>();
 		problemas.motoristas(doMotorista, dia).forEach((m, motivo) -> {
 			if (naoPodem.add(m)) {
 				rotulosDosMotoristas.put(m, motivo.rotulo());
 				trechosDosMotoristas.put(m, motivo.trecho());
+				resumosDosMotoristas.put(m, motivo.resumo());
 			}
 		});
 
@@ -196,7 +200,8 @@ class LeituraDoDia {
 		ausencias.forEach((m, a) -> textos.put(m, a.texto()));
 		Quadro quadro = new Quadro(dia, doQuadro, frota, rotulos, motoristas, naoPodem, textos, exigencias,
 				rotulosDosMotoristas);
-		return new Lido(quadro, doDia, motivos, ausencias, alteracoes, ultimoEnvio, trechosDosMotoristas);
+		return new Lido(quadro, doDia, motivos, ausencias, alteracoes, ultimoEnvio, trechosDosMotoristas,
+				resumosDosMotoristas);
 	}
 
 	/** As alterações de D na ordem de gravação (015b e 015c). */
@@ -210,6 +215,43 @@ class LeituraDoDia {
 					rs.getString("tipo"), rs.getObject("viagem_id", UUID.class), rs.getObject("antes_id", UUID.class),
 					rs.getString("antes_rotulo"), rs.getObject("depois_id", UUID.class), rs.getString("depois_rotulo"),
 					rs.getObject("enviada_em") != null, rs.getObject("desfeita_em") != null, rs.getLong("ordem")))
+			.list();
+	}
+
+	/** A soma das alterações marcadas como enviadas em D, em todos os envios do dia (036, RN-4). */
+	int enviadasNoDia(LocalDate dia) {
+		return jdbc.sql("select coalesce(sum(quantidade), 0) from movia.escala_envio where dia = ?")
+			.param(dia)
+			.query(Integer.class)
+			.single();
+	}
+
+	/**
+	 * Uma viagem trocada na escala de D, para o "Diário de hoje" (031b).
+	 * @param tipo {@code veiculo} ou {@code motorista}
+	 * @param depois o prefixo ou o nome de quem entrou
+	 * @param viagem o nº da viagem ("031")
+	 * @param linha o código da linha ("302")
+	 */
+	record TrocaGravada(UUID acao, String tipo, UUID depoisId, String depois, Instant criadaEm,
+			boolean enviada, String viagem, String linha) {
+	}
+
+	/** As trocas de veículo e de motorista de D que não foram desfeitas, na ordem de gravação (015b e 015c). */
+	List<TrocaGravada> trocas(LocalDate dia) {
+		return jdbc.sql("""
+				select a.acao_id, a.tipo, a.depois_id, a.depois_rotulo, a.criada_em, a.enviada_em, v.numero, l.codigo
+				  from movia.escala_alteracao a
+				  join movia.viagem v on v.id = a.viagem_id
+				  join movia.linha l on l.id = v.linha_id
+				 where a.dia = ? and a.tipo in ('veiculo', 'motorista') and a.desfeita_em is null
+				 order by a.ordem""")
+			.param(dia)
+			.query((rs, i) -> new TrocaGravada(rs.getObject("acao_id", UUID.class), rs.getString("tipo"),
+					rs.getObject("depois_id", UUID.class), rs.getString("depois_rotulo"),
+					rs.getObject("criada_em", OffsetDateTime.class).toInstant(),
+					rs.getObject("enviada_em") != null, String.format("%03d", rs.getInt("numero")),
+					rs.getString("codigo")))
 			.list();
 	}
 

@@ -3,13 +3,13 @@ import { Component, input } from '@angular/core';
 import { Aplicada } from './solucao';
 
 /**
- * O fim do "Resolver agora" (016c, RN-6): "Feito: …" e, quando há mensagens, cada uma com o link do
- * WhatsApp (o Movia não envia sozinho, como na 015c). Os botões ficam com quem chama.
+ * O fim do "Resolver agora" (016c, RN-6): a mensagem final ("✓ Pronto — …", 041 RN-10) e, quando há mensagens,
+ * cada uma com o link do WhatsApp (o Movia não envia sozinho, como na 015c). Os botões ficam com quem chama.
  */
 @Component({
   selector: 'mv-solucao-aplicada',
   template: `
-    <p class="feito" role="status"><span aria-hidden="true">✓ </span>{{ aplicada().mensagem }}</p>
+    <p class="feito" role="status">{{ aplicada().mensagem }}</p>
     @if (mensagens().length > 0) {
       <p class="nota">Abra cada conversa e envie a mensagem:</p>
       <ul class="mensagens">

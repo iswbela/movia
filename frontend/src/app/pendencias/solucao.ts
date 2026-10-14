@@ -36,6 +36,26 @@ export interface ViagemAfetada {
   motoristaId: string | null;
   motorista: string | null;
   substituto: Substituto | null;
+  /** "ida" ou "volta" (041, RN-6). */
+  sentido?: string | null;
+  /** "Contagem (C. Industrial) → Ferrovale" (041, RN-6). */
+  nomeDaLinha?: string | null;
+  /** "ônibus 1009" (041, RN-6). */
+  nomeDoVeiculo?: string | null;
+}
+
+/** A linha e o cliente do topo da solução (041, RN-5). */
+export interface Referencia {
+  linha: string | null;
+  cliente: string | null;
+}
+
+/** Um apto da 015b para todas as viagens, com as prévias como ficariam com ele ("Ou usar", 041 RN-6). */
+export interface Apto {
+  substituto: Substituto;
+  texto: string;
+  mensagensAosMotoristas: Mensagem[];
+  mensagensAoCliente: Mensagem[];
 }
 
 /** Uma prévia de mensagem, pelo mesmo canal da 015c (texto e link do WhatsApp). */
@@ -74,6 +94,11 @@ export interface Solucao {
   mensagensAosMotoristas: Mensagem[];
   mensagensAoCliente: Mensagem[];
   consertoAberto: ConsertoAberto | null;
+  /** 041: a hora do cálculo ("06:40"), a linha e o cliente do topo, as notas dos documentos e os aptos. */
+  calculadaAs?: string | null;
+  referencia?: Referencia | null;
+  alertas?: string[];
+  aptos?: Apto[];
 }
 
 /** O que está marcado na tela. */
@@ -137,13 +162,14 @@ export function temOpcao(s: Solucao): boolean {
   );
 }
 
-/** As viagens com o que a tela mostrava (RN-7). */
-export function viagensDoPedido(s: Solucao): ViagemEscolhida[] {
+/** As viagens com o que a tela mostrava (RN-7); com o "Ou usar" (041), o apto escolhido em todas. */
+export function viagensDoPedido(s: Solucao, apto = 0): ViagemEscolhida[] {
+  const escolhido = apto > 0 ? s.aptos?.[apto]?.substituto : null;
   return s.afetadas.map((v) => ({
     id: v.id,
     veiculoAtual: v.veiculoId,
     motoristaAtual: v.motoristaId,
-    substituto: v.substituto?.id ?? null,
+    substituto: escolhido?.id ?? v.substituto?.id ?? null,
   }));
 }
 

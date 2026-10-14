@@ -2,7 +2,6 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
-  HostListener,
   OnInit,
   computed,
   inject,
@@ -19,7 +18,8 @@ import { Gaveta, Premissas, Rentabilidade, vistaDaGaveta } from './rentabilidade
 /**
  * A gaveta do contrato (demanda 030c, RN-9; design `Financeiro.dc.html`, `dw.isCtr`): cobrança, operação do
  * mês, "Quanto deixa" com as premissas da tela, as notas do cliente e as viagens com desconto ou atraso.
- * Fecha com "×", Esc ou clique fora. Só leitura.
+ * Fecha com "×", Esc (tratado na tela, 030d) ou clique fora. Aberta a partir da gaveta da conta, mostra
+ * "‹ Voltar"; as notas abrem a gaveta da conta (030d, RN-1). Só leitura.
  */
 @Component({
   selector: 'mv-gaveta-do-contrato',
@@ -36,7 +36,12 @@ export class GavetaDoContrato implements OnInit, AfterViewInit {
   readonly premissas = input<Premissas | null>(null);
   readonly contas = input<ContaDoFinanceiro[]>([]);
   readonly hoje = input.required<string>();
+  /** Aberta a partir de outra gaveta (030d, RN-1). */
+  readonly podeVoltar = input(false);
   readonly fechar = output<void>();
+  readonly voltar = output<void>();
+  /** Uma nota do cliente: abre a gaveta da conta (030d, RN-1). */
+  readonly abrirConta = output<string>();
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly gaveta = signal<Gaveta | null>(null);
@@ -74,10 +79,5 @@ export class GavetaDoContrato implements OnInit, AfterViewInit {
 
   protected alternar(viagemId: string): void {
     this.aberta.set(this.aberta() === viagemId ? null : viagemId);
-  }
-
-  @HostListener('document:keydown.escape')
-  protected aoApertarEsc(): void {
-    this.fechar.emit();
   }
 }

@@ -1,7 +1,7 @@
 ---
 id: 030b
 titulo: Ver o caixa projetado dos próximos 30 dias, com o gráfico diário, o menor saldo e a simulação de um recebimento
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [030a]
 telas: ["Financeiro.dc.html, seção \"Caixa projetado\" (#fin-caixa) e o item de atenção \"O caixa fica no mínimo de …\""]
@@ -173,4 +173,4 @@ Branch: `demanda/030b-financeiro-caixa-projetado` (feita a partir da 030a, PR #6
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/030b-financeiro-caixa-projetado-com-grafico-e-simulacao.md`.
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

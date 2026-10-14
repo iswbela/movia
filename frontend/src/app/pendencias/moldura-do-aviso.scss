@@ -1,0 +1,213 @@
+// Moldura do "Avisar um problema" e da "Solução sugerida" como no design AvisarProblema (041, RN-1, RN-5 e RN-11).
+:host {
+  display: block;
+}
+
+.moldura {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--mv-cor-branco);
+  box-shadow: 0 24px 64px rgba(20, 24, 40, 0.2);
+  color: var(--mv-lista-texto);
+  font: 400 15px/1.5 var(--mv-fonte);
+  font-variant-numeric: tabular-nums;
+
+  &.larga {
+    width: min(780px, calc(100vw - 48px));
+  }
+}
+
+.topo {
+  padding: 22px 30px 0;
+}
+
+.linha-do-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rotulo-do-modal {
+  font: 700 13px/1.5 var(--mv-fonte);
+  color: var(--mv-menu-seta);
+}
+
+.fechar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+  font: 400 22px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-divisor);
+  }
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+
+  span {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--mv-casca-borda);
+
+    &.feito {
+      background: var(--mv-lista-grafite);
+    }
+  }
+}
+
+.corpo {
+  padding: 20px 30px 24px;
+  overflow: auto;
+}
+
+.corpo-da-solucao {
+  padding: 16px 30px 8px;
+}
+
+h2 {
+  margin: 0;
+  font: 800 22px/1.3 var(--mv-fonte);
+  letter-spacing: -0.01em;
+  color: var(--mv-lista-texto);
+}
+
+.chips + h2 {
+  margin-top: 12px;
+}
+
+.titulo-da-solucao {
+  margin-top: 4px;
+  font-size: 24px;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.linha-do-alvo {
+  margin: 2px 0 0;
+  font: 400 15px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+
+  b {
+    color: var(--mv-lista-texto);
+  }
+}
+
+// Repetido e falhas.
+.repetido {
+  margin: 12px 0 0 36px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-casca-fundo);
+  color: var(--mv-lista-secundario);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mv-lista-texto);
+  font: 700 14px/1.4 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.falha {
+  margin: 0 30px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-erro-fundo);
+  color: var(--mv-erro-texto);
+  font: 600 14px/1.4 var(--mv-fonte);
+}
+
+// Rodapé (RN-1 e RN-5).
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 30px 22px;
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+.botao-cinza,
+.botao-escuro,
+.voltar {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 15px/1.5 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.botao-cinza {
+  background: var(--mv-lista-chip-neutro);
+  color: var(--mv-lista-texto);
+
+  &:hover:not(:disabled) {
+    background: #e6e8ec;
+  }
+}
+
+.botao-escuro {
+  padding: 12px 22px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font-weight: 700;
+
+  &:hover:not(:disabled) {
+    background: #000;
+  }
+
+  &:disabled {
+    background: var(--mv-lista-chip-neutro);
+    color: var(--mv-lista-desabilitado);
+    cursor: not-allowed;
+  }
+}
+
+.botao-cinza:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.voltar {
+  margin-right: auto;
+  padding: 12px 14px;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+
+  &:hover {
+    background: var(--mv-lista-divisor);
+  }
+}
+
+button:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--mv-lista-grafite);
+  outline-offset: 2px;
+}

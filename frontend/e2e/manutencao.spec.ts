@@ -17,15 +17,15 @@ async function entrar(page: Page, email: string) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 }
 
-test('024 CA-5, CA-1 e CA-2: "2 na oficina" leva ao kanban, e a OS-0241 abre no painel', async ({
+test('024 CA-5, CA-1 e CA-2: a Frota do Início mostra a oficina, e a OS-0241 abre no painel', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  const naOficina = page
-    .locator('.cartao[data-chave="frota"]')
-    .getByRole('link', { name: /na oficina/ });
-  await expect(naOficina).toHaveText(/2\s*na oficina/);
-  await naOficina.click();
+  // 031, RN-8: o cartão Frota mostra os parados com o motivo e leva à Escala.
+  await expect(page.locator('.cartao[data-chave="frota"] .descricao')).toContainText(
+    '1009 (oficina), 1015 (revisão)',
+  );
+  await page.goto('/manutencao?aba=os');
   await expect(page).toHaveURL(/\/manutencao\?aba=os$/);
 
   await expect(page.locator('.abertas')).toHaveText('5 OS abertas');
@@ -71,20 +71,22 @@ test('024 CA-3 e CA-4: plano com o filtro "Vencida" e a ficha do 1009 na oficina
 
   await page.goto('/cadastros/onibus');
   await page.locator('tbody tr', { hasText: '1009' }).click();
-  await expect(page.locator('.topo .situacao')).toHaveText('▲Na oficina');
+  await expect(page.locator('.topo .situacao')).toHaveText('◔Na oficina');
   await expect(page.locator('.quadro')).toContainText('Na oficina pela OS-0241 (em diagnóstico)');
-  await page.getByRole('button', { name: 'Manutenção', exact: true }).click();
+  // 037b: a aba tem o selo "1" (a OS-0241), que entra no nome acessível.
+  await page.getByRole('button', { name: /^Manutenção/ }).click();
   await expect(page).toHaveURL(/\?aba=manutencao$/);
-  await expect(page.locator('.tabela-os tbody tr')).toHaveCount(1);
-  await expect(page.locator('.tabela-plano tbody tr')).toHaveCount(5);
+  // 037c: a OS aberta num cartão de "Consertos abertos" e o plano em linhas com barra.
+  await expect(page.locator('.cartao-da-os')).toHaveCount(1);
+  await expect(page.locator('.item-do-plano')).toHaveCount(5);
 
   // Polimento: a OS abre sobre a ficha e, ao fechar, volta para a aba Manutenção dela.
-  await page.locator('.tabela-os tbody tr').first().click();
+  await page.locator('.cartao-da-os').first().click();
   await expect(page).toHaveURL(/\/os\/[^/?]+\?aba=manutencao$/);
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'OS-0241' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/cadastros\/onibus\/[^/]+\?aba=manutencao$/);
-  await expect(page.locator('.tabela-os tbody tr')).toHaveCount(1);
+  await expect(page.locator('.cartao-da-os')).toHaveCount(1);
 
   // Polimento: "2 na oficina" na lista de ônibus filtra o 1009 e o 1015.
   await page.goto('/cadastros/onibus');

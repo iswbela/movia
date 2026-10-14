@@ -76,4 +76,23 @@ class JuntarItensDoInicioTest {
 				"Van 1016 está parada.", "Ônibus 1011 está parado.");
 	}
 
+	@Test
+	void rn6_oItemJuntadoFicaComOResumoDoPrimeiro() {
+		Item doDocumento = new Item("Bloqueante · documento", "Rogério Campos não pode dirigir.",
+				Severidade.BLOQUEANTE, "Ver documentos", "/cadastros/motoristas/1?aba=documentos", HOJE.minusDays(1),
+				LugaresDoInicio.SEM_MANUTENCAO, List.of("Rogério Campos"), "motorista-r",
+				"Rogério Campos não pode dirigir");
+		Item daEscala = new Item("Bloqueante · escala", "Rogério Campos não pode dirigir e está escalado.",
+				Severidade.BLOQUEANTE, "Resolver na escala", "/escala", LocalDateTime.of(HOJE, LocalTime.of(6, 5)),
+				LugaresDoInicio.SEM_MANUTENCAO, List.of("Rogério Campos"), "motorista-r", "Está escalado.",
+				"Rogério Campos escalado e não pode dirigir");
+		List<Item> itens = new ArrayList<>(List.of(daEscala, doDocumento));
+		itens.sort(MontagemDoInicio.ORDEM_DOS_ITENS);
+
+		Item junto = MontagemDoInicio.juntarPorAssunto(itens).getFirst();
+
+		assertThat(junto.resumo()).isEqualTo("Rogério Campos não pode dirigir");
+		assertThat(junto.acao()).isEqualTo("Resolver na escala");
+	}
+
 }
