@@ -57,12 +57,78 @@ export interface Onibus {
     numero: string;
     status: 'aberta' | 'em_diagnostico' | 'aguardando_peca' | 'em_execucao';
     previsao: string | null;
+    /** Quando a OS foi aberta: a nota "desde" da lista (037a, RN-3). */
+    abertura?: string | null;
   } | null;
   /** O problema avisado que impede o ônibus de rodar agora (016b, RN-13); nulo sem. */
   problema?: ProblemaQueImpede | null;
   /** Só na lista: o item mais urgente do plano preventivo (polimento da 024); nulo sem plano. */
   proximaPreventiva?: ProximaPreventiva | null;
+  /** Só na lista: a situação do dia, calculada pela API (037a, RN-2). */
+  situacao?: SituacaoDoDia;
+  /** Só na lista: a viagem de hoje em andamento; nula fora de viagem e para a manutenção. */
+  viagemEmAndamento?: ViagemEmAndamento | null;
+  /** Só na lista: a linha da escala padrão (037a, RN-11); nula na reserva e para a manutenção. */
+  linhaPadrao?: LinhaPadrao | null;
+  /** Só na lista: o documento que vence primeiro, ou o primeiro sem data (037a, RN-13). */
+  proximoVencimento?: ProximoVencimento | null;
+  /** Só na lista: o pior documento (037a, RN-8); nulo sem tipo de documento ativo. */
+  documentos?: PiorDocumento | null;
+  /** Só na lista: preventivas e consertos abertos (037a, RN-8). */
+  manutencao?: ManutencaoDoOnibus | null;
+  /** Só na lista: algum problema avisado em aberto (037a, RN-7). */
+  problemaEmAberto?: boolean | null;
 }
+
+/** A situação do dia na lista (037a, RN-2), nesta precedência: desativado, parado, oficina, viagem, pronto. */
+export type SituacaoDoDia = 'pronto' | 'viagem' | 'oficina' | 'parado' | 'desativado';
+
+export interface ViagemEmAndamento {
+  id: string;
+  numero: string;
+  codigo: string;
+  linha: string;
+  sentido: string;
+  saidaPrevista: string;
+  motorista: string | null;
+}
+
+export interface LinhaPadrao {
+  codigo: string;
+  clienteId: string;
+  cliente: string;
+  /** Os códigos das linhas do cliente, para a opção "Mineração Pedra Alta (101–104)". */
+  menorLinhaDoCliente: string;
+  maiorLinhaDoCliente: string;
+  /** A idade máxima do veículo no contrato da linha (014a); nula sem exigência. */
+  idadeMaxima: number | null;
+  /** Quantas outras linhas o ônibus tem na escala padrão. */
+  maisLinhas: number;
+}
+
+export interface ProximoVencimento {
+  tipo: string;
+  validade: string | null;
+  situacao: 'VENCIDO' | 'CRITICO' | 'ATENCAO' | 'EM_DIA' | 'SEM_DATA';
+  dias: number | null;
+}
+
+export type PiorDocumento = 'vencido' | 'sem_data' | 'vencendo' | 'em_dia';
+
+export interface ManutencaoDoOnibus {
+  preventivaVencida: boolean;
+  preventivaProxima: boolean;
+  consertosAbertos: number;
+}
+
+/** A lista com a faixa de atenção da empresa (o "30" de "Vence em até 30 dias", 037a). */
+export interface ListaDaFrota {
+  onibus: Onibus[];
+  atencaoDias: number;
+}
+
+/** Faixa de atenção padrão (011a, RN-5), se a resposta não trouxer a da empresa. */
+const ATENCAO_PADRAO = 30;
 
 /** O item do plano preventivo de pior situação e, nela, o que já percorreu mais do intervalo. */
 export interface ProximaPreventiva {
@@ -145,6 +211,16 @@ export class OnibusService {
 
   listar(): Observable<Onibus[]> {
     return this.http.get<Onibus[]>('/api/onibus');
+  }
+
+  /** A lista com a faixa de atenção da empresa, que vem no cabeçalho X-Faixa-Atencao-Dias (037a). */
+  listarComFaixa(): Observable<ListaDaFrota> {
+    return this.http.get<Onibus[]>('/api/onibus', { observe: 'response' }).pipe(
+      map((r) => {
+        const faixa = Number(r.headers.get('X-Faixa-Atencao-Dias'));
+        return { onibus: r.body ?? [], atencaoDias: faixa > 0 ? faixa : ATENCAO_PADRAO };
+      }),
+    );
   }
 
   buscar(id: string): Observable<Onibus> {
