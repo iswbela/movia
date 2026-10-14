@@ -2,7 +2,7 @@
 
 Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínuo**: escala, viagens, frota, manutenção, motoristas, medição mensal e financeiro. Cliente-piloto: Irmãos Lessa.
 
-**Status:** esqueleto (001), login com seleção de empresa (002) e auditoria (003).
+**Versão:** 1.0.0 (MVP para o cliente-piloto). Telas e ações de cadastros, operação (escala, viagens, ocorrências, alertas, pendências, manutenção, mapa) e financeiro (medições, contas, rentabilidade, relatórios). Andamento por demanda em `docs/demandas/`.
 
 ## Por onde começar
 

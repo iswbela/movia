@@ -134,11 +134,15 @@ class ConfiguracoesComOSeedTest {
 			.containsEntry("Licença de fretamento — ônibus 1011", "vencido");
 		assertThat(JsonPath.<Integer>read(alertas, "$.criticoDias")).isEqualTo(7);
 		assertThat(JsonPath.<Integer>read(alertas, "$.atencaoDias")).isEqualTo(20);
-		// O cartão Alertas do Início tem os números da tela.
+		// O cartão Vencimentos do Início (031) tem os números da tela e a faixa crítica nova.
 		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
-		List<Integer> noInicio = JsonPath.read(inicio, "$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*].valor");
-		assertThat(noInicio).containsExactly(contar(depois, "vencido"), contar(depois, "critico"),
-				contar(depois, "atencao"));
+		String vencimentos = "$.cartoes[*].blocos[?(@.chave == 'vencimentos')]";
+		Map<String, Object> principal = JsonPath.<List<Map<String, Object>>>read(inicio, vencimentos + ".principal")
+			.getFirst();
+		Object valor = principal.get("valorFormatado") != null ? principal.get("valorFormatado") : principal.get("valor");
+		assertThat(String.valueOf(valor)).isEqualTo(String.valueOf(contar(depois, "vencido")));
+		assertThat(JsonPath.<List<String>>read(inicio, vencimentos + ".detalhes[*].rotulo"))
+			.anySatisfy(rotulo -> assertThat(rotulo).endsWith("em até 7 dias"));
 		// O 1011 continua parado pelo documento vencido.
 		assertThat(JsonPath.<List<Boolean>>read(ler(diretor, "/api/onibus"),
 				"$[?(@.prefixo == '1011')].situacaoDocumental.indisponivel")).containsExactly(true);

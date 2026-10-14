@@ -83,24 +83,34 @@
     gap: 4px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: var(--mv-viagem-programada-fundo);
-    color: var(--mv-viagem-programada-texto);
+    background: var(--mv-escala-programada-fundo);
+    color: var(--mv-escala-programada-texto);
     font-size: 13px;
     font-weight: 600;
   }
 
   &.concluida .status-celular {
-    background: var(--mv-viagem-no-horario-fundo);
-    color: var(--mv-viagem-no-horario-texto);
+    background: var(--mv-escala-concluida-fundo);
+    color: var(--mv-escala-concluida-texto);
   }
 
   &.em-andamento .status-celular {
-    background: var(--mv-viagem-em-andamento-fundo);
-    color: var(--mv-viagem-em-andamento-texto);
+    background: var(--mv-escala-andamento-fundo);
+    color: var(--mv-escala-andamento-texto);
   }
 
   &.alterada {
-    border: 1.5px dashed var(--mv-viagem-barra-verde);
+    border: 1.5px dashed var(--mv-escala-concluida-ponto);
+  }
+
+  &.riscada {
+    border: 1px dashed var(--mv-escala-riscada-borda);
+    background: var(--mv-escala-riscada-fundo);
+
+    .linha-1,
+    .linha-2 {
+      text-decoration: line-through;
+    }
   }
 
   &.conflito {
@@ -128,5 +138,14 @@
   .nao-enviadas {
     margin-left: 0;
     flex-basis: 100%;
+  }
+
+  // 375 px sem rolagem lateral: o selo longo quebra a linha em vez de empurrar a página.
+  .livre {
+    flex-wrap: wrap;
+  }
+
+  .selo {
+    white-space: normal;
   }
 }

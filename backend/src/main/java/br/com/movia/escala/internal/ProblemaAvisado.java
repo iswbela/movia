@@ -34,8 +34,10 @@ class ProblemaAvisado implements VeiculosIndisponiveis {
 	 * Por que o motorista não vai dirigir.
 	 * @param rotulo como aparece em "Livres" ("Não vai dirigir (faltou)")
 	 * @param trecho o meio do texto do conflito ("não vai dirigir (faltou, avisado às 06:42)")
+	 * @param resumo o fim do resumo do conflito no Início ("Thiago Santos escalado e faltou", 031 RN-6):
+	 *        "faltou" ou "não vai dirigir"
 	 */
-	record MotivoDoMotorista(String rotulo, String trecho) {
+	record MotivoDoMotorista(String rotulo, String trecho, String resumo) {
 	}
 
 	private final ProblemasQueImpedemRodar problemas;
@@ -54,7 +56,8 @@ class ProblemaAvisado implements VeiculosIndisponiveis {
 			if (veiculos.contains(veiculo)) {
 				String motivo = motivoDoVeiculo(p);
 				String trecho = "não roda (" + motivo + ", " + avisado(p.avisadaEm(), dia) + ")";
-				naoRodam.put(veiculo, new Motivo("na_oficina", "Não roda (" + motivo + ")", trecho, trecho));
+				naoRodam.put(veiculo, new Motivo("na_oficina", "Não roda (" + motivo + ")", trecho, trecho, "sem rodar",
+						"sem rodar"));
 			}
 		});
 		return naoRodam;
@@ -70,7 +73,8 @@ class ProblemaAvisado implements VeiculosIndisponiveis {
 			if (motoristas.contains(motorista)) {
 				String motivo = motivoDoMotorista(p);
 				naoDirigem.put(motorista, new MotivoDoMotorista("Não vai dirigir (" + motivo + ")",
-						"não vai dirigir (" + motivo + ", " + avisado(p.avisadaEm(), dia) + ")"));
+						"não vai dirigir (" + motivo + ", " + avisado(p.avisadaEm(), dia) + ")",
+						"motorista_faltou".equals(p.categoria()) ? "faltou" : "não vai dirigir"));
 			}
 		});
 		return naoDirigem;

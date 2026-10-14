@@ -241,7 +241,8 @@ describe('Financeiro: atenção e posição de hoje (030a, RN-11 e RN-12)', () =
         'Medição de agosto · venceu em 30/09 · contato: Diego Furtado, Gerente Administrativo',
         'R$ 24.200',
         'vencida há 6 dias',
-        'Ver as contas',
+        // 030d, RN-11: "Ver as contas" passa a "Cobrar o Diego".
+        'Cobrar o Diego',
       ],
       [
         '3 pagamentos até quinta, 08/10',
@@ -259,12 +260,8 @@ describe('Financeiro: atenção e posição de hoje (030a, RN-11 e RN-12)', () =
       ],
     ]);
     expect(itens.map((i) => i.cor)).toEqual(['vermelho', 'laranja', 'cinza']);
-    expect(itens[0].destino).toEqual({
-      tipo: 'lista',
-      aba: 'receber',
-      periodo: 'ano',
-      status: 'vencida',
-    });
+    expect(itens[0].destino).toEqual({ tipo: 'cobrar', contaId: 'CR-1282' });
+    expect(itens[0].escuro).toBe(true);
     expect(itens[1].destino).toEqual({
       tipo: 'lista',
       aba: 'pagar',
@@ -277,7 +274,15 @@ describe('Financeiro: atenção e posição de hoje (030a, RN-11 e RN-12)', () =
   it('RN-11: sem contato e sem mês, os trechos somem; um pagamento e uma medição no singular', () => {
     const painel: PainelDoFinanceiro = {
       ...PAINEL,
-      clientes: [{ id: 'x', nome: 'Cliente X', contatoNome: null, contatoCargo: null }],
+      clientes: [
+        {
+          id: 'x',
+          nome: 'Cliente X',
+          contatoNome: null,
+          contatoCargo: null,
+          contatoTelefone: null,
+        },
+      ],
       contas: [
         cr('CR-1', 'x', null, 'NF 9', 100, '2026-10-05'),
         cp('CP-1', 'Diesel — outubro', 'Combustível', 50, '2026-10-06'),
@@ -285,7 +290,12 @@ describe('Financeiro: atenção e posição de hoje (030a, RN-11 e RN-12)', () =
       medicoesNaoEnviadas: [PAINEL.medicoesNaoEnviadas[1]],
     };
     expect(itensDeAtencao(painel).map((i) => [i.titulo, i.contexto, i.prazo])).toEqual([
-      ['NF 9 da Cliente X está vencida', 'venceu em 05/10', 'vencida há 1 dia'],
+      // 030d, RN-5: sem telefone do contato, o contexto avisa e não há "Cobrar".
+      [
+        'NF 9 da Cliente X está vencida',
+        'venceu em 05/10 · sem telefone do contato',
+        'vencida há 1 dia',
+      ],
       ['1 pagamento até quinta, 08/10', 'Diesel (R$ 50) hoje', 'hoje'],
       [
         '1 medição de setembro ainda não foi enviada',
@@ -709,7 +719,7 @@ describe('Financeiro: a tela (030a)', () => {
     expect(numeros()).toEqual(['CR-1282']);
   });
 
-  it('CA-7: 15 movimentações, busca, ordem por valor e "Limpar busca e filtros"; a linha não abre nada', async () => {
+  it('CA-7: 15 movimentações, busca, ordem por valor e "Limpar busca e filtros"; a linha abre a gaveta da conta (030d)', async () => {
     await carregado();
     expect(texto(tela.querySelector('.contagem'))).toBe('15 movimentações');
     expect(Array.from(tela.querySelectorAll('.abas .pilula')).map(texto)).toEqual([
@@ -747,7 +757,7 @@ describe('Financeiro: a tela (030a)', () => {
     await atualizar();
     expect(numeros()[0]).toBe('CP-0904');
     expect(texto(tela.querySelector('.rodape-da-lista'))).toBe(
-      'Período: Este mês (01/10/2026 a 31/10/2026) · ordenado por valor',
+      'Período: Este mês (01/10/2026 a 31/10/2026) · ordenado por valor · clique numa linha para ver de onde vem',
     );
     botaoQueComeca('Valor').click();
     await atualizar();
@@ -765,11 +775,13 @@ describe('Financeiro: a tela (030a)', () => {
     await atualizar();
     expect(numeros()).toHaveLength(15);
 
+    // 030d: a linha abre a gaveta da conta, sem mudar o endereço.
     const antes = url();
     (tela.querySelector('.linha[data-numero]') as HTMLElement).click();
     await atualizar();
     expect(url()).toBe(antes);
-    expect(tela.querySelector('[role="dialog"]')).toBeNull();
+    expect(tela.querySelector('[role="dialog"]')).not.toBeNull();
+    http.expectOne((r) => r.url.startsWith('/api/financeiro/contas/'));
   });
 
   it('CA-8: o link "em atraso" do Início abre A receber, Este ano, Status Vencida, só com a NF 1.282', async () => {

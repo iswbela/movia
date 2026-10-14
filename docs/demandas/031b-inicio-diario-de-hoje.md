@@ -1,7 +1,7 @@
 ---
 id: 031b
 titulo: Ver no Início o "Diário de hoje", com o que aconteceu na operação desde a madrugada
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [031, 018a, 023, 024, 016b, 015b, 015c]
 telas: ["docs/design/atual/Home v2.dc.html (seção 'Diário de hoje', dentro do quadro de 'Agora na operação', e o `diario` do script)"]
@@ -90,8 +90,36 @@ Relógio dos testes: 06/10/2026, 06:40; seed da IML sem alterações.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Contrato (ADR-027, mais uma ampliação):** `Contribuicao` ganha a lista `diario` de `Fato` (tipo, quando, destaque, texto, selo, cor do selo, perfis e assunto), com o construtor de 2 campos mantido. O `inicio` monta o bloco `diario` com os fatos de todos os módulos (um bloco tem um dono só): só os de hoje que o perfil vê, sem repetir o mesmo assunto, do mais recente para o mais antigo e, na mesma hora, pela ordem da tabela da RN-2 (`TipoDoFato`). `BlocoDoCartao` ganha o campo `diario` (linhas com hora, tipo, destaque, texto, selo e cor); o bloco deixa de vir `emBreve`.
+- **Módulos (cada um lê o que já grava):** `ViagensNoInicio` (concluídas com a chegada real hoje e acima da tolerância; minutos = chegada real − prevista), `ManutencaoNoInicio` (novo; OS abertas hoje), `OcorrenciasNoInicio` (as de hoje, com o filtro da manutenção da 023 e o status do aviso ligado da 016c), `PendenciasNoInicio` (problemas avisados hoje; os de motorista sem a manutenção) e `EscalaNoInicio` (trocas de veículo e de motorista de hoje que não foram desfeitas, agrupadas por ação e por quem assumiu, com "Enviado" quando a 015c marcou; sem a manutenção).
+- **Não repetir:** a ocorrência de atraso ligada a uma viagem usa o assunto da viagem (fica o atraso da viagem); o aviso ligado a uma ocorrência usa o assunto dela (fica a quebra).
+- **Tela:** `inicio.html` desenha as linhas no grid do design (40 px · frase · selo · 110 px), com os ícones e as cores do Home v2 em tokens novos (`--mv-diario-*`); 6 linhas e "Ver todas →" / "Ver menos"; "Nada registrado hoje.".
+- **Migração:** nenhuma.
+- **Riscos:** o aviso do 1009 do seed (016c, 05:29) não está na lista do CA-1: tratado pelo "não repetir" (é o mesmo fato da OC-0405). Testes do Início que conferiam o "em breve" mudam de lado.
+
 ## Notas do dev
-Branch: `demanda/031b-inicio-diario-de-hoje`.
+Branch: `demanda/031b-inicio-diario-de-hoje`, criada a partir da 031 (PR #71, ainda fora da `main`). Migração: nenhuma.
+
+**Como testar manualmente.** Suba o ambiente com o seed (perfil local, relógio em 06/10/2026 06:40) e entre como `diretor.lessa@exemplo.com.br`: abaixo de "Agora na operação", o "Diário de hoje" mostra as 5 linhas do CA-1, sem "Ver todas". Avise "Pneu furado" no micro 1014 (não roda) e, na Escala, aplique a sugestão do 1009: surgem "Micro 1014 pneu furado, não roda · Problema" e "Ônibus 1007 assume as viagens 031, 034 e 051 da linha 302 · Não enviado", e o "Ver todas →" (7 linhas); clique para ver todas e em "Ver menos" para voltar. Marque as alterações como enviadas (015c): o selo vira "Enviado" na próxima atualização (um minuto) ou ao recarregar. Entre como `edson.pires@exemplo.com.br`: 4 linhas (os atrasos, o conserto e a quebra), sem avisos de motorista nem trocas. Na Expresso Vale Sereno (`equipe.movia`), "Nada registrado hoje.".
+
+**Decisões.**
+- Contrato: o diário é montado pelo `inicio` com os fatos que cada módulo manda (`Contribuicao.diario`), e não por um bloco com dono, porque cinco módulos contribuem. Ampliação registrada no ADR-027 (`docs/decisoes.md`).
+- O mesmo fato visto por dois módulos fica uma vez (`Fato.assunto`): o atraso da viagem tira a ocorrência de atraso ligada (RN-2), e a quebra tira o aviso ligado a ela (016c). Sem isso, o aviso do 1009 do seed (05:29, "Em andamento") apareceria junto da OC-0405 e o CA-1 teria 6 linhas.
+- A ocorrência ligada a um aviso usa o status do aviso (016c, RN-13), como na lista de Ocorrências.
+- "Ônibus" no começo da linha da quebra e da troca para qualquer tipo de veículo, como a tabela da RN-2; o aviso usa o rótulo do alvo ("Micro 1014"), como já faz em "Precisa de você".
+- No aviso de motorista, o texto é a frase do motorista da 016b ("faltou", "envolvido em acidente", "com um problema"), e não o nome da categoria ("motorista faltou").
+- Trocas: uma linha por ação e por quem assumiu (a mesma confirmação que troca o veículo e o motorista gera duas linhas); as viagens em ordem de número; "das linhas 302 e 201" quando a troca pega mais de uma linha; o afastamento (015b) não entra; a troca desfeita (015c) sai; "Enviado" só quando todas as viagens da troca foram marcadas.
+- Só entra o fato com dia de hoje (horário de Brasília); não há corte por "até agora" além do que já está gravado.
+- "Ver todas →" é um botão (abre a lista na própria página, P-1 com a recomendação), com `aria-expanded`.
+- O ícone de alerta usa o vermelho da marca (#E11D2E, ADR-011); o texto do selo "Problema" fica no vermelho escuro do design (#b3261a), como os outros selos vermelhos do sistema.
+
+**Comparação visual (CA-7).** `docs/qa/capturas/031b/design.png` (o `Home v2.dc.html` servido da pasta `docs/design/atual/`, 1440 px) e `docs/qa/capturas/031b/app.png` (a tela com a resposta da massa às 06:40, 1440 px). As colunas da linha medem o mesmo (40 px · frase · selo · 110 px), o ícone tem 36 px e cada linha 61 px de altura nas duas. Diferenças que sobraram, todas aceitas: Poppins e o vermelho #E11D2E; as frases sem os textos livres do design; a linha "Reserva 1007 saiu da garagem", sem fonte; "Ver todas →", que o design mostra com 6 linhas e aqui só aparece com mais de 6 (RN-3; com a massa são 5). O resto da tela é o da 031 (casca, notificações, atalhos).
+
+**Testes.** Backend: `JuntarODiarioTest` (ordem, desempate, não repetir, perfil e ontem), `DiarioDeHojeComOSeedTest` (CA-1 a CA-5 com a massa), `InicioIsolamentoTest` (CA-4, empresas A e B) e `InicioComOSeedTest` (o diário deixa de vir "em breve"). Frontend: `inicio.spec.ts` (CA-1, CA-2, CA-4, CA-6 e o perfil sem o diário). Ponta a ponta `inicio` ajustado (sem o "Em breve" e com as linhas), não rodado aqui.
+
+**Débitos.**
+- O `inicio.scss` passou do orçamento de 8 kB do Angular (aviso, não erro: 9,8 kB). Se pesar, os estilos do diário podem ir para um componente em `inicio/cartoes/`.
+- P-2 (atrasos dentro da tolerância) segue em aberto: hoje só os acima dela.
 
 <!-- ===== Seções do QA ===== -->
 

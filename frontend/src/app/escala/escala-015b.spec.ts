@@ -83,6 +83,7 @@ function massa(): EscalaDoDia {
               conflitos: [CF2],
             }),
             bloco('042', '21:05', '21:50', 'programada', '1003', 'Rogério Campos', {
+              turno: 'C',
               conflitos: [CF2],
             }),
           ]),
@@ -126,7 +127,9 @@ function massa(): EscalaDoDia {
       {
         id: CF2,
         tipo: 'MOTORISTA_NAO_PODE_DIRIGIR',
-        rotulo: 'Bloqueante · motorista não pode dirigir',
+        rotulo: 'Vencido · documento',
+        nivel: 'vencido',
+        destaques: ['Rogério Campos', '2 viagens'],
         texto:
           'Rogério Campos não pode dirigir e está escalado em 2 viagens: 012 (06:05, em andamento) e 042 (21:05).',
         viagens: [
@@ -151,7 +154,9 @@ function massa(): EscalaDoDia {
       {
         id: CF1,
         tipo: 'VEICULO_INDISPONIVEL',
-        rotulo: 'Bloqueante · veículo indisponível',
+        rotulo: 'Alerta · veículo indisponível',
+        nivel: 'alerta',
+        destaques: ['1009', '3 viagens'],
         texto:
           'Ônibus 1009 está na oficina e continua escalado em 3 viagens: 031 (14:10), 034 (15:05) e 051 (23:53).',
         viagens: [
@@ -172,7 +177,9 @@ function massa(): EscalaDoDia {
       {
         id: CF3,
         tipo: 'SOBREPOSICAO',
-        rotulo: 'Bloqueante · sobreposição de horário',
+        rotulo: 'Alerta · sobreposição de horário',
+        nivel: 'alerta',
+        destaques: ['Paulo Barbosa', '1016'],
         texto:
           'Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo: 053 (extra, 17:40–18:20) e 037 (18:05–18:30).',
         viagens: [
@@ -213,7 +220,8 @@ function massa(): EscalaDoDia {
         tipo: 'onibus' as const,
         lugares: 46,
         ano: 2023,
-        situacao: quando === 'NAO_PODE' ? 'na_oficina' : 'apto',
+        situacao:
+          quando !== 'NAO_PODE' ? 'apto' : prefixo === '1011' ? 'parado_documento' : 'na_oficina',
         rotulo: quando === 'NAO_PODE' ? (texto as string) : 'Apto',
         disponivel: quando !== 'NAO_PODE',
         quando: quando as 'DIA_TODO' | 'ENTRE_VIAGENS' | 'NAO_PODE',
@@ -243,6 +251,7 @@ function massa(): EscalaDoDia {
     naoEnviadas: 0,
     acoes: [],
     ultimoEnvio: null,
+    enviadasHoje: 0,
   };
 }
 
@@ -311,8 +320,9 @@ describe('Textos da troca (015b, RN-7)', () => {
     expect(viagensDaTroca(cf1)).toBe(
       'Linha 302 — viagens 031 (14:10, Bruno Carvalho), 034 (15:05, Vinícius Lima) e 051 (23:53, Bruno Carvalho).',
     );
+    // 036 RN-14 e CA-8: o texto do design, agora verdadeiro com o envio da 015c.
     expect(NOTA_DA_TROCA).toBe(
-      'Os motoristas ainda não foram avisados. A troca entra no histórico de cada viagem.',
+      'Os motoristas serão avisados quando você clicar em "Enviar alterações". A troca entra no histórico de cada viagem.',
     );
     expect(avisoDaTroca(cf1)).toBe('1009 → 1007 nas viagens 031, 034 e 051.');
     expect(pedidoDaTroca(cf1, 'ignorado na sugestão')).toEqual({
@@ -463,7 +473,7 @@ describe('Escala: trocar e aplicar a sugestão (demanda 015b)', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
   });
 
-  it('CA-1: o tráfego aplica a sugestão do 1009: confirmação, troca nas 3, tracejado, 2 bloqueantes e 3 não enviadas', async () => {
+  it('015b CA-1 e 036 CA-8: o tráfego aplica a sugestão do 1009: confirmação, troca nas 3, tracejado, 2 alertas e 3 não enviadas', async () => {
     await comAMassa('trafego');
 
     const do1009 = cartao(CF1);
@@ -505,19 +515,46 @@ describe('Escala: trocar e aplicar a sugestão (demanda 015b)', () => {
     expect(avisos().atual()?.texto).toBe('1009 → 1007 nas viagens 031, 034 e 051.');
     for (const numero of ['031', '034', '051']) {
       expect(blocoDa(numero).classList).toContain('alterada');
-      expect(texto(blocoDa(numero))).toContain('↻');
-      expect(texto(blocoDa(numero))).toContain('1007');
+      expect(texto(blocoDa(numero).querySelector('.linha-1'))).toBe('↻ 1007');
+      expect(blocoDa(numero).getAttribute('title')).toContain('\nalterado, não enviado');
     }
-    expect(texto(tela.querySelector('.contador.bloqueantes'))).toBe('2 bloqueantes');
+    expect(texto(tela.querySelector('.contador.alertas'))).toBe('2 alertas');
     expect(texto(tela.querySelector('.nao-enviadas'))).toBe(
-      '↻ 3 alterações ainda não enviadas aos motoristas',
+      '3 alterações ainda não enviadas aos motoristas',
     );
     expect(cartao(CF1)).toBeUndefined();
     expect(texto(tela.querySelector('.legenda'))).toContain('alterado, não enviado');
   });
 
-  it('CA-2: os cartões mostram as sugestões da massa e o "Afastar após a chegada" no de Rogério', async () => {
+  it('015b CA-2 e 036 CA-5: três cartões laranja, com o rótulo, os negritos, a caixa branca, o botão e o "Afastar após a chegada"', async () => {
     await comAMassa('diretor');
+
+    const cartoes = Array.from(tela.querySelectorAll('.alerta-da-escala'));
+    expect(cartoes.map((c) => texto(c.querySelector('.rotulo-do-alerta')))).toEqual([
+      'Vencido · documento',
+      'Alerta · veículo indisponível',
+      'Alerta · sobreposição de horário',
+    ]);
+    expect(cartoes.every((c) => c.classList.contains('com-acao'))).toBe(true);
+    expect(cartoes[0].querySelector('.rotulo-do-alerta')!.classList).toContain('vencido');
+    expect(texto(tela.querySelector('#titulo-alertas + .quantos'))).toBe('3');
+    const negritos = (c: Element) =>
+      Array.from(c.querySelectorAll('.texto-do-alerta b, .texto-do-alerta .numero-da-viagem')).map(
+        texto,
+      );
+    expect(negritos(cartao(CF2))).toEqual(['Rogério Campos', '2 viagens', '012', '042']);
+    expect(negritos(cartao(CF1))).toEqual(['1009', '3 viagens', '031', '034', '051']);
+    expect(negritos(cartao(CF3))).toEqual(['Paulo Barbosa', '1016', '053', '037']);
+    expect(texto(cartao(CF1).querySelector('.texto-do-alerta'))).toBe(
+      'Ônibus 1009 está na oficina e continua escalado em 3 viagens: 031 (14:10), 034 (15:05) e 051 (23:53).',
+    );
+    expect(tela.querySelector('.viagens-do-alerta')).toBeNull();
+    expect(texto(cartao(CF1).querySelector('.aplicar'))).toBe('Aplicar sugestão nas 3 viagens');
+    // O afastar vem depois do botão de aplicar, no cartão de Rogério.
+    const botoesDoCf2 = Array.from(cartao(CF2).querySelectorAll('.aplicar, .afastar')).map(
+      (b) => b.className,
+    );
+    expect(botoesDoCf2).toEqual(['aplicar', 'afastar']);
 
     expect(texto(cartao(CF2).querySelector('.sugestao'))).toBe(
       'Sugestão — Às 21:05, escalar Adriano Gomes: pode dirigir e está livre o dia todo.',
@@ -529,7 +566,7 @@ describe('Escala: trocar e aplicar a sugestão (demanda 015b)', () => {
     expect(botaoEm(cartao(CF3), 'Aplicar sugestão')).toBeDefined();
   });
 
-  it('CA-2: sem candidato, o cartão mostra o aviso e não tem "Aplicar sugestão"', async () => {
+  it('015b CA-2 e 036 CA-6: sem candidato, o cartão fica cinza, com o aviso no rodapé e sem "Aplicar sugestão"', async () => {
     const semCandidato = massa();
     const cf1 = semCandidato.conflitos.find((c) => c.id === CF1)!;
     cf1.sugestao = {
@@ -541,10 +578,13 @@ describe('Escala: trocar e aplicar a sugestão (demanda 015b)', () => {
     await comAMassa('trafego', semCandidato);
 
     const do1009 = cartao(CF1);
-    expect(texto(do1009.querySelector('.sugestao'))).toBe(
+    expect(do1009.classList).toContain('sem-acao');
+    expect(do1009.querySelector('.sugestao')).toBeNull();
+    expect(texto(do1009.querySelector('.rodape-do-alerta'))).toBe(
       "Nenhum veículo atende a todas as regras. Use 'Trocar' para escolher.",
     );
     expect(do1009.querySelector('.aplicar')).toBeNull();
+    expect(cartao(CF3).classList).toContain('com-acao');
   });
 
   it('CA-3: afastar Rogério Campos após a chegada e aplicar a sugestão da 042', async () => {
@@ -574,7 +614,7 @@ describe('Escala: trocar e aplicar a sugestão (demanda 015b)', () => {
     expect(avisos().atual()?.texto).toBe('Rogério Campos afastado após a chegada da viagem 012.');
     expect(botaoEm(cartao(CF2), 'Afastar após a chegada')).toBeUndefined();
     expect(texto(tela.querySelector('.nao-enviadas'))).toBe(
-      '↻ 1 alteração ainda não enviada aos motoristas',
+      '1 alteração ainda não enviada aos motoristas',
     );
 
     botaoEm(cartao(CF2), 'Aplicar sugestão')!.click();
@@ -707,18 +747,31 @@ describe('Escala: trocar e aplicar a sugestão (demanda 015b)', () => {
     escalaPedida().flush(depois);
     await atualizar();
     expect(texto(tela.querySelector('.selecionada'))).toContain('Veículo 1013');
-    expect(texto(tela.querySelector('.selecionada'))).toContain('Alterada, não enviada');
+    // 036 RN-10: "Alterada, não enviada" sai do painel; o bloco tracejado e o balão mostram.
+    expect(texto(tela.querySelector('.selecionada'))).not.toContain('Alterada, não enviada');
+    expect(blocoDa('015').classList).toContain('alterada');
   });
 
-  it('CA-7: o administrativo vê as sugestões e "Livres agora", sem trocar, aplicar nem afastar', async () => {
+  it('015b CA-7 e 036 CA-6/CA-10: o administrativo vê os cartões cinza com a sugestão no rodapé, sem trocar, aplicar nem afastar', async () => {
     await comAMassa('administrativo');
 
-    expect(texto(cartao(CF1).querySelector('.sugestao'))).toContain('Trocar pelo ônibus 1007');
+    const cartoes = Array.from(tela.querySelectorAll('.alerta-da-escala'));
+    expect(cartoes.length).toBe(3);
+    expect(cartoes.every((c) => c.classList.contains('sem-acao'))).toBe(true);
+    expect(texto(cartao(CF1).querySelector('.rodape-do-alerta'))).toBe(
+      'Trocar pelo ônibus 1007: 46 lugares, 2023. Atende ao contrato e está livre nos 3 horários.',
+    );
+    expect(texto(tela)).not.toContain('Sugestão —');
     expect(tela.querySelector('.aplicar')).toBeNull();
     expect(tela.querySelector('.afastar')).toBeNull();
+    expect(texto(tela.querySelector('.legenda .dica'))).toBe(
+      'E = viagem extra · role para o lado para ver a noite · clique numa viagem para ver detalhes',
+    );
     blocoDa('042').click();
     await atualizar();
-    expect(tela.querySelector('.selecionada .acoes-da-viagem')).toBeNull();
+    expect(
+      Array.from(tela.querySelectorAll('.selecionada .acoes-da-viagem > *')).map(texto),
+    ).toEqual(['Ver viagem']);
     expect(texto(tela.querySelector('#titulo-livres'))).toBe('Livres agora');
     const botoes = Array.from(tela.querySelectorAll('button')).map(texto).join(' | ');
     for (const acao of ['Trocar motorista', 'Trocar veículo', 'Aplicar sugestão', 'Afastar']) {
@@ -726,60 +779,84 @@ describe('Escala: trocar e aplicar a sugestão (demanda 015b)', () => {
     }
   });
 
-  it('RN-1: a viagem em andamento não mostra "Trocar"', async () => {
+  it('RN-1 e 036 CA-4: na 042 as três pílulas; na 012 (em andamento) só "Ver viagem"', async () => {
     await comAMassa('trafego');
+    const pilulas = () =>
+      Array.from(tela.querySelectorAll('.selecionada .acoes-da-viagem .botao-pilula')).map(texto);
+    blocoDa('042').click();
+    await atualizar();
+    expect(texto(tela.querySelector('.selecionada .titulo-da-viagem'))).toBe(
+      'Viagem 042 · ida · turno C',
+    );
+    expect(texto(tela.querySelector('.selecionada .dados-da-viagem'))).toContain(
+      '21:05 → 21:50 Motorista Rogério Campos · Veículo 1003',
+    );
+    expect(pilulas()).toEqual(['Trocar motorista', 'Trocar veículo', 'Ver viagem']);
+    expect(texto(tela.querySelector('.selecionada'))).not.toContain('não pode dirigir');
     blocoDa('012').click();
     await atualizar();
-    expect(tela.querySelector('.selecionada .acoes-da-viagem')).toBeNull();
+    expect(pilulas()).toEqual(['Ver viagem']);
   });
 
-  it('CA-9: Livres agora com 11 veículos, os do dia todo primeiro com o selo e os entre viagens recolhidos', async () => {
+  it('036 CA-9: Livres agora numa lista só, na ordem do design, com os sugeridos, os entre viagens recolhidos e os que não podem esmaecidos', async () => {
     await comAMassa('diretor');
 
-    expect(texto(tela.querySelector('#titulo-livres + .quantos'))).toBe(
+    expect(texto(tela.querySelector('#titulo-livres + .contagem-dos-livres'))).toBe(
       '11 veículos · 2 motoristas',
     );
-    const veiculos = () =>
-      Array.from(tela.querySelectorAll('[aria-label="Veículos livres"] .livre')).map((v) =>
-        texto(v.querySelector('b')),
+    const lista = tela.querySelector('[aria-label="Livres agora"]')!;
+    const itens = () =>
+      Array.from(lista.querySelectorAll(':scope > li')).map((li) =>
+        li.classList.contains('ver-entre')
+          ? `[${texto(li)}]`
+          : `${texto(li.querySelector('b'))} | ${texto(li.querySelector('.descricao'))} | ${texto(li.querySelector('.selo'))}`,
       );
-    expect(veiculos()).toEqual(['1007', '1008', '1010', '1018', '1009', '1015', '1011']);
-    const v1007 = tela.querySelector('[aria-label="Veículos livres"] .livre')!;
-    expect(texto(v1007.querySelector('.selo'))).toBe('★Sugerido: substitui o 1009');
-    const ver = botaoEm(
-      tela.querySelector('[aria-label="Veículos livres"]'),
-      'Ver os 7 entre viagens',
-    )!;
+    expect(itens()).toEqual([
+      '1007 | ônibus · 46 lug. · 2023 · reserva | substitui o 1009',
+      '1008 | ônibus · 46 lug. · 2023 · reserva | livre o dia todo',
+      '1010 | ônibus · 46 lug. · 2023 · reserva | livre o dia todo',
+      '1018 | ônibus · 46 lug. · 2023 · reserva | faz a extra 053',
+      '[Ver os 7 entre viagens]',
+      'Adriano Gomes | folguista | substitui Rogério Campos',
+      'Anderson Rodrigues | folguista | faz a extra 053',
+      '1009 | ônibus · 46 lug. · 2023 | Na oficina',
+      '1015 | ônibus · 46 lug. · 2023 | Na oficina',
+      '1011 | ônibus · 46 lug. · 2023 | Parado (documento)',
+    ]);
+    const naoPodem = Array.from(lista.querySelectorAll('.livre.indisponivel'));
+    expect(naoPodem.map((l) => l.getAttribute('title'))).toEqual([
+      'Não pode entrar em nova viagem: Na oficina',
+      'Não pode entrar em nova viagem: Na oficina',
+      'Não pode entrar em nova viagem: Parado (documento)',
+    ]);
+    expect(naoPodem[0].querySelector('.selo')!.classList).toContain('laranja');
+    expect(naoPodem[2].querySelector('.selo')!.classList).toContain('vermelho');
+    expect(texto(lista)).not.toContain('Sugerido:');
+    expect(texto(lista)).not.toContain('Apto');
+
+    const ver = botaoEm(lista, 'Ver os 7 entre viagens')!;
     expect(ver.getAttribute('aria-expanded')).toBe('false');
     ver.click();
     await atualizar();
-    expect(veiculos()).toEqual([
-      '1007',
-      '1008',
-      '1010',
-      '1018',
-      '1004',
-      '1005',
-      '1006',
-      '1012',
-      '1013',
-      '1014',
-      '1016',
-      '1009',
-      '1015',
-      '1011',
-    ]);
-    const do1004 = Array.from(tela.querySelectorAll('[aria-label="Veículos livres"] .livre'))[4];
-    expect(texto(do1004)).toContain('próxima viagem às 13:20');
-    const naoPodem = Array.from(
-      tela.querySelectorAll('[aria-label="Veículos livres"] .livre.indisponivel'),
-    ).map((v) => texto(v.querySelector('.selo')));
-    expect(naoPodem).toEqual(['!Na oficina', '!Na oficina', '!Parado (documento)']);
-    const motoristas = Array.from(
-      tela.querySelectorAll('[aria-label="Motoristas livres"] .livre'),
-    ).map((m) => texto(m));
-    expect(motoristas[0]).toContain('Adriano Gomes');
-    expect(motoristas[0]).toContain('livre o dia todo');
+    const abertos = itens();
+    expect(abertos.slice(4, 11)).toEqual(
+      ['1004', '1005', '1006', '1012', '1013', '1014', '1016'].map(
+        (p, i) =>
+          `${p} | ônibus · 46 lug. · 2023 | ${
+            [
+              'próxima viagem às 13:20',
+              'próxima viagem às 14:10',
+              'próxima viagem às 14:10',
+              'próxima viagem às 07:05',
+              'próxima viagem às 12:40',
+              'próxima viagem às 12:35',
+              'próxima viagem às 07:25',
+            ][i]
+          }`,
+      ),
+    );
+    expect(abertos[11]).toBe('[Esconder os entre viagens]');
+    expect(lista.querySelectorAll('.livre .selo.cinza').length).toBe(7);
   });
 
   it('CA-10: a lista demorando mostra o esqueleto; a falha, "Tentar de novo"; a confirmação recusada fica aberta e recarrega', async () => {

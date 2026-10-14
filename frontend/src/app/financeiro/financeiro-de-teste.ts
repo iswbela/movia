@@ -27,6 +27,7 @@ export function cr(
     valor,
     vencimento,
     quitadaEm,
+    ultimaCobranca: null,
   };
 }
 
@@ -50,6 +51,7 @@ export function cp(
     valor,
     vencimento,
     quitadaEm,
+    ultimaCobranca: null,
   };
 }
 
@@ -63,11 +65,36 @@ export const PAINEL: PainelDoFinanceiro = {
       nome: 'Atlas Log — Centro de Distribuição',
       contatoNome: 'Diego Furtado',
       contatoCargo: 'Gerente Administrativo',
+      contatoTelefone: '(31) 90000-0404',
     },
-    { id: 'vp', nome: 'Hospital Vida Plena', contatoNome: 'Enf. Cláudia Reis', contatoCargo: null },
-    { id: 've', nome: 'Laticínios Vertente', contatoNome: null, contatoCargo: null },
-    { id: 'fe', nome: 'Metalúrgica Ferrovale', contatoNome: null, contatoCargo: null },
-    { id: 'pa', nome: 'Mineração Pedra Alta', contatoNome: 'Renata Duarte', contatoCargo: null },
+    {
+      id: 'vp',
+      nome: 'Hospital Vida Plena',
+      contatoNome: 'Enf. Cláudia Reis',
+      contatoCargo: null,
+      contatoTelefone: '(31) 90000-0505',
+    },
+    {
+      id: 've',
+      nome: 'Laticínios Vertente',
+      contatoNome: null,
+      contatoCargo: null,
+      contatoTelefone: null,
+    },
+    {
+      id: 'fe',
+      nome: 'Metalúrgica Ferrovale',
+      contatoNome: null,
+      contatoCargo: null,
+      contatoTelefone: null,
+    },
+    {
+      id: 'pa',
+      nome: 'Mineração Pedra Alta',
+      contatoNome: 'Renata Duarte',
+      contatoCargo: null,
+      contatoTelefone: '(31) 90000-0101',
+    },
   ],
   contratos: [
     { id: 'c1', numero: 'CT-2023-011', clienteId: 'fe' },

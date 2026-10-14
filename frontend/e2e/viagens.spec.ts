@@ -69,15 +69,16 @@ test('018a CA-1, CA-2 e CA-4: o diretor entra em Viagens, vê Hoje e abre a 007'
   await expect(page).toHaveURL(/\/viagens\?aba=hoje$/);
 });
 
-test('018a CA-7: no Início, "2 atrasadas acima da tolerância" abre Hoje com a 004 e a 007', async ({
+test('018a CA-7 e 031 RN-7: o cartão "Viagens de hoje" leva à aba Hoje; as atrasadas são a 004 e a 007', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  const cartao = page.locator('.cartao[data-chave="viagens-de-hoje"]');
-  await expect(cartao.locator('.numero-do-titulo')).toHaveText('53');
-  await expect(cartao.locator('mv-linha-do-tempo .barra')).toHaveCount(53);
-  await cartao.getByRole('link', { name: '2 atrasadas acima da tolerância' }).click();
-  await expect(page).toHaveURL(/\/viagens\?aba=hoje&problema=atraso$/);
+  const cartao = page.locator('.cartao[data-chave="viagens"]');
+  await expect(cartao.locator('.numero')).toHaveText(/10\s*de 53 feitas/);
+  await expect(cartao.locator('.descricao')).toHaveText('4 em andamento · 2 chegaram atrasadas');
+  await cartao.click();
+  await expect(page).toHaveURL(/\/viagens\?aba=hoje$/);
+  await page.goto('/viagens?aba=hoje&problema=atraso');
   await expect(page.locator('tbody .numero')).toHaveText(['004', '007']);
 });
 

@@ -21,7 +21,8 @@ import br.com.movia.manutencao.OnibusNaOficina;
 @Order(2)
 class NaOficina implements VeiculosIndisponiveis {
 
-	static final Motivo NA_OFICINA = new Motivo("na_oficina", "Na oficina", "está na oficina", "está na oficina");
+	static final Motivo NA_OFICINA = new Motivo("na_oficina", "Na oficina", "está na oficina", "está na oficina",
+			"na oficina", "na oficina");
 
 	private final OnibusNaOficina oficina;
 

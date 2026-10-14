@@ -1,7 +1,7 @@
 ---
 id: 027
 titulo: Contas a pagar e a receber só para ver
-status: em_revisao
+status: concluida
 trilha: rapida
 depende_de: [014a, 019a]
 telas: ["PROMPT-DESIGN B2 Contas a pagar e a receber", "PROMPT-DESIGN §11, Contas", "Painel v2.dc.html, cartão Próximos 30 dias (A1)"]
@@ -136,3 +136,6 @@ RN-2 e RN-3 também têm o teste de unidade `ContasApiTest.rn2_situacaoCalculada
 
 <!-- DEV: Plano técnico · Notas do dev -->
 <!-- QA: Resultado do QA (rápido: 1 ponta a ponta + isolamento) -->
+
+## Resultado do QA
+Sem QA, por decisão da Isabela (09/10/2026): merge com a verificação completa verde.

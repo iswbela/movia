@@ -28,6 +28,9 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
+import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.UsuarioLogado;
+import br.com.movia.manutencao.ManutencaoDaFrota;
 import br.com.movia.manutencao.OnibusNaOficina;
 import br.com.movia.manutencao.ProximaPreventiva;
 import br.com.movia.pendencias.ProblemasQueImpedemRodar;
@@ -51,31 +54,46 @@ class OnibusController {
 	 * @param oficina a OS que deixa o ônibus na oficina agora; nula fora dela (024, RN-3)
 	 * @param proximaPreventiva só na lista: o item do plano preventivo mais urgente; nulo sem plano
 	 * @param problema o problema avisado que impede o ônibus de rodar agora; nulo sem (016b, RN-13)
+	 * @param situacao só na lista: a situação do dia (037a, RN-2), {@code pronto}, {@code viagem},
+	 *        {@code oficina}, {@code parado} ou {@code desativado}
+	 * @param viagemEmAndamento só na lista; nula fora de viagem e para a manutenção
+	 * @param linhaPadrao só na lista; nula na reserva e para a manutenção (037a, RN-11 e RN-18)
+	 * @param proximoVencimento só na lista (037a, RN-13)
+	 * @param documentos só na lista: o pior documento (037a, RN-8)
+	 * @param manutencao só na lista: preventivas e consertos abertos (037a, RN-8)
+	 * @param problemaEmAberto só na lista: algum problema avisado em aberto (037a, RN-7)
 	 */
 	record Onibus(UUID id, String prefixo, String placa, String tipo, String modelo, String carroceria, int ano,
 			int lugares, Integer kmAtual, boolean arCondicionado, boolean acessibilidade, boolean ativo,
 			Instant desativadoEm, String motivoDesativacao, int versao,
 			DocumentosDosDonos.SituacaoDocumental situacaoDocumental, String renavamMascarado,
 			String chassiMascarado, OnibusNaOficina.Passagem oficina, ProximaPreventiva.Item proximaPreventiva,
-			ProblemasQueImpedemRodar.Problema problema) {
+			ProblemasQueImpedemRodar.Problema problema, String situacao,
+			SituacaoDaLista.ViagemEmAndamento viagemEmAndamento, SituacaoDaLista.LinhaPadrao linhaPadrao,
+			SituacaoDaLista.ProximoVencimento proximoVencimento, String documentos,
+			ManutencaoDaFrota.Resumo manutencao, Boolean problemaEmAberto) {
 
 		static Onibus de(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao) {
 			return new Onibus(v.getId(), v.getPrefixo(), v.getPlaca(), v.getTipo(), v.getModelo(), v.getCarroceria(),
 					v.getAno(), v.getLugares(), v.getKmAtual(), v.isArCondicionado(), v.isAcessibilidade(), v.isAtivo(),
 					v.getDesativadoEm(), v.getMotivoDesativacao(), v.getVersao(),
 					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao, null, null, null, null,
-					null);
+					null, null, null, null, null, null, null, null);
 		}
 
-		/** A lista (polimento da 024): com "Na oficina" (pela OS ou pelo problema avisado) e a próxima preventiva. */
+		/**
+		 * A lista: "Na oficina" (pela OS ou pelo problema avisado), a próxima preventiva (polimento da 024) e
+		 * os campos de leitura da 037a.
+		 */
 		static Onibus daLista(Veiculo v, DocumentosDosDonos.SituacaoDocumental situacao,
 				OnibusNaOficina.Passagem oficina, ProximaPreventiva.Item proximaPreventiva,
-				ProblemasQueImpedemRodar.Problema problema) {
+				ProblemasQueImpedemRodar.Problema problema, SituacaoDaLista.Extras extras) {
 			Onibus o = de(v, situacao);
 			return new Onibus(o.id(), o.prefixo(), o.placa(), o.tipo(), o.modelo(), o.carroceria(), o.ano(),
 					o.lugares(), o.kmAtual(), o.arCondicionado(), o.acessibilidade(), o.ativo(), o.desativadoEm(),
 					o.motivoDesativacao(), o.versao(), o.situacaoDocumental(), null, null, oficina, proximaPreventiva,
-					problema);
+					problema, extras.situacao(), extras.viagemEmAndamento(), extras.linhaPadrao(),
+					extras.proximoVencimento(), extras.documentos(), extras.manutencao(), extras.problemaEmAberto());
 		}
 
 		/** A ficha e o painel de edição: RENAVAM e chassi só mascarados. */
@@ -85,7 +103,8 @@ class OnibusController {
 			return new Onibus(o.id(), o.prefixo(), o.placa(), o.tipo(), o.modelo(), o.carroceria(), o.ano(),
 					o.lugares(), o.kmAtual(), o.arCondicionado(), o.acessibilidade(), o.ativo(), o.desativadoEm(),
 					o.motivoDesativacao(), o.versao(), o.situacaoDocumental(), Veiculo.mascararRenavam(v.getRenavam()),
-					Veiculo.mascararChassi(v.getChassi()), oficina, null, problema);
+					Veiculo.mascararChassi(v.getChassi()), oficina, null, problema, null, null, null, null, null, null,
+					null);
 		}
 
 	}
@@ -145,33 +164,39 @@ class OnibusController {
 	record PaginaDoHistorico(List<EntradaDoHistorico> itens, int pagina, long total, boolean temMais) {
 	}
 
+	/** A faixa de atenção da empresa, o "30" de "Vence em até 30 dias" (037a, RN-8 e RN-19). */
+	static final String CABECALHO_DA_FAIXA = "X-Faixa-Atencao-Dias";
+
 	private final ServicoDeOnibus servico;
 	private final DocumentosDosDonos documentos;
 	private final OnibusNaOficina oficina;
-	private final ProximaPreventiva preventivas;
 	private final ProblemasQueImpedemRodar problemas;
+	private final SituacaoDaLista lista;
 
 	OnibusController(ServicoDeOnibus servico, DocumentosDosDonos documentos, OnibusNaOficina oficina,
-			ProximaPreventiva preventivas, ProblemasQueImpedemRodar problemas) {
+			ProblemasQueImpedemRodar problemas, SituacaoDaLista lista) {
 		this.servico = servico;
 		this.documentos = documentos;
 		this.oficina = oficina;
-		this.preventivas = preventivas;
 		this.problemas = problemas;
+		this.lista = lista;
 	}
 
+	/**
+	 * A frota com os campos de leitura da 037a. A manutenção não vê linhas, contratos nem viagens
+	 * (014b RN-3; 037a RN-18): para ela, nada de linha padrão nem dos dados da viagem.
+	 */
 	@GetMapping
-	List<Onibus> listar() {
+	ResponseEntity<List<Onibus>> listar() {
 		List<Veiculo> frota = servico.listar();
-		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = documentos.situacoes(DonoTipo.VEICULO,
-				frota.stream().map(Veiculo::getId).toList(), documentos.hoje());
-		Map<UUID, OnibusNaOficina.Passagem> naOficina = oficina.agora();
-		Map<UUID, ProximaPreventiva.Item> proximas = preventivas.daFrota();
-		Map<UUID, ProblemasQueImpedemRodar.Problema> naoRodam = problemas.veiculos();
-		return frota.stream()
-			.map(v -> Onibus.daLista(v, situacoes.get(v.getId()), naOficina.get(v.getId()),
-					v.isAtivo() ? proximas.get(v.getId()) : null, naoRodam.get(v.getId())))
+		boolean veLinhas = UsuarioLogado.atual().map(u -> u.perfil() != Perfil.MANUTENCAO).orElse(false);
+		SituacaoDaLista.Calculo c = lista.calcular(frota, veLinhas);
+		List<Onibus> corpo = frota.stream()
+			.map(v -> Onibus.daLista(v, c.situacoes().get(v.getId()), c.naOficina().get(v.getId()),
+					v.isAtivo() ? c.proximas().get(v.getId()) : null, c.naoRodam().get(v.getId()),
+					c.extras().get(v.getId())))
 			.toList();
+		return ResponseEntity.ok().header(CABECALHO_DA_FAIXA, String.valueOf(c.atencaoDias())).body(corpo);
 	}
 
 	@GetMapping("/{id}")

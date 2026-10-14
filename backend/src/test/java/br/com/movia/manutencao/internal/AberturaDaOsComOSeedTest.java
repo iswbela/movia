@@ -162,7 +162,9 @@ class AberturaDaOsComOSeedTest {
 			.isEqualTo("OS-0242");
 		String inicio = entrar("diretor.lessa@exemplo.com.br").inicio().getContentAsString(StandardCharsets.UTF_8);
 		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".principal.valor")).containsExactly(14);
-		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".detalhes[*].valor")).containsExactly(3, 1);
+		// 031, RN-8: os parados com o motivo; a OS corretiva é "oficina".
+		assertThat(JsonPath.<List<String>>read(inicio, FROTA + ".detalhes[*].rotulo")).containsExactly(
+				"parados: 1009 (oficina), 1015 (revisão), 1017 (oficina), 1011 (documento vencido)");
 
 		// RN-10: "Abriu a OS" com os valores iniciais, autor da sessão.
 		List<Map<String, Object>> historico = historico(edson, "OS-0242");
@@ -378,7 +380,7 @@ class AberturaDaOsComOSeedTest {
 		assertThat(alteracoes(historico(edson, "OS-0239").getFirst())).containsExactly("impedeRodar: false → true");
 		assertThat(JsonPath.<String>read(ler(edson, o1017), "$.oficina.numero")).isEqualTo("OS-0239");
 		String inicio = entrar("diretor.lessa@exemplo.com.br").inicio().getContentAsString(StandardCharsets.UTF_8);
-		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".detalhes[*].valor")).containsExactly(3, 1);
+		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".detalhes[*].valor")).containsExactly(4);
 
 		int versao = JsonPath.read(corpo(sim), "$.os.versao");
 		assertThat(editar(edson, "OS-0239", edicaoDa0239(versao, os, false)).getStatus()).isEqualTo(200);

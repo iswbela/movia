@@ -163,7 +163,7 @@ class ViagensApiTest extends TesteIntegrado {
 		String inicioDeB = corpo(diretorB.inicio());
 		String bloco = "$.cartoes[*].blocos[?(@.chave == 'viagens')]";
 		assertThat(JsonPath.<List<Integer>>read(inicioDeB, bloco + ".principal.valor")).containsExactly(1);
-		assertThat(JsonPath.<List<Object>>read(inicioDeB, bloco + ".linhaDoTempo[*]")).hasSize(1);
+		assertThat(JsonPath.<List<String>>read(inicioDeB, bloco + ".principal.rotulo")).containsExactly("de 1 feita");
 		assertThat(inicioDeB).doesNotContain("Alfa", a.viagem().toString());
 	}
 

@@ -18,6 +18,12 @@ public interface LinhasDaEmpresa {
 	/** Todas as linhas, por código; com {@code contrato}, só as dele. */
 	List<Resumo> listar(UUID contrato);
 
+	/**
+	 * As linhas em que cada veículo está na escala padrão (037a, RN-11), pelo id do veículo, por código.
+	 * Veículo sem linha (reserva) fica de fora. Duas consultas para a empresa inteira.
+	 */
+	Map<UUID, List<Resumo>> linhasDosVeiculos();
+
 	/** A linha com os pontos e a escala padrão. */
 	Optional<Linha> buscar(UUID id);
 

@@ -75,9 +75,11 @@ final class CalculoDosConflitos {
 	 * @param destaques trechos do texto em negrito no Início (o prefixo, o nome, "3 viagens")
 	 * @param continuacao a frase sem o sujeito, para o Início juntar ao item do documento do mesmo veículo ou
 	 *        motorista ("Está escalado em 2 viagens: …"); nula na sobreposição
+	 * @param resumo a frase curta do Início (031, RN-6): "1009 escalado e na oficina", "Thiago Santos escalado e
+	 *        faltou", "viagem extra em conflito"
 	 */
 	record Conflito(String id, Tipo tipo, String rotulo, String texto, List<Citada> viagens, int inicio,
-			List<String> destaques, String continuacao) {
+			List<String> destaques, String continuacao, String resumo) {
 	}
 
 	private CalculoDosConflitos() {
@@ -124,6 +126,18 @@ final class CalculoDosConflitos {
 	 */
 	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir,
 			Map<UUID, Set<UUID>> afastados, Map<UUID, String> trechos, Map<UUID, String> ausentes) {
+		return calcular(viagens, indisponiveis, naoPodemDirigir, afastados, trechos, ausentes, Map.of());
+	}
+
+	/**
+	 * Como {@link #calcular(List, Map, Set, Map, Map, Map)}, com o fim do resumo de cada motorista que não vai
+	 * dirigir por um problema avisado (031, RN-6): "Thiago Santos escalado e faltou". Sem trecho, "não pode
+	 * dirigir" (o documento).
+	 * @param resumos motorista → o fim do resumo ("faltou", "não vai dirigir")
+	 */
+	static List<Conflito> calcular(List<Viagem> viagens, Map<UUID, Motivo> indisponiveis, Set<UUID> naoPodemDirigir,
+			Map<UUID, Set<UUID>> afastados, Map<UUID, String> trechos, Map<UUID, String> ausentes,
+			Map<UUID, String> resumos) {
 		List<Viagem> ativas = viagens.stream()
 			.filter(Viagem::ativa)
 			.filter(v -> v.saida() != null)
@@ -141,9 +155,11 @@ final class CalculoDosConflitos {
 						+ lista(doVeiculo) + ".";
 				String texto = nomeDoTipo(primeira.tipoDoVeiculo()) + " " + primeira.veiculo() + " "
 						+ (feminino ? motivo.feminino() : motivo.masculino()) + " e continua " + escalado;
+				String resumo = primeira.veiculo() + (feminino ? " escalada e " + motivo.resumoFeminino()
+						: " escalado e " + motivo.resumo());
 				conflitos.add(new Conflito("veiculo-" + veiculo, Tipo.VEICULO_INDISPONIVEL,
 						"Bloqueante · veículo indisponível", texto, citadas(doVeiculo), primeira.inicio(),
-						destaques(primeira.veiculo(), quantas(doVeiculo)), "Continua " + escalado));
+						destaques(primeira.veiculo(), quantas(doVeiculo)), "Continua " + escalado, resumo));
 			}
 		});
 
@@ -159,7 +175,8 @@ final class CalculoDosConflitos {
 				conflitos.add(new Conflito("motorista-" + motorista, Tipo.MOTORISTA_NAO_PODE_DIRIGIR,
 						"Bloqueante · motorista não pode dirigir", texto, citadas(citadas),
 						doMotorista.getFirst().inicio(), destaques(primeira.motorista(), quantas(citadas)),
-						"Está " + escalado));
+						"Está " + escalado,
+						primeira.motorista() + " escalado e " + resumos.getOrDefault(motorista, "não pode dirigir")));
 			}
 		});
 
@@ -172,7 +189,7 @@ final class CalculoDosConflitos {
 				conflitos.add(new Conflito("motorista-" + motorista, Tipo.MOTORISTA_AUSENTE,
 						"Bloqueante · motorista ausente", primeira.motorista() + " está " + ausente + " e está " + escalado,
 						citadas(programadas), primeira.inicio(), destaques(primeira.motorista(), quantas(programadas)),
-						"Está " + escalado));
+						"Está " + escalado, primeira.motorista() + " escalado e " + ausente));
 			}
 		});
 
@@ -186,7 +203,8 @@ final class CalculoDosConflitos {
 					conflitos.add(new Conflito("sobreposicao-" + a.id() + "-" + b.id(), Tipo.SOBREPOSICAO,
 							"Bloqueante · sobreposição de horário", sobreposicao(a, b, mesmoVeiculo, mesmoMotorista),
 							List.of(new Citada(a.id(), a.numero()), new Citada(b.id(), b.numero())), a.inicio(),
-							destaquesDaSobreposicao(a, mesmoVeiculo, mesmoMotorista), null));
+							destaquesDaSobreposicao(a, mesmoVeiculo, mesmoMotorista), null,
+							a.extra() || b.extra() ? "viagem extra em conflito" : "viagens em conflito de horário"));
 				}
 			}
 		}

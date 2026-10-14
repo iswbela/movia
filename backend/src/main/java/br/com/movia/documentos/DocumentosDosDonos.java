@@ -19,6 +19,15 @@ public interface DocumentosDosDonos {
 	/** Uma linha por tipo ativo do dono, na ordem do catálogo, com o documento atual (se houver). */
 	List<Linha> listar(DonoTipo donoTipo, UUID donoId);
 
+	/**
+	 * Uma linha por tipo ativo de cada dono, como {@link #listar}, de vários donos numa consulta (lista
+	 * de ônibus, 037a). Dono sem nenhum documento recebe as linhas sem data.
+	 */
+	Map<UUID, List<Linha>> listarDeVarios(DonoTipo donoTipo, Collection<UUID> donos);
+
+	/** As faixas de severidade da empresa (011a, RN-5): o "30" de "Vence em até 30 dias" (037a). */
+	FaixasDaEmpresa faixas();
+
 	/** Situação documental de vários donos numa data (lista de ônibus, escala). */
 	Map<UUID, SituacaoDocumental> situacoes(DonoTipo donoTipo, Collection<UUID> donos, LocalDate data);
 
@@ -109,6 +118,10 @@ public interface DocumentosDosDonos {
 	}
 
 	record Vencido(String tipo, LocalDate validade) {
+	}
+
+	/** Dias até a validade em que o documento fica crítico e em atenção. */
+	record FaixasDaEmpresa(int criticoDias, int atencaoDias) {
 	}
 
 }
