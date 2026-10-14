@@ -117,12 +117,20 @@ class ServicoDeRentabilidade {
 	}
 
 	Rentabilidade consultar() {
+		return consultar(null);
+	}
+
+	/**
+	 * A competência pedida (039, RN-2); nula, a última com custos. Sem custo na competência, a resposta vem
+	 * como a de quem não tem custo: competência nula e nenhum contrato.
+	 */
+	Rentabilidade consultar(YearMonth pedida) {
 		return transacao.execute(s -> {
 			List<LocalDate> competencias = competencias();
-			if (competencias.isEmpty()) {
-				return new Rentabilidade(null, 0, null, List.of());
+			if (competencias.isEmpty() || (pedida != null && !competencias.contains(pedida.atDay(1)))) {
+				return new Rentabilidade(null, competencias.size(), null, List.of());
 			}
-			YearMonth competencia = YearMonth.from(competencias.getFirst());
+			YearMonth competencia = pedida != null ? pedida : YearMonth.from(competencias.getFirst());
 			LocalDate dia1 = competencia.atDay(1);
 			List<Custo> custos = jdbc.sql("""
 					select contrato_id, combustivel, motoristas, manutencao, veiculos, motoristas_alocados

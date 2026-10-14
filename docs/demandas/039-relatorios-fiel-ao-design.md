@@ -1,7 +1,7 @@
 ---
 id: 039
 titulo: Deixar a tela Relatórios igual ao design atual
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [029, 026, 028]
 telas: ["docs/design/atual/Relatorios.dc.html (tela inteira, inclusive o script do fim)"]
@@ -197,6 +197,11 @@ Dados: seed local da IML (com 026, 028 e a extensão da 029), D = 06/10/2026, re
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend, `relatorios`:** a resposta de `GET /api/relatorios` ganha `dias` (um por dia do mês, até hoje no mês atual: previstas, realizadas, não realizadas, extras e os motivos das não realizadas, com a regra de contagem da 029), `extras` (extras concluídas no mês) e `veiculos` (veículos distintos das viagens concluídas). Tudo calculado na leitura, com as viagens que o serviço já lê; sem tabela e sem migração.
+- **Backend, `rentabilidade`:** `GET /api/rentabilidade` aceita `?competencia=AAAA-MM` (RN-2). Sem o parâmetro, segue como hoje (a última competência com custos); com ele, devolve a competência pedida ou a lista vazia se ela não tem custos. As contas da 028 não mudam.
+- **Frontend, `relatorios/`:** a tela é refeita pelo `Relatorios.dc.html`: cabeçalho com o botão-pílula do mês e "Exportar PDF" (Em breve), 4 cartões, rosca do faturamento, pontualidade por contrato, atrasos por motivo (até 6 linhas), viagens por dia com dica e o resultado por contrato. Medições e Rentabilidade são lidas pelos serviços que já existem (`MedicoesService.listar` e uma chamada nova com a competência), só para quem vê o Financeiro; a falha delas não derruba os quadros de operação. O painel do cliente da 029 não muda.
+- **Testes:** `RelatoriosComOSeedTest` e `RelatoriosApiTest` ganham os casos da 039 sem mexer nos números da 029; teste do parâmetro da rentabilidade; `relatorios.spec.ts` reescrito nos blocos de apresentação; `e2e/relatorios.spec.ts` ajustado ao botão-pílula e à tabela nova.
+- **Riscos:** a rosca e as barras são SVG/CSS próprios (sem biblioteca de gráfico); a contagem de veículos usa o veículo da viagem e não os trechos.
 ## Notas do dev
 Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/039-relatorios-fiel-ao-design`.
 
