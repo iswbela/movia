@@ -244,7 +244,9 @@ describe('Viagens (demanda 018a)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA-4: o painel da 007 com status, atraso, trechos, passageiros, pontos e "Em breve"', async () => {
+  // 032b: o painel no design 1b (linha do tempo, cartões, fatos e problemas). O detalhe completo está em
+  // viagens-032b.spec.ts; aqui ficam o que a 018a e a 023 pediam e continua valendo.
+  it('CA-4: o painel da 007 com status, atraso, trechos, passageiros, km e observação; fecha mantendo a aba', async () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(HOJE);
     http.expectOne('/api/viagens/v7/historico').flush([]);
@@ -254,35 +256,29 @@ describe('Viagens (demanda 018a)', () => {
 
     const painel = tela.querySelector('.painel')!;
     expect(texto(painel.querySelector('h2'))).toBe('Viagem 007');
-    expect(Array.from(painel.querySelectorAll('.selos > *')).map(texto)).toEqual([
-      '✓Concluída',
-      'Atrasada · 41 min',
+    expect(Array.from(painel.querySelectorAll('.titulo .pilula')).map(texto)).toEqual([
+      '!atrasada',
+      '41 min de atraso',
     ]);
-    const trechos = Array.from(painel.querySelectorAll('.trechos li')).map(texto);
-    expect(trechos[0]).toContain('Ônibus 1009');
-    expect(trechos[0]).toContain('Quebrou no ponto 2');
-    expect(trechos[1]).toContain('Ônibus 1007');
-    expect(texto(painel)).toContain('32/36');
+    const cartoes = Array.from(painel.querySelectorAll('.cartao')).map(texto);
+    expect(cartoes[0]).toContain('Ônibus 1009');
+    expect(cartoes[0]).toContain('Quebrou no ponto 2');
+    expect(cartoes[1]).toContain('Ônibus 1007');
+    expect(texto(painel)).toContain('32 de 36 embarcados');
     expect(texto(painel)).toContain('O 1009 quebrou no ponto 2');
     expect(texto(painel)).toContain('23 km');
-    expect(Array.from(painel.querySelectorAll('.pontos li')).map(texto)).toHaveLength(5);
-    expect(Array.from(painel.querySelectorAll('.em-breve li')).map(texto)).toEqual([
-      'Lista de passageiros Em breve',
-      'Checklist Em breve',
-    ]);
-    // 025: "Ver no mapa" substitui o "Mapa · Em breve".
+    // 025: "Ver no mapa" abaixo da linha do tempo.
     expect(painel.querySelector('a[href="/mapa?linha=302"]')!.textContent!.trim()).toBe(
       'Ver no mapa',
     );
-    expect(painel.querySelector('a[href="/cadastros/linhas/l302"]')).not.toBeNull();
-    expect(painel.querySelector('a[href="/cadastros/onibus/o1007"]')).not.toBeNull();
+    expect(painel.querySelector('a[href="/cadastros/onibus/o1009"]')).not.toBeNull();
 
     (painel.querySelector('.fechar') as HTMLElement).click();
     await atualizar();
     expect(url()).toBe('/viagens?aba=hoje');
   });
 
-  it('023 CA-4: a seção Ocorrências lista a OC-0405 com o link; sem ocorrência, a frase; erro com "Tentar de novo"', async () => {
+  it('023 CA-4: "Problemas ligados à viagem" lista a OC-0405 com o link; sem nada, a frase; erro com "Tentar de novo"', async () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(HOJE);
     http.expectOne('/api/viagens/v7/historico').flush([]);
@@ -290,11 +286,9 @@ describe('Viagens (demanda 018a)', () => {
     http.expectOne('/api/ocorrencias?viagem=v7').flush([OC_0405]);
     await atualizar();
     const painel = () => tela.querySelector('.painel')!;
-    const itens = Array.from(painel().querySelectorAll('.ocorrencias-da-viagem li')).map(texto);
-    expect(itens).toHaveLength(1);
-    for (const parte of ['OC-0405', 'Quebra', 'Em tratamento']) {
-      expect(itens[0]).toContain(parte);
-    }
+    expect(
+      Array.from(painel().querySelectorAll('.caixa-de-problema.ocorrencia')).map(texto),
+    ).toEqual(['OC-0405 · Quebra · Em tratamento']);
     expect(painel().querySelector('a[href="/ocorrencias/oc5"]')).not.toBeNull();
 
     await harness.navigateByUrl('/viagens/v1?aba=hoje');
@@ -308,10 +302,10 @@ describe('Viagens (demanda 018a)', () => {
     (painel().querySelector('.tentar') as HTMLElement).click();
     http.expectOne('/api/ocorrencias?viagem=v1').flush([]);
     await atualizar();
-    expect(texto(painel())).toContain('Nenhuma ocorrência nesta viagem.');
+    expect(texto(painel())).toContain('Nenhum problema registrado.');
   });
 
-  it('CA-4: a 053 com o selo "Extra"', async () => {
+  it('CA-4: a 053 extra aparece em "Tipo" como "Viagem extra", com a observação', async () => {
     await abrir('/viagens/v53?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(HOJE);
     http.expectOne('/api/ocorrencias?viagem=v53').flush([]);
@@ -324,7 +318,8 @@ describe('Viagens (demanda 018a)', () => {
     });
     await atualizar();
     const painel = tela.querySelector('.painel')!;
-    expect(texto(painel.querySelector('.selo-extra'))).toBe('Extra');
+    expect(Array.from(painel.querySelectorAll('.fatos dd')).map(texto)).toContain('Viagem extra');
+    expect(painel.querySelector('.selo-extra')).toBeNull();
     expect(texto(painel)).toContain('e-mail de 05/10');
   });
 
@@ -376,38 +371,26 @@ describe('Viagens (demanda 018a)', () => {
     expect(tela.querySelector('.painel')).not.toBeNull();
   });
 
-  it('polimento: painel com o horário previsto de cada ponto e as ocorrências com hora e gravidade', async () => {
+  it('polimento e 032b, RN-3: os pontos entram na linha do tempo com o horário previsto de cada um', async () => {
     await abrir('/viagens/v7?aba=hoje');
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(HOJE);
     http.expectOne('/api/viagens/v7/historico').flush([]);
     http.expectOne('/api/viagens/v7').flush(DETALHE_007);
-    http.expectOne('/api/ocorrencias?viagem=v7').flush([
-      OC_0405,
-      {
-        ...OC_0405,
-        id: 'oc9',
-        numero: 'OC-0399',
-        data: '2026-10-07',
-        hora: '07:00',
-        gravidade: 'baixa',
-        status: 'aberta',
-      },
-    ]);
+    http.expectOne('/api/ocorrencias?viagem=v7').flush([]);
     await atualizar();
 
-    const painel = tela.querySelector('.painel')!;
-    expect(Array.from(painel.querySelectorAll('.pontos li')).map(texto)).toEqual([
-      '05:10 Praça da CEMIG',
+    const etapas = Array.from(tela.querySelectorAll('.painel .etapa')).map(
+      (e) => `${texto(e.querySelector('.hora'))} ${texto(e.querySelector('.descricao'))}`,
+    );
+    expect(etapas).toEqual([
+      '05:10 Praça da CEMIG · prevista 05:10, real 05:10',
       '05:15 Av. Babita Camargos, 800',
       '05:21 Bairro Jardim Riacho',
       '05:26 Trevo de Betim',
-      '05:50 Portaria — Metalúrgica Ferrovale',
+      '05:28 Quebrou no ponto 2',
+      '06:05 ',
+      '06:31 Portaria — Metalúrgica Ferrovale · prevista 05:50, real 06:31 (+41 min)',
     ]);
-    const partes = (li: Element) => Array.from(li.children).map(texto);
-    const [quebra, outra] = Array.from(painel.querySelectorAll('.ocorrencias-da-viagem li'));
-    expect(partes(quebra)).toEqual(['05:28', 'OC-0405', 'Quebra', '▲Alta', '▸Em tratamento']);
-    // De outro dia, com a data.
-    expect(partes(outra)).toEqual(['07/10/2026 07:00', 'OC-0399', 'Quebra', '▼Baixa', '!Aberta']);
   });
 
   it('CA-5: a manutenção vê "sem permissão" e a lista não é pedida', async () => {

@@ -1,569 +1,382 @@
-<form class="painel" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+<form class="painel" [formGroup]="form" (ngSubmit)="pedirConfirmacao()" novalidate>
   <header class="cabecalho">
-    <h2 id="mv-titulo-painel">{{ titulo }}</h2>
-    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+    <div class="topo">
+      <h2 id="mv-titulo-painel">{{ titulo }}</h2>
+      <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+    </div>
+    <p class="apoio">{{ apoio }}</p>
   </header>
 
   <div class="corpo">
-    @if (modo !== 'corrigir') {
-      @if (estadoDasOpcoes() === 'erro') {
-        <p class="estado-das-listas" role="alert">
-          Não foi possível carregar os contratos. Verifique sua conexão e tente de novo.
-          <button type="button" class="link" (click)="carregarOpcoes()">Tentar de novo</button>
-        </p>
-      }
-
-      @if (modo === 'nova') {
-        <fieldset class="escolha">
-          <legend>Tipo</legend>
-          <div class="opcoes">
-            <button
-              type="button"
-              class="opcao"
-              [class.marcada]="form.controls.tipo.value === 'extra'"
-              [attr.aria-pressed]="form.controls.tipo.value === 'extra'"
-              (click)="escolherTipo('extra')"
-            >
-              Extra
-            </button>
-            <button
-              type="button"
-              class="opcao"
-              [class.marcada]="form.controls.tipo.value === 'regular'"
-              [attr.aria-pressed]="form.controls.tipo.value === 'regular'"
-              (click)="escolherTipo('regular')"
-            >
-              Regular avulsa
-            </button>
-          </div>
-        </fieldset>
-
-        <label class="campo">
-          Cliente e contrato
-          <select
-            formControlName="contratoId"
-            [attr.aria-invalid]="!!erroDe('contrato')"
-            (change)="escolherContrato($any($event.target).value)"
-            (blur)="tocou('contrato')"
-          >
-            <option value="">
-              {{ estadoDasOpcoes() === 'carregando' ? 'Carregando…' : 'Escolha o contrato' }}
-            </option>
-            @for (c of contratosNaData(); track c.id) {
-              <option [value]="c.id">{{ c.cliente }} · {{ c.numero }}</option>
-            }
-          </select>
-          @if (erroDe('contrato'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-      } @else {
-        <dl class="fixos">
-          <div>
-            <dt>Tipo</dt>
-            <dd>{{ form.controls.tipo.value === 'extra' ? 'Extra' : 'Regular' }}</dd>
-          </div>
-          <div>
-            <dt>Cliente e contrato</dt>
-            <dd>{{ viagem?.resumo?.cliente }} · {{ viagem?.resumo?.contrato }}</dd>
-          </div>
-        </dl>
-        <p class="dica">
-          Tipo, cliente e contrato não mudam. Para isso, cancele e crie outra viagem.
-        </p>
-      }
-
-      <div class="grade">
-        <label class="campo">
-          Linha
-          <select
-            formControlName="linhaId"
-            [attr.aria-invalid]="!!erroDe('linha')"
-            (change)="digitou('linha')"
-            (blur)="tocou('linha')"
-          >
-            <option value="">Escolha a linha</option>
-            @for (l of linhas(); track l.id) {
-              <option [value]="l.id">{{ l.codigo }} · {{ l.nome }}</option>
-            }
-          </select>
-          @if (erroDe('linha'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-        <label class="campo">
-          Data
-          <input
-            type="date"
-            formControlName="data"
-            [min]="hoje"
-            [attr.aria-invalid]="!!erroDe('data')"
-            (change)="digitou('data')"
-            (blur)="tocou('data')"
-          />
-          @if (erroDe('data'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-      </div>
-
-      <div class="grade">
-        <label class="campo">
-          Saída prevista
-          <input
-            formControlName="saida"
-            inputmode="numeric"
-            placeholder="HH:mm"
-            [attr.aria-invalid]="!!erroDe('saidaPrevista')"
-            (input)="digitou('saidaPrevista')"
-            (blur)="tocou('saidaPrevista')"
-          />
-          @if (erroDe('saidaPrevista'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-        @if (comDuracao()) {
-          <div class="campo">
-            Chegada prevista
-            <output class="calculada" aria-live="polite">{{ chegada() ?? '—' }}</output>
-            <span class="dica">Saída + {{ linha()?.duracaoMin }} min da linha.</span>
-          </div>
-        } @else {
-          <label class="campo">
-            Chegada prevista
-            <input
-              formControlName="chegada"
-              inputmode="numeric"
-              placeholder="HH:mm"
-              [attr.aria-invalid]="!!erroDe('chegadaPrevista')"
-              (input)="digitou('chegadaPrevista')"
-              (blur)="tocou('chegadaPrevista')"
-            />
-            @if (erroDe('chegadaPrevista'); as erro) {
-              <span class="erro" role="alert">{{ erro }}</span>
-            }
-          </label>
-        }
-      </div>
-
-      <div class="grade">
-        <label class="campo">
-          Turno
-          <select
-            formControlName="turnoId"
-            [attr.aria-invalid]="!!erroDe('turno')"
-            (change)="digitou('turno')"
-            (blur)="tocou('turno')"
-          >
-            <option value="">Escolha o turno</option>
-            @for (t of turnos(); track t.id) {
-              <option [value]="t.id">{{ t.codigo }} · {{ t.inicio }}–{{ t.fim }}</option>
-            }
-          </select>
-          @if (erroDe('turno'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-        <fieldset class="escolha">
-          <legend>Sentido</legend>
-          <div class="opcoes">
-            <button
-              type="button"
-              class="opcao"
-              [class.marcada]="form.controls.sentido.value === 'ida'"
-              [attr.aria-pressed]="form.controls.sentido.value === 'ida'"
-              (click)="escolherSentido('ida')"
-            >
-              Ida
-            </button>
-            <button
-              type="button"
-              class="opcao"
-              [class.marcada]="form.controls.sentido.value === 'volta'"
-              [attr.aria-pressed]="form.controls.sentido.value === 'volta'"
-              (click)="escolherSentido('volta')"
-            >
-              Volta
-            </button>
-          </div>
-        </fieldset>
-      </div>
-
-      <label class="campo curto">
-        Passageiros previstos
-        <input
-          formControlName="passageiros"
-          inputmode="numeric"
-          placeholder="1 a 99"
-          [attr.aria-invalid]="!!erroDe('passageirosPrevistos')"
-          (input)="digitou('passageirosPrevistos')"
-          (blur)="tocou('passageirosPrevistos')"
-        />
-        @if (erroDe('passageirosPrevistos'); as erro) {
-          <span class="erro" role="alert">{{ erro }}</span>
-        }
-      </label>
-
-      <div class="campo" role="group" aria-label="Ônibus">
-        Ônibus
-        @switch (estadoDosVeiculos()) {
-          @case ('carregando') {
-            <select disabled aria-busy="true">
-              <option>Carregando…</option>
-            </select>
-          }
-          @case ('erro') {
-            <span class="estado-das-listas" role="alert">
-              {{ falhaNasSugestoes }}
-              <button type="button" class="link" (click)="recarregarSugestoes()">
-                Tentar de novo
-              </button>
-            </span>
-          }
-          @case ('aguardando') {
-            <select disabled>
-              <option>Preencha a data e a saída</option>
-            </select>
-          }
-          @default {
-            <select
-              formControlName="veiculoId"
-              aria-label="Ônibus"
-              [attr.aria-invalid]="!!erroDe('veiculo')"
-              (change)="digitou('veiculo')"
-            >
-              <option value="">Ônibus a definir</option>
-              @if (sugeridosDeVeiculo().length) {
-                <optgroup label="Sugeridos">
-                  @for (o of sugeridosDeVeiculo(); track o.id) {
-                    <option [value]="o.id">{{ o.rotulo }} · {{ o.descricao }}</option>
-                  }
-                </optgroup>
-              }
-              @if (outrosVeiculos().length) {
-                <optgroup label="Com menos lugares">
-                  @for (o of outrosVeiculos(); track o.id) {
-                    <option [value]="o.id">{{ o.rotulo }} · {{ o.descricao }}</option>
-                  }
-                </optgroup>
-              }
-              @if (veiculosIndisponiveis().length) {
-                <optgroup label="Indisponíveis">
-                  @for (o of veiculosIndisponiveis(); track o.id) {
-                    <option class="indisponivel" [value]="o.id" disabled>
-                      {{ o.rotulo }} — {{ o.motivo }}
-                    </option>
-                  }
-                </optgroup>
-              }
-            </select>
-          }
-        }
-        @if (avisoDeLugares(); as aviso) {
-          <span class="aviso-de-lugares" role="status">{{ aviso }}</span>
-        }
-        @if (erroDe('veiculo'); as erro) {
-          <span class="erro" role="alert">{{ erro }}</span>
-          @if (sugeridosDeVeiculo()[0]; as s) {
-            <button type="button" class="link" (click)="usar('veiculo', s)">
-              Usar o {{ s.rotulo }}
-            </button>
-          }
-        }
-      </div>
-
-      <div class="campo" role="group" aria-label="Motorista">
-        Motorista
-        @switch (estadoDosMotoristas()) {
-          @case ('carregando') {
-            <select disabled aria-busy="true">
-              <option>Carregando…</option>
-            </select>
-          }
-          @case ('erro') {
-            <span class="estado-das-listas" role="alert">
-              {{ falhaNasSugestoes }}
-              <button type="button" class="link" (click)="recarregarSugestoes()">
-                Tentar de novo
-              </button>
-            </span>
-          }
-          @case ('aguardando') {
-            <select disabled>
-              <option>Preencha a data e a saída</option>
-            </select>
-          }
-          @default {
-            <select
-              formControlName="motoristaId"
-              aria-label="Motorista"
-              [attr.aria-invalid]="!!erroDe('motorista')"
-              (change)="digitou('motorista')"
-            >
-              <option value="">Motorista a definir</option>
-              @if (sugeridosDeMotorista().length) {
-                <optgroup label="Sugeridos">
-                  @for (o of sugeridosDeMotorista(); track o.id) {
-                    <option [value]="o.id">{{ o.rotulo }}</option>
-                  }
-                </optgroup>
-              }
-              @if (motoristasIndisponiveis().length) {
-                <optgroup label="Indisponíveis">
-                  @for (o of motoristasIndisponiveis(); track o.id) {
-                    <option class="indisponivel" [value]="o.id" disabled>
-                      {{ o.rotulo }} — {{ o.motivo }}
-                    </option>
-                  }
-                </optgroup>
-              }
-            </select>
-          }
-        }
-        @if (erroDe('motorista'); as erro) {
-          <span class="erro" role="alert">{{ erro }}</span>
-          @if (sugeridosDeMotorista()[0]; as s) {
-            <button type="button" class="link" (click)="usar('motorista', s)">
-              Usar {{ s.rotulo }}
-            </button>
-          }
-        }
-      </div>
-    } @else {
-      <p class="dica">
-        {{ viagem?.resumo?.cliente }} · linha {{ viagem?.resumo?.linha }} ·
-        {{ textoDaData(viagem?.resumo?.data ?? '') }}. Corrija o que aconteceu; o status não muda
-        aqui.
+    @if (estadoDasOpcoes() === 'erro') {
+      <p class="estado-das-listas" role="alert">
+        Não foi possível carregar os contratos. Verifique sua conexão e tente de novo.
+        <button type="button" class="link" (click)="carregarOpcoes()">Tentar de novo</button>
       </p>
+    }
 
-      @if (estadoDoAviso() === 'erro') {
-        <p class="estado-das-listas" role="alert">
-          Não foi possível conferir a medição.
-          <button type="button" class="link" (click)="carregarAviso()">Tentar de novo</button>
-        </p>
-      }
-      @if (avisoDeMedicao(); as aviso) {
-        <div class="aviso-de-medicao" role="alert">
-          <p>{{ aviso }}</p>
-          <label class="ciente">
-            <input type="checkbox" formControlName="ciente" />
-            Estou ciente
-          </label>
+    @if (modo === 'nova') {
+      <div class="grupo" role="group" aria-labelledby="mv-rotulo-tipo">
+        <span class="rotulo" id="mv-rotulo-tipo">Tipo</span>
+        <div class="pilulas">
+          <button
+            type="button"
+            class="pilula"
+            [class.marcada]="v().tipo === 'extra'"
+            [attr.aria-pressed]="v().tipo === 'extra'"
+            (click)="escolherTipo('extra')"
+          >
+            Extra
+          </button>
+          <button
+            type="button"
+            class="pilula"
+            [class.marcada]="v().tipo === 'regular'"
+            [attr.aria-pressed]="v().tipo === 'regular'"
+            (click)="escolherTipo('regular')"
+          >
+            Regular avulsa
+          </button>
         </div>
-      }
-
-      <div class="grade">
-        <label class="campo">
-          Saída real
-          <input
-            formControlName="saidaReal"
-            inputmode="numeric"
-            placeholder="HH:mm"
-            [attr.aria-invalid]="!!erroDe('saidaReal')"
-            (input)="digitou('saidaReal')"
-            (blur)="tocou('saidaReal')"
-          />
-          @if (erroDe('saidaReal'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-        <label class="campo">
-          Chegada real
-          <input
-            formControlName="chegadaReal"
-            inputmode="numeric"
-            placeholder="HH:mm"
-            [attr.aria-invalid]="!!erroDe('chegadaReal')"
-            (input)="digitou('chegadaReal')"
-            (blur)="tocou('chegadaReal')"
-          />
-          @if (erroDe('chegadaReal'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-      </div>
-
-      <label class="campo curto">
-        Passageiros embarcados
-        <input
-          formControlName="embarcados"
-          inputmode="numeric"
-          [attr.aria-invalid]="!!erroDe('passageirosEmbarcados')"
-          (input)="digitou('passageirosEmbarcados')"
-          (blur)="tocou('passageirosEmbarcados')"
-        />
-        @if (erroDe('passageirosEmbarcados'); as erro) {
-          <span class="erro" role="alert">{{ erro }}</span>
-        }
-      </label>
-
-      @if (comTrechos) {
-        <p class="nota-dos-trechos" role="note">{{ notaDosTrechos }}</p>
-      }
-
-      <div class="grade">
-        <div class="campo" role="group" aria-label="Ônibus">
-          Ônibus
-          @if (comTrechos) {
-            <input
-              class="so-leitura"
-              aria-label="Ônibus"
-              readonly
-              [value]="viagem?.resumo?.veiculo ?? '—'"
-            />
-          } @else {
-            @switch (estadoDosVeiculos()) {
-              @case ('carregando') {
-                <select disabled aria-busy="true">
-                  <option>Carregando…</option>
-                </select>
-              }
-              @case ('erro') {
-                <span class="estado-das-listas" role="alert">
-                  {{ falhaNasSugestoes }}
-                  <button type="button" class="link" (click)="recarregarSugestoes()">
-                    Tentar de novo
-                  </button>
-                </span>
-              }
-              @default {
-                <select
-                  formControlName="veiculoId"
-                  aria-label="Ônibus"
-                  (change)="digitou('veiculo')"
-                >
-                  <option value="">—</option>
-                  @for (o of veiculos(); track o.id) {
-                    <option [value]="o.id">{{ o.rotulo }}</option>
-                  }
-                </select>
-              }
-            }
-          }
-          @if (erroDe('veiculo'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </div>
-        <div class="campo" role="group" aria-label="Motorista">
-          Motorista
-          @switch (estadoDosMotoristas()) {
-            @case ('carregando') {
-              <select disabled aria-busy="true">
-                <option>Carregando…</option>
-              </select>
-            }
-            @case ('erro') {
-              <span class="estado-das-listas" role="alert">
-                {{ falhaNasSugestoes }}
-                <button type="button" class="link" (click)="recarregarSugestoes()">
-                  Tentar de novo
-                </button>
-              </span>
-            }
-            @default {
-              <select
-                formControlName="motoristaId"
-                aria-label="Motorista"
-                (change)="digitou('motorista')"
-              >
-                <option value="">—</option>
-                @for (o of motoristas(); track o.id) {
-                  <option [value]="o.id">{{ o.rotulo }}</option>
-                }
-              </select>
-            }
-          }
-          @if (erroDe('motorista'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </div>
-      </div>
-
-      <div class="grade">
-        <label class="campo">
-          Km inicial
-          <input
-            formControlName="kmInicial"
-            inputmode="numeric"
-            [readOnly]="comTrechos"
-            [class.so-leitura]="comTrechos"
-            [attr.aria-invalid]="!!erroDe('kmInicial')"
-            (input)="digitou('kmInicial')"
-            (blur)="tocou('kmInicial')"
-          />
-          @if (erroDe('kmInicial'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
-        <label class="campo">
-          Km final
-          <input
-            formControlName="kmFinal"
-            inputmode="numeric"
-            [readOnly]="comTrechos"
-            [class.so-leitura]="comTrechos"
-            [attr.aria-invalid]="!!erroDe('kmFinal')"
-            (input)="digitou('kmFinal')"
-            (blur)="tocou('kmFinal')"
-          />
-          @if (erroDe('kmFinal'); as erro) {
-            <span class="erro" role="alert">{{ erro }}</span>
-          }
-        </label>
       </div>
     }
+
+    <div class="grupo" role="group" aria-labelledby="mv-rotulo-cliente">
+      <span class="rotulo" id="mv-rotulo-cliente">Cliente</span>
+      <div class="pilulas">
+        @if (estadoDasOpcoes() === 'carregando') {
+          <span class="nota" aria-busy="true">Carregando…</span>
+        }
+        @for (c of pilulasDeCliente(); track c.id) {
+          <button
+            type="button"
+            class="pilula"
+            [class.marcada]="v().contratoId === c.id"
+            [class.fixa]="modo === 'editar'"
+            [attr.aria-pressed]="v().contratoId === c.id"
+            [attr.aria-disabled]="modo === 'editar' ? true : null"
+            (click)="escolherCliente(c.id)"
+          >
+            {{ c.rotulo }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (contrato()) {
+      <div class="grupo" role="group" aria-labelledby="mv-rotulo-linha">
+        <span class="rotulo" id="mv-rotulo-linha">Linha</span>
+        <div class="pilulas">
+          @for (l of linhas(); track l.id) {
+            <button
+              type="button"
+              class="pilula"
+              [title]="l.nome"
+              [class.marcada]="v().linhaId === l.id"
+              [attr.aria-pressed]="v().linhaId === l.id"
+              (click)="escolherLinha(l.id)"
+            >
+              {{ l.codigo }}
+            </button>
+          }
+        </div>
+        <p class="nota">{{ descricaoDaLinha() }}</p>
+      </div>
+    }
+
+    <div class="dois">
+      <label class="campo">
+        Data
+        <input type="date" formControlName="data" [min]="hoje" />
+      </label>
+      <label class="campo">
+        Saída
+        <input type="time" formControlName="saida" />
+      </label>
+    </div>
+    @if (textoDaChegada(); as chegou) {
+      <p class="chegada">{{ chegou }}</p>
+    } @else if (linha() && !comDuracao()) {
+      <label class="campo curto">
+        Chegada prevista
+        <input type="time" formControlName="chegada" />
+      </label>
+    }
+
+    <div class="linha-de-escolhas">
+      <div class="grupo" role="group" aria-labelledby="mv-rotulo-sentido">
+        <span class="rotulo" id="mv-rotulo-sentido">Sentido</span>
+        <div class="pilulas">
+          <button
+            type="button"
+            class="pilula"
+            [class.marcada]="v().sentido === 'ida'"
+            [attr.aria-pressed]="v().sentido === 'ida'"
+            (click)="escolherSentido('ida')"
+          >
+            Ida
+          </button>
+          <button
+            type="button"
+            class="pilula"
+            [class.marcada]="v().sentido === 'volta'"
+            [attr.aria-pressed]="v().sentido === 'volta'"
+            (click)="escolherSentido('volta')"
+          >
+            Volta
+          </button>
+        </div>
+      </div>
+      @if (contrato()) {
+        <div class="grupo" role="group" aria-labelledby="mv-rotulo-turno">
+          <span class="rotulo" id="mv-rotulo-turno">Turno</span>
+          <div class="pilulas">
+            @for (t of turnos(); track t.id) {
+              <button
+                type="button"
+                class="pilula"
+                [class.marcada]="v().turnoId === t.id"
+                [attr.aria-pressed]="v().turnoId === t.id"
+                (click)="escolherTurno(t.id)"
+              >
+                {{ t.codigo }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+      <label class="campo passageiros">
+        Passageiros previstos
+        <input type="number" min="1" max="99" formControlName="passageiros" />
+      </label>
+    </div>
+
+    <div class="escolha" role="group" aria-labelledby="mv-rotulo-onibus">
+      <div class="cabeca">
+        <span class="rotulo" id="mv-rotulo-onibus">Ônibus</span>
+        <span class="nota"
+          >livres no horário, compatíveis com o contrato e com documentos em dia</span
+        >
+      </div>
+      @switch (estadoDosVeiculos()) {
+        @case ('carregando') {
+          <p class="nota" aria-busy="true">Carregando…</p>
+        }
+        @case ('erro') {
+          <p class="estado-das-listas" role="alert">
+            {{ falhaNasSugestoes }}
+            <button type="button" class="link" (click)="recarregarSugestoes()">
+              Tentar de novo
+            </button>
+          </p>
+        }
+        @case ('aguardando') {
+          <p class="nota">Preencha a data e a saída</p>
+        }
+        @default {
+          <div class="cartoes">
+            @for (c of cartoesDeOnibus(); track c.id) {
+              <button
+                type="button"
+                class="cartao"
+                [class.marcado]="c.marcado"
+                [attr.aria-pressed]="c.marcado"
+                (click)="alternar('veiculo', c.id)"
+              >
+                <b>{{ c.rotulo }}</b
+                ><br /><span>{{ c.descricao }}</span>
+              </button>
+            }
+          </div>
+          @if (conflitoDoOnibus(); as c) {
+            <div class="conflito" role="alert">
+              <b>{{ c.texto }}</b>
+              @if (c.alternativa; as alt) {
+                <button type="button" class="grafite" (click)="usar('veiculo', alt.id)">
+                  Usar {{ alt.rotulo }}
+                </button>
+              }
+            </div>
+          }
+          @if (avisoDeLugares(); as aviso) {
+            <p class="lugares" role="status">{{ aviso }}</p>
+          }
+          @if (veiculosIndisponiveis().length) {
+            <div class="indisponiveis">
+              @for (l of veiculosIndisponiveis(); track $index) {
+                <span>{{ l }}</span>
+              }
+            </div>
+          }
+          <button type="button" class="ver-todos" (click)="todosOsVeiculos.set(!todosOsVeiculos())">
+            {{ todosOsVeiculos() ? 'Ocultar a lista completa' : 'Ver todos os ônibus' }}
+          </button>
+          @if (todosOsVeiculos()) {
+            <div class="todos">
+              @for (o of listaDeVeiculos(); track o.id) {
+                <button
+                  type="button"
+                  class="pilula pequena"
+                  [class.marcada]="v().veiculoId === o.id"
+                  [class.menos-lugares]="o.grupo === 'OUTRO'"
+                  [title]="o.grupo === 'OUTRO' ? (o.motivo ?? '') : (o.descricao ?? '')"
+                  [attr.aria-pressed]="v().veiculoId === o.id"
+                  (click)="usar('veiculo', o.id)"
+                >
+                  {{ o.rotulo }}
+                </button>
+              }
+            </div>
+          }
+        }
+      }
+      @if (estadoDosVeiculos() !== 'pronto' && conflitoDoOnibus(); as c) {
+        <div class="conflito" role="alert">
+          <b>{{ c.texto }}</b>
+          @if (c.alternativa; as alt) {
+            <button type="button" class="grafite" (click)="usar('veiculo', alt.id)">
+              Usar {{ alt.rotulo }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="escolha" role="group" aria-labelledby="mv-rotulo-motorista">
+      <div class="cabeca">
+        <span class="rotulo" id="mv-rotulo-motorista">Motorista</span>
+        <span class="nota">livres no horário e com documentos em dia</span>
+      </div>
+      @switch (estadoDosMotoristas()) {
+        @case ('carregando') {
+          <p class="nota" aria-busy="true">Carregando…</p>
+        }
+        @case ('erro') {
+          <p class="estado-das-listas" role="alert">
+            {{ falhaNasSugestoes }}
+            <button type="button" class="link" (click)="recarregarSugestoes()">
+              Tentar de novo
+            </button>
+          </p>
+        }
+        @case ('aguardando') {
+          <p class="nota">Preencha a data e a saída</p>
+        }
+        @default {
+          <div class="cartoes">
+            @for (c of cartoesDeMotorista(); track c.id) {
+              <button
+                type="button"
+                class="cartao"
+                [class.marcado]="c.marcado"
+                [attr.aria-pressed]="c.marcado"
+                (click)="alternar('motorista', c.id)"
+              >
+                <b>{{ c.rotulo }}</b
+                ><br /><span>{{ c.descricao }}</span>
+              </button>
+            }
+          </div>
+          @if (conflitoDoMotorista(); as c) {
+            <div class="conflito" role="alert">
+              <b>{{ c.texto }}</b>
+              @if (c.alternativa; as alt) {
+                <button type="button" class="grafite" (click)="usar('motorista', alt.id)">
+                  Usar {{ alt.rotulo }}
+                </button>
+              }
+            </div>
+          }
+          @if (motoristasIndisponiveis().length) {
+            <div class="indisponiveis">
+              @for (l of motoristasIndisponiveis(); track $index) {
+                <span>{{ l }}</span>
+              }
+            </div>
+          }
+          <button
+            type="button"
+            class="ver-todos"
+            (click)="todosOsMotoristas.set(!todosOsMotoristas())"
+          >
+            {{ todosOsMotoristas() ? 'Ocultar a lista completa' : 'Ver todos os motoristas' }}
+          </button>
+          @if (todosOsMotoristas()) {
+            <div class="todos">
+              @for (o of listaDeMotoristas(); track o.id) {
+                <button
+                  type="button"
+                  class="pilula pequena"
+                  [class.marcada]="v().motoristaId === o.id"
+                  [attr.aria-pressed]="v().motoristaId === o.id"
+                  title="livre neste horário"
+                  (click)="usar('motorista', o.id)"
+                >
+                  {{ o.rotulo }}
+                </button>
+              }
+            </div>
+          }
+        }
+      }
+      @if (estadoDosMotoristas() !== 'pronto' && conflitoDoMotorista(); as c) {
+        <div class="conflito" role="alert">
+          <b>{{ c.texto }}</b>
+          @if (c.alternativa; as alt) {
+            <button type="button" class="grafite" (click)="usar('motorista', alt.id)">
+              Usar {{ alt.rotulo }}
+            </button>
+          }
+        </div>
+      }
+    </div>
 
     <label class="campo">
       Observação
       <textarea
         formControlName="observacao"
-        rows="3"
+        rows="2"
         maxlength="500"
-        [attr.aria-invalid]="!!erroDe('observacao')"
-        (input)="digitou('observacao')"
+        placeholder="Opcional"
       ></textarea>
-      @if (erroDe('observacao'); as erro) {
-        <span class="erro" role="alert">{{ erro }}</span>
-      }
     </label>
-
-    @if (modo === 'corrigir') {
-      <label class="campo">
-        Motivo da correção
-        <textarea
-          formControlName="motivo"
-          rows="2"
-          maxlength="300"
-          placeholder="Ex.: Horário anotado errado pelo motorista"
-          [attr.aria-invalid]="!!erroDe('motivo')"
-          (input)="digitou('motivo')"
-          (blur)="tocou('motivo')"
-        ></textarea>
-        @if (erroDe('motivo'); as erro) {
-          <span class="erro" role="alert">{{ erro }}</span>
-        }
-      </label>
-    }
   </div>
 
   <footer class="rodape">
-    <span class="aviso" role="status">
-      @if (falha(); as mensagem) {
-        {{ mensagem }}
-      } @else if (tentouSalvar() && temErro()) {
-        Corrija os campos marcados para continuar.
-      }
-    </span>
-    <button type="button" class="secundario" [disabled]="salvando()" (click)="cancelar()">
-      Cancelar
-    </button>
-    <button
-      type="submit"
-      class="principal"
-      [disabled]="salvarDesabilitado()"
-      [attr.aria-busy]="salvando()"
-    >
-      {{ salvando() ? 'Salvando…' : 'Salvar' }}
+    <span class="dica" role="status">{{ dica() }}</span>
+    <button type="button" class="cinza" (click)="cancelar()">Cancelar</button>
+    <button type="submit" class="salvar" [disabled]="salvarDesabilitado()">
+      {{ modo === 'nova' ? 'Salvar viagem' : 'Salvar alterações' }}
     </button>
   </footer>
 </form>
+
+@if (confirmando()) {
+  @let c = confirmacao();
+  <div class="veu-da-confirmacao">
+    <div
+      class="confirmacao"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="mv-titulo-confirmacao"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+    >
+      <h3 id="mv-titulo-confirmacao">{{ c.titulo }}</h3>
+      @for (l of c.linhas; track $index) {
+        <p class="linha">{{ l }}</p>
+      }
+      @if (falha(); as mensagem) {
+        <p class="falha" role="alert">{{ mensagem }}</p>
+      }
+      <div class="acoes">
+        <button type="button" class="cinza" [disabled]="salvando()" (click)="voltar()">
+          Voltar
+        </button>
+        <button type="button" class="salvar" [disabled]="salvando()" (click)="salvar()">
+          {{ salvando() ? 'Salvando…' : c.confirmar }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

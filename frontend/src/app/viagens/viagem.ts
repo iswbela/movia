@@ -80,6 +80,27 @@ export interface Viagem {
   turnoId?: string;
   /** A versão gravada: a edição e a correção mandam a que o painel abriu (018d, RN-14). */
   versao?: number;
+  /** O que o painel no design mostra a mais (032b, RN-21). */
+  complemento?: ComplementoDaViagem;
+}
+
+/** Contato do cliente, ônibus, motorista e a marca de "regular avulsa" (032b, RN-21). */
+export interface ComplementoDaViagem {
+  /** "Sílvia Rangel"; nulo sem contato no cadastro do cliente. */
+  contatoDoCliente: string | null;
+  /** O ônibus da viagem e os dos trechos. */
+  onibus: OnibusDaViagem[];
+  motorista: { id: string; cnh: string | null; situacao: string } | null;
+  /** Regular criada à mão (018d): "Regular avulsa". */
+  avulsa: boolean;
+}
+
+export interface OnibusDaViagem {
+  id: string;
+  prefixo: string;
+  tipo: 'onibus' | 'micro' | 'van' | string;
+  lugares: number;
+  ano: number;
 }
 
 /** Um contrato do painel "Nova viagem" (GET /api/viagens/opcoes-da-nova, 018d, RN-1). */
@@ -91,8 +112,14 @@ export interface ContratoDaNova {
   vigenciaInicio: string | null;
   vigenciaFim: string | null;
   turnos: { id: string; codigo: string; inicio: string; fim: string }[];
-  /** Sem duração, a chegada é digitada (RN-1). */
-  linhas: { id: string; codigo: string; nome: string; duracaoMin: number | null }[];
+  /** Sem duração, a chegada é digitada (RN-1). Os km são do cadastro da linha (032b, RN-22). */
+  linhas: {
+    id: string;
+    codigo: string;
+    nome: string;
+    duracaoMin: number | null;
+    km?: number | null;
+  }[];
 }
 
 export type GrupoDaOpcao = 'SUGERIDO' | 'OUTRO' | 'INDISPONIVEL';
@@ -107,6 +134,14 @@ export interface OpcaoDeEscolha {
   descricao: string | null;
   /** "na oficina", "já está na volta das 18:05"; no OUTRO, o aviso de lugares. */
   motivo: string | null;
+  /** A frase da recusa ("Paulo Barbosa já está na volta das 18:05 — escolha outro."); nula no livre. */
+  recusa?: string | null;
+  /** Ônibus (032b, RN-22): "onibus", "micro" ou "van", os lugares e o ano; nulos no motorista. */
+  tipo?: string | null;
+  lugares?: number | null;
+  ano?: number | null;
+  /** Motorista (032b): a categoria da CNH; nula no ônibus. */
+  cnh?: string | null;
 }
 
 /** O horário para as sugestões. */

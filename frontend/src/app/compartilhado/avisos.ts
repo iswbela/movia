@@ -7,6 +7,8 @@ export interface Aviso {
   acao?: AcaoDoAviso;
   /** Uma segunda ação, depois da primeira (ex.: "Ver viagem" e "Desfazer" da criação, 018d). */
   outraAcao?: AcaoDoAviso;
+  /** Quanto tempo fica, em milissegundos; sem valor, 10 segundos (ex.: o "Desfeito." de 3 s, 032b). */
+  duracaoMs?: number;
 }
 
 export interface AcaoDoAviso {
@@ -15,6 +17,8 @@ export interface AcaoDoAviso {
   /** Parâmetros do endereço junto com a rota. */
   parametros?: Record<string, string>;
   executar?: () => void;
+  /** No estilo do design de Viagens (032b, RN-20): em negrito e salmão, sem sublinhado. */
+  forte?: boolean;
 }
 
 /** Avisos de rotina no rodapé da tela (ex.: "O 1019 foi cadastrado."), que somem em 10 segundos. */
@@ -28,7 +32,7 @@ export class AvisosService {
   mostrar(aviso: Aviso): void {
     clearTimeout(this.temporizador);
     this.estado.set(aviso);
-    this.temporizador = setTimeout(() => this.fechar(), 10_000);
+    this.temporizador = setTimeout(() => this.fechar(), aviso.duracaoMs ?? 10_000);
   }
 
   fechar(): void {
@@ -44,10 +48,14 @@ export class AvisosService {
       <div class="aviso" role="status">
         <span class="texto">{{ aviso.texto }}</span>
         @if (aviso.acao; as acao) {
-          <button type="button" class="acao" (click)="seguir(acao)">{{ acao.rotulo }}</button>
+          <button type="button" class="acao" [class.forte]="acao.forte" (click)="seguir(acao)">
+            {{ acao.rotulo }}
+          </button>
         }
         @if (aviso.outraAcao; as outra) {
-          <button type="button" class="acao" (click)="seguir(outra)">{{ outra.rotulo }}</button>
+          <button type="button" class="acao" [class.forte]="outra.forte" (click)="seguir(outra)">
+            {{ outra.rotulo }}
+          </button>
         }
         <button type="button" class="fechar" aria-label="Fechar aviso" (click)="avisos.fechar()">
           ×
@@ -86,6 +94,11 @@ export class AvisosService {
       text-decoration: underline;
       text-underline-offset: 3px;
       white-space: nowrap;
+    }
+    .acao.forte {
+      color: #ff9783;
+      font-weight: 700;
+      text-decoration: none;
     }
     .fechar {
       padding: 0 4px;
