@@ -24,6 +24,29 @@ public final class BancoComOSeed {
 	private BancoComOSeed() {
 	}
 
+	/**
+	 * A conferência de prazos das 04:30 do dia da massa concluída nas empresas dadas (017b): sem ela, às 06:40 o
+	 * administrador e o diretor veem o item "Sistema · prazos" em "Precisa de você agora". Não duplica.
+	 */
+	public static void conferenciaDePrazosConcluida(String nome, String... empresas) throws SQLException {
+		String url = PostgresDeTeste.container().getJdbcUrl().replace("/movia", "/" + nome);
+		for (String empresa : empresas) {
+			try (Connection c = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
+					Statement st = c.createStatement()) {
+				c.setAutoCommit(false);
+				st.execute("select set_config('app.empresa_id', '" + java.util.UUID.fromString(empresa) + "', true)");
+				st.execute("""
+						insert into movia.conferencia_de_prazos (id, empresa_id, dia, iniciada_em, terminada_em, inicio,
+						    resultado)
+						select gen_random_uuid(), movia.empresa_atual(), date '%1$s', timestamptz '%1$s 04:30-03',
+						       timestamptz '%1$s 04:30-03', 'agendada', 'concluida'
+						 where not exists (select 1 from movia.conferencia_de_prazos where dia = date '%1$s')"""
+					.formatted(DIA_DA_MASSA));
+				c.commit();
+			}
+		}
+	}
+
 	/** Cria o banco vazio (recriado a cada contexto) e registra a aplicação e o Flyway nele. */
 	public static void registrar(DynamicPropertyRegistry registro, String nome) {
 		registrar(registro, nome, DIA_DA_MASSA);

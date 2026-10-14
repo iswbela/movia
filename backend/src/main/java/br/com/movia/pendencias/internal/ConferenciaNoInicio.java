@@ -19,6 +19,8 @@ class ConferenciaNoInicio implements ContribuicaoDoInicio {
 
 	static final String ROTULO = "Sistema · prazos";
 	static final String TEXTO = "A conferência de prazos de hoje não terminou. Os responsáveis podem estar desatualizados.";
+	/** A frase curta do cartão "Precisa de atenção" e das Notificações (031, RN-6). */
+	static final String RESUMO = "conferência de prazos não terminou";
 	static final Set<Perfil> PERFIS = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR);
 
 	private final ConferenciaDePrazos conferencia;
@@ -38,7 +40,7 @@ class ConferenciaNoInicio implements ContribuicaoDoInicio {
 		}
 		LocalDateTime desde = s.desde() == null ? null : LocalDateTime.ofInstant(s.desde(), ServicoDePendencias.FUSO);
 		return new Contribuicao(List.of(), List.of(new Item(ROTULO, TEXTO, Severidade.ATENCAO, "Ver alertas", "/alertas",
-				desde, PERFIS, List.of(), null, null)));
+				desde, PERFIS, List.of(), null, null, RESUMO)));
 	}
 
 }

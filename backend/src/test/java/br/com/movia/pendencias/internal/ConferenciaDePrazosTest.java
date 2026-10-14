@@ -281,6 +281,7 @@ class ConferenciaDePrazosTest extends TesteIntegrado {
 		assertThat(itemDoSistema(a.diretor())).singleElement().satisfies(i -> assertThat(i)
 			.containsEntry("severidade", "ATENCAO")
 			.containsEntry("texto", "A conferência de prazos de hoje não terminou. Os responsáveis podem estar desatualizados.")
+			.containsEntry("resumo", "conferência de prazos não terminou")
 			.containsEntry("acao", "Ver alertas")
 			.containsEntry("rota", "/alertas"));
 		assertThat(JsonPath.<String>read(ler(b.diretor(), "/api/prazos/conferencia"), "$.situacao")).isEqualTo("em_dia");
