@@ -177,12 +177,24 @@ final class CalculoDoEnvio {
 	record Afetado(UUID id, String nome, String linha, String telefone, String whatsapp) {
 	}
 
-	/** @param texto o cabeçalho e uma linha por motorista, para colar num grupo */
-	record Mensagem(String texto, List<Afetado> motoristas) {
+	/**
+	 * @param texto o cabeçalho, uma linha por motorista e, com o telefone da empresa, o rodapé; para colar num
+	 *        grupo
+	 * @param rodape "Dúvidas: (31) 3333-4444." (demanda 035, RN-5), ou nulo sem telefone da empresa
+	 */
+	record Mensagem(String texto, List<Afetado> motoristas, String rodape) {
 	}
 
 	static Mensagem mensagem(Mudancas mudancas, String empresa, LocalDate dia, Map<UUID, String> telefones) {
+		return mensagem(mudancas, empresa, dia, telefones, null);
+	}
+
+	/** @param contato telefone da empresa (só dígitos), ou nulo: vira o rodapé "Dúvidas: …" (demanda 035, RN-5) */
+	static Mensagem mensagem(Mudancas mudancas, String empresa, LocalDate dia, Map<UUID, String> telefones,
+			String contato) {
 		String cabecalho = "*" + empresa + " — escala de hoje (" + dia.format(DIA_E_MES) + ") alterada*";
+		String rodape = rodape(contato);
+		String fim = rodape == null ? "" : "\n" + rodape;
 		Map<UUID, List<Item>> porMotorista = new LinkedHashMap<>();
 		mudancas.itens()
 			.stream()
@@ -199,10 +211,16 @@ final class CalculoDoEnvio {
 			frases.stream().skip(1).forEach(f -> linha.append(' ').append(maiuscula(f)));
 			String telefone = telefones.get(id);
 			afetados.add(new Afetado(id, nome, linha.toString(), formatarTelefone(telefone),
-					whatsapp(telefone, cabecalho + "\n" + linha)));
+					whatsapp(telefone, cabecalho + "\n" + linha + fim)));
 		});
-		String texto = cabecalho + afetados.stream().map(a -> "\n" + a.linha()).collect(Collectors.joining());
-		return new Mensagem(texto, afetados);
+		String texto = cabecalho + afetados.stream().map(a -> "\n" + a.linha()).collect(Collectors.joining()) + fim;
+		return new Mensagem(texto, afetados, rodape);
+	}
+
+	/** "Dúvidas: (31) 3333-4444." com o telefone da empresa; nulo sem ele (demanda 035, RN-5). */
+	static String rodape(String contato) {
+		String formatado = formatarTelefone(contato);
+		return formatado == null ? null : "Dúvidas: " + formatado + ".";
 	}
 
 	/** As frases de um motorista em ordem de saída; as trocas de veículo iguais na mesma linha juntas. */

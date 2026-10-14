@@ -30,6 +30,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.movia.empresas.AcessoNaEmpresa;
+import br.com.movia.empresas.DadosDaEmpresa;
+import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.Perfil;
 import br.com.movia.empresas.SenhaPropriaCriada;
 import br.com.movia.empresas.UsuarioLogado;
@@ -71,9 +73,17 @@ class SessaoController {
 	 * Estado da sessão. Antes de escolher a empresa, {@code empresa} e {@code perfil} vêm nulos e
 	 * {@code empresas} traz as opções. Com {@code criarSenha}, a sessão só pode criar a senha e sair
 	 * (RN-4 da 009), sem empresa e sem opções.
+	 *
+	 * @param logo id do logo atual da empresa, para o menu (demanda 035, RN-6); nulo sem logo
 	 */
 	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
-			boolean criarSenha) {
+			boolean criarSenha, UUID logo) {
+
+		Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
+				boolean criarSenha) {
+			this(usuario, empresa, perfil, empresas, criarSenha, null);
+		}
+
 	}
 
 	private final AcessoJdbc acesso;
@@ -84,10 +94,12 @@ class SessaoController {
 	private final ApplicationEventPublisher eventos;
 	private final TentativasDeLogin tentativas;
 	private final TransactionTemplate transacao;
+	private final DadosDaEmpresa dadosDaEmpresa;
 
 	SessaoController(AcessoJdbc acesso, PasswordEncoder senhas, SecurityContextRepository contextos,
 			ConfiguracaoDeSessao config, ApplicationEventPublisher eventos, TentativasDeLogin tentativas,
-			TransactionTemplate transacao) {
+			TransactionTemplate transacao, DadosDaEmpresa dadosDaEmpresa) {
+		this.dadosDaEmpresa = dadosDaEmpresa;
 		this.eventos = eventos;
 		this.transacao = transacao;
 		this.tentativas = tentativas;
@@ -308,9 +320,11 @@ class SessaoController {
 		}
 		EmpresaDaSessao empresa = usuario.empresa();
 		Perfil perfil = usuario.perfil();
-		return new Sessao(quem, new Opcao(empresa.id(), empresa.codigo(), empresa.nome()),
+		// O nome e o logo vigentes, lidos a cada vez: o administrador pode mudá-los (demanda 035, RN-3 e RN-6).
+		DadosDaEmpresa.Dados atuais = EmpresaContexto.executarComo(empresa.id(), dadosDaEmpresa::ler);
+		return new Sessao(quem, new Opcao(empresa.id(), empresa.codigo(), atuais.nome()),
 				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of(),
-				false);
+				false, atuais.logo() == null ? null : atuais.logo().id());
 	}
 
 }

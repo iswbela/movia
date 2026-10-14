@@ -349,7 +349,6 @@ Em 08/10/2026, entraram as demandas 007 a 010 (administradores e usuários), ped
 
 **Demandas futuras ainda sem número** (registradas nas notas das demandas 004 a 006):
 - casca de celular (barra inferior);
-- upload de logo por empresa;
 - exportar listas em Excel e PDF;
 - fotos do ônibus;
 - excluir ônibus sem viagem nem manutenção;

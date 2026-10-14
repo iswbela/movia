@@ -442,3 +442,15 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o arquivo trafega até três vezes (ler, conferir, importar); com o limite de 5 MB, é aceitável e evita guardar dado que não é da frota (LGPD);
   - a lista de títulos sugeridos (RN-10) é hipótese até a planilha do diretor chegar (P-7 da 012);
   - acima de 12 MB, o limite do servidor responde com a mensagem do anexo de documento (10 MB); a tela não deixa enviar acima de 5 MB.
+
+## ADR-032 — Configurações da empresa: o nome pela coluna, cada configuração no seu dono e a tela num módulo próprio
+- **Contexto:** a 035 deixa o administrador da empresa mudar o nome, o telefone e o logo da empresa, as faixas dos prazos dos documentos (ADR-025) e os limites da preventiva "próxima" (024). A V1 fechou a tabela `empresa` para a aplicação ("cadastro de empresas não é da aplicação"), e cada configuração já tinha, ou passa a ter, um módulo dono.
+- **Decisão (12/10/2026, demanda 035):**
+  - **Nome da empresa:** exceção pequena e explícita, na V54: `GRANT UPDATE (nome) ON movia.empresa` ao papel da aplicação. Só a coluna `nome` pode mudar; a política `empresa_isolamento` (FOR ALL, `USING` e `WITH CHECK` pela empresa do contexto) limita a mudança à linha da própria empresa. Inserir, apagar e mudar código, situação ou data continuam fechados. O código de 3 letras não muda pela aplicação.
+  - **Donos:** nome, telefone e logo atual são do módulo `empresas` (`DadosDaEmpresa`; tabelas `empresa_dados` e `empresa_logo`); as faixas, do `documentos` (`FaixasDosPrazos`, sobre a `faixa_severidade` da V16); os limites da preventiva, do `manutencao` (`LimitesDaPreventiva`, tabela `preventiva_limite`, sem linha valem 1.000 km e 15 dias). O arquivo do logo vai para o object storage dos documentos (ADR-024) pela API pública `documentos.ArquivosDaEmpresa` (chave `<empresa>/logo/<uuid>`, sem o nome do arquivo); trocar ou remover só muda o logo atual, e todo logo enviado fica registrado em `empresa_logo` (nada se apaga).
+  - **Módulo `configuracoes`:** só a tela (rotas `/api/configuracoes`). Ele não tem tabela: grava pelo dono, confere a versão de cada seção (409 para quem salvou com a tela velha) e registra no histórico da empresa (entidade `configuracoes`, registro = id da empresa) na mesma transação. Nenhum módulo depende dele. A escala lê o telefone por `DadosDaEmpresa` para o rodapé da mensagem da 015c.
+  - **Sessão:** `GET /api/sessao` passa a ler o nome vigente e o id do logo atual da empresa a cada chamada (antes, o nome ficava guardado no login), para o menu de todos os perfis acompanhar a mudança.
+- **Consequências:**
+  - uma linha a mais por empresa em `empresa_dados` e em `preventiva_limite` só depois da primeira gravação;
+  - o logo sai por `GET /api/configuracoes/logo` para toda a gestão da empresa, com cache privado de um dia; o endereço leva o id do logo, então a troca aparece na hora;
+  - mudar o código ou criar empresas continua com a equipe Movia, no banco.
