@@ -82,6 +82,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Decisão (07/10/2026):** a tela Mapa segue o design, mas com **posições fictícias** e o selo "dados de exemplo". Não há rastreador nem GPS no MVP.
 - **Pendente:** fonte real das posições (rastreador, fornecedor e API), decidida depois.
 - **Atualização (09/10/2026, demanda 025):** as posições deixam de ser "fictícias" e passam a ser **estimadas** pelo horário e pelos pontos da linha: início = saída real (ou a prevista), duração = chegada prevista − saída prevista, e o veículo anda em linha reta entre os pontos, proporcional ao tempo (025, RN-3). O campo `posicao` da massa, que simula um rastreador, não é usado. A tela e o Início mostram "Posição estimada às HH:MM — sem rastreador" no lugar do selo "dados de exemplo".
+- **Atualização (14/10/2026, demanda 040):** o Mapa mostra a **frota inteira**, cada ônibus com uma situação calculada na leitura (em viagem, aguardando no destino, na garagem, na oficina ou parado por documento). Os parados ficam no último ponto do sentido da última viagem concluída (a portaria na ida, o primeiro ponto na volta) ou no **local da garagem** cadastrado por empresa (tabela `movia.garagem`, V58, com RLS). Sempre posição estimada: nada de "ao vivo", velocidade nem "GPS há N s". Sem garagem cadastrada, os ônibus da garagem ficam só na lista, com o aviso "Local da garagem não cadastrado".
 
 ## ADR-014 — Maven como ferramenta de build do backend
 - **Decisão (07/10/2026):** Maven, com o wrapper (`./mvnw`) versionado.
