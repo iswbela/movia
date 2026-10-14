@@ -138,11 +138,14 @@ describe('Passo Documentos do painel (demanda 011c)', () => {
     expect(texto(linha('CRLV').querySelector('.aviso')!)).toBe(AVISO);
   });
 
-  it('RN-10: arquivo escolhido mostra "✓ nome" e "Trocar arquivo"; tipo não aceito é recusado', async () => {
+  it('RN-10 (e 037c RN-10): arquivo escolhido vira "✓ arquivo anexado" com o nome; tipo não aceito é recusado', async () => {
     await montar(TIPOS_DE_VEICULO);
     await escolher('CRLV', pdf('crlv-1019.pdf'));
-    expect(texto(linha('CRLV').querySelector('.escolhido')!)).toBe('✓ crlv-1019.pdf');
-    expect(texto(linha('CRLV').querySelector('.arquivo')!)).toContain('Trocar arquivo');
+    expect(texto(linha('CRLV').querySelector('.anexado')!)).toBe('✓ arquivo anexado');
+    expect(linha('CRLV').querySelector('.anexado')!.getAttribute('aria-label')).toBe(
+      'Trocar arquivo de CRLV (crlv-1019.pdf)',
+    );
+    expect(texto(linha('CRLV').querySelector('.escolhido')!)).toBe('crlv-1019.pdf');
     await escolher(
       'Seguro',
       new File(['x'], 'planilha.xlsx', { type: 'application/vnd.ms-excel' }),

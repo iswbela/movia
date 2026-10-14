@@ -103,6 +103,8 @@ export interface DetalheDaImportacao {
 
 /** Textos que mudam com o que se importa (ônibus na 012, motoristas na 012b). */
 export interface TextosDaImportacao {
+  /** "Importar planilha da frota" (037c, RN-14); sem ele, "Importar planilha". */
+  titulo?: string;
   /** "Você não precisa digitar tudo: o sistema lê a planilha que você já usa." */
   apresentacao: string;
   /** Mensagem da planilha acima de 5 MB (a mesma da API). */
@@ -115,8 +117,15 @@ export interface TextosDaImportacao {
   botao: (n: number) => string;
   /** "Nenhum ônibus novo para importar." */
   nenhumNovo: string;
-  /** Os avisos do resumo, pela marca da API (ex.: `sem_data`, `parado`). */
-  marcas: Record<string, { texto: (n: number) => string; atencao: boolean }>;
+  /**
+   * Os avisos do resumo, pela marca da API (ex.: `sem_data`, `parado`). Na faixa do passo de conferir
+   * (037c, RN-17), o número vem grande e o `rotulo` em negrito, com o `detalhe` depois do "·"; sem
+   * `rotulo`, vale o `texto` sem o número.
+   */
+  marcas: Record<
+    string,
+    { texto: (n: number) => string; atencao: boolean; rotulo?: (n: number) => string; detalhe?: string }
+  >;
   /** Rota da ficha de um cadastro, para o link no detalhe da importação. */
   rotaDaFicha: (id: string) => string[];
 }
@@ -191,6 +200,68 @@ export function emLista(itens: string[]): string {
 
 export function linhasComErro(n: number): string {
   return `${n} ${n === 1 ? 'linha com erro' : 'linhas com erro'}`;
+}
+
+/** Uma faixa do resumo do passo de conferir (037c, RN-17): o número grande, o rótulo e o detalhe. */
+export interface FaixaDaConferencia {
+  /** O filtro da lista ao clicar: a situação da linha ou `marca:<marca>`. */
+  filtro: string;
+  numero: number;
+  rotulo: string;
+  detalhe: string | null;
+  tom: 'novo' | 'ja' | 'erro' | 'marca';
+}
+
+/** "1019, 1020 e 1021": a identificação dos novos (a 1ª coluna), até 5, depois "e mais N". */
+export function novosNaFaixa(c: Conferencia): string | null {
+  const ids = c.linhas.filter((l) => l.situacao === 'NOVO').map((l) => l.identificacao[0]).filter((x) => !!x);
+  if (!ids.length) {
+    return null;
+  }
+  return ids.length <= 5 ? emLista(ids) : `${ids.slice(0, 5).join(', ')} e mais ${ids.length - 5}`;
+}
+
+/** Tira o número do começo: "3 ônibus novos" vira "ônibus novos". */
+function semONumero(texto: string, n: number): string {
+  return texto.startsWith(`${n} `) ? texto.slice(String(n).length + 1) : texto;
+}
+
+/** As faixas do passo de conferir (037c, RN-17); as com zero não aparecem, menos a dos novos. */
+export function faixasDaConferencia(c: Conferencia, textos: TextosDaImportacao): FaixaDaConferencia[] {
+  const faixas: FaixaDaConferencia[] = [
+    { filtro: 'NOVO', numero: c.novos, rotulo: semONumero(textos.novos(c.novos), c.novos), detalhe: novosNaFaixa(c), tom: 'novo' },
+  ];
+  if (c.jaCadastrados > 0) {
+    faixas.push({
+      filtro: 'JA_CADASTRADO',
+      numero: c.jaCadastrados,
+      rotulo: semONumero(jaCadastrados(c.jaCadastrados), c.jaCadastrados),
+      detalhe: 'sem mudança',
+      tom: 'ja',
+    });
+  }
+  if (c.comErro > 0) {
+    faixas.push({
+      filtro: 'COM_ERRO',
+      numero: c.comErro,
+      rotulo: semONumero(linhasComErro(c.comErro), c.comErro),
+      detalhe: c.comErro === 1 ? 'fica de fora' : 'ficam de fora',
+      tom: 'erro',
+    });
+  }
+  for (const [marca, t] of Object.entries(textos.marcas)) {
+    const n = c.marcas[marca] ?? 0;
+    if (n > 0) {
+      faixas.push({
+        filtro: `marca:${marca}`,
+        numero: n,
+        rotulo: t.rotulo ? t.rotulo(n) : semONumero(t.texto(n), n),
+        detalhe: t.detalhe ?? null,
+        tom: 'marca',
+      });
+    }
+  }
+  return faixas;
 }
 
 export function jaCadastrados(n: number): string {

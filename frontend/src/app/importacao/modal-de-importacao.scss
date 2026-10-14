@@ -3,80 +3,24 @@
   display: block;
 }
 
+/* Padrão dos modais do design (037c, RN-11 e RN-14): cartão de 620 px, cantos de 22 px, sem barra de passos. */
 .modal {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: min(980px, calc(100vw - 48px));
+  width: min(620px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
+  padding: 28px 30px;
   background: var(--mv-cor-branco);
   border-radius: 22px;
   box-shadow: 0 24px 64px rgba(20, 24, 40, 0.2);
   font-family: var(--mv-fonte);
-}
-
-.cabecalho {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 22px 28px 0;
 
   h2 {
     margin: 0;
-    font: 600 22px/1.25 var(--mv-fonte);
+    font: 800 22px/1.25 var(--mv-fonte);
     letter-spacing: -0.01em;
     color: var(--mv-lista-texto);
-  }
-}
-
-.fechar {
-  margin-left: auto;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--mv-lista-apoio);
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--mv-lista-divisor);
-  }
-}
-
-/* Barra de passos, como a do painel da 011c (RN-7 de lá). */
-.passos {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  padding: 14px 28px 0;
-}
-
-.passo {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--mv-lista-apoio);
-  font: 700 14px/1.2 var(--mv-fonte);
-  text-align: left;
-  cursor: pointer;
-
-  .barra {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--mv-lista-divisor);
-  }
-
-  &.feito {
-    color: var(--mv-lista-texto);
-
-    .barra {
-      background: var(--mv-lista-grafite);
-    }
   }
 }
 
@@ -84,31 +28,30 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 28px 8px;
+  padding-top: 16px;
 }
 
+/* "Você não precisa digitar tudo: …", em todos os passos, acima dos botões (RN-14). */
 .apresentacao {
-  margin: 0 0 14px;
-  font: 400 15px/1.55 var(--mv-fonte);
-  color: var(--mv-lista-secundario);
+  margin: 14px 0 0;
+  font: 400 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
 }
 
-/* Área tracejada de arrastar (design §C.8; padrão da 011a). */
+/* Área tracejada de arrastar (RN-15). */
 .area {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 28px 20px;
+  padding: 40px 24px;
   border: 2px dashed var(--mv-lista-borda-caixa);
   border-radius: 18px;
-  background: var(--mv-casca-fundo);
   color: var(--mv-lista-apoio);
   text-align: center;
 
   &.arrastando {
-    border-color: var(--mv-cor-marca);
-    background: var(--mv-cor-marca-suave);
+    border-color: var(--mv-lista-grafite);
+    background: var(--mv-lista-linha-hover);
   }
 
   &.com-erro {
@@ -116,19 +59,26 @@
   }
 }
 
+.ou {
+  margin: 2px 0 0;
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
 .convite,
 .lendo {
-  margin: 0;
-  font: 600 15px/1.4 var(--mv-fonte);
-  color: var(--mv-lista-texto);
+  margin: 8px 0 0;
+  font: 700 15px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
 }
 
 .escolher {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--mv-cor-marca);
+  color: var(--mv-lista-texto);
   font: inherit;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -139,6 +89,10 @@
   margin: 0;
   font: 400 14px/1.4 var(--mv-fonte);
   color: var(--mv-lista-apoio);
+}
+
+.corpo > .dica {
+  margin-top: 10px;
 }
 
 .escondido {
@@ -313,15 +267,78 @@ select {
   }
 }
 
-.ligacao {
-  .exemplos {
-    color: var(--mv-lista-secundario);
+.rolagem {
+  overflow-x: auto;
+}
+
+/* A faixa do arquivo e "Colunas encontradas" (RN-16). */
+.faixa-do-arquivo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-casca-fundo);
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  svg {
+    flex: none;
+    color: var(--mv-onibus-pronto-texto);
   }
 
-  .ignorada th,
-  .ignorada .exemplos {
+  b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.titulo-das-colunas {
+  margin: 16px 0 4px;
+  font: 800 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.colunas-encontradas {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.coluna-encontrada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+  font: 400 14px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+
+  select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  &.ignorada .titulo-da-coluna,
+  &.ignorada .exemplo {
     color: var(--mv-lista-apoio);
   }
+}
+
+.seta {
+  font-weight: 800;
+  color: var(--mv-onibus-pronto-ponto);
+}
+
+.exemplo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mv-lista-apoio);
 }
 
 .padroes {
@@ -370,76 +387,50 @@ select {
   }
 }
 
-/* Contadores no estilo dos chips da lista de ônibus (RN-17). */
-.contadores {
+/* O resumo em faixas, com o número grande (RN-17); clicar filtra a lista das linhas. */
+.faixas {
   display: flex;
+  flex-direction: column;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
-.contador {
-  display: inline-flex;
+.faixa {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
+  gap: 12px;
+  padding: 12px 16px;
   border: 0;
-  border-radius: 999px;
-  background: var(--mv-cor-branco);
-  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
-  color: var(--mv-lista-texto);
-  font: 600 14px/1.2 var(--mv-fonte);
+  border-radius: 14px;
+  font: 400 15px/1.4 var(--mv-fonte);
+  text-align: left;
   cursor: pointer;
 
-  &.com-erro {
-    background: var(--mv-erro-fundo);
-    box-shadow: inset 0 0 0 1px var(--mv-erro-borda);
-    color: var(--mv-erro-texto);
+  .numero {
+    font: 700 20px/1.2 var(--mv-fonte);
+  }
 
-    .ponto {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--mv-erro-texto);
-    }
+  &.novo {
+    background: var(--mv-onibus-pronto-fundo);
+    color: var(--mv-onibus-pronto-texto);
+  }
+
+  &.ja {
+    background: var(--mv-casca-fundo);
+    color: var(--mv-lista-secundario);
+  }
+
+  &.erro {
+    background: var(--mv-onibus-parado-fundo);
+    color: var(--mv-onibus-parado-texto);
+  }
+
+  &.marca {
+    background: var(--mv-onibus-oficina-contador);
+    color: var(--mv-onibus-oficina-texto);
   }
 
   &.ativo {
-    box-shadow: inset 0 0 0 2px var(--mv-lista-grafite);
-  }
-}
-
-.avisos {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font: 600 14px/1.4 var(--mv-fonte);
-    color: var(--mv-documento-sem-data-texto);
-  }
-
-  li.atencao {
-    color: var(--mv-alerta-atencao-texto);
-  }
-
-  .icone {
-    display: inline-grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--mv-documento-sem-data-fundo);
-    font-size: 14px;
-  }
-
-  li.atencao .icone {
-    background: var(--mv-alerta-atencao-fundo);
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 }
 
@@ -488,8 +479,7 @@ select {
   align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 14px 28px 22px;
-  border-top: 1px solid var(--mv-lista-divisor);
+  margin-top: 22px;
 }
 
 .notas {
@@ -505,6 +495,8 @@ select {
 
 .acoes {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 10px;
   margin-left: auto;
 }
@@ -519,16 +511,23 @@ select {
 }
 
 .secundario {
+  padding: 12px 20px;
   background: var(--mv-lista-divisor);
   color: var(--mv-lista-texto);
+
+  &:hover {
+    background: var(--mv-botao-claro-hover);
+  }
 }
 
 .principal {
+  font-weight: 700;
   background: var(--mv-lista-grafite);
   color: var(--mv-cor-branco);
 
   &:disabled {
-    background: var(--mv-lista-borda-caixa);
+    background: var(--mv-lista-interruptor-desligado);
+    color: var(--mv-lista-apoio);
     cursor: not-allowed;
   }
 }

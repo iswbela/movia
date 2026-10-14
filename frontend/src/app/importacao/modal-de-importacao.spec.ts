@@ -145,7 +145,11 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
   const textoVisivel = () => visivel().textContent!.replace(/\s+/g, ' ');
   const botao = (rotulo: string) =>
     Array.from(tela.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent!.trim() === rotulo);
-  const selects = () => Array.from(visivel().querySelectorAll<HTMLSelectElement>('table select'));
+  const selects = () => Array.from(visivel().querySelectorAll<HTMLSelectElement>('.coluna-encontrada select'));
+  /** 037c, RN-14: sem a barra de passos; o passo atual fica no atributo do modal. */
+  const passoAtual = () => tela.querySelector('.modal')!.getAttribute('data-passo');
+  const faixas = () =>
+    Array.from(tela.querySelectorAll('.faixa')).map((b) => b.textContent!.replace(/\s+/g, ' ').trim());
   const rotuloEscolhido = (s: HTMLSelectElement) => s.options[s.selectedIndex].textContent!.replace(' *', '').trim();
 
   function arquivo(nome = 'frota-lessa-exemplo.xlsx', tamanho = 1000): File {
@@ -188,21 +192,22 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA-3: abre no passo 1, com a barra, o texto, a área e "Nenhuma importação feita ainda."; ler leva ao passo 2', async () => {
+  it('CA-3 (e 037c CA-10, RN-14 e RN-15): abre no passo do arquivo, sem a barra, com o título, a área e "Nenhuma importação feita ainda."; ler leva às colunas', async () => {
     await montar();
-    expect(Array.from(tela.querySelectorAll('.passo')).map((p) => p.textContent!.trim())).toEqual([
-      '1. Arquivo',
-      '2. Colunas',
-      '3. Conferir',
-    ]);
-    expect(tela.querySelector('.passo[aria-current=step]')!.textContent!.trim()).toBe('1. Arquivo');
-    expect(textoVisivel()).toContain('Você não precisa digitar tudo: o sistema lê a planilha que você já usa.');
-    expect(textoVisivel()).toContain('Arraste a planilha aqui, ou escolha um arquivo');
+    expect(tela.querySelector('h2')!.textContent!.trim()).toBe('Importar planilha da frota');
+    expect(tela.querySelector('.passo')).toBeNull();
+    expect(passoAtual()).toBe('1');
+    expect(tela.querySelector('.apresentacao')!.textContent!.trim()).toBe(
+      'Você não precisa digitar tudo: o sistema lê a planilha que você já usa.',
+    );
+    expect(textoVisivel()).toContain('Arraste a planilha do Excel aqui');
+    expect(textoVisivel()).toContain('ou escolha um arquivo (.xlsx ou .csv)');
+    expect(botao('Cancelar')).toBeDefined();
     expect(textoVisivel()).toContain('Excel (.xlsx) ou CSV, até 5 MB e 500 linhas.');
     expect(textoVisivel()).toContain('Nenhuma importação feita ainda.');
 
     await chegarAoPasso2();
-    expect(tela.querySelector('.passo[aria-current=step]')!.textContent!.trim()).toBe('2. Colunas');
+    expect(passoAtual()).toBe('2');
   });
 
   it('CA-3: arrastar o arquivo para a área também lê', async () => {
@@ -214,7 +219,7 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     await atualizar();
     http.expectOne('/api/importacoes/onibus/leitura').flush(leitura());
     await atualizar();
-    expect(tela.querySelector('.passo[aria-current=step]')!.textContent!.trim()).toBe('2. Colunas');
+    expect(passoAtual()).toBe('2');
   });
 
   it('CA-4: a tela recusa a extensão e o tamanho antes de enviar, e mostra a mensagem da API', async () => {
@@ -235,7 +240,7 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     );
     await atualizar();
     expect(tela.querySelector('.erro')!.textContent).toContain('A planilha tem mais de 500 linhas.');
-    expect(tela.querySelector('.passo[aria-current=step]')!.textContent!.trim()).toBe('1. Arquivo');
+    expect(passoAtual()).toBe('1');
   });
 
   it('CA-5: com mais de uma aba, o seletor aparece com a aba lida; trocar refaz a leitura', async () => {
@@ -257,12 +262,17 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     expect(botao('Continuar')!.disabled).toBe(true);
   });
 
-  it('CA-6: as 10 colunas com os exemplos e as sugestões; o seguro ligado à mão; os padrões', async () => {
+  it('CA-6 (e 037c CA-10): a faixa do arquivo e as 10 "Colunas encontradas" com "→", o exemplo e as sugestões; o seguro ligado à mão; os padrões', async () => {
     await montar();
     await chegarAoPasso2();
-    const linhas = Array.from(visivel().querySelectorAll('table tbody tr'));
-    expect(linhas.map((l) => l.querySelector('th')!.textContent!.trim())).toEqual(TITULOS);
-    expect(linhas[0].textContent).toContain('1001 · 1002 · 1003');
+    // 037c, RN-16: "Colunas encontradas", uma linha por coluna com "→", o seletor e "ex.: <primeiro valor>".
+    expect(textoVisivel()).toContain('frota-lessa-exemplo.xlsx · 22 linhas');
+    expect(textoVisivel()).toContain('Colunas encontradas');
+    const linhas = Array.from(visivel().querySelectorAll('.coluna-encontrada'));
+    expect(linhas.map((l) => l.querySelector('.titulo-da-coluna')!.textContent!.trim())).toEqual(TITULOS);
+    expect(linhas.every((l) => l.querySelector('.seta')!.textContent === '→')).toBe(true);
+    expect(linhas[0].querySelector('.exemplo')!.textContent!.trim()).toBe('ex.: 1001');
+    expect(botao('Voltar')).toBeDefined();
     expect(selects().map(rotuloEscolhido)).toEqual([
       'Prefixo',
       'Placa',
@@ -302,23 +312,22 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     expect(textoVisivel()).toContain('Placa estava na coluna “Placa” e passou para esta.');
   });
 
-  it('CA-9: o resumo, o botão com o número de novos, a nota das linhas com erro e o filtro', async () => {
+  it('CA-9 (e 037c CA-10): o resumo em faixas, o botão com o número de novos, a nota das linhas com erro e o filtro', async () => {
     await montar();
     const pedido = await chegarAoPasso3();
     const ligacao = JSON.parse(await ((pedido.request.body as FormData).get('ligacao') as Blob).text());
     expect(ligacao.colunas[8]).toBe('validade:seguro');
 
-    expect(Array.from(tela.querySelectorAll('.contador')).map((b) => b.textContent!.trim())).toEqual([
-      '3 ônibus novos',
-      '15 já cadastrados',
-      '4 linhas com erro',
+    // 037c, RN-17: o resumo em faixas, com o número grande.
+    expect(faixas()).toEqual([
+      '3 ônibus novos · 1019, 1020 e 1021',
+      '15 já cadastrados · sem mudança',
+      '4 linhas com erro · ficam de fora',
+      '3 sem data de documento · completar depois',
+      '1 vai entrar parado por documento',
     ]);
-    expect(tela.querySelector('.contador.com-erro')!.textContent).toContain('4 linhas com erro');
-    expect(Array.from(tela.querySelectorAll('.avisos li')).map((l) => l.textContent!.trim())).toEqual([
-      'i3 com documento sem data — completar depois',
-      '!1 vai entrar parado por documento',
-    ]);
-    expect(tela.querySelector('.avisos li.atencao')!.textContent).toContain('parado');
+    expect(tela.querySelector('.faixa.erro')!.textContent).toContain('linhas com erro');
+    expect(tela.querySelectorAll('.faixa.marca')).toHaveLength(2);
     expect(botao('Importar 3 ônibus')).toBeDefined();
     expect(texto()).toContain(
       'As 4 linhas com erro ficam de fora. Corrija a planilha e importe de novo quando quiser: o que já entrou vai aparecer como “já cadastrado”.',
@@ -327,9 +336,13 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
       Array.from(tela.querySelectorAll('.conferencia tbody tr')).map((tr) => Number(tr.querySelector('.num')!.textContent));
     expect(numeros().slice(0, 7)).toEqual([20, 21, 22, 24, 17, 18, 19]);
 
-    (Array.from(tela.querySelectorAll<HTMLButtonElement>('.contador'))[2]).click();
+    (Array.from(tela.querySelectorAll<HTMLButtonElement>('.faixa'))[2]).click();
     await atualizar();
     expect(numeros()).toEqual([20, 21, 22, 24]);
+    // A faixa do "parado" filtra pela marca da linha (037c, RN-17).
+    (Array.from(tela.querySelectorAll<HTMLButtonElement>('.faixa'))[4]).click();
+    await atualizar();
+    expect(numeros()).toEqual([19]);
   });
 
   it('CA-10 e CA-11: as mensagens e os chips de situação com ícone e texto', async () => {
@@ -376,7 +389,7 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     expect(botao('Importar 0 ônibus')!.disabled).toBe(true);
     expect(texto()).toContain('Nenhum ônibus novo para importar.');
     expect(texto()).toContain('Corrija a planilha e envie de novo.');
-    expect(Array.from(tela.querySelectorAll('.contador')).map((b) => b.textContent!.trim())[0]).toBe('0 ônibus novos');
+    expect(faixas()[0]).toBe('0 ônibus novos');
   });
 
   it('CA-17: com 409, o passo 3 é atualizado com a conferência de agora e a mensagem', async () => {
@@ -407,7 +420,7 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     botao('Importar 3 ônibus')!.click();
     http.expectOne('/api/importacoes/onibus').error(new ProgressEvent('error'), { status: 0 });
     await atualizar();
-    expect(tela.querySelector('.passo[aria-current=step]')!.textContent!.trim()).toBe('3. Conferir');
+    expect(passoAtual()).toBe('3');
     expect(texto()).toContain('Não foi possível importar agora. Verifique sua conexão e tente de novo.');
     expect(fechar).not.toHaveBeenCalled();
 
@@ -472,7 +485,7 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     expect(textoVisivel()).toContain('Nenhuma importação feita ainda.');
 
     await chegarAoPasso2();
-    expect(tela.querySelector('.passo[aria-current=step]')!.textContent!.trim()).toBe('2. Colunas');
+    expect(passoAtual()).toBe('2');
   });
 
   it('RN-3: Cancelar fecha sem gravar nada', async () => {

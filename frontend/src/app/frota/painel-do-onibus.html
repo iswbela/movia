@@ -253,7 +253,7 @@
     </span>
     @if (passo() === 1) {
       <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
-      <button type="submit" class="principal">Continuar</button>
+      <button type="submit" class="principal" [class.com-erro]="temErroNosDados()">Continuar</button>
     } @else {
       <button type="button" class="secundario" [disabled]="salvando()" (click)="irPara(1)">Voltar</button>
       <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
