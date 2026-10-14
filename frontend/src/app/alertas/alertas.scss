@@ -409,6 +409,21 @@ h1 {
     gap: 10px 16px;
     padding: 14px 16px;
 
+    // Prazo longo (o responsável do aviso, 016c) desce para baixo do texto em vez de espremê-lo.
+    .corpo {
+      flex-wrap: wrap;
+      gap: 6px 16px;
+    }
+
+    .bloco {
+      flex: 1 1 180px;
+    }
+
+    .prazo {
+      margin-left: auto;
+      white-space: normal;
+    }
+
     // RN-15: os botões vão para baixo do bloco, em linha, quebrando quando não cabem.
     .acoes-do-alerta {
       flex-basis: 100%;
