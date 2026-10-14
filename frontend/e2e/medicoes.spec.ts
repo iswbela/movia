@@ -65,7 +65,8 @@ test('026 CA-1, CA-3 e CA-2: a lista, o filtro e o detalhe do CT-2024-007', asyn
   await quebra.getByRole('link').click();
   await expect(page).toHaveURL(/\/viagens\/[0-9a-f-]{36}$/);
   const painel = page.locator('.painel');
-  await expect(painel).toContainText('Não realizada');
+  // 032b: a pílula do painel em minúscula, como na lista (032a, RN-12).
+  await expect(painel).toContainText('não realizada');
   await expect(painel).toContainText('Quebra do veículo sem reserva disponível a tempo');
 });
 

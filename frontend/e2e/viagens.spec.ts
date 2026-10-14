@@ -108,9 +108,10 @@ test('032a CA-6 e CA-7: Hoje com os indicadores, os 53 traços, a linha da 007 e
   await expect(page).toHaveURL(/\/viagens\/[0-9a-f-]{36}\?aba=hoje$/);
   const painel = page.locator('.painel');
   await expect(painel.getByRole('heading', { level: 2 })).toHaveText('Viagem 007');
-  await expect(painel.locator('.trechos li')).toHaveCount(2);
-  await expect(painel.locator('.trechos li').first()).toContainText('Quebrou no ponto 2');
-  await expect(painel.locator('.pontos li')).toHaveCount(5);
+  // 032b: os trechos viram cartões, e os pontos, etapas da linha do tempo.
+  await expect(painel.locator('.cartao')).toHaveCount(3);
+  await expect(painel.locator('.cartao').first()).toContainText('Quebrou no ponto 2');
+  await expect(painel.locator('.etapa')).toHaveCount(7);
   await painel.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/viagens\?aba=hoje$/);
 
@@ -260,7 +261,7 @@ test('018a CA-5: a manutenção não vê o item Viagens', async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test('018b CA-1 e CA-3 e 032a CA-8: o diretor cancela a 053 pelo painel, desfaz no aviso, e o histórico registra os dois', async ({
+test('018b CA-1 e CA-3, 032a CA-8 e 032b CA-11: o diretor cancela a 053 pelo rodapé do painel, desfaz no aviso, e o histórico registra os dois', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
@@ -269,10 +270,10 @@ test('018b CA-1 e CA-3 e 032a CA-8: o diretor cancela a 053 pelo painel, desfaz 
   const v053 = page.getByRole('row', { name: 'Abrir a viagem 053' });
   // A massa grava a 053 na volta (o CA-7 da 032a diz "ida"; vale a massa).
   await expect(v053.locator('.turno')).toHaveText('ADM · volta · extra');
-  // 032a, RN-17: sem o "⋯" na linha; as ações ficam no painel.
+  // 032a, RN-17: sem o "⋯" na linha; as ações ficam no rodapé do painel (032b, RN-8).
   await expect(v053.locator('.mais')).toHaveCount(0);
   await v053.click();
-  const acoes = page.locator('.painel .acoes-do-painel button');
+  const acoes = page.locator('.painel .rodape button');
   await expect(acoes).toHaveText([
     'Editar',
     'Cancelar viagem',
@@ -282,13 +283,23 @@ test('018b CA-1 e CA-3 e 032a CA-8: o diretor cancela a 053 pelo painel, desfaz 
   await acoes.filter({ hasText: 'Cancelar viagem' }).click();
 
   const modal = page.locator('mv-modal-da-viagem');
-  await expect(modal.getByRole('heading', { level: 2 })).toHaveText('Cancelar a viagem 053?');
+  await expect(modal.getByRole('heading', { level: 2 })).toHaveText(
+    /^Cancelar a viagem 053 de \d{2}\/\d{2}\?$/,
+  );
+  await expect(modal.getByRole('button', { name: 'Cliente cancelou' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await modal.getByRole('button', { name: 'Outro' }).click();
+  await expect(modal.getByRole('button', { name: 'Cancelar viagem' })).toBeDisabled();
   await modal.getByRole('button', { name: 'Cliente cancelou' }).click();
   await modal.getByRole('button', { name: 'Cancelar viagem' }).click();
 
   const aviso = page.locator('mv-avisos .aviso');
-  await expect(aviso).toContainText('Viagem 053 cancelada.');
+  await expect(aviso).toContainText('Viagem 053 cancelada · cliente cancelou · continua na lista');
   await expect(v053.locator('.status-viagem')).toHaveText('⊘cancelada');
+  await expect(page.locator('.painel .titulo .pilula').first()).toHaveText('⊘cancelada');
+  await expect(page.locator('.painel .rodape')).toHaveCount(0);
   await busca(page).fill('');
   await expect(page.locator('.apoio-do-indicador').first()).toHaveText(/ · 1 cancelada$/);
   await expect(valoresDosIndicadores(page)).toHaveText(['52', '10', '4', '38', '2']);
@@ -296,6 +307,7 @@ test('018b CA-1 e CA-3 e 032a CA-8: o diretor cancela a 053 pelo painel, desfaz 
 
   // Desfazer volta a viagem a programada; a demonstração continua igual para os outros testes.
   await aviso.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(aviso).toHaveText(/Desfeito\./);
   await busca(page).fill('053');
   await expect(v053.locator('.status-viagem')).toHaveText('○programada');
 
@@ -307,44 +319,116 @@ test('018b CA-1 e CA-3 e 032a CA-8: o diretor cancela a 053 pelo painel, desfaz 
   await expect(historico).toContainText('Status: Cancelada → Programada');
 });
 
-test('018d CA-2, CA-3 e CA-5 e 032a CA-10: o tráfego cria uma extra para amanhã sem motorista e desfaz no aviso', async ({
+test('032b CA-1: o painel da 007 com a linha do tempo, os cartões, os fatos e os problemas', async ({
+  page,
+}) => {
+  await entrar(page, 'diretor.lessa@exemplo.com.br');
+  await page.goto('/viagens?aba=hoje&q=007');
+  await page.getByRole('row', { name: 'Abrir a viagem 007' }).click();
+  const painel = page.locator('.painel');
+  await expect(painel.getByRole('heading', { level: 2 })).toHaveText('Viagem 007');
+  await expect(painel.locator('.dia')).toHaveText(/^[A-Z][a-zçá]{2} \d{2}\/\d{2}\/\d{4}$/);
+  await expect(painel.locator('.titulo .pilula')).toHaveText(['!atrasada', '41 min de atraso']);
+  await expect(painel.locator('.linha-da-viagem')).toHaveText(
+    'Linha 302 · Contagem (Cidade Industrial) → Ferrovale · Metalúrgica Ferrovale · turno 1º · ida',
+  );
+  await expect(painel.locator('.etapa .texto b')).toContainText([
+    'Saída',
+    'Ônibus 1009 deixou a viagem',
+    'Ônibus 1007 assume',
+    'Chegada',
+  ]);
+  await expect(painel.locator('.etapa.ultima .descricao')).toContainText(
+    'prevista 05:50, real 06:31 (+41 min)',
+  );
+  await expect(painel.locator('.cartao').last()).toContainText(
+    'Vinícius Lima · CNH D · documentos em dia',
+  );
+  await expect(painel.locator('.fatos')).toContainText('32 de 36 embarcados');
+  await expect(painel.locator('.fatos')).toContainText('23 km (7 no 1009 e 16 no 1007)');
+  await expect(painel.locator('.fatos')).toContainText('Sílvia Rangel · Metalúrgica Ferrovale');
+  await expect(painel.locator('.caixa-de-problema').first()).toContainText('Atraso de 41 min');
+  await expect(painel.locator('.caixa-de-problema.ocorrencia a')).toHaveText(['OC-0405']);
+  await expect(painel.locator('.rodape button')).toHaveText([
+    'Editar',
+    'Marcar como não realizada',
+    'Excluir',
+  ]);
+  await expect(painel).not.toContainText('Contrato e linha');
+});
+
+test('032b CA-4 e CA-5, 018d CA-2 e CA-3 e 032a CA-10: o tráfego marca uma extra para amanhã pelos cartões e desfaz no aviso', async ({
   page,
 }) => {
   await entrar(page, 'julio.ramos@exemplo.com.br');
-  await page.goto('/viagens?aba=marcadas');
+  await page.goto('/viagens?aba=hoje');
   await page.getByRole('button', { name: 'Nova viagem' }).click();
 
   const painel = page.locator('mv-painel-de-edicao');
   await expect(painel.getByRole('heading', { level: 2 })).toHaveText('Nova viagem');
+  await expect(painel.locator('.rodape .dica')).toHaveText(
+    'Falta o cliente, a linha, a data e o horário.',
+  );
+  await expect(painel.getByRole('button', { name: 'Salvar viagem' })).toBeDisabled();
   const amanha = new Date(Date.now() + 24 * 3600 * 1000).toLocaleDateString('en-CA', {
     timeZone: 'America/Sao_Paulo',
   });
+  const cliente = painel.getByRole('group', { name: 'Cliente' });
+  await cliente.getByRole('button', { name: 'Atlas Log' }).first().click();
+  await painel.getByRole('group', { name: 'Linha' }).getByRole('button', { name: '402' }).click();
+  await expect(painel.locator('[aria-labelledby="mv-rotulo-linha"] .nota')).toHaveText(
+    'Contagem (Centro) → CD Atlas · 11 km · 25 min',
+  );
   await painel.getByLabel('Data').fill(amanha);
-  const contrato = painel.getByLabel('Cliente e contrato');
-  const atlas = await contrato.locator('option', { hasText: 'Atlas Log' }).first().textContent();
-  await contrato.selectOption({ label: atlas!.trim() });
-  await painel.getByLabel('Linha').selectOption({ index: 1 });
-  await painel.getByLabel('Turno').selectOption({ index: 1 });
-  await painel.getByLabel('Saída prevista').fill('17:50');
-  await painel.getByLabel('Passageiros previstos').fill('12');
+  await painel.getByLabel('Saída').fill('17:50');
   await painel.getByRole('button', { name: 'Volta' }).click();
-  await expect(painel.getByRole('combobox', { name: 'Motorista' })).toBeEnabled();
-  await painel.getByRole('button', { name: 'Salvar' }).click();
+  await painel.getByLabel('Passageiros previstos').fill('12');
+  await expect(painel.locator('.chegada')).toHaveText(
+    /^Chega às 18:15 · a linha 402 leva 25 min · /,
+  );
 
+  const onibus = painel.getByRole('group', { name: 'Ônibus' });
+  const van = onibus.locator('.cartao', { hasText: 'Van 1018' });
+  await expect(van).toContainText('16 lug. · 2024 · livre, docs em dia');
+  await expect(onibus.locator('.indisponiveis')).toContainText('1009 — na oficina');
+  await expect(onibus.locator('.indisponiveis')).toContainText('1016 — já está na volta das 18:05');
+  const motorista = painel.getByRole('group', { name: 'Motorista' });
+  const anderson = motorista.locator('.cartao', { hasText: 'Anderson Rodrigues' });
+  await expect(anderson).toContainText('CNH D · livre neste horário');
+  await expect(motorista.locator('.indisponiveis')).toContainText(
+    'Rogério Campos — exame toxicológico vencido',
+  );
+  await van.click();
+  // Clicar de novo no cartão marcado desmarca: o motorista fica "a definir".
+  await anderson.click();
+  await anderson.click();
+  await expect(anderson).not.toHaveClass(/marcado/);
+  await painel.getByRole('button', { name: 'Salvar viagem' }).click();
+
+  const confirmacao = painel.locator('.confirmacao');
+  await expect(confirmacao.getByRole('heading')).toHaveText('Marcar a viagem extra?');
+  await expect(confirmacao.locator('.linha').first()).toContainText(
+    '· linha 402 · Contagem (Centro) → CD Atlas · ',
+  );
+  await expect(confirmacao.locator('.linha').first()).toContainText(
+    ', 17:50 → 18:15 · 1018 · motorista a definir',
+  );
+  await confirmacao.getByRole('button', { name: 'Confirmar e salvar' }).click();
+
+  // RN-12: a lista vai para Marcadas, em "Amanhã", sem filtros, com a nova destacada.
+  await expect(page).toHaveURL(/\/viagens\?aba=marcadas&periodo=amanha$/);
   const aviso = page.locator('mv-avisos .aviso');
-  await expect(aviso).toContainText(/Viagem \d{3} de \d{2}\/\d{2}\/\d{4} criada\./);
+  await expect(aviso).toContainText(/✓ Viagem \d{3} marcada para [a-zá]{3} \d{2}\/\d{2}/);
   const numero = (await aviso.textContent())!.match(/Viagem (\d{3})/)![1];
-  // 032a CA-10: o indicador conta a nova e filtra "Motorista: A definir"; a linha tem "nova".
+  const nova = page.getByRole('row', { name: `Abrir a viagem ${numero}` });
+  await expect(nova).toHaveClass(/destacada/);
+  await expect(nova.locator('.selo-nova')).toHaveText('nova');
+  // 032a CA-10: o indicador conta a nova sem motorista.
   const sem = page.getByRole('button', { name: /^Sem motorista ou ônibus definido/ });
   await expect(sem.locator('.valor-do-indicador')).toHaveText('1');
-  await sem.click();
-  await expect(page.locator('.filtro-ativo')).toHaveText(['Motorista: A definir×']);
-  const nova = page.getByRole('row', { name: `Abrir a viagem ${numero}` });
-  await expect(linhas(page)).toHaveCount(1);
-  await expect(nova.locator('.selo-nova')).toHaveText('nova');
-  await expect(nova).toContainText('Motorista a definir');
 
-  // CA-3: "Desfazer" exclui como criada por engano, e a demonstração continua igual.
+  // 018d CA-3: "Desfazer" exclui como criada por engano, e a demonstração continua igual.
   await aviso.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(aviso).toHaveText(/Desfeito\./);
   await expect(nova).toHaveCount(0);
 });

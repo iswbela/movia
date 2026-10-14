@@ -272,13 +272,13 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     http.expectOne(`/api/ocorrencias?viagem=${v.id}`).flush([]);
     http.expectOne(`/api/viagens/${v.id}/historico`).flush([]);
     await atualizar();
-    return Array.from(tela.querySelectorAll('.painel .acoes-do-painel button')).map(texto);
+    return Array.from(tela.querySelectorAll('.painel .rodape button')).map(texto);
   }
 
   async function escolherNoPainel(v: ResumoDaViagem, rotulo: string) {
     await acoesNoPainel(v);
     const item = Array.from(
-      tela.querySelectorAll<HTMLButtonElement>('.painel .acoes-do-painel button'),
+      tela.querySelectorAll<HTMLButtonElement>('.painel .rodape button'),
     ).find((b) => texto(b) === rotulo)!;
     item.click();
     await atualizar();
@@ -292,7 +292,9 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
   }
 
   async function escrever(valor: string) {
-    const campo = modal()!.querySelector<HTMLTextAreaElement>('textarea')!;
+    const campo = modal()!.querySelector<HTMLTextAreaElement | HTMLInputElement>(
+      'textarea, input.outro',
+    )!;
     campo.value = valor;
     campo.dispatchEvent(new Event('input'));
     await atualizar();
@@ -315,17 +317,18 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
       'Marcar como não realizada',
       'Excluir',
     ]);
-    Array.from(tela.querySelectorAll<HTMLButtonElement>('.painel .acoes-do-painel button'))
+    Array.from(tela.querySelectorAll<HTMLButtonElement>('.painel .rodape button'))
       .find((b) => texto(b) === 'Cancelar viagem')!
       .click();
     await atualizar();
 
-    expect(texto(modal()!.querySelector('h2'))).toBe('Cancelar a viagem 053?');
+    // 032b, RN-16: os textos do design, sem o resumo, com "Cliente cancelou" já marcado.
+    expect(texto(modal()!.querySelector('h2'))).toBe('Cancelar a viagem 053 de 06/10?');
     expect(texto(modal())).toContain(
-      'A viagem continua na lista como Cancelada e não conta como realizada.',
+      'A viagem continua na lista como "cancelada" e sai da escala. Dá para desfazer logo depois.',
     );
-    expect(texto(modal()!.querySelector('.resumo'))).toContain('Atlas Log · 401');
-    expect(botaoNoModal('Cancelar viagem').disabled).toBe(true);
+    expect(modal()!.querySelector('.resumo')).toBeNull();
+    expect(botaoNoModal('Cancelar viagem').disabled).toBe(false);
     botaoNoModal('Cliente cancelou').click();
     await atualizar();
     botaoNoModal('Cancelar viagem').click();
@@ -335,7 +338,9 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     await atualizar();
 
     expect(modal()).toBeNull();
-    expect(avisos().atual()?.texto).toBe('Viagem 053 cancelada.');
+    expect(avisos().atual()?.texto).toBe(
+      'Viagem 053 cancelada · cliente cancelou · continua na lista',
+    );
     expect(avisos().atual()?.acao?.rotulo).toBe('Desfazer');
     const cancelada = { ...V053, status: 'cancelada' as const, motivo: 'Cliente cancelou' };
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush([V007, V010, V015, cancelada]);
@@ -355,6 +360,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     avisos().atual()!.acao!.executar!();
     http.expectOne('/api/viagens/v2026-10-06-053/desfazer-cancelamento').flush(null);
     await atualizar();
+    expect(avisos().atual()?.texto).toBe('Desfeito.');
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await painelRecarregou(V053);
     expect(texto(linha('053').querySelector('.status-viagem'))).toBe('○programada');
@@ -439,19 +445,25 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     http.expectOne('/api/viagens/v2026-10-07-001/aviso-de-medicao').flush({ texto: null });
     await atualizar();
 
-    expect(texto(modal()!.querySelector('h2'))).toBe('Excluir a viagem 001 de 07/10/2026?');
+    expect(texto(modal()!.querySelector('h2'))).toBe('Excluir a viagem 001 de 07/10?');
     expect(texto(modal())).toContain(
-      'Use só para viagem criada por engano. Se a viagem não vai acontecer, use Cancelar.',
+      'Use só para viagem criada por engano. Ela sai da lista e da escala.',
     );
     expect(modal()!.querySelector('.motivos')).toBeNull();
-    botaoNoModal('Excluir viagem').click();
+    botaoNoModal('Excluir').click();
     const pedido = http.expectOne('/api/viagens/v2026-10-07-001/excluir');
     expect(pedido.request.body).toEqual({ motivo: null, cienteDaMedicao: false });
     pedido.flush(null);
     await atualizar();
-    expect(avisos().atual()?.texto).toBe('Viagem 001 de 07/10/2026 excluída.');
-    http.expectOne('/api/viagens?aba=marcadas&excluidas=true').flush([]);
-    await painelRecarregou(V001_AMANHA);
+    expect(avisos().atual()?.texto).toBe('Viagem 001 de 07/10 excluída');
+    // 032b, CA-12: a marcada excluída sai da lista, e o painel fecha.
+    for (const pendente of http.match((r) => r.url.startsWith('/api/viagens'))) {
+      pendente.flush(
+        pendente.request.url === '/api/viagens/v2026-10-07-001' ? detalhe(V001_AMANHA) : [],
+      );
+    }
+    await atualizar();
+    expect(tela.querySelector('.painel')).toBeNull();
   });
 
   it('CA-7: a 003 de ontem com confirmação dupla; "Voltar" no passo 2 não exclui', async () => {
@@ -462,24 +474,24 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     http.expectOne('/api/viagens/v2026-10-05-003/aviso-de-medicao').flush({ texto: null });
     await atualizar();
 
-    expect(texto(modal())).toContain(
-      'Viagens que já aconteceram entram na medição e nos relatórios do cliente.',
-    );
+    expect(texto(modal())).toContain('Prefere marcar como não realizada?');
     expect(botaoNoModal('Marcar como não realizada')).toBeDefined();
     expect(botaoNoModal('Continuar').disabled).toBe(true);
     botaoNoModal('Lançada em duplicidade').click();
     await atualizar();
     botaoNoModal('Continuar').click();
     await atualizar();
-    expect(texto(modal())).toContain(
-      'Tem certeza? A viagem 003 de 05/10/2026 sai das listas, da Escala, da medição e dos relatórios. O registro fica no histórico com o seu nome e o motivo.',
-    );
+    expect(texto(modal()!.querySelector('h2'))).toBe('Tem certeza?');
+    expect(Array.from(modal()!.querySelectorAll('.linha')).map(texto)).toEqual([
+      'A viagem 003 sai da medição de outubro e dos relatórios do cliente.',
+      'Fica registrado: excluída por Teste — lançada em duplicidade.',
+    ]);
     botaoNoModal('Voltar').click();
     await atualizar();
     http.expectNone('/api/viagens/v2026-10-05-003/excluir');
     botaoNoModal('Continuar').click();
     await atualizar();
-    botaoNoModal('Excluir de vez').click();
+    botaoNoModal('Sim, excluir definitivamente').click();
     const pedido = http.expectOne('/api/viagens/v2026-10-05-003/excluir');
     expect(pedido.request.body).toEqual({
       motivo: 'Lançada em duplicidade',
@@ -487,7 +499,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     });
     pedido.flush(null);
     await atualizar();
-    expect(avisos().atual()?.texto).toBe('Viagem 003 de 05/10/2026 excluída.');
+    expect(avisos().atual()?.texto).toBe('Viagem 003 de 05/10 excluída · registrada no histórico');
     http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([]);
     await painelRecarregou(V003_ONTEM);
   });
@@ -553,7 +565,8 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     http.expectOne('/api/viagens?aba=hoje&excluidas=true').flush(LISTA_HOJE);
     await atualizar();
     expect(await acoesNoPainel(V010)).toEqual([]);
-    expect(await acoesNoPainel(V007)).toEqual(['Corrigir', 'Marcar como não realizada', 'Excluir']);
+    // 032b, RN-8: "Editar" também na concluída (abre "Corrigir").
+    expect(await acoesNoPainel(V007)).toEqual(['Editar', 'Marcar como não realizada', 'Excluir']);
   });
 
   it('CA-13 e CA-16: a API recusa ou falha, o modal continua aberto com a mensagem e o que foi preenchido', async () => {
@@ -592,7 +605,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     await abrir('/viagens?aba=aconteceram', 'trafego');
     http.expectOne('/api/viagens?aba=aconteceram&excluidas=true').flush([V003_ONTEM]);
     await atualizar();
-    expect(await acoesNoPainel(V003_ONTEM)).toEqual(['Corrigir', 'Marcar como não realizada']);
+    expect(await acoesNoPainel(V003_ONTEM)).toEqual(['Editar', 'Marcar como não realizada']);
   });
 
   it('CA-14: o administrativo vê o painel e o histórico, sem botões de ação', async () => {
@@ -604,7 +617,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     await atualizar();
     expect(linha('053').querySelector('.mais')).toBeNull();
     const painel = tela.querySelector('.painel')!;
-    expect(painel.querySelector('.acoes-do-painel')).toBeNull();
+    expect(painel.querySelector('.rodape')).toBeNull();
     expect(Array.from(painel.querySelectorAll('.historico .entrada > *')).map(texto)).toEqual([
       'Sr. Lessa · 06/10/2026, 06:45',
       'Cancelou a viagem (Cliente cancelou)',
@@ -621,7 +634,7 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
     http.expectOne('/api/viagens/v2026-10-06-053/historico').flush([]);
     await atualizar();
     const painel = () => tela.querySelector('.painel')!;
-    expect(Array.from(painel().querySelectorAll('.acoes-do-painel button')).map(texto)).toEqual([
+    expect(Array.from(painel().querySelectorAll('.rodape button')).map(texto)).toEqual([
       'Editar',
       'Cancelar viagem',
       'Marcar como não realizada',
@@ -639,10 +652,11 @@ describe('Ações nas viagens na tela (demanda 018b)', () => {
       .expectOne('/api/viagens/v2026-10-07-001/historico')
       .flush([{ ...CANCELOU, operacao: 'exclusao', alteracoes: [], motivo: 'Criada por engano' }]);
     await atualizar();
-    expect(texto(painel().querySelector('.faixa-excluida'))).toBe(
+    // 032b, RN-3: a faixa da excluída vira a etapa "Viagem excluída" da linha do tempo.
+    expect(texto(painel().querySelector('.etapa.ultima .descricao'))).toBe(
       'Excluída por Sr. Lessa em 06/10/2026, 06:45 — Criada por engano.',
     );
-    expect(painel().querySelector('.acoes-do-painel')).toBeNull();
+    expect(painel().querySelector('.rodape')).toBeNull();
     expect(texto(painel().querySelector('.historico'))).toContain(
       'Excluiu a viagem (Criada por engano)',
     );

@@ -1,10 +1,37 @@
-@use './viagens';
+// Painel da viagem no design 1b (032b), docs/design/atual/Viagens 1b.dc.html, linhas 249 a 293, com Poppins e
+// o vermelho da marca no lugar da Manrope e dos vermelhos do design (RN-1). As outras cores vêm do design.
+
+:host {
+  --pv-cinza: #f5f6f8;
+  --pv-cinza-botao: #f0f1f3;
+  --pv-cinza-botao-hover: #e6e8ec;
+  --pv-traco: #ebedf0;
+  --pv-anel: #c9ccd1;
+  --pv-verde: #2a9d4f;
+  --pv-azul: #2f6fd6;
+  --pv-halo-azul: #e8eefb;
+  --pv-verde-fundo: #eaf6ef;
+  --pv-verde-texto: #1b6b33;
+  --pv-laranja-fundo: #fff0e3;
+  --pv-laranja-texto: #a3470a;
+  --pv-azul-fundo: #e8eefb;
+  --pv-azul-texto: #2456a8;
+  --pv-neutro-fundo: #f0f1f3;
+  --pv-neutro-texto: #4b4a48;
+  --pv-apagado-texto: #6b6966;
+  --pv-grafite-hover: #000;
+  --pv-problema-fundo: #fdecea;
+  --pv-problema-texto: #7f1d14;
+  --pv-sombra: -24px 0 64px rgba(20, 24, 40, 0.18);
+
+  color: var(--mv-lista-texto);
+}
 
 .fundo {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  background: rgba(20, 24, 40, 0.28);
+  z-index: 60;
+  background: rgba(36, 34, 31, 0.35);
 }
 
 .painel {
@@ -12,163 +39,390 @@
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 41;
-  width: min(520px, 100vw);
-  overflow-y: auto;
-  padding: 28px 28px 40px;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100vw);
   background: var(--mv-cor-branco);
-  box-shadow: var(--mv-sombra-modal);
+  box-shadow: var(--pv-sombra);
   font: 400 14px/1.45 var(--mv-fonte);
-  color: var(--mv-lista-texto);
 }
 
-.fechar {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--mv-casca-fundo);
-  font: 600 22px/1 var(--mv-fonte);
-  cursor: pointer;
+.cabecalho {
+  padding: 20px 26px 16px;
+  border-bottom: 1px solid var(--mv-lista-divisor);
 }
 
-.cabecalho-do-painel {
-  margin-bottom: 20px;
-
-  h2 {
-    margin: 4px 0 10px;
-    font: 700 24px/1.2 var(--mv-fonte);
-  }
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.codigo {
+.dia {
   color: var(--mv-lista-apoio);
   font-weight: 600;
 }
 
-.selos {
+.fechar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+  font: 400 22px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-divisor);
+  }
+}
+
+.titulo {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
+  align-items: center;
+  gap: 10px;
 
-section {
-  padding: 16px 0;
-  border-top: 1px solid var(--mv-lista-divisor);
-
-  h3 {
-    margin: 0 0 10px;
-    font: 700 15px/1.3 var(--mv-fonte);
+  h2 {
+    margin: 0;
+    font: 800 24px/1.25 var(--mv-fonte);
+    letter-spacing: -0.01em;
   }
 }
 
-dl {
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font: 700 14px/1.35 var(--mv-fonte);
+  white-space: nowrap;
+}
+
+.status-viagem {
+  &.no-horario {
+    background: var(--pv-verde-fundo);
+    color: var(--pv-verde-texto);
+  }
+
+  &.atrasada {
+    background: var(--pv-laranja-fundo);
+    color: var(--pv-laranja-texto);
+  }
+
+  &.nao-realizada {
+    background: var(--pv-problema-fundo);
+    color: var(--mv-cor-marca);
+  }
+
+  &.em-andamento {
+    background: var(--pv-azul-fundo);
+    color: var(--pv-azul-texto);
+  }
+
+  &.programada {
+    background: var(--pv-neutro-fundo);
+    color: var(--pv-neutro-texto);
+  }
+
+  &.cancelada,
+  &.excluida {
+    background: var(--pv-neutro-fundo);
+    color: var(--pv-apagado-texto);
+  }
+
+  &.riscado {
+    text-decoration: line-through;
+  }
+}
+
+.pilula-atraso {
+  background: var(--pv-laranja-fundo);
+  color: var(--pv-laranja-texto);
+}
+
+.pilula-nova {
+  background: var(--pv-verde-fundo);
+  color: var(--pv-verde-texto);
+}
+
+.linha-da-viagem {
+  margin: 6px 0 0;
+  color: var(--mv-lista-secundario);
+  font-size: 15px;
+  text-wrap: pretty;
+}
+
+.corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  overflow: auto;
+  padding: 20px 26px 28px;
+}
+
+section h3 {
+  margin: 0 0 8px;
+  color: var(--mv-lista-secundario);
+  font: 800 14px/1.45 var(--mv-fonte);
+}
+
+// Linha do tempo (RN-3): ponto, hora e texto; o traço liga as etapas, menos a última.
+.linha-do-tempo {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etapa {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 16px;
-  margin: 0;
+  grid-template-columns: 20px 54px minmax(0, 1fr);
+  gap: 10px;
 
-  dt {
-    color: var(--mv-lista-apoio);
-    font-weight: 600;
+  .marca {
+    position: relative;
+    display: flex;
+    justify-content: center;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 19px;
+      bottom: -3px;
+      width: 2px;
+      background: var(--pv-traco);
+    }
   }
 
-  dd {
-    margin: 2px 0 0;
+  &.ultima .marca::after {
+    display: none;
+  }
+
+  .ponto {
+    position: relative;
+    z-index: 1;
+    width: 12px;
+    height: 12px;
+    margin-top: 5px;
+    border-radius: 50%;
+  }
+
+  &.feito .ponto {
+    background: var(--pv-verde);
+  }
+
+  &.pendente .ponto {
+    background: var(--mv-cor-branco);
+    box-shadow: inset 0 0 0 2px var(--pv-anel);
+  }
+
+  &.problema .ponto {
+    background: var(--mv-cor-marca);
+  }
+
+  &.agora .ponto {
+    background: var(--pv-azul);
+    box-shadow: 0 0 0 4px var(--pv-halo-azul);
+  }
+
+  .texto {
+    padding-bottom: 14px;
+  }
+
+  .descricao {
+    color: var(--mv-lista-apoio);
   }
 }
 
 a {
-  color: var(--mv-cor-marca);
-  font-weight: 600;
-}
+  color: inherit;
+  text-decoration: none;
 
-.trechos {
-  margin: 12px 0 0;
-  padding-left: 20px;
-
-  li {
-    margin-bottom: 8px;
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
-// Pontos como linha do tempo (prompts-design B6): o horário previsto à esquerda e uma bolinha por ponto.
-.pontos {
-  position: relative;
+.ver-no-mapa {
+  display: inline-block;
+  margin-top: 4px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+// Ônibus e motorista (RN-4).
+.cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cartao {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--pv-cinza);
+
+  .rotulo {
+    color: var(--mv-lista-apoio);
+  }
+
+  .valor {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .complemento {
+    color: var(--mv-lista-secundario);
+  }
+}
+
+// Fatos (RN-5).
+.fatos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
   margin: 0;
-  padding: 0;
-  list-style: none;
 
-  li {
-    position: relative;
-    display: flex;
-    gap: 14px;
-    padding: 0 0 12px 18px;
+  dt {
+    color: var(--mv-lista-apoio);
+  }
 
-    &::before {
-      content: '';
-      position: absolute;
-      top: 6px;
-      left: 0;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--mv-lista-grafite);
-    }
-
-    &:not(:last-child)::after {
-      content: '';
-      position: absolute;
-      top: 16px;
-      bottom: 0;
-      left: 3px;
-      width: 2px;
-      background: var(--mv-lista-borda-chip);
-    }
+  dd {
+    margin: 0;
+    font-weight: 600;
   }
 }
 
-.hora {
-  min-width: 44px;
-  color: var(--mv-lista-apoio);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
+// Problemas ligados à viagem (RN-6).
+.caixa-de-problema {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--pv-problema-fundo);
+  color: var(--pv-problema-texto);
 
-.trechos li > * {
-  display: block;
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  a {
+    font-weight: 700;
+  }
 }
 
 .nota {
-  color: var(--mv-lista-apoio);
-  font-weight: 600;
-}
-
-.observacao {
-  margin: 0 0 8px;
-}
-
-.em-breve {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--mv-lista-apoio);
+}
 
-  li {
-    display: flex;
-    justify-content: space-between;
-    padding: 6px 0;
+.tentar {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-lista-texto);
+  font: 700 14px var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+// Histórico de alterações (RN-7).
+.historico .entrada {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
+  border-top: 1px solid var(--mv-lista-divisor);
+
+  .quem {
+    color: var(--mv-lista-apoio);
+  }
+
+  .o-que {
+    font-weight: 600;
+  }
+
+  .campo {
+    color: var(--mv-lista-secundario);
   }
 }
 
-.chip-em-breve {
-  padding: 2px 10px;
+// Rodapé de ações (RN-8).
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 26px 20px;
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+.botao-grafite,
+.botao-cinza,
+.botao-excluir {
+  padding: 11px 18px;
+  border: 0;
   border-radius: 999px;
-  background: var(--mv-viagem-programada-fundo);
-  color: var(--mv-viagem-programada-texto);
-  font-weight: 600;
+  font: 600 15px/1.2 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.botao-grafite {
+  padding: 11px 20px;
+  background: var(--mv-lista-grafite);
+  color: var(--mv-cor-branco);
+  font-weight: 700;
+
+  &:hover {
+    background: var(--pv-grafite-hover);
+  }
+}
+
+.botao-cinza {
+  background: var(--pv-cinza-botao);
+  color: var(--mv-lista-texto);
+
+  &:hover {
+    background: var(--pv-cinza-botao-hover);
+  }
+}
+
+.botao-excluir {
+  margin-left: auto;
+  padding: 11px 14px;
+  background: transparent;
+  color: var(--mv-cor-marca);
+  font-weight: 700;
+
+  &:hover {
+    background: var(--pv-problema-fundo);
+    color: var(--mv-cor-marca-hover);
+  }
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--mv-cor-marca);
+  outline-offset: 2px;
 }
 
 .esqueleto {
@@ -180,8 +434,6 @@ a {
 }
 
 .estado {
-  display: flex;
-  flex-direction: column;
   align-items: flex-start;
   gap: 10px;
 
@@ -189,97 +441,8 @@ a {
     margin: 0;
     font: 700 18px/1.3 var(--mv-fonte);
   }
-}
 
-.botao {
-  padding: 10px 18px;
-  border: 0;
-  border-radius: var(--mv-raio);
-  background: var(--mv-cor-marca);
-  color: var(--mv-cor-branco);
-  font: 600 15px var(--mv-fonte);
-  cursor: pointer;
-}
-
-// Ocorrências da viagem (023).
-.ocorrencias-da-viagem {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 10px;
-    padding: 6px 0;
+  p {
+    margin: 0;
   }
-}
-
-.tentar {
-  border: 0;
-  background: none;
-  color: var(--mv-cor-marca);
-  font: 600 14px var(--mv-fonte);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-// 018b: as ações no cabeçalho, a faixa da excluída e o histórico (padrão da ficha do motorista).
-.acoes-do-painel {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-
-  .acao {
-    padding: 9px 16px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--mv-cor-branco);
-    box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
-    color: var(--mv-lista-texto);
-    font: 600 14px/1.2 var(--mv-fonte);
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--mv-cor-marca);
-      outline-offset: 2px;
-    }
-  }
-}
-
-.faixa-excluida {
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--mv-viagem-nao-realizada-fundo);
-  color: var(--mv-viagem-nao-realizada-texto);
-  font-weight: 600;
-}
-
-.historico .entrada {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 0;
-
-  & + .entrada {
-    border-top: 1px dashed var(--mv-lista-divisor);
-  }
-
-  .quem {
-    color: var(--mv-lista-apoio);
-    font-size: 14px;
-  }
-}
-
-// 018d, RN-5: "Nova" nas primeiras 24 horas da viagem criada pela tela.
-.selo-nova {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--mv-viagem-em-andamento-fundo);
-  color: var(--mv-viagem-em-andamento-texto);
-  font: 600 14px/1.4 var(--mv-fonte);
 }
