@@ -256,6 +256,23 @@ class EnvioDasAlteracoesComOSeedTest {
 			.endsWith("Bruno Carvalho: viagem 031 (14:10), linha 302 — veículo agora é o *1010* (antes 1007).");
 	}
 
+	@Test
+	void d036_ca8_enviadasHojeSomaTodosOsEnviosDoDia() throws Exception {
+		ClienteDaApi julio = entrar(JULIO);
+		assertThat(JsonPath.<Integer>read(escala(julio), "$.enviadasHoje")).isZero();
+		aplicarSugestao(julio, escala(julio), "VEICULO_INDISPONIVEL");
+		assertThat(JsonPath.<Integer>read(escala(julio), "$.enviadasHoje")).isZero();
+		corpo(marcar(julio, JsonPath.read(previa(julio), "$.alteracoes")));
+		assertThat(JsonPath.<Integer>read(escala(julio), "$.enviadasHoje")).isEqualTo(3);
+
+		// Mais uma troca enviada no mesmo dia: 3 + 1.
+		trocarVeiculo(julio, "031", "1010");
+		corpo(marcar(julio, JsonPath.read(previa(julio), "$.alteracoes")));
+		String depois = escala(julio);
+		assertThat(JsonPath.<Integer>read(depois, "$.enviadasHoje")).isEqualTo(4);
+		assertThat(JsonPath.<Integer>read(depois, "$.naoEnviadas")).isZero();
+	}
+
 	// --- CA-6: desfazer ---
 
 	@Test

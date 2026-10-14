@@ -44,12 +44,15 @@ class ServicoDaEscala {
 	 *        ainda não enviados aos motoristas (RN-9 da 015b; RN-1 e RN-3 da 015c)
 	 * @param acoes as ações ainda não enviadas, para "✓ Resolvido — … Desfazer" (RN-7 da 015c)
 	 * @param ultimoEnvio o último "Marcar como enviadas" de D, ou nulo (RN-2 da 015c)
+	 * @param enviadasHoje a soma das alterações marcadas como enviadas em D: "3 alterações enviadas hoje · tudo
+	 *        enviado" (RN-4 da 036)
 	 */
 	record EscalaDoDia(LocalDate dia, String agora, Resumo resumo, List<Grupo> grupos, List<ConflitoDoDia> conflitos,
 			Livres livres, int naoEnviadas, List<CalculoDoEnvio.AcaoPendente> acoes,
-			LeituraDoDia.UltimoEnvio ultimoEnvio) {
+			LeituraDoDia.UltimoEnvio ultimoEnvio, int enviadasHoje) {
 	}
 
+	/** @param viagens as do dia sem as canceladas; a não realizada conta, mas em nenhum status (RN-5 da 036) */
 	record Resumo(int viagens, int concluidas, int emAndamento, int programadas, int bloqueantes) {
 	}
 
@@ -80,9 +83,12 @@ class ServicoDaEscala {
 	 * @param sugestao a sugestão do sistema (RN-6); nula quando não há viagem programada para trocar
 	 * @param afastar "Afastar após a chegada" (RN-8), quando o motorista que não pode dirigir está numa
 	 *        viagem em andamento; nulo nos outros casos
+	 * @param rotulo "Alerta · veículo indisponível", "Vencido · documento"… ({@link RotuloNaEscala}, RN-11 da 036)
+	 * @param nivel {@code vencido} (vermelho) ou {@code alerta} (laranja)
+	 * @param destaques os trechos do texto em negrito (o prefixo, o nome, "3 viagens"), os mesmos do Início
 	 */
 	record ConflitoDoDia(String id, String tipo, String rotulo, String texto, List<ViagemCitada> viagens,
-			Sugestao sugestao, Afastar afastar) {
+			Sugestao sugestao, Afastar afastar, String nivel, List<String> destaques) {
 	}
 
 	/**
@@ -230,19 +236,21 @@ class ServicoDaEscala {
 			for (Conflito c : calculados) {
 				c.viagens().forEach(v -> conflitosDaViagem.computeIfAbsent(v.id(), k -> new ArrayList<>()).add(c.id()));
 			}
-			List<ConflitoDoDia> conflitos = calculados.stream()
-				.map(c -> new ConflitoDoDia(c.id(), c.tipo().name(), c.rotulo(), c.texto(),
+			List<ConflitoDoDia> conflitos = calculados.stream().map(c -> {
+				RotuloNaEscala.Rotulo rotulo = RotuloNaEscala.de(c, lido.trechosDosMotoristas());
+				return new ConflitoDoDia(c.id(), c.tipo().name(), rotulo.texto(), c.texto(),
 						c.viagens().stream().map(v -> new ViagemCitada(v.id(), v.numero())).toList(),
-						sugestao(sugestoes.get(c.id())), afastar(c, lido)))
-				.toList();
+						sugestao(sugestoes.get(c.id())), afastar(c, lido), rotulo.nivel(), c.destaques());
+			}).toList();
 
 			CalculoDoEnvio.Mudancas mudancas = mudancas(lido, null);
 
-			Resumo resumo = new Resumo(doDia.size(), contar(doDia, "concluida"), contar(doDia, "em_andamento"),
-					contar(doDia, "programada"), conflitos.size());
+			Resumo resumo = new Resumo(doDia.size() - contar(doDia, "cancelada"), contar(doDia, "concluida"),
+					contar(doDia, "em_andamento"), contar(doDia, "programada"), conflitos.size());
 			return new EscalaDoDia(dia, agora, resumo, grupos(doDia, conflitosDaViagem, mudancas.alteradas()),
 					conflitos, livres(lido, agora, sugestoes), mudancas.quantidade(),
-					CalculoDoEnvio.acoesPendentes(lido.alteracoes(), doDia), lido.ultimoEnvio());
+					CalculoDoEnvio.acoesPendentes(lido.alteracoes(), doDia), lido.ultimoEnvio(),
+					dados.enviadasNoDia(dia));
 		});
 	}
 

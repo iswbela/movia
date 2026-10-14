@@ -545,6 +545,23 @@ class SolucaoSugeridaComOSeedTest {
 		assertThat(doEdson).doesNotContain("Thiago");
 	}
 
+	@Test
+	void d036_ca7_motoristaQueFaltouTemORotuloDeAlertaLaranja_eOTextoDa016b() throws Exception {
+		assertThat(postar(DIRETOR, "/api/pendencias", """
+				{"categoria": "motorista_faltou", "motoristaId": "%s", "impedeRodar": true, "papel": "trafego"}"""
+			.formatted(motorista("Thiago Santos"))).getStatus()).isEqualTo(201);
+
+		List<Map<String, Object>> doThiago = JsonPath.read(ler(JULIO, "/api/escala"),
+				"$.conflitos[?(@.tipo == 'MOTORISTA_NAO_PODE_DIRIGIR' && @.texto =~ /Thiago Santos.*/)]");
+		assertThat(doThiago).hasSize(1);
+		assertThat(doThiago.getFirst()).containsEntry("rotulo", "Alerta · motorista indisponível")
+			.containsEntry("nivel", "alerta")
+			.containsEntry("destaques", List.of("Thiago Santos", "2 viagens"));
+		assertThat((String) doThiago.getFirst().get("texto")).matches(
+				"Thiago Santos não vai dirigir \\(faltou, avisado às \\d\\d:\\d\\d\\) e está escalado em 2 viagens: "
+						+ "015 \\(07:05\\) e 036 \\(18:05\\)\\.");
+	}
+
 	// --- Perfis ---
 
 	@Test

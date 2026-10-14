@@ -47,10 +47,7 @@ export interface GrupoDaEscala {
 }
 
 export type TipoDoConflito =
-  | 'VEICULO_INDISPONIVEL'
-  | 'MOTORISTA_NAO_PODE_DIRIGIR'
-  | 'MOTORISTA_AUSENTE'
-  | 'SOBREPOSICAO';
+  'VEICULO_INDISPONIVEL' | 'MOTORISTA_NAO_PODE_DIRIGIR' | 'MOTORISTA_AUSENTE' | 'SOBREPOSICAO';
 
 /** Quem entra na troca: o veículo (com o tipo) ou o motorista (tipo nulo). */
 export interface Escolhido {
@@ -85,9 +82,13 @@ export interface AfastarDoConflito {
 export interface ConflitoDaEscala {
   id: string;
   tipo: TipoDoConflito;
-  /** "Bloqueante · sobreposição de horário". */
+  /** "Alerta · sobreposição de horário", "Vencido · documento" (036, RN-11). */
   rotulo: string;
+  /** A cor do rótulo: vermelho no documento vencido, laranja nos outros (036, RN-11). */
+  nivel: 'vencido' | 'alerta';
   texto: string;
+  /** Os trechos do texto em negrito: o prefixo, o nome, "3 viagens" (036, RN-12). */
+  destaques: string[];
   viagens: { id: string; numero: string }[];
   sugestao: SugestaoDoConflito | null;
   afastar: AfastarDoConflito | null;
@@ -139,6 +140,7 @@ export interface EscalaDoDia {
   /** "06:40", no horário de Brasília. */
   agora: string;
   resumo: {
+    /** Sem as canceladas; a não realizada conta, mas em nenhum status (036, RN-5). */
     viagens: number;
     concluidas: number;
     emAndamento: number;
@@ -164,6 +166,8 @@ export interface EscalaDoDia {
   acoes: AcaoPendente[];
   /** O último "Marcar como enviadas" de hoje, ou nulo (015c, RN-2). */
   ultimoEnvio: UltimoEnvio | null;
+  /** A soma das alterações marcadas como enviadas hoje (036, RN-4). */
+  enviadasHoje: number;
 }
 
 /** Uma ação da 015b ainda não enviada (015c, RN-7). */
@@ -336,46 +340,40 @@ export function geometria(b: Pick<BlocoDaEscala, 'saida' | 'chegada'> & { atraso
   return { esquerda, largura: Math.max(72, fim - esquerda - 2) };
 }
 
-/** Largura média de um caractere do bloco (14 px, peso 500), para escolher o texto que cabe. */
-const PX_POR_CARACTERE = 8.5;
+/** Larguras aproximadas da 2ª linha do bloco (11 px, peso 500, Poppins), para escolher o texto que cabe. */
+const ESTREITOS = ' ·.,:;iljtfrº';
+const LARGOS = 'mwMW';
+function larguraDoTexto(texto: string): number {
+  let px = 0;
+  for (const c of texto) {
+    px += ESTREITOS.includes(c) ? 3.2 : LARGOS.includes(c) || (c >= 'A' && c <= 'Z') ? 8.5 : 6.4;
+  }
+  return px;
+}
 /** Folga do bloco: 6 px de cada lado e a borda. */
-const FOLGA_DO_BLOCO = 16;
+const FOLGA_DO_BLOCO = 15;
 
 /** "Diurno" vira "Diu."; turnos de até 3 letras ("A", "1º", "ADM") ficam como estão. */
 export function turnoCurto(turno: string): string {
   return turno.length > 3 ? `${turno.slice(0, 3)}.` : turno;
 }
 
-/** A segunda linha do bloco em partes: o atraso, o "E" da extra e o sentido com o turno. */
-export interface RotuloDoBloco {
-  /** "+41 min". */
-  atraso: string | null;
-  extra: boolean;
-  /** "ida ADM", "ida" ou vazio. */
-  texto: string;
-}
-
 /**
- * A segunda linha do bloco ("+41 min · ida 1º", "E · volta ADM"), encurtada até caber na largura em
- * vez de cortar no meio ("ida AD…"): primeiro o turno abreviado, depois sem o turno e, no fim, sem
- * o sentido. O atraso e o "E" ficam sempre. O texto completo continua no balão e na descrição para
- * leitor de tela.
+ * A segunda linha do bloco, como no design (036, RN-7): "<sentido> <turno>" com o turno curto ("ida 1º",
+ * "volta C", "ida Diu."); na extra, "E · <sentido>", sem o turno. Se não cabe na largura (11 px), sai o
+ * turno e, na extra, o sentido, em vez de cortar no meio. O texto completo continua no balão e na
+ * descrição para leitor de tela.
  */
 export function rotuloDoBloco(
-  b: Pick<BlocoDaEscala, 'sentido' | 'turno' | 'tipo' | 'atrasoMin'>,
+  b: Pick<BlocoDaEscala, 'sentido' | 'turno' | 'tipo'>,
   largura: number,
-): RotuloDoBloco {
-  const atraso = b.atrasoMin > 0 ? `+${b.atrasoMin} min` : null;
-  const extra = b.tipo === 'extra';
-  const cabe = Math.floor((largura - FOLGA_DO_BLOCO) / PX_POR_CARACTERE);
-  const opcoes = [`${b.sentido} ${b.turno}`, `${b.sentido} ${turnoCurto(b.turno)}`, b.sentido];
-  if (atraso || extra) {
-    opcoes.push('');
-  }
-  const tamanho = (texto: string) =>
-    [atraso, extra ? 'E' : null, texto || null].filter((p) => p !== null).join(' · ').length;
-  const texto = opcoes.find((o) => tamanho(o) <= cabe) ?? opcoes[opcoes.length - 1];
-  return { atraso, extra, texto };
+): string {
+  const cabe = largura - FOLGA_DO_BLOCO;
+  const opcoes =
+    b.tipo === 'extra'
+      ? [`E · ${b.sentido}`, 'E']
+      : [`${b.sentido} ${turnoCurto(b.turno)}`, b.sentido];
+  return opcoes.find((o) => larguraDoTexto(o) <= cabe) ?? opcoes[opcoes.length - 1];
 }
 
 const DIAS_DA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -387,24 +385,70 @@ export function textoDoDia(dia: string): string {
   return `Hoje · ${semana} ${String(d).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
 }
 
-/** Cor + ícone + texto do bloco: laranja com "!" quando está num conflito bloqueante (design Escala). */
-export function seloDoBloco(b: Pick<BlocoDaEscala, 'status' | 'conflitos'>): {
+/**
+ * Cor + ícone + texto do bloco (036, RN-7), na precedência do design: a cor do status ("✓" concluída, "▶"
+ * em andamento, nada na programada); o atraso no lugar do ícone ("+41min"); o alerta, laranja com "!";
+ * a alterada e não enviada, branca e tracejada com "↻"; e a cancelada ("⊘") ou não realizada ("×"),
+ * cinza, tracejada e riscada. O {@code texto} é o da descrição para leitor de tela (015a).
+ */
+export function seloDoBloco(
+  b: Pick<BlocoDaEscala, 'status' | 'conflitos'> &
+    Partial<Pick<BlocoDaEscala, 'atrasoMin' | 'alterada'>>,
+): {
   classe: string;
   icone: string;
   texto: string;
 } {
   const status = textoDoStatus(b.status);
+  if (b.status === 'cancelada' || b.status === 'nao_realizada') {
+    return { classe: 'riscada', icone: b.status === 'cancelada' ? '⊘' : '×', texto: status };
+  }
+  if (b.alterada) {
+    return { classe: 'alterada', icone: '↻', texto: status };
+  }
   if (b.conflitos.length > 0) {
     return { classe: 'conflito', icone: '!', texto: `${status}, com conflito bloqueante` };
   }
+  const atraso = (b.atrasoMin ?? 0) > 0 ? `+${b.atrasoMin}min` : null;
   switch (b.status) {
     case 'concluida':
-      return { classe: 'concluida', icone: '✓', texto: status };
+      return { classe: 'concluida', icone: atraso ?? '✓', texto: status };
     case 'em_andamento':
-      return { classe: 'em-andamento', icone: '▶', texto: status };
+      return { classe: 'em-andamento', icone: atraso ?? '▶', texto: status };
     default:
-      return { classe: 'programada', icone: '', texto: status };
+      return { classe: 'programada', icone: atraso ?? '', texto: status };
   }
+}
+
+const QUEBRA = '\n';
+
+/**
+ * O balão do bloco (atributo `title`), em linhas, como o `tip` do design (036, RN-8): "Viagem 012 · linha
+ * 103 · volta C", o horário com o atraso, "motorista · veículo" e uma linha por alerta ("vencido ·
+ * documento"), mais "alterado, não enviado", "cancelada" ou "não realizada".
+ */
+export function balaoDoBloco(
+  b: BlocoDaEscala,
+  linha: Pick<FileiraDaEscala, 'codigo'>,
+  conflitos: readonly Pick<ConflitoDaEscala, 'id' | 'rotulo'>[],
+): string {
+  const turno = b.tipo === 'extra' ? 'extra' : b.turno;
+  const horario =
+    (b.chegada ? `${b.saida}–${b.chegada}` : b.saida) +
+    (b.atrasoMin > 0 ? ` · atraso ${b.atrasoMin} min` : '');
+  const linhas = [
+    `Viagem ${b.numero} · linha ${linha.codigo} · ${b.sentido} ${turno}`,
+    horario,
+    `${b.motorista ?? '—'} · ${b.veiculo ?? '—'}`,
+    ...conflitos.filter((c) => b.conflitos.includes(c.id)).map((c) => c.rotulo.toLowerCase()),
+  ];
+  if (b.alterada) {
+    linhas.push('alterado, não enviado');
+  }
+  if (b.status === 'cancelada' || b.status === 'nao_realizada') {
+    linhas.push(textoDoStatus(b.status));
+  }
+  return linhas.join(QUEBRA);
 }
 
 export function textoDoStatus(status: StatusDaViagemNaEscala): string {
@@ -470,4 +514,140 @@ export function viagensPorHorario(
     }
   }
   return horas;
+}
+
+/** Um pedaço do texto do alerta: em negrito nos destaques e nos números, clicável no número. */
+export interface TrechoDoAlerta {
+  texto: string;
+  negrito: boolean;
+  /** O número de uma viagem citada: leva ao bloco no quadro (015a). */
+  viagem: { id: string; numero: string } | null;
+}
+
+const DIGITO = /\d/;
+
+/**
+ * O texto do alerta em pedaços (036, RN-12): os destaques que a API calcula (o nome, o prefixo, "3
+ * viagens") e os números das viagens citadas em negrito, e cada número clicável. Um número só vale
+ * inteiro: o "037" não casa dentro de "1037" nem o "1009" dentro de "10090".
+ */
+export function trechosDoAlerta(
+  c: Pick<ConflitoDaEscala, 'texto' | 'destaques' | 'viagens'>,
+): TrechoDoAlerta[] {
+  const marcas: { texto: string; viagem: { id: string; numero: string } | null }[] = [
+    ...c.viagens.map((v) => ({ texto: v.numero, viagem: v })),
+    ...(c.destaques ?? []).filter((d) => d.trim()).map((d) => ({ texto: d, viagem: null })),
+  ].sort((a, b) => b.texto.length - a.texto.length);
+  const inteiro = (i: number, t: string) =>
+    !(DIGITO.test(t[0]) && DIGITO.test(c.texto[i - 1] ?? '')) &&
+    !(DIGITO.test(t[t.length - 1]) && DIGITO.test(c.texto[i + t.length] ?? ''));
+
+  const trechos: TrechoDoAlerta[] = [];
+  let solto = '';
+  let i = 0;
+  while (i < c.texto.length) {
+    const marca = marcas.find((m) => c.texto.startsWith(m.texto, i) && inteiro(i, m.texto));
+    if (marca) {
+      if (solto) {
+        trechos.push({ texto: solto, negrito: false, viagem: null });
+        solto = '';
+      }
+      trechos.push({ texto: marca.texto, negrito: true, viagem: marca.viagem });
+      i += marca.texto.length;
+    } else {
+      solto += c.texto[i];
+      i += 1;
+    }
+  }
+  if (solto) {
+    trechos.push({ texto: solto, negrito: false, viagem: null });
+  }
+  return trechos;
+}
+
+/** A cor do selo em "Livres agora" (036, RN-13). */
+export type CorDoSelo = 'verde' | 'cinza' | 'laranja' | 'vermelho';
+
+/** Uma linha de "Livres agora" ou de "Fora hoje", no formato do design (036, RN-13). */
+export interface LinhaLivre {
+  id: string;
+  nome: string;
+  descricao: string;
+  selo: string;
+  cor: CorDoSelo;
+  /** Falso em quem não pode entrar em nova viagem: esmaecido, com a dica. */
+  pode: boolean;
+  dica: string | null;
+}
+
+/** "Sugerido: substitui o 1009" vira "substitui o 1009". */
+function semSugerido(sugerido: string): string {
+  return sugerido.replace(/^Sugerido:\s*/, '');
+}
+
+/** O selo de quem pode: sugerido, o dia todo (verde) ou entre viagens (cinza). */
+function seloDeQuemPode(l: {
+  quando: QuandoLivre;
+  texto: string;
+  sugerido: string | null;
+}): Pick<LinhaLivre, 'selo' | 'cor'> {
+  if (l.sugerido) {
+    return { selo: semSugerido(l.sugerido), cor: 'verde' };
+  }
+  return l.quando === 'DIA_TODO'
+    ? { selo: 'livre o dia todo', cor: 'verde' }
+    : { selo: l.texto, cor: 'cinza' };
+}
+
+/**
+ * O veículo: "ônibus · 46 lug. · 2023", mais " · reserva" quando está livre o dia todo. Quem não pode
+ * leva o motivo da API: "Parado (documento)" em vermelho e os outros ("Na oficina") em laranja.
+ */
+export function linhaDoVeiculo(v: VeiculoLivre): LinhaLivre {
+  const descricao = descricaoDoVeiculo(v) + (v.quando === 'DIA_TODO' ? ' · reserva' : '');
+  if (!v.disponivel) {
+    return {
+      id: v.id,
+      nome: v.prefixo,
+      descricao,
+      selo: v.texto,
+      cor: v.situacao === 'parado_documento' ? 'vermelho' : 'laranja',
+      pode: false,
+      dica: `Não pode entrar em nova viagem: ${v.texto}`,
+    };
+  }
+  return { id: v.id, nome: v.prefixo, descricao, ...seloDeQuemPode(v), pode: true, dica: null };
+}
+
+/**
+ * O motorista: "folguista" quando está livre o dia todo e "motorista" nos outros casos [HIPÓTESE]. Quem
+ * não pode leva o motivo: "Não pode dirigir" (o documento) em vermelho e o problema avisado em laranja.
+ */
+export function linhaDoMotorista(m: MotoristaLivre): LinhaLivre {
+  const descricao = m.quando === 'DIA_TODO' ? 'folguista' : 'motorista';
+  if (!m.podeDirigir) {
+    return {
+      id: m.id,
+      nome: m.nome,
+      descricao,
+      selo: m.texto,
+      cor: m.texto === 'Não pode dirigir' ? 'vermelho' : 'laranja',
+      pode: false,
+      dica: `Não pode entrar em nova viagem: ${m.texto}`,
+    };
+  }
+  return { id: m.id, nome: m.nome, descricao, ...seloDeQuemPode(m), pode: true, dica: null };
+}
+
+/** "Fora hoje", no mesmo formato, com o selo cinza (036, D-7). */
+export function linhaDoAusente(a: Ausente): LinhaLivre {
+  return {
+    id: a.id,
+    nome: a.nome,
+    descricao: 'motorista',
+    selo: a.texto,
+    cor: 'cinza',
+    pode: true,
+    dica: null,
+  };
 }

@@ -218,6 +218,14 @@ class LeituraDoDia {
 			.list();
 	}
 
+	/** A soma das alterações marcadas como enviadas em D, em todos os envios do dia (036, RN-4). */
+	int enviadasNoDia(LocalDate dia) {
+		return jdbc.sql("select coalesce(sum(quantidade), 0) from movia.escala_envio where dia = ?")
+			.param(dia)
+			.query(Integer.class)
+			.single();
+	}
+
 	/**
 	 * Uma viagem trocada na escala de D, para o "Diário de hoje" (031b).
 	 * @param tipo {@code veiculo} ou {@code motorista}
