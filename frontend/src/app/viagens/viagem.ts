@@ -41,6 +41,12 @@ export interface ResumoDaViagem {
   motivo: string | null;
   /** Criada pela tela há menos de 24 horas: selo "Nova" (018d, RN-5). */
   nova?: boolean;
+  /** "Contagem (Cidade Industrial) → Ferrovale": só na lista (032a, RN-23). */
+  linhaNome?: string;
+  /** Os prefixos dos ônibus dos trechos, em ordem ("1009", "1007"); vazio sem trechos (032a, RN-23). */
+  veiculosDosTrechos?: string[];
+  /** Excluída (018b, RN-10): só vem na lista pedida com as excluídas (032a, RN-9). */
+  excluida?: boolean;
 }
 
 export interface TrechoDaViagem {
@@ -179,9 +185,13 @@ export interface EntradaDoHistoricoDaViagem {
 export class ViagensService {
   private readonly http = inject(HttpClient);
 
+  /**
+   * A lista da aba, com as excluídas marcadas (032a, RN-9): a tela só as mostra com o filtro "Status:
+   * excluída", mas conta quantas há no menu do chip.
+   */
   listar(aba: Aba): Observable<ResumoDaViagem[]> {
     return this.http.get<ResumoDaViagem[]>('/api/viagens', {
-      params: new HttpParams().set('aba', aba),
+      params: new HttpParams().set('aba', aba).set('excluidas', true),
     });
   }
 

@@ -1,0 +1,456 @@
+// Viagens (032a): os indicadores, o achado e os gráficos de cada aba, no design 1b. As cores vêm de
+// lista-de-viagens.scss (:host).
+
+// --- indicadores e achado (RN-10 e RN-11) ---
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-sombra-secao);
+  color: var(--mv-lista-texto);
+  text-align: left;
+  cursor: default;
+
+  &.clicavel {
+    cursor: pointer;
+  }
+
+  &.marcado {
+    box-shadow: inset 0 0 0 2px var(--mv-lista-grafite);
+  }
+}
+
+.rotulo-do-indicador {
+  font: 600 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.valor-do-indicador {
+  font: 800 22px/1.2 var(--mv-fonte);
+  letter-spacing: -0.02em;
+
+  &.laranja {
+    color: var(--vg-atrasada-texto);
+  }
+
+  &.vermelho {
+    color: var(--mv-cor-marca);
+  }
+
+  &.verde {
+    color: var(--vg-no-horario-texto);
+  }
+
+  &.azul {
+    color: var(--vg-em-andamento-texto);
+  }
+}
+
+.apoio-do-indicador {
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.achado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--vg-achado-fundo);
+  color: var(--vg-atrasada-texto);
+  font: 400 14px/1.5 var(--mv-fonte);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--vg-achado-fundo-hover);
+  }
+
+  b {
+    font-weight: 700;
+  }
+}
+
+.ver-achado {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+// --- gráficos (RN-13 a RN-15) ---
+
+.graficos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: stretch;
+
+  .grafico {
+    flex: 1 1 280px;
+  }
+
+  .por-dia {
+    flex: 2 1 460px;
+  }
+}
+
+.grafico {
+  min-width: 0;
+  padding: 14px 18px;
+
+  h2 {
+    margin: 0;
+    font: 800 16px/1.5 var(--mv-fonte);
+  }
+}
+
+.topo-do-grafico {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+
+  h2 {
+    margin-right: auto;
+  }
+}
+
+.subtitulo-do-grafico {
+  margin-top: 2px;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.topo-do-grafico .subtitulo-do-grafico {
+  margin-top: 0;
+}
+
+.legenda {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 13px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.cor {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+
+  &.no-horario {
+    background: var(--vg-no-horario-ponto);
+  }
+
+  &.atrasada {
+    background: var(--vg-atrasada-ponto);
+  }
+
+  &.nao-realizada {
+    background: var(--vg-nao-realizada-ponto);
+  }
+
+  &.em-andamento {
+    background: var(--vg-em-andamento-ponto);
+  }
+
+  &.programada {
+    background: var(--vg-programada-ponto);
+  }
+
+  &.regular {
+    background: var(--vg-regular-ponto);
+  }
+
+  &.extra {
+    background: var(--vg-extra-ponto);
+  }
+}
+
+.colunas {
+  display: flex;
+  align-items: stretch;
+  height: 96px;
+  margin-top: 10px;
+  border-bottom: 1px solid var(--vg-eixo);
+
+  &.marcadas {
+    gap: 10px;
+    height: 84px;
+  }
+}
+
+.coluna {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &.fora {
+    opacity: 0.4;
+  }
+}
+
+.pedaco {
+  display: block;
+  flex: none;
+
+  &.nao-realizada {
+    background: var(--vg-nao-realizada-ponto);
+    border-radius: 3px 3px 0 0;
+  }
+
+  &.atrasada {
+    background: var(--vg-atrasada-ponto);
+  }
+
+  &.no-horario {
+    background: var(--vg-no-horario-ponto);
+    opacity: 0.85;
+  }
+
+  &.extra {
+    background: var(--vg-extra-ponto);
+    border-radius: 3px 3px 0 0;
+  }
+
+  &.regular {
+    background: var(--vg-regular-ponto);
+  }
+}
+
+.total-da-coluna {
+  text-align: center;
+  font: 700 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.rotulos {
+  display: flex;
+  margin-top: 6px;
+
+  &.marcadas {
+    gap: 10px;
+
+    .rotulo-da-coluna {
+      overflow: hidden;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--mv-lista-secundario);
+    }
+  }
+}
+
+.rotulo-da-coluna {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font: 500 12px/1.2 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+  white-space: nowrap;
+
+  &.com-falha {
+    color: var(--vg-atrasada-texto);
+    font-weight: 700;
+  }
+
+  &.fora {
+    opacity: 0.4;
+  }
+}
+
+.barras-dos-clientes,
+.barras-dos-motivos {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.barras-dos-motivos {
+  gap: 6px;
+}
+
+.barra-do-cliente,
+.barra-do-motivo,
+.eixo {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 46px;
+  gap: 10px;
+  align-items: center;
+  font: 400 14px/1.5 var(--mv-fonte);
+}
+
+.barra-do-cliente {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-lista-texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.barra-do-motivo {
+  grid-template-columns: 120px minmax(0, 1fr) 28px;
+}
+
+.nome-da-barra {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.trilho-da-barra {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--vg-trilho);
+}
+
+.enchimento {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 6px;
+  background: var(--vg-atrasada-ponto);
+
+  &.bom {
+    background: var(--vg-no-horario-ponto);
+  }
+}
+
+.valor-da-barra {
+  text-align: right;
+  color: var(--mv-lista-texto);
+}
+
+.barra-do-cliente .valor-da-barra {
+  color: var(--vg-atrasada-texto);
+
+  &.bom {
+    color: var(--vg-no-horario-texto);
+  }
+}
+
+.eixo {
+  margin-top: 4px;
+}
+
+.marcas-do-eixo {
+  position: relative;
+  height: 20px;
+  color: var(--mv-lista-apoio);
+}
+
+.inicio-do-eixo {
+  position: absolute;
+  left: 0;
+}
+
+.fim-do-eixo {
+  position: absolute;
+  right: 0;
+}
+
+.dia {
+  position: relative;
+  height: 62px;
+  margin: 30px 6px 0;
+}
+
+.guia {
+  position: absolute;
+  top: 0;
+  bottom: 24px;
+  width: 1px;
+  background: var(--mv-lista-divisor);
+}
+
+.hora {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.agora {
+  position: absolute;
+  top: -8px;
+  bottom: 24px;
+  width: 2px;
+  background: var(--mv-cor-marca);
+}
+
+.rotulo-agora {
+  position: absolute;
+  top: -34px;
+  transform: translateX(-50%);
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--vg-nao-realizada-fundo);
+  color: var(--mv-cor-marca-hover);
+  font: 700 14px/1.5 var(--mv-fonte);
+  white-space: nowrap;
+}
+
+.traco {
+  position: absolute;
+  width: 7px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  transform: translateX(-50%);
+  cursor: pointer;
+
+  &.no-horario {
+    background: var(--vg-no-horario-ponto);
+  }
+
+  &.atrasada {
+    background: var(--vg-atrasada-ponto);
+  }
+
+  &.nao-realizada {
+    background: var(--vg-nao-realizada-ponto);
+  }
+
+  &.em-andamento {
+    background: var(--vg-em-andamento-ponto);
+  }
+
+  &.programada {
+    background: var(--vg-programada-ponto);
+  }
+}
+
+.legendas-do-dia {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
