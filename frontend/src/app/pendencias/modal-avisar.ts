@@ -87,7 +87,7 @@ export const ESPERA_DA_SOLUCAO = 800;
   selector: 'mv-modal-avisar',
   imports: [FocoAoAparecer, IconeDoAviso, ParaEPrazo, SolucaoSugerida, SolucaoAplicada],
   templateUrl: './modal-avisar.html',
-  styleUrl: './moldura-do-aviso.scss',
+  styleUrls: ['./moldura-do-aviso.scss', './passos-do-aviso.scss'],
 })
 export class ModalAvisar implements OnDestroy {
   protected readonly dados = inject<DadosDoAviso>(DIALOG_DATA, { optional: true }) ?? {};
