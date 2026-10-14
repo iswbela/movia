@@ -318,7 +318,7 @@ Branch: `demanda/036-escala-fiel-ao-design`. Sem migração.
 - CA-12: `escala-036.spec.ts` ("no celular (CA-12)"); e2e "036 CA-12" e `celular.spec.ts`.
 - CA-13: comparação visual a fazer na revisão (ver Débitos).
 
-**Verificação:** backend (`RotuloNaEscalaTest`, `EscalaComOSeedTest`, `EnvioDasAlteracoesComOSeedTest`, `SolucaoSugeridaComOSeedTest`, `EscalaApiTest`, `TrocasNaEscalaComOSeedTest`, `CalculoDosConflitosTest`) verde; frontend `npm run lint`, `npm test` (847 testes) e `npm run build` verdes. Ponta a ponta (`escala.spec.ts` e `celular.spec.ts`, portas próprias): tudo verde exceto a asserção "E · ida" da 053, corrigida para "E · volta" (a massa); a segunda rodada foi interrompida (o Docker parou) e não foi repetida.
+**Verificação:** backend (`RotuloNaEscalaTest`, `EscalaComOSeedTest`, `EnvioDasAlteracoesComOSeedTest`, `SolucaoSugeridaComOSeedTest`, `EscalaApiTest`, `TrocasNaEscalaComOSeedTest`, `CalculoDosConflitosTest`) verde; frontend `npm run lint`, `npm test` (847 testes) e `npm run build` verdes. Ponta a ponta: `celular.spec.ts` verde; `escala.spec.ts` verde por inteiro (9 de 9, portas próprias), depois de corrigir no teste a 053 ("E · volta", a massa) e a leitura da legenda (item a item).
 
 **Débitos técnicos**
 - CA-13: as capturas lado a lado (app × `Escala.dc.html`, 1440px, inicial e com a 012) não foram anexadas ao PR.

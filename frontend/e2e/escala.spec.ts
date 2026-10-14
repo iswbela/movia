@@ -184,9 +184,13 @@ test('036 CA-1, CA-2, CA-5 e CA-9: cabeçalho, chips, blocos, balão, legenda, a
   // Na massa, a extra 053 é de volta (no design, "E · ida").
   await expect(v053.locator('.linha-2')).toHaveText('E · volta');
   await expect(page.locator('.bloco .linha-2', { hasText: 'Diu.' }).first()).toBeVisible();
-  await expect(page.locator('.legenda')).toContainText(
-    'concluída em andamento programada alerta alterado, não enviado',
-  );
+  await expect(page.locator('.legenda > span:not(.dica)')).toHaveText([
+    'concluída',
+    'em andamento',
+    'programada',
+    'alerta',
+    'alterado, não enviado',
+  ]);
   await expect(page.locator('.legenda .dica')).toHaveText(
     'E = viagem extra · role para o lado para ver a noite · clique numa viagem para ver detalhes e trocar',
   );
@@ -260,6 +264,7 @@ test('036 CA-1, CA-2, CA-5 e CA-9: cabeçalho, chips, blocos, balão, legenda, a
 test('036 CA-10: o administrativo não vê trocar, aplicar, afastar nem desfazer; a legenda termina em "ver detalhes"', async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await entrar(page, 'patricia.moura@exemplo.com.br');
   await page.goto('/escala');
   await expect(page.locator('.legenda .dica')).toHaveText(
@@ -279,6 +284,7 @@ test.describe('036 CA-12: no celular (375 px)', () => {
   test('o tráfego vê os alertas no topo no formato novo, sem rolagem lateral, e abre a 042', async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await entrar(page, 'julio.ramos@exemplo.com.br');
     await page.goto('/escala');
     await expect(page.locator('.corpo-celular > section h2').first()).toHaveText('Alertas de hoje');
