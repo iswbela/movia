@@ -9,6 +9,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE, SITUACAO_DO_1011 } from './frota-de-teste';
 import { Onibus } from './onibus';
+import { responderProblemas } from './problemas-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -125,7 +126,10 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
       b.textContent!.includes(rotulo),
     )!;
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    responderProblemas(http);
+    http.verify();
+  });
 
   it('CA-9: o 1011 tem o chip "■ Parado (documento)" e o quadro vermelho', async () => {
     await montar(O1011);

@@ -6,7 +6,8 @@ import { MotivoDeDesativacao, Onibus, OnibusService, ROTULO_DO_MOTIVO } from './
 
 /**
  * Modal "Desativar o ônibus N?" (design Cadastros-Onibus). O motivo é obrigatório e vem da lista
- * do design; "Desativar" só habilita depois da escolha (RN-25 e RN-26 da demanda 006).
+ * do design; "Desativar" só habilita depois da escolha (RN-25 e RN-26 da demanda 006). Com linha padrão,
+ * o aviso laranja de que as viagens dela ficam sem ônibus (037c, RN-11 e RN-12).
  */
 @Component({
   selector: 'mv-modal-desativar',
@@ -18,13 +19,18 @@ import { MotivoDeDesativacao, Onibus, OnibusService, ROTULO_DO_MOTIVO } from './
         “Desativados”. Ônibus com histórico não é apagado.
       </p>
       <fieldset class="motivos">
-        <legend>Motivo</legend>
+        <legend class="mv-somente-leitor">Motivo</legend>
         @for (m of motivos; track m.valor) {
           <button type="button" class="opcao" [class.marcada]="motivo() === m.valor" [attr.aria-pressed]="motivo() === m.valor" (click)="motivo.set(m.valor)">
             {{ m.rotulo }}
           </button>
         }
       </fieldset>
+      @if (onibus.linhaPadrao; as linha) {
+        <p class="aviso">
+          As viagens da linha {{ linha.codigo }} ficam sem ônibus definido. Escolha outro na Escala.
+        </p>
+      }
       @if (falha(); as mensagem) {
         <p class="falha" role="alert">{{ mensagem }}</p>
       }
@@ -36,6 +42,7 @@ import { MotivoDeDesativacao, Onibus, OnibusService, ROTULO_DO_MOTIVO } from './
   `,
   styles: `
     .modal {
+      box-sizing: border-box;
       width: min(620px, calc(100vw - 48px));
       padding: 28px 30px;
       background: var(--mv-cor-branco);
@@ -44,7 +51,7 @@ import { MotivoDeDesativacao, Onibus, OnibusService, ROTULO_DO_MOTIVO } from './
     }
     h2 {
       margin: 0;
-      font: 600 22px/1.25 var(--mv-fonte);
+      font: 800 22px/1.25 var(--mv-fonte);
       letter-spacing: -0.01em;
       color: var(--mv-lista-texto);
     }
@@ -61,13 +68,6 @@ import { MotivoDeDesativacao, Onibus, OnibusService, ROTULO_DO_MOTIVO } from './
       padding: 0;
       border: 0;
     }
-    legend {
-      width: 100%;
-      margin-bottom: 6px;
-      padding: 0;
-      font: 600 14px/1.3 var(--mv-fonte);
-      color: var(--mv-lista-secundario);
-    }
     .opcao {
       padding: 9px 16px;
       border: 0;
@@ -82,6 +82,15 @@ import { MotivoDeDesativacao, Onibus, OnibusService, ROTULO_DO_MOTIVO } from './
       background: var(--mv-lista-grafite);
       box-shadow: none;
       color: var(--mv-cor-branco);
+    }
+    .aviso {
+      margin: 14px 0 0;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--mv-onibus-oficina-contador);
+      color: var(--mv-onibus-oficina-texto);
+      font: 700 15px/1.45 var(--mv-fonte);
+      text-wrap: pretty;
     }
     .falha {
       margin: 14px 0 0;
@@ -107,12 +116,17 @@ import { MotivoDeDesativacao, Onibus, OnibusService, ROTULO_DO_MOTIVO } from './
       background: var(--mv-lista-divisor);
       color: var(--mv-lista-texto);
     }
+    .secundario:hover {
+      background: var(--mv-botao-claro-hover);
+    }
     .principal {
+      font-weight: 700;
       background: var(--mv-lista-grafite);
       color: var(--mv-cor-branco);
     }
     .principal:disabled {
-      background: var(--mv-lista-borda-caixa);
+      background: var(--mv-lista-interruptor-desligado);
+      color: var(--mv-lista-apoio);
       cursor: not-allowed;
     }
     button:focus-visible {

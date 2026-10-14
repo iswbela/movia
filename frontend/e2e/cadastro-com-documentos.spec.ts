@@ -66,7 +66,11 @@ test('011c CA-5, CA-6, CA-1, CA-2 e CA-10: cadastra com RENAVAM, chassi e o CRLV
   await painel
     .getByLabel('Arquivo de CRLV')
     .setInputFiles({ name: 'crlv-novo.pdf', mimeType: 'application/pdf', buffer: PDF });
-  await expect(painel).toContainText('✓ crlv-novo.pdf');
+  // 037c, RN-10: o botão vira "✓ arquivo anexado", com o nome do arquivo abaixo.
+  await expect(painel.getByRole('button', { name: 'Trocar arquivo de CRLV (crlv-novo.pdf)' })).toHaveText(
+    '✓ arquivo anexado',
+  );
+  await expect(painel).toContainText('crlv-novo.pdf');
   await expect(painel).toContainText('3 documentos sem data — pode completar depois.');
   await painel.getByRole('button', { name: 'Salvar ônibus' }).click();
 

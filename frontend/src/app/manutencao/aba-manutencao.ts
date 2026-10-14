@@ -19,30 +19,70 @@ import {
   ItemDoPlano,
   ManutencaoService,
   OrdemDeServico,
-  ROTULO_DA_SITUACAO,
-  ROTULO_DO_STATUS,
-  ROTULO_DO_TIPO_DA_OS,
+  km,
+  plural,
   podeGerarOs,
   podeMexerNaOs,
-  quando,
+  reais,
   textoDoFaltam,
   textoDoIntervalo,
-  textoDoParado,
-  textoDoProximo,
-  textoDoUltimo,
 } from './manutencao';
 
+const DIA_E_MES = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+});
+const HORA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** "06/10 05:40", no horário de Brasília. */
+export function diaMesEHora(instante: string): string {
+  const quando = new Date(instante);
+  return `${DIA_E_MES.format(quando)} ${HORA.format(quando)}`;
+}
+
+/** "06/10", no horário de Brasília. */
+export function diaEMes(instante: string): string {
+  return DIA_E_MES.format(new Date(instante));
+}
+
+/** "a cada 15.000 km" ou "a cada 180 dias": a medida que decide a barra (037c, RN-5). */
+export function textoDoACada(p: ItemDoPlano): string {
+  if (p.medida === 'km' && p.intervaloKm != null) {
+    return `a cada ${km(p.intervaloKm)}`;
+  }
+  if (p.medida === 'dias' && p.intervaloDias != null) {
+    return `a cada ${plural(p.intervaloDias, 'dia', 'dias')}`;
+  }
+  const intervalo = textoDoIntervalo(p);
+  return intervalo === '—' ? '—' : `a cada ${intervalo}`;
+}
+
+/** Peças + mão de obra, como no detalhe da OS (024c CA-10); "—" sem nenhum dos dois (037c, RN-7). */
+export function custoTotal(os: Pick<OrdemDeServico, 'custoPecas' | 'custoMaoObra'>): string {
+  if (os.custoPecas == null && os.custoMaoObra == null) {
+    return '—';
+  }
+  return reais((os.custoPecas ?? 0) + (os.custoMaoObra ?? 0));
+}
+
 /**
- * Aba Manutenção da ficha do ônibus (024, `?aba=manutencao`): as OS do ônibus, da mais recente para
- * a mais antiga, cada uma abrindo o detalhe, e o plano preventivo dele com as barras. Quem mexe na OS
- * (024c RN-11) tem "Nova OS", com o ônibus já escolhido, e "Gerar OS" nas linhas vencidas ou
- * próximas do plano; a aba recarrega quando uma OS do ônibus muda ou é aberta.
+ * Aba Manutenção da ficha do ônibus (024, `?aba=manutencao`), no desenho do design (037c, RN-5 a RN-7):
+ * "Plano preventivo" com as barras, "Consertos abertos" em cartões e "Histórico de consertos" com o custo.
+ * Cada OS abre o detalhe. Quem mexe na OS (024c RN-11) tem "Abrir conserto" (o painel "Nova OS", com o
+ * ônibus já escolhido) e "Gerar OS" nas linhas vencidas ou próximas do plano; a aba recarrega quando uma
+ * OS do ônibus muda ou é aberta.
  */
 @Component({
   selector: 'mv-aba-manutencao',
   imports: [RouterLink],
   templateUrl: './aba-manutencao.html',
-  styleUrls: ['../frota/lista-de-onibus.scss', './manutencao.scss'],
+  styleUrl: './aba-manutencao.scss',
 })
 export class AbaManutencao implements OnInit {
   readonly onibus = input.required<string>();
@@ -63,15 +103,32 @@ export class AbaManutencao implements OnInit {
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly dados = signal<ManutencaoDoOnibus | null>(null);
-  protected readonly rotuloDoStatus = ROTULO_DO_STATUS;
-  protected readonly rotuloDoTipo = ROTULO_DO_TIPO_DA_OS;
-  protected readonly rotuloDaSituacao = ROTULO_DA_SITUACAO;
-  protected readonly quando = quando;
-  protected readonly textoDoParado = textoDoParado;
   protected readonly textoDoFaltam = textoDoFaltam;
-  protected readonly textoDoIntervalo = textoDoIntervalo;
-  protected readonly textoDoUltimo = textoDoUltimo;
-  protected readonly textoDoProximo = textoDoProximo;
+  protected readonly textoDoACada = textoDoACada;
+  protected readonly diaMesEHora = diaMesEHora;
+
+  /** Não concluídas nem canceladas, da abertura mais recente para a mais antiga (RN-6). */
+  protected readonly abertas = computed(() =>
+    (this.dados()?.os ?? []).filter((o) => o.status !== 'concluida' && o.status !== 'cancelada'),
+  );
+
+  /** Concluídas, da conclusão mais recente para a mais antiga, com o custo (RN-7). */
+  protected readonly historico = computed(() =>
+    (this.dados()?.os ?? [])
+      .filter((o) => o.status === 'concluida')
+      .sort((a, b) => (b.conclusao ?? '').localeCompare(a.conclusao ?? ''))
+      .map((o) => ({ os: o, dia: o.conclusao ? diaEMes(o.conclusao) : '—', custo: custoTotal(o) })),
+  );
+
+  /** "Própria · Edson Pires" (RN-6). */
+  protected oficinaEResponsavel(os: OrdemDeServico): string {
+    return os.responsavel ? `${os.oficina} · ${os.responsavel}` : os.oficina;
+  }
+
+  /** A barra cheia na vencida (RN-5). */
+  protected largura(p: ItemDoPlano): number {
+    return p.situacao === 'vencida' ? 100 : Math.max(2, Math.min(100, p.progresso));
+  }
 
   constructor() {
     // Só as mudanças depois de a aba abrir, e só as do ônibus dela.
@@ -121,13 +178,6 @@ export class AbaManutencao implements OnInit {
       },
       error: () => this.estado.set('erro'),
     });
-  }
-
-  /** Concluída mostra a conclusão; as outras, a previsão. */
-  protected rotuloDaData(os: OrdemDeServico): string {
-    return os.status === 'concluida'
-      ? `Concluída em ${quando(os.conclusao)}`
-      : `Previsão ${quando(os.previsao)}`;
   }
 
   /** Abre o painel da OS sobre a ficha; ao fechar, volta para a aba Manutenção da ficha. */

@@ -9,6 +9,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { EntradaDoHistorico, Onibus } from './onibus';
+import { responderProblemas } from './problemas-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -82,6 +83,7 @@ describe('Ficha do ônibus (demanda 006)', () => {
     http
       .match((r) => r.url.endsWith('/documentos'))
       .forEach((r) => r.flush({ linhas: [], situacao: SITUACAO_VAZIA }));
+    responderProblemas(http);
     http.verify();
   });
 

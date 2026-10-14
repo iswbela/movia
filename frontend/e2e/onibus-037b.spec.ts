@@ -78,7 +78,8 @@ test('037b CA-1 e CA-5: a admin no 1009 vê as abas, as ações e o quadro da of
     'Resumo',
     'Documentos',
     'Manutenção 1 em aberto ou perto de vencer',
-    'Problemas',
+    // 037c: o selo da OC-0405, em andamento.
+    'Problemas 1 sem resolver',
     'Viagens',
   ]);
   await expect(page.locator('.acoes').getByRole('button', { name: 'Editar' })).toBeVisible();

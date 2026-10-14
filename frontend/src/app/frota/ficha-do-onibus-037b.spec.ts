@@ -9,6 +9,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { DadosDaFicha, Onibus, ViagemDoOnibus, ViagensDoOnibus } from './onibus';
+import { responderProblemas } from './problemas-de-teste';
 
 /** 06/10/2026, 06:40 em São Paulo: o relógio dos critérios de aceite. */
 class RelogioDaDemo extends Relogio {
@@ -141,7 +142,10 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
       ]),
     );
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    responderProblemas(http);
+    http.verify();
+  });
 
   describe('topo, ações e abas', () => {
     it('CA-1: a admin no 1009 vê o topo, o chip "◔ Na oficina", as cinco abas com o selo "1" e as ações', async () => {
