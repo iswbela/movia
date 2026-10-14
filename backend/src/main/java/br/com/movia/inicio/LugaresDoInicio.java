@@ -5,35 +5,36 @@ import java.util.Set;
 import br.com.movia.empresas.Perfil;
 
 /**
- * Chaves dos 7 lugares do Início (design A1) e dos blocos de cada um, na ordem da tela, e os grupos
- * de perfis mais usados (ADR-027). Para acender um bloco, a contribuição usa estas chaves.
+ * Chaves dos 6 lugares do Início (design Home v2, demanda 031) e dos blocos de cada um, na ordem da
+ * tela, e os grupos de perfis mais usados (ADR-027). Para acender um bloco, a contribuição usa estas
+ * chaves.
  */
 public final class LugaresDoInicio {
 
-	/** 0: itens de vários módulos; some quando não há itens. */
+	/** 0: itens de vários módulos: o cartão "Precisa de atenção" e as Notificações. */
 	public static final String PRECISA_DE_VOCE = "precisa-de-voce";
-	/** 1: bloco {@link #BLOCO_VIAGENS} (018a). */
+	/** 1: bloco {@link #BLOCO_VIAGENS} (018a): "10 de 53 feitas". */
 	public static final String VIAGENS_DE_HOJE = "viagens-de-hoje";
-	/** 2: bloco {@link #BLOCO_EM_VIAGEM} (025). */
-	public static final String EM_VIAGEM_AGORA = "em-viagem-agora";
-	/** 3: blocos {@link #BLOCO_FROTA} e {@link #BLOCO_MOTORISTAS}, cada um num cartão. */
-	public static final String FROTA_E_MOTORISTAS = "frota-e-motoristas";
-	/** 4: blocos {@link #BLOCO_ALERTAS}, {@link #BLOCO_AVISOS} e {@link #BLOCO_OCORRENCIAS}. */
-	public static final String ALERTAS_E_OCORRENCIAS = "alertas-e-ocorrencias";
-	/** 5: bloco {@link #BLOCO_MEDICOES} (026); só {@link #FINANCEIRO}. */
-	public static final String MES_ANTERIOR = "mes-anterior";
-	/** 6: bloco {@link #BLOCO_CONTAS} (027); só {@link #FINANCEIRO}. */
-	public static final String PROXIMOS_30_DIAS = "proximos-30-dias";
+	/** 2: bloco {@link #BLOCO_FROTA}: "15 de 18 prontos". */
+	public static final String FROTA = "frota";
+	/** 3: bloco {@link #BLOCO_VENCIMENTOS} (016a): "4 vencidos". */
+	public static final String VENCIMENTOS = "vencimentos";
+	/**
+	 * 4: os quadros de um número: {@link #BLOCO_EM_VIAGEM}, {@link #BLOCO_ATRASADAS}, {@link #BLOCO_PARADOS}
+	 * e {@link #BLOCO_RESERVA} (sem a manutenção).
+	 */
+	public static final String AGORA_NA_OPERACAO = "agora-na-operacao";
+	/** 5: bloco {@link #BLOCO_DIARIO}; ainda sem dono, sai "em breve" (031b). */
+	public static final String DIARIO_DE_HOJE = "diario-de-hoje";
 
 	public static final String BLOCO_VIAGENS = "viagens";
-	public static final String BLOCO_EM_VIAGEM = "em-viagem";
 	public static final String BLOCO_FROTA = "frota";
-	public static final String BLOCO_MOTORISTAS = "motoristas";
-	public static final String BLOCO_ALERTAS = "alertas";
-	public static final String BLOCO_AVISOS = "avisos";
-	public static final String BLOCO_OCORRENCIAS = "ocorrencias";
-	public static final String BLOCO_MEDICOES = "medicoes";
-	public static final String BLOCO_CONTAS = "contas";
+	public static final String BLOCO_VENCIMENTOS = "vencimentos";
+	public static final String BLOCO_EM_VIAGEM = "em-viagem";
+	public static final String BLOCO_ATRASADAS = "atrasadas";
+	public static final String BLOCO_PARADOS = "parados";
+	public static final String BLOCO_RESERVA = "reserva";
+	public static final String BLOCO_DIARIO = "diario";
 
 	/** Os 5 perfis da gestão. */
 	public static final Set<Perfil> GESTAO = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.ADMINISTRATIVO,
@@ -41,8 +42,6 @@ public final class LugaresDoInicio {
 	/** Quem vê os motoristas: a gestão sem a manutenção (013a, RN-11). */
 	public static final Set<Perfil> SEM_MANUTENCAO = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR,
 			Perfil.ADMINISTRATIVO, Perfil.TRAFEGO);
-	/** Quem vê dinheiro: cartões 5 e 6. */
-	public static final Set<Perfil> FINANCEIRO = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.ADMINISTRATIVO);
 
 	private LugaresDoInicio() {
 	}

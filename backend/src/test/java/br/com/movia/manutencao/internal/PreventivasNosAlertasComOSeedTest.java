@@ -100,9 +100,12 @@ class PreventivasNosAlertasComOSeedTest {
 		assertThat(resumo(depois)).containsExactly(4L, 2L, 4L, 0L);
 		assertThat(total(diretor)).isEqualTo(10);
 		String inicio = diretor.inicio().getContentAsString(StandardCharsets.UTF_8);
+		// 031, RN-9: o cartão "Vencimentos" com os vencidos e os críticos.
+		assertThat(JsonPath.<List<Integer>>read(inicio, "$.cartoes[*].blocos[?(@.chave == 'vencimentos')].principal.valor"))
+			.containsExactly(4);
 		assertThat(JsonPath.<List<Integer>>read(inicio,
-				"$.cartoes[*].blocos[?(@.chave == 'alertas')].detalhes[*].valor"))
-			.containsExactly(4, 2, 4);
+				"$.cartoes[*].blocos[?(@.chave == 'vencimentos')].detalhes[*].valor"))
+			.containsExactly(2);
 	}
 
 	// --- apoio ---

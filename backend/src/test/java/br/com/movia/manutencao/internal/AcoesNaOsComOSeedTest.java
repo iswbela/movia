@@ -225,7 +225,7 @@ class AcoesNaOsComOSeedTest {
 
 		String inicio = entrar("diretor.lessa@exemplo.com.br").inicio().getContentAsString(StandardCharsets.UTF_8);
 		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".principal.valor")).containsExactly(14);
-		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".detalhes[*].valor")).containsExactly(3, 1);
+		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".detalhes[*].valor")).containsExactly(4);
 	}
 
 	@Test
@@ -308,7 +308,7 @@ class AcoesNaOsComOSeedTest {
 
 		String inicio = entrar("diretor.lessa@exemplo.com.br").inicio().getContentAsString(StandardCharsets.UTF_8);
 		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".principal.valor")).containsExactly(16);
-		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".detalhes[*].valor")).containsExactly(1, 1);
+		assertThat(JsonPath.<List<Integer>>read(inicio, FROTA + ".detalhes[*].valor")).containsExactly(2);
 
 		// CA-15: no topo, a conclusão do Edson, sem a linha de Peças (que não mudou).
 		Map<String, Object> topo = historico(entrar("diretor.lessa@exemplo.com.br"), "OS-0238").getFirst();

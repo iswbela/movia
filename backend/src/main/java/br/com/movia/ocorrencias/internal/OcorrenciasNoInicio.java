@@ -12,18 +12,14 @@ import br.com.movia.inicio.LugaresDoInicio;
 import br.com.movia.ocorrencias.OcorrenciasDaEmpresa.Resumo;
 
 /**
- * As ocorrências no Início (023):
- * <ul>
- * <li>bloco "Ocorrências abertas" (lugar Alertas e ocorrências): "3 ocorrências abertas", com o link
- * para a lista filtrada por aberta e em tratamento. Para a manutenção, conta só o que ela vê (RN-4);</li>
- * <li>um item "Quebra · em tratamento" em "Precisa de você agora" por quebra ou acidente não resolvido
- * [HIPÓTESE], com "Ver ocorrência" e o prefixo em negrito.</li>
- * </ul>
+ * As ocorrências no Início (023; Home v2, 031): um item "Quebra · em tratamento" em "Precisa de você agora"
+ * por quebra ou acidente não resolvido [HIPÓTESE], com "Ver ocorrência", o prefixo em negrito e o resumo
+ * ("1009 quebrou", "acidente com o 1009"). Para a manutenção, só o que ela vê (RN-4). O bloco "Ocorrências
+ * abertas" saiu do Início com a 031: a lista fica em Ocorrências.
  */
 @Component
 class OcorrenciasNoInicio implements ContribuicaoDoInicio {
 
-	static final String LISTA_DAS_ABERTAS = "/ocorrencias?status=aberta,em_tratamento";
 	private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
 
 	private final ServicoDeOcorrencias servico;
@@ -38,12 +34,6 @@ class OcorrenciasNoInicio implements ContribuicaoDoInicio {
 			.stream()
 			.filter(o -> !"resolvida".equals(o.status()))
 			.toList();
-		long quantas = abertas.size();
-		Bloco bloco = new Bloco(LugaresDoInicio.ALERTAS_E_OCORRENCIAS, LugaresDoInicio.BLOCO_OCORRENCIAS, null, null,
-				List.of(new Numero(quantas, quantas == 1 ? "ocorrência aberta" : "ocorrências abertas",
-						Severidade.NEUTRO, LISTA_DAS_ABERTAS)),
-				List.of(), LugaresDoInicio.GESTAO);
-
 		// 016c, RN-15: a ocorrência ligada a um aviso não gera item próprio; o item vem do aviso.
 		java.util.Set<java.util.UUID> comAviso = servico.comAviso();
 		List<Item> itens = new ArrayList<>();
@@ -51,10 +41,21 @@ class OcorrenciasNoInicio implements ContribuicaoDoInicio {
 			if (("quebra".equals(o.tipo()) || "acidente".equals(o.tipo())) && !comAviso.contains(o.id())) {
 				itens.add(new Item(rotulo(o), texto(o, pedido.hoje()), Severidade.CRITICO, "Ver ocorrência",
 						"/ocorrencias/" + o.id(), o.data(), LugaresDoInicio.GESTAO,
-						o.veiculo() == null ? List.of() : List.of(o.veiculo()), null));
+						o.veiculo() == null ? List.of() : List.of(o.veiculo()), null, resumo(o.tipo(), o.veiculo())));
 			}
 		}
-		return new Contribuicao(List.of(bloco), itens);
+		return new Contribuicao(List.of(), itens);
+	}
+
+	/**
+	 * O resumo do item (031, RN-6): "1009 quebrou" ou "acidente com o 1009"; sem veículo, "ônibus quebrou" ou
+	 * "acidente sem ônibus informado". O aviso ligado à ocorrência (016c, pendências) escreve igual.
+	 */
+	static String resumo(String tipo, String veiculo) {
+		if ("quebra".equals(tipo)) {
+			return (veiculo != null ? veiculo : "ônibus") + " quebrou";
+		}
+		return veiculo != null ? "acidente com o " + veiculo : "acidente sem ônibus informado";
 	}
 
 	/** "Quebra · em tratamento", "Acidente · aberta". */

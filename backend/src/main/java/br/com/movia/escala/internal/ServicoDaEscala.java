@@ -145,9 +145,29 @@ class ServicoDaEscala {
 		this.contratos = contratos;
 	}
 
-	/** Só os conflitos do dia, para o Início. */
-	List<Conflito> conflitos(LocalDate dia) {
-		return leitura.execute(s -> conflitos(dados.ler(dia)));
+	/**
+	 * O que o Início mostra da escala (031): os conflitos do dia e quantos motoristas de reserva estão livres.
+	 * @param reservaLivres motoristas ativos, sem viagem programada ou em andamento no dia, sem ausência e que
+	 *        podem dirigir: a lista "Livres" da Escala sem os esmaecidos (015a, RN-5)
+	 */
+	record NoInicio(List<Conflito> conflitos, int reservaLivres) {
+	}
+
+	NoInicio noInicio(LocalDate dia) {
+		return leitura.execute(s -> {
+			LeituraDoDia.Lido lido = dados.ler(dia);
+			return new NoInicio(conflitos(lido), reservaLivres(lido.quadro()));
+		});
+	}
+
+	static int reservaLivres(CalculoDosCandidatos.Quadro q) {
+		return (int) q.motoristas()
+			.stream()
+			.filter(CalculoDosCandidatos.MotoristaDaEmpresa::ativo)
+			.filter(m -> !q.ausencias().containsKey(m.id()))
+			.filter(m -> q.naoPodeDirigir(m.id()) == null)
+			.filter(m -> q.ativasDe(m.id(), CalculoDosCandidatos.ViagemDoDia::motoristaId).isEmpty())
+			.count();
 	}
 
 	/** Os conflitos do dia já lido, com os afastamentos (RN-8 da 015b). */
@@ -163,7 +183,7 @@ class ServicoDaEscala {
 		Map<UUID, String> ausentes = new HashMap<>();
 		lido.ausencias().forEach((m, a) -> ausentes.put(m, AusenciasDosMotoristas.Ausencia.naFrase(a.tipo())));
 		return CalculoDosConflitos.calcular(paraOCalculo, lido.motivos(), lido.quadro().naoPodemDirigir(),
-				lido.afastados(), lido.trechosDosMotoristas(), ausentes);
+				lido.afastados(), lido.trechosDosMotoristas(), ausentes, lido.resumosDosMotoristas());
 	}
 
 	EscalaDoDia montar(LocalDate dia, String agora) {

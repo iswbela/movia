@@ -187,16 +187,8 @@ class RespostaDoClienteENotaFiscalComOSeedTest {
 		Map<String, Object> naLista = linha(JsonPath.read(ler(patricia, "/api/medicoes"), "$.medicoes"), "CT-2024-007");
 		assertThat(naLista).containsEntry("status", "faturada").containsEntry("notaFiscal", "NF 1.285");
 
-		// Início: "Só 2 de 5 medições foram faturadas" e o valor medido com o abono.
-		String inicio = corpo(patricia.inicio());
-		assertThat(JsonPath.<List<String>>read(inicio, BLOCO + ".principal.valorFormatado"))
-			.containsExactly("R$ 410.685,00");
-		Map<String, Object> faixa = JsonPath.<List<Map<String, Object>>>read(inicio, BLOCO + ".faixa").getFirst();
-		assertThat(faixa).containsEntry("total", 5).containsEntry("cheios", 2);
-		@SuppressWarnings("unchecked")
-		Map<String, Object> legenda = (Map<String, Object>) faixa.get("legenda");
-		assertThat(legenda.get("valorFormatado") + " " + legenda.get("rotulo"))
-			.isEqualTo("Só 2 de 5 medições foram faturadas");
+		// O cartão das medições saiu do Início (031): as faturadas ficam no Financeiro.
+		assertThat(JsonPath.<List<Object>>read(corpo(patricia.inicio()), BLOCO)).isEmpty();
 
 		// CA-4: a conta existe, ligada à medição, e não aparece na janela de 30 dias (RN-7).
 		assertThat(contaReceber("CR-1285")).isEqualTo("Mineração Pedra Alta | NF 1.285 — medição set/2026 | 233170.00"

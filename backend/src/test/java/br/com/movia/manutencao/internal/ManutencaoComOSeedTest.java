@@ -197,16 +197,16 @@ class ManutencaoComOSeedTest {
 	}
 
 	@Test
-	void ca5_homeDoDiretor_15de18Aptos_2NaOficina_1ParadoPorDocumento() throws Exception {
+	void ca5_homeDoDiretor_15de18Prontos_3Parados_aCorretivaNaOficinaEAPreventivaEmRevisao() throws Exception {
 		MockHttpServletResponse r = entrar("diretor.lessa@exemplo.com.br").inicio();
 		String corpo = r.getContentAsString(StandardCharsets.UTF_8);
 		String frota = "$.cartoes[*].blocos[?(@.chave == 'frota')]";
 
+		// 031, RN-8: a OS-0241 (corretiva) deixa o 1009 na "oficina"; a OS-0238 (preventiva), o 1015 em "revisão".
 		assertThat(JsonPath.<List<Integer>>read(corpo, frota + ".principal.valor")).containsExactly(15);
-		assertThat(JsonPath.<List<String>>read(corpo, frota + ".detalhes[*].rotulo")).containsExactly("na oficina",
-				"parado por documento");
-		assertThat(JsonPath.<List<Integer>>read(corpo, frota + ".detalhes[*].valor")).containsExactly(2, 1);
-		assertThat(JsonPath.<List<String>>read(corpo, frota + ".detalhes[0].link")).containsExactly("/manutencao?aba=os");
+		assertThat(JsonPath.<List<String>>read(corpo, frota + ".detalhes[*].rotulo"))
+			.containsExactly("parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido)");
+		assertThat(JsonPath.<List<Integer>>read(corpo, frota + ".detalhes[*].valor")).containsExactly(3);
 	}
 
 	@Test

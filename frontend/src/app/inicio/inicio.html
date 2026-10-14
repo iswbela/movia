@@ -2,23 +2,41 @@
   <mv-sem-permissao (sair)="sair()" />
 } @else {
   <div class="pagina">
-    <div class="saudacao">
-      <h1>{{ titulo() }}</h1>
-      @if (data()) {
-        <p class="data">{{ data() }}</p>
-      }
-    </div>
-
     @switch (estado()) {
       @case ('carregando') {
-        <div class="grade" aria-busy="true" aria-label="Carregando o Início">
-          @for (e of esqueletos; track e) {
-            <div class="cartao esqueleto" aria-hidden="true">
+        <div class="esqueleto-do-inicio" aria-busy="true" aria-label="Carregando o Início">
+          <div class="hero esqueleto" aria-hidden="true"></div>
+          <div class="centro">
+            <div class="cartoes">
+              @for (e of esqueletos; track e) {
+                <div class="cartao esqueleto" aria-hidden="true">
+                  <span class="barra icone"></span>
+                  <span class="barra curta"></span>
+                  <span class="barra grande"></span>
+                  <span class="barra"></span>
+                </div>
+              }
+            </div>
+            <div class="quadro-branco esqueleto" aria-hidden="true">
               <span class="barra curta"></span>
-              <span class="barra grande"></span>
+              <div class="quadros">
+                @for (e of esqueletos; track e) {
+                  <span class="quadro barra-quadro"></span>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="direita">
+            <div class="caixa esqueleto alta" aria-hidden="true">
+              <span class="barra curta"></span>
+              <span class="barra"></span>
               <span class="barra"></span>
             </div>
-          }
+            <div class="caixa esqueleto" aria-hidden="true">
+              <span class="barra curta"></span>
+              <span class="barra"></span>
+            </div>
+          </div>
         </div>
       }
       @case ('erro') {
@@ -28,321 +46,321 @@
         </div>
       }
       @case ('pronto') {
-        @if (itens().length > 0) {
-          <section class="precisa" aria-labelledby="titulo-precisa">
-            <div class="titulo-da-secao">
-              <h2 id="titulo-precisa">Precisa de você agora</h2>
-              <span class="quantos"
-                >{{ itens().length }} {{ itens().length === 1 ? 'item' : 'itens' }}</span
-              >
-            </div>
-            <div class="itens">
-              @for (item of itens(); track $index; let primeiro = $first) {
-                <article class="item">
-                  <span class="selo" [class]="'selo sev-' + item.severidade">
-                    <span class="ponto" aria-hidden="true"></span>{{ item.rotulo }}
-                  </span>
-                  <p class="frase">
-                    @for (t of trechos(item.texto, item.destaques); track $index) {
-                      @if (t.negrito) {
-                        <b>{{ t.texto }}</b>
-                      } @else {
-                        <span>{{ t.texto }}</span>
-                      }
-                    }
-                  </p>
-                  @let r = rota(item.rota);
-                  <a
-                    class="acao"
-                    [class.primeira]="primeiro"
-                    [routerLink]="r.caminho"
-                    [queryParams]="r.parametros"
-                    >{{ item.acao }}</a
-                  >
-                </article>
+        <!-- Topo: a foto com a saudação e a linha-resumo (RN-2 a RN-4). -->
+        <section class="hero" aria-labelledby="titulo-do-inicio">
+          @if (foto && !fotoFalhou()) {
+            <img
+              class="foto"
+              [src]="foto"
+              alt="Ônibus na estrada ao amanhecer"
+              (error)="fotoFalhou.set(true)"
+            />
+          }
+          <div class="degrade" aria-hidden="true"></div>
+          <div class="texto-do-hero">
+            <p class="data">{{ data() }}</p>
+            <h1 id="titulo-do-inicio">{{ titulo() }}</h1>
+            <p class="resumo">
+              <a class="pontos" href="#atencao" (click)="rolarPara($event, 'atencao')">{{
+                pontos()
+              }}</a>
+              @if (restoDoResumo()) {
+                · {{ restoDoResumo() }}
               }
-            </div>
-          </section>
-        }
+            </p>
+          </div>
+        </section>
 
-        <div class="grade" [class.sem-motoristas]="semMotoristas()">
-          @for (c of cartoes(); track c.chave) {
-            <article class="cartao" [attr.data-chave]="c.chave" [attr.aria-label]="c.titulo">
-              @let b0 = c.blocos[0];
-              <div class="cabeca">
-                <h2>{{ c.titulo }}</h2>
-                @if (c.link; as l) {
-                  <a class="link-do-titulo" [routerLink]="l.rota">{{ l.texto }}</a>
-                } @else if (c.chave === 'viagens-de-hoje' && b0 && !b0.emBreve && b0.principal) {
-                  @let p = b0.principal;
-                  @if (p.link) {
-                    @let r = rota(p.link);
-                    <a
-                      class="numero-do-titulo"
-                      [routerLink]="r.caminho"
-                      [queryParams]="r.parametros"
-                      [attr.aria-label]="texto(p)"
-                      >{{ valor(p) }}</a
-                    >
-                  } @else {
-                    <span class="numero-do-titulo" [attr.aria-label]="texto(p)">{{
-                      valor(p)
-                    }}</span>
-                  }
-                } @else if (c.chave === 'em-viagem-agora' && b0 && !b0.emBreve && b0.mapa) {
-                  <span class="legenda-do-titulo">{{ b0.mapa.legenda }}</span>
-                }
+        <div class="centro">
+          <!-- Os 4 cartões (RN-5 a RN-9). -->
+          <section class="cartoes" aria-label="Situação de hoje">
+            <ng-template #corpoDaAtencao>
+              <span class="icone atencao" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24">
+                  <path
+                    d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                  />
+                  <path d="M12 9v4M12 17h.01" />
+                </svg>
+              </span>
+              <span class="cabeca"
+                ><span class="titulo">Precisa de atenção</span
+                ><span class="seta" aria-hidden="true">→</span></span
+              >
+              <span class="numero vermelho">{{ itens().length.toLocaleString('pt-BR') }}</span>
+              <span class="descricao">{{ resumos() }}</span>
+            </ng-template>
+            @let destino = destinoDaAtencao();
+            @if (destino && ancora(destino)) {
+              <a
+                class="cartao"
+                id="atencao"
+                data-chave="precisa-de-voce"
+                [href]="destino"
+                (click)="rolarPara($event, destino)"
+              >
+                <ng-container [ngTemplateOutlet]="corpoDaAtencao" />
+              </a>
+            } @else if (destino) {
+              <a class="cartao" id="atencao" data-chave="precisa-de-voce" [routerLink]="destino">
+                <ng-container [ngTemplateOutlet]="corpoDaAtencao" />
+              </a>
+            } @else {
+              <div class="cartao" id="atencao" data-chave="precisa-de-voce">
+                <ng-container [ngTemplateOutlet]="corpoDaAtencao" />
               </div>
-              @if (c.composto) {
-                <div class="chips">
-                  @for (b of c.blocos; track b.chave) {
-                    @if (b.emBreve) {
-                      <span class="chip em-breve">{{ b.titulo }} · Em breve</span>
-                    } @else {
-                      @for (n of b.detalhes; track $index) {
-                        <ng-container *ngTemplateOutlet="numero; context: { $implicit: n }" />
-                      }
-                    }
-                  }
-                </div>
-                @for (b of c.blocos; track b.chave) {
-                  <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
-                }
-              } @else {
-                @for (b of c.blocos; track b.chave) {
-                  @if (b.emBreve) {
-                    <p class="em-breve-cartao"><span class="chip em-breve">Em breve</span></p>
-                  } @else {
-                    @switch (c.chave) {
-                      @case ('viagens-de-hoje') {
-                        <ng-container
-                          *ngTemplateOutlet="chips; context: { $implicit: b, comPonto: true }"
-                        />
-                        <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
-                        @if (b.linhaDoTempo; as marcas) {
-                          <mv-linha-do-tempo
-                            [marcas]="marcas"
-                            [atualizadoEm]="painel()!.atualizadoEm"
+            }
+
+            @for (c of [viagens(), frota(), vencimentos()]; track $index) {
+              @if (c; as b) {
+                <ng-template #corpo>
+                  <span class="icone" [class]="'icone ' + b.chave" aria-hidden="true">
+                    @switch (b.chave) {
+                      @case ('viagens') {
+                        <svg width="22" height="22" viewBox="0 0 24 24">
+                          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                          <path d="M15 18H9" />
+                          <path
+                            d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"
                           />
-                        }
+                          <circle cx="17" cy="18" r="2" />
+                          <circle cx="7" cy="18" r="2" />
+                        </svg>
                       }
-                      @case ('em-viagem-agora') {
-                        <div class="em-viagem">
-                          @if (b.mapa; as m) {
-                            <mv-mini-mapa
-                              [mapa]="m"
-                              [link]="b.principal?.link ?? null"
-                              [comLegenda]="false"
-                            />
-                          }
-                          @if (b.lista.length > 0) {
-                            <ul class="trajetos">
-                              @for (l of b.lista; track $index) {
-                                <li>
-                                  <div class="linha-do-trajeto">
-                                    <b class="texto">{{ l.texto }}</b
-                                    >&ngsp;<span class="complemento">{{ l.complemento }}</span>
-                                  </div>
-                                  @if (l.percentual !== null && l.percentual !== undefined) {
-                                    <div
-                                      class="trilho"
-                                      role="progressbar"
-                                      aria-valuemin="0"
-                                      aria-valuemax="100"
-                                      [attr.aria-valuenow]="l.percentual"
-                                      [attr.aria-label]="
-                                        l.texto + ': ' + l.percentual + '% do trajeto'
-                                      "
-                                    >
-                                      <span class="feito" [style.width.%]="l.percentual"></span>
-                                    </div>
-                                  }
-                                </li>
-                              }
-                            </ul>
-                          } @else {
-                            <p class="nenhum">Nenhum veículo em viagem agora.</p>
-                          }
-                        </div>
-                      }
-                      @case ('mes-anterior') {
-                        <div class="numeros-grandes">
-                          @if (b.principal; as p) {
-                            <ng-container *ngTemplateOutlet="grande; context: { $implicit: p }" />
-                          }
-                          @for (n of b.detalhes; track $index) {
-                            <ng-container *ngTemplateOutlet="grande; context: { $implicit: n }" />
-                          }
-                        </div>
-                        @if (b.faixa; as f) {
-                          <div class="faixa" role="img" [attr.aria-label]="texto(f.legenda)">
-                            @for (cheio of segmentos(f.total, f.cheios); track $index) {
-                              <span class="segmento" [class.cheio]="cheio"></span>
-                            }
-                          </div>
-                          @if (f.legenda.link) {
-                            @let r = rota(f.legenda.link);
-                            <a
-                              class="legenda-da-faixa"
-                              [class]="'legenda-da-faixa sev-' + f.legenda.severidade"
-                              [routerLink]="r.caminho"
-                              [queryParams]="r.parametros"
-                              >{{ texto(f.legenda) }}</a
-                            >
-                          } @else {
-                            <span
-                              class="legenda-da-faixa"
-                              [class]="'legenda-da-faixa sev-' + f.legenda.severidade"
-                              >{{ texto(f.legenda) }}</span
-                            >
-                          }
-                        }
-                        <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
-                      }
-                      @case ('proximos-30-dias') {
-                        <div class="quadros">
-                          @if (b.principal; as p) {
-                            <ng-container *ngTemplateOutlet="quadro; context: { $implicit: p }" />
-                          }
-                          @for (n of b.detalhes; track $index) {
-                            <ng-container *ngTemplateOutlet="quadro; context: { $implicit: n }" />
-                          }
-                        </div>
+                      @case ('frota') {
+                        <svg width="22" height="22" viewBox="0 0 24 24">
+                          <path
+                            d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+                          />
+                        </svg>
                       }
                       @default {
-                        @if (b.principal; as p) {
-                          @if (p.link) {
-                            @let r = rota(p.link);
-                            <a
-                              class="principal"
-                              [routerLink]="r.caminho"
-                              [queryParams]="r.parametros"
-                            >
-                              <span class="valor">{{ valor(p) }}</span
-                              >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
-                            </a>
-                          } @else {
-                            <div class="principal">
-                              <span class="valor">{{ valor(p) }}</span
-                              >&ngsp;<span class="rotulo">{{ p.rotulo }}</span>
-                            </div>
-                          }
-                        }
-                        <ng-container *ngTemplateOutlet="chips; context: { $implicit: b }" />
-                        <ng-container *ngTemplateOutlet="lista; context: { $implicit: b }" />
-                        @if (b.mapa; as m) {
-                          <mv-mini-mapa [mapa]="m" [link]="b.principal?.link ?? null" />
-                        }
-                        @if (b.linhaDoTempo; as marcas) {
-                          <mv-linha-do-tempo
-                            [marcas]="marcas"
-                            [atualizadoEm]="painel()!.atualizadoEm"
-                          />
-                        }
+                        <svg width="22" height="22" viewBox="0 0 24 24">
+                          <rect x="4" y="5" width="16" height="16" rx="3" />
+                          <path d="M8 3v4M16 3v4M4 10h16" />
+                        </svg>
                       }
                     }
+                  </span>
+                  <span class="cabeca"
+                    ><span class="titulo">{{
+                      b.chave === 'viagens'
+                        ? 'Viagens de hoje'
+                        : b.chave === 'frota'
+                          ? 'Frota'
+                          : 'Vencimentos'
+                    }}</span>
+                    @if (b.principal?.link) {
+                      <span class="seta" aria-hidden="true">→</span>
+                    }
+                  </span>
+                  @if (b.principal; as p) {
+                    <span class="numero"
+                      >{{ valor(p) }} <span class="de">{{ p.rotulo }}</span></span
+                    >
                   }
+                  <span class="descricao">{{ descricao(b) }}</span>
+                </ng-template>
+                @if (b.principal?.link; as link) {
+                  @let r = rota(link);
+                  <a
+                    class="cartao"
+                    [attr.data-chave]="b.chave"
+                    [routerLink]="r.caminho"
+                    [queryParams]="r.parametros"
+                  >
+                    <ng-container [ngTemplateOutlet]="corpo" />
+                  </a>
+                } @else {
+                  <div class="cartao" [attr.data-chave]="b.chave">
+                    <ng-container [ngTemplateOutlet]="corpo" />
+                  </div>
                 }
               }
-            </article>
-          }
+            }
+          </section>
+
+          <!-- Agora na operação (RN-11) e Diário de hoje (RN-12). -->
+          <section class="quadro-branco" aria-labelledby="titulo-agora">
+            <h2 id="titulo-agora">Agora na operação</h2>
+            <div class="quadros">
+              @for (q of quadros(); track q.chave) {
+                @let n = q.principal!;
+                <div class="quadro" [class]="'quadro ' + q.chave" [attr.data-chave]="q.chave">
+                  <span class="icone-do-quadro" aria-hidden="true">
+                    @switch (q.chave) {
+                      @case ('em-viagem') {
+                        <svg width="20" height="20" viewBox="0 0 24 24">
+                          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                          <path d="M15 18H9" />
+                          <path
+                            d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"
+                          />
+                          <circle cx="17" cy="18" r="2" />
+                          <circle cx="7" cy="18" r="2" />
+                        </svg>
+                      }
+                      @case ('atrasadas') {
+                        <svg width="20" height="20" viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 7v5l3 2" />
+                        </svg>
+                      }
+                      @case ('parados') {
+                        <svg width="20" height="20" viewBox="0 0 24 24">
+                          <path
+                            d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+                          />
+                        </svg>
+                      }
+                      @default {
+                        <svg width="20" height="20" viewBox="0 0 24 24">
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="m16 11 2 2 4-4" />
+                        </svg>
+                      }
+                    }
+                  </span>
+                  <span class="numero-do-quadro">{{ valor(n) }}</span
+                  >{{ ' ' }}
+                  <span class="rotulo-do-quadro">{{ n.rotulo }}</span>
+                </div>
+              }
+            </div>
+
+            @if (diario()) {
+              <div class="cabeca-do-diario">
+                <h2>Diário de hoje</h2>
+                {{ ' ' }}
+                <span class="em-breve">Em breve</span>
+              </div>
+            }
+          </section>
         </div>
+
+        <aside class="direita">
+          <!-- Notificações (RN-10). -->
+          <section class="caixa" id="notificacoes" aria-labelledby="titulo-notificacoes">
+            <div class="cabeca-da-caixa">
+              <span class="icone-da-caixa" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
+              </span>
+              <h2 id="titulo-notificacoes">Notificações</h2>
+              @if (itens().length > 0) {
+                <span class="tem-notificacao" aria-hidden="true"></span>
+              }
+            </div>
+            @if (itens().length === 0) {
+              <p class="nenhuma">Nenhuma notificação.</p>
+            } @else {
+              <ul class="notificacoes">
+                @for (item of itens(); track $index) {
+                  @let r = rota(item.rota);
+                  <li>
+                    <a
+                      class="notificacao"
+                      [routerLink]="r.caminho"
+                      [queryParams]="r.parametros"
+                      [title]="item.acao"
+                      [attr.aria-label]="nomeDaNotificacao(item)"
+                    >
+                      <span class="bolinha" [class]="'bolinha sev-' + item.severidade"></span>
+                      <span class="texto-da-notificacao"
+                        ><b>{{ maiuscula(item.resumo ?? item.rotulo) }}</b
+                        ><br /><span class="frase">{{ item.texto }}</span></span
+                      >
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <!-- Atalhos rápidos (RN-13). -->
+          <section class="caixa" aria-labelledby="titulo-atalhos">
+            <div class="cabeca-da-caixa atalhos">
+              <span class="raio" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24">
+                  <path d="M13 2 3 14h8l-1 8 10-12h-8z" />
+                </svg>
+              </span>
+              <h2 id="titulo-atalhos">Atalhos rápidos</h2>
+            </div>
+            <ul class="atalhos-rapidos">
+              @for (a of atalhos(); track a.chave) {
+                <li>
+                  <ng-template #conteudo>
+                    <span class="icone-do-atalho" aria-hidden="true">
+                      @switch (a.chave) {
+                        @case ('avisar') {
+                          <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path
+                              d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                            />
+                            <path d="M12 9v4M12 17h.01" />
+                          </svg>
+                        }
+                        @case ('trocar') {
+                          <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path d="M7 4 3 8l4 4" />
+                            <path d="M3 8h13a4 4 0 0 1 4 4" />
+                            <path d="m17 20 4-4-4-4" />
+                            <path d="M21 16H8a4 4 0 0 1-4-4" />
+                          </svg>
+                        }
+                        @case ('abastecimento') {
+                          <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17" />
+                            <path d="M2 22h14M7 8h4" />
+                            <path d="M15 12h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3" />
+                          </svg>
+                        }
+                        @default {
+                          <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path
+                              d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.7A8.4 8.4 0 1 1 21 11.5z"
+                            />
+                          </svg>
+                        }
+                      }
+                    </span>
+                    <span class="texto-do-atalho">{{ a.texto }}</span>
+                    @if (a.emBreve) {
+                      {{ ' ' }}<span class="em-breve">Em breve</span>
+                    }
+                    {{ ' ' }}<span class="chevron" aria-hidden="true">›</span>
+                  </ng-template>
+                  @switch (a.chave) {
+                    @case ('avisar') {
+                      <button type="button" class="atalho" (click)="avisar()">
+                        <ng-container [ngTemplateOutlet]="conteudo" />
+                      </button>
+                    }
+                    @case ('trocar') {
+                      <a class="atalho" routerLink="/escala">
+                        <ng-container [ngTemplateOutlet]="conteudo" />
+                      </a>
+                    }
+                    @default {
+                      <a
+                        class="atalho indisponivel"
+                        aria-disabled="true"
+                        [attr.data-chave]="a.chave"
+                      >
+                        <ng-container [ngTemplateOutlet]="conteudo" />
+                      </a>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        </aside>
       }
     }
   </div>
 }
-
-<!-- Chip de um número; com ponto, a bolinha da cor antes do texto (Viagens de hoje, como no design). -->
-<ng-template #numero let-n let-comPonto="comPonto">
-  @if (n.link) {
-    @let r = rota(n.link);
-    <a
-      class="chip"
-      [class]="'chip sev-' + n.severidade"
-      [routerLink]="r.caminho"
-      [queryParams]="r.parametros"
-    >
-      @if (comPonto) {
-        <span class="ponto" aria-hidden="true"></span>
-      }
-      <span>{{ texto(n) }}</span></a
-    >
-  } @else {
-    <span class="chip" [class]="'chip sev-' + n.severidade">
-      @if (comPonto) {
-        <span class="ponto" aria-hidden="true"></span>
-      }
-      <span>{{ texto(n) }}</span></span
-    >
-  }
-</ng-template>
-
-<ng-template #chips let-b let-comPonto="comPonto">
-  @if (b.detalhes.length > 0) {
-    <div class="chips">
-      @for (n of b.detalhes; track $index) {
-        <ng-container *ngTemplateOutlet="numero; context: { $implicit: n, comPonto: comPonto }" />
-      }
-    </div>
-  }
-</ng-template>
-
-<!-- Número grande com o rótulo embaixo (Setembro: valor medido e pontualidade). -->
-<ng-template #grande let-n>
-  @if (n.link) {
-    @let r = rota(n.link);
-    <a class="grande" [routerLink]="r.caminho" [queryParams]="r.parametros">
-      <span class="valor">{{ valor(n) }}</span
-      >&ngsp;<span class="rotulo">{{ n.rotulo }}</span>
-    </a>
-  } @else {
-    <div class="grande">
-      <span class="valor">{{ valor(n) }}</span
-      >&ngsp;<span class="rotulo">{{ n.rotulo }}</span>
-    </div>
-  }
-</ng-template>
-
-<!-- Quadro com o rótulo em cima, o valor e o apoio embaixo (Próximos 30 dias). -->
-<ng-template #quadro let-n>
-  <div class="quadro" [class]="'quadro sev-' + n.severidade">
-    <span class="rotulo">{{ rotuloDoQuadro(n) }}</span
-    >&ngsp;
-    @if (n.link) {
-      @let r = rota(n.link);
-      <a class="valor" [routerLink]="r.caminho" [queryParams]="r.parametros">{{ valor(n) }}</a>
-    } @else {
-      <span class="valor">{{ valor(n) }}</span>
-    }
-    @if (n.apoio; as a) {
-      @if (a.link) {
-        @let ra = rota(a.link);
-        &ngsp;<a
-          class="apoio"
-          [class]="'apoio sev-' + a.severidade"
-          [routerLink]="ra.caminho"
-          [queryParams]="ra.parametros"
-          >{{ texto(a) }}</a
-        >
-      } @else {
-        &ngsp;<span class="apoio" [class]="'apoio sev-' + a.severidade">{{ texto(a) }}</span>
-      }
-    }
-  </div>
-</ng-template>
-
-<ng-template #lista let-b>
-  @if (b.lista.length > 0) {
-    <ul class="lista">
-      @for (l of b.lista; track $index) {
-        <li>
-          <span class="ponto" [class]="'ponto sev-' + l.severidade" aria-hidden="true"></span>
-          <span class="texto">{{ l.texto }}</span
-          >&ngsp;<span class="complemento" [class]="'complemento sev-' + l.severidade">{{
-            l.complemento
-          }}</span>
-        </li>
-      }
-    </ul>
-  }
-</ng-template>

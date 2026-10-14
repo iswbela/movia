@@ -18,19 +18,11 @@ async function entrar(page: Page, email: string) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 }
 
-test('026 CA-6, CA-1, CA-3 e CA-2: do cartão do Início à lista, ao filtro e ao detalhe do CT-2024-007', async ({
-  page,
-}) => {
+test('026 CA-1, CA-3 e CA-2: a lista, o filtro e o detalhe do CT-2024-007', async ({ page }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  const cartao = page.locator('.cartao[data-chave="mes-anterior"]');
-  await expect(cartao.locator('.grande')).toHaveText([
-    /R\$ 410\.535,00\s+valor medido/,
-    /99,1%\s+pontualidade/,
-  ]);
-  await expect(cartao.locator('.faixa .segmento.cheio')).toHaveCount(1);
-  await expect(cartao).toContainText('Só 1 de 5 medições foi faturada');
-
-  await cartao.locator('.grande').first().click();
+  // O cartão do mês anterior saiu do Início (031); a lista abre pela rota.
+  await expect(page.locator('.pagina')).not.toContainText('valor medido');
+  await page.goto('/financeiro/medicoes');
   await expect(page).toHaveURL(/\/financeiro\/medicoes$/);
   await expect(page.locator('tbody tr')).toHaveCount(5);
   await expect(page.locator('tfoot')).toContainText('1.384');

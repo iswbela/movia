@@ -18,11 +18,11 @@ import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
 
 /**
- * Os motoristas no Início (019a): bloco "Motoristas" ("31 motoristas", "30 podem dirigir", "1 não
- * pode dirigir", com link para a lista filtrada), um item "Bloqueante · documento" por motorista que
- * não pode dirigir (o nome em negrito; o Início junta o conflito da escala do mesmo motorista pelo assunto
- * {@code motorista-<id>}) e os motoristas ativos para os alertas. Nada disso para a manutenção (013a,
- * RN-11). Escalados, reserva, folga e férias entram com a 015a.
+ * Os motoristas no Início (019a; Home v2, 031): um item "Bloqueante · documento" por motorista que não pode
+ * dirigir (o nome em negrito, o resumo "Rogério Campos não pode dirigir"; o Início junta o conflito da escala
+ * do mesmo motorista pelo assunto {@code motorista-<id>}) e os motoristas ativos para os alertas. Nada disso
+ * para a manutenção (013a, RN-11). O bloco "Motoristas" saiu do Início com a 031: os números ficam nas
+ * listas filtradas.
  */
 @Component
 class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
@@ -51,20 +51,10 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 						m.getNome() + " não pode dirigir: " + TextosDosDocumentos.vencidos(s.vencidos()) + ".",
 						Severidade.BLOQUEANTE, "Ver documentos",
 						"/cadastros/motoristas/" + m.getId() + "?aba=documentos", s.vencidos().getFirst().validade(),
-						perfis(), List.of(m.getNome()), "motorista-" + m.getId()));
+						perfis(), List.of(m.getNome()), "motorista-" + m.getId(), m.getNome() + " não pode dirigir"));
 			}
 		}
-		int naoPodem = itens.size();
-		int podem = ativos.size() - naoPodem;
-		Bloco bloco = new Bloco(LugaresDoInicio.FROTA_E_MOTORISTAS, LugaresDoInicio.BLOCO_MOTORISTAS, null,
-				new Numero(ativos.size(), ativos.size() == 1 ? "motorista" : "motoristas", Severidade.NEUTRO, null),
-				List.of(new Numero(podem, podem == 1 ? "pode dirigir" : "podem dirigir", Severidade.POSITIVO,
-						"/cadastros/motoristas?situacao=pode"),
-						new Numero(naoPodem, naoPodem == 1 ? "não pode dirigir" : "não podem dirigir",
-								naoPodem > 0 ? Severidade.BLOQUEANTE : Severidade.NEUTRO,
-								"/cadastros/motoristas?situacao=nao-pode")),
-				List.of(), perfis());
-		return new Contribuicao(List.of(bloco), itens);
+		return new Contribuicao(List.of(), itens);
 	}
 
 	@Override

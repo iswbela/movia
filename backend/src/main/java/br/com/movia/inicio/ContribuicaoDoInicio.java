@@ -42,17 +42,18 @@ public interface ContribuicaoDoInicio {
 
 	/**
 	 * Um pedaço de um cartão.
-	 * @param lugar chave do lugar ({@link LugaresDoInicio#FROTA_E_MOTORISTAS}, …)
+	 * @param lugar chave do lugar ({@link LugaresDoInicio#FROTA}, …)
 	 * @param chave chave do bloco no lugar ({@link LugaresDoInicio#BLOCO_FROTA}, …)
 	 * @param titulo título do design; nulo usa o do catálogo
-	 * @param principal número principal ("17 de 18 aptos"); nulo se o bloco não tem
-	 * @param detalhes números menores ("1 parado por documento"), na ordem da tela
+	 * @param principal número principal ("15 de 18 prontos"); nulo se o bloco não tem
+	 * @param detalhes números menores, na ordem da tela; a tela os junta com " · " na descrição do cartão
+	 *        ("4 em andamento · 2 chegaram atrasadas")
 	 * @param lista linhas de texto (ex.: os 3 alertas mais urgentes)
 	 * @param perfis perfis que veem o bloco
 	 * @param linhaDoTempo marcas de uma faixa do dia (ex.: as viagens de hoje pela saída prevista); nulo
 	 *        quando o bloco não tem faixa, lista vazia quando tem a faixa sem marcas (018a)
-	 * @param mapa mini mapa com marcadores (ex.: os veículos em viagem, 025); nulo quando o bloco não tem
-	 * @param faixa faixa de segmentos (ex.: 1 de 5 medições faturadas); nula quando o bloco não tem
+	 * @param mapa mini mapa com marcadores (025); nulo quando o bloco não tem. Sem uso desde a 031
+	 * @param faixa faixa de segmentos (polimento do Início); nula quando o bloco não tem. Sem uso desde a 031
 	 */
 	record Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes, List<Linha> lista,
 			Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa, Faixa faixa) {
@@ -170,12 +171,21 @@ public interface ContribuicaoDoInicio {
 	 *        mesmo assunto viram um cartão só. Nulo quando o item não se junta a outros
 	 * @param continuacao a frase que o item acrescenta quando se junta a outro do mesmo assunto ("Está
 	 *        escalado em 2 viagens: …"); nula usa o {@code texto}
+	 * @param resumo frase curta em minúsculas, sem ponto final ("1011 parado por documento", "viagem extra em
+	 *        conflito"), escrita pelo módulo: a descrição do cartão "Precisa de atenção" e o título da linha
+	 *        das Notificações (031, RN-6). No item juntado, vale o do primeiro
 	 */
 	record Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDateTime desde,
-			Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao) {
+			Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao, String resumo) {
 
 		public Item {
 			destaques = destaques == null ? List.of() : List.copyOf(destaques);
+		}
+
+		/** Item sem resumo (antes da 031). */
+		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDateTime desde,
+				Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao) {
+			this(rotulo, texto, severidade, acao, rota, desde, perfis, destaques, assunto, continuacao, null);
 		}
 
 		/** Item que começou num dia, sem destaques nem assunto, o caso de antes. */
@@ -189,7 +199,14 @@ public interface ContribuicaoDoInicio {
 		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
 				Set<Perfil> perfis, List<String> destaques, String assunto) {
 			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, destaques,
-					assunto, null);
+					assunto, null, null);
+		}
+
+		/** Item que começou num dia, com destaques, assunto e resumo (031). */
+		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
+				Set<Perfil> perfis, List<String> destaques, String assunto, String resumo) {
+			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, destaques,
+					assunto, null, resumo);
 		}
 
 	}

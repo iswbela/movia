@@ -139,6 +139,33 @@
   --mv-ausencia-fundo: #e8edf4;
   --mv-ausencia-texto: #3b4a60;
 
+  /* Início (design Home v2, 031): topo, ícones dos cartões, quadros de "Agora na operação" e selo "Em breve" */
+  --mv-inicio-hero-fundo: #dfe3e8;
+  --mv-inicio-hero-degrade: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.86) 32%,
+    rgba(255, 255, 255, 0.3) 52%,
+    rgba(255, 255, 255, 0) 68%
+  );
+  --mv-inicio-sombra-cartao-hover: 0 8px 24px rgba(20, 24, 40, 0.08);
+  --mv-inicio-atencao-fundo: #fdecea;
+  --mv-inicio-viagens-fundo: #e8eefb;
+  --mv-inicio-viagens-icone: #2f6fd6;
+  --mv-inicio-frota-fundo: #fff0e3;
+  --mv-inicio-frota-icone: #e0702a;
+  --mv-inicio-vencimentos-fundo: #f1ecfa;
+  --mv-inicio-vencimentos-icone: #7a56c2;
+  --mv-inicio-quadro-em-viagem: #eef3fc;
+  --mv-inicio-quadro-atrasadas: #fff5ea;
+  --mv-inicio-quadro-parados: #fdecea;
+  --mv-inicio-quadro-reserva: #eaf6ef;
+  --mv-inicio-reserva-icone: #2a9d4f;
+  --mv-inicio-notificacoes-fundo: #eaf6ef;
+  --mv-inicio-atalho-fundo: #f5f6f8;
+  --mv-em-breve-fundo: #f0eeed;
+  --mv-em-breve-texto: #605d5d;
+
   /* Alertas: bolinha e cor de cada severidade (design Alertas, 016a) */
   --mv-alerta-vencido: #e23a2b;
   --mv-alerta-vencido-texto: #c6281a;
