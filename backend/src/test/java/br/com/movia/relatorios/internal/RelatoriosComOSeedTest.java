@@ -177,7 +177,12 @@ class RelatoriosComOSeedTest {
 	@Test
 	void ca4_seedComSetembroInteiro_1384RegularesEm1965Viagens() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
-		List<Map<String, Object>> passadas = JsonPath.read(corpo(chamar(diretor, "/api/viagens")), "$");
+		// Já aconteceram também traz as de hoje terminadas (032a): aqui contam só as de antes de hoje.
+		List<Map<String, Object>> passadas = JsonPath.<List<Map<String, Object>>>read(
+				corpo(chamar(diretor, "/api/viagens")), "$")
+			.stream()
+			.filter(v -> ((String) v.get("data")).compareTo("2026-10-06") < 0)
+			.toList();
 		int hoje = JsonPath.<List<Object>>read(corpo(chamar(diretor, "/api/viagens?aba=hoje")), "$").size();
 		int marcadas = JsonPath.<List<Object>>read(corpo(chamar(diretor, "/api/viagens?aba=marcadas")), "$").size();
 

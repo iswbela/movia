@@ -1,7 +1,7 @@
 ---
 id: 032a
 titulo: Deixar a lista de Viagens igual ao design atual (abas, filtros, indicadores, gráficos e tabela)
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [018a, 018b, 018c, 018d, 029]
 telas: ["docs/design/atual/Viagens 1b.dc.html (versão escolhida): cabeçalho, abas, faixa de filtros com o botão 'Filtros', indicadores, gráficos de cada aba, tabela e paginação", "docs/design/atual/Viagens.dc.html (1a): mesma estrutura, mais espaçada; só para comparar", "docs/design/atual/LEIA-ME.md (exceções de fonte, cor e nome)"]
@@ -356,6 +356,10 @@ Se uma contagem da massa não bater (ex.: os 272 de D−6 a D−1), o dev confer
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend (sem migração):** `ServicoDeViagens.daLista(aba, hoje, comExcluidas)` para a lista da tela: "Já aconteceram" passa a ser `data < D` ou `data = D` com status concluída ou não realizada; cada linha vem num `ViagemDaLista` (o `Resumo` desdobrado no JSON, mais `linhaNome`, `veiculosDosTrechos` e `excluida`). `GET /api/viagens` ganha `excluidas=true`. `doDia`, `doPeriodo` e o `Resumo` público não mudam (Início, Escala, Relatórios e Medições continuam iguais).
+- **Frontend:** `lista-de-viagens` refeita pelo design 1b (abas em pílula, faixa com busca, período e "Filtros", 8 chips, pílulas de filtros ativos, indicadores por aba, achado, gráficos de cada aba, tabela em grade com ordenação e paginação). Contas e textos em `lista-de-viagens.contas.ts` (funções puras, testadas à parte). A situação na tela (RN-12) é uma função nova, só da lista; o painel continua com a dele até a 032b. O "⋯" sai da linha (RN-17).
+- **Compartilhado:** `Paginacao` ganha dois parâmetros opcionais (prefixo "Mostrando" e texto do vazio), com os valores de hoje como padrão: Ônibus, Motoristas e as outras listas não mudam. O seletor de período da 1b fica na própria tela (o `mv-periodo` das outras listas não muda). A lista deixa de importar o SCSS da lista de ônibus (PR #69 mexe nele).
+- **Riscos:** os testes da 018a, 018b e 018d que usavam o "⋯" e os textos antigos mudam junto; o ponta a ponta de Viagens também.
 
 ## Notas do dev
 Branch: `demanda/032a-viagens-fiel-ao-design-lista`.
