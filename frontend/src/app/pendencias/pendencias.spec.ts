@@ -656,7 +656,7 @@ describe('Painel da pendência (016b)', () => {
     expect(limpo(tela.querySelector('h2'))).toBe('Micro 1014 · Pneu furado');
     expect(texto()).toContain('Aberta');
     expect(texto()).toContain('Não roda');
-    expect(tela.querySelector('a[href="/cadastros/onibus/v1014"]')).not.toBeNull();
+    expect(tela.querySelector('a[href="/onibus/v1014"]')).not.toBeNull();
     expect(limpo(tela.querySelector('.avisado'))).toBe('Avisado por Sr. Lessa · 06/10/2026, 06:40');
     expect(limpo(tela.querySelector('.responsavel'))).toBe('Oficina');
     expect(limpo(tela.querySelector('.prazo'))).toBe('até hoje, 12:15');
@@ -761,7 +761,7 @@ describe('Painel da pendência (016b)', () => {
     expect(limpo(tela.querySelector('.responsavel'))).toBe('Tráfego · Júlio Ramos');
     expect(limpo(tela.querySelector('.prazo'))).toBe('até hoje, 06:55');
     expect(texto()).toContain('Não vai dirigir');
-    expect(tela.querySelector('a[href="/cadastros/motoristas/m-thiago"]')).not.toBeNull();
+    expect(tela.querySelector('a[href="/motoristas/m-thiago"]')).not.toBeNull();
   });
 
   it('CA-9: alterado por outra pessoa, a mensagem e o painel recarregado', async () => {

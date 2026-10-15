@@ -29,7 +29,7 @@ export class AcoesDoOnibus {
     }
     this.avisos.mostrar({
       texto: `O ${resultado.onibus.prefixo} foi cadastrado.`,
-      acao: { rotulo: 'Ver ficha', rota: ['/cadastros/onibus', resultado.onibus.id] },
+      acao: { rotulo: 'Ver ficha', rota: ['/onibus', resultado.onibus.id] },
     });
     return true;
   }

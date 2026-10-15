@@ -41,7 +41,11 @@ describe('Casca do sistema', () => {
           { path: 'inicio', component: InicioFalso },
           { path: 'financeiro/medicoes/:id', component: InicioFalso },
           { path: 'alertas', component: InicioFalso },
-          { path: 'cadastros/onibus', component: InicioFalso },
+          { path: 'onibus', component: InicioFalso },
+          { path: 'onibus/:id', component: InicioFalso },
+          { path: 'manutencao/os/:id', component: InicioFalso },
+          { path: 'linhas/:id', component: InicioFalso },
+          { path: 'clientes', component: InicioFalso },
         ]),
       ],
     }).compileComponents();
@@ -70,7 +74,7 @@ describe('Casca do sistema', () => {
       e.textContent!.trim().startsWith(rotulo),
     )!;
 
-  it('CA-1/RN-1: itens na ordem do design, com separador antes de Relatórios', async () => {
+  it('CA-1/RN-1 (042 CA-1): itens na ordem do design, sem "Cadastros", com separador antes de Relatórios', async () => {
     await montar(DIRETOR);
     expect(rotulos()).toEqual([
       'Início',
@@ -78,10 +82,14 @@ describe('Casca do sistema', () => {
       'Viagens',
       'Mapa',
       'Alertas',
-      'Cadastros',
+      'Ônibus',
+      'Manutenção',
+      'Motoristas',
+      'Clientes e linhas',
       'Financeiro',
       'Relatórios',
     ]);
+    expect(tela.querySelector('nav')!.textContent).not.toContain('Cadastros');
     expect(tela.querySelector('.separador + .item')!.textContent).toContain('Relatórios');
   });
 
@@ -101,29 +109,20 @@ describe('Casca do sistema', () => {
     expect(tela.querySelector('[aria-disabled="true"]')).toBeNull();
   });
 
-  it('CA-4: o grupo Cadastros abre e fecha, com aria-expanded, e os subitens ficam indisponíveis', async () => {
+  it('042 CA-1/RN-1: Ônibus, Manutenção, Motoristas e Clientes e linhas no primeiro nível, cada um com o seu ícone', async () => {
     await montar(DIRETOR);
-    const grupo = item('Cadastros') as HTMLButtonElement;
-    expect(grupo.getAttribute('aria-expanded')).toBe('false');
-    expect(tela.querySelector('.filhos')).toBeNull();
-
-    grupo.click();
-    await atualizar();
-    expect(grupo.getAttribute('aria-expanded')).toBe('true');
-    const subitens = Array.from(tela.querySelectorAll<HTMLElement>('.filhos .subitem'));
-    expect(
-      subitens.map((s) => s.textContent!.replace('(em breve)', '').replace('Em breve', '').trim()),
-    ).toEqual(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas']);
-    // Ônibus foi liberado pela demanda 005, Manutenção pela 024, Motoristas pela 013a e Clientes e
-    // linhas pela 014a.
-    expect(subitens[0].getAttribute('href')).toBe('/cadastros/onibus');
-    expect(subitens[1].getAttribute('href')).toBe('/manutencao');
-    expect(subitens[2].getAttribute('href')).toBe('/cadastros/motoristas');
-    expect(subitens[3].getAttribute('href')).toBe('/cadastros/clientes');
-
-    grupo.click();
-    await atualizar();
-    expect(grupo.getAttribute('aria-expanded')).toBe('false');
+    const novos = ['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas'].map((r) => item(r));
+    expect(novos.map((e) => e.tagName)).toEqual(['A', 'A', 'A', 'A']);
+    expect(novos.map((e) => e.getAttribute('href'))).toEqual([
+      '/onibus',
+      '/manutencao',
+      '/motoristas',
+      '/clientes',
+    ]);
+    for (const e of novos) {
+      expect(e.querySelector('mv-icone-do-menu svg')).not.toBeNull();
+    }
+    expect(tela.querySelector('.filhos .subitem[href="/onibus"]')).toBeNull();
   });
 
   it('CA-5: mostra o selo e o nome da empresa, as iniciais, o nome e o perfil', async () => {
@@ -152,7 +151,7 @@ describe('Casca do sistema', () => {
     const rotulosDe = (perfil: string) => menuDoPerfil(perfil).map((i) => i.rotulo);
     expect(rotulosDe('trafego')).not.toContain('Financeiro');
     expect(rotulosDe('manutencao')).not.toContain('Financeiro');
-    expect(rotulosDe('trafego')).toHaveLength(7); // sem Configurações (035, RN-1)
+    expect(rotulosDe('trafego')).toHaveLength(10); // sem Usuários e Configurações (008; 035, RN-1)
     expect(rotulosDe('diretor')).toContain('Financeiro');
     expect(rotulosDe('administrativo')).toContain('Financeiro');
     expect(rotulosDe('administrador')).toContain('Financeiro');
@@ -225,41 +224,31 @@ describe('Casca do sistema', () => {
     expect(item('Financeiro').classList).toContain('atual');
   });
 
-  it('013a CA-2/RN-11: Motoristas some para manutenção e aparece para os demais perfis da gestão', () => {
-    const cadastrosDe = (perfil: string) =>
-      menuDoPerfil(perfil)
-        .find((i) => i.rotulo === 'Cadastros')!
-        .filhos!.map((f) => f.rotulo);
+  it('013a CA-2/RN-11 (042 CA-2): Motoristas e Clientes e linhas somem para a manutenção e aparecem para os demais', () => {
+    const rotulosDe = (perfil: string) => menuDoPerfil(perfil).map((i) => i.rotulo);
     // 014a: a manutenção também não vê Clientes e linhas (sem contratos, PROMPT-DESIGN §3).
     // 024 CA-6: Manutenção aparece para os 5 perfis da gestão.
-    expect(cadastrosDe('manutencao')).toEqual(['Ônibus', 'Manutenção']);
-    // 008: o administrador vê também Usuários (teste próprio abaixo).
+    expect(rotulosDe('manutencao')).toEqual(['Início', 'Operação', 'Alertas', 'Ônibus', 'Manutenção']);
     for (const perfil of ['diretor', 'administrativo', 'trafego']) {
-      expect(cadastrosDe(perfil)).toEqual([
-        'Ônibus',
-        'Manutenção',
-        'Motoristas',
-        'Clientes e linhas',
-      ]);
+      expect(rotulosDe(perfil)).toEqual(
+        expect.arrayContaining(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas', 'Relatórios']),
+      );
+      expect(rotulosDe(perfil)).not.toContain('Usuários');
+      expect(rotulosDe(perfil)).not.toContain('Configurações');
     }
+    // A manutenção não fica com separador sobrando no fim (RN-1).
+    expect(menuDoPerfil('manutencao').some((i) => i.separadorAntes)).toBe(false);
   });
 
-  it('008 CA-1: "Usuários" em Cadastros só para o administrador; 035 CA-7: Configurações também', () => {
-    const cadastrosDe = (perfil: string) =>
-      menuDoPerfil(perfil).find((i) => i.rotulo === 'Cadastros')!.filhos!;
-    const admin = cadastrosDe('administrador');
-    expect(admin.map((f) => f.rotulo)).toEqual([
-      'Ônibus',
-      'Manutenção',
-      'Motoristas',
-      'Clientes e linhas',
-      'Usuários',
-    ]);
-    expect(admin[4].rota).toBe('/cadastros/usuarios');
+  it('008 CA-1 (042 CA-2): "Usuários" depois do separador, com Relatórios e Configurações, só para o administrador', () => {
+    const admin = menuDoPerfil('administrador');
+    const depois = admin.slice(admin.findIndex((i) => i.separadorAntes));
+    expect(depois.map((i) => i.rotulo)).toEqual(['Relatórios', 'Usuários', 'Configurações']);
+    expect(depois[1].rota).toBe('/usuarios');
+    expect(depois[2].rota).toBe('/configuracoes');
     for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao']) {
-      expect(cadastrosDe(perfil).map((f) => f.rotulo)).not.toContain('Usuários');
+      expect(menuDoPerfil(perfil).map((f) => f.rotulo)).not.toContain('Usuários');
     }
-    expect(menuDoPerfil('administrador').find((i) => i.rotulo === 'Configurações')!.rota).toBe('/configuracoes');
     for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao', 'cliente', 'motorista']) {
       expect(menuDoPerfil(perfil).map((i) => i.rotulo)).not.toContain('Configurações');
     }
@@ -325,7 +314,7 @@ describe('Casca do sistema', () => {
       expect(tela.querySelectorAll('.numero-do-menu')).toHaveLength(1);
 
       // Em outra tela da casca, uma consulta por navegação, e os dois mudam juntos.
-      await router.navigateByUrl('/cadastros/onibus');
+      await router.navigateByUrl('/onibus');
       http.expectOne('/api/alertas/total').flush({ total: 1 });
       await atualizar();
       expect(numeroDoMenu()!.textContent).toBe('1');
@@ -456,7 +445,7 @@ describe('Casca do sistema', () => {
       const sino = () => tela.querySelector<HTMLAnchorElement>('.sino')!;
       expect(sino().classList).not.toContain('na-tela');
 
-      await irPara('/cadastros/onibus');
+      await irPara('/onibus');
       http.expectOne('/api/alertas/total').flush({ total: 7 });
       await atualizar();
       expect(sino().classList).not.toContain('na-tela');
@@ -469,26 +458,40 @@ describe('Casca do sistema', () => {
       expect(sino().getAttribute('aria-label')).toBe('Alertas: 7');
     });
 
-    it('CA-3: em Cadastros › Ônibus o grupo abre em destaque; no Início fecha e, aberto pelo teclado, não fica em destaque', async () => {
+    it('CA-3 (042 CA-3): em Ônibus o item fica marcado; no Início, Operação fecha e, aberto pelo teclado, não fica em destaque', async () => {
       await montar(DIRETOR);
-      await irPara('/cadastros/onibus');
-      expect(grupo('Cadastros').getAttribute('aria-expanded')).toBe('true');
-      expect(grupo('Cadastros').classList).toContain('com-atual');
+      await irPara('/onibus');
       expect(item('Ônibus').getAttribute('aria-current')).toBe('page');
-      // Os outros grupos, fechados, ficam como itens comuns.
+      expect(item('Ônibus').classList).toContain('atual');
+      // Os grupos fechados ficam como itens comuns.
       expect(grupo('Operação').classList).not.toContain('com-atual');
 
       await irPara('/inicio');
-      expect(grupo('Cadastros').getAttribute('aria-expanded')).toBe('false');
-      expect(grupo('Cadastros').classList).not.toContain('com-atual');
+      expect(item('Ônibus').classList).not.toContain('atual');
+      expect(grupo('Operação').getAttribute('aria-expanded')).toBe('false');
 
       // O cabeçalho é um botão: Enter e Espaço disparam o clique.
-      expect(grupo('Cadastros').tagName).toBe('BUTTON');
-      grupo('Cadastros').focus();
-      grupo('Cadastros').click();
+      expect(grupo('Operação').tagName).toBe('BUTTON');
+      grupo('Operação').focus();
+      grupo('Operação').click();
       await atualizar();
-      expect(grupo('Cadastros').getAttribute('aria-expanded')).toBe('true');
-      expect(grupo('Cadastros').classList).not.toContain('com-atual');
+      expect(grupo('Operação').getAttribute('aria-expanded')).toBe('true');
+      expect(grupo('Operação').classList).not.toContain('com-atual');
+    });
+
+    it('042 CA-3/RN-2: a ficha marca Ônibus, a OS marca Manutenção e a linha marca Clientes e linhas', async () => {
+      await montar(DIRETOR);
+      const marcados = () =>
+        Array.from(tela.querySelectorAll('nav .item.atual')).map((e) => e.querySelector('.rotulo')!.textContent!.trim());
+      await irPara('/onibus/o1009?aba=problemas');
+      expect(marcados()).toEqual(['Ônibus']);
+      expect(item('Ônibus').getAttribute('aria-current')).toBe('page');
+      await irPara('/manutencao/os/os-0241');
+      expect(marcados()).toEqual(['Manutenção']);
+      await irPara('/linhas/l302');
+      expect(marcados()).toEqual(['Clientes e linhas']);
+      await irPara('/clientes');
+      expect(marcados()).toEqual(['Clientes e linhas']);
     });
 
     it('CA-4: o diretor vê "SL", "Sr. Lessa", "Diretor" e a seta; o menu tem a empresa e "Sair"', async () => {
@@ -537,20 +540,25 @@ describe('Casca do sistema', () => {
         menuDoPerfil(perfil).map((i) =>
           i.filhos ? `${i.rotulo} [${i.filhos.map((f) => f.rotulo).join(', ')}]` : i.rotulo,
         );
+      // 042: sem o grupo "Cadastros".
       expect(arvore('trafego')).toEqual([
         'Início',
         'Operação [Escala do dia, Ocorrências]',
         'Viagens',
         'Mapa',
         'Alertas',
-        'Cadastros [Ônibus, Manutenção, Motoristas, Clientes e linhas]',
+        'Ônibus',
+        'Manutenção',
+        'Motoristas',
+        'Clientes e linhas',
         'Relatórios',
       ]);
       expect(arvore('manutencao')).toEqual([
         'Início',
         'Operação [Ocorrências]',
         'Alertas',
-        'Cadastros [Ônibus, Manutenção]',
+        'Ônibus',
+        'Manutenção',
       ]);
     });
 

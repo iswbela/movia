@@ -97,7 +97,7 @@ export function idDoAviso(a: Alerta): string | null {
 
 /** Ficha do dono na aba Documentos (011a, RN-13; 011b, RN-5). */
 export function rotaDoDono(a: Alerta): string {
-  const base = a.donoTipo === 'veiculo' ? '/cadastros/onibus/' : '/cadastros/motoristas/';
+  const base = a.donoTipo === 'veiculo' ? '/onibus/' : '/motoristas/';
   return base + a.donoId;
 }
 

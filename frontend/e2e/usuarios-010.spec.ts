@@ -22,9 +22,8 @@ async function entrar(page: Page, email: string, senha = SENHA) {
 }
 
 async function abrirUsuarios(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Usuários' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/usuarios$/);
+  await expect(page).toHaveURL(/\/usuarios$/);
 }
 
 async function cadastrar(page: Page, nome: string, email: string, perfil: string) {
@@ -41,7 +40,6 @@ async function cadastrar(page: Page, nome: string, email: string, perfil: string
 }
 
 async function proximaAcaoVaiAoLogin(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Ônibus', exact: true }).click();
   await expect(page.getByText('Sua sessão terminou. Entre novamente.')).toBeVisible();
 }

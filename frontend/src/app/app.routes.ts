@@ -128,41 +128,41 @@ export const routes: Routes = [
         loadComponent: () => import('./relatorios/relatorios').then((m) => m.Relatorios),
       },
       {
-        path: 'cadastros/motoristas',
+        path: 'motoristas',
         title: 'Motoristas · Movia',
         loadComponent: () =>
           import('./motoristas/lista-de-motoristas').then((m) => m.ListaDeMotoristas),
       },
       {
-        path: 'cadastros/motoristas/:id',
+        path: 'motoristas/:id',
         title: 'Ficha do motorista · Movia',
         loadComponent: () =>
           import('./motoristas/ficha-do-motorista').then((m) => m.FichaDoMotorista),
       },
       {
-        path: 'cadastros/clientes',
+        path: 'clientes',
         title: 'Clientes e contratos · Movia',
         loadComponent: () =>
           import('./contratos/lista-de-contratos').then((m) => m.ListaDeContratos),
       },
       {
-        path: 'cadastros/clientes/:id',
+        path: 'clientes/:id',
         title: 'Contrato · Movia',
         loadComponent: () => import('./contratos/ficha-do-contrato').then((m) => m.FichaDoContrato),
       },
       {
-        path: 'cadastros/linhas',
+        path: 'linhas',
         title: 'Linhas e pontos · Movia',
         loadComponent: () => import('./linhas/lista-de-linhas').then((m) => m.ListaDeLinhas),
       },
       {
-        path: 'cadastros/linhas/:id',
+        path: 'linhas/:id',
         title: 'Linha · Movia',
         loadComponent: () => import('./linhas/ficha-da-linha').then((m) => m.FichaDaLinha),
       },
       {
         // Quem acessa a empresa e o cadastro de usuários (008); só para administradores.
-        path: 'cadastros/usuarios',
+        path: 'usuarios',
         title: 'Usuários · Movia',
         loadComponent: () => import('./usuarios/lista-de-usuarios').then((m) => m.ListaDeUsuarios),
       },
@@ -174,21 +174,37 @@ export const routes: Routes = [
         loadComponent: () => import('./configuracoes/configuracoes').then((m) => m.Configuracoes),
       },
       {
-        path: 'cadastros/onibus',
+        path: 'onibus',
         title: 'Ônibus · Movia',
         loadComponent: () => import('./frota/lista-de-onibus').then((m) => m.ListaDeOnibus),
       },
       {
-        path: 'cadastros/onibus/:id',
+        path: 'onibus/:id',
         title: 'Ficha do ônibus · Movia',
         loadComponent: () => import('./frota/ficha-do-onibus').then((m) => m.FichaDoOnibus),
         children: [
           {
-            // A OS aberta pela aba Manutenção da ficha abre sobre a ficha e volta para ela ao fechar.
+            // A OS aberta pela aba "Problemas e consertos" abre sobre a ficha e volta para ela ao fechar.
             path: 'os/:os',
             title: 'Ordem de serviço · Movia',
             data: { voltaParaAFicha: true },
             loadComponent: () => import('./manutencao/painel-da-os').then((m) => m.PainelDaOs),
+          },
+        ],
+      },
+      {
+        // 042 (RN-4 e RN-5): o grupo "Cadastros" saiu do menu e as telas ganharam endereço próprio. O
+        // endereço antigo leva ao novo com o mesmo resto (ids e os/:os) e os mesmos parâmetros, trocando o
+        // endereço sem entrada a mais no "Voltar" (o redirecionamento do roteador não fica no histórico).
+        path: 'cadastros',
+        children: [
+          {
+            path: '**',
+            redirectTo: ({ url, queryParams, fragment }) =>
+              inject(Router).createUrlTree(['/', ...url.map((s) => s.path)], {
+                queryParams,
+                fragment: fragment ?? undefined,
+              }),
           },
         ],
       },

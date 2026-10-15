@@ -160,7 +160,7 @@ describe('Lista de linhas (demanda 014b)', () => {
     expect(texto(tela.querySelector('.total')!)).toBe('1 linha de 2');
 
     (tela.querySelector('tbody tr') as HTMLElement).click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/linhas', 'l301']);
+    expect(router.navigate).toHaveBeenCalledWith(['/linhas', 'l301']);
     http.verify();
   });
 
@@ -223,7 +223,7 @@ describe('Ficha da linha (demanda 014b)', () => {
         (b) => texto(b) === 'CT-2024-007',
       ) as HTMLElement
     ).click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/clientes', 'ct7'], {
+    expect(router.navigate).toHaveBeenCalledWith(['/clientes', 'ct7'], {
       queryParams: { aba: 'linhas' },
     });
     http.verify();

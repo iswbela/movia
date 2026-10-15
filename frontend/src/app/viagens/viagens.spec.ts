@@ -271,7 +271,7 @@ describe('Viagens (demanda 018a)', () => {
     expect(painel.querySelector('a[href="/mapa?linha=302"]')!.textContent!.trim()).toBe(
       'Ver no mapa',
     );
-    expect(painel.querySelector('a[href="/cadastros/onibus/o1009"]')).not.toBeNull();
+    expect(painel.querySelector('a[href="/onibus/o1009"]')).not.toBeNull();
 
     (painel.querySelector('.fechar') as HTMLElement).click();
     await atualizar();

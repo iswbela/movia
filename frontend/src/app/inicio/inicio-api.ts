@@ -23,7 +23,7 @@ export interface Numero {
   valor: number;
   rotulo: string;
   severidade: Severidade;
-  /** Lista já filtrada (ex.: "/cadastros/onibus?situacao=parado"); null se a lista não existe. */
+  /** Lista já filtrada (ex.: "/onibus?situacao=parado"); null se a lista não existe. */
   link: string | null;
   /**
    * O valor já escrito pelo módulo ("R$ 410.535,00", "99,1%", "Só 1 de 5"); quando vem, a tela o mostra
@@ -190,7 +190,7 @@ export function comMaiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-/** Separa "/cadastros/onibus?situacao=parado" em rota e parâmetros, para o routerLink. */
+/** Separa "/onibus?situacao=parado" em rota e parâmetros, para o routerLink. */
 export function rotaDoLink(link: string): { caminho: string; parametros: Record<string, string> } {
   const [caminho, consulta] = link.split('?');
   const parametros: Record<string, string> = {};

@@ -637,9 +637,11 @@ describe('Mapa (demanda 040)', () => {
     expect(texto(p.querySelector('.viagem'))).toBe(
       '12:35Linha 101 · ida · turno B Nome da 101 · Cícero Valadares',
     );
+    // 042 CA-5: a ficha no endereço novo, sem /cadastros.
     expect(botao(p, 'Abrir ficha do ônibus').getAttribute('href')).toBe(
-      '/cadastros/onibus/id-1001',
+      '/onibus/id-1001',
     );
+    expect(p.querySelectorAll('a[href^="/cadastros"]')).toHaveLength(0);
     expect(botao(p, 'Ver na escala').getAttribute('href')).toBe('/escala');
     expect(item('1001').classList).toContain('marcado');
     expect(url()).toBe('/mapa?onibus=1001');

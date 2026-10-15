@@ -24,16 +24,20 @@ function sessao(codigo: string): Sessao {
 const rotulos = (itens: { rotulo: string }[]) => itens.map((i) => i.rotulo);
 
 describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () => {
-  it('o diretor vê Início · Escala · Alertas · Viagens, e "Mais" leva o resto do menu', () => {
+  it('o diretor vê Início · Escala · Alertas · Viagens, e "Mais" leva o resto do menu (042 CA-3: os quatro itens soltos)', () => {
     expect(rotulos(barraDoPerfil('diretor'))).toEqual(['Início', 'Escala', 'Alertas', 'Viagens']);
     const mais = maisDoPerfil('diretor');
     expect(rotulos(mais)).toEqual([
       'Operação',
       'Mapa',
-      'Cadastros',
+      'Ônibus',
+      'Manutenção',
+      'Motoristas',
+      'Clientes e linhas',
       'Financeiro',
       'Relatórios',
     ]);
+    expect(mais.filter((i) => ['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas'].includes(i.rotulo)).every((i) => !i.filhos)).toBe(true);
     // A Escala já está na barra: no grupo Operação sobram as Ocorrências.
     expect(rotulos([...mais[0].filhos!])).toEqual(['Ocorrências']);
   });
@@ -41,11 +45,7 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
   it('respeita os perfis: a manutenção não vê Escala nem Viagens, nem na barra nem em "Mais"', () => {
     expect(rotulos(barraDoPerfil('manutencao'))).toEqual(['Início', 'Alertas']);
     const mais = maisDoPerfil('manutencao');
-    expect(rotulos(mais)).toEqual(['Operação', 'Cadastros']);
-    expect(rotulos([...mais.find((i) => i.rotulo === 'Cadastros')!.filhos!])).toEqual([
-      'Ônibus',
-      'Manutenção',
-    ]);
+    expect(rotulos(mais)).toEqual(['Operação', 'Ônibus', 'Manutenção']);
   });
 
   it('o tráfego não vê o Financeiro em "Mais"', () => {
@@ -147,6 +147,9 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
       );
       expect(itens).toContain('Mapa');
       expect(itens).toContain('Ocorrências');
+      // 042 CA-3: os quatro itens novos soltos, sem o grupo "Cadastros".
+      expect(itens).toEqual(expect.arrayContaining(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas']));
+      expect(gaveta.textContent).not.toContain('Cadastros');
       // Configurações é só do administrador (035, RN-1).
       expect(itens.some((i) => i.includes('Configurações'))).toBe(false);
       expect(itens).not.toContain('Escala do dia');

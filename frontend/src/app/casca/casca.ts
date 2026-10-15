@@ -22,7 +22,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
 import { IconeDoMenu } from './icone-do-menu';
-import { ItemDoMenu, barraDoPerfil, iniciais, maisDoPerfil, menuDoPerfil } from './menu';
+import { ItemDoMenu, barraDoPerfil, iniciais, itemAtual, maisDoPerfil, menuDoPerfil } from './menu';
 import { SemPermissao } from './sem-permissao';
 
 /**
@@ -117,6 +117,11 @@ export class Casca implements OnInit {
     this.destruir.onDestroy(() => this.documento.removeEventListener('visibilitychange', aoVoltar));
   }
 
+  /** Item da tela aberta, pelo começo do endereço (042 RN-2: `/linhas` marca Clientes e linhas). */
+  protected atual(item: ItemDoMenu): boolean {
+    return itemAtual(item, this.urlAtual());
+  }
+
   protected aberto(item: ItemDoMenu): boolean {
     return this.abertos().has(item.rotulo);
   }
@@ -195,7 +200,7 @@ export class Casca implements OnInit {
   }
 
   /**
-   * Ao abrir uma página, fica aberto só o grupo que a contém: no Início, Cadastros aparece fechado,
+   * Ao abrir uma página, fica aberto só o grupo que a contém: no Início, Operação aparece fechado,
    * como no design (038 CA-3). Na abertura da casca, os grupos abertos pelo usuário continuam.
    */
   private abrirGrupoDaPaginaAtual(): void {

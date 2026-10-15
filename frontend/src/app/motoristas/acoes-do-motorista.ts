@@ -29,7 +29,7 @@ export class AcoesDoMotorista {
     }
     this.avisos.mostrar({
       texto: `O cadastro de ${resultado.motorista.nome} foi salvo.`,
-      acao: { rotulo: 'Ver ficha', rota: ['/cadastros/motoristas', resultado.motorista.id] },
+      acao: { rotulo: 'Ver ficha', rota: ['/motoristas', resultado.motorista.id] },
     });
     return true;
   }

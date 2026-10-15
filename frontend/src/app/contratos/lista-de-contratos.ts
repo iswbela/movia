@@ -82,7 +82,7 @@ export class ListaDeContratos implements OnInit {
   }
 
   protected abrir(contrato: ResumoDoContrato): void {
-    void this.router.navigate(['/cadastros/clientes', contrato.id]);
+    void this.router.navigate(['/clientes', contrato.id]);
   }
 
   protected sair(): void {

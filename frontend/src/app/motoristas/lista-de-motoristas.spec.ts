@@ -116,7 +116,9 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('CA-4: contadores, total, primeira página em ordem de nome e rodapé', async () => {
     await montar();
-    expect(texto()).toContain('Cadastros · Motoristas');
+    // 042 (RN-6): o subtítulo sem "Cadastros · ".
+    expect(tela.querySelector('.subtitulo')!.textContent!.trim()).toBe('Motoristas');
+    expect(texto()).not.toContain('Cadastros');
     expect(tela.querySelector('h1')!.textContent).toBe('Motoristas');
     expect(texto()).not.toContain('dados de exemplo');
     // 011b: o contador "não podem dirigir" vem logo depois de "motoristas" (Rogério Campos).
@@ -308,7 +310,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const helio = MOTORISTAS_DE_TESTE.find((m) => m.nome === 'Hélio Correia')!;
 
     tela.querySelector<HTMLElement>('tbody tr')!.click();
-    expect(router.navigate).toHaveBeenLastCalledWith(['/cadastros/motoristas', helio.id]);
+    expect(router.navigate).toHaveBeenLastCalledWith(['/motoristas', helio.id]);
 
     tela.querySelector<HTMLElement>('tbody tr')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(router.navigate).toHaveBeenCalledTimes(2);
@@ -320,7 +322,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const itens = Array.from(overlay().querySelectorAll<HTMLButtonElement>('[cdkmenuitem]'));
     expect(itens.map((b) => b.textContent!.trim())).toEqual(['Ver ficha']);
     itens[0].click();
-    expect(router.navigate).toHaveBeenLastCalledWith(['/cadastros/motoristas', helio.id]);
+    expect(router.navigate).toHaveBeenLastCalledWith(['/motoristas', helio.id]);
 
     // "Voltar": a lista é montada de novo e encontra a mesma busca, filtro, ordem e página.
     fixture.destroy();

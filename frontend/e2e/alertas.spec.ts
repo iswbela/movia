@@ -71,7 +71,7 @@ test('016a CA-1, CA-2, CA-5 e CA-6: o diretor abre Alertas pelo menu, filtra e a
     .locator('.alerta', { hasText: 'ônibus 1011' })
     .getByRole('link', { name: 'Ver veículo' })
     .click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus\/[0-9a-f-]{36}\?aba=documentos$/);
+  await expect(page).toHaveURL(/\/onibus\/[0-9a-f-]{36}\?aba=documentos$/);
 });
 
 test('016a CA-4: a manutenção só vê os alertas dos ônibus', async ({ page }) => {

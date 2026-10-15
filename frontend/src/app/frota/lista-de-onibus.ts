@@ -500,7 +500,7 @@ export class ListaDeOnibus implements OnInit {
   }
 
   protected abrirFicha(onibus: Onibus): void {
-    void this.router.navigate(['/cadastros/onibus', onibus.id]);
+    void this.router.navigate(['/onibus', onibus.id]);
   }
 
   protected async novo(): Promise<void> {

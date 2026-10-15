@@ -199,7 +199,7 @@ describe('Passageiros do contrato (demanda 022)', () => {
     expect(texto(tela.querySelector('.contador')!)).toBe('216 passageiros');
 
     (tela.querySelectorAll('tbody tr')[1] as HTMLElement).click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/linhas', 'l102'], {
+    expect(router.navigate).toHaveBeenCalledWith(['/linhas', 'l102'], {
       queryParams: { aba: 'passageiros' },
     });
     http.verify();
@@ -235,7 +235,7 @@ describe('Ficha da linha com a aba Passageiros (demanda 022)', () => {
     ]);
     http.expectNone((r) => r.url === '/api/passageiros');
     botao(tela, 'Passageiros').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/linhas', 'l101'], {
+    expect(router.navigate).toHaveBeenCalledWith(['/linhas', 'l101'], {
       queryParams: { aba: 'passageiros' },
     });
 

@@ -75,14 +75,14 @@ test('031 CA-1 a CA-6: o diretor vê o Home v2, as notificações levam à açã
   const primeira = notificacoes.first();
   await expect(primeira).toHaveAttribute('aria-label', /^Ver documentos: Ônibus 1011 está parado/);
   await primeira.click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus\/[0-9a-f-]{36}\?aba=documentos$/);
+  await expect(page).toHaveURL(/\/onibus\/[0-9a-f-]{36}\?aba=documentos$/);
 });
 
 test('031 CA-10: a manutenção não vê motoristas nem a Escala', async ({ page }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
 
   await expect(cartao(page, 'precisa-de-voce')).toHaveAttribute('href', '#notificacoes');
-  await expect(cartao(page, 'frota')).toHaveAttribute('href', '/cadastros/onibus');
+  await expect(cartao(page, 'frota')).toHaveAttribute('href', '/onibus');
   await expect(page.locator('.quadro')).toHaveCount(3);
   await expect(page.locator('.atalho .texto-do-atalho')).toHaveText([
     'Avisar um problema',

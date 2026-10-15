@@ -324,14 +324,14 @@ describe('Painel da viagem no design: contas (demanda 032b)', () => {
     expect(cartoesDaViagem(DETALHE_007).map((c) => ({ ...c, link: undefined }))).toEqual([
       {
         rotulo: 'Ônibus',
-        rotuloLigado: { texto: '1009', link: ['/cadastros/onibus', 'o1009'] },
+        rotuloLigado: { texto: '1009', link: ['/onibus', 'o1009'] },
         valor: '05:10 → 05:28',
         link: undefined,
         complemento: 'Quebrou no ponto 2',
       },
       {
         rotulo: 'Ônibus',
-        rotuloLigado: { texto: '1007', link: ['/cadastros/onibus', 'o1007'] },
+        rotuloLigado: { texto: '1007', link: ['/onibus', 'o1007'] },
         valor: '06:05 → 06:31',
         link: undefined,
         complemento: null,
@@ -621,8 +621,8 @@ describe('Painel da viagem no design, na tela (demanda 032b)', () => {
       'Ônibus 1007 | 06:05 → 06:31',
       'Motorista | Vinícius Lima· CNH D · documentos em dia',
     ]);
-    expect(painel().querySelector('a[href="/cadastros/onibus/o1009"]')).not.toBeNull();
-    expect(painel().querySelector('a[href="/cadastros/motoristas/mVinicius"]')).not.toBeNull();
+    expect(painel().querySelector('a[href="/onibus/o1009"]')).not.toBeNull();
+    expect(painel().querySelector('a[href="/motoristas/mVinicius"]')).not.toBeNull();
     expect(Array.from(painel().querySelectorAll('.fatos dd')).map(texto)).toEqual([
       '32 de 36 embarcados',
       '23 km (7 no 1009 e 16 no 1007)',

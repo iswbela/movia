@@ -144,7 +144,9 @@ describe('Lista de usuários (demanda 008)', () => {
     await montar('administrador');
     http.expectOne('/api/usuarios').flush(LESSA);
     await atualizar();
-    expect(texto()).toContain('Cadastros · Usuários');
+    // 042 (RN-6): o subtítulo sem "Cadastros · ".
+    expect(tela.querySelector('.subtitulo')!.textContent!.trim()).toBe('Usuários');
+    expect(texto()).not.toContain('Cadastros');
     expect(tela.querySelector('h1')!.textContent).toBe('Quem acessa o Movia');
     expect(tela.querySelector('.total')!.textContent).toBe('6 usuários');
     expect(nomes()).toEqual([

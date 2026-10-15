@@ -107,7 +107,7 @@ function painelDoDiretor(): PainelDoInicio {
             'Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.',
             'BLOQUEANTE',
             'Ver documentos',
-            '/cadastros/onibus/o1011?aba=documentos',
+            '/onibus/o1011?aba=documentos',
           ),
           item(
             'Rogério Campos não pode dirigir',
@@ -194,7 +194,7 @@ function painelDaManutencao(): PainelDoInicio {
   precisa.link = { texto: 'Notificações', rota: '#notificacoes' };
   precisa.itens = [precisa.itens[0], precisa.itens[4]];
   p.cartoes[1].blocos[0].principal!.link = null;
-  p.cartoes[2].blocos[0].principal!.link = '/cadastros/onibus';
+  p.cartoes[2].blocos[0].principal!.link = '/onibus';
   p.cartoes[3].blocos[0] = bloco('vencimentos', numero(3, 'vencidos', '/alertas'), [
     numero(1, 'vence em até 15 dias'),
   ]);
@@ -401,7 +401,7 @@ describe('Início do Home v2 (demanda 031)', () => {
       linhas.map((l) => l.querySelector('.bolinha')!.classList.contains('sev-BLOQUEANTE')),
     ).toEqual([true, true, true, true, false]);
     expect(linhas[4].querySelector('.bolinha')!.classList).toContain('sev-CRITICO');
-    expect(linhas[0].getAttribute('href')).toBe('/cadastros/onibus/o1011?aba=documentos');
+    expect(linhas[0].getAttribute('href')).toBe('/onibus/o1011?aba=documentos');
     expect(linhas[1].getAttribute('href')).toBe('/escala');
     expect(linhas[4].getAttribute('href')).toBe('/ocorrencias/oc0405');
     expect(linhas[0].getAttribute('aria-label')).toMatch(
@@ -653,7 +653,7 @@ describe('Início do Home v2 (demanda 031)', () => {
     const viagens = cartaoDe('viagens')!;
     expect(viagens.tagName).toBe('DIV');
     expect(viagens.querySelector('.seta')).toBeNull();
-    expect(cartaoDe('frota')!.getAttribute('href')).toBe('/cadastros/onibus');
+    expect(cartaoDe('frota')!.getAttribute('href')).toBe('/onibus');
     expect(limpo(cartaoDe('vencimentos')!.querySelector('.descricao'))).toBe(
       '1 vence em até 15 dias',
     );

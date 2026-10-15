@@ -104,8 +104,8 @@ export class PainelDaPendencia implements OnInit {
       return null;
     }
     return p.alvo.tipo === 'veiculo'
-      ? ['/cadastros/onibus', p.alvo.id]
-      : ['/cadastros/motoristas', p.alvo.id];
+      ? ['/onibus', p.alvo.id]
+      : ['/motoristas', p.alvo.id];
   });
 
   private id = '';
