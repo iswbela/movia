@@ -184,6 +184,8 @@ class OcorrenciasComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(manutencao, "$.cartoes[0].itens[*].texto"))
 			.contains("Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.");
 
+		// 017b: a conferência de prazos da EVS concluiu hoje, então o administrador não vê "Sistema · prazos".
+		BancoComOSeed.conferenciaDePrazosConcluida("movia_ocorrencias_seed", EVS);
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
 		String evs = corpo(equipe.inicio());

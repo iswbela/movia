@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,16 @@ public class ExecutorPorEmpresa {
 			}
 		}
 		return new Resultado(List.copyOf(concluidas), Map.copyOf(falhas));
+	}
+
+	/**
+	 * Executa a tarefa numa empresa só, na sua transação e com o seu contexto, com o nome da tarefa para o
+	 * histórico ("Sistema"). A falha desfaz a transação e volta para quem chamou, que decide o que registrar
+	 * (017b, a "Conferência de prazos" grava a falha à parte).
+	 */
+	public <T> T executarNaEmpresa(UUID empresaId, String tarefa, Supplier<T> acao) {
+		return ScopedValue.where(TAREFA, tarefa)
+			.call(() -> EmpresaContexto.executarComo(empresaId, () -> transacao.execute(status -> acao.get())));
 	}
 
 	public record Resultado(List<UUID> concluidas, Map<UUID, RuntimeException> falhas) {

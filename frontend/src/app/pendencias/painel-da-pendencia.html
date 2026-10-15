@@ -39,32 +39,41 @@
     @default {
       @if (pendencia(); as p) {
         <header class="cabecalho-do-painel">
-          <span class="codigo">Problema avisado</span>
+          <span class="codigo">{{ ehPrazo() ? 'Prazo' : 'Problema avisado' }}</span>
           <h2 id="titulo-da-pendencia">{{ titulo() }}</h2>
           <div class="selos">
             <span class="selo-da-pendencia" [class]="'selo-da-pendencia ' + p.status">
               <span aria-hidden="true">{{ p.status === 'em_andamento' ? '▶' : p.status === 'resolvida' ? '✓' : p.status === 'cancelada' ? '×' : '●' }}</span>
               {{ rotuloDoStatus[p.status] }}
             </span>
-            <span
-              class="selo-da-pendencia"
-              [class.nao-roda]="p.impedeRodar"
-              [class.roda]="!p.impedeRodar"
-            >
-              <span aria-hidden="true">{{ p.impedeRodar ? '■' : '●' }}</span>
-              {{ roda() }}
-            </span>
+            @if (ehPrazo()) {
+              <span class="selo-da-pendencia do-prazo">
+                <span aria-hidden="true">◷</span>
+                Prazo
+              </span>
+            } @else {
+              <span
+                class="selo-da-pendencia"
+                [class.nao-roda]="p.impedeRodar"
+                [class.roda]="!p.impedeRodar"
+              >
+                <span aria-hidden="true">{{ p.impedeRodar ? '■' : '●' }}</span>
+                {{ roda() }}
+              </span>
+            }
           </div>
           @if (aberta()) {
             <div class="acoes-da-pendencia">
-              <button
-                type="button"
-                class="botao-da-pendencia principal"
-                [disabled]="mudando()"
-                (click)="verSolucao()"
-              >
-                Ver solução sugerida
-              </button>
+              @if (!ehPrazo()) {
+                <button
+                  type="button"
+                  class="botao-da-pendencia principal"
+                  [disabled]="mudando()"
+                  (click)="verSolucao()"
+                >
+                  Ver solução sugerida
+                </button>
+              }
               <button
                 type="button"
                 class="botao-da-pendencia"
@@ -83,22 +92,24 @@
                   Assumir
                 </button>
               }
-              <button
-                type="button"
-                class="botao-da-pendencia"
-                [disabled]="mudando()"
-                (click)="encerrar('resolver')"
-              >
-                Dar como resolvido
-              </button>
-              <button
-                type="button"
-                class="botao-da-pendencia"
-                [disabled]="mudando()"
-                (click)="encerrar('cancelar')"
-              >
-                Cancelar aviso
-              </button>
+              @if (!ehPrazo()) {
+                <button
+                  type="button"
+                  class="botao-da-pendencia"
+                  [disabled]="mudando()"
+                  (click)="encerrar('resolver')"
+                >
+                  Dar como resolvido
+                </button>
+                <button
+                  type="button"
+                  class="botao-da-pendencia"
+                  [disabled]="mudando()"
+                  (click)="encerrar('cancelar')"
+                >
+                  Cancelar aviso
+                </button>
+              }
             </div>
           } @else if (encerramento(); as texto) {
             <p class="encerramento">{{ texto }}</p>
@@ -108,6 +119,55 @@
           }
         </header>
 
+        @if (ehPrazo()) {
+          <section class="o-prazo">
+            <h3>O prazo</h3>
+            <dl>
+              <div>
+                <dt>{{ p.alvo.tipo === 'veiculo' ? 'Ônibus' : 'Motorista' }}</dt>
+                <dd>{{ p.alvo.rotulo }}</dd>
+              </div>
+              <div>
+                <dt>{{ p.fonte?.categoria === 'preventiva' ? 'Preventiva' : 'Documento' }}</dt>
+                <dd>{{ p.fonte?.nome }}</dd>
+              </div>
+              <div class="largo">
+                <dt>Situação agora</dt>
+                @switch (estadoDaSituacao()) {
+                  @case ('carregando') {
+                    <dd aria-busy="true"><span class="esqueleto"></span></dd>
+                  }
+                  @case ('erro') {
+                    <dd class="situacao-indisponivel">Situação indisponível agora.</dd>
+                  }
+                  @default {
+                    @if (situacao(); as s) {
+                      @if (s.naJanela) {
+                        <dd [class]="'situacao-agora ' + s.severidade">
+                          {{ textoDaSituacao(s) }}
+                        </dd>
+                      } @else {
+                        <dd class="situacao-agora em-dia">{{ s.prazo }}</dd>
+                      }
+                    }
+                  }
+                }
+              </div>
+              @if (atalho(); as a) {
+                <div class="largo">
+                  <dt>Onde resolver</dt>
+                  <dd>
+                    <a [routerLink]="a.rota" [queryParams]="a.query">{{ a.texto }}</a>
+                  </dd>
+                </div>
+              }
+              <div class="largo">
+                <dt>Aberto</dt>
+                <dd class="avisado">Aberto pelo sistema · {{ dataEHora(p.avisadaEm) }}</dd>
+              </div>
+            </dl>
+          </section>
+        } @else {
         <section>
           <h3>O aviso</h3>
           <dl>
@@ -131,6 +191,7 @@
             </div>
           </dl>
         </section>
+        }
 
         @if (p.ocorrencia || p.os) {
           <section class="ligacoes">
@@ -200,7 +261,8 @@
               @for (entrada of historico(); track $index) {
                 <div class="entrada">
                   <span class="quem"
-                    >{{ entrada.autorNome }} · {{ dataEHora(entrada.ocorridoEm) }}</span
+                    >{{ entrada.autorNome }}{{ entrada.tarefa ? ' · ' + entrada.tarefa : '' }} ·
+                    {{ dataEHora(entrada.ocorridoEm) }}</span
                   >
                   @for (linha of linhas(entrada); track $index) {
                     <span class="o-que">{{ linha }}</span>

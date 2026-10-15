@@ -1,4 +1,4 @@
-# Suporte da plataforma — bloqueio de login
+# Suporte da plataforma — bloqueio de login e conferência de prazos
 
 Procedimentos da equipe Movia para atender quem não consegue entrar por causa do bloqueio por senhas erradas (demandas 021 e 021-b, ADR-022 e ADR-023). Não há tela nem rota da API para isso: tudo é feito no banco, com o papel dono (`movia_owner`).
 
@@ -121,3 +121,41 @@ Troque o segredo quando houver suspeita de que ele vazou (por exemplo, junto com
 - **O que a pessoa vê:** a tela de login diz "Tente novamente às HH:MM (horário de Brasília).".
 - **Por que acontece:** o bloqueio vale até esse horário e não se prolonga com novas tentativas.
 - **O que fazer:** seguir os passos 2 e 3 de "Encerrar o bloqueio de um e-mail" (consulta com o papel dono) ou procurar a linha `Login bloqueado por tentativas para …` no log da aplicação, como pista.
+
+## Conferência de prazos (demanda 017b)
+
+Todo dia às 04:30 (horário de Brasília), o Movia confere os prazos de cada empresa ativa e abre ou encerra as pendências de prazo dos documentos e das preventivas. Os alertas de Alertas, do sino e do Início **não dependem** da conferência: são calculados na hora. O que falta quando ela falha são os responsáveis dos itens novos e o encerramento dos itens já resolvidos (ADR-034).
+
+### Onde olhar
+
+- **Indicador de saúde:** `GET /actuator/health/prazos` responde `UP` com `empresasAtivasSemConferenciaConcluidaHoje` (só a quantidade, sem nome de empresa). `UNKNOWN` quer dizer que não deu para ler a situação; a aplicação continua de pé. Antes das 06:00 o número inclui as empresas ainda "aguardando", o que é normal.
+- **Log de erro:**
+  - cada falha de uma empresa: `Conferência de prazos falhou` com o id e o código da empresa (o detalhe técnico vem logo abaixo, só no log);
+  - às 06:00, se houver empresa atrasada ou com falha: `Conferência de prazos atrasada ou com falha em N empresa(s) ativa(s): IML, ...`.
+- **Registro de execução no banco**, por empresa (a tabela tem RLS forçado; o papel dono também precisa da empresa no contexto):
+
+```bash
+export MOVIA_CODIGO='IML'   # o código de 3 letras da empresa
+docker compose exec -T -e MOVIA_CODIGO postgres psql -U movia_owner -d movia -v ON_ERROR_STOP=1 <<'SQL'
+\getenv codigo MOVIA_CODIGO
+BEGIN;
+SELECT set_config('app.empresa_id', id::text, true) FROM movia.empresa WHERE codigo = :'codigo';
+SELECT to_char(iniciada_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS inicio_em,
+       inicio, coalesce(pedida_por_nome, '') AS pedida_por, resultado,
+       abertas, encerradas, mantidas, coalesce(falha, '') AS falha
+  FROM movia.conferencia_de_prazos
+ ORDER BY iniciada_em DESC
+ LIMIT 20;
+COMMIT;
+SQL
+```
+
+`inicio` é `agendada` (04:30), `repeticao` (de hora em hora) ou `pedida` ("Conferir agora", com o nome de quem pediu). `falha` é uma mensagem curta e técnica, sem dado pessoal; o detalhe está no log, no mesmo horário.
+
+### Rodar de novo uma empresa
+
+1. **Esperar a repetição:** de hora em hora, das 05:30 às 23:30, a conferência roda de novo sozinha nas empresas sem conferência concluída no dia. Se a causa já passou (banco fora, aplicação reiniciada), a próxima meia hora corrige.
+2. **"Conferir agora":** o administrador ou o diretor da empresa vê, em Alertas, o aviso amarelo com "Conferir agora", que roda a conferência só daquela empresa. O admin do sistema (007) entra na empresa como administrador e pode usar o mesmo botão. Rodar de novo é seguro: a conferência não duplica nada (o banco aceita no máximo uma pendência de prazo aberta por documento e por item do plano).
+3. **Se continuar falhando:** procure no log o `Conferência de prazos falhou` da empresa e o erro logo abaixo. Nada daquela empresa muda numa conferência que falhou (tudo ou nada), então não há o que desfazer no banco.
+
+Os horários ficam em `movia.prazos.conferencia.*` (variáveis `MOVIA_PRAZOS_DIARIA`, `MOVIA_PRAZOS_REPETICAO`, `MOVIA_PRAZOS_ALARME`, cron do Spring em `America/Sao_Paulo`; `-` desliga) e o horário a partir do qual a de hoje conta como atrasada, em `MOVIA_PRAZOS_ATRASADA_APOS` (06:00).
