@@ -129,11 +129,11 @@ export class PainelDaPendencia implements OnInit {
       const os = this.situacao()?.detalhe?.osAberta;
       return os
         ? { texto: `Ver ${os.numero}`, rota: ['/manutencao/os', os.id], query: null }
-        : { texto: 'Ver plano', rota: ['/cadastros/onibus', p.alvo.id], query: { aba: 'manutencao' } };
+        : { texto: 'Ver plano', rota: ['/onibus', p.alvo.id], query: { aba: 'problemas' } };
     }
     return p.alvo.tipo === 'veiculo'
-      ? { texto: 'Ver veículo', rota: ['/cadastros/onibus', p.alvo.id], query: { aba: 'documentos' } }
-      : { texto: 'Ver motorista', rota: ['/cadastros/motoristas', p.alvo.id], query: { aba: 'documentos' } };
+      ? { texto: 'Ver veículo', rota: ['/onibus', p.alvo.id], query: { aba: 'documentos' } }
+      : { texto: 'Ver motorista', rota: ['/motoristas', p.alvo.id], query: { aba: 'documentos' } };
   });
 
   /** "vence em 9 dias · 15/10/2026" ou "vencida há 1.200 km · por km", como a linha de Alertas (RN-13). */
