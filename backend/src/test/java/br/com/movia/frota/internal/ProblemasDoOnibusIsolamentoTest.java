@@ -24,7 +24,7 @@ import br.com.movia.teste.DocumentosDeTeste;
 import br.com.movia.teste.TesteIntegrado;
 
 /**
- * Demanda 037c, CA-12: a rota da aba Problemas e a da aba Manutenção respeitam o isolamento entre empresas.
+ * Demandas 037c (CA-12) e 042 (CA-14): a rota da aba Problemas e a da aba Manutenção respeitam o isolamento entre empresas.
  * A tem um ônibus com ocorrência, aviso e OS concluída com custo; B, só um ônibus. Um usuário de B que pede
  * o ônibus de A recebe 404, e a aba Problemas do ônibus de B não traz nada de A.
  */
@@ -37,7 +37,7 @@ class ProblemasDoOnibusIsolamentoTest extends TesteIntegrado {
 	private final ListaDeOnibusIsolamentoTest apoio = new ListaDeOnibusIsolamentoTest();
 
 	@Test
-	void ca12_empresaBRecebe404NasRotasDoOnibusDeA_eAAbaDeBNaoTrazNadaDeA() throws Exception {
+	void ca12_d042_ca14_empresaBRecebe404NasRotasDoOnibusDeA_eAAbaDeBNaoTrazNadaDeA() throws Exception {
 		apoio.mvc = mvc;
 		ListaDeOnibusIsolamentoTest.CenarioA a = apoio.cenarioA();
 		UUID ocorrencia = UUID.randomUUID();
@@ -52,6 +52,9 @@ class ProblemasDoOnibusIsolamentoTest extends TesteIntegrado {
 				    oficina_tipo, abertura, conclusao, custo_pecas, custo_mao_obra)
 				values (?, ?, 902, ?, 'corretiva', 'concluida', 'tráfego', 'Conserto secreto de A', 'propria',
 				    now() - interval '2 days', now() - interval '1 day', 680.00, 120.00)""", os, a.empresa(), a.onibus());
+		// 042 (CA-14): a ocorrência de A ligada à OS concluída com custo.
+		DocumentosDeTeste.executarNoContexto(a.empresa(), "update movia.ocorrencia set os_id = ? where id = ?", os,
+				ocorrencia);
 		ClienteDaApi adminDeA = apoio.entrarComo(a.empresa(), "administrador");
 		MockHttpServletResponse aviso = mvc.perform(adminDeA.comSessao(post("/api/pendencias")).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
@@ -67,6 +70,7 @@ class ProblemasDoOnibusIsolamentoTest extends TesteIntegrado {
 		String deA = ListaDeOnibusIsolamentoTest.corpo(pedir(diretorDeA, "/api/onibus/" + a.onibus() + "/problemas"));
 		assertThat(JsonPath.<List<String>>read(deA, "$[*].id")).containsExactlyInAnyOrder(ocorrencia.toString(),
 				pendencia);
+		assertThat(JsonPath.<List<String>>read(deA, "$[?(@.origem == 'ocorrencia')].os")).containsExactly(os.toString());
 		String manutencaoDeA = ListaDeOnibusIsolamentoTest
 			.corpo(pedir(diretorDeA, "/api/manutencao/onibus/" + a.onibus()));
 		assertThat(JsonPath.<List<String>>read(manutencaoDeA, "$.os[*].id")).contains(os.toString());

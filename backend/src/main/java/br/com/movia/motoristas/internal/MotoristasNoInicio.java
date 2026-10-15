@@ -50,7 +50,7 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 				itens.add(new Item("Bloqueante · documento",
 						m.getNome() + " não pode dirigir: " + TextosDosDocumentos.vencidos(s.vencidos()) + ".",
 						Severidade.BLOQUEANTE, "Ver documentos",
-						"/cadastros/motoristas/" + m.getId() + "?aba=documentos", s.vencidos().getFirst().validade(),
+						"/motoristas/" + m.getId() + "?aba=documentos", s.vencidos().getFirst().validade(),
 						perfis(), List.of(m.getNome()), "motorista-" + m.getId(), m.getNome() + " não pode dirigir"));
 			}
 		}

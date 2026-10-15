@@ -27,7 +27,7 @@ class ConsultaDosAvisosDoOnibus implements AvisosDoOnibus {
 	@Override
 	public List<AvisoDoOnibus> doOnibus(UUID veiculoId, Instant desde) {
 		return transacao.execute(s -> jdbc.sql("""
-				select id, categoria, observacao, status, avisada_em, ocorrencia_id
+				select id, categoria, observacao, status, avisada_em, ocorrencia_id, os_id
 				  from movia.pendencia
 				 where veiculo_id = ? and avisada_em >= ?
 				 order by avisada_em desc, id""")
@@ -38,7 +38,7 @@ class ConsultaDosAvisosDoOnibus implements AvisosDoOnibus {
 				return new AvisoDoOnibus(rs.getObject("id", UUID.class), categoria,
 						Categoria.doCodigo(categoria).map(c -> c.nome).orElse(categoria), rs.getString("observacao"),
 						rs.getString("status"), rs.getObject("avisada_em", OffsetDateTime.class).toInstant(),
-						rs.getObject("ocorrencia_id", UUID.class));
+						rs.getObject("ocorrencia_id", UUID.class), rs.getObject("os_id", UUID.class));
 			})
 			.list());
 	}

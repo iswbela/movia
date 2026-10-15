@@ -24,7 +24,7 @@ class JuntarItensDoInicioTest {
 
 	static Item documento(String nome, LocalDate desde, String assunto) {
 		return new Item("Bloqueante · documento", nome + " não pode dirigir: exame toxicológico venceu.",
-				Severidade.BLOQUEANTE, "Ver documentos", "/cadastros/motoristas/1?aba=documentos", desde,
+				Severidade.BLOQUEANTE, "Ver documentos", "/motoristas/1?aba=documentos", desde,
 				LugaresDoInicio.SEM_MANUTENCAO, List.of(nome), assunto);
 	}
 
@@ -79,7 +79,7 @@ class JuntarItensDoInicioTest {
 	@Test
 	void rn6_oItemJuntadoFicaComOResumoDoPrimeiro() {
 		Item doDocumento = new Item("Bloqueante · documento", "Rogério Campos não pode dirigir.",
-				Severidade.BLOQUEANTE, "Ver documentos", "/cadastros/motoristas/1?aba=documentos", HOJE.minusDays(1),
+				Severidade.BLOQUEANTE, "Ver documentos", "/motoristas/1?aba=documentos", HOJE.minusDays(1),
 				LugaresDoInicio.SEM_MANUTENCAO, List.of("Rogério Campos"), "motorista-r",
 				"Rogério Campos não pode dirigir");
 		Item daEscala = new Item("Bloqueante · escala", "Rogério Campos não pode dirigir e está escalado.",

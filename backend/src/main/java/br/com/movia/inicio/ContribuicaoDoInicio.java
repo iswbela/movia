@@ -183,7 +183,7 @@ public interface ContribuicaoDoInicio {
 	 * @param valor inteiro; para dinheiro e percentual, o valor arredondado (o texto vai em
 	 *        {@code valorFormatado})
 	 * @param rotulo já no singular ou no plural certo ("parado por documento", "parados por documento")
-	 * @param link rota da lista já filtrada (ex.: {@code /cadastros/onibus?situacao=parado}); nulo se
+	 * @param link rota da lista já filtrada (ex.: {@code /onibus?situacao=parado}); nulo se
 	 *        ainda não existe a lista
 	 * @param valorFormatado o valor já escrito como a tela mostra ("R$ 410.535,00", "99,1%", "Só 1 de 5");
 	 *        nulo usa o {@code valor} com o separador de milhar (026, ADR-027)
@@ -224,7 +224,7 @@ public interface ContribuicaoDoInicio {
 	 * @param rotulo "Bloqueante · documento"
 	 * @param texto a frase do problema
 	 * @param acao texto do link ("Ver documentos")
-	 * @param rota rota da ação ({@code /cadastros/onibus/<id>?aba=documentos})
+	 * @param rota rota da ação ({@code /onibus/<id>?aba=documentos})
 	 * @param desde quando começou (ex.: o dia em que o documento venceu, ou a saída da primeira viagem do
 	 *        conflito); ordena os itens da mesma severidade, do mais antigo para o mais novo
 	 * @param perfis perfis que veem o item
