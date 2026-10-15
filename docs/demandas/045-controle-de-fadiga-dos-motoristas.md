@@ -1,7 +1,7 @@
 ---
 id: 045
 titulo: Ver os sinais de fadiga dos motoristas (cochilo, celular, bocejo, freada e descanso curto) com o vídeo e o trajeto do que houve
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [018a, 018c, 025]
 telas: ["Operação · Fadiga (nova): lista de eventos em /fadiga e detalhe em /fadiga/:id", "Protótipo da Isabela (15/10/2026): lista de eventos; detalhe com vídeo da cabine, mapa, gráfico de velocidade e câmera frontal sincronizados"]
