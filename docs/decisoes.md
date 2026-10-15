@@ -456,3 +456,19 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - uma linha a mais por empresa em `empresa_dados` e em `preventiva_limite` só depois da primeira gravação;
   - o logo sai por `GET /api/configuracoes/logo` para toda a gestão da empresa, com cache privado de um dia; o endereço leva o id do logo, então a troca aparece na hora;
   - mudar o código ou criar empresas continua com a equipe Movia, no banco.
+
+## ADR-034 — Conferência de prazos: alertas na leitura, pendência só para o responsável, idempotência no banco e a falha à vista
+- **Contexto:** a 017b põe um responsável em cada documento e preventiva que vence. A ADR-025 recusou gravar a situação do documento porque isso exigiria uma tarefa agendada que pode falhar, e o HANDOFF §11 pede monitoramento do agendador.
+- **Decisão (14/10/2026, demanda 017b):**
+  - **Alertas continuam calculados na leitura** (P-1). A conferência só materializa uma pendência de prazo (`pendencia` da 016b, tipo `prazo`, origem `regra`) por linha de Alertas fora de Planejamento, com quem cuida, status e histórico, sem guardar a severidade. Se ela falhar, nenhum alerta some; perde-se só o responsável dos itens novos e o encerramento dos resolvidos até a próxima conferência. A conferência lê as linhas pelo mesmo cálculo da tela (as faixas e os limites da preventiva da 035 valem nela sem código a mais).
+  - **Sem ciclo entre módulos:** o `documentos` publica `PrazosDosAlertas` (as linhas com o id da fonte e o motivo de saída da janela) e a interface `AcompanhamentoDosPrazos` (o chip da linha), que o `pendencias` implementa; a `manutencao` entra pela `FonteDeAlertas`.
+  - **Horários** em configuração (`movia.prazos.conferencia.*`, `America/Sao_Paulo`, `-` desliga): 04:30 em todas as empresas ativas; de hora em hora, das 05:30 às 23:30, só nas sem conferência concluída no dia; alarme às 06:00. Nos testes, desligados: os testes chamam a conferência com o relógio injetado.
+  - **Uma empresa por vez**, pelo `ExecutorPorEmpresa` (001), numa transação com a empresa no contexto e a tarefa "Conferência de prazos" (autor "Sistema" no histórico), com `pg_advisory_xact_lock` por empresa. Tudo ou nada: pendências, encerramentos e histórico (`RegistroDeHistorico`, ADR-019) na mesma transação.
+  - **Idempotência pelo banco:** dois índices únicos parciais garantem no máximo uma pendência de prazo aberta por documento e por item do plano; chaves estrangeiras compostas com o `empresa_id` impedem ligar fonte e alvo de outra empresa. A conferência compara o que existe com o que deveria existir; sem mudança, não grava nada.
+  - **Registro de execução** em `conferencia_de_prazos` (RLS forçado, sem `UPDATE`/`DELETE` para a aplicação). A falha é gravada numa transação própria, depois do rollback, com uma mensagem curta sem dado pessoal; o detalhe vai só para o log.
+  - **Monitoramento (RN-18):** log de erro com o texto fixo "Conferência de prazos falhou" (id e código da empresa); alarme às 06:00 com a quantidade e os códigos das atrasadas ou com falha; indicador `/actuator/health/prazos` com só a quantidade de empresas ativas sem conferência concluída hoje, sempre `UP` (ou `UNKNOWN`), para não derrubar a aplicação. Procedimento em `docs/suporte.md`.
+  - **Recuperação na tela:** "Conferir agora" (administrador e diretor) roda só a empresa da sessão; dois pedidos simultâneos da mesma empresa usam a mesma execução.
+- **Consequências:**
+  - o encerramento de um prazo espera a próxima conferência (ou o "Conferir agora"); o encerramento na hora fica para a demanda dos botões rápidos de Alertas;
+  - a pendência de prazo não entra em "Precisa de você", na Escala, no aviso repetido nem nas ações de encerrar da 016c (409);
+  - a 020 (resumo diário) pode ler as pendências e o registro de execução.

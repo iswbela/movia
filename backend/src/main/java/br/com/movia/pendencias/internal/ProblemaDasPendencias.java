@@ -40,6 +40,12 @@ class ProblemaDasPendencias extends RuntimeException {
 		return new ProblemaDasPendencias(HttpStatus.CONFLICT, mensagem, Map.of());
 	}
 
+	/** "Conferir agora" que falhou (017b, RN-17): 503, para a tela pedir uma nova tentativa. */
+	static ProblemaDasPendencias conferenciaFalhou() {
+		return new ProblemaDasPendencias(HttpStatus.SERVICE_UNAVAILABLE,
+				"Não foi possível conferir agora. Tente de novo em alguns minutos.", Map.of());
+	}
+
 	/** 409 da edição simultânea (RN-9). */
 	static ProblemaDasPendencias alteradaPorOutraPessoa() {
 		return new ProblemaDasPendencias(HttpStatus.CONFLICT, ALTERADA_POR_OUTRA_PESSOA, Map.of());

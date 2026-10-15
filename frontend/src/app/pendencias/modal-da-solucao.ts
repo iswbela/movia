@@ -6,6 +6,7 @@ import { Relogio } from '../compartilhado/relogio';
 import { ParaEPrazo } from './para-e-prazo';
 import {
   Alvo,
+  CodigoDaCategoria,
   Escolha,
   FALHA_AO_SALVAR,
   Pendencia,
@@ -80,7 +81,7 @@ export interface FimDaSolucao {
             [solucao]="solucao()"
             [escolhas]="escolhas()"
             [apto]="apto()"
-            [categoria]="pendencia.categoria"
+            [categoria]="categoria"
             [alvo]="alvo"
             [impedeRodar]="pendencia.impedeRodar"
             [avisoNoTopo]="avisoNoTopo()"
@@ -134,6 +135,8 @@ export class ModalDaSolucao implements OnInit {
   private readonly relogio = inject(Relogio);
 
   protected readonly noComeco = noComeco;
+  /** O modal só abre no aviso de problema: o painel esconde "Ver solução sugerida" no prazo (017b). */
+  protected readonly categoria = this.pendencia.categoria as CodigoDaCategoria;
   protected readonly alvo: Alvo = {
     tipo: this.pendencia.alvo.tipo,
     id: this.pendencia.alvo.id,

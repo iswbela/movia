@@ -311,7 +311,19 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 		return transacao.execute(s -> linhasDoPlano(null, hoje).stream().filter(ItemComOnibus::ativo).toList());
 	}
 
+	/**
+	 * Um item do plano, de ônibus ativo ou não, calculado no dia dado, na empresa do contexto (017b: por que a
+	 * pendência de prazo da preventiva saiu da janela). Vazio para o de outra empresa (RLS) ou inexistente.
+	 */
+	Optional<ItemComOnibus> itemDoPlano(UUID id, LocalDate hoje) {
+		return transacao.execute(s -> linhasDoPlano("p.id", id, hoje).stream().findFirst());
+	}
+
 	private List<ItemComOnibus> linhasDoPlano(UUID veiculo, LocalDate hoje) {
+		return linhasDoPlano(veiculo == null ? null : "p.veiculo_id", veiculo, hoje);
+	}
+
+	private List<ItemComOnibus> linhasDoPlano(String coluna, UUID valor, LocalDate hoje) {
 		String sql = """
 				select p.id, p.veiculo_id, ve.prefixo, ve.tipo, ve.ativo, ve.km_atual, p.item, p.intervalo_km, p.intervalo_dias, p.ultimo_km,
 				       p.ultima_data, aberta.id as os_id, aberta.numero as os_numero
@@ -324,10 +336,10 @@ class ServicoDeManutencao implements OnibusNaOficina, ProximaPreventiva, Manuten
 				        where l.plano_preventivo_id = p.id and os.status not in ('concluida', 'cancelada')
 				        order by os.abertura desc, os.numero desc
 				        limit 1) aberta on true
-				""" + (veiculo == null ? "" : "where p.veiculo_id = ?\n");
+				""" + (coluna == null ? "" : "where " + coluna + " = ?\n");
 		JdbcClient.StatementSpec consulta = jdbc.sql(sql);
-		if (veiculo != null) {
-			consulta = consulta.param(veiculo);
+		if (coluna != null) {
+			consulta = consulta.param(valor);
 		}
 		LimitesDaPreventiva.Limites limites = LimitesDaPreventivaJdbc.ler(jdbc);
 		return consulta.query((rs, i) -> {

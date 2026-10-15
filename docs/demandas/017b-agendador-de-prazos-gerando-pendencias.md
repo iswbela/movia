@@ -1,7 +1,7 @@
 ---
 id: 017b
 titulo: Conferir os prazos todo dia e abrir uma pendência com responsável para cada documento e preventiva que vence, com a falha à vista
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [001, 003, 016a, 016b, 017a, 019a, 024b]
 telas: ["Alertas.dc.html (chip 'em andamento · <pessoa>' na linha do alerta; quadro 'Como funciona')", "PROMPT-DESIGN A9 ('marcar como em andamento com responsável')", "PROMPT-DESIGN A1 (faixa Precisa de você agora)", "Painel da pendência da 016b (/pendencias/:id)"]
@@ -270,10 +270,41 @@ Usuários do seed: `diretor.lessa@exemplo.com.br` ("Sr. Lessa"), `patricia.moura
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V59** (era V55; a V58 entrou na `main` antes, e uma V55 depois dela ficaria fora de ordem no Flyway): `pendencia` ganha as categorias `documento` e `preventiva` (só no tipo prazo), a fonte (`documento_id` ou `plano_preventivo_id`, exatamente uma no prazo e nenhuma no problema), "impede rodar" sempre falso no prazo, "avisada por" vazia só no prazo, chaves estrangeiras compostas com o `empresa_id` (fonte e alvo da mesma empresa) e dois índices únicos parciais (no máximo uma pendência de prazo aberta por documento e por item do plano, RN-8). Tabela nova `conferencia_de_prazos` (registro de execução, RN-14), com RLS forçado, política por `movia.empresa_atual()`, índice começando por `empresa_id` e só `INSERT`/`SELECT` para a aplicação.
+- **Sem ciclo entre módulos:** o `documentos` ganha a API pública `PrazosDosAlertas` (as linhas de Alertas fora de Planejamento com o id da fonte, a situação agora de uma fonte e o motivo da saída da janela) e a interface `AcompanhamentoDosPrazos` (o chip de cada fonte), que as `pendencias` implementam. A `FonteDeAlertas` ganha o id da fonte e a saída da janela, que a manutenção implementa para as preventivas. Direção: `pendencias` → `documentos` ← `manutencao`, como hoje.
+- **Conferência** (`pendencias/internal/ConferenciaDePrazos`): por empresa ativa, numa transação com a empresa no contexto e a tarefa "Conferência de prazos" (autor "Sistema" no histórico, pelo `ExecutorPorEmpresa`, que ganha a execução numa empresa só), com trava `pg_advisory_xact_lock` por empresa. Compara as linhas de Alertas com as pendências de prazo abertas: abre as que faltam, encerra as que saíram da janela, conta as mantidas; histórico pelo `RegistroDeHistorico` na mesma transação. A falha desfaz tudo, vai para o log ("Conferência de prazos falhou") e é registrada numa transação própria. "Conferir agora" roda numa thread própria (sem a sessão, para o autor ser "Sistema"), e dois pedidos simultâneos da mesma empresa usam a mesma execução.
+- **Agenda** (`AgendaDaConferencia`): `@Scheduled` com os horários em configuração (`movia.prazos.*`): 04:30, de hora em hora das 05:30 às 23:30 só nas empresas sem conferência concluída no dia, e o alarme das 06:00 no log. Nos testes, desligada (`-`).
+- **Leitura:** `GET /api/prazos/conferencia` (situação de hoje, RN-15), `POST /api/prazos/conferencia` (administrador e diretor, RN-17), `GET /api/pendencias/{id}/situacao` (situação agora da fonte, RN-13). `GET /api/alertas` ganha o `acompanhamento` de cada linha. Pendências de prazo ficam fora de "Precisa de você", dos avisos em Alertas, do aviso repetido e das ações da 016c (409).
+- **Início:** `ConferenciaNoInicio` (item "Sistema · prazos" para administrador e diretor). **Saúde:** indicador `conferenciaDePrazos` no grupo `/actuator/health/prazos`, sempre UP/UNKNOWN.
+- **Front:** Alertas (chip, aviso com "Conferir agora", linha no "Como funciona"), painel da pendência no modo prazo, histórico com o autor "Sistema · Conferência de prazos".
+- **Riscos:** conflito com a 033a (Alertas fiel ao design) no `alertas.html`; a ordem das migrações se outra branch passar da V54.
+
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/017b-agendador-de-prazos-gerando-pendencias`.
+Branch: `demanda/017b-agendador-de-prazos`. Migração **V59** (`V59__prazos_e_conferencia.sql`, com o "para desfazer" no fim). ADR-034 em `docs/decisoes.md`; procedimento em `docs/suporte.md` ("Conferência de prazos").
+
+**Como testar manualmente** (perfil local, com o seed):
+1. Suba o backend e entre como `diretor.lessa@exemplo.com.br`. Depois das 06:00, sem conferência no dia, Alertas mostra o aviso amarelo com "Conferir agora", e o Início tem o item "Sistema · prazos". Antes das 06:00 não há aviso ("aguardando"); na próxima meia hora (xx:30) a repetição roda sozinha.
+2. Clique em "Conferir agora": "Conferindo…", depois "Prazos conferidos: N abertos, 0 encerrados.", o aviso some e o quadro "Como funciona" ganha "Prazos conferidos hoje às HH:MM.".
+3. As linhas de documento ganham "aberta · Escritório" e as de preventiva "aberta · Oficina". Clique no chip do seguro do 1003: painel com o selo "Prazo", "Aberto pelo sistema", a situação agora, "Ver veículo", "Trocar responsável" e "Assumir", sem "Dar como resolvido" e "Cancelar aviso".
+4. Entre como `patricia.moura@exemplo.com.br` e assuma: a linha passa a "em andamento · Patrícia Moura", e os números de Alertas não mudam.
+5. Renove o seguro do 1003 pela ficha e confira de novo: o prazo fica "Resolvida" com "Documento renovado: nova validade dd/mm/aaaa.".
+6. Saúde: `GET /actuator/health/prazos` mostra `empresasAtivasSemConferenciaConcluidaHoje`.
+
+**Decisões:**
+- **Faixas e limites da 035:** a conferência lê as linhas pelo mesmo cálculo de Alertas, então as faixas dos prazos (`faixa_severidade`) e os limites da preventiva (`preventiva_limite`) gravados em Configurações valem na próxima conferência, sem código próprio. Há teste disso pela API da 035 (`ca3_asFaixasEOsLimitesDeConfiguracoes035ValemNaProximaConferencia`).
+- **P-4** (não bloqueante, sem resposta do diretor): mantida a recomendação, documentos com o Escritório e preventiva com a Oficina, em configuração (`movia.prazos.responsavel.*`).
+- **Item da preventiva que saiu do plano:** a pendência fica Cancelada com "O item saiu do plano preventivo." (caso não listado na RN-9, mesmo padrão do tipo desativado).
+- **Monitoramento (RN-18):** log com texto fixo, alarme às 06:00 e o indicador `/actuator/health/prazos`, sempre UP (ou UNKNOWN), guardado por um minuto; ADR-034.
+- **"Conferir agora"** roda numa thread própria, sem a sessão, para o autor do histórico ser "Sistema · Conferência de prazos"; quem pediu fica no registro de execução. Dois pedidos simultâneos da mesma empresa compartilham a mesma execução, e a trava `pg_advisory_xact_lock` por empresa impede duas conferências ao mesmo tempo em instâncias diferentes.
+- **Rodar de novo uma empresa** pela equipe Movia: sem rota nova; pela repetição de hora em hora ou pelo "Conferir agora" (o admin do sistema entra como administrador). Está em `docs/suporte.md`.
+- O selo "Prazo" do painel usa a classe `do-prazo`, para não se confundir com o prazo do responsável (`.prazo`).
+- Ponta a ponta: novo teste em `e2e/alertas.spec.ts`. Como o relógio do ponta a ponta é o de verdade, ele confere agora quando a situação é "atrasada" e só registra uma anotação antes das 06:00.
+
+**Débitos técnicos:**
+- O encerramento na hora (ao renovar o documento ou concluir a OS) e os botões rápidos de Alertas ficam para a demanda proposta pelo analista.
+- Não há tela com o histórico das execuções; o registro fica no banco (consulta em `docs/suporte.md`).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
-Veredito e link para `docs/qa/017b-agendador-de-prazos-gerando-pendencias.md`.
+Sem QA, por decisão da Isabela.
