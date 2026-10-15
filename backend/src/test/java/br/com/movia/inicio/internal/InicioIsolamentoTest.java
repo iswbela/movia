@@ -43,6 +43,14 @@ class InicioIsolamentoTest extends TesteIntegrado {
 		UUID b = BancoComoDono.criarEmpresa("Viação Beta Isolada", true);
 		DocumentosDeTeste.criarCatalogo(a);
 		DocumentosDeTeste.criarCatalogo(b);
+		// 017b: a conferência de prazos de hoje concluída nas duas, para o diretor não ver "Sistema · prazos".
+		for (UUID empresa : List.of(a, b)) {
+			DocumentosDeTeste.executarNoContexto(empresa, """
+					insert into movia.conferencia_de_prazos (id, empresa_id, dia, iniciada_em, terminada_em, inicio,
+					    resultado)
+					values (gen_random_uuid(), ?, (now() at time zone 'America/Sao_Paulo')::date, now(), now(), 'agendada',
+					        'concluida')""", empresa);
+		}
 		LocalDate vencida = LocalDate.now(FUSO).minusDays(10);
 
 		UUID onibus = UUID.randomUUID();

@@ -30,6 +30,7 @@ import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
+import br.com.movia.documentos.PrazosDosAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
 import br.com.movia.empresas.EmpresaContexto;
 
@@ -148,7 +149,8 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 	 * Documento de tipo ativo que pede atenção numa data (019a, RN-5; 016a, RN-1 e RN-2): vencido,
 	 * crítico, atenção ou, para tipo obrigatório sem documento, sem data ({@code validade} e
 	 * {@code dias} nulos). {@code tipoId} e {@code documentoId} (nulo no "sem data") abrem o modal da
-	 * renovação direto da linha da tela de Alertas (033a, RN-8).
+	 * renovação direto da linha da tela de Alertas (033a, RN-8); {@code documentoId} também é a fonte
+	 * da pendência de prazo (017b).
 	 */
 	record Alerta(UUID donoId, String tipo, boolean obrigatorio, LocalDate validade, SituacaoDoDocumento situacao,
 			Long dias, UUID tipoId, UUID documentoId) {
@@ -197,6 +199,33 @@ class ServicoDeDocumentos implements DocumentosDosDonos {
 				}
 			}
 			return new AlertasComFaixas(lista, f.getCriticoDias(), f.getAtencaoDias());
+		});
+	}
+
+	/**
+	 * Por que o documento de uma pendência de prazo saiu da janela (017b, RN-9): renovado (deixou de ser o
+	 * atual), tipo desativado ou, continuando o atual, em dia. O de outra empresa não é encontrado (RLS).
+	 */
+	PrazosDosAlertas.Saida saida(UUID documentoId) {
+		return transacao.execute(s -> {
+			Optional<Documento> lido = documentos.findById(documentoId);
+			if (lido.isEmpty()) {
+				return new PrazosDosAlertas.Saida(true, "Documento não encontrado.");
+			}
+			Documento d = lido.get();
+			Optional<TipoDeDocumento> tipo = tipos.findById(d.getTipoId());
+			if (tipo.isEmpty() || !tipo.get().isAtivo()) {
+				return new PrazosDosAlertas.Saida(true, "Tipo de documento desativado.");
+			}
+			if (!d.isAtual()) {
+				String nova = documentos
+					.findByDonoTipoAndDonoIdAndTipoIdAndAtualTrue(d.getDonoTipo(), d.getDonoId(), d.getTipoId())
+					.map(n -> "nova validade " + DATA.format(n.getValidade()))
+					.orElse("nova validade sem data");
+				return new PrazosDosAlertas.Saida(false, "Documento renovado: " + nova + ".");
+			}
+			return new PrazosDosAlertas.Saida(false,
+					"O documento está em dia: validade " + DATA.format(d.getValidade()) + ".");
 		});
 	}
 

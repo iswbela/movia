@@ -154,11 +154,35 @@ export interface Encerramento {
   texto: string;
 }
 
+/** A fonte de uma pendência de prazo (017b, RN-10): o documento ou o item do plano. */
+export interface FonteDoPrazo {
+  categoria: 'documento' | 'preventiva';
+  id: string;
+  /** "Seguro APP/RC", "Alinhamento e balanceamento". */
+  nome: string;
+  /** O texto da linha de Alertas: "Seguro APP/RC — ônibus 1003". */
+  titulo: string;
+}
+
+/** A situação agora da fonte do prazo (017b, RN-13), calculada na hora. */
+export interface SituacaoDaFonte {
+  naJanela: boolean;
+  severidade: 'vencido' | 'critico' | 'atencao' | null;
+  /** "vence em 9 dias", "vencida há 1.200 km"; fora da janela, o aviso de "Em dia agora". */
+  prazo: string;
+  /** aaaa-mm-dd; nula com complemento ou fora da janela. */
+  data: string | null;
+  complemento: string | null;
+  /** Na preventiva, o item do plano com a OS aberta (`osAberta`). */
+  detalhe?: { osAberta?: { id: string; numero: string } | null } | null;
+}
+
 export interface Pendencia {
   id: string;
   tipo: 'problema' | 'prazo';
   origem: string;
-  categoria: CodigoDaCategoria;
+  /** No prazo (017b), `documento` ou `preventiva`. */
+  categoria: CodigoDaCategoria | 'documento' | 'preventiva';
   nomeDaCategoria: string;
   alvo: Alvo & { tipoDoVeiculo: string | null; prefixo: string | null; ativo: boolean };
   impedeRodar: boolean;
@@ -167,7 +191,8 @@ export interface Pendencia {
   /** Instante ISO; nulo sem prazo. */
   prazo: string | null;
   status: StatusDaPendencia;
-  avisadaPor: string;
+  /** Nulo no prazo, aberto pelo sistema (017b). */
+  avisadaPor: string | null;
   avisadaEm: string;
   versao: number;
   podeAssumir: boolean;
@@ -176,6 +201,8 @@ export interface Pendencia {
   os?: ConsertoLigado | null;
   encerramento?: Encerramento | null;
   solucaoAplicada?: boolean;
+  /** 017b: o documento ou o item do plano do prazo; nulo no problema. */
+  fonte?: FonteDoPrazo | null;
 }
 
 /** "Dar como resolvido" (016c, RN-8): o aviso e a mensagem. */
@@ -214,6 +241,8 @@ export interface EntradaDoHistorico {
   alteracoes: AlteracaoDoHistorico[];
   /** O motivo do cancelamento (016c, RN-9). */
   motivo?: string | null;
+  /** A tarefa do sistema ("Conferência de prazos", 017b); nula quando o autor é uma pessoa. */
+  tarefa?: string | null;
 }
 
 export interface PaginaDoHistorico {
@@ -274,6 +303,11 @@ export class PendenciasService {
   /** "Cancelar aviso" (016c, RN-9). */
   cancelar(id: string, motivo: string): Observable<Pendencia> {
     return this.http.post<Pendencia>(`/api/pendencias/${id}/cancelar`, { motivo });
+  }
+
+  /** A situação agora da fonte do prazo (017b, RN-13). */
+  situacao(id: string): Observable<SituacaoDaFonte> {
+    return this.http.get<SituacaoDaFonte>(`/api/pendencias/${id}/situacao`);
   }
 
   historico(id: string): Observable<PaginaDoHistorico> {
@@ -389,10 +423,17 @@ export function textoDoPrazo(
 /**
  * As linhas de uma entrada do histórico (RN-16):
  * - aviso: "Problema avisado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15";
- * - troca: "Responsável: Oficina → Tráfego · Júlio Ramos", "Prazo: …", "Status: Aberta → Em andamento".
+ * - troca: "Responsável: Oficina → Tráfego · Júlio Ramos", "Prazo: …", "Status: Aberta → Em andamento";
+ * - prazo (017b): "Prazo aberto pelo sistema: seguro APP/RC vence em 15/10/2026 · quem cuida: Escritório" e
+ *   "Status: Aberta → Resolvida", "Encerramento: Documento renovado: nova validade 30/09/2027.".
  */
 export function linhasDoHistorico(e: EntradaDoHistorico, tipo: TipoDoAlvo, agora: Date): string[] {
   const valor = (campo: string) => e.alteracoes.find((a) => a.campo === campo);
+  // 017b, RN-19: o prazo aberto pela conferência.
+  const prazoAberto = valor('prazoAberto')?.depois;
+  if (e.operacao === 'criacao' && prazoAberto) {
+    return [`Prazo aberto pelo sistema: ${prazoAberto} · quem cuida: ${valor('responsavel')?.depois ?? '—'}`];
+  }
   if (e.operacao === 'criacao') {
     const c = categoria(valor('categoria')?.depois ?? '');
     const partes = [
@@ -420,6 +461,9 @@ export function linhasDoHistorico(e: EntradaDoHistorico, tipo: TipoDoAlvo, agora
         return a.depois ? [a.depois] : [];
       case 'resolucao':
         return [`O que foi feito: ${a.depois ?? '—'}`];
+      // 017b, RN-19: o prazo encerrado pela conferência.
+      case 'encerramento':
+        return [`Encerramento: ${a.depois ?? '—'}`];
       default:
         return [];
     }

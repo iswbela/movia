@@ -32,7 +32,44 @@ export interface Alerta {
    * {@link documentoDoAlerta}.
    */
   detalhe?: ItemDoPlano | null;
+  /**
+   * A pendência de prazo aberta da linha (017b, RN-12): o chip "aberta · Escritório" ou "em andamento ·
+   * Patrícia Moura", que abre o painel. Nulo na linha sem pendência (Planejamento ou item novo).
+   */
+  acompanhamento?: Acompanhamento | null;
 }
+
+/** O chip do estado da pendência de prazo (017b, RN-12). */
+export interface Acompanhamento {
+  pendencia: string;
+  status: 'aberta' | 'em_andamento';
+  rotulo: string;
+}
+
+/** A situação da conferência de prazos de hoje (017b, RN-15). */
+export type SituacaoDaConferencia = 'em_dia' | 'falhou' | 'atrasada' | 'aguardando';
+
+/** Resposta de `GET /api/prazos/conferencia`. */
+export interface ConferenciaDePrazos {
+  situacao: SituacaoDaConferencia;
+  /** Instante ISO do início da conferência concluída de hoje; nulo sem nenhuma. */
+  concluidaHoje: string | null;
+  /** Instante ISO do início da última conferência concluída, de qualquer dia. */
+  ultimaConcluida: string | null;
+  /** "Conferir agora": administrador e diretor (RN-17). */
+  podeConferir: boolean;
+}
+
+/** Resposta de `POST /api/prazos/conferencia` (RN-17). */
+export interface ConferenciaFeita {
+  abertas: number;
+  encerradas: number;
+  mantidas: number;
+  /** "Prazos conferidos: 2 abertos, 1 encerrado." ou "Prazos conferidos. Nada mudou." */
+  mensagem: string;
+}
+
+export const NAO_CONFERIU = 'Não foi possível conferir agora. Tente de novo em alguns minutos.';
 
 /**
  * O `detalhe` de uma linha de documento (033a, RN-8 e RN-14): o que "Anexar" precisa para abrir o modal
@@ -71,6 +108,16 @@ export class AlertasService {
     return this.http.get<PainelDeAlertas>('/api/alertas');
   }
 
+  /** A situação da conferência de prazos de hoje (017b, RN-15). */
+  conferencia(): Observable<ConferenciaDePrazos> {
+    return this.http.get<ConferenciaDePrazos>('/api/prazos/conferencia');
+  }
+
+  /** "Conferir agora" (017b, RN-17): só a empresa da sessão. */
+  conferirAgora(): Observable<ConferenciaFeita> {
+    return this.http.post<ConferenciaFeita>('/api/prazos/conferencia', {});
+  }
+
   /** O número do sino do topo. */
   total(): Observable<number> {
     return this.http.get<{ total: number }>('/api/alertas/total').pipe(map((r) => r.total));
@@ -93,6 +140,29 @@ export function idDoAviso(a: Alerta): string | null {
   }
   const detalhe = a.detalhe as unknown as { pendencia?: string } | null | undefined;
   return detalhe?.pendencia ?? null;
+}
+
+const HORA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+const DIA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+/** O instante como "04:30" em São Paulo. */
+export function horaDeBrasilia(instante: string): string {
+  return HORA.format(new Date(instante));
+}
+
+/** O instante como "05/10/2026, 04:30" em São Paulo. */
+export function diaEHoraDeBrasilia(instante: string): string {
+  return `${DIA.format(new Date(instante))}, ${horaDeBrasilia(instante)}`;
 }
 
 /** Ficha do dono na aba Documentos (011a, RN-13; 011b, RN-5). */

@@ -38,9 +38,12 @@ class PendenciasController {
 	record Versao(Integer versao) {
 	}
 
-	/** @param motivo o motivo do cancelamento (016c, RN-9); nulo nas outras */
+	/**
+	 * @param motivo o motivo do cancelamento (016c, RN-9); nulo nas outras
+	 * @param tarefa a tarefa do sistema ("Conferência de prazos", 017b, RN-19); nula quando o autor é uma pessoa
+	 */
 	record EntradaDoHistorico(Instant ocorridoEm, String autorNome, String operacao,
-			List<HistoricoDeRegistros.Alteracao> alteracoes, String motivo) {
+			List<HistoricoDeRegistros.Alteracao> alteracoes, String motivo, String tarefa) {
 	}
 
 	/** "O que foi feito?" (016c, RN-8). */
@@ -102,7 +105,7 @@ class PendenciasController {
 		List<EntradaDoHistorico> itens = p.itens()
 			.stream()
 			.map(e -> new EntradaDoHistorico(e.ocorridoEm(), e.autorNome(), e.operacao().codigo(), e.alteracoes(),
-					e.motivo()))
+					e.motivo(), e.detalhe() == null ? null : e.tarefa()))
 			.toList();
 		return new PaginaDoHistorico(itens, p.pagina(), p.total(), (long) (p.pagina() + 1) * p.tamanho() < p.total());
 	}

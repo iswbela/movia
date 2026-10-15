@@ -516,7 +516,8 @@ describe('Alertas (016a e 017a)', () => {
       expect(exportar.querySelector('.mv-somente-leitor')!.textContent).toBe(' (em breve)');
       expect(exportar.querySelector('.dica')!.textContent).toBe('Em breve');
       expect(cabecalho.textContent).not.toContain('Configurar avisos');
-      // CA-7: clicar não faz nada.
+      // CA-7: clicar não faz nada. A situação da conferência de prazos (017b) foi pedida ao abrir a tela.
+      http.match('/api/prazos/conferencia');
       exportar.click();
       await atualizar();
       expect(router.url).toBe('/alertas');

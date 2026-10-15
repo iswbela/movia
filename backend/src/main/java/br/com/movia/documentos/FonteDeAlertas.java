@@ -2,6 +2,7 @@ package br.com.movia.documentos;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import br.com.movia.empresas.Perfil;
@@ -40,6 +41,22 @@ public interface FonteDeAlertas {
 	}
 
 	/**
+	 * A fonte abre pendência de prazo na "Conferência de prazos" (017b, RN-6): as preventivas sim, os avisos
+	 * de problema não (eles já são pendências).
+	 */
+	default boolean geraPrazo() {
+		return false;
+	}
+
+	/**
+	 * Por que a fonte de um prazo saiu da janela (017b, RN-9), na empresa do contexto, no dia dado: "A
+	 * preventiva está em dia: próxima em 363.629 km.". Vazio quando a fonte não é desta categoria.
+	 */
+	default Optional<PrazosDosAlertas.Saida> saida(UUID fonte, LocalDate hoje) {
+		return Optional.empty();
+	}
+
+	/**
 	 * Um alerta de outra categoria.
 	 * @param grupo o grupo da tela: {@code VENCIDO}, {@code CRITICO}, {@code ATENCAO} ou {@code SEM_DATA}
 	 * @param texto "Alinhamento e balanceamento — ônibus 1003"
@@ -47,9 +64,20 @@ public interface FonteDeAlertas {
 	 * @param data a data que aparece embaixo do prazo; nula quando há {@code complemento}
 	 * @param complemento o texto embaixo do prazo quando não há data ("por km")
 	 * @param detalhe o que é próprio da categoria, para os atalhos da tela (na preventiva, o item do plano)
+	 * @param fonte o id do que gera o alerta, para a pendência de prazo (017b; na preventiva, o item do
+	 *        plano); nulo quando a fonte não gera prazo
+	 * @param resumo o prazo no texto do histórico da pendência ("alinhamento e balanceamento vencida há
+	 *        1.200 km", 017b, RN-19); nulo quando a fonte não gera prazo
 	 */
 	record Alerta(SituacaoDoDocumento grupo, String texto, String prazo, LocalDate data, String complemento,
-			DonoTipo donoTipo, UUID donoId, Object detalhe) {
+			DonoTipo donoTipo, UUID donoId, Object detalhe, UUID fonte, String resumo) {
+
+		/** Alerta sem pendência de prazo (os avisos de problema, 016c). */
+		public Alerta(SituacaoDoDocumento grupo, String texto, String prazo, LocalDate data, String complemento,
+				DonoTipo donoTipo, UUID donoId, Object detalhe) {
+			this(grupo, texto, prazo, data, complemento, donoTipo, donoId, detalhe, null, null);
+		}
+
 	}
 
 }
