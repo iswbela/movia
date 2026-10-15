@@ -636,6 +636,7 @@ describe('Rentabilidade: a tela (030c)', () => {
 
   it('CA-8: /financeiro/rentabilidade abre /financeiro na seção da rentabilidade, e o link antigo não existe mais', async () => {
     const rolar = vi.fn();
+    const tinhaProprio = Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'scrollIntoView');
     const original = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = rolar;
     try {
@@ -646,7 +647,12 @@ describe('Rentabilidade: a tela (030c)', () => {
       expect(rolar.mock.contexts.some((el) => (el as HTMLElement).id === 'fin-rent')).toBe(true);
       expect(tela.textContent).not.toContain('Ver a rentabilidade de');
     } finally {
-      HTMLElement.prototype.scrollIntoView = original;
+      // Sem o próprio, devolve o herdado; atribuir undefined esconderia o stub de outros testes.
+      if (tinhaProprio) {
+        HTMLElement.prototype.scrollIntoView = original;
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
     }
   });
 

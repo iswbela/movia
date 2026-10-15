@@ -47,16 +47,22 @@
       }
       @case ('pronto') {
         <!-- Topo: a foto com a saudação e a linha-resumo (RN-2 a RN-4). -->
-        <section class="hero" aria-labelledby="titulo-do-inicio">
+        <section class="hero" [class.com-foto]="foto && !fotoFalhou()" aria-labelledby="titulo-do-inicio">
           @if (foto && !fotoFalhou()) {
-            <img
-              class="foto"
-              [src]="foto"
-              alt="Ônibus na estrada ao amanhecer"
-              (error)="fotoFalhou.set(true)"
-            />
+            <!-- A foto fica presa à direita, na altura do card; o degradê vai só na metade esquerda dela,
+                 para nunca cobrir o ônibus. -->
+            <div class="moldura-da-foto">
+              <img
+                class="foto"
+                [src]="foto"
+                alt="Ônibus na estrada ao amanhecer"
+                (error)="fotoFalhou.set(true)"
+              />
+              <div class="degrade" aria-hidden="true"></div>
+            </div>
+          } @else {
+            <div class="degrade" aria-hidden="true"></div>
           }
-          <div class="degrade" aria-hidden="true"></div>
           <div class="texto-do-hero">
             <p class="data">{{ data() }}</p>
             <h1 id="titulo-do-inicio">{{ titulo() }}</h1>

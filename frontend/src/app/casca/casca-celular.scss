@@ -5,8 +5,15 @@
 }
 
 @media (max-width: 768px) {
+  /* No celular quem rola é a página (a barra de endereço do navegador recolhe); o topo é sticky. */
   .casca {
     display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .conteudo {
+    overflow: visible;
   }
 
   .lateral {
