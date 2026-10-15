@@ -1,7 +1,7 @@
 ---
 id: 020
 titulo: Receber às 05:00 o resumo do dia por e-mail e compartilhá-lo no WhatsApp por um link que expira
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [008, 019a, 015a, 023]
 telas: ["prompts-design.md A4 'Resumo do dia no WhatsApp' (mensagem das 05:00, 'Abrir o painel →', 'Horário e assuntos são configuráveis')", "PROMPT-DESIGN A1 Painel do dia (faixa 'Precisa de você agora' e cartões) e A9 ('quem recebe (app, e-mail, WhatsApp)')", "docs/design/prototipo/Alertas.dc.html (quadro 'Quem recebe os avisos': Ronaldo Lessa 'sistema · e-mail · WhatsApp', Júlio Ramos 'sistema', Edson Pires 'sistema · só frota')"]
@@ -165,3 +165,4 @@ Branch: `demanda/020-resumo-diario-por-email`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela.
