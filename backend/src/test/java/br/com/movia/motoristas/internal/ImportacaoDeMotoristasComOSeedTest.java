@@ -613,7 +613,8 @@ class ImportacaoDeMotoristasComOSeedTest {
 		assertThat((Map<String, Object>) livia.get("situacaoDocumental")).containsEntry("indisponivel", false);
 		assertThat(otavio).containsEntry("cnhCategoria", "D");
 		assertThat((Map<String, Object>) otavio.get("situacaoDocumental")).containsEntry("indisponivel", true)
-			.containsEntry("vencidos", List.of(Map.of("tipo", "Exame toxicológico", "validade", "2026-09-20")));
+			.containsEntry("vencidos",
+					List.of(Map.of("tipo", "Exame toxicológico", "validade", "2026-09-20", "aberturaRegistrada", true)));
 		List<Map<String, Object>> docsDaSabrina = (List<Map<String, Object>>) corpo(
 				chamar(admin, "/api/motoristas/" + SABRINA + "/documentos")).get("linhas");
 		assertThat(docsDaSabrina.stream().filter(d -> "CNH".equals(d.get("tipo"))).findFirst().orElseThrow())
