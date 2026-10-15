@@ -1,0 +1,352 @@
+// Fadiga (045): o detalhe do evento e o do descanso curto, junto com fadiga.scss.
+// --- Detalhe ---
+
+.voltar {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-texto-apoio);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--mv-texto);
+  }
+}
+
+.titulo-do-evento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .icone {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--mv-documento-vencido-fundo);
+    color: var(--mv-documento-vencido-texto);
+  }
+}
+
+.selos {
+  display: flex;
+  gap: 6px;
+}
+
+.fatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--mv-texto-apoio);
+
+  b {
+    color: var(--mv-texto);
+    font-weight: 500;
+  }
+}
+
+.o-que-houve {
+  padding: 14px 18px;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mv-texto-discreto);
+  }
+
+  p {
+    margin: 0;
+    max-width: 90ch;
+    color: var(--mv-texto);
+  }
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+.midia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+
+  &.uma-camera {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+
+  h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mv-texto);
+
+    span {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--mv-texto-discreto);
+    }
+  }
+}
+
+.video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--mv-fadiga-video-fundo);
+
+  canvas,
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .exemplo {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: var(--mv-fadiga-video-texto);
+    font-size: 11px;
+  }
+}
+
+.mapa-do-trecho {
+  height: 260px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--mv-lista-esqueleto);
+}
+
+.grafico svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.controles {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+
+  .play {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--mv-raio);
+    background: var(--mv-cor-marca);
+    color: var(--mv-cor-branco);
+    cursor: pointer;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .trilha {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+
+    input {
+      width: 100%;
+      accent-color: var(--mv-cor-marca);
+    }
+
+    .faixa {
+      position: absolute;
+      bottom: -4px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--mv-documento-vencido-texto);
+    }
+  }
+
+  .tempo {
+    min-width: 92px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    color: var(--mv-texto-apoio);
+  }
+}
+
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .painel {
+    padding: 14px;
+  }
+
+  label {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 88px;
+    padding: 10px;
+    border: 1px solid var(--mv-borda);
+    border-radius: var(--mv-raio);
+    font: inherit;
+    color: var(--mv-texto);
+    resize: vertical;
+
+    &.invalido {
+      border-color: var(--mv-erro-campo);
+    }
+  }
+
+  .erro {
+    margin: 0;
+    font-size: 12px;
+    color: var(--mv-erro-campo);
+  }
+
+  .botoes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tratativa {
+    margin: 0;
+    font-size: 13px;
+    color: var(--mv-texto-secundario);
+  }
+}
+
+.historico {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--mv-texto);
+
+  li {
+    display: grid;
+    gap: 1px;
+  }
+
+  small {
+    color: var(--mv-texto-discreto);
+  }
+}
+
+// --- Descanso ---
+
+.regua {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  .faixa {
+    position: relative;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--mv-fundo);
+  }
+
+  .descanso {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border: 1px dashed var(--mv-documento-vencido-texto);
+    border-radius: 6px;
+    background: var(--mv-documento-vencido-fundo);
+  }
+
+  .viagem {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    min-width: 6px;
+    border-radius: 4px;
+    background: var(--mv-fadiga-trajeto);
+  }
+
+  .marcas {
+    position: relative;
+    height: 16px;
+    font-size: 11px;
+    color: var(--mv-texto-discreto);
+
+    span {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+.lista-de-viagens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--mv-texto-secundario);
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  color: var(--mv-menu-ativo-texto);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 1080px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .midia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,139 @@
+@if (!permitido()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Operação · Fadiga</span>
+        <h1>Sinais de cansaço e direção arriscada</h1>
+      </div>
+      <div class="periodo" role="group" aria-label="Período">
+        @for (p of periodos; track p.chave) {
+          <button
+            type="button"
+            [attr.aria-pressed]="periodo() === p.chave"
+            (click)="escolherPeriodo(p.chave)"
+          >
+            {{ p.rotulo }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="tipos" aria-hidden="true">
+          @for (t of tipos; track t.chave) {
+            <span class="tipo esqueleto"></span>
+          }
+        </div>
+        <section
+          class="cartao tabela-esqueleto"
+          aria-busy="true"
+          aria-label="Carregando os eventos"
+        >
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <span></span>
+          }
+        </section>
+      }
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p>
+            Não foi possível carregar os eventos de fadiga. Verifique sua conexão e tente de novo.
+          </p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+      @default {
+        <div class="tipos" role="group" aria-label="Filtrar por tipo">
+          @for (t of tipos; track t.chave) {
+            <button
+              type="button"
+              class="tipo"
+              [attr.aria-pressed]="tipo() === t.chave"
+              (click)="escolherTipo(t.chave)"
+            >
+              <span class="quantidade">{{ lista()?.contagem?.[t.chave] ?? 0 }}</span>
+              <span class="rotulo"><mv-icone-do-evento [tipo]="t.chave" />{{ t.rotulo }}</span>
+              <span class="fonte">{{ t.fonte }}</span>
+            </button>
+          }
+        </div>
+
+        @if (itens().length === 0) {
+          <section class="cartao estado">
+            <p>
+              {{
+                tipo()
+                  ? 'Nenhum evento deste tipo no período.'
+                  : 'Nenhum sinal de fadiga no período.'
+              }}
+            </p>
+          </section>
+        } @else {
+          <div class="tabela-envolve">
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Evento</th>
+                  <th scope="col">Gravidade</th>
+                  <th scope="col">Motorista</th>
+                  <th scope="col">Ônibus · viagem</th>
+                  <th scope="col">Quando</th>
+                  <th scope="col">Evidência</th>
+                  <th scope="col">Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of itens(); track item.chave) {
+                  <tr tabindex="0" (click)="abrir(item)" (keydown.enter)="abrir(item)">
+                    <td>
+                      <div class="evento">
+                        <mv-icone-do-evento [tipo]="item.tipo" />
+                        <div>
+                          <b>{{ rotuloDoTipo(item.tipo) }}</b>
+                          <small>{{ item.local ?? '—' }}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="selo" [class]="'selo ' + item.gravidade">{{
+                        gravidades[item.gravidade]
+                      }}</span>
+                    </td>
+                    <td>{{ item.motorista ?? 'Sem motorista' }}</td>
+                    <td>
+                      {{ item.veiculo ? item.veiculo + ' · ' : '' }}{{ textoDaViagem(item.viagem) }}
+                    </td>
+                    <td class="quando">{{ quando(item) }}</td>
+                    <td>
+                      <span class="evidencias">
+                        @for (e of item.evidencias; track e) {
+                          <span>{{ evidencias[e] }}</span>
+                        }
+                      </span>
+                    </td>
+                    <td>
+                      @if (item.tipo === 'descanso') {
+                        <span class="selo escala">Na escala</span>
+                      } @else {
+                        <span [class]="'selo ' + item.situacao">{{
+                          situacoes[item.situacao]
+                        }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <p class="rodape">
+          Cochilo, celular e bocejo vêm da câmera da cabine. Freada brusca vem da telemetria do
+          ônibus. Descanso curto é calculado pela escala.
+        </p>
+      }
+    }
+  </div>
+}

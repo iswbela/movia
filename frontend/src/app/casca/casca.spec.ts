@@ -259,8 +259,17 @@ describe('Casca do sistema', () => {
     for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao']) {
       expect(cadastrosDe(perfil).map((f) => f.rotulo)).not.toContain('Usuários');
     }
-    expect(menuDoPerfil('administrador').find((i) => i.rotulo === 'Configurações')!.rota).toBe('/configuracoes');
-    for (const perfil of ['diretor', 'administrativo', 'trafego', 'manutencao', 'cliente', 'motorista']) {
+    expect(menuDoPerfil('administrador').find((i) => i.rotulo === 'Configurações')!.rota).toBe(
+      '/configuracoes',
+    );
+    for (const perfil of [
+      'diretor',
+      'administrativo',
+      'trafego',
+      'manutencao',
+      'cliente',
+      'motorista',
+    ]) {
       expect(menuDoPerfil(perfil).map((i) => i.rotulo)).not.toContain('Configurações');
     }
   });
@@ -432,8 +441,11 @@ describe('Casca do sistema', () => {
 
     it('CA-1: o topo tem "Avisar um problema" (com o ícone de alerta), o sino e o usuário, nesta ordem, sem a busca', async () => {
       await montar(DIRETOR);
-      const filhos = Array.from(topo().children).filter((e) => !e.classList.contains('topo-empresa'));
-      const tipo = (e: Element) => ['avisar', 'sino', 'usuario'].find((c) => e.classList.contains(c));
+      const filhos = Array.from(topo().children).filter(
+        (e) => !e.classList.contains('topo-empresa'),
+      );
+      const tipo = (e: Element) =>
+        ['avisar', 'sino', 'usuario'].find((c) => e.classList.contains(c));
       expect(filhos.map(tipo)).toEqual(['avisar', 'sino', 'usuario']);
       const avisar = topo().querySelector<HTMLButtonElement>('button.avisar')!;
       expect(avisar.textContent!.trim()).toBe('Avisar um problema');
@@ -539,7 +551,7 @@ describe('Casca do sistema', () => {
         );
       expect(arvore('trafego')).toEqual([
         'Início',
-        'Operação [Escala do dia, Ocorrências]',
+        'Operação [Escala do dia, Fadiga, Ocorrências]',
         'Viagens',
         'Mapa',
         'Alertas',
@@ -581,7 +593,8 @@ describe('Casca do sistema', () => {
           '.lateral a[href], .lateral button, .lateral [tabindex="0"], .topo button, .topo a[href]',
         ),
       );
-      const indice = (seletor: string) => focaveis.indexOf(tela.querySelector<HTMLElement>(seletor)!);
+      const indice = (seletor: string) =>
+        focaveis.indexOf(tela.querySelector<HTMLElement>(seletor)!);
       const doMenu = focaveis.filter((e) => e.closest('.lateral')).map((e) => focaveis.indexOf(e));
       expect(Math.max(...doMenu)).toBeLessThan(indice('.topo .avisar'));
       expect(indice('.topo .avisar')).toBeLessThan(indice('.topo .sino'));

@@ -238,6 +238,8 @@ def main():
         "DELETE FROM movia.medicao_falha f USING movia.viagem v WHERE f.viagem_id = v.id AND v.criada_por IS NOT NULL;\n"
         "UPDATE movia.ocorrencia o SET viagem_id = NULL FROM movia.viagem v\n"
         " WHERE o.viagem_id = v.id AND v.criada_por IS NOT NULL;\n"
+        "UPDATE movia.fadiga_evento e SET viagem_id = NULL FROM movia.viagem v\n"
+        " WHERE e.viagem_id = v.id AND v.criada_por IS NOT NULL;\n"
         "DELETE FROM movia.viagem_trecho t USING movia.viagem v WHERE t.viagem_id = v.id AND v.criada_por IS NOT NULL;\n"
         "DELETE FROM movia.viagem WHERE criada_por IS NOT NULL;\n\n"
         "WITH massa AS (\n"
@@ -289,6 +291,11 @@ def main():
         f"{novas_passadas} regulares passadas e {len(regulares) - novas_passadas} marcadas) "
         f"e {len(trechos)} trechos em {SAIDA.relative_to(ROOT)} ({SAIDA.stat().st_size} bytes)"
     )
+
+
+# Coberturas da massa (045): o motorista que fez a regular no lugar do padrão. Paulo Barbosa cobriu a volta 046
+# de ontem (22:05-23:20) e hoje pega às 07:25: o caso de descanso curto e da freada noturna da Fadiga.
+COBERTURAS = {("V-20261006-046", -1): "mot_024"}
 
 
 def gerar_regulares(dados, setembro):
@@ -354,7 +361,8 @@ def gerar_regulares(dados, setembro):
                 "saida_real": relativo(saida.isoformat()) if passada else None,
                 "chegada_real": relativo(chegada.isoformat()) if passada else None,
                 "veiculo_id": uuid.uuid5(NAMESPACE_VEICULOS, linha["veiculo_padrao"]),
-                "motorista_id": uuid.uuid5(NAMESPACE_MOTORISTAS, motorista_padrao[(m["linha_id"], m["turno"])]),
+                "motorista_id": uuid.uuid5(NAMESPACE_MOTORISTAS, COBERTURAS.get(
+                    (m["id"], desloc), motorista_padrao[(m["linha_id"], m["turno"])])),
                 "passageiros_previstos": m["passageiros_previstos"],
                 "passageiros_embarcados": m["passageiros_previstos"] - sorteio.randint(0, 3) if passada else None,
                 "km_previsto": m["km_previsto"],
