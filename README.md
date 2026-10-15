@@ -46,7 +46,7 @@ Para desenvolver com recarga rápida, suba só a infraestrutura e rode backend e
    cp .env.example .env
    ```
 
-   O backend não sobe sem `MOVIA_LOGIN_SEGREDO` (segredo do resumo dos e-mails no bloqueio de login, com pelo menos 32 caracteres, ADR-023) nem sem `MOVIA_RESUMO_SEGREDO` (segredo do link público do resumo diário, com pelo menos 32 caracteres, ADR-034). Quem já tinha um `.env` precisa acrescentar essas linhas, copiadas do `.env.example`.
+   O backend não sobe sem `MOVIA_LOGIN_SEGREDO` (segredo do resumo dos e-mails no bloqueio de login, com pelo menos 32 caracteres, ADR-023) nem sem `MOVIA_RESUMO_SEGREDO` (segredo do link público do resumo diário, com pelo menos 32 caracteres, ADR-035). Quem já tinha um `.env` precisa acrescentar essas linhas, copiadas do `.env.example`.
 
 2. Suba o banco (PostgreSQL + PostGIS), o armazenamento de arquivos (MinIO) e o servidor de e-mail de teste (Mailpit):
 
@@ -78,7 +78,7 @@ Para desenvolver com recarga rápida, suba só a infraestrutura e rode backend e
 
 ### Resumo diário por e-mail
 
-Às 05:00 (`MOVIA_RESUMO_HORA`), quem tem o resumo ligado recebe por e-mail o que precisa de atenção hoje, com um link público que vale até o fim do dia e o botão "Compartilhar no WhatsApp" (demanda 020, ADR-034). Cada pessoa liga ou desliga no menu com o seu nome, no topo; começa ligado para administrador e diretor.
+Às 05:00 (`MOVIA_RESUMO_HORA`), quem tem o resumo ligado recebe por e-mail o que precisa de atenção hoje, com um link público que vale até o fim do dia e o botão "Compartilhar no WhatsApp" (demanda 020, ADR-035). Cada pessoa liga ou desliga no menu com o seu nome, no topo; começa ligado para administrador e diretor.
 
 - **E-mail:** só por variáveis de ambiente (`MOVIA_SMTP_ENDERECO`, `MOVIA_SMTP_PORTA`, `MOVIA_SMTP_USUARIO`, `MOVIA_SMTP_SENHA`, `MOVIA_SMTP_SEGURANCA` e `MOVIA_SMTP_REMETENTE`; veja o `.env.example`). Sem `MOVIA_SMTP_ENDERECO`, o backend sobe e o log diz "Resumo diário desligado: servidor de e-mail não configurado.". No perfil local, o padrão é o Mailpit do compose (`localhost:1025`).
 - **Links do e-mail:** apontam para `MOVIA_FRONT_ENDERECO` (padrão `http://localhost:4200`).

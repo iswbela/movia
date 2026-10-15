@@ -1,4 +1,4 @@
--- Resumo diário por e-mail e link público para o WhatsApp (demanda 020, ADR-034): a escolha de cada pessoa, a
+-- Resumo diário por e-mail e link público para o WhatsApp (demanda 020, ADR-035): a escolha de cada pessoa, a
 -- fotografia do Início de cada perfil às 05:00 e o registro de cada envio. As três tabelas são de negócio:
 -- empresa_id, RLS forçado, política pela empresa do contexto e índice começando por empresa_id.
 
