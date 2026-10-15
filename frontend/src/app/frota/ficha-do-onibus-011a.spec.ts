@@ -157,9 +157,9 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
     expect(tela.querySelector('.selo')).toBeNull();
   });
 
-  it('RN-13 e CA-5: barra com Resumo, Documentos, Manutenção, Problemas e Viagens (037b); selo "1" vermelho no 1011', async () => {
+  it('RN-13 e CA-5: barra com Resumo, Documentos, Problemas e consertos, Viagens e Custos (042); selo "1" vermelho no 1011', async () => {
     await montar(O1011);
-    expect(abas()).toEqual(['Resumo', 'Documentos 1 fora de em dia', 'Manutenção', 'Problemas', 'Viagens']);
+    expect(abas()).toEqual(['Resumo', 'Documentos 1 fora de em dia', 'Problemas e consertos', 'Viagens', 'Custos']);
     const selo = tela.querySelector('.selo')!;
     expect(selo.classList).toContain('vencido');
     expect(aba('Resumo').classList).toContain('atual');
@@ -187,7 +187,7 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
     expect(texto()).toContain('vencido há 6 dias');
 
     aba('Resumo').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/onibus', O1011.id], {
+    expect(router.navigate).toHaveBeenCalledWith(['/onibus', O1011.id], {
       queryParams: {},
     });
 
@@ -200,7 +200,7 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
   it('CA-6: clicar em "Documentos" vai para ?aba=documentos', async () => {
     await montar(O1011);
     aba('Documentos').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/onibus', O1011.id], {
+    expect(router.navigate).toHaveBeenCalledWith(['/onibus', O1011.id], {
       queryParams: { aba: 'documentos' },
     });
   });

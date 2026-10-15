@@ -31,7 +31,7 @@ const EM_BREVE = ['Fotos', 'Lista de peças'];
 
 /**
  * Detalhe da OS no painel lateral (024), na rota `/manutencao/os/:id`, sobre o kanban, ou na rota
- * `/cadastros/onibus/:id/os/:os`, sobre a ficha do ônibus, para onde volta ao fechar. O endereço
+ * `/onibus/:id/os/:os`, sobre a ficha do ônibus, para onde volta ao fechar. O endereço
  * abre direto numa aba nova (CA-2). A origem é texto, sem link (RN-5). Fecha com "Fechar", Esc ou
  * clique fora, mantendo a aba e os filtros.
  *
@@ -218,7 +218,7 @@ export class PainelDaOs implements OnInit {
       ? this.rota.parent?.snapshot.paramMap.get('id')
       : null;
     if (ficha) {
-      void this.router.navigate(['/cadastros/onibus', ficha], { queryParamsHandling: 'preserve' });
+      void this.router.navigate(['/onibus', ficha], { queryParamsHandling: 'preserve' });
       return;
     }
     void this.router.navigate(['/manutencao'], { queryParamsHandling: 'preserve' });

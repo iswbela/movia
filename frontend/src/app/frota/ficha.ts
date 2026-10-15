@@ -254,12 +254,6 @@ export function linhaDaViagem(v: ViagemDoOnibus, hoje: string): LinhaDaViagem {
   };
 }
 
-/** Selo da aba Manutenção (RN-3): consertos abertos e itens do plano vencidos ou próximos. */
-export function seloDaManutencao(o: Onibus): number {
-  const m = o.manutencao;
-  return m ? m.consertosAbertos + (m.preventivasVencidasOuProximas ?? 0) : 0;
-}
-
 /** Texto do grupo sem viagens (RN-12). */
 export function textoSemViagens(o: Onibus): string {
   if (!o.ativo) {

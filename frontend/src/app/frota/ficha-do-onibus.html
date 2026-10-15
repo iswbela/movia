@@ -34,7 +34,6 @@
               Voltar
             </button>
             <nav class="caminho" aria-label="Caminho">
-              <span>Cadastros</span><span aria-hidden="true">›</span>
               <button type="button" class="link" (click)="voltar()">Ônibus</button><span aria-hidden="true">›</span>
               <b aria-current="page">{{ o.prefixo }}</b>
             </nav>
@@ -62,6 +61,14 @@
             </nav>
             @if (podeAdministrar() && o.ativo) {
               <button type="button" class="editar" (click)="editar()">Editar</button>
+            }
+            @if (podeMexerNaOs() && o.ativo) {
+              <button type="button" class="abrir-conserto" (click)="abrirConserto()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Abrir conserto
+              </button>
             }
             @if (podeAvisar() && o.ativo) {
               <button type="button" class="avisar" (click)="avisar()">
@@ -102,17 +109,26 @@
                 />
               </section>
             }
-            @case ('manutencao') {
-              <section class="cartao principal" aria-label="Manutenção">
-                <mv-aba-manutencao [onibus]="o.id" [prefixo]="o.prefixo" (mudou)="carregar()" />
+            @case ('problemas') {
+              <section class="cartao aba-nova" aria-labelledby="mv-titulo-problemas-e-consertos">
+                <mv-aba-problemas-e-consertos
+                  [onibus]="o.id"
+                  [estadoDosProblemas]="estadoDosProblemas()"
+                  [problemas]="problemas()"
+                  [estadoDaManutencao]="estadoDaManutencao()"
+                  [manutencao]="manutencao()"
+                  [podeMexer]="podeMexerNaOs()"
+                  (tentarProblemas)="carregarProblemas()"
+                  (tentarManutencao)="carregarManutencao()"
+                />
               </section>
             }
-            @case ('problemas') {
-              <section class="cartao principal" aria-label="Problemas">
-                <mv-aba-problemas-do-onibus
-                  [estado]="estadoDosProblemas()"
-                  [problemas]="problemas()"
-                  (tentarDeNovo)="carregarProblemas()"
+            @case ('custos') {
+              <section class="cartao aba-nova" aria-label="Custos">
+                <mv-aba-custos-do-onibus
+                  [estado]="estadoDaManutencao()"
+                  [manutencao]="manutencao()"
+                  (tentarDeNovo)="carregarManutencao()"
                 />
               </section>
             }

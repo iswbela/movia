@@ -1,6 +1,6 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
 import { diaEmSaoPaulo } from '../compartilhado/lista/periodo';
@@ -8,11 +8,13 @@ import { Relogio } from '../compartilhado/relogio';
 import { AbaDocumentos } from '../documentos/aba-documentos';
 import { AbaDeDocumentos, DocumentosService, donoOnibus, pendentes } from '../documentos/documento';
 import { podeVerEscala } from '../escala/escala-api';
-import { AbaManutencao } from '../manutencao/aba-manutencao';
+import { AcoesDaOs } from '../manutencao/acoes-da-os';
+import { ManutencaoDoOnibus, ManutencaoService, podeMexerNaOs } from '../manutencao/manutencao';
 import { SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
-import { AbaProblemasDoOnibus } from './aba-problemas-do-onibus';
+import { AbaCustosDoOnibus } from './aba-custos-do-onibus';
+import { AbaProblemasEConsertos } from './aba-problemas-e-consertos';
 import { AbaViagensDoOnibus } from './aba-viagens-do-onibus';
 import { AcoesDoOnibus } from './acoes-do-onibus';
 import {
@@ -21,7 +23,6 @@ import {
   idadeNoLimite,
   linhaDoResumo,
   quadroDaFicha,
-  seloDaManutencao,
   situacaoDaFicha,
 } from './ficha';
 import {
@@ -36,7 +37,8 @@ import {
   textoDaIdade,
   textoDoKm,
 } from './onibus';
-import { ProblemaDoOnibus, ProblemasDoOnibusService, problemasEmAberto } from './problemas-do-onibus';
+import { ProblemaDoOnibus, ProblemasDoOnibusService } from './problemas-do-onibus';
+import { seloDaAba } from './problemas-e-consertos';
 import { SITUACOES_DO_DIA, celulaDaPreventiva, celulaDoVencimento } from './situacao-do-dia';
 
 interface Revelado {
@@ -47,13 +49,14 @@ interface Revelado {
 
 const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
 
-type Aba = 'resumo' | 'documentos' | 'manutencao' | 'problemas' | 'viagens';
+type Aba = 'resumo' | 'documentos' | 'problemas' | 'viagens' | 'custos';
 
 /**
  * Ficha do ônibus no desenho do design atual (demanda 037b), sobre a ficha da 006: dados, ações conforme
  * o perfil e o "Histórico de alterações". Abas com endereço próprio (`?aba=`): Resumo, Documentos (011a),
- * Manutenção (024 e 037c), Problemas (037c) e Viagens (037b, fora para a manutenção). A
- * situação do dia vem da API, calculada no mesmo lugar da lista (037a). Sem fotos nesta fase.
+ * "Problemas e consertos" (042, que juntou a Manutenção e os Problemas da 037c), Viagens (037b, fora para
+ * a manutenção) e Custos (042). A situação do dia vem da API, calculada no mesmo lugar da lista (037a).
+ * Sem fotos nesta fase.
  */
 @Component({
   selector: 'mv-ficha-do-onibus',
@@ -62,8 +65,8 @@ type Aba = 'resumo' | 'documentos' | 'manutencao' | 'problemas' | 'viagens';
     CdkMenu,
     CdkMenuItem,
     AbaDocumentos,
-    AbaManutencao,
-    AbaProblemasDoOnibus,
+    AbaProblemasEConsertos,
+    AbaCustosDoOnibus,
     AbaViagensDoOnibus,
     RouterOutlet,
     RouterLink,
@@ -87,10 +90,14 @@ export class FichaDoOnibus implements OnInit {
   private readonly sessao = inject(SessaoService);
   protected readonly podeAdministrar = this.sessao.podeAdministrar;
   private readonly avisarUmProblema = inject(AvisarUmProblema);
+  private readonly manutencaoService = inject(ManutencaoService);
+  private readonly acoesDaOs = inject(AcoesDaOs);
 
   private readonly perfil = computed(() => this.sessao.sessao()?.perfil?.codigo);
   /** A manutenção não vê linhas, contratos nem viagens (014b RN-3; 018a RN-6; 037a RN-18). */
   protected readonly veLinhas = computed(() => this.perfil() !== 'manutencao');
+  /** "Abrir conserto" e "Gerar OS" só para quem abre OS (024c RN-11; 042 RN-9 e RN-18). */
+  protected readonly podeMexerNaOs = computed(() => podeMexerNaOs(this.perfil()));
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>('carregando');
   protected readonly onibus = signal<Onibus | null>(null);
@@ -116,19 +123,30 @@ export class FichaDoOnibus implements OnInit {
   protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
   protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
 
-  /** A aba Problemas (037c): carregada com a ficha, para o selo; o erro fica só na aba (RN-3). */
+  /**
+   * "Problemas e consertos" e Custos (042): as duas rotas carregam com a ficha, para o selo; o erro de cada
+   * uma fica só na seção que depende dela (RN-16).
+   */
   protected readonly problemas = signal<ProblemaDoOnibus[] | null>(null);
   protected readonly estadoDosProblemas = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly manutencao = signal<ManutencaoDoOnibus | null>(null);
+  protected readonly estadoDaManutencao = signal<'carregando' | 'pronto' | 'erro'>('carregando');
 
   protected readonly donoDosDocumentos = computed(() => {
     const o = this.onibus();
     return o ? donoOnibus(o.id, o.prefixo) : null;
   });
 
-  /** `?aba=viagens` abre o Resumo para a manutenção (RN-3). */
+  /**
+   * `?aba=manutencao` e `?aba=problemas` abrem "Problemas e consertos" (042, RN-7); `?aba=viagens` abre o
+   * Resumo para a manutenção (037b, RN-3); parâmetro desconhecido, o Resumo.
+   */
   protected readonly abaAtual = computed<Aba>(() => {
     const a = this.aba();
-    if (a === 'documentos' || a === 'manutencao' || a === 'problemas') {
+    if (a === 'manutencao' || a === 'problemas') {
+      return 'problemas';
+    }
+    if (a === 'documentos' || a === 'custos') {
       return a;
     }
     return a === 'viagens' && this.veLinhas() ? 'viagens' : 'resumo';
@@ -140,9 +158,8 @@ export class FichaDoOnibus implements OnInit {
     return a ? pendentes(a.linhas) : { quantidade: 0, vencido: false };
   });
 
-  /** As abas na ordem do design (RN-3), com os selos de Documentos e Manutenção. */
+  /** As abas na ordem do design (042, RN-7), com os selos de Documentos e de "Problemas e consertos". */
   protected readonly abas = computed(() => {
-    const o = this.onibus();
     const abas: { aba: Aba; rotulo: string; selo: number; vencido: boolean; leitor: string }[] = [
       { aba: 'resumo', rotulo: 'Resumo', selo: 0, vencido: false, leitor: '' },
       {
@@ -153,23 +170,17 @@ export class FichaDoOnibus implements OnInit {
         leitor: ' fora de em dia',
       },
       {
-        aba: 'manutencao',
-        rotulo: 'Manutenção',
-        selo: o ? seloDaManutencao(o) : 0,
+        aba: 'problemas',
+        rotulo: 'Problemas e consertos',
+        selo: seloDaAba(this.problemas(), this.manutencao()),
         vencido: false,
         leitor: ' em aberto ou perto de vencer',
-      },
-      {
-        aba: 'problemas',
-        rotulo: 'Problemas',
-        selo: problemasEmAberto(this.problemas()),
-        vencido: false,
-        leitor: ' sem resolver',
       },
     ];
     if (this.veLinhas()) {
       abas.push({ aba: 'viagens', rotulo: 'Viagens', selo: 0, vencido: false, leitor: '' });
     }
+    abas.push({ aba: 'custos', rotulo: 'Custos', selo: 0, vencido: false, leitor: '' });
     return abas;
   });
 
@@ -228,6 +239,34 @@ export class FichaDoOnibus implements OnInit {
     };
   });
 
+  constructor() {
+    // `?aba=manutencao` vira `?aba=problemas` no endereço, sem entrada a mais no "Voltar" (042, RN-7).
+    effect(() => {
+      if (this.aba() === 'manutencao') {
+        untracked(
+          () =>
+            void this.router.navigate([], {
+              queryParams: { aba: 'problemas' },
+              queryParamsHandling: 'merge',
+              replaceUrl: true,
+            }),
+        );
+      }
+    });
+    // Uma OS deste ônibus aberta ou mudada (pelo painel sobre a ficha, "Abrir conserto" ou "Gerar OS"): a
+    // ficha, o "Na oficina" e a aba atualizam (024 RN-3). Só as mudanças depois de a ficha abrir.
+    let anterior = this.acoesDaOs.mudou();
+    effect(() => {
+      const mudou = this.acoesDaOs.mudou();
+      if (mudou && mudou !== anterior) {
+        anterior = mudou;
+        if (mudou.veiculoId === untracked(() => this.id())) {
+          untracked(() => this.carregar());
+        }
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.carregar();
   }
@@ -245,6 +284,7 @@ export class FichaDoOnibus implements OnInit {
         this.recarregarHistorico();
         this.carregarDocumentos();
         this.carregarProblemas();
+        this.carregarManutencao();
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
     });
@@ -297,8 +337,32 @@ export class FichaDoOnibus implements OnInit {
     });
   }
 
+  protected carregarManutencao(): void {
+    if (!this.manutencao()) {
+      this.estadoDaManutencao.set('carregando');
+    }
+    this.manutencaoService.doOnibus(this.id()).subscribe({
+      next: (m) => {
+        this.manutencao.set(m);
+        this.estadoDaManutencao.set('pronto');
+      },
+      error: () => {
+        this.manutencao.set(null);
+        this.estadoDaManutencao.set('erro');
+      },
+    });
+  }
+
+  /** "Abrir conserto" no topo: o painel "Nova OS" com o ônibus já escolhido (024c RN-1; 042 RN-9). */
+  protected abrirConserto(): void {
+    const o = this.onibus();
+    if (o) {
+      void this.acoesDaOs.abrirNova({ onibus: { id: o.id, prefixo: o.prefixo } });
+    }
+  }
+
   protected irPara(aba: Aba): void {
-    void this.router.navigate(['/cadastros/onibus', this.id()], {
+    void this.router.navigate(['/onibus', this.id()], {
       queryParams: aba === 'resumo' ? {} : { aba },
     });
   }
@@ -332,7 +396,7 @@ export class FichaDoOnibus implements OnInit {
   }
 
   protected voltar(): void {
-    void this.router.navigate(['/cadastros/onibus']);
+    void this.router.navigate(['/onibus']);
   }
 
   protected async editar(): Promise<void> {

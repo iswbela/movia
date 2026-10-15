@@ -69,27 +69,27 @@ test('024 CA-3 e CA-4: plano com o filtro "Vencida" e a ficha do 1009 na oficina
   await page.goto('/manutencao?aba=plano&situacao=vencida');
   await expect(page.locator('.tabela-plano tbody tr')).toHaveCount(2);
 
-  await page.goto('/cadastros/onibus');
+  await page.goto('/onibus');
   await page.locator('tbody tr', { hasText: '1009' }).click();
   await expect(page.locator('.topo .situacao')).toHaveText('◔Na oficina');
   await expect(page.locator('.quadro')).toContainText('Na oficina pela OS-0241 (em diagnóstico)');
-  // 037b: a aba tem o selo "1" (a OS-0241), que entra no nome acessível.
-  await page.getByRole('button', { name: /^Manutenção/ }).click();
-  await expect(page).toHaveURL(/\?aba=manutencao$/);
-  // 037c: a OS aberta num cartão de "Consertos abertos" e o plano em linhas com barra.
-  await expect(page.locator('.cartao-da-os')).toHaveCount(1);
-  await expect(page.locator('.item-do-plano')).toHaveCount(5);
+  // 042: a aba "Problemas e consertos" tem o selo "1" (a OC-0405 com a OS-0241), no nome acessível.
+  await page.getByRole('button', { name: /^Problemas e consertos/ }).click();
+  await expect(page).toHaveURL(/\?aba=problemas$/);
+  // A quebra com a faixa do conserto e o plano em linhas com barra.
+  await expect(page.locator('.agora .faixa')).toContainText('OS-0241');
+  await expect(page.locator('.linha-do-plano')).toHaveCount(5);
 
-  // Polimento: a OS abre sobre a ficha e, ao fechar, volta para a aba Manutenção dela.
-  await page.locator('.cartao-da-os').first().click();
-  await expect(page).toHaveURL(/\/os\/[^/?]+\?aba=manutencao$/);
+  // A OS abre sobre a ficha e, ao fechar, volta para "Problemas e consertos" (042 RN-15).
+  await page.getByRole('button', { name: 'Ver OS-0241' }).click();
+  await expect(page).toHaveURL(/\/os\/[^/?]+\?aba=problemas$/);
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'OS-0241' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus\/[^/]+\?aba=manutencao$/);
-  await expect(page.locator('.cartao-da-os')).toHaveCount(1);
+  await expect(page).toHaveURL(/\/onibus\/[^/]+\?aba=problemas$/);
+  await expect(page.locator('.agora .faixa')).toContainText('OS-0241');
 
   // Polimento: "2 na oficina" na lista de ônibus filtra o 1009 e o 1015.
-  await page.goto('/cadastros/onibus');
+  await page.goto('/onibus');
   await page.locator('.contador.oficina').click();
   await expect(page.locator('tbody td.prefixo')).toHaveText(['1009', '1015']);
 });
