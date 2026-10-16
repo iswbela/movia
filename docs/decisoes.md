@@ -472,3 +472,24 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o encerramento de um prazo espera a próxima conferência (ou o "Conferir agora"); o encerramento na hora fica para a demanda dos botões rápidos de Alertas;
   - a pendência de prazo não entra em "Precisa de você", na Escala, no aviso repetido nem nas ações de encerrar da 016c (409);
   - a 020 (resumo diário) pode ler as pendências e o registro de execução.
+
+## ADR-036 — Fadiga: eventos do fornecedor com chave própria, vídeo de exemplo desenhado e descanso calculado na leitura
+- **Contexto:** a Isabela pediu, em 15/10/2026, uma lista dos sinais de fadiga e, em cada um, a evidência:
+  - vídeo da cabine no cochilo;
+  - mapa, velocidade e câmeras na freada.
+
+  O Movia não tem câmera nem telemetria integradas, e o fornecedor ainda não foi escolhido. A decisão dela foi uma primeira versão com eventos e vídeos de exemplo na massa e uma API pronta para o fornecedor (demanda 045).
+- **Decisão (15/10/2026, demanda 045):**
+  - **Módulo `fadiga`.** Ele guarda os eventos em `fadiga_evento`, com a série de telemetria em `jsonb`: `{t, v, lat, lon}` a cada meio segundo, num trecho em volta do evento. Os vídeos ficam em `fadiga_video`: cada envio é uma linha, vale a mais recente e nada se apaga. O arquivo vai para o object storage dos documentos pela API pública `documentos.ArquivosDaEmpresa` (ADR-024).
+  - **Motorista e viagem vêm do Movia, não do equipamento.** O fornecedor manda o prefixo do ônibus e o horário; o Movia acha a viagem do ônibus naquele horário pelos horários previstos e, nela, o motorista.
+  - **API do fornecedor numa cadeia de segurança própria.** Ela atende `/api/integracao/**` e vem antes da cadeia da gestão, sem sessão, sem CSRF e sem CORS, só com `Authorization: Bearer <chave>`.
+    - A chave é por empresa, e o banco guarda só o SHA-256 dela (`fadiga_integracao`).
+    - Antes de haver empresa no contexto, a busca usa a função privilegiada `movia.empresa_da_integracao_fadiga(hash)`, que devolve só o id da empresa, como a `listar_empresas` da V1.
+    - A empresa fica no contexto de isolamento durante a requisição, e a referência do fornecedor é única por empresa (reenviar não duplica).
+    - Nesta fase, a equipe Movia cria as chaves no banco.
+  - **Vídeo de exemplo.** O vídeo da massa não tem arquivo (`exemplo = true`). A tela desenha a câmera num canvas, no instante da linha do tempo, com o selo "Vídeo de exemplo". Assim o repositório não guarda vídeo de ninguém (LGPD) e a demonstração funciona sem o storage. O vídeo do fornecedor toca no `<video>` do navegador, na mesma linha do tempo.
+  - **Descanso curto calculado na leitura (`CalculoDoDescanso`).** Para cada viagem, conta o maior descanso que termina nas 24 horas antes da saída; vale o pior do dia. O mínimo, padrão de 11 horas, fica em `fadiga_limite`, com API pública `fadiga.LimitesDaFadiga`. Na dupla pegada do fretamento, o intervalo do meio do dia conta como descanso. A conta "chegada de ontem até a saída de hoje" marcaria quase todos os motoristas da massa.
+- **Consequências:**
+  - trocar de fornecedor é só emitir outra chave, desde que ele aceite mandar no formato da API; um adaptador por fornecedor fica para quando houver um;
+  - o vídeo inteiro sai numa resposta (até 50 MB), sem `Range`;
+  - os vídeos da cabine são imagem do motorista (dado pessoal): os perfis que veem são os da Escala, e a retenção precisa ser revista com o jurídico antes do vídeo real (pergunta aberta da 045).

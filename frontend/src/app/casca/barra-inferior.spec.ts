@@ -27,15 +27,9 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
   it('o diretor vê Início · Escala · Alertas · Viagens, e "Mais" leva o resto do menu', () => {
     expect(rotulos(barraDoPerfil('diretor'))).toEqual(['Início', 'Escala', 'Alertas', 'Viagens']);
     const mais = maisDoPerfil('diretor');
-    expect(rotulos(mais)).toEqual([
-      'Operação',
-      'Mapa',
-      'Cadastros',
-      'Financeiro',
-      'Relatórios',
-    ]);
-    // A Escala já está na barra: no grupo Operação sobram as Ocorrências.
-    expect(rotulos([...mais[0].filhos!])).toEqual(['Ocorrências']);
+    expect(rotulos(mais)).toEqual(['Operação', 'Mapa', 'Cadastros', 'Financeiro', 'Relatórios']);
+    // A Escala já está na barra: no grupo Operação sobram a Fadiga (045) e as Ocorrências.
+    expect(rotulos([...mais[0].filhos!])).toEqual(['Fadiga', 'Ocorrências']);
   });
 
   it('respeita os perfis: a manutenção não vê Escala nem Viagens, nem na barra nem em "Mais"', () => {
