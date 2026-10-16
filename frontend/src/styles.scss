@@ -158,6 +158,12 @@
   /* Folga, férias e afastamento do motorista (034): cinza-azulado, com ícone e texto */
   --mv-ausencia-fundo: #e8edf4;
   --mv-ausencia-texto: #3b4a60;
+  /* Fadiga (045): o quadro das câmeras, a grade e a linha do gráfico de velocidade, o trajeto no mapa */
+  --mv-fadiga-video-fundo: #0d1014;
+  --mv-fadiga-video-texto: #e8ecf1;
+  --mv-fadiga-grade: #e9ecef;
+  --mv-fadiga-linha: #1f2937;
+  --mv-fadiga-trajeto: #3d5a80;
 
   /* Início (design Home v2, 031): topo, ícones dos cartões, quadros de "Agora na operação" e selo "Em breve" */
   --mv-inicio-hero-fundo: #dfe3e8;

@@ -45,6 +45,12 @@ export const MENU: readonly ItemDoMenu[] = [
         rota: '/escala',
         perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
       },
+      // Fadiga (045): os perfis da Escala.
+      {
+        rotulo: 'Fadiga',
+        rota: '/fadiga',
+        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+      },
       { rotulo: 'Ocorrências', rota: '/ocorrencias' },
     ],
   },
@@ -101,7 +107,12 @@ export const MENU: readonly ItemDoMenu[] = [
   // Só os administradores (008, RN-1; 042, RN-1: depois do separador, com Relatórios e Configurações).
   { rotulo: 'Usuários', icone: 'usuarios', rota: '/usuarios', perfis: ['administrador'] },
   // Só os administradores (035, RN-1): dados da empresa, prazos dos documentos e da preventiva.
-  { rotulo: 'Configurações', icone: 'configuracoes', rota: '/configuracoes', perfis: ['administrador'] },
+  {
+    rotulo: 'Configurações',
+    icone: 'configuracoes',
+    rota: '/configuracoes',
+    perfis: ['administrador'],
+  },
 ];
 
 /**

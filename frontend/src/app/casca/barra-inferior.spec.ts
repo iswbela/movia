@@ -38,8 +38,8 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
       'Relatórios',
     ]);
     expect(mais.filter((i) => ['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas'].includes(i.rotulo)).every((i) => !i.filhos)).toBe(true);
-    // A Escala já está na barra: no grupo Operação sobram as Ocorrências.
-    expect(rotulos([...mais[0].filhos!])).toEqual(['Ocorrências']);
+    // A Escala já está na barra: no grupo Operação sobram a Fadiga (045) e as Ocorrências.
+    expect(rotulos([...mais[0].filhos!])).toEqual(['Fadiga', 'Ocorrências']);
   });
 
   it('respeita os perfis: a manutenção não vê Escala nem Viagens, nem na barra nem em "Mais"', () => {
