@@ -1,7 +1,7 @@
 ---
 id: 045
 titulo: Ver os sinais de fadiga dos motoristas (cochilo, celular, bocejo, freada e descanso curto) com o vídeo e o trajeto do que houve
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [018a, 018c, 025]
 telas: ["Operação · Fadiga (nova): lista de eventos em /fadiga e detalhe em /fadiga/:id", "Protótipo da Isabela (15/10/2026): lista de eventos; detalhe com vídeo da cabine, mapa, gráfico de velocidade e câmera frontal sincronizados"]
@@ -237,3 +237,8 @@ Branch: `demanda/045-controle-de-fadiga`.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Verificação local antes do merge (16/10/2026):
+- backend: `mvnw verify` com 892 testes verdes;
+- frontend: lint, 1.100 testes e build;
+- ponta a ponta: os 2 testes da Fadiga passaram. Na repetição, sobraram 9 falhas em outras telas (menu sem Configurações, documentos vencidos pela data real, sugestão da escala e tempo esgotado da API). As mesmas 9 falham na `main` sem a 045.
