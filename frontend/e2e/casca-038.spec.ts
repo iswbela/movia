@@ -169,7 +169,8 @@ test.describe('038 CA-8: 1280×800 e teclado', () => {
     expect(Math.abs((await page.locator('aside.lateral').boundingBox())!.y)).toBeLessThan(1);
 
     // Depois do último item do menu, o Tab passa por "Avisar um problema", o sino e o usuário.
-    await page.locator('aside nav a.item', { hasText: 'Configurações' }).focus();
+    // O último item do diretor é Relatórios (Configurações é só do administrador, 035; 042).
+    await page.locator('aside nav a.item', { hasText: 'Relatórios' }).focus();
     for (const seletor of ['header .avisar', 'header .sino', 'header .usuario']) {
       await page.keyboard.press('Tab');
       const alvo = page.locator(seletor);
