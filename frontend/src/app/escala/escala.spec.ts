@@ -529,6 +529,7 @@ describe('Escala do dia (demanda 015a)', () => {
       const operacao = menuDoPerfil(perfil).find((i) => i.rotulo === 'Operação')!;
       expect(operacao.filhos!.map((f) => [f.rotulo, f.rota])).toEqual([
         ['Escala do dia', '/escala'],
+        ['Fadiga', '/fadiga'],
         ['Ocorrências', '/ocorrencias'],
       ]);
     }

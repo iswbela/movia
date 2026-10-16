@@ -40,7 +40,7 @@ class SeedDoDiaTest {
 	static final String V001_AMANHA = "43045a48-97d4-5103-95a1-2faf0b306785";
 	static final List<String> SEEDS_DO_DIA = List.of("empresas ficticias contratos contas",
 			"motoristas ficticios ausencias", "veiculos ficticios manutencao", "viagens ficticias",
-			"viagens ficticias medicoes", "viagens ficticias ocorrencias", "viagens ficticias pendencias",
+			"viagens ficticias fadiga", "viagens ficticias medicoes", "viagens ficticias ocorrencias", "viagens ficticias pendencias",
 			"viagens ficticias rentabilidade");
 
 	@TempDir

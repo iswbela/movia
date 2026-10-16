@@ -66,6 +66,23 @@ export const routes: Routes = [
         loadComponent: () => import('./escala/escala').then((m) => m.Escala),
       },
       {
+        // Fadiga (045): os eventos da câmera da cabine e da telemetria, e o descanso curto pela escala.
+        path: 'fadiga',
+        title: 'Fadiga · Movia',
+        loadComponent: () => import('./fadiga/lista-da-fadiga').then((m) => m.ListaDaFadiga),
+      },
+      {
+        path: 'fadiga/descanso/:motorista/:dia',
+        title: 'Descanso curto · Movia',
+        loadComponent: () =>
+          import('./fadiga/detalhe-do-descanso').then((m) => m.DetalheDoDescanso),
+      },
+      {
+        path: 'fadiga/:id',
+        title: 'Evento de fadiga · Movia',
+        loadComponent: () => import('./fadiga/detalhe-do-evento').then((m) => m.DetalheDoEvento),
+      },
+      {
         // Ocorrências só para ver (023): a lista, com o detalhe no painel lateral em /ocorrencias/:id.
         path: 'ocorrencias',
         title: 'Ocorrências · Movia',
