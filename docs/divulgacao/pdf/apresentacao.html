@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Movia: gestão para empresas de fretamento contínuo</title>
+<style>
+@font-face { font-family: Poppins; font-weight: 400; src: url(fontes/poppins-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 500; src: url(fontes/poppins-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 600; src: url(fontes/poppins-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 700; src: url(fontes/poppins-latin-700-normal.woff2) format('woff2'); }
+
+:root {
+  --vermelho: #E11D2E;
+  --vermelho-claro: #FDECEE;
+  --escuro: #1F2937;
+  --texto: #374151;
+  --suave: #6B7280;
+  --cinza: #E5E7EB;
+  --fundo: #F5F6F8;
+  --branco: #FFFFFF;
+  --verde: #16A34A;
+}
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #9CA3AF; }
+body { font-family: Poppins, sans-serif; color: var(--texto); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.pagina {
+  width: 1920px; height: 1080px; position: relative; overflow: hidden;
+  background: var(--branco); padding: 88px 96px 120px; margin: 0 auto 24px;
+  page-break-after: always; break-after: page;
+}
+@media print { html, body { background: none; } .pagina { margin: 0; } }
+
+.rotulo { font-size: 22px; font-weight: 600; color: var(--vermelho); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 18px; }
+h1 { font-size: 60px; line-height: 1.15; font-weight: 600; color: var(--escuro); letter-spacing: -.01em; max-width: 1500px; }
+h2 { font-size: 34px; font-weight: 600; color: var(--escuro); line-height: 1.25; }
+p, li { font-size: 28px; line-height: 1.5; }
+.apoio { font-size: 28px; color: var(--suave); margin-top: 20px; max-width: 1300px; }
+
+.rodape { position: absolute; left: 96px; right: 96px; bottom: 44px; display: flex; justify-content: space-between; align-items: center; font-size: 20px; color: var(--suave); }
+.rodape img { height: 30px; }
+
+/* Moldura de navegador para as capturas */
+.tela { background: var(--branco); border-radius: 18px; overflow: hidden; border: 2px solid #D1D5DB; position: relative; }
+.tela .barra { height: 40px; background: #F3F4F6; display: flex; align-items: center; gap: 9px; padding: 0 18px; border-bottom: 1px solid var(--cinza); }
+.tela .barra i { width: 13px; height: 13px; border-radius: 50%; background: #D1D5DB; display: block; }
+.tela .barra span { margin-left: 18px; font-size: 16px; color: var(--suave); background: var(--branco); border-radius: 8px; padding: 3px 16px; }
+.tela img.captura { display: block; width: 100%; height: auto; object-fit: cover; object-position: top left; }
+.selo { position: absolute; z-index: 2; right: 16px; top: 7px; background: var(--escuro); color: #fff; font-size: 15px; font-weight: 500; padding: 3px 14px; border-radius: 999px; }
+.pendente { height: 560px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--fundo); color: var(--suave); font-size: 30px; font-weight: 500; }
+.pendente small { font-size: 22px; font-weight: 400; margin-top: 10px; }
+.destaque-card { position: absolute; right: -24px; bottom: -40px; width: 520px; border-radius: 22px; border: 4px solid var(--vermelho); background: #fff; }
+.ancora { position: relative; }
+
+.numero { width: 52px; height: 52px; border-radius: 50%; background: var(--vermelho); color: #fff; font-weight: 600; font-size: 26px; display: flex; align-items: center; justify-content: center; flex: none; }
+.cartao { background: var(--fundo); border-radius: 22px; padding: 40px; }
+.icone { width: 72px; height: 72px; border-radius: 18px; background: var(--vermelho-claro); display: flex; align-items: center; justify-content: center; margin-bottom: 26px; }
+.icone svg { width: 40px; height: 40px; stroke: var(--vermelho); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 1 · Capa */
+.capa { padding: 0; }
+.capa .foto { position: absolute; inset: 0; background: #fff url(imagens/onibus.webp) center bottom / 100% auto no-repeat; }
+.capa .foto::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 640px; background: linear-gradient(#fff 0, #fff 430px, rgba(255,255,255,0) 640px); }
+.capa .conteudo { position: absolute; left: 110px; top: 110px; width: 900px; display: flex; flex-direction: column; z-index: 1; }
+.capa .logo { height: 80px; align-self: flex-start; margin-bottom: 56px; }
+.capa h1 { font-size: 66px; }
+.capa .slogan { font-size: 30px; color: var(--texto); margin-top: 30px; }
+.capa .data { position: absolute; z-index: 1; left: 110px; bottom: 56px; font-size: 22px; color: var(--suave); }
+
+/* 2 · Linha do tempo */
+.linha-do-tempo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px; margin-top: 130px; position: relative; }
+.linha-do-tempo::before { content: ''; position: absolute; left: 0; right: 0; top: 40px; height: 4px; background: var(--cinza); }
+.marco { position: relative; }
+.marco .hora { display: inline-block; background: var(--escuro); color: #fff; font-weight: 600; font-size: 30px; padding: 14px 28px; border-radius: 999px; position: relative; }
+.marco.alerta .hora { background: var(--vermelho); }
+.marco p { margin-top: 32px; color: var(--escuro); }
+
+/* Grades genéricas */
+.grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.grade-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+.cartao h2 { margin-bottom: 14px; }
+.cartao p { color: var(--texto); }
+
+/* Páginas com captura grande */
+.lado-a-lado { display: grid; grid-template-columns: 560px 1fr; gap: 72px; margin-top: 56px; align-items: start; }
+.passos { list-style: none; display: flex; flex-direction: column; gap: 34px; }
+.passos li { display: flex; gap: 24px; align-items: flex-start; }
+.passos li b { color: var(--escuro); font-weight: 600; }
+.passos li p { font-size: 26px; }
+
+.lista-check { list-style: none; display: flex; flex-direction: column; gap: 22px; }
+.lista-check li { padding-left: 46px; position: relative; font-size: 26px; }
+.lista-check li::before { content: ''; position: absolute; left: 0; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--vermelho-claro); }
+.lista-check li::after { content: ''; position: absolute; left: 8px; top: 15px; width: 9px; height: 13px; border: solid var(--vermelho); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+
+/* 9 · WhatsApp */
+.celular { width: 400px; height: 680px; border-radius: 56px; background: #111827; padding: 16px; }
+.celular .tela-cel { width: 100%; height: 100%; border-radius: 42px; background: #ECE5DD; overflow: hidden; display: flex; flex-direction: column; }
+.celular .topo { background: #1F2937; color: #fff; padding: 46px 24px 18px; display: flex; gap: 14px; align-items: center; }
+.celular .topo .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--vermelho); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; }
+.celular .topo b { display: block; font-size: 19px; font-weight: 600; }
+.celular .topo small { font-size: 14px; opacity: .7; }
+.balao { background: #fff; margin: 18px 16px 0; border-radius: 4px 18px 18px 18px; padding: 16px 18px; font-size: 16.5px; line-height: 1.45; color: #111827; }
+.balao b { font-weight: 600; }
+.balao .hora-msg { display: block; text-align: right; font-size: 13px; color: #9CA3AF; margin-top: 6px; }
+.balao.enviado { background: #DCF8C6; border-radius: 18px 4px 18px 18px; margin-left: 70px; }
+
+/* 10 · Cadeia do negócio */
+.cadeia { display: flex; align-items: center; gap: 18px; margin-top: 90px; }
+.elo { background: var(--fundo); border-radius: 18px; padding: 26px 30px; font-size: 28px; font-weight: 600; color: var(--escuro); white-space: nowrap; }
+.elo.destaque { background: var(--vermelho); color: #fff; }
+.seta { font-size: 34px; color: var(--suave); }
+
+/* 12 · Miniaturas */
+.miniaturas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 34px; margin-top: 34px; }
+.mini .tela .barra { height: 26px; padding: 0 12px; gap: 6px; }
+.mini .tela .barra i { width: 9px; height: 9px; }
+.mini .tela img.captura { height: 196px; }
+.mini h2 { font-size: 25px; margin-top: 12px; }
+.mini p { font-size: 20px; color: var(--suave); line-height: 1.3; }
+
+/* 14 · Pedido */
+.pedido { background: var(--vermelho); color: #fff; }
+.pedido h1 { color: #fff; font-size: 80px; max-width: 1300px; }
+.pedido .apoio { color: rgba(255,255,255,.9); font-size: 34px; max-width: 1200px; margin-top: 40px; }
+.pedido .contato { position: absolute; left: 96px; bottom: 150px; font-size: 32px; line-height: 1.6; }
+.pedido .contato b { font-weight: 600; }
+.pedido .rodape { color: rgba(255,255,255,.8); }
+</style>
+</head>
+<body>
+
+<!-- 1 · Capa -->
+<section class="pagina capa">
+  <div class="foto"></div>
+  <div class="conteudo">
+    <img class="logo" src="imagens/movia-logo.png" alt="Movia">
+    <h1>A operação do fretamento contínuo num lugar só.</h1>
+    <p class="slogan">Gestão inteligente para empresas de transporte.</p>
+  </div>
+  <div class="data">Outubro de 2026</div>
+</section>
+
+<!-- 2 · O problema, em cena -->
+<section class="pagina">
+  <div class="rotulo">Uma manhã comum</div>
+  <h1>O dia começa antes das 6h, e quase sempre com um imprevisto.</h1>
+  <div class="linha-do-tempo">
+    <div class="marco"><span class="hora">05:00</span><p>A escala do dia é conferida no papel.</p></div>
+    <div class="marco alerta"><span class="hora">06:10</span><p>O motorista liga: o ônibus não pega.</p></div>
+    <div class="marco"><span class="hora">06:15</span><p>Ligações para achar outro ônibus e outro motorista.</p></div>
+    <div class="marco"><span class="hora">06:30</span><p>Mensagem ao RH do cliente avisando do atraso.</p></div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>2</span></div>
+</section>
+
+<!-- 3 · Onde a operação vive hoje -->
+<section class="pagina">
+  <div class="rotulo">Como é hoje</div>
+  <h1>Hoje a operação está espalhada entre caderno, planilha, WhatsApp e a cabeça do dono.</h1>
+  <div class="grade-4" style="margin-top: 80px">
+    <div class="cartao">
+      <div class="icone"><svg viewBox="0 0 24 24"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M8 8h6M8 12h6M8 16h4"/></svg></div>
+      <h2>Caderno</h2><p>A escala do dia e os recados.</p>
+    </div>
+    <div class="cartao">
+      <div class="icone"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg></div>
+      <h2>Planilha</h2><p>Frota, documentos e cobrança.</p>
+    </div>
+    <div class="cartao">
+      <div class="icone"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
+      <h2>WhatsApp</h2><p>Avisos a motoristas e clientes, que se perdem no meio da conversa.</p>
+    </div>
+    <div class="cartao">
+      <div class="icone"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+      <h2>Cabeça do dono</h2><p>Quem cobre quem, o que vence quando, qual ônibus já deu problema.</p>
+    </div>
+  </div>
+  <p class="apoio">Funciona. Mas tudo depende de uma pessoa lembrar de tudo.</p>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>3</span></div>
+</section>
+
+<!-- 4 · O custo do esquecimento -->
+<section class="pagina">
+  <div class="rotulo">O que custa</div>
+  <h1>Cada esquecimento vira ônibus parado, multa ou dinheiro que não entra.</h1>
+  <div class="grade-3" style="margin-top: 80px">
+    <div class="cartao">
+      <div class="icone"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
+      <h2>Documento vencido</h2><p>Licença, vistoria ou seguro vencido tira o ônibus de circulação.</p>
+    </div>
+    <div class="cartao">
+      <div class="icone"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/><path d="M12 13v3"/></svg></div>
+      <h2>Motorista irregular</h2><p>CNH, curso ou exame toxicológico vencido gera multa e risco.</p>
+    </div>
+    <div class="cartao">
+      <div class="icone"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <h2>Viagem fora da cobrança</h2><p>Viagem extra que não entra na medição do mês é receita perdida.</p>
+    </div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>4</span></div>
+</section>
+
+<!-- 5 · A proposta -->
+<section class="pagina">
+  <div class="rotulo">A proposta</div>
+  <h1>O Movia responde uma pergunta só: o que precisa de atenção hoje?</h1>
+  <div class="lado-a-lado" style="grid-template-columns: 500px 1fr; margin-top: 48px">
+    <ol class="passos">
+      <li><span class="numero">1</span><p><b>A fila do dia</b>, do mais urgente ao menos.</p></li>
+      <li><span class="numero">2</span><p><b>A situação</b> da frota e das viagens, num olhar.</p></li>
+      <li><span class="numero">3</span><p><b>Um botão</b> para resolver cada ponto, direto da tela.</p></li>
+      <li style="margin-top: 10px"><p style="color: var(--suave)">Um assistente da operação, não mais um sistema cheio de menus.</p></li>
+    </ol>
+    <div class="tela" style="height: 640px">
+      <div class="barra"><i></i><i></i><i></i><span>Início</span></div>
+      <img class="captura" src="../capturas/inicio.png" alt="Tela Início do Movia">
+      <span class="selo">dados de exemplo</span>
+    </div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>5</span></div>
+</section>
+
+<!-- 6 · Quando algo quebra -->
+<section class="pagina">
+  <div class="rotulo">Quando algo dá errado</div>
+  <h1>Quando algo quebra, o Movia sugere a solução e avisa quem precisa saber.</h1>
+  <div class="lado-a-lado" style="margin-top: 48px">
+    <ol class="passos">
+      <li><span class="numero">1</span><p><b>Avisar:</b> "1009 · quebrou · não roda", em três toques.</p></li>
+      <li><span class="numero">2</span><p><b>Sugestão:</b> usar o 1007 nas 3 viagens dele.</p></li>
+      <li><span class="numero">3</span><p><b>Avisar todo mundo:</b> mensagem pronta para os motoristas e o RH do cliente.</p></li>
+      <li><span class="numero">4</span><p><b>Lembrar:</b> o histórico de cada ônibus, para a próxima decisão.</p></li>
+    </ol>
+    <div class="ancora">
+      <div class="tela" style="height: 600px; width: 900px">
+        <div class="barra"><i></i><i></i><i></i><span>Escala do dia</span></div>
+        <img class="captura" src="../capturas/escala.png" alt="Escala do dia">
+        <span class="selo">dados de exemplo</span>
+      </div>
+      <img class="destaque-card" src="../capturas/escala-card-1009.png" alt="Sugestão de trocar o ônibus 1009 pelo 1007 nas 3 viagens">
+    </div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>6</span></div>
+</section>
+
+<!-- 7 · Prazos -->
+<section class="pagina">
+  <div class="rotulo">Prazos</div>
+  <h1>Nenhum vencimento de documento passa sem aviso.</h1>
+  <div class="lado-a-lado" style="margin-top: 48px">
+    <div>
+      <h2 style="margin-bottom: 24px">O Movia acompanha</h2>
+      <ul class="lista-check">
+        <li><b>Ônibus:</b> licenciamento, seguro, licença de fretamento, vistoria e cronotacógrafo.</li>
+        <li><b>Motorista:</b> CNH, curso de transporte coletivo e exame toxicológico.</li>
+        <li><b>Manutenção:</b> preventivas por data e por km.</li>
+        <li>Aviso antes de vencer, com quem resolve.</li>
+      </ul>
+    </div>
+    <div class="tela" style="height: 640px">
+      <div class="barra"><i></i><i></i><i></i><span>Alertas</span></div>
+      <img class="captura" src="../capturas/alertas.png" alt="Tela de vencimentos e alertas">
+      <span class="selo">dados de exemplo</span>
+    </div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>7</span></div>
+</section>
+
+<!-- 8 · Fadiga -->
+<section class="pagina">
+  <div class="rotulo">Segurança na cabine</div>
+  <h1>O Movia mostra o que aconteceu na cabine quando o motorista cochila ou freia de repente.</h1>
+  <div class="lado-a-lado" style="margin-top: 48px">
+    <div>
+      <ul class="lista-check">
+        <li><b>Eventos:</b> cochilo ao volante, uso do celular, bocejos repetidos, freada brusca e descanso curto.</li>
+        <li><b>Evidência:</b> vídeo da cabine; na freada, mapa, velocidade e as câmeras frontal e da cabine na mesma linha do tempo.</li>
+        <li>Você vê o que aconteceu antes de conversar com o motorista ou responder ao cliente.</li>
+      </ul>
+    </div>
+    <div class="tela" style="height: 600px">
+      <div class="barra" style="position: relative; z-index: 1"><i></i><i></i><i></i><span>Fadiga</span></div>
+      <img class="captura" style="position: absolute; right: 0; bottom: 0; width: 125%; height: auto" src="../capturas/fadiga-freada.png" alt="Detalhe de uma freada brusca" onerror="this.outerHTML='<div class=pendente>Captura da tela de fadiga<br><small>entra assim que a tela da demanda 045 estiver no ar</small></div>'">
+      <span class="selo">dados de exemplo</span>
+    </div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>8</span></div>
+</section>
+
+<!-- 9 · WhatsApp -->
+<section class="pagina">
+  <div class="rotulo">WhatsApp</div>
+  <h1>O WhatsApp continua sendo o canal, agora com mensagens prontas.</h1>
+  <div class="lado-a-lado" style="grid-template-columns: 1fr 400px; gap: 120px; margin-top: 36px">
+    <div style="padding-top: 40px">
+      <ul class="lista-check">
+        <li><b>Resumo do dia às 05:00</b>, pronto para compartilhar com a equipe.</li>
+        <li><b>Mensagem pronta</b> quando a escala muda.</li>
+        <li><b>Aviso ao cliente</b> sem escrever do zero.</li>
+      </ul>
+      <p class="apoio" style="margin-top: 48px">Ninguém precisa mudar o jeito de conversar com a equipe. O Movia prepara a mensagem; você só manda.</p>
+    </div>
+    <div class="celular"><div class="tela-cel">
+      <div class="topo"><div class="avatar">M</div><div><b>Movia · Resumo do dia</b><small>Irmãos Lessa</small></div></div>
+      <div class="balao"><b>Bom dia! Terça, 06/10</b><br>53 viagens hoje · 18 ônibus<br><br><b>Precisa de atenção (3):</b><br>• Ônibus 1009 na oficina: 1007 cobre as viagens 031, 034 e 051<br>• Rogério Campos: exame toxicológico vencido<br>• Paulo Barbosa e van 1016: conflito de horário às 17:40<br><span class="hora-msg">05:00</span></div>
+      <div class="balao enviado">Troca confirmada: o 1007 faz a linha 302 hoje. Motoristas e RH da Ferrovale avisados.<span class="hora-msg">06:14</span></div>
+    </div></div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>9</span></div>
+</section>
+
+<!-- 10 · Feito para fretamento -->
+<section class="pagina">
+  <div class="rotulo">Feito para fretamento</div>
+  <h1>Feito para fretamento contínuo, com a linguagem de quem opera.</h1>
+  <div class="cadeia">
+    <span class="elo">Cliente</span><span class="seta">→</span>
+    <span class="elo">Contrato</span><span class="seta">→</span>
+    <span class="elo">Linha</span><span class="seta">→</span>
+    <span class="elo">Turno</span><span class="seta">→</span>
+    <span class="elo">Viagem</span><span class="seta">→</span>
+    <span class="elo destaque">Medição do mês</span>
+  </div>
+  <div class="grade-3" style="margin-top: 80px">
+    <div class="cartao"><h2>Do jeito que você fala</h2><p>Linha, turno, prefixo, motorista. Nada de "itinerário" e "operador".</p></div>
+    <div class="cartao"><h2>Cada contrato com a sua regra</h2><p>Fixo por ônibus, por viagem ou por km com mínimo.</p></div>
+    <div class="cartao"><h2>A medição sai das viagens</h2><p>O que cobrar de cada cliente no fim do mês, sem viagem esquecida.</p></div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>10</span></div>
+</section>
+
+<!-- 11 · Segurança e organização -->
+<section class="pagina">
+  <div class="rotulo">Seus dados</div>
+  <h1>Cada empresa vê só os próprios dados, e tudo fica registrado.</h1>
+  <div class="grade-2" style="margin-top: 72px; gap: 32px 48px">
+    <div class="cartao" style="display: flex; gap: 30px; align-items: flex-start">
+      <div class="icone" style="flex: none; margin: 0"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+      <div><h2>Dados separados</h2><p>Os dados da sua empresa não se misturam com os de nenhuma outra.</p></div>
+    </div>
+    <div class="cartao" style="display: flex; gap: 30px; align-items: flex-start">
+      <div class="icone" style="flex: none; margin: 0"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div><h2>Histórico de tudo</h2><p>Quem mudou o quê e quando, com o antes e o depois. Nada se apaga em silêncio.</p></div>
+    </div>
+    <div class="cartao" style="display: flex; gap: 30px; align-items: flex-start">
+      <div class="icone" style="flex: none; margin: 0"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5A5 5 0 0 1 21 19"/></svg></div>
+      <div><h2>Cada um vê o que precisa</h2><p>Acesso por perfil: diretor, administrativo, tráfego e oficina.</p></div>
+    </div>
+    <div class="cartao" style="display: flex; gap: 30px; align-items: flex-start">
+      <div class="icone" style="flex: none; margin: 0"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+      <div><h2>Sem instalar nada</h2><p>Funciona no navegador, com usuário e senha para cada pessoa.</p></div>
+    </div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>11</span></div>
+</section>
+
+<!-- 12 · O que já funciona -->
+<section class="pagina">
+  <div class="rotulo">O sistema hoje</div>
+  <h1>O dia inteiro da empresa, num lugar só.</h1>
+  <p class="apoio" style="margin-top: 10px; font-size: 24px">Em seguida: app do motorista e localização da frota pelo rastreador.</p>
+  <div class="miniaturas">
+    <div class="mini"><div class="tela"><div class="barra"><i></i><i></i><i></i></div><img class="captura" src="../capturas/inicio.png" alt=""></div><h2>Início</h2><p>O que precisa de atenção hoje.</p></div>
+    <div class="mini"><div class="tela"><div class="barra"><i></i><i></i><i></i></div><img class="captura" src="../capturas/escala.png" alt=""></div><h2>Escala do dia</h2><p>Quem leva cada linha, com os conflitos à vista.</p></div>
+    <div class="mini"><div class="tela"><div class="barra"><i></i><i></i><i></i></div><img class="captura" src="../capturas/viagens.png" alt=""></div><h2>Viagens</h2><p>Feitas, de hoje e marcadas.</p></div>
+    <div class="mini"><div class="tela"><div class="barra"><i></i><i></i><i></i></div><img class="captura" src="../capturas/alertas.png" alt=""></div><h2>Alertas</h2><p>Documentos e preventivas avisados antes.</p></div>
+    <div class="mini"><div class="tela"><div class="barra"><i></i><i></i><i></i></div><img class="captura" src="../capturas/onibus.png" alt=""></div><h2>Ônibus e motoristas</h2><p>A ficha de cada um, com documentos e histórico.</p></div>
+    <div class="mini"><div class="tela"><div class="barra"><i></i><i></i><i></i></div><img class="captura" src="../capturas/financeiro.png" alt=""></div><h2>Financeiro e medição</h2><p>O que entra, o que sai e o que cobrar.</p></div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>12</span></div>
+</section>
+
+<!-- 13 · Quem está por trás -->
+<section class="pagina">
+  <div class="rotulo">Quem está por trás</div>
+  <h1>Construído junto com quem vive a operação.</h1>
+  <div class="grade-3" style="margin-top: 80px">
+    <div class="cartao"><h2>Quem desenvolve</h2><p>Desenvolvido por quem acompanha de perto, no dia a dia, a operação de uma empresa de fretamento contínuo.</p></div>
+    <div class="cartao"><h2>Empresa-piloto</h2><p>Cada tela nasce da rotina real de uma empresa de fretamento, que ajuda a decidir o que vem primeiro.</p></div>
+    <div class="cartao" style="background: var(--vermelho-claro); border: 3px solid var(--vermelho)">
+      <h2 style="color: var(--vermelho)">Empresas fundadoras</h2>
+      <p>Poucas empresas constroem o Movia junto: uso sem custo durante o piloto e preço de fundadora garantido por 12 meses.</p>
+    </div>
+  </div>
+  <div class="rodape"><img src="imagens/movia-logo.png" alt=""><span>13</span></div>
+</section>
+
+<!-- 14 · Próximo passo -->
+<section class="pagina pedido">
+  <div class="rotulo" style="color: rgba(255,255,255,.85)">Próximo passo</div>
+  <h1>Vamos conversar 30 minutos sobre a sua operação?</h1>
+  <p class="apoio">Você me conta como é o seu dia, e eu mostro o Movia com o seu caso.</p>
+  <div class="contato">WhatsApp: (__) _____-____<br>E-mail: ____________</div>
+  <div class="rodape"><img src="imagens/movia-logo-branco.png" alt="" style="filter: brightness(0) invert(1)"><span>14</span></div>
+</section>
+
+</body>
+</html>
