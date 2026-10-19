@@ -73,6 +73,8 @@ jobs:
       MOVIA_SEED_SENHA: ci-seed
       # Fictício, só para o CI (021-b, RN-7).
       MOVIA_LOGIN_SEGREDO: ci-segredo-ficticio-do-login-0000000000
+      # Fictício, só para o CI (020, RN-9).
+      MOVIA_RESUMO_SEGREDO: ci-segredo-ficticio-do-resumo-000000000
       MINIO_ROOT_USER: movia-ci
       MINIO_ROOT_PASSWORD: ci-minio-senha
       MOVIA_DB_URL: jdbc:postgresql://localhost:5432/movia

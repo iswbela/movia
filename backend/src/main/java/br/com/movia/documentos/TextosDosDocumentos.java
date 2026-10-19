@@ -11,6 +11,9 @@ public final class TextosDosDocumentos {
 
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+	/** O tipo protegido (abertura registrada) nos textos que saem do sistema (020, RN-6). */
+	public static final String DOCUMENTO_PROTEGIDO = "documento obrigatório";
+
 	private TextosDosDocumentos() {
 	}
 
@@ -19,14 +22,28 @@ public final class TextosDosDocumentos {
 	 * 30/09/2026) e CRLV (venceu em 01/10/2026)", na ordem recebida.
 	 */
 	public static String vencidos(List<DocumentosDosDonos.Vencido> vencidos) {
+		return vencidos(vencidos, false);
+	}
+
+	/**
+	 * Como {@link #vencidos(List)}; para fora do sistema (o resumo diário por e-mail e o link público, 020
+	 * RN-6), o tipo com abertura registrada vira "documento obrigatório": "documento obrigatório venceu em
+	 * 05/10/2026".
+	 */
+	public static String vencidos(List<DocumentosDosDonos.Vencido> vencidos, boolean foraDoSistema) {
 		if (vencidos.size() == 1) {
 			DocumentosDosDonos.Vencido v = vencidos.getFirst();
-			return naFrase(v.tipo()) + " venceu em " + DATA.format(v.validade());
+			return nome(v, foraDoSistema) + " venceu em " + DATA.format(v.validade());
 		}
 		List<String> partes = vencidos.stream()
-			.map(v -> naFrase(v.tipo()) + " (venceu em " + DATA.format(v.validade()) + ")")
+			.map(v -> nome(v, foraDoSistema) + " (venceu em " + DATA.format(v.validade()) + ")")
 			.toList();
 		return emLista(partes);
+	}
+
+	/** O nome do tipo no meio da frase, ou "documento obrigatório" para o protegido fora do sistema. */
+	private static String nome(DocumentosDosDonos.Vencido v, boolean foraDoSistema) {
+		return foraDoSistema && v.aberturaRegistrada() ? DOCUMENTO_PROTEGIDO : naFrase(v.tipo());
 	}
 
 	/** Nome do tipo no meio da frase: minúsculo, menos siglas ("CRLV"; "Seguro APP/RC" vira "seguro APP/RC"). */

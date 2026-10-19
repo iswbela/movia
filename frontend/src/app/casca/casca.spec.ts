@@ -424,6 +424,98 @@ describe('Casca do sistema', () => {
     expect(tela.querySelector('.topo button.avisar')).not.toBeNull();
   });
 
+  describe('020: "Resumo diário por e-mail" no menu do usuário', () => {
+    const TRAFEGO = sessao('Júlio Ramos', 'trafego', 'Tráfego');
+    const ESCOLHA = '/api/resumo-diario/escolha';
+    const resumo = () => document.querySelector<HTMLElement>('.menu-resumo');
+    const aviso = () => document.querySelector('mv-avisos .aviso .texto')?.textContent;
+
+    async function abrirMenu() {
+      tela.querySelector<HTMLButtonElement>('.usuario')!.click();
+      await atualizar();
+    }
+
+    it('CA-4: o tráfego vê o interruptor desligado e, ao ligar, "Resumo diário ligado."', async () => {
+      await montar(TRAFEGO);
+      await abrirMenu();
+      expect(resumo()!.getAttribute('aria-busy')).toBe('true');
+      http.expectOne(ESCOLHA).flush({ ligado: false, disponivel: true });
+      await atualizar();
+
+      const item = resumo()!;
+      expect(item.getAttribute('role')).toBe('menuitemcheckbox');
+      expect(item.getAttribute('aria-checked')).toBe('false');
+      expect(item.querySelector('.menu-resumo-titulo')!.textContent).toBe('Resumo diário por e-mail');
+      expect(item.querySelector('.menu-rotulo')!.textContent).toBe(
+        'Às 05:00, com o que precisa de atenção hoje.',
+      );
+      expect(item.querySelector('.interruptor')!.classList).not.toContain('ligado');
+
+      item.click();
+      const gravar = http.expectOne((r) => r.url === ESCOLHA && r.method === 'PUT');
+      expect(gravar.request.body).toEqual({ ligado: true });
+      gravar.flush({ ligado: true, disponivel: true });
+      await atualizar();
+      expect(aviso()).toBe('Resumo diário ligado.');
+
+      await abrirMenu();
+      http.expectOne(ESCOLHA).flush({ ligado: true, disponivel: true });
+      await atualizar();
+      expect(resumo()!.getAttribute('aria-checked')).toBe('true');
+      expect(resumo()!.querySelector('.interruptor')!.classList).toContain('ligado');
+    });
+
+    it('CA-4: o diretor desliga e vê "Resumo diário desligado."', async () => {
+      await montar(DIRETOR);
+      await abrirMenu();
+      http.expectOne(ESCOLHA).flush({ ligado: true, disponivel: true });
+      await atualizar();
+      resumo()!.click();
+      const gravar = http.expectOne((r) => r.url === ESCOLHA && r.method === 'PUT');
+      expect(gravar.request.body).toEqual({ ligado: false });
+      gravar.flush({ ligado: false, disponivel: true });
+      await atualizar();
+      expect(aviso()).toBe('Resumo diário desligado.');
+    });
+
+    it('CA-11: se gravar falha, o interruptor volta e aparece "Não foi possível salvar. Tente de novo."', async () => {
+      await montar(TRAFEGO);
+      await abrirMenu();
+      http.expectOne(ESCOLHA).flush({ ligado: false, disponivel: true });
+      await atualizar();
+      resumo()!.click();
+      http
+        .expectOne((r) => r.url === ESCOLHA && r.method === 'PUT')
+        .flush({}, { status: 500, statusText: 'Erro' });
+      await atualizar();
+      expect(aviso()).toBe('Não foi possível salvar. Tente de novo.');
+
+      await abrirMenu();
+      // Antes de a leitura voltar, o interruptor já está na posição anterior.
+      expect(resumo()!.getAttribute('aria-checked')).toBe('false');
+      http.expectOne(ESCOLHA).flush({ ligado: false, disponivel: true });
+    });
+
+    it('RN-1: o admin do sistema (sem vínculo) não vê o interruptor', async () => {
+      await montar(sessao('Equipe Movia', 'administrador', 'Admin do sistema'));
+      await abrirMenu();
+      http.expectOne(ESCOLHA).flush({ ligado: false, disponivel: false });
+      await atualizar();
+      expect(resumo()).toBeNull();
+      expect(document.querySelector('.menu-sair')).not.toBeNull();
+    });
+
+    it('CA-11: se a leitura falha, o menu mostra o aviso e continua com "Sair"', async () => {
+      await montar(TRAFEGO);
+      await abrirMenu();
+      http.expectOne(ESCOLHA).flush({}, { status: 500, statusText: 'Erro' });
+      await atualizar();
+      expect(document.querySelector('.menu-resumo[role="alert"] .menu-rotulo')?.textContent).toBe(
+        'Não foi possível carregar o resumo diário.',
+      );
+    });
+  });
+
   it('RN-7: iniciais do nome', () => {
     expect(iniciais('Sr. Lessa')).toBe('SL');
     expect(iniciais('Equipe Movia')).toBe('EM');

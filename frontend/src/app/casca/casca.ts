@@ -1,4 +1,4 @@
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { CdkMenu, CdkMenuItem, CdkMenuItemCheckbox, CdkMenuTrigger } from '@angular/cdk/menu';
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -16,11 +16,12 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, finalize } from 'rxjs';
 
 import { AlertasService } from '../alertas/alertas-api';
-import { Avisos } from '../compartilhado/avisos';
+import { Avisos, AvisosService } from '../compartilhado/avisos';
 import { enderecoDoLogo } from '../configuracoes/configuracoes-api';
 import { SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
+import { EscolhaDoResumo, ResumoDiarioService, TEXTOS_DO_RESUMO } from '../resumo/resumo-api';
 import { IconeDoMenu } from './icone-do-menu';
 import { ItemDoMenu, barraDoPerfil, iniciais, maisDoPerfil, menuDoPerfil } from './menu';
 import { SemPermissao } from './sem-permissao';
@@ -39,6 +40,7 @@ import { SemPermissao } from './sem-permissao';
     CdkMenuTrigger,
     CdkMenu,
     CdkMenuItem,
+    CdkMenuItemCheckbox,
     IconeDoMenu,
     SemPermissao,
     Avisos,
@@ -55,6 +57,8 @@ export class Casca implements OnInit {
   private readonly alertas = inject(AlertasService);
   private readonly injetor = inject(Injector);
   private readonly avisarUmProblema = inject(AvisarUmProblema);
+  private readonly resumoDiario = inject(ResumoDiarioService);
+  private readonly avisos = inject(AvisosService);
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly semPermissao = computed(() => this.sessao()?.perfil?.acessaGestao === false);
@@ -84,6 +88,11 @@ export class Casca implements OnInit {
    * consulta falhar (sem número). Fica no serviço para a tela de Alertas atualizá-lo depois de anexar.
    */
   protected readonly totalDeAlertas = this.alertas.totalNoTopo;
+  /** "Resumo diário por e-mail" no menu do usuário (020, RN-3): lido ao abrir o menu. */
+  protected readonly escolhaDoResumo = signal<EscolhaDoResumo | null>(null);
+  protected readonly estadoDoResumo = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly salvandoResumo = signal(false);
+  protected readonly textosDoResumo = TEXTOS_DO_RESUMO;
   /** Uma contagem do sino por vez: o clique no menu e a navegação que ele causa pedem juntos. */
   private contando = false;
 
@@ -163,6 +172,55 @@ export class Casca implements OnInit {
 
   protected avisar(): void {
     void this.avisarUmProblema.abrir();
+  }
+
+  /** Ao abrir o menu do usuário: a escolha do resumo diário da própria pessoa (020, RN-3). */
+  protected carregarResumo(): void {
+    if (this.salvandoResumo()) {
+      return;
+    }
+    if (this.escolhaDoResumo() === null) {
+      this.estadoDoResumo.set('carregando');
+    }
+    this.resumoDiario.escolha().subscribe({
+      next: (e) => {
+        this.escolhaDoResumo.set(e);
+        this.estadoDoResumo.set('pronto');
+      },
+      error: () => {
+        this.escolhaDoResumo.set(null);
+        this.estadoDoResumo.set('erro');
+      },
+    });
+  }
+
+  /**
+   * Liga ou desliga o resumo da própria pessoa: o interruptor muda na hora e volta à posição anterior se a
+   * gravação falhar (020, CA-11).
+   */
+  protected alternarResumo(): void {
+    const atual = this.escolhaDoResumo();
+    if (!atual || this.salvandoResumo()) {
+      return;
+    }
+    const ligado = !atual.ligado;
+    this.escolhaDoResumo.set({ ...atual, ligado });
+    this.salvandoResumo.set(true);
+    this.resumoDiario
+      .gravar(ligado)
+      .pipe(finalize(() => this.salvandoResumo.set(false)))
+      .subscribe({
+        next: (e) => {
+          this.escolhaDoResumo.set(e);
+          this.avisos.mostrar({
+            texto: e.ligado ? TEXTOS_DO_RESUMO.ligado : TEXTOS_DO_RESUMO.desligado,
+          });
+        },
+        error: () => {
+          this.escolhaDoResumo.set(atual);
+          this.avisos.mostrar({ texto: TEXTOS_DO_RESUMO.naoSalvou });
+        },
+      });
   }
 
   protected sair(): void {

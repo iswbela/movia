@@ -76,7 +76,8 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 			DocumentosDosDonos.SituacaoDocumental s = situacoes.get(v.getId());
 			if (s != null && s.indisponivel()) {
 				itens.add(new Item("Bloqueante · documento",
-						"Ônibus " + v.getPrefixo() + " está parado: " + TextosDosDocumentos.vencidos(s.vencidos()) + ".",
+						"Ônibus " + v.getPrefixo() + " está parado: "
+								+ TextosDosDocumentos.vencidos(s.vencidos(), pedido.foraDoSistema()) + ".",
 						Severidade.BLOQUEANTE, "Ver documentos", "/cadastros/onibus/" + v.getId() + "?aba=documentos",
 						s.vencidos().getFirst().validade(), LugaresDoInicio.GESTAO, List.of(v.getPrefixo()),
 						"veiculo-" + v.getId(), v.getPrefixo() + " parado por documento"));

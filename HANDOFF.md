@@ -334,7 +334,7 @@ Angular + Spring Boot (monólito modular com Spring Modulith) + PostgreSQL/PostG
 | 017 | Agendador de prazos (vencimentos e preventiva) gerando pendências | M |
 | 018 | Viagens: CRUD com abas e filtros | M |
 | 019 | Home "pontos que precisam de atenção" | M |
-| 020 | Resumo diário por e-mail + link de WhatsApp | P |
+| 020 | Resumo diário por e-mail + link de WhatsApp ([demanda](docs/demandas/020-resumo-diario-por-email-e-link-para-whatsapp.md)) | P |
 | 021 | Bloqueio por tentativas erradas de login (5 falhas seguidas no mesmo e-mail bloqueiam por 15 minutos) | P |
 
 Tamanhos: P até 1 dia · M de 2 a 3 dias · G deve ser quebrada em duas demandas.

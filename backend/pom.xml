@@ -21,6 +21,7 @@
 		<aws-sdk.version>2.54.7</aws-sdk.version>
 		<fastexcel.version>0.20.2</fastexcel.version>
 		<commons-compress.version>1.28.0</commons-compress.version>
+		<greenmail.version>2.1.14</greenmail.version>
 	</properties>
 
 	<dependencies>
@@ -88,6 +89,11 @@
 			<artifactId>commons-compress</artifactId>
 			<version>${commons-compress.version}</version>
 		</dependency>
+		<!-- Resumo diário por e-mail (demanda 020, ADR-034): SMTP configurável por variáveis de ambiente. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
@@ -138,6 +144,20 @@
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-minio</artifactId>
 			<scope>test</scope>
+		</dependency>
+		<!-- Servidor SMTP em memória dos testes do resumo diário (020): nenhum e-mail sai da máquina. -->
+		<dependency>
+			<groupId>com.icegreen</groupId>
+			<artifactId>greenmail</artifactId>
+			<version>${greenmail.version}</version>
+			<scope>test</scope>
+			<exclusions>
+				<!-- As mesmas classes já vêm pelo angus-mail do spring-boot-starter-mail. -->
+				<exclusion>
+					<groupId>org.eclipse.angus</groupId>
+					<artifactId>jakarta.mail</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 	</dependencies>
 

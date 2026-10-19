@@ -1,7 +1,7 @@
 ---
 id: 020
 titulo: Receber às 05:00 o resumo do dia por e-mail e compartilhá-lo no WhatsApp por um link que expira
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [008, 019a, 015a, 023]
 telas: ["prompts-design.md A4 'Resumo do dia no WhatsApp' (mensagem das 05:00, 'Abrir o painel →', 'Horário e assuntos são configuráveis')", "PROMPT-DESIGN A1 Painel do dia (faixa 'Precisa de você agora' e cartões) e A9 ('quem recebe (app, e-mail, WhatsApp)')", "docs/design/prototipo/Alertas.dc.html (quadro 'Quem recebe os avisos': Ronaldo Lessa 'sistema · e-mail · WhatsApp', Júlio Ramos 'sistema', Edson Pires 'sistema · só frota')"]
@@ -150,9 +150,19 @@ Massa `docs/design/dados-ficticios.json` e seeds do perfil local (D = 06/10/2026
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Módulo novo `notificacoes`** (PROMPT-DEV §5): escolha de quem recebe, fotografia do dia, registro de envios, montagem do e-mail e do texto do WhatsApp, código assinado do link e a rota pública. Depende só de APIs públicas: `inicio` (fotografia do Início para um perfil), `usuarios` (pessoas da empresa do contexto), `empresas` (`ExecutorPorEmpresa`, `EmpresaContexto`, `DadosDaEmpresa`) e `auditoria` (`RegistroDeHistorico`).
+- **`inicio`:** API pública nova `FotografiaDoInicio` (monta o Início de um perfil num instante, sem sessão, pelas mesmas contribuições do `GET /api/inicio`) e `PedidoDoInicio.foraDoSistema` (ampliação da ADR-027): com ele, `MotoristasNoInicio` e `FrotaNoInicio` escrevem "documento obrigatório" no lugar do tipo com abertura registrada (RN-6). `DocumentosDosDonos.Vencido` ganha `aberturaRegistrada`.
+- **`usuarios`:** API pública `PessoasDaEmpresa` (nome, e-mail e perfil dos vínculos ativos, pela função `pessoas_da_empresa`, ADR-029).
+- **Migração V63** (reversível no comentário): `resumo_escolha` (pessoa × empresa), `resumo_fotografia` (empresa × dia × perfil, conteúdo em JSON já com a troca da RN-6) e `resumo_envio` (pessoa × empresa × dia, situação, tentativas, próxima tentativa, hora do envio), com `empresa_id`, RLS forçado, política por `movia.empresa_atual()` e índice começando por `empresa_id`.
+- **Job:** `@Scheduled` a cada minuto (desligável por propriedade) que só age a partir das 05:00 (`movia.resumo.hora`): prepara fotografias e envios por empresa (`ExecutorPorEmpresa`), envia os pendentes (cada envio marcado na própria transação), tenta de novo a cada 15 min e marca "falhou" às 07:00. Unicidade (empresa, pessoa, dia) no banco garante um e-mail só.
+- **E-mail:** `spring-boot-starter-mail` com `JavaMailSenderImpl` próprio montado das variáveis `MOVIA_SMTP_*`; sem endereço, o job fica desligado (log na subida). Local: Mailpit no `compose.yaml`; testes: GreenMail em memória (nada sai da máquina).
+- **Link público:** `GET /api/publico/resumos/{codigo}` liberado sem login; código = carga (empresa, fotografia, expiração) + HMAC-SHA256 com `MOVIA_RESUMO_SEGREDO` (obrigatório, 32+ caracteres). 404 igual para inválido, adulterado e inexistente; 410 expirado; `no-store`, `noindex`, `no-referrer`.
+- **Frontend:** interruptor "Resumo diário por e-mail" no menu do usuário da casca (`GET/PUT /api/resumo-diario/escolha`) e a página pública `/resumo/:codigo`, fora da casca, com esqueleto, erro com "Tentar de novo", expirado e inválido.
+- **Riscos:** a primeira rota sem login com dado de empresa (a empresa vem só do código conferido; teste dedicado); variável obrigatória nova (`MOVIA_RESUMO_SEGREDO`) no `.env`, CI e `scripts/verificar.sh`; o Início mudou com a 031 (sem cartões Motoristas e Alertas): ver Notas do dev.
 ## Notas do dev
-Branch: `demanda/020-resumo-diario-por-email-e-link-para-whatsapp`.
+Branch: `demanda/020-resumo-diario-por-email`.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela.

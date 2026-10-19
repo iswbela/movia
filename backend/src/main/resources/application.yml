@@ -78,6 +78,29 @@ movia:
     # Segredo do resumo dos e-mails (HMAC), com pelo menos 32 caracteres. Sem valor padrão: sem a
     # variável, o backend não sobe.
     segredo: ${MOVIA_LOGIN_SEGREDO}
+  # Resumo diário por e-mail às 05:00 e link público para o WhatsApp (demanda 020, ADR-035).
+  resumo:
+    # Hora do resumo em São Paulo (HH:mm), igual para todas as empresas.
+    hora: ${MOVIA_RESUMO_HORA:05:00}
+    # Novas tentativas a cada 15 minutos, até 2 horas depois da hora do resumo (até as 07:00).
+    janela: 2h
+    intervalo: 15m
+    # Segredo do código do link público (HMAC), com pelo menos 32 caracteres. Sem valor padrão: sem a
+    # variável, o backend não sobe.
+    segredo: ${MOVIA_RESUMO_SEGREDO}
+    # Endereço do frontend nos links do e-mail.
+    endereco-do-front: ${MOVIA_FRONT_ENDERECO:http://localhost:4200}
+    # Quando o job confere se há resumo a gerar ou a enviar; "-" desliga.
+    verificacao: ${MOVIA_RESUMO_VERIFICACAO:0 * * * * *}
+  # Servidor SMTP do resumo, só por variáveis de ambiente. Sem endereço, o resumo fica desligado.
+  email:
+    endereco: ${MOVIA_SMTP_ENDERECO:}
+    porta: ${MOVIA_SMTP_PORTA:587}
+    usuario: ${MOVIA_SMTP_USUARIO:}
+    senha: ${MOVIA_SMTP_SENHA:}
+    # nenhuma, starttls ou ssl
+    seguranca: ${MOVIA_SMTP_SEGURANCA:starttls}
+    remetente: ${MOVIA_SMTP_REMETENTE:Movia <nao-responda@exemplo.com.br>}
 
   # Conferência de prazos (demanda 017b): horários em America/Sao_Paulo (cron do Spring; "-" desliga),
   # quando a de hoje passa a contar como atrasada e quem cuida, por padrão, dos prazos abertos.

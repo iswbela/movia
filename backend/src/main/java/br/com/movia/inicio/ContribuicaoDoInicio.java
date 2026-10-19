@@ -30,8 +30,16 @@ public interface ContribuicaoDoInicio {
 	/**
 	 * @param perfil perfil da sessão na empresa
 	 * @param hoje dia de hoje em {@code America/Sao_Paulo}, pelo relógio do sistema
+	 * @param foraDoSistema o Início vai sair do sistema (o resumo diário por e-mail e o link público, 020): o
+	 *        texto não cita dado sensível, como o tipo de documento com abertura registrada (RN-6)
 	 */
-	record PedidoDoInicio(Perfil perfil, LocalDate hoje) {
+	record PedidoDoInicio(Perfil perfil, LocalDate hoje, boolean foraDoSistema) {
+
+		/** O Início da tela, o caso comum. */
+		public PedidoDoInicio(Perfil perfil, LocalDate hoje) {
+			this(perfil, hoje, false);
+		}
+
 	}
 
 	/**

@@ -1,0 +1,185 @@
+/* O resumo pelo link público (020, RN-10): uma coluna só, que cabe em 390 px sem rolagem lateral (CA-11). */
+:host {
+  display: block;
+}
+
+.pagina {
+  min-height: 100vh;
+  padding: 24px 16px;
+  background: var(--mv-fundo);
+  box-sizing: border-box;
+}
+
+.folha {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.marca {
+  height: 28px;
+  width: auto;
+}
+
+.empresa {
+  font: 600 16px/1.3 var(--mv-fonte);
+  color: var(--mv-texto);
+  overflow-wrap: anywhere;
+}
+
+.cartao {
+  padding: 24px;
+  background: var(--mv-cor-branco);
+  border-radius: var(--mv-raio-cartao);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  font: 400 15px/1.5 var(--mv-fonte);
+  color: var(--mv-texto);
+}
+
+h1 {
+  margin: 0 0 16px;
+  font: 600 18px/1.35 var(--mv-fonte);
+}
+
+h2 {
+  margin: 20px 0 8px;
+  font: 600 16px/1.3 var(--mv-fonte);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--mv-aviso-borda);
+  border-radius: var(--mv-raio);
+  background: var(--mv-aviso-fundo);
+  color: var(--mv-aviso-texto);
+
+  p {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--mv-raio);
+  background: var(--mv-cor-marca);
+  color: var(--mv-cor-branco);
+  font: 600 14px/1 var(--mv-fonte);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-cor-marca-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-texto);
+    outline-offset: 2px;
+  }
+}
+
+.itens,
+.hoje {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--mv-borda);
+  border-radius: 8px;
+  background: var(--mv-fundo-hover);
+
+  &[data-severidade='BLOQUEANTE'] {
+    border-left-color: var(--mv-cor-marca);
+
+    .rotulo {
+      color: var(--mv-erro-texto);
+    }
+  }
+
+  &[data-severidade='CRITICO'],
+  &[data-severidade='ATENCAO'] {
+    border-left-color: var(--mv-onibus-oficina-ponto);
+
+    .rotulo {
+      color: var(--mv-aviso-campo);
+    }
+  }
+}
+
+.rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 14px/1.4 var(--mv-fonte);
+  color: var(--mv-texto-apoio);
+}
+
+.vazio {
+  margin: 0;
+  color: var(--mv-texto-apoio);
+}
+
+.mensagem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+
+  p {
+    margin: 0;
+    font: 500 16px/1.5 var(--mv-fonte);
+  }
+}
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .barra {
+    display: block;
+    height: 14px;
+    width: 60%;
+    border-radius: 6px;
+    background: var(--mv-lista-esqueleto);
+
+    &.larga {
+      width: 80%;
+      height: 18px;
+    }
+
+    &.curta {
+      width: 40%;
+    }
+  }
+}

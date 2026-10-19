@@ -114,7 +114,7 @@
               <span class="selo-do-sino" aria-hidden="true">{{ total }}</span>
             }
           </a>
-          <button type="button" class="usuario" [cdkMenuTriggerFor]="menuDoUsuario" aria-haspopup="menu">
+          <button type="button" class="usuario" [cdkMenuTriggerFor]="menuDoUsuario" aria-haspopup="menu" (cdkMenuOpened)="carregarResumo()">
             <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
             <span class="usuario-texto">
               <span class="usuario-nome">{{ s.usuario.nome }}</span>
@@ -208,6 +208,39 @@
             <span class="menu-rotulo">Empresa</span>
             <span>{{ empresa.codigo }} · {{ empresa.nome }}</span>
           </div>
+        }
+        <!-- Resumo diário por e-mail (020, RN-3): a escolha da própria pessoa, na empresa da sessão. -->
+        @if (estadoDoResumo() === 'carregando') {
+          <div class="menu-resumo carregando" aria-busy="true">
+            <span class="menu-resumo-texto">
+              <span class="menu-resumo-titulo">{{ textosDoResumo.titulo }}</span>
+              <span class="menu-rotulo">Carregando…</span>
+            </span>
+          </div>
+        } @else if (estadoDoResumo() === 'erro') {
+          <div class="menu-resumo erro" role="alert">
+            <span class="menu-resumo-texto">
+              <span class="menu-resumo-titulo">{{ textosDoResumo.titulo }}</span>
+              <span class="menu-rotulo">{{ textosDoResumo.naoCarregou }}</span>
+            </span>
+          </div>
+        } @else if (escolhaDoResumo(); as resumo) {
+          @if (resumo.disponivel) {
+            <button
+              type="button"
+              class="menu-resumo"
+              cdkMenuItemCheckbox
+              [cdkMenuItemChecked]="resumo.ligado"
+              [cdkMenuItemDisabled]="salvandoResumo()"
+              (cdkMenuItemTriggered)="alternarResumo()"
+            >
+              <span class="menu-resumo-texto">
+                <span class="menu-resumo-titulo">{{ textosDoResumo.titulo }}</span>
+                <span class="menu-rotulo">{{ textosDoResumo.explicacao }}</span>
+              </span>
+              <span class="interruptor" [class.ligado]="resumo.ligado" aria-hidden="true"><span class="botao-do-trilho"></span></span>
+            </button>
+          }
         }
         <button type="button" class="menu-sair" cdkMenuItem (cdkMenuItemTriggered)="sair()">Sair</button>
       </div>
