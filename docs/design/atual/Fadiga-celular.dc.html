@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fadiga no celular · Movia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#c8152a;text-decoration:none}a:hover{color:#a50f20}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2000px; box-sizing: border-box; background: #f5f6f8; color: #1a202b; font-family: Poppins, system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #ffffff; border-bottom: 1px solid #ebedf0">
+    <button type="button" aria-label="Abrir o menu" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#24221f" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+    <img src="/_blob/21998e8495fdaa18b93a6913cabe57b6" alt="Movia" style="height: 20px; width: auto">
+    <button type="button" aria-label="Alertas" style="margin-left: auto; position: relative; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f5f6f8; display: grid; place-items: center; cursor: pointer">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24221f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+      <span style="position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #e11d2e; border: 2px solid #f5f6f8"></span>
+    </button>
+  </header>
+
+  <main style="padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 13px; font-weight: 600; color: #5b6472">Operação · Fadiga</span>
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em">Sinais de cansaço e direção arriscada</h1>
+    </div>
+
+    <div role="group" aria-label="Período" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; gap: 4px; border-radius: 12px; background: #ffffff; border: 1px solid #ebedf0">
+      <sc-for list="{{ periodos }}" as="p" hint-placeholder-count="3">
+        <button type="button" aria-pressed="{{ p.pressionado }}" onClick="{{ p.escolher }}" style="{{ p.estilo }}">{{ p.nome }}</button>
+      </sc-for>
+    </div>
+
+    <section aria-label="Resumo do período" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{ resumo }}" as="c" hint-placeholder-count="4">
+        <div style="{{ c.estilo }}">
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #3a414d"><span aria-hidden="true" style="{{ c.bolinha }}"></span>{{ c.nome }}</span>
+          <span style="font-size: 26px; font-weight: 600; line-height: 1.1">{{ c.numero }}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="Para tratar agora" style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #e11d2e"></span>
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Para tratar agora</h2>
+        <span style="font-size: 13px; color: #5b6472">{{ contagemNovos }}</span>
+      </div>
+      <sc-if value="{{ semNovos }}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; padding: 18px; border-radius: 16px; background: #ffffff; border: 1px solid #ebedf0; color: #3a414d">Nada novo para tratar no período.</p>
+      </sc-if>
+      <sc-for list="{{ novos }}" as="i" hint-placeholder-count="3">
+        <article style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; gap: 12px; align-items: flex-start">
+            <span aria-hidden="true" style="{{ i.tile }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ i.p1 }}"></path><path d="{{ i.p2 }}"></path><path d="{{ i.p3 }}"></path></svg></span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><b style="font-weight: 600">{{ i.tipoNome }}</b><span style="{{ i.seloGrav }}">{{ i.gravNome }}</span></span>
+              <span style="font-size: 13px; color: #3a414d">{{ i.mot }} · {{ i.quando }}</span>
+            </div>
+          </div>
+          <p style="margin: 0">{{ i.frase }}</p>
+          <span style="font-size: 13px; color: #5b6472">Ônibus {{ i.onibus }} · volta {{ i.viagem }} · {{ i.local }}</span>
+          <sc-if value="{{ i.temJunto }}" hint-placeholder-val="{{ false }}">
+            <span style="padding: 6px 10px; border-radius: 8px; background: #fff8e1; color: #7a5600; font-size: 13px; font-weight: 500">{{ i.junto }}</span>
+          </sc-if>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <a href="{{ i.link }}" style="display: inline-flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; border: 1px solid #dde0e5; background: #ffffff; color: #1a202b; font-weight: 500">{{ i.verRotulo }}</a>
+            <a href="{{ i.link }}" style="display: inline-flex; align-items: center; justify-content: center; height: 44px; border: 1px solid #e11d2e; border-radius: 10px; background: #e11d2e; color: #ffffff; font-weight: 600">Tratar</a>
+          </div>
+        </article>
+      </sc-for>
+    </section>
+
+    <sc-if value="{{ temDescanso }}" hint-placeholder-val="{{ true }}">
+      <article aria-label="Descanso curto na escala" style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; gap: 12px; align-items: flex-start">
+          <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #e8edf4; color: #3b4a60"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"></path><path d="M12 7v5l3.5 2"></path></svg></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><b style="font-weight: 600">Descanso curto</b><span style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e8edf4; color: #3b4a60">Na escala de hoje</span></span>
+            <span style="font-size: 13px; color: #3a414d">Paulo Barbosa · volta 037 (18:05)</span>
+          </div>
+        </div>
+        <p style="margin: 0">Descansou só <b style="font-weight: 600">9:50</b> nas 24 horas antes da volta. Mínimo: 11:00.</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <a href="#" style="display: inline-flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; border: 1px solid #dde0e5; background: #ffffff; color: #1a202b; font-weight: 500">Ver as viagens</a>
+          <a href="#" style="display: inline-flex; align-items: center; justify-content: center; height: 44px; border: 1px solid #e11d2e; border-radius: 10px; background: #e11d2e; color: #ffffff; font-weight: 600">Abrir a escala</a>
+        </div>
+      </article>
+    </sc-if>
+
+    <section aria-label="Todos os eventos" style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 16px; overflow: hidden">
+      <div style="padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: baseline; gap: 8px">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600">Todos os eventos</h2>
+          <span style="font-size: 13px; color: #5b6472">{{ contagemTodos }}</span>
+        </div>
+        <div role="group" aria-label="Filtrar por tipo" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px">
+          <sc-for list="{{ tipos }}" as="k" hint-placeholder-count="6">
+            <button type="button" aria-pressed="{{ k.pressionado }}" onClick="{{ k.escolher }}" style="{{ k.estilo }}">{{ k.nome }} {{ k.numero }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <sc-if value="{{ vazio }}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; padding: 20px 16px; color: #5b6472; text-align: center; border-top: 1px solid #f0f1f3">Nenhum evento deste tipo no período.</p>
+      </sc-if>
+      <sc-for list="{{ dias }}" as="d" hint-placeholder-count="3">
+        <div style="padding: 10px 16px 6px; font-size: 13px; font-weight: 600; color: #3a414d; background: #f9f9fa; border-top: 1px solid #f0f1f3">{{ d.nome }}</div>
+        <sc-for list="{{ d.itens }}" as="i" hint-placeholder-count="3">
+          <a href="{{ i.link }}" style="{{ i.linha }}">
+            <span aria-hidden="true" style="{{ i.tileP }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ i.p1 }}"></path><path d="{{ i.p2 }}"></path><path d="{{ i.p3 }}"></path></svg></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35">
+              <span style="font-weight: 600">{{ i.tipoNome }}</span>
+              <span style="font-size: 13px; color: #5b6472; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ i.hora }} · {{ i.mot }}</span>
+            </span>
+            <span style="{{ i.seloSit }}">{{ i.sitNome }}</span>
+          </a>
+        </sc-for>
+      </sc-for>
+    </section>
+
+    <p style="margin: 0; font-size: 13px; color: #5b6472">Cochilo, celular e bocejo vêm da câmera da cabine. Freada brusca vem da telemetria do ônibus. Descanso curto é calculado pela escala.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { periodo: '7', tipo: null };
+  }
+
+  renderVals() {
+    const GRAV = {
+      grave: { nome: 'Grave', ordem: 0, claro: '#fef3f4', texto: '#b3261a' },
+      media: { nome: 'Média', ordem: 1, claro: '#fff5ea', texto: '#a3470a' },
+      leve: { nome: 'Leve', ordem: 2, claro: '#fff8e1', texto: '#7a5600' },
+    };
+    const SIT = {
+      novo: ['Novo', '#24221f', '#ffffff'],
+      em_analise: ['Em análise', '#e8eefb', '#2456a8'],
+      tratado: ['Tratado', '#eaf6ef', '#1b6b33'],
+      escala: ['Na escala', '#e8edf4', '#3b4a60'],
+    };
+    const TIPO = {
+      cochilo: { nome: 'Cochilo ao volante', curto: 'Cochilo', p: ['M2.5 10c2.6 3.4 5.8 5 9.5 5s6.9-1.6 9.5-5', 'M6.5 13.6 5 16.2M12 15v3M17.5 13.6l1.5 2.6', ''] },
+      celular: { nome: 'Uso do celular', curto: 'Celular', p: ['M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z', 'M11 18h2', ''] },
+      bocejo: { nome: 'Bocejos repetidos', curto: 'Bocejo', p: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M8 9.5h2M14 9.5h2', 'M10 15.5a2 2.5 0 1 0 4 0a2 2.5 0 1 0-4 0'] },
+      freada: { nome: 'Freada brusca', curto: 'Freada', p: ['M3.5 17a8.5 8.5 0 1 1 17 0', 'M12 17 8.5 11.5', 'M12 17h.01'] },
+      descanso: { nome: 'Descanso curto', curto: 'Descanso', p: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M12 7v5l3.5 2', ''] },
+    };
+    const EVENTOS = [
+      { tipo: 'descanso', grav: 'media', mot: 'Paulo Barbosa', dia: 0, hora: '18:05', sit: 'escala', link: '#' },
+      { tipo: 'freada', grav: 'leve', mot: 'Robson Bittencourt', onibus: '1014', viagem: '001', dia: 0, hora: '04:31', local: 'Trevo da MG-424', sit: 'novo', frase: 'O ônibus foi de 46 para 30 km/h em 1,6 segundo (0,28 g).', link: '#' },
+      { tipo: 'freada', grav: 'media', mot: 'Sabrina Silva', dia: 0, hora: '00:12', sit: 'tratado', link: '#' },
+      { tipo: 'freada', grav: 'grave', mot: 'Paulo Barbosa', onibus: '1001', viagem: '046', dia: -1, hora: '22:52', local: 'Av. João César de Oliveira, 2500', sit: 'novo', frase: 'O ônibus foi de 58 para 6 km/h em 2,1 segundos (0,70 g).', link: 'Fadiga-celular-freada.dc.html' },
+      { tipo: 'cochilo', grav: 'grave', mot: 'Reginaldo Tavares', onibus: '1002', viagem: '047', dia: -1, hora: '22:41', local: 'BR-040, perto do Trevo de Ouro Preto', sit: 'novo', frase: 'Olhos fechados por 2,4 segundos a 61 km/h.', junto: 'É o 2º alerta dele nesta viagem: bocejos às 22:36.', link: '#' },
+      { tipo: 'bocejo', grav: 'leve', mot: 'Reginaldo Tavares', dia: -1, hora: '22:36', sit: 'novo', agrupado: true, link: '#' },
+      { tipo: 'celular', grav: 'media', mot: 'Leandro Fernandes', dia: -1, hora: '12:58', sit: 'em_analise', link: '#' },
+      { tipo: 'cochilo', grav: 'grave', mot: 'Caio Barros', dia: -3, hora: '21:58', sit: 'tratado', link: '#' },
+    ];
+    const DIAS = { '0': 'Hoje · terça, 06/10', '-1': 'Ontem · segunda, 05/10', '-3': 'Sábado, 03/10' };
+    const QUANDO = { '0': 'Hoje', '-1': 'Ontem', '-3': '03/10' };
+    const { periodo, tipo } = this.state;
+    const doPeriodo = EVENTOS.filter((e) => periodo !== 'hoje' || e.dia === 0);
+    const selo = (f, t) => 'flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: ' + f + '; color: ' + t;
+
+    const periodos = [['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias']].map(([chave, nome]) => {
+      const ativo = periodo === chave;
+      return {
+        nome,
+        pressionado: ativo ? 'true' : 'false',
+        estilo: 'min-height: 40px; border: 0; border-radius: 9px; font: inherit; font-weight: 500; cursor: pointer; ' + (ativo ? 'background: #24221f; color: #ffffff;' : 'background: transparent; color: #4b4a48;'),
+        escolher: () => this.setState({ periodo: chave }),
+      };
+    });
+
+    const contar = (f) => doPeriodo.filter(f).length;
+    const resumo = [
+      ['Para tratar', '#e11d2e', contar((e) => e.sit === 'novo'), true],
+      ['Em análise', '#2f6fd6', contar((e) => e.sit === 'em_analise'), false],
+      ['Tratados', '#2a9d4f', contar((e) => e.sit === 'tratado'), false],
+      ['Descanso curto', '#3b4a60', contar((e) => e.sit === 'escala'), false],
+    ].map(([nome, cor, numero, destaque]) => ({
+      nome,
+      numero,
+      bolinha: 'width: 8px; height: 8px; border-radius: 50%; background: ' + cor,
+      estilo: 'display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; ' + (destaque && numero > 0 ? 'background: #fef3f4; border: 2px solid #e11d2e;' : 'background: #ffffff; border: 2px solid #ebedf0;'),
+    }));
+
+    const decorar = (e) => {
+      const g = GRAV[e.grav];
+      const t = TIPO[e.tipo];
+      const s = SIT[e.sit];
+      const calmo = e.sit === 'tratado';
+      return {
+        ...e,
+        tipoNome: t.nome,
+        p1: t.p[0], p2: t.p[1], p3: t.p[2],
+        gravNome: g.nome,
+        seloGrav: selo(g.claro, g.texto),
+        sitNome: s[0],
+        seloSit: selo(s[1], s[2]),
+        quando: QUANDO[String(e.dia)] + ', ' + e.hora,
+        tile: 'flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: ' + g.claro + '; color: ' + g.texto,
+        tileP: 'flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; ' + (calmo ? 'background: #f0f1f3; color: #6b7380' : 'background: ' + g.claro + '; color: ' + g.texto),
+        linha: 'display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 16px; border-top: 1px solid #f0f1f3; color: ' + (calmo ? '#5b6472' : '#1a202b'),
+      };
+    };
+
+    const novos = doPeriodo
+      .filter((e) => e.sit === 'novo' && !e.agrupado)
+      .sort((a, b) => GRAV[a.grav].ordem - GRAV[b.grav].ordem)
+      .map((e) => ({ ...decorar(e), temJunto: !!e.junto, junto: e.junto || '', verRotulo: e.tipo === 'freada' ? 'Ver vídeo e mapa' : 'Ver vídeo' }));
+    const totalNovos = contar((e) => e.sit === 'novo');
+
+    const filtrados = doPeriodo.filter((e) => !tipo || e.tipo === tipo);
+    const dias = ['0', '-1', '-3']
+      .map((k) => ({ nome: DIAS[k], itens: filtrados.filter((e) => String(e.dia) === k).map(decorar) }))
+      .filter((d) => d.itens.length > 0);
+
+    const tipos = [['Todos', null]].concat(Object.keys(TIPO).map((k) => [TIPO[k].curto, k])).map(([nome, valor]) => {
+      const ativo = tipo === valor;
+      return {
+        nome,
+        numero: doPeriodo.filter((e) => !valor || e.tipo === valor).length,
+        pressionado: ativo ? 'true' : 'false',
+        estilo: 'flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; ' +
+          (ativo ? 'border: 1px solid #24221f; background: #24221f; color: #ffffff;' : 'border: 1px solid #e3e5e9; background: #ffffff; color: #4b4a48;'),
+        escolher: () => this.setState({ tipo: valor }),
+      };
+    });
+
+    return {
+      periodos,
+      resumo,
+      novos,
+      semNovos: novos.length === 0,
+      contagemNovos: totalNovos === 1 ? '1 novo' : totalNovos + ' novos',
+      temDescanso: doPeriodo.some((e) => e.tipo === 'descanso'),
+      tipos,
+      dias,
+      vazio: dias.length === 0,
+      contagemTodos: filtrados.length === 1 ? '1 evento' : filtrados.length + ' eventos',
+    };
+  }
+}
+</script>
+</body>
+</html>

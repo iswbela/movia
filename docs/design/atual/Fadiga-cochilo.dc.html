@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cochilo ao volante · Fadiga · Movia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#c8152a;text-decoration:none}a:hover{color:#a50f20}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #f5f6f8; color: #1a202b; font-family: Poppins, system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+  <aside style="flex: 1 1 224px; max-width: 224px; min-width: 200px; box-sizing: border-box; background: #ffffff; border-right: 1px solid #ebedf0; padding: 24px 16px; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 10px; margin: 0 8px 28px">
+      <span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 8px; background: #f1f2f4; display: grid; place-items: center; font-weight: 600; font-size: 12px; letter-spacing: 0.04em">IL</span>
+      <span style="font-weight: 600; font-size: 14px; line-height: 1.25">Irmãos Lessa</span>
+    </div>
+    <nav aria-label="Menu principal" style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>Início</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #24221f; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg><span style="flex: 1">Operação</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8986" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></a>
+      <div style="display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 24px; padding-left: 12px; border-left: 1px solid #dcdee2">
+        <a href="#" style="padding: 9px 12px; border-radius: 10px; color: #4b4a48; font-size: 14px">Escala do dia</a>
+        <a href="Fadiga.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 9px 12px; border-radius: 10px; background: #fdecea; color: #c6281a; font-weight: 600; font-size: 14px"><span style="flex: 1">Fadiga</span><span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e11d2e; color: #ffffff; font-size: 12px; font-weight: 600; display: grid; place-items: center">4</span></a>
+      </div>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"></rect><path d="M4 11h16M8 21v-3M16 21v-3"></path></svg>Viagens</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>Mapa</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>Alertas</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg>Cadastros</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18M15 15h2"></path></svg>Financeiro</a>
+      <div role="separator" style="height: 1px; margin: 14px 10px; background: #ebedf0"></div>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Relatórios</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Configurações</a>
+    </nav>
+    <img src="/_blob/21998e8495fdaa18b93a6913cabe57b6" alt="Movia" style="margin-top: auto; padding-top: 32px; align-self: flex-start; height: 22px; width: auto; margin-left: 10px; opacity: 0.8">
+  </aside>
+
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; background: #ffffff; border-bottom: 1px solid #ebedf0">
+      <button type="button" aria-label="Alertas" style="margin-left: auto; position: relative; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f5f6f8; display: grid; place-items: center; cursor: pointer">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24221f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        <span style="position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #e11d2e; border: 2px solid #f5f6f8"></span>
+      </button>
+      <button type="button" aria-haspopup="menu" style="display: flex; align-items: center; gap: 10px; padding: 2px 8px 2px 2px; border: 0; border-radius: 999px; background: transparent; font: inherit; color: #1a202b; cursor: pointer">
+        <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #24221f; color: #ffffff; display: grid; place-items: center; font-weight: 600; font-size: 14px">JR</span>
+        <span style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; text-align: left"><span style="font-weight: 600">Júlio Ramos</span><span style="color: #5b6472">Tráfego</span></span>
+      </button>
+    </header>
+
+    <main style="padding: 20px 32px 48px; max-width: 1400px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+        <a href="Fadiga.dc.html" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: #3a414d"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg>Todos os eventos</a>
+        <a href="#" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #dde0e5; background: #ffffff; color: #1a202b; font-weight: 500">Próximo para tratar: freada de Robson<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></a>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+        <span aria-hidden="true" style="flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: #fef3f4; color: #b3261a"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10c2.6 3.4 5.8 5 9.5 5s6.9-1.6 9.5-5"></path><path d="M6.5 13.6 5 16.2M12 15v3M17.5 13.6l1.5 2.6"></path></svg></span>
+        <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+          <span style="font-size: 13px; font-weight: 600; color: #5b6472">Fadiga · Câmera da cabine</span>
+          <h1 style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em">Cochilo ao volante · Reginaldo Tavares</h1>
+        </div>
+        <div style="display: flex; gap: 8px; margin-left: 4px">
+          <span style="display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #fef3f4; color: #b3261a">Grave</span>
+          <span style="{{ seloSit }}">{{ sitNome }}</span>
+        </div>
+      </div>
+
+      <section aria-label="O que houve" style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; padding: 24px 28px; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: flex-start">
+          <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 13px; font-weight: 600; color: #5b6472">O que houve</span>
+            <p style="margin: 0; font-size: 24px; font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; text-wrap: pretty">A câmera da cabine detectou os <b style="font-weight: 700; color: #b3261a">olhos fechados por 2,4 segundos</b> a <b style="font-weight: 700">61 km/h</b>.</p>
+            <p style="margin: 0; display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; background: #fff8e1; color: #7a5600; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>É o 2º alerta dele nesta viagem.</p>
+          </div>
+          <div style="flex: 0 1 300px; display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 16px; background: #fef3f4">
+            <span style="font-size: 13px; font-weight: 600; color: #8e1020">De olhos fechados, o ônibus andou</span>
+            <span style="font-size: 32px; font-weight: 600; line-height: 1.05; color: #b3261a">41 metros</span>
+            <span style="font-size: 13px; color: #8e1020">2,4 s a 61 km/h. Cochilo é sempre grave.</span>
+          </div>
+        </div>
+        <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; padding-top: 18px; border-top: 1px solid #f0f1f3">
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5b6472">Quando</dt><dd style="margin: 0; font-weight: 600">Ontem, 22:41:05</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5b6472">Ônibus</dt><dd style="margin: 0; font-weight: 600"><a href="#" style="color: inherit; text-decoration: underline; text-decoration-color: #dde0e5; text-underline-offset: 3px">1002</a></dd></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5b6472">Viagem</dt><dd style="margin: 0; font-weight: 600">Volta 047</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5b6472">Local</dt><dd style="margin: 0; font-weight: 600">BR-040, perto do Trevo de Ouro Preto</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #5b6472">Velocidade</dt><dd style="margin: 0; font-weight: 600">61 km/h</dd></div>
+        </dl>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+
+        <!-- Evidência: só a câmera da cabine; ao lado, os alertas da mesma viagem -->
+        <section aria-label="Evidência" style="flex: 999 1 640px; min-width: 0; background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
+          <div style="background: #0d1014; padding: 16px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px">
+            <figure style="margin: 0; position: relative; border-radius: 12px; overflow: hidden; background: #000000">
+              <svg role="img" aria-label="Câmera da cabine: o motorista" viewBox="0 0 640 360" style="display: block; width: 100%; height: auto">
+                <rect x="0" y="0" width="640" height="360" fill="#14181e"></rect>
+                <rect x="200" y="40" width="240" height="320" rx="40" fill="#1b2027"></rect>
+                <g transform="{{ cabeca }}">
+                  <path d="M220 360 C228 268 268 236 320 236 C372 236 412 268 420 360 Z" fill="#2a3038"></path>
+                  <ellipse cx="320" cy="150" rx="52" ry="64" fill="#3d444e"></ellipse>
+                  <path d="M268 132 C270 92 300 80 322 80 C350 80 372 96 372 132 C356 114 300 112 268 132 Z" fill="#1f242b"></path>
+                  <g opacity="{{ abertos }}">
+                    <ellipse cx="300" cy="148" rx="8" ry="4.5" fill="#d9dee5"></ellipse>
+                    <ellipse cx="340" cy="148" rx="8" ry="4.5" fill="#d9dee5"></ellipse>
+                  </g>
+                  <path opacity="{{ fechados }}" d="M291 148 Q300 153 309 148 M331 148 Q340 153 349 148" stroke="#d9dee5" stroke-width="3" fill="none" stroke-linecap="round"></path>
+                  <path d="M306 186 Q320 192 334 186" stroke="#1f242b" stroke-width="4" fill="none" stroke-linecap="round"></path>
+                  <rect x="258" y="78" width="124" height="146" rx="6" fill="none" stroke="{{ caixaCor }}" stroke-width="3"></rect>
+                  <rect x="258" y="54" width="{{ caixaRotuloL }}" height="22" rx="4" fill="{{ caixaCor }}"></rect>
+                  <text x="266" y="70" fill="#ffffff" font-size="14" font-weight="600" font-family="Poppins, sans-serif">{{ caixaRotulo }}</text>
+                </g>
+                <path d="M150 352 Q320 270 490 352" stroke="#4a525e" stroke-width="16" fill="none" stroke-linecap="round"></path>
+                <text x="18" y="30" fill="#e8ecf1" font-size="15" font-family="ui-monospace, monospace">CABINE  05/10/2026  {{ relogio }}</text>
+                <text x="18" y="340" fill="#e8ecf1" font-size="22" font-weight="700" font-family="ui-monospace, monospace">{{ velocidadeTexto }}</text>
+              </svg>
+              <span style="position: absolute; top: 10px; right: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #e8ecf1; font-size: 12px; font-weight: 500">Vídeo de exemplo</span>
+            </figure>
+            <div style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; border-radius: 12px; background: #161b22; color: #e8ecf1">
+              <span style="font-size: 13px; font-weight: 600; color: #c3c8d0">Nesta viagem · volta 047</span>
+              <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0">
+                <li style="display: flex; gap: 12px; padding-bottom: 16px; position: relative">
+                  <span aria-hidden="true" style="position: absolute; left: 5px; top: 16px; bottom: 0; width: 2px; background: #2e3540"></span>
+                  <span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; background: #d9a300"></span>
+                  <span style="display: flex; flex-direction: column; line-height: 1.35"><span style="font-weight: 600">22:36 · Bocejos repetidos</span><span style="font-size: 12px; color: #c3c8d0">Leve · Praça do Cardoso</span></span>
+                </li>
+                <li style="display: flex; gap: 12px">
+                  <span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; background: #e11d2e; box-shadow: 0 0 0 4px rgba(225,29,46,0.25)"></span>
+                  <span style="display: flex; flex-direction: column; line-height: 1.35"><span style="font-weight: 600">22:41 · Cochilo ao volante</span><span style="font-size: 12px; color: #c3c8d0">Grave · este evento</span></span>
+                </li>
+              </ol>
+              <span style="margin-top: auto; font-size: 12px; color: #9aa1ac">Cochilo vem só da câmera da cabine: este evento não tem mapa nem câmera frontal.</span>
+            </div>
+          </div>
+
+          <div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px">
+              <button type="button" aria-label="{{ rotuloPlay }}" onClick="{{ alternar }}" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #24221f; color: #ffffff; display: grid; place-items: center; cursor: pointer">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="{{ iconePlay }}" fill="currentColor"></path></svg>
+              </button>
+              <div style="display: flex; flex-direction: column; line-height: 1.3">
+                <span style="font-weight: 600">{{ relogio }}</span>
+                <span style="font-size: 12px; color: #5b6472">{{ tempoTexto }}</span>
+              </div>
+              <div style="display: flex; flex-direction: column; line-height: 1.3; padding-left: 16px; border-left: 1px solid #ebedf0">
+                <span style="font-weight: 600">{{ velocidadeTexto }}</span>
+                <span style="font-size: 12px; color: #5b6472">velocidade neste instante</span>
+              </div>
+              <button type="button" onClick="{{ irAoEvento }}" style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #dde0e5; background: #ffffff; color: #1a202b; font: inherit; font-weight: 500; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h12M12 6l6 6-6 6"></path></svg>Ir para o cochilo</button>
+            </div>
+            <div style="position: relative">
+              <svg role="img" aria-label="Velocidade ao longo dos 20 segundos, com a faixa do cochilo" viewBox="0 0 800 200" style="display: block; width: 100%; height: auto">
+                <rect x="{{ faixaX }}" y="14" width="{{ faixaL }}" height="156" fill="#fef3f4"></rect>
+                <text x="{{ faixaTx }}" y="30" font-size="12" font-weight="600" fill="#b3261a" font-family="Poppins, sans-serif">Olhos fechados · 2,4 s</text>
+                <path d="M48 170 H784 M48 125.4 H784 M48 80.9 H784 M48 36.3 H784" stroke="#eef0f2" stroke-width="1"></path>
+                <text x="40" y="174" text-anchor="end" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">0</text>
+                <text x="40" y="129" text-anchor="end" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">20</text>
+                <text x="40" y="85" text-anchor="end" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">40</text>
+                <text x="40" y="40" text-anchor="end" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">60</text>
+                <text x="48" y="192" text-anchor="middle" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">0 s</text>
+                <text x="232" y="192" text-anchor="middle" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">5 s</text>
+                <text x="416" y="192" text-anchor="middle" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">10 s</text>
+                <text x="600" y="192" text-anchor="middle" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">15 s</text>
+                <text x="784" y="192" text-anchor="middle" font-size="11" fill="#6b7380" font-family="Poppins, sans-serif">20 s</text>
+                <path d="{{ area }}" fill="#2f6fd6" opacity="0.08"></path>
+                <path d="{{ linha }}" stroke="#2f6fd6" stroke-width="2.4" fill="none" stroke-linejoin="round"></path>
+                <path d="{{ agulha }}" stroke="#1a202b" stroke-width="2"></path>
+                <circle cx="{{ agulhaX }}" cy="{{ agulhaY }}" r="5.5" fill="#1a202b" stroke="#ffffff" stroke-width="2"></circle>
+                <rect x="{{ alcaX }}" y="164" width="12" height="12" rx="3" fill="#1a202b"></rect>
+              </svg>
+              <input type="range" min="0" max="20" step="0.1" value="{{ t }}" onChange="{{ mover }}" aria-label="Momento do trecho" aria-valuetext="{{ tempoTexto }}" style="position: absolute; left: 6%; width: 92%; top: 0; height: 88%; margin: 0; opacity: 0; cursor: ew-resize">
+            </div>
+            <span style="font-size: 13px; color: #5b6472">Arraste no gráfico para mover o vídeo. A velocidade não caiu durante o cochilo: o ônibus seguiu a 61 km/h sem ninguém olhando a estrada.</span>
+          </div>
+        </section>
+
+        <aside style="flex: 1 1 340px; max-width: 400px; min-width: 300px; display: flex; flex-direction: column; gap: 20px">
+          <section aria-label="Tratativa" style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600">Tratativa</h2>
+            <sc-if value="{{ temTratativa }}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #f5f6f8; color: #1a202b">{{ tratativa }}</p>
+            </sc-if>
+            <label for="texto-tratativa" style="font-size: 13px; font-weight: 600; color: #252b36">{{ rotuloCampo }}</label>
+            <textarea id="texto-tratativa" value="{{ texto }}" onChange="{{ digitar }}" aria-invalid="{{ invalido }}" aria-describedby="erro-tratativa" placeholder="Ex.: conversei com o motorista; folga amanhã." rows="4" style="{{ campoEstilo }}"></textarea>
+            <sc-if value="{{ temErro }}" hint-placeholder-val="{{ false }}">
+              <p id="erro-tratativa" style="margin: -4px 0 0; font-size: 13px; color: #8e1020">{{ erro }}</p>
+            </sc-if>
+            <sc-if value="{{ aberto }}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <button type="button" onClick="{{ tratar }}" style="height: 44px; border: 1px solid #e11d2e; border-radius: 10px; background: #e11d2e; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer">Marcar como tratado</button>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                  <sc-if value="{{ ehNovo }}" hint-placeholder-val="{{ true }}">
+                    <button type="button" onClick="{{ analisar }}" style="height: 40px; border: 1px solid #dde0e5; border-radius: 10px; background: #ffffff; color: #1a202b; font: inherit; font-weight: 500; cursor: pointer">Colocar em análise</button>
+                  </sc-if>
+                  <button type="button" onClick="{{ falso }}" style="height: 40px; border: 1px solid #dde0e5; border-radius: 10px; background: #ffffff; color: #1a202b; font: inherit; font-weight: 500; cursor: pointer">Falso alarme</button>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ fechado }}" hint-placeholder-val="{{ false }}">
+              <button type="button" onClick="{{ reabrir }}" style="height: 40px; border: 1px solid #dde0e5; border-radius: 10px; background: #ffffff; color: #1a202b; font: inherit; font-weight: 500; cursor: pointer">Voltar para análise</button>
+            </sc-if>
+          </section>
+
+          <section aria-label="Histórico" style="flex: 1 1 auto; background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600">Histórico</h2>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+              <sc-for list="{{ historico }}" as="h" hint-placeholder-count="1">
+                <li style="display: flex; gap: 12px">
+                  <span aria-hidden="true" style="flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: {{ h.cor }}"></span>
+                  <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                    <span style="font-weight: 600">{{ h.linha }}</span>
+                    <span style="font-size: 12px; color: #5b6472">{{ h.quando }} · {{ h.autor }}</span>
+                    <sc-if value="{{ h.temTexto }}" hint-placeholder-val="{{ false }}">
+                      <span style="font-size: 13px; color: #3a414d">“{{ h.texto }}”</span>
+                    </sc-if>
+                  </span>
+                </li>
+              </sc-for>
+            </ol>
+          </section>
+
+          <section aria-label="Outros sinais de Reginaldo Tavares" style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600">Outros sinais de Reginaldo</h2>
+            <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px; margin: 0 -8px; border-radius: 12px; color: #1a202b">
+              <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #fff8e1; color: #7a5600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"></path><path d="M8 9.5h2M14 9.5h2"></path><path d="M10 15.5a2 2.5 0 1 0 4 0a2 2.5 0 1 0-4 0"></path></svg></span>
+              <span style="flex: 1; display: flex; flex-direction: column; line-height: 1.35"><span style="font-weight: 600">Bocejos repetidos · Novo</span><span style="font-size: 13px; color: #5b6472">Ontem, 22:36, mesma viagem</span></span>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa1ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+            </a>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      t: 7,
+      tocando: false,
+      sit: 'novo',
+      texto: '',
+      erro: '',
+      tratativa: '',
+      historico: [{ quando: '05/10, 22:41', autor: 'Câmera da cabine do 1002', linha: 'Evento registrado', texto: '', para: 'novo' }],
+    };
+  }
+
+  componentWillUnmount() {
+    if (this.relogio) clearInterval(this.relogio);
+  }
+
+  vel(t) {
+    const base = 61 + 0.8 * Math.sin(t * 0.9);
+    return t <= 12.4 ? base : base - 3 * (t - 12.4) / 7.6;
+  }
+
+  alternar() {
+    if (this.state.tocando) {
+      clearInterval(this.relogio);
+      this.setState({ tocando: false });
+      return;
+    }
+    const inicio = this.state.t >= 20 ? 0 : this.state.t;
+    this.setState({ tocando: true, t: inicio });
+    this.relogio = setInterval(() => {
+      const t = Math.round((this.state.t + 0.1) * 10) / 10;
+      if (t >= 20) { clearInterval(this.relogio); this.setState({ t: 20, tocando: false }); }
+      else this.setState({ t });
+    }, 100);
+  }
+
+  mudar(para) {
+    const { sit, texto, historico } = this.state;
+    const precisa = para === 'tratado' || para === 'falso_alarme' || sit === 'tratado' || sit === 'falso_alarme';
+    if (precisa && !texto.trim()) {
+      const erro = para === 'tratado' ? 'Escreva o que foi feito com o motorista.' : para === 'falso_alarme' ? 'Escreva por que é falso alarme.' : 'Escreva o motivo para reabrir.';
+      this.setState({ erro });
+      return;
+    }
+    const linha = { novo: 'Novo', em_analise: 'Em análise', tratado: 'Tratado', falso_alarme: 'Falso alarme' };
+    this.setState({
+      sit: para,
+      erro: '',
+      texto: '',
+      tratativa: para === 'tratado' || para === 'falso_alarme' ? texto.trim() : this.state.tratativa,
+      historico: [{ quando: 'Agora', autor: 'Júlio Ramos', linha: linha[sit] + ' → ' + linha[para], texto: texto.trim(), para }].concat(historico),
+    });
+  }
+
+  renderVals() {
+    const { t, tocando, sit, texto, erro, tratativa, historico } = this.state;
+    const X0 = 48, X1 = 784, Y0 = 14, Y1 = 170, VMAX = 70;
+    const x = (s) => X0 + (s / 20) * (X1 - X0);
+    const y = (v) => Y1 - (v / VMAX) * (Y1 - Y0);
+    const pts = [];
+    for (let s = 0; s <= 20.001; s += 0.25) pts.push([x(s), y(this.vel(s))]);
+    const linha = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
+    const area = linha + ' L' + X1 + ' ' + Y1 + ' L' + X0 + ' ' + Y1 + ' Z';
+
+    const noEvento = t >= 10 && t <= 12.4;
+    const incl = noEvento ? Math.min(1, (t - 10) / 0.8) * 9 : (t > 12.4 && t < 13.2 ? (1 - (t - 12.4) / 0.8) * 9 : 0);
+    const v = this.vel(t);
+    const s = 55 + Math.floor(t);
+    const relogio = s >= 60 ? '22:41:' + String(s - 60).padStart(2, '0') : '22:40:' + String(s).padStart(2, '0');
+    const fmt = (n) => '00:' + n.toFixed(1).padStart(4, '0').replace('.', ',');
+
+    const SIT = {
+      novo: ['Novo', '#24221f', '#ffffff'],
+      em_analise: ['Em análise', '#e8eefb', '#2456a8'],
+      tratado: ['Tratado', '#eaf6ef', '#1b6b33'],
+      falso_alarme: ['Falso alarme', '#f0f1f3', '#4b4a48'],
+    };
+    const COR = { novo: '#9aa1ac', em_analise: '#2f6fd6', tratado: '#2a9d4f', falso_alarme: '#6b7380' };
+    const fechado = sit === 'tratado' || sit === 'falso_alarme';
+
+    return {
+      t,
+      relogio,
+      tempoTexto: fmt(t) + ' de 00:20,0',
+      velocidadeTexto: Math.round(v) + ' km/h',
+      rotuloPlay: tocando ? 'Pausar' : 'Reproduzir',
+      iconePlay: tocando ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5.5v13l10.5-6.5z',
+      alternar: () => this.alternar(),
+      mover: (e) => { if (this.relogio) clearInterval(this.relogio); this.setState({ t: Number(e.target.value), tocando: false }); },
+      irAoEvento: () => { if (this.relogio) clearInterval(this.relogio); this.setState({ t: 10.2, tocando: false }); },
+      linha,
+      area,
+      faixaX: x(10).toFixed(1),
+      faixaL: (x(12.4) - x(10)).toFixed(1),
+      faixaTx: (x(10) + 6).toFixed(1),
+      agulha: 'M' + x(t).toFixed(1) + ' ' + Y0 + ' V' + Y1,
+      agulhaX: x(t).toFixed(1),
+      agulhaY: y(v).toFixed(1),
+      alcaX: (x(t) - 6).toFixed(1),
+      cabeca: 'rotate(' + incl.toFixed(1) + ' 320 230) translate(0 ' + (incl * 0.8).toFixed(1) + ')',
+      abertos: noEvento ? 0 : 1,
+      fechados: noEvento ? 1 : 0,
+      caixaCor: noEvento ? '#e11d2e' : '#2a9d4f',
+      caixaRotulo: noEvento ? 'Olhos fechados' : 'Rosto detectado',
+      caixaRotuloL: noEvento ? 126 : 138,
+      sitNome: SIT[sit][0],
+      seloSit: 'display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: ' + SIT[sit][1] + '; color: ' + SIT[sit][2],
+      aberto: !fechado,
+      fechado,
+      ehNovo: sit === 'novo',
+      temTratativa: !!tratativa,
+      tratativa,
+      rotuloCampo: fechado ? 'Motivo para reabrir' : 'O que foi feito com o motorista',
+      texto,
+      digitar: (e) => this.setState({ texto: e.target.value, erro: '' }),
+      temErro: !!erro,
+      erro,
+      invalido: erro ? 'true' : 'false',
+      campoEstilo: 'box-sizing: border-box; width: 100%; resize: vertical; min-height: 96px; padding: 10px 12px; border-radius: 10px; font: inherit; color: #1a202b; border: 1px solid ' + (erro ? '#c8152a' : '#dde0e5') + '; background: ' + (erro ? '#fef3f4' : '#ffffff'),
+      tratar: () => this.mudar('tratado'),
+      analisar: () => this.mudar('em_analise'),
+      falso: () => this.mudar('falso_alarme'),
+      reabrir: () => this.mudar('em_analise'),
+      historico: historico.map((h) => ({ ...h, temTexto: !!h.texto, cor: COR[h.para] })),
+    };
+  }
+}
+</script>
+</body>
+</html>

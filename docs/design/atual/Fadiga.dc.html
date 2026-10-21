@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fadiga · Movia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#c8152a;text-decoration:none}a:hover{color:#a50f20}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #f5f6f8; color: #1a202b; font-family: Poppins, system-ui, sans-serif; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+  <!-- Menu lateral: Operação aberta, Fadiga ativa -->
+  <aside style="flex: 1 1 224px; max-width: 224px; min-width: 200px; box-sizing: border-box; background: #ffffff; border-right: 1px solid #ebedf0; padding: 24px 16px; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 10px; margin: 0 8px 28px">
+      <span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 8px; background: #f1f2f4; display: grid; place-items: center; font-weight: 600; font-size: 12px; letter-spacing: 0.04em">IL</span>
+      <span style="font-weight: 600; font-size: 14px; line-height: 1.25">Irmãos Lessa</span>
+    </div>
+    <nav aria-label="Menu principal" style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>Início</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #24221f; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg><span style="flex: 1">Operação</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8986" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></a>
+      <div style="display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 24px; padding-left: 12px; border-left: 1px solid #dcdee2">
+        <a href="#" style="padding: 9px 12px; border-radius: 10px; color: #4b4a48; font-size: 14px">Escala do dia</a>
+        <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 9px 12px; border-radius: 10px; background: #fdecea; color: #c6281a; font-weight: 600; font-size: 14px"><span style="flex: 1">Fadiga</span><span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e11d2e; color: #ffffff; font-size: 12px; font-weight: 600; display: grid; place-items: center">4</span></a>
+      </div>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"></rect><path d="M4 11h16M8 21v-3M16 21v-3"></path></svg>Viagens</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>Mapa</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>Alertas</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg>Cadastros</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18M15 15h2"></path></svg>Financeiro</a>
+      <div role="separator" style="height: 1px; margin: 14px 10px; background: #ebedf0"></div>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Relatórios</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #4b4a48"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Configurações</a>
+    </nav>
+    <img src="/_blob/21998e8495fdaa18b93a6913cabe57b6" alt="Movia" style="margin-top: auto; padding-top: 32px; align-self: flex-start; height: 22px; width: auto; margin-left: 10px; opacity: 0.8">
+  </aside>
+
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; background: #ffffff; border-bottom: 1px solid #ebedf0">
+      <button type="button" aria-label="Alertas" style="margin-left: auto; position: relative; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f5f6f8; display: grid; place-items: center; cursor: pointer">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24221f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        <span style="position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #e11d2e; border: 2px solid #f5f6f8"></span>
+      </button>
+      <button type="button" aria-haspopup="menu" style="display: flex; align-items: center; gap: 10px; padding: 2px 8px 2px 2px; border: 0; border-radius: 999px; background: transparent; font: inherit; color: #1a202b; cursor: pointer">
+        <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #24221f; color: #ffffff; display: grid; place-items: center; font-weight: 600; font-size: 14px">RL</span>
+        <span style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; text-align: left"><span style="font-weight: 600">Ronaldo Lessa</span><span style="color: #5b6472">Diretor</span></span>
+      </button>
+    </header>
+
+    <main style="padding: 24px 32px 48px; max-width: 1400px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+
+      <!-- Cabeçalho: título e período -->
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; font-weight: 600; color: #5b6472">Operação · Fadiga</span>
+          <h1 style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em">Sinais de cansaço e direção arriscada</h1>
+        </div>
+        <div role="group" aria-label="Período" style="display: inline-flex; padding: 4px; gap: 4px; border-radius: 12px; background: #ffffff; border: 1px solid #ebedf0">
+          <sc-for list="{{ periodos }}" as="p" hint-placeholder-count="3">
+            <button type="button" aria-pressed="{{ p.pressionado }}" onClick="{{ p.escolher }}" style="{{ p.estilo }}">{{ p.nome }}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- Resumo pela situação: o que pede ação vem primeiro; clicar filtra a lista de baixo -->
+      <section aria-label="Resumo do período" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+        <sc-for list="{{ resumo }}" as="c" hint-placeholder-count="4">
+          <button type="button" aria-pressed="{{ c.pressionado }}" onClick="{{ c.escolher }}" style="{{ c.estilo }}">
+            <span style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #3a414d"><span aria-hidden="true" style="{{ c.bolinha }}"></span>{{ c.nome }}</span>
+            <span style="font-size: 32px; font-weight: 600; line-height: 1.05; color: #1a202b">{{ c.numero }}</span>
+            <span style="font-size: 13px; color: #5b6472; text-wrap: pretty">{{ c.regra }}</span>
+          </button>
+        </sc-for>
+      </section>
+
+      <!-- Para tratar agora: os novos, do mais grave para o mais leve -->
+      <section aria-label="Para tratar agora" style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; overflow: hidden">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px 24px; border-bottom: 1px solid #f0f1f3">
+          <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #e11d2e"></span>
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600">Para tratar agora</h2>
+          <span style="font-size: 13px; color: #5b6472">{{ contagemNovos }}</span>
+          <span style="margin-left: auto; font-size: 13px; color: #5b6472">Do mais grave para o mais leve. Ligue para o motorista e registre o que foi feito.</span>
+        </div>
+        <sc-if value="{{ semNovos }}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; padding: 28px 24px; display: flex; align-items: center; gap: 10px; color: #3a414d"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2a9d4f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Nada novo para tratar no período.</p>
+        </sc-if>
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <sc-for list="{{ novos }}" as="i" hint-placeholder-count="3">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 24px; border-top: 1px solid #f0f1f3">
+              <span aria-hidden="true" style="{{ i.tile }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ i.p1 }}"></path><path d="{{ i.p2 }}"></path><path d="{{ i.p3 }}"></path></svg></span>
+              <span style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <span style="font-size: 15px; font-weight: 600">{{ i.titulo }}</span>
+                  <span style="{{ i.seloGrav }}">{{ i.gravNome }}</span>
+                </span>
+                <span style="font-size: 14px; color: #1a202b">{{ i.frase }}</span>
+                <span style="font-size: 13px; color: #5b6472">{{ i.meta }}</span>
+                <sc-if value="{{ i.temJunto }}" hint-placeholder-val="{{ false }}">
+                  <span style="display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; margin-top: 4px; padding: 4px 10px; border-radius: 8px; background: #fff8e1; color: #7a5600; font-size: 13px; font-weight: 500"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>{{ i.junto }}</span>
+                </sc-if>
+              </span>
+              <span style="flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 280px">
+                <a href="{{ i.link }}" aria-label="Ver a evidência: {{ i.titulo }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #dde0e5; background: #ffffff; color: #1a202b; font-weight: 500; white-space: nowrap"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"></path></svg>{{ i.verRotulo }}</a>
+                <a href="{{ i.link }}" aria-label="Tratar: {{ i.titulo }}" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid #e11d2e; border-radius: 10px; background: #e11d2e; color: #ffffff; font-weight: 600; white-space: nowrap">Tratar</a>
+              </span>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+
+      <!-- Descanso curto: não tem tratativa, resolve na escala -->
+      <sc-if value="{{ temDescanso }}" hint-placeholder-val="{{ true }}">
+        <section aria-label="Descanso curto na escala" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; padding: 18px 24px">
+          <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #e8edf4; color: #3b4a60"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"></path><path d="M12 7v5l3.5 2"></path></svg></span>
+          <span style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <span style="font-size: 15px; font-weight: 600">Descanso curto · Paulo Barbosa</span>
+              <span style="display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e8edf4; color: #3b4a60">Na escala de hoje</span>
+            </span>
+            <span style="font-size: 14px">Descansou só <b style="font-weight: 600">9:50</b> nas 24 horas antes da volta 037 (18:05). Mínimo: 11:00.</span>
+            <span style="font-size: 13px; color: #5b6472">Não tem tratativa: troque o motorista da volta 037 na Escala do dia.</span>
+          </span>
+          <span style="flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 280px">
+            <a href="Fadiga-descanso.dc.html" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #dde0e5; background: #ffffff; color: #1a202b; font-weight: 500; white-space: nowrap">Ver as viagens</a>
+            <a href="#" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid #e11d2e; border-radius: 10px; background: #e11d2e; color: #ffffff; font-weight: 600; white-space: nowrap">Abrir a escala</a>
+          </span>
+        </section>
+      </sc-if>
+
+      <!-- Todos os eventos do período, por dia -->
+      <section aria-label="Todos os eventos" style="background: #ffffff; border: 1px solid #ebedf0; border-radius: 20px; overflow: hidden">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 1px solid #f0f1f3">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600">Todos os eventos</h2>
+          <span style="font-size: 13px; color: #5b6472">{{ contagemTodos }}</span>
+          <sc-if value="{{ temFiltroSit }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ limparSit }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #24221f; background: #24221f; color: #ffffff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{ nomeFiltroSit }}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </sc-if>
+          <div role="group" aria-label="Filtrar por tipo" style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{ tipos }}" as="k" hint-placeholder-count="6">
+              <button type="button" aria-pressed="{{ k.pressionado }}" onClick="{{ k.escolher }}" style="{{ k.estilo }}">{{ k.nome }}<span style="{{ k.numEstilo }}">{{ k.numero }}</span></button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="overflow-x: auto">
+          <div style="min-width: 1000px">
+            <div style="display: grid; grid-template-columns: 72px minmax(0, 2.4fr) minmax(0, 1.3fr) 128px 92px 132px 120px 20px; gap: 16px; align-items: center; padding: 10px 24px; font-size: 12px; font-weight: 600; color: #5b6472; text-transform: uppercase; letter-spacing: 0.04em; background: #f9f9fa">
+              <span>Hora</span><span>Evento</span><span>Motorista</span><span>Ônibus · viagem</span><span>Gravidade</span><span>Evidência</span><span>Situação</span><span></span>
+            </div>
+            <sc-if value="{{ vazio }}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0; padding: 32px 24px; text-align: center; color: #5b6472">Nenhum evento com esses filtros.</p>
+            </sc-if>
+            <sc-for list="{{ dias }}" as="d" hint-placeholder-count="3">
+              <div style="padding: 14px 24px 8px; font-size: 13px; font-weight: 600; color: #3a414d; border-top: 1px solid #f0f1f3">{{ d.nome }}</div>
+              <sc-for list="{{ d.itens }}" as="i" hint-placeholder-count="3">
+                <a href="{{ i.link }}" style="{{ i.linha }}">
+                  <span style="display: flex; flex-direction: column; line-height: 1.3"><span style="font-weight: 600">{{ i.hora }}</span><span style="font-size: 12px; color: #5b6472">{{ i.horaApoio }}</span></span>
+                  <span style="display: flex; align-items: center; gap: 12px; min-width: 0">
+                    <span aria-hidden="true" style="{{ i.tileP }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ i.p1 }}"></path><path d="{{ i.p2 }}"></path><path d="{{ i.p3 }}"></path></svg></span>
+                    <span style="display: flex; flex-direction: column; min-width: 0; line-height: 1.35">
+                      <span style="font-weight: 600">{{ i.tipoNome }}</span>
+                      <span style="font-size: 13px; color: #5b6472; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ i.local }}</span>
+                    </span>
+                  </span>
+                  <span>{{ i.mot }}</span>
+                  <span style="color: #3a414d">{{ i.onibusViagem }}</span>
+                  <span><span style="{{ i.seloGrav }}">{{ i.gravNome }}</span></span>
+                  <span style="display: flex; gap: 6px; color: #5b6472">
+                    <sc-for list="{{ i.evs }}" as="e" hint-placeholder-count="3">
+                      <span title="{{ e.nome }}" style="width: 28px; height: 28px; border-radius: 8px; background: #f0f1f3; display: grid; place-items: center"><svg role="img" aria-label="{{ e.nome }}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ e.p1 }}"></path><path d="{{ e.p2 }}"></path></svg></span>
+                    </sc-for>
+                  </span>
+                  <span><span style="{{ i.seloSit }}">{{ i.sitNome }}</span></span>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa1ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+                </a>
+              </sc-for>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <p style="margin: 0; font-size: 13px; color: #5b6472">Cochilo, celular e bocejo vêm da câmera da cabine. Freada brusca vem da telemetria do ônibus. Descanso curto é calculado pela escala.</p>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { periodo: '7', tipo: null, sit: null };
+  }
+
+  renderVals() {
+    const GRAV = {
+      grave: { nome: 'Grave', ordem: 0, cor: '#e11d2e', claro: '#fef3f4', texto: '#b3261a' },
+      media: { nome: 'Média', ordem: 1, cor: '#e0702a', claro: '#fff5ea', texto: '#a3470a' },
+      leve: { nome: 'Leve', ordem: 2, cor: '#d9a300', claro: '#fff8e1', texto: '#7a5600' },
+    };
+    const SIT = {
+      novo: { nome: 'Novo', fundo: '#24221f', texto: '#ffffff' },
+      em_analise: { nome: 'Em análise', fundo: '#e8eefb', texto: '#2456a8' },
+      tratado: { nome: 'Tratado', fundo: '#eaf6ef', texto: '#1b6b33' },
+      falso_alarme: { nome: 'Falso alarme', fundo: '#f0f1f3', texto: '#4b4a48' },
+      escala: { nome: 'Na escala', fundo: '#e8edf4', texto: '#3b4a60' },
+    };
+    const TIPO = {
+      cochilo: { nome: 'Cochilo ao volante', curto: 'Cochilo', p: ['M2.5 10c2.6 3.4 5.8 5 9.5 5s6.9-1.6 9.5-5', 'M6.5 13.6 5 16.2M12 15v3M17.5 13.6l1.5 2.6', ''] },
+      celular: { nome: 'Uso do celular', curto: 'Celular', p: ['M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z', 'M11 18h2', ''] },
+      bocejo: { nome: 'Bocejos repetidos', curto: 'Bocejo', p: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M8 9.5h2M14 9.5h2', 'M10 15.5a2 2.5 0 1 0 4 0a2 2.5 0 1 0-4 0'] },
+      freada: { nome: 'Freada brusca', curto: 'Freada', p: ['M3.5 17a8.5 8.5 0 1 1 17 0', 'M12 17 8.5 11.5', 'M12 17h.01'] },
+      descanso: { nome: 'Descanso curto', curto: 'Descanso', p: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M12 7v5l3.5 2', ''] },
+    };
+    const EVI = {
+      cabine: { nome: 'Câmera da cabine', p1: 'M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 16.5z', p2: 'M15 10.5 21 7v10l-6-3.5' },
+      frontal: { nome: 'Câmera frontal', p1: 'M8 3 4 21M16 3l4 18', p2: 'M12 4v2M12 10v3M12 17v3' },
+      mapa: { nome: 'Mapa', p1: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z', p2: 'M9.5 9.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0' },
+      velocidade: { nome: 'Velocidade', p1: 'M3 3v18h18', p2: 'M7 14l4-4 3 3 5-6' },
+      escala: { nome: 'Escala', p1: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z', p2: 'M8 3v4M16 3v4M4 10h16' },
+    };
+    const CAM = ['cabine', 'velocidade'];
+    const FREADA = ['frontal', 'cabine', 'mapa', 'velocidade'];
+    const EVENTOS = [
+      { tipo: 'descanso', grav: 'media', mot: 'Paulo Barbosa', onibus: null, viagem: 'volta 037', dia: 0, hora: '18:05', horaApoio: 'saída', local: 'Calculado pela escala do dia', sit: 'escala', ev: ['escala'], link: 'Fadiga-descanso.dc.html' },
+      { tipo: 'freada', grav: 'leve', mot: 'Robson Bittencourt', onibus: '1014', viagem: '001', dia: 0, hora: '04:31', local: 'Trevo da MG-424, sentido Laticínios Vertente', sit: 'novo', ev: FREADA, frase: 'O ônibus foi de 46 para 30 km/h em 1,6 segundo (0,28 g).', link: '#' },
+      { tipo: 'freada', grav: 'media', mot: 'Sabrina Silva', onibus: '1005', viagem: '050', dia: 0, hora: '00:12', local: 'Av. Juiz Marco Túlio Isaac, 1500', sit: 'tratado', ev: FREADA, link: '#' },
+      { tipo: 'freada', grav: 'grave', mot: 'Paulo Barbosa', onibus: '1001', viagem: '046', dia: -1, hora: '22:52', local: 'Av. João César de Oliveira, 2500', sit: 'novo', ev: FREADA, frase: 'O ônibus foi de 58 para 6 km/h em 2,1 segundos (0,70 g).', link: 'Fadiga-freada.dc.html' },
+      { tipo: 'cochilo', grav: 'grave', mot: 'Reginaldo Tavares', onibus: '1002', viagem: '047', dia: -1, hora: '22:41', local: 'BR-040, perto do Trevo de Ouro Preto', sit: 'novo', ev: CAM, frase: 'Olhos fechados por 2,4 segundos a 61 km/h.', junto: 'É o 2º alerta dele nesta viagem: bocejos repetidos às 22:36.', link: 'Fadiga-cochilo.dc.html' },
+      { tipo: 'bocejo', grav: 'leve', mot: 'Reginaldo Tavares', onibus: '1002', viagem: '047', dia: -1, hora: '22:36', local: 'Praça do Cardoso', sit: 'novo', ev: CAM, agrupado: true, link: 'Fadiga-cochilo.dc.html' },
+      { tipo: 'celular', grav: 'media', mot: 'Leandro Fernandes', onibus: '1014', viagem: '019', dia: -1, hora: '12:58', local: 'Bairro Jardim Arizona', sit: 'em_analise', ev: CAM, link: '#' },
+      { tipo: 'cochilo', grav: 'grave', mot: 'Caio Barros', onibus: '1013', viagem: '044', dia: -3, hora: '21:58', local: 'Trevo da MG-424', sit: 'tratado', ev: CAM, link: '#' },
+    ];
+    const DIAS = { '0': 'Hoje · terça, 06/10', '-1': 'Ontem · segunda, 05/10', '-3': 'Sábado, 03/10' };
+    const QUANDO = { '0': 'Hoje', '-1': 'Ontem', '-3': '03/10' };
+    const { periodo, tipo, sit } = this.state;
+
+    const selo = (fundo, texto) => 'display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: ' + fundo + '; color: ' + texto;
+    const doPeriodo = EVENTOS.filter((e) => periodo !== 'hoje' || e.dia === 0);
+
+    const periodos = [['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias']].map(([chave, nome]) => {
+      const ativo = periodo === chave;
+      return {
+        nome,
+        pressionado: ativo ? 'true' : 'false',
+        estilo: 'min-height: 36px; padding: 0 16px; border: 0; border-radius: 9px; font: inherit; font-weight: 500; cursor: pointer; ' + (ativo ? 'background: #24221f; color: #ffffff;' : 'background: transparent; color: #4b4a48;'),
+        escolher: () => this.setState({ periodo: chave }),
+      };
+    });
+
+    const contar = (f) => doPeriodo.filter(f).length;
+    const novosGraves = contar((e) => e.sit === 'novo' && e.grav === 'grave');
+    const RES = [
+      { chave: 'novo', nome: 'Para tratar', cor: '#e11d2e', claro: '#fef3f4', numero: contar((e) => e.sit === 'novo'), regra: novosGraves === 1 ? '1 grave entre eles' : novosGraves > 1 ? novosGraves + ' graves entre eles' : 'Nenhum grave' },
+      { chave: 'em_analise', nome: 'Em análise', cor: '#2f6fd6', claro: '#e8eefb', numero: contar((e) => e.sit === 'em_analise'), regra: 'Alguém já está olhando' },
+      { chave: 'tratado', nome: 'Tratados', cor: '#2a9d4f', claro: '#eaf6ef', numero: contar((e) => e.sit === 'tratado' || e.sit === 'falso_alarme'), regra: 'Com tratativa ou falso alarme' },
+      { chave: 'escala', nome: 'Descanso curto', cor: '#3b4a60', claro: '#e8edf4', numero: contar((e) => e.sit === 'escala'), regra: 'Resolve-se trocando o motorista na escala' },
+    ];
+    const resumo = RES.map((r) => {
+      const ativo = sit === r.chave;
+      return {
+        nome: r.nome,
+        numero: r.numero,
+        regra: r.regra,
+        pressionado: ativo ? 'true' : 'false',
+        bolinha: 'width: 10px; height: 10px; border-radius: 50%; background: ' + r.cor,
+        estilo: 'display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 20px; border-radius: 16px; font: inherit; text-align: left; cursor: pointer; ' +
+          (ativo ? 'background: ' + r.claro + '; border: 2px solid ' + r.cor + ';' : 'background: #ffffff; border: 2px solid #ebedf0;'),
+        escolher: () => this.setState({ sit: ativo ? null : r.chave }),
+      };
+    });
+
+    const decorar = (e) => {
+      const g = GRAV[e.grav];
+      const t = TIPO[e.tipo];
+      const s = SIT[e.sit];
+      const calmo = e.sit === 'tratado' || e.sit === 'falso_alarme';
+      return {
+        ...e,
+        tipoNome: t.nome,
+        p1: t.p[0], p2: t.p[1], p3: t.p[2],
+        gravNome: g.nome,
+        seloGrav: selo(g.claro, g.texto),
+        sitNome: s.nome,
+        seloSit: selo(s.fundo, s.texto),
+        mot: e.mot,
+        onibusViagem: e.onibus ? e.onibus + ' · ' + e.viagem : e.viagem,
+        horaApoio: e.horaApoio || '',
+        evs: e.ev.map((k) => EVI[k]),
+        tile: 'flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: ' + g.claro + '; color: ' + g.texto,
+        tileP: 'flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; ' + (calmo ? 'background: #f0f1f3; color: #6b7380' : 'background: ' + g.claro + '; color: ' + g.texto),
+        linha: 'display: grid; grid-template-columns: 72px minmax(0, 2.4fr) minmax(0, 1.3fr) 128px 92px 132px 120px 20px; gap: 16px; align-items: center; padding: 12px 24px; color: ' + (calmo ? '#5b6472' : '#1a202b') + '; text-decoration: none; border-top: 1px solid #f7f8fa',
+      };
+    };
+
+    const novos = doPeriodo
+      .filter((e) => e.sit === 'novo' && !e.agrupado)
+      .sort((a, b) => GRAV[a.grav].ordem - GRAV[b.grav].ordem)
+      .map((e) => {
+        const d = decorar(e);
+        return {
+          ...d,
+          titulo: TIPO[e.tipo].nome + ' · ' + e.mot,
+          meta: QUANDO[String(e.dia)] + ', ' + e.hora + ' · ônibus ' + e.onibus + ' · volta ' + e.viagem + ' · ' + e.local,
+          temJunto: !!e.junto,
+          junto: e.junto || '',
+          verRotulo: e.tipo === 'freada' ? 'Ver vídeo e mapa' : 'Ver vídeo',
+        };
+      });
+    const totalNovos = contar((e) => e.sit === 'novo');
+
+    const daSit = (e) => !sit || (sit === 'tratado' ? (e.sit === 'tratado' || e.sit === 'falso_alarme') : e.sit === sit);
+    const filtrados = doPeriodo.filter((e) => (!tipo || e.tipo === tipo) && daSit(e));
+    const dias = ['0', '-1', '-3']
+      .map((k) => ({ nome: DIAS[k], itens: filtrados.filter((e) => String(e.dia) === k).map(decorar) }))
+      .filter((d) => d.itens.length > 0);
+
+    const tipos = [['todos', 'Todos', null]].concat(Object.keys(TIPO).map((k) => [k, TIPO[k].curto, k])).map(([chave, nome, valor]) => {
+      const ativo = tipo === valor;
+      const numero = doPeriodo.filter((e) => daSit(e) && (!valor || e.tipo === valor)).length;
+      return {
+        nome,
+        numero,
+        pressionado: ativo ? 'true' : 'false',
+        estilo: 'display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px 0 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; ' +
+          (ativo ? 'border: 1px solid #24221f; background: #24221f; color: #ffffff;' : 'border: 1px solid #e3e5e9; background: #ffffff; color: #4b4a48;'),
+        numEstilo: 'min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 600; ' +
+          (ativo ? 'background: rgba(255,255,255,0.18); color: #ffffff;' : 'background: #f0f1f3; color: #4b4a48;'),
+        escolher: () => this.setState({ tipo: valor }),
+      };
+    });
+
+    const nomesSit = { novo: 'Só para tratar', em_analise: 'Só em análise', tratado: 'Só tratados', escala: 'Só descanso curto' };
+
+    return {
+      periodos,
+      resumo,
+      novos,
+      semNovos: novos.length === 0,
+      contagemNovos: totalNovos === 1 ? '1 evento novo' : totalNovos + ' eventos novos',
+      temDescanso: doPeriodo.some((e) => e.tipo === 'descanso'),
+      tipos,
+      dias,
+      vazio: dias.length === 0,
+      contagemTodos: filtrados.length === 1 ? '1 evento' : filtrados.length + ' eventos',
+      temFiltroSit: !!sit,
+      nomeFiltroSit: sit ? nomesSit[sit] : '',
+      limparSit: () => this.setState({ sit: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>
