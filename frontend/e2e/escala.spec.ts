@@ -23,17 +23,8 @@ test('015a CA-7, CA-1, CA-2 e CA-4: do Início à escala, a 012 selecionada e os
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  // 031, RN-10: a sobreposição vira uma linha das Notificações.
-  const horario = page.locator('#notificacoes a.notificacao', {
-    hasText: 'Viagem extra em conflito',
-  });
-  await expect(horario).toContainText(
-    'Paulo Barbosa e a van 1016 estão em duas viagens ao mesmo tempo',
-  );
-
-  // 015b, RN-13: quem troca vê "Resolver na escala".
-  await expect(horario).toHaveAttribute('title', 'Resolver na escala');
-  await horario.click();
+  // Do Início à escala pelo cartão "Escalas" ("Últimos alertas" mostra só os 5 primeiros itens).
+  await page.locator('.cartao[data-chave="escala"]').click();
   await expect(page).toHaveURL(/\/escala$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quem dirige o quê hoje');
   await expect(page.locator('.bloco')).toHaveCount(53);

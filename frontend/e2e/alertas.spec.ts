@@ -29,11 +29,9 @@ test('016a CA-1, CA-2, CA-5 e CA-6: o diretor abre Alertas pelo menu, filtra e a
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
 
-  // CA-6 (031, RN-9): o cartão "Vencimentos" do Início mostra os vencidos e leva a Alertas.
-  const vencimentos = page.locator('.cartao[data-chave="vencimentos"]');
-  const quantosVencidos = Number(
-    (await vencimentos.locator('.numero').textContent())!.trim().split(' ')[0],
-  );
+  // CA-6: o chip "N vencidos" de "Alertas e ocorrências", no Início, mostra os vencidos e leva a Alertas.
+  const vencimentos = page.locator('.filtro[data-severidade="vencido"]');
+  const quantosVencidos = Number((await vencimentos.textContent())!.trim().split(' ')[0]);
   await vencimentos.click();
   await expect(page).toHaveURL(/\/alertas$/);
   await expect(
@@ -107,7 +105,9 @@ test('017b CA-6, CA-7 e CA-10: a conferência de prazos põe o chip na linha e o
     await expect(aviso).toHaveCount(0);
   }
   if (!(await conferida.isVisible())) {
-    test.info().annotations.push({ type: 'aguardando', description: 'antes das 06:00, sem conferência' });
+    test
+      .info()
+      .annotations.push({ type: 'aguardando', description: 'antes das 06:00, sem conferência' });
     return;
   }
   await expect(conferida).toHaveText(/^Prazos conferidos hoje às \d{2}:\d{2}\.$/);
@@ -146,7 +146,10 @@ test('033a CA-1 e CA-6: o diretor vê o mesmo total no sino e no menu, "Exportar
   });
   await expect(itemDoMenu.locator('.numero-do-menu')).toHaveText(String(total));
   await expect(page.locator('.cabecalho')).not.toContainText('Configurar avisos');
-  await expect(page.getByRole('button', { name: 'Exportar (em breve)' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('button', { name: 'Exportar (em breve)' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   await expect(page.locator('button.anexar')).toHaveCount(0);
   await expect(page.locator('.como-funciona')).toContainText(
     'Anexar o documento renovado atualiza a validade e encerra o alerta.',
@@ -160,8 +163,12 @@ test('033a CA-3 e CA-4: a administradora anexa a aferição do 1006 pela linha e
   await page.goto('/alertas');
   await expect(page.locator('.cartao-resumo')).toHaveCount(4);
   // "Anexar" só nas linhas de documento.
-  await expect(page.locator('.alerta', { hasText: 'preventiva' }).locator('button.anexar')).toHaveCount(0);
-  const documentos = await page.locator('.alerta .chip-categoria', { hasText: /^documento$/ }).count();
+  await expect(
+    page.locator('.alerta', { hasText: 'preventiva' }).locator('button.anexar'),
+  ).toHaveCount(0);
+  const documentos = await page
+    .locator('.alerta .chip-categoria', { hasText: /^documento$/ })
+    .count();
   await expect(page.locator('button.anexar')).toHaveCount(documentos);
 
   const texto = 'Aferição do cronotacógrafo — ônibus 1006';
