@@ -17,9 +17,9 @@ test('014b CA-1 e CA-2: o diretor vê as 12 linhas e abre a 101 com os pontos e 
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await page.goto('/cadastros/clientes');
+  await page.goto('/clientes');
   await page.getByRole('link', { name: 'Linhas', exact: true }).click();
-  await expect(page).toHaveURL(/\/cadastros\/linhas$/);
+  await expect(page).toHaveURL(/\/linhas$/);
   await expect(page.locator('.total')).toHaveText('12 linhas');
 
   const linha = page.locator('tbody tr', { hasText: 'Mina Pedra Alta' }).first();
@@ -41,7 +41,7 @@ test('014b CA-3: no CT-2024-007, a aba Linhas e pontos lista as linhas 101 a 104
   page,
 }) => {
   await entrar(page, 'julio.ramos@exemplo.com.br');
-  await page.goto('/cadastros/clientes');
+  await page.goto('/clientes');
   await page.locator('tbody tr', { hasText: 'CT-2024-007' }).click();
   await page.getByRole('button', { name: 'Linhas e pontos' }).click();
   await expect(page).toHaveURL(/aba=linhas/);

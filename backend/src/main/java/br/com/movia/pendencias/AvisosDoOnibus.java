@@ -17,9 +17,10 @@ public interface AvisosDoOnibus {
 	 * @param observacao o texto de quem avisou; nulo sem
 	 * @param status {@code aberta}, {@code em_andamento}, {@code resolvida} ou {@code cancelada}
 	 * @param ocorrenciaId a ocorrência ligada ao aviso (016c); nula sem
+	 * @param osId a OS ligada ao aviso (016c; demanda 042, RN-12); nula sem
 	 */
 	record AvisoDoOnibus(UUID id, String categoria, String nomeDaCategoria, String observacao, String status,
-			Instant avisadaEm, UUID ocorrenciaId) {
+			Instant avisadaEm, UUID ocorrenciaId, UUID osId) {
 	}
 
 	/** Os avisos do ônibus avisados de {@code desde} em diante, do mais recente para o mais antigo. */

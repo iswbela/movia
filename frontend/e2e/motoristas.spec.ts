@@ -16,9 +16,8 @@ async function entrar(page: Page, email: string) {
 }
 
 async function abrirMotoristas(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Motoristas' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/motoristas$/);
+  await expect(page).toHaveURL(/\/motoristas$/);
 }
 
 test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Irmãos Lessa', async ({
@@ -29,7 +28,8 @@ test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Irmã
   await abrirMotoristas(page);
 
   await expect(page.getByRole('heading', { name: 'Motoristas', exact: true })).toBeVisible();
-  await expect(page.getByText('Cadastros · Motoristas')).toBeVisible();
+  await expect(page.locator('.subtitulo', { hasText: 'Motoristas' })).toBeVisible();
+  await expect(page.getByText('Cadastros')).toHaveCount(0);
   await expect(page.getByText('dados de exemplo')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveAttribute(
     'aria-current',
@@ -58,7 +58,7 @@ test('013a CA-10, CA-13 e CA-16: a ficha abre pela linha, mostra o CPF com regis
   await expect(page.locator('tbody tr').first()).toContainText('Thiago Santos');
 
   await page.locator('tbody tr').first().click();
-  await expect(page).toHaveURL(/\/cadastros\/motoristas\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/motoristas\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: 'Thiago Santos' })).toBeVisible();
   await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(page.locator('tbody tr').first()).toContainText('Thiago Santos');
@@ -104,11 +104,10 @@ test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "s
 }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await expect(page.getByRole('link', { name: 'Ônibus', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
 
-  await page.goto('/cadastros/motoristas');
+  await page.goto('/motoristas');
   await expect(
     page.getByText('Seu perfil não tem permissão para acessar esta área.'),
   ).toBeVisible();
@@ -127,10 +126,10 @@ test('013a CA-11 e CA-14: a Expresso Vale Sereno não tem motoristas; id inexist
   await expect(page.getByText('Nenhum motorista cadastrado ainda.')).toBeVisible();
   await expect(page.locator('.contadores')).toHaveCount(0);
 
-  await page.goto('/cadastros/motoristas/00000000-0000-0000-0000-000000000000');
+  await page.goto('/motoristas/00000000-0000-0000-0000-000000000000');
   await expect(page.getByText('Motorista não encontrado.')).toBeVisible();
   await page.getByRole('button', { name: 'Voltar para motoristas' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/motoristas$/);
+  await expect(page).toHaveURL(/\/motoristas$/);
 });
 
 // ===== Demanda 013b =====

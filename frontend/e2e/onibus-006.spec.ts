@@ -13,9 +13,8 @@ async function entrar(page: Page, email: string) {
 }
 
 async function abrirOnibus(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Ônibus', exact: true }).click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus$/);
+  await expect(page).toHaveURL(/\/onibus$/);
 }
 
 /** Prefixo e placa que não se repetem entre execuções (o banco local guarda o que os testes criam). */
@@ -47,13 +46,13 @@ test('006 CA-32: a admin da empresa entra, vê "Novo ônibus" com o prefixo suge
   await expect(painel).toHaveCount(0);
 
   await page.locator('tbody tr', { hasText: '1009' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/onibus\/[0-9a-f-]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1009');
   await expect(page.locator('.identidade .linha')).toContainText('2017 (9 anos) · 46 lugares · 778.310 km');
   await expect(page.getByRole('button', { name: 'Editar' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Voltar', exact: true }).click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus$/);
+  await expect(page).toHaveURL(/\/onibus$/);
 });
 
 test('006 CA-29: o diretor só consulta', async ({ page }) => {

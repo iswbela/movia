@@ -54,7 +54,7 @@ test('o diretor vê o painel completo, e os últimos alertas levam à ação', a
   const primeira = page.locator('#notificacoes a.notificacao').first();
   await expect(primeira).toHaveAttribute('aria-label', /^Ver documentos: Ônibus 1011 está parado/);
   await primeira.click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus\/[0-9a-f-]{36}\?aba=documentos$/);
+  await expect(page).toHaveURL(/\/onibus\/[0-9a-f-]{36}\?aba=documentos$/);
 });
 
 test('a manutenção não vê motoristas, a Escala nem o Financeiro', async ({ page }) => {

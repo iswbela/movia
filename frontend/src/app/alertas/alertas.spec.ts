@@ -114,8 +114,8 @@ describe('Alertas (016a e 017a)', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'alertas', component: Alertas },
-          { path: 'cadastros/motoristas/:id', component: FichaFalsa },
-          { path: 'cadastros/onibus/:id', component: FichaFalsa },
+          { path: 'motoristas/:id', component: FichaFalsa },
+          { path: 'onibus/:id', component: FichaFalsa },
           { path: 'manutencao/os/:id', component: FichaFalsa },
         ]),
         { provide: AcoesDaOs, useValue: { abrirNova } },
@@ -185,7 +185,7 @@ describe('Alertas (016a e 017a)', () => {
     );
   });
 
-  it('CA-1: "Ver motorista" na linha de Rogério Campos abre a ficha dele na aba Documentos', async () => {
+  it('CA-1 (042 CA-5): "Ver motorista" na linha de Rogério Campos abre a ficha dele na aba Documentos', async () => {
     await abrir();
     await responder(MASSA);
     const linha = Array.from(tela().querySelectorAll('.alerta')).find((l) =>
@@ -193,13 +193,15 @@ describe('Alertas (016a e 017a)', () => {
     )!;
     const link = linha.querySelector<HTMLAnchorElement>('a.ver')!;
     expect(link.textContent!.trim()).toBe('Ver motorista');
-    expect(link.getAttribute('href')).toBe('/cadastros/motoristas/m-rogerio?aba=documentos');
+    expect(link.getAttribute('href')).toBe('/motoristas/m-rogerio?aba=documentos');
     const onibus = tela().querySelector<HTMLAnchorElement>('.alerta a.ver')!;
     expect(onibus.textContent!.trim()).toBe('Ver veículo');
+    // 042 CA-5: nenhum link da tela começa por /cadastros.
+    expect(tela().querySelectorAll('a[href^="/cadastros"]')).toHaveLength(0);
 
     link.click();
     await atualizar();
-    expect(router.url).toBe('/cadastros/motoristas/m-rogerio?aba=documentos');
+    expect(router.url).toBe('/motoristas/m-rogerio?aba=documentos');
   });
 
   it('CA-1 (017a): linhas de preventiva com chip, "por km" ou a data do próximo, e o atalho', async () => {
@@ -278,7 +280,7 @@ describe('Alertas (016a e 017a)', () => {
   });
 
   for (const perfil of ['administrativo', 'trafego']) {
-    it(`CA-3 (017a): ${perfil} vê "Ver plano" no 1003, que abre a ficha na aba Manutenção, e "Ver OS-0238" no 1015`, async () => {
+    it(`CA-3 (017a): ${perfil} vê "Ver plano" no 1003, que abre a ficha em "Problemas e consertos" (042 CA-5), e "Ver OS-0238" no 1015`, async () => {
       await abrir('/alertas', perfil);
       await responder(MASSA);
       expect(tela().querySelectorAll('button.ver')).toHaveLength(0);
@@ -286,14 +288,14 @@ describe('Alertas (016a e 017a)', () => {
         (a) => a.textContent!.trim() === 'Ver plano',
       )!;
       expect(verPlano.closest('.alerta')!.textContent).toContain('Alinhamento e balanceamento — ônibus 1003');
-      expect(verPlano.getAttribute('href')).toBe('/cadastros/onibus/o1003?aba=manutencao');
+      expect(verPlano.getAttribute('href')).toBe('/onibus/o1003?aba=problemas');
       expect(
         Array.from(tela().querySelectorAll('a.ver')).some((a) => a.textContent!.trim() === 'Ver OS-0238'),
       ).toBe(true);
 
       verPlano.click();
       await atualizar();
-      expect(router.url).toBe('/cadastros/onibus/o1003?aba=manutencao');
+      expect(router.url).toBe('/onibus/o1003?aba=problemas');
     });
   }
 

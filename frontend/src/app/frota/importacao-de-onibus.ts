@@ -23,5 +23,5 @@ export const TEXTOS_DA_IMPORTACAO_DE_ONIBUS: TextosDaImportacao = {
       atencao: true,
     },
   },
-  rotaDaFicha: (id) => ['/cadastros/onibus', id],
+  rotaDaFicha: (id) => ['/onibus', id],
 };

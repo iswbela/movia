@@ -111,7 +111,7 @@ function painelDoDiretor(): PainelDoInicio {
             'Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.',
             'BLOQUEANTE',
             'Ver documentos',
-            '/cadastros/onibus/o1011?aba=documentos',
+            '/onibus/o1011?aba=documentos',
           ),
           item(
             'Rogério Campos não pode dirigir',
@@ -198,7 +198,7 @@ function painelDaManutencao(): PainelDoInicio {
   precisa.link = { texto: 'Notificações', rota: '#notificacoes' };
   precisa.itens = [precisa.itens[0], precisa.itens[4]];
   p.cartoes[1].blocos[0].principal!.link = null;
-  p.cartoes[2].blocos[0].principal!.link = '/cadastros/onibus';
+  p.cartoes[2].blocos[0].principal!.link = '/onibus';
   p.cartoes[3].blocos[0] = bloco('vencimentos', numero(3, 'vencidos', '/alertas'), [
     numero(1, 'vence em até 15 dias'),
   ]);

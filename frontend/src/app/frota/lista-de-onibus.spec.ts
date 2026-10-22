@@ -107,7 +107,9 @@ describe('Lista de ônibus (demanda 005)', () => {
 
   it('CA-3: contadores, total, primeira página em ordem de prefixo e rodapé', async () => {
     await montar();
-    expect(texto()).toContain('Cadastros · Ônibus');
+    // 042 CA-6: "Ônibus" sobre "Sua frota", sem "Cadastros".
+    expect(tela.querySelector('.subtitulo')!.textContent!.trim()).toBe('Ônibus');
+    expect(texto()).not.toContain('Cadastros');
     expect(texto()).toContain('Sua frota');
     // 037a: os contadores por tipo e o "na frota" saíram; entram os cinco da situação do dia.
     expect(contadores()).toEqual([

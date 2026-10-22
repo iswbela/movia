@@ -94,7 +94,9 @@ describe('Ficha do ônibus (demanda 006)', () => {
     responderHistorico([]);
     await atualizar();
 
-    expect(texto().replace(/\s/g, '')).toContain('Cadastros›Ônibus›1009');
+    // 042 (RN-6): a migalha sem "Cadastros".
+    expect(texto().replace(/\s/g, '')).toContain('Ônibus›1009');
+    expect(texto()).not.toContain('Cadastros');
     expect(texto()).toContain('Ônibus · Mercedes-Benz OF-1721 / Caio Apache Vip');
     expect(tela.querySelector('h1')!.textContent).toBe('1009');
     expect(tela.querySelector('.placa')!.textContent).toBe('HDP0R23');

@@ -240,9 +240,9 @@ describe('Ocorrências (demanda 023)', () => {
       '▸Em tratamento',
     ]);
     expect(texto(painel.querySelector('.descricao'))).toBe(DETALHE_0405.descricao);
-    expect(painel.querySelector('a[href="/cadastros/onibus/o1009"]')).not.toBeNull();
+    expect(painel.querySelector('a[href="/onibus/o1009"]')).not.toBeNull();
     expect(texto(painel.querySelector('a[href="/viagens/v007"]'))).toBe('007 · linha 302 · 1º ida');
-    expect(texto(painel.querySelector('a[href="/cadastros/motoristas/m19"]'))).toBe(
+    expect(texto(painel.querySelector('a[href="/motoristas/m19"]'))).toBe(
       'Vinícius Lima',
     );
     expect(texto(painel)).toContain('OS-0241');

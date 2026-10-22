@@ -9,7 +9,9 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -25,7 +27,8 @@ import br.com.movia.pendencias.AvisosDoOnibus;
  * A aba Problemas da ficha do ônibus (demanda 037c, RN-1 a RN-3 e RN-20): as ocorrências (023) e os
  * problemas avisados (016b) dos últimos 90 dias, do mais recente para o mais antigo, cada um com a situação
  * da pílula. O aviso ligado a uma ocorrência que já está na lista não entra de novo: a ocorrência traz o
- * status dele (016c, RN-13). Aviso cancelado não entra.
+ * status dele (016c, RN-13). Aviso cancelado não entra. Cada item traz a OS ligada e a gravidade da
+ * ocorrência, para a aba "Problemas e consertos" (demanda 042, RN-12).
  */
 @Component
 class ProblemasDoOnibus {
@@ -45,9 +48,12 @@ class ProblemasDoOnibus {
 	 * @param categoria nome da categoria do aviso ("Pneu furado"); nulo na ocorrência
 	 * @param descricao a descrição da ocorrência ou a observação do aviso; nula sem
 	 * @param situacao {@code aberto}, {@code andamento} ou {@code resolvido}
+	 * @param os a OS ligada (RN-12 da 042): a da ocorrência; sem ela, a do aviso ligado à ocorrência; no
+	 * aviso, a dele. Nula sem
+	 * @param gravidade da ocorrência ({@code baixa}, {@code media}, {@code alta}); nula no aviso
 	 */
 	record Problema(String origem, UUID id, LocalDate data, String hora, String tipo, String numero,
-			String categoria, String descricao, String situacao) {
+			String categoria, String descricao, String situacao, UUID os, String gravidade) {
 
 		LocalDateTime quando() {
 			return data.atTime(LocalTime.parse(hora, HORA));
@@ -69,20 +75,25 @@ class ProblemasDoOnibus {
 		LocalDate desde = LocalDate.now(relogio.withZone(ServicoDeOnibus.FUSO)).minusDays(JANELA_EM_DIAS);
 		Instant inicio = desde.atStartOfDay(ServicoDeOnibus.FUSO).toInstant();
 		List<Problema> itens = new ArrayList<>();
+		List<AvisosDoOnibus.AvisoDoOnibus> doOnibus = avisos.doOnibus(veiculo, inicio);
+		Map<UUID, UUID> osDoAvisoPorOcorrencia = new HashMap<>();
+		doOnibus.stream()
+			.filter(a -> a.ocorrenciaId() != null && a.osId() != null)
+			.forEach(a -> osDoAvisoPorOcorrencia.putIfAbsent(a.ocorrenciaId(), a.osId()));
 		ocorrencias.doOnibus(veiculo, desde, perfil).forEach(o -> {
 			var r = o.resumo();
+			UUID os = o.osId() != null ? o.osId() : osDoAvisoPorOcorrencia.get(r.id());
 			itens.add(new Problema("ocorrencia", r.id(), r.data(), r.hora(), r.tipo(), r.numero(), null, o.descricao(),
-					situacaoDaOcorrencia(r.status())));
+					situacaoDaOcorrencia(r.status()), os, r.gravidade()));
 		});
 		Set<UUID> naLista = itens.stream().map(Problema::id).collect(Collectors.toSet());
-		avisos.doOnibus(veiculo, inicio)
-			.stream()
+		doOnibus.stream()
 			.filter(a -> !"cancelada".equals(a.status()))
 			.filter(a -> a.ocorrenciaId() == null || !naLista.contains(a.ocorrenciaId()))
 			.forEach(a -> {
 				ZonedDateTime quando = a.avisadaEm().atZone(ServicoDeOnibus.FUSO);
 				itens.add(new Problema("aviso", a.id(), quando.toLocalDate(), quando.format(HORA), null, null,
-						a.nomeDaCategoria(), a.observacao(), situacaoDoAviso(a.status())));
+						a.nomeDaCategoria(), a.observacao(), situacaoDoAviso(a.status()), a.osId(), null));
 			});
 		itens.sort(Comparator.comparing(Problema::quando).reversed());
 		return itens;

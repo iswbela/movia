@@ -88,29 +88,37 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     await expect(usuario.locator('.usuario-perfil')).toHaveText('Diretor');
     expect(await estilo(usuario.locator('.usuario-seta'), 'color')).toBe(SETA);
 
-    // CA-3: no Início, Cadastros fechado e igual aos outros itens.
-    const cadastros = cabecalhoDoGrupo(page, 'Cadastros');
-    await expect(cadastros).toHaveAttribute('aria-expanded', 'false');
-    expect(await estilo(cadastros, 'font-weight')).toBe('400');
-    expect(await estilo(cadastros, 'color')).toBe(TEXTO_DO_MENU);
+    // CA-3: no Início, Operação fechado e igual aos outros itens (042: sem o grupo "Cadastros").
+    const operacao = cabecalhoDoGrupo(page, 'Operação');
+    await expect(operacao).toHaveAttribute('aria-expanded', 'false');
+    expect(await estilo(operacao, 'font-weight')).toBe('400');
+    expect(await estilo(operacao, 'color')).toBe(TEXTO_DO_MENU);
 
     // Aberto pelo teclado, sem a página atual dentro: continua 400.
-    await cadastros.focus();
+    await operacao.focus();
     await page.keyboard.press('Enter');
-    await expect(cadastros).toHaveAttribute('aria-expanded', 'true');
-    expect(await estilo(cadastros, 'font-weight')).toBe('400');
+    await expect(operacao).toHaveAttribute('aria-expanded', 'true');
+    expect(await estilo(operacao, 'font-weight')).toBe('400');
 
-    // Em Cadastros › Ônibus: aberto, 600 e grafite, com "Ônibus" atual.
-    await page.locator('aside a.subitem', { hasText: 'Ônibus' }).click();
-    await expect(page).toHaveURL(/\/cadastros\/onibus$/);
-    await expect(page.locator('aside a.subitem', { hasText: 'Ônibus' })).toHaveAttribute(
+    // Em Operação › Ocorrências: aberto, 600 e grafite, com "Ocorrências" atual.
+    await page.locator('aside a.subitem', { hasText: 'Ocorrências' }).click();
+    await expect(page).toHaveURL(/\/ocorrencias$/);
+    await expect(page.locator('aside a.subitem', { hasText: 'Ocorrências' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await expect(cadastros).toHaveAttribute('aria-expanded', 'true');
-    expect(await estilo(cadastros, 'font-weight')).toBe('600');
-    expect(await estilo(cadastros, 'color')).toBe(BRANCO);
+    await expect(operacao).toHaveAttribute('aria-expanded', 'true');
+    expect(await estilo(operacao, 'font-weight')).toBe('600');
+    expect(await estilo(operacao, 'color')).toBe(BRANCO);
     expect(await estilo(sino, 'background-color')).toBe(CINZA_DO_TOPO);
+
+    // 042 CA-3: Ônibus no primeiro nível, marcado com o fundo #fdecea e o texto #C8152A.
+    await page.locator('aside a.item', { hasText: 'Ônibus' }).click();
+    await expect(page).toHaveURL(/\/onibus$/);
+    const onibus = page.locator('aside a.item', { hasText: 'Ônibus' });
+    await expect(onibus).toHaveAttribute('aria-current', 'page');
+    expect(await estilo(onibus, 'background-color')).toBe('rgb(253, 236, 234)');
+    expect(await estilo(onibus, 'color')).toBe('rgb(200, 21, 42)');
 
     // CA-2: na tela de Alertas, o sino fica vermelho-claro.
     await page.locator('aside a.item', { hasText: 'Alertas' }).click();
@@ -118,11 +126,11 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     await expect(sino).toHaveClass(/na-tela/);
     expect(await estilo(sino, 'background-color')).toBe(VERMELHO_CLARO);
 
-    // Volta ao Início: Cadastros fecha e perde o destaque.
+    // Volta ao Início: Operação fecha e perde o destaque.
     await page.locator('aside a.item', { hasText: 'Início' }).click();
     await expect(page).toHaveURL(/\/inicio$/);
-    await expect(cadastros).toHaveAttribute('aria-expanded', 'false');
-    expect(await estilo(cadastros, 'font-weight')).toBe('400');
+    await expect(operacao).toHaveAttribute('aria-expanded', 'false');
+    expect(await estilo(operacao, 'font-weight')).toBe('400');
 
     // CA-1: o clique abre o "Avisar um problema" da 016b.
     await avisar.click();
@@ -163,7 +171,8 @@ test.describe('038 CA-8: 1280×800 e teclado', () => {
     expect(Math.abs((await page.locator('aside.lateral').boundingBox())!.y)).toBeLessThan(1);
 
     // Depois do último item do menu, o Tab passa por "Avisar um problema", o sino e o usuário.
-    await page.locator('aside nav a.item', { hasText: 'Configurações' }).focus();
+    // O último item do diretor é Relatórios (Configurações é só do administrador, 035; 042).
+    await page.locator('aside nav a.item', { hasText: 'Relatórios' }).focus();
     for (const seletor of ['header .avisar', 'header .sino', 'header .usuario']) {
       await page.keyboard.press('Tab');
       const alvo = page.locator(seletor);
@@ -199,7 +208,7 @@ test.describe('038 CA-9: celular', () => {
   });
 });
 
-test('038 CA-6: tráfego e manutenção com os itens de antes; o cliente sem a casca', async ({
+test('038 CA-6 (042 CA-2): tráfego e manutenção com os itens do perfil; o cliente sem a casca', async ({
   page,
 }) => {
   const itens = () =>
@@ -216,16 +225,20 @@ test('038 CA-6: tráfego e manutenção com os itens de antes; o cliente sem a c
     'Viagens',
     'Mapa',
     'Alertas',
-    'Cadastros',
+    'Ônibus',
+    'Manutenção',
+    'Motoristas',
+    'Clientes e linhas',
     'Relatórios',
-    'Configurações',
   ]);
   await page.locator('header .usuario').click();
   await page.getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 
   await entrar(page, 'edson.pires@exemplo.com.br');
-  expect(await itens()).toEqual(['Início', 'Operação', 'Alertas', 'Cadastros', 'Configurações']);
+  expect(await itens()).toEqual(['Início', 'Operação', 'Alertas', 'Ônibus', 'Manutenção']);
+  // Sem separador sobrando no fim (042 CA-2).
+  await expect(page.locator('aside nav .separador')).toHaveCount(0);
   await page.locator('header .usuario').click();
   await page.getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/);

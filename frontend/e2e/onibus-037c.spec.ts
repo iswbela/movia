@@ -23,7 +23,7 @@ async function idDoOnibus(page: Page, prefixo: string): Promise<string> {
 
 async function abrirFicha(page: Page, prefixo: string, aba?: string) {
   const id = await idDoOnibus(page, prefixo);
-  await page.goto(`/cadastros/onibus/${id}${aba ? `?aba=${aba}` : ''}`);
+  await page.goto(`/onibus/${id}${aba ? `?aba=${aba}` : ''}`);
   // O número grande só aparece no Resumo; nas outras abas, o caminho do topo.
   await expect(page.locator('.caminho [aria-current=page]')).toHaveText(prefixo);
   if (!aba) {
@@ -32,82 +32,9 @@ async function abrirFicha(page: Page, prefixo: string, aba?: string) {
   return id;
 }
 
-/** O item da linha do tempo pelo título ("Quebra · OC-0405"). */
-const itemDaAba = (page: Page, titulo: string) =>
-  page.locator('mv-aba-problemas-do-onibus li', { has: page.locator('.titulo', { hasText: titulo }) });
+// As abas Problemas e Manutenção da 037c viraram "Problemas e consertos" na 042 (onibus-042.spec.ts).
 
 // O seed é compartilhado pelos testes: aqui só se lê, abre e cancela, sem gravar nada.
-
-test('037c CA-1, CA-2, CA-4 e CA-11: a aba Problemas do 1009, do 1006 e do 1010; a OC-0405 abre', async ({
-  page,
-}) => {
-  await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await abrirFicha(page, '1009', 'problemas');
-  await expect(page.getByRole('button', { name: /^Problemas/ })).toContainText('1');
-  const oc = itemDaAba(page, 'Quebra · OC-0405');
-  await expect(oc.locator('.quando')).toHaveText(/^\d{2}\/\d{2} · 05:28$/);
-  await expect(oc).toContainText('Pane elétrica: ônibus 1009 não ligou após a parada no ponto 2');
-  await expect(oc.locator('.pilula')).toHaveText('em andamento');
-  await oc.locator('a').click();
-  await expect(page).toHaveURL(/\/ocorrencias\/[^/]+$/);
-
-  await abrirFicha(page, '1006', 'problemas');
-  await expect(itemDaAba(page, 'Avaria · OC-0402').locator('.pilula')).toHaveText('resolvido');
-  await expect(itemDaAba(page, 'Avaria · OC-0402').locator('.quando')).toHaveText(/ · 14:12$/);
-
-  await abrirFicha(page, '1010', 'problemas');
-  await expect(page.locator('mv-aba-problemas-do-onibus')).toHaveText('Nenhum problema nos últimos 90 dias.');
-
-  // CA-11: o tráfego e a manutenção veem a mesma aba.
-  for (const email of ['julio.ramos@exemplo.com.br', 'edson.pires@exemplo.com.br']) {
-    await page.context().clearCookies();
-    await entrar(page, email);
-    await abrirFicha(page, '1009', 'problemas');
-    await expect(itemDaAba(page, 'Quebra · OC-0405').locator('.pilula')).toHaveText('em andamento');
-  }
-});
-
-test('037c CA-5 e CA-6: a aba Manutenção do 1009 e do 1006; "Abrir conserto" abre a "Nova OS"', async ({
-  page,
-}) => {
-  await entrar(page, 'edson.pires@exemplo.com.br');
-  await abrirFicha(page, '1009', 'manutencao');
-  await expect(page.locator('mv-aba-manutencao h3')).toHaveText([
-    'Plano preventivo',
-    'Consertos abertos',
-    'Histórico de consertos',
-  ]);
-  await expect(page.locator('.item-do-plano')).toHaveCount(5);
-  await expect(page.locator('.item-do-plano .apoio').first()).toHaveText(/^a cada /);
-  await expect(page.locator('.item-do-plano [role=progressbar]')).toHaveCount(5);
-  const cartao = page.locator('.cartao-da-os', { hasText: 'OS-0241' });
-  await expect(cartao).toContainText('impede de rodar');
-  await expect(cartao).toContainText('Pane elétrica — veículo não liga após parada. Suspeita: alternador ou cabo de massa.');
-  await expect(cartao).toContainText('Própria · Edson Pires');
-  await expect(cartao).toContainText(/Aberto \d{2}\/\d{2} 05:40 · previsão \d{2}\/\d{2} 12:00/);
-  await expect(page.locator('mv-aba-manutencao')).toContainText('Nenhum conserto registrado ainda.');
-
-  await page.getByRole('button', { name: 'Abrir conserto' }).click();
-  const painel = page.getByRole('dialog');
-  await expect(painel.getByRole('heading', { name: 'Nova OS' })).toBeVisible();
-  await expect(painel).toContainText('1009');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-
-  await abrirFicha(page, '1006', 'manutencao');
-  await expect(page.locator('mv-aba-manutencao')).toContainText('Nenhum conserto aberto.');
-  const conserto = page.locator('.linha-do-historico', { hasText: 'Troca do retrovisor direito.' });
-  await expect(conserto.locator('.custo')).toHaveText('R$ 800,00');
-
-  await abrirFicha(page, '1012', 'manutencao');
-  await expect(page.locator('mv-aba-manutencao')).not.toContainText('OS-0230');
-
-  await page.context().clearCookies();
-  await entrar(page, 'julio.ramos@exemplo.com.br');
-  await abrirFicha(page, '1009', 'manutencao');
-  await expect(page.locator('.item-do-plano').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Abrir conserto' })).toHaveCount(0);
-});
 
 test('037c CA-7, CA-8 e CA-9: Documentos do 1011, o painel "Novo ônibus" e o "Desativar" do 1009 e do 1010', async ({
   page,
@@ -145,7 +72,7 @@ test('037c CA-7, CA-8 e CA-9: Documentos do 1011, o painel "Novo ônibus" e o "D
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
 
   // CA-8: o painel de 620 px, o título e o "Continuar" cinza enquanto o passo Dados tem erro.
-  await page.goto('/cadastros/onibus');
+  await page.goto('/onibus');
   await page.getByRole('button', { name: 'Novo ônibus' }).first().click();
   const painel = page.getByRole('dialog');
   await expect(painel.getByRole('heading', { name: 'Novo ônibus' })).toBeVisible();
@@ -160,7 +87,7 @@ test('037c CA-10: a importação sem barra de passos, com "Colunas encontradas" 
   page,
 }) => {
   await entrar(page, 'marcela.bastos@exemplo.com.br');
-  await page.goto('/cadastros/onibus');
+  await page.goto('/onibus');
   await page.getByRole('button', { name: 'Importar planilha' }).first().click();
   const modal = page.getByRole('dialog');
   await expect(modal.getByRole('heading', { name: 'Importar planilha da frota' })).toBeVisible();

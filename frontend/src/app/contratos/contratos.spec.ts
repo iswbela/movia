@@ -187,7 +187,7 @@ describe('Lista de contratos (demanda 014a)', () => {
     expect(tela.querySelector('.total')!.textContent!.trim()).toBe('1 contrato de 2');
 
     (tela.querySelector('tbody tr') as HTMLElement).click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/clientes', 'ct11']);
+    expect(router.navigate).toHaveBeenCalledWith(['/clientes', 'ct11']);
     http.verify();
   });
 
@@ -291,7 +291,7 @@ describe('Ficha do contrato (demanda 014a)', () => {
         a.textContent!.includes('Linhas'),
       ) as HTMLElement
     ).click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/clientes', 'ct7'], {
+    expect(router.navigate).toHaveBeenCalledWith(['/clientes', 'ct7'], {
       queryParams: { aba: 'linhas' },
     });
     fixture.componentRef.setInput('aba', 'medicoes');
@@ -319,7 +319,7 @@ describe('Ficha do contrato (demanda 014a)', () => {
     expect(item.getAttribute('aria-label')).toBe('Abrir a linha 101');
     expect(texto(tela)).not.toContain('Em breve.');
     item.click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/linhas', 'l101']);
+    expect(router.navigate).toHaveBeenCalledWith(['/linhas', 'l101']);
     http.verify();
   });
 

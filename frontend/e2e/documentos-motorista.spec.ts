@@ -13,9 +13,8 @@ async function entrar(page: Page, email: string) {
 }
 
 async function abrirMotoristas(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Motoristas' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/motoristas$/);
+  await expect(page).toHaveURL(/\/motoristas$/);
 }
 
 /** CPF fictício válido, diferente a cada execução (o banco local guarda os cadastros anteriores). */

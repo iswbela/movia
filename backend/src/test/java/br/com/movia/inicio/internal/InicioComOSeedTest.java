@@ -200,9 +200,20 @@ class InicioComOSeedTest {
 				"Ônibus 1009 quebrou na linha 302 às 05:28. Conserto: OS-0241, em diagnóstico.");
 		assertThat(itens).extracting(i -> i.get("acao")).containsExactly("Ver documentos", "Resolver na escala",
 				"Resolver na escala", "Resolver na escala", "Ver ordem de serviço");
-		assertThat((String) itens.get(0).get("rota")).matches("/cadastros/onibus/[0-9a-f-]{36}\\?aba=documentos");
+		assertThat((String) itens.get(0).get("rota")).matches("/onibus/[0-9a-f-]{36}\\?aba=documentos");
 		assertThat(itens.get(1)).containsEntry("rota", "/escala");
 		assertThat((String) itens.get(4).get("rota")).matches("/manutencao/os/[0-9a-f-]{36}");
+	}
+
+	@Test
+	void d042_ca5_asRotasProntasDoInicioUsamOsEnderecosNovos_semCadastros() throws Exception {
+		String corpo = inicio(entrar(DIRETOR));
+
+		List<Map<String, Object>> itens = JsonPath.read(corpo, "$.cartoes[0].itens");
+		assertThat((String) itens.get(0).get("rota")).isEqualTo("/onibus/" + veiculo("1011") + "?aba=documentos");
+		assertThat(corpo).doesNotContain("/cadastros");
+		// A lista já filtrada da frota (para quem não vê a Escala, como a manutenção).
+		assertThat(links(inicio(entrar("edson.pires@exemplo.com.br")), "frota")).first().isEqualTo("/onibus");
 	}
 
 	@Test
@@ -268,7 +279,7 @@ class InicioComOSeedTest {
 			.containsExactly("1011 parado por documento", "1009 quebrou");
 		assertThat(numeros(corpo, "viagens")).first().isEqualTo("10 de 53 feitas");
 		assertThat(links(corpo, "viagens")).containsOnlyNulls();
-		assertThat(links(corpo, "frota")).first().isEqualTo("/cadastros/onibus");
+		assertThat(links(corpo, "frota")).first().isEqualTo("/onibus");
 		assertThat(numeros(corpo, "frota")).first().isEqualTo("15 de 18 prontos");
 		// Os vencimentos sem os documentos dos motoristas.
 		assertThat(numeros(corpo, "vencimentos")).containsExactly("4 vencidos", "1 vence em até 15 dias");

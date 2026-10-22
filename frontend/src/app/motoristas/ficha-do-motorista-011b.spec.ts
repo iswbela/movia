@@ -204,11 +204,11 @@ describe('Ficha do motorista com documentos (demanda 011b)', () => {
     );
 
     aba('Resumo').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/motoristas', ID], {
+    expect(router.navigate).toHaveBeenCalledWith(['/motoristas', ID], {
       queryParams: {},
     });
     aba('Documentos').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/motoristas', ID], {
+    expect(router.navigate).toHaveBeenCalledWith(['/motoristas', ID], {
       queryParams: { aba: 'documentos' },
     });
   });

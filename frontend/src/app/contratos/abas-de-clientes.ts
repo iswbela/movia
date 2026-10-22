@@ -12,14 +12,14 @@ import { RouterLink } from '@angular/router';
     <nav class="abas" aria-label="Clientes e linhas">
       <a
         class="aba"
-        routerLink="/cadastros/clientes"
+        routerLink="/clientes"
         [class.atual]="atual() === 'contratos'"
         [attr.aria-current]="atual() === 'contratos' ? 'page' : null"
         >Contratos</a
       >
       <a
         class="aba"
-        routerLink="/cadastros/linhas"
+        routerLink="/linhas"
         [class.atual]="atual() === 'linhas'"
         [attr.aria-current]="atual() === 'linhas' ? 'page' : null"
         >Linhas</a

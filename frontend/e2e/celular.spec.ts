@@ -39,10 +39,10 @@ const TELAS = [
   '/financeiro/medicoes',
   '/financeiro',
   '/relatorios',
-  '/cadastros/onibus',
-  '/cadastros/motoristas',
-  '/cadastros/clientes',
-  '/cadastros/linhas',
+  '/onibus',
+  '/motoristas',
+  '/clientes',
+  '/linhas',
   '/manutencao',
 ];
 

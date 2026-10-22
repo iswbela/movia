@@ -238,6 +238,32 @@
   box-shadow: var(--mv-sombra-secao);
 }
 
+/* As abas novas da 042 (design Ficha-nova): cartão branco com borda e 24 px × 28 px. */
+.aba-nova {
+  padding: 24px 28px;
+  border: 1px solid var(--mv-pc-quadro-borda);
+  box-shadow: none;
+}
+
+/* "Abrir conserto" (042, RN-9): vermelho da marca, cantos de 10 px e o "+". */
+.abrir-conserto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--mv-cor-marca);
+  color: var(--mv-cor-branco);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-cor-marca-hover);
+  }
+}
+
 .principal {
   padding: 20px 22px;
   display: flex;

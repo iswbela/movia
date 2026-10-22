@@ -465,7 +465,7 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
 
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     (tela.querySelector('.cadastrados button') as HTMLButtonElement).click();
-    expect(navegar).toHaveBeenCalledWith(['/cadastros/onibus', 'o19']);
+    expect(navegar).toHaveBeenCalledWith(['/onibus', 'o19']);
     expect(fechar).toHaveBeenCalled();
   });
 

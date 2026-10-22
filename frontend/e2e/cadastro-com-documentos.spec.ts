@@ -14,9 +14,8 @@ async function entrarNaIpe(page: Page) {
   await empresas.getByText('Viação Ipê Dourado').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Ônibus', exact: true }).click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus$/);
+  await expect(page).toHaveURL(/\/onibus$/);
 }
 
 /** Prefixo, placa, RENAVAM (com o verificador certo) e chassi que não se repetem entre execuções. */

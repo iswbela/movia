@@ -41,7 +41,7 @@ import br.com.movia.pendencias.ProblemasQueImpedemRodar;
 class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 
 	static final String ESCALA = "/escala";
-	static final String LISTA = "/cadastros/onibus";
+	static final String LISTA = "/onibus";
 
 	private final ServicoDeOnibus servico;
 	private final DocumentosDosDonos documentos;
@@ -78,7 +78,7 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 				itens.add(new Item("Bloqueante · documento",
 						"Ônibus " + v.getPrefixo() + " está parado: "
 								+ TextosDosDocumentos.vencidos(s.vencidos(), pedido.foraDoSistema()) + ".",
-						Severidade.BLOQUEANTE, "Ver documentos", "/cadastros/onibus/" + v.getId() + "?aba=documentos",
+						Severidade.BLOQUEANTE, "Ver documentos", "/onibus/" + v.getId() + "?aba=documentos",
 						s.vencidos().getFirst().validade(), LugaresDoInicio.GESTAO, List.of(v.getPrefixo()),
 						"veiculo-" + v.getId(), v.getPrefixo() + " parado por documento"));
 				porDocumento.add(v.getPrefixo() + " (documento vencido)");

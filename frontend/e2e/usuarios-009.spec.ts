@@ -28,9 +28,8 @@ async function sair(page: Page) {
 }
 
 async function abrirUsuarios(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Usuários' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/usuarios$/);
+  await expect(page).toHaveURL(/\/usuarios$/);
 }
 
 /** A Marcela cadastra a pessoa na Irmãos Lessa e devolve a senha provisória. */
@@ -214,7 +213,6 @@ test('009 CA-9, CA-10 e CA-12: a Marcela gera nova senha, e a sessão aberta da 
   await expect(linha(page, nome)).toContainText('Aguardando primeiro acesso');
 
   // A próxima ação dele leva ao login com o aviso.
-  await dele.getByRole('button', { name: 'Cadastros' }).click();
   await dele.getByRole('link', { name: 'Ônibus', exact: true }).click();
   await expect(dele.getByText('Sua sessão terminou. Entre novamente.')).toBeVisible();
   await entrar(dele, email, 'oficina2026');

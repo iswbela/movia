@@ -68,19 +68,19 @@ export class FichaDaLinha implements OnInit {
   }
 
   protected irPara(aba: Aba): void {
-    void this.router.navigate(['/cadastros/linhas', this.id()], {
+    void this.router.navigate(['/linhas', this.id()], {
       queryParams: aba === 'resumo' ? {} : { aba },
     });
   }
 
   protected abrirContrato(contratoId: string): void {
-    void this.router.navigate(['/cadastros/clientes', contratoId], {
+    void this.router.navigate(['/clientes', contratoId], {
       queryParams: { aba: 'linhas' },
     });
   }
 
   protected voltar(): void {
-    void this.router.navigate(['/cadastros/linhas']);
+    void this.router.navigate(['/linhas']);
   }
 
   protected sair(): void {

@@ -132,9 +132,9 @@ describe('Lista de ônibus com situação e ações (demanda 006)', () => {
     await atualizar();
 
     linha('1009').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/onibus', FROTA_DE_TESTE[8].id]);
+    expect(router.navigate).toHaveBeenCalledWith(['/onibus', FROTA_DE_TESTE[8].id]);
     linha('1006').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/onibus', FROTA_DE_TESTE[5].id]);
+    expect(router.navigate).toHaveBeenCalledWith(['/onibus', FROTA_DE_TESTE[5].id]);
 
     // A lista recriada (ao voltar da ficha) usa o mesmo estado guardado.
     fixture.destroy();
