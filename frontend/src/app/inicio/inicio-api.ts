@@ -165,14 +165,14 @@ export function saudacao(iso: string): string {
   return hora < 4 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-/** "Terça-feira, 06 de outubro · 06:40": a data e a hora da resposta, sem o ano (031, RN-3). */
+/** "Terça-feira, 06 de outubro de 2026 · 06:40": a data e a hora da resposta. */
 export function linhaDaData(iso: string): string {
   const p = partes(iso);
   const semana = p['weekday'].charAt(0).toUpperCase() + p['weekday'].slice(1);
   const mes = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, month: 'long' }).format(
     new Date(iso),
   );
-  return `${semana}, ${p['day']} de ${mes} · ${p['hour']}:${p['minute']}`;
+  return `${semana}, ${p['day']} de ${mes} de ${p['year']} · ${p['hour']}:${p['minute']}`;
 }
 
 /** "Nada precisa de atenção", "1 ponto precisa de atenção", "5 pontos precisam de atenção" (RN-4). */

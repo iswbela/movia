@@ -11,7 +11,9 @@ const VERMELHO_CLARO = 'rgb(253, 236, 234)';
 const VERMELHO_DO_TEXTO = 'rgb(200, 21, 42)';
 const CINZA_DO_TOPO = 'rgb(245, 246, 248)';
 const GRAFITE = 'rgb(36, 34, 31)';
-const TEXTO_DO_MENU = 'rgb(75, 74, 72)';
+// Menu lateral escuro: texto cinza-claro e o grupo aberto em branco.
+const TEXTO_DO_MENU = 'rgb(201, 204, 210)';
+const BRANCO = 'rgb(255, 255, 255)';
 const SETA = 'rgb(138, 137, 134)';
 
 async function entrar(page: Page, email: string) {
@@ -107,7 +109,7 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     );
     await expect(cadastros).toHaveAttribute('aria-expanded', 'true');
     expect(await estilo(cadastros, 'font-weight')).toBe('600');
-    expect(await estilo(cadastros, 'color')).toBe(GRAFITE);
+    expect(await estilo(cadastros, 'color')).toBe(BRANCO);
     expect(await estilo(sino, 'background-color')).toBe(CINZA_DO_TOPO);
 
     // CA-2: na tela de Alertas, o sino fica vermelho-claro.
