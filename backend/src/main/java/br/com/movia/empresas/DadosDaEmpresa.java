@@ -3,9 +3,9 @@ package br.com.movia.empresas;
 import java.util.UUID;
 
 /**
- * Nome, telefone de contato e logo atual da empresa do contexto (demanda 035), lidos e gravados com o
- * isolamento (RLS): só a linha da própria empresa. O nome fica na tabela da empresa (só a coluna nome
- * pode mudar, ADR-032); o telefone e o logo atual, numa tabela própria. O arquivo do logo fica no object
+ * Sigla, nome, telefone de contato e logo atual da empresa do contexto (demandas 035 e 046), lidos e gravados
+ * com o isolamento (RLS): só a linha da própria empresa. A sigla e o nome ficam na tabela da empresa (só essas
+ * colunas podem mudar, ADR-032); o telefone e o logo atual, numa tabela própria. O arquivo do logo fica no object
  * storage: aqui só a chave. Precisa de transação com empresa no contexto.
  */
 public interface DadosDaEmpresa {
@@ -26,9 +26,10 @@ public interface DadosDaEmpresa {
 	}
 
 	/**
+	 * @param codigo a sigla de três letras maiúsculas (demanda 046); nula mantém a atual
 	 * @param logoNovo nulo mantém (ou remove, com {@code removerLogo}) o logo atual
 	 */
-	record Mudanca(String nome, String telefone, LogoNovo logoNovo, boolean removerLogo) {
+	record Mudanca(String codigo, String nome, String telefone, LogoNovo logoNovo, boolean removerLogo) {
 	}
 
 	Dados ler();

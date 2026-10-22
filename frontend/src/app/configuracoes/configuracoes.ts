@@ -3,7 +3,6 @@ import {
   Component,
   DestroyRef,
   Injector,
-  OnDestroy,
   OnInit,
   afterNextRender,
   computed,
@@ -15,24 +14,18 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { SemPermissao } from '../casca/sem-permissao';
-import { mascararTelefone, textoDoTelefone } from '../motoristas/motorista';
 import { SessaoService } from '../nucleo/sessao';
 import {
-  AcaoDoLogo,
   Configuracoes as Dados,
   ConfiguracoesService,
   EntradaDoHistorico,
-  MENSAGENS,
   SECOES,
   Secao,
-  enderecoDoLogo,
-  errosDaEmpresa,
   errosDaPreventiva,
   errosDosPrazos,
   inteiro,
   milhar,
   quandoBrasileiro,
-  tipoDoLogo,
 } from './configuracoes-api';
 
 type Erros = Record<string, string | undefined>;
@@ -48,10 +41,10 @@ const LIVRE: Gravacao = { salvando: false, mensagem: null, erros: {} };
 const SEM_CONEXAO = 'Não foi possível salvar. Verifique sua conexão e tente de novo.';
 
 /**
- * Configurações da empresa da sessão (demanda 035): três seções, cada uma com o próprio "Salvar"
- * (habilitado só com mudança) e "Descartar" — Dados da empresa (nome, telefone e logo), Prazos dos
- * documentos e Manutenção preventiva — e o "Histórico de alterações". Só o administrador; os outros
- * perfis veem "Acesso não autorizado". `?secao=` rola até a seção.
+ * Configurações da empresa da sessão (demanda 035): duas seções lado a lado, cada uma com o próprio "Salvar"
+ * (habilitado só com mudança) e "Descartar" — Prazos dos documentos e Manutenção preventiva — e o "Histórico de
+ * alterações". Os dados da empresa (nome, sigla, telefone e logo) foram para o cadastro do cliente, do admin do
+ * sistema (046). Só o administrador; os outros perfis veem "Acesso não autorizado". `?secao=` rola até a seção.
  */
 @Component({
   selector: 'mv-configuracoes',
@@ -59,7 +52,7 @@ const SEM_CONEXAO = 'Não foi possível salvar. Verifique sua conexão e tente d
   templateUrl: './configuracoes.html',
   styleUrl: './configuracoes.scss',
 })
-export class Configuracoes implements OnInit, OnDestroy {
+export class Configuracoes implements OnInit {
   private readonly servico = inject(ConfiguracoesService);
   private readonly sessaoService = inject(SessaoService);
   private readonly rota = inject(ActivatedRoute);
@@ -75,22 +68,13 @@ export class Configuracoes implements OnInit, OnDestroy {
     () => this.dados()?.empresa.nome ?? this.sessaoService.sessao()?.empresa?.nome ?? '',
   );
 
-  protected readonly empresa = this.fb.group({ nome: '', telefone: '' });
   protected readonly prazos = this.fb.group({ critico: '', atencao: '' });
   protected readonly preventiva = this.fb.group({ km: '', dias: '' });
-  private readonly valorDaEmpresa = toSignal(this.empresa.valueChanges, { initialValue: this.empresa.value });
   private readonly valorDosPrazos = toSignal(this.prazos.valueChanges, { initialValue: this.prazos.value });
   private readonly valorDaPreventiva = toSignal(this.preventiva.valueChanges, {
     initialValue: this.preventiva.value,
   });
 
-  /** Logo: manter o atual, trocar pelo escolhido (com prévia) ou remover (com confirmação). */
-  protected readonly acaoDoLogo = signal<AcaoDoLogo>('manter');
-  protected readonly arquivoDoLogo = signal<File | null>(null);
-  protected readonly previaDoLogo = signal<string | null>(null);
-  protected readonly confirmandoRemocao = signal(false);
-
-  protected readonly gravacaoDaEmpresa = signal<Gravacao>(LIVRE);
   protected readonly gravacaoDosPrazos = signal<Gravacao>(LIVRE);
   protected readonly gravacaoDaPreventiva = signal<Gravacao>(LIVRE);
 
@@ -100,20 +84,6 @@ export class Configuracoes implements OnInit, OnDestroy {
   private paginaDoHistorico = 0;
 
   protected readonly quandoBrasileiro = quandoBrasileiro;
-  protected readonly enderecoDoLogo = enderecoDoLogo;
-
-  protected readonly empresaMudou = computed(() => {
-    const d = this.dados()?.empresa;
-    const v = this.valorDaEmpresa();
-    if (!d) {
-      return false;
-    }
-    return (
-      (v.nome ?? '') !== d.nome ||
-      (v.telefone ?? '').replace(/\D/g, '') !== (d.telefone ?? '') ||
-      this.acaoDoLogo() !== 'manter'
-    );
-  });
 
   protected readonly prazosMudaram = computed(() => {
     const d = this.dados()?.prazos;
@@ -159,16 +129,11 @@ export class Configuracoes implements OnInit, OnDestroy {
     this.carregar();
   }
 
-  ngOnDestroy(): void {
-    this.trocarPrevia(null);
-  }
-
   protected carregar(): void {
     this.estado.set('carregando');
     this.servico.ler().subscribe({
       next: (d) => {
         this.dados.set(d);
-        this.descartarEmpresa();
         this.descartarPrazos();
         this.descartarPreventiva();
         this.estado.set('pronto');
@@ -177,90 +142,6 @@ export class Configuracoes implements OnInit, OnDestroy {
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 403 ? 'sem-permissao' : 'erro'),
     });
-  }
-
-  // --- Dados da empresa ---
-
-  protected mascarar(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    this.empresa.controls.telefone.setValue(mascararTelefone(campo.value));
-  }
-
-  protected async escolherLogo(evento: Event): Promise<void> {
-    const campo = evento.target as HTMLInputElement;
-    const arquivo = campo.files?.[0] ?? null;
-    campo.value = '';
-    if (!arquivo) {
-      return;
-    }
-    this.confirmandoRemocao.set(false);
-    const tipo = await tipoDoLogo(arquivo);
-    if (!tipo) {
-      this.gravacaoDaEmpresa.update((g) => ({ ...g, erros: { ...g.erros, logo: MENSAGENS.logo } }));
-      return;
-    }
-    this.gravacaoDaEmpresa.update((g) => ({ ...g, erros: { ...g.erros, logo: undefined } }));
-    this.arquivoDoLogo.set(arquivo);
-    this.trocarPrevia(URL.createObjectURL(arquivo));
-    this.acaoDoLogo.set('trocar');
-  }
-
-  protected confirmarRemocao(): void {
-    this.confirmandoRemocao.set(false);
-    this.arquivoDoLogo.set(null);
-    this.trocarPrevia(null);
-    this.acaoDoLogo.set('remover');
-  }
-
-  /** O logo que a seção mostra: o escolhido (prévia), o atual, ou nenhum (selo com o código). */
-  protected readonly logoNaTela = computed(() => {
-    if (this.acaoDoLogo() === 'remover') {
-      return null;
-    }
-    const previa = this.previaDoLogo();
-    if (previa) {
-      return previa;
-    }
-    const atual = this.dados()?.empresa.logo;
-    return atual ? enderecoDoLogo(atual) : null;
-  });
-
-  protected descartarEmpresa(): void {
-    const d = this.dados()?.empresa;
-    this.empresa.setValue({ nome: d?.nome ?? '', telefone: d?.telefone ? textoDoTelefone(d.telefone) : '' });
-    this.acaoDoLogo.set('manter');
-    this.arquivoDoLogo.set(null);
-    this.trocarPrevia(null);
-    this.confirmandoRemocao.set(false);
-    this.gravacaoDaEmpresa.set(LIVRE);
-  }
-
-  protected salvarEmpresa(): void {
-    const d = this.dados();
-    if (!d || !this.empresaMudou()) {
-      return;
-    }
-    const v = this.empresa.getRawValue();
-    const erros = errosDaEmpresa(v.nome, v.telefone);
-    if (Object.keys(erros).length > 0) {
-      this.gravacaoDaEmpresa.set({ salvando: false, mensagem: null, erros });
-      return;
-    }
-    this.gravacaoDaEmpresa.set({ ...LIVRE, salvando: true });
-    this.servico
-      .salvarEmpresa(
-        { nome: v.nome, telefone: v.telefone, logo: this.acaoDoLogo(), versao: d.empresa.versao },
-        this.arquivoDoLogo(),
-      )
-      .subscribe({
-        next: (novos) => {
-          this.dados.update((atual) => (atual ? { ...atual, empresa: novos.empresa } : novos));
-          this.sessaoService.atualizarEmpresa(novos.empresa.nome, novos.empresa.logo);
-          this.descartarEmpresa();
-          this.recarregarHistorico();
-        },
-        error: (e: HttpErrorResponse) => this.gravacaoDaEmpresa.set(falha(e)),
-      });
   }
 
   // --- Prazos dos documentos ---
@@ -354,14 +235,6 @@ export class Configuracoes implements OnInit, OnDestroy {
 
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
-  }
-
-  private trocarPrevia(endereco: string | null): void {
-    const anterior = this.previaDoLogo();
-    if (anterior) {
-      URL.revokeObjectURL(anterior);
-    }
-    this.previaDoLogo.set(endereco);
   }
 
   private rolarAte(secao: string | null): void {

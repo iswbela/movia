@@ -119,18 +119,16 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos comandos em todo PR e push na `
 
 ### Admin do sistema
 
-A marca de admin do sistema dá acesso a todas as empresas ativas (ADR-021). Ela não tem tela nem rota na API: só a equipe Movia a dá ou retira, direto no banco, com o papel dono (`movia_owner`).
+A marca de admin do sistema dá acesso a todas as empresas ativas (ADR-021). Desde a demanda 046 (ADR-037), quem tem a marca abre **Plataforma** no menu, dentro de qualquer empresa:
+
+- **Clientes:** cadastra e edita as empresas que usam o Movia (nome, sigla, telefone para dúvidas e logo) e vincula usuários a cada uma;
+- **Admins do sistema:** dá a marca a outra pessoa pelo e-mail (conta nova recebe senha provisória) e retira a de outra pessoa. Dar ou retirar encerra as sessões abertas dela.
+
+Sem nenhum admin do sistema, ou sem nenhuma empresa ativa, o primeiro ainda é feito direto no banco, com o papel dono (`movia_owner`):
 
 ```sql
 -- Dar a marca
 UPDATE movia.usuario SET admin_sistema = true WHERE email = 'pessoa@exemplo.com.br';
-
--- Retirar a marca (vale a partir da próxima entrada)
-UPDATE movia.usuario SET admin_sistema = false WHERE email = 'pessoa@exemplo.com.br';
-
--- Cortar o acesso na hora: encerra as sessões abertas da pessoa
-DELETE FROM movia.spring_session
- WHERE principal_name LIKE (SELECT id::text FROM movia.usuario WHERE email = 'pessoa@exemplo.com.br') || '%';
 ```
 
 No seed local, `equipe.movia@exemplo.com.br` é admin do sistema.

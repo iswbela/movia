@@ -229,8 +229,12 @@ class AdminDoSistemaTest extends TesteIntegrado {
 		assertThat(lista.getContentAsString()).isEqualTo("[]");
 	}
 
+	/**
+	 * Desde a 046, a marca é dada e retirada pela tela dos admins do sistema, só por quem já tem a marca: o admin
+	 * da empresa recebe 403 nessas rotas, e um campo de marca no corpo de outra rota continua ignorado.
+	 */
 	@Test
-	void ca9_nenhumaRotaDaOuRetiraAMarca_eCampoDeMarcaNoCorpoEhIgnorado() throws Exception {
+	void ca9_soOAdminDoSistemaDaOuRetiraAMarca_eCampoDeMarcaNoCorpoEhIgnorado() throws Exception {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID marcela = BancoComoDono.criarUsuario("Marcela Bastos", email("marcela"), SENHA, true);
 		BancoComoDono.vincular(empresa, marcela, "administrador", true);
@@ -240,9 +244,15 @@ class AdminDoSistemaTest extends TesteIntegrado {
 		MockHttpServletResponse docs = chamar(api, get("/v3/api-docs"), null);
 		assertThat(docs.getStatus()).isEqualTo(200);
 		Map<String, Object> rotas = JsonPath.read(docs.getContentAsString(), "$.paths");
-		assertThat(rotas.keySet()).noneMatch(r -> r.toLowerCase().matches(".*(admin|marca|sistema).*"));
+		assertThat(rotas.keySet().stream().filter(r -> r.toLowerCase().matches(".*(admin|marca|sistema).*")))
+			.allMatch(r -> r.startsWith("/api/plataforma/admins"));
 		assertThat(docs.getContentAsString()).doesNotContainIgnoringCase("adminSistema")
 			.doesNotContainIgnoringCase("admin_sistema");
+		assertThat(chamar(api, get("/api/plataforma/admins"), null).getStatus()).isEqualTo(403);
+		assertThat(chamar(api, post("/api/plataforma/admins"),
+				"{\"nome\": \"Marcela Bastos\", \"email\": \"%s\"}".formatted(email("marcela"))).getStatus())
+			.isEqualTo(403);
+		assertThat(chamar(api, post("/api/plataforma/admins/" + marcela + "/retirar"), null).getStatus()).isEqualTo(403);
 
 		String comMarca = NOVO.replace("\"acessibilidade\": false}",
 				"\"acessibilidade\": false, \"adminSistema\": true, \"admin_sistema\": true, \"adminDoSistema\": true}");

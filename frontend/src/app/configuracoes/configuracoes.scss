@@ -1,8 +1,11 @@
-/* Configurações (035): cartões das seções com os tokens da casca, da lista e das severidades. */
+/*
+ * Configurações (035): cartões compactos das seções (046), com os tokens da casca, da lista e das severidades.
+ * Prazos e Preventiva lado a lado, alinhados no topo e na base; o histórico numa faixa inteira abaixo.
+ */
 .pagina {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .cabecalho {
@@ -18,15 +21,16 @@
 
 h1 {
   margin: 2px 0 0;
-  font: 600 26px/1.15 var(--mv-fonte);
+  font: 600 22px/1.15 var(--mv-fonte);
   letter-spacing: -0.02em;
   color: var(--mv-lista-texto);
 }
 
 .secoes {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
 }
 
 .cartao {
@@ -36,28 +40,42 @@ h1 {
 }
 
 .secao {
-  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
   scroll-margin-top: 16px;
 
   h2 {
-    margin: 0 0 16px;
-    font: 600 17px/1.3 var(--mv-fonte);
+    margin: 0 0 10px;
+    font: 600 15px/1.3 var(--mv-fonte);
     color: var(--mv-lista-texto);
   }
+
+  /* O formulário ocupa o resto do cartão: os botões ficam na base, na mesma linha do cartão vizinho. */
+  form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+}
+
+.historico,
+.estado {
+  grid-column: 1 / -1;
 }
 
 .campos {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 16px 20px;
+  gap: 10px 14px;
 }
 
 .campo {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  flex: 1 1 260px;
+  gap: 4px;
+  flex: 1 1 200px;
   min-width: 0;
 
   &.curto {
@@ -66,19 +84,18 @@ h1 {
 }
 
 .rotulo {
-  font: 600 14px/1.3 var(--mv-fonte);
+  font: 600 13px/1.3 var(--mv-fonte);
   color: var(--mv-texto-rotulo);
 }
 
-input[type='text'],
-input[type='tel'] {
-  height: 44px;
-  padding: 0 14px;
+input[type='text'] {
+  height: 38px;
+  padding: 0 12px;
   border: 1px solid var(--mv-lista-borda-caixa);
   border-radius: var(--mv-raio);
   background: var(--mv-cor-branco);
   color: var(--mv-lista-texto);
-  font: 400 15px/1 var(--mv-fonte);
+  font: 400 14px/1 var(--mv-fonte);
 
   &:focus {
     outline: none;
@@ -97,7 +114,7 @@ input[type='tel'] {
   gap: 8px;
 
   input {
-    width: 96px;
+    width: 84px;
     text-align: right;
   }
 }
@@ -105,7 +122,7 @@ input[type='tel'] {
 .unidade,
 .ou,
 .frase {
-  font: 400 15px/1.3 var(--mv-fonte);
+  font: 400 14px/1.3 var(--mv-fonte);
   color: var(--mv-lista-secundario);
 }
 
@@ -115,124 +132,26 @@ input[type='tel'] {
 }
 
 .frase {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   font-weight: 600;
   color: var(--mv-texto-rotulo);
 }
 
-.somente-leitura {
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: var(--mv-raio);
-  background: var(--mv-fundo-selo);
-  color: var(--mv-lista-texto);
-  font: 600 15px/1 var(--mv-fonte);
-  letter-spacing: 0.04em;
-  align-self: flex-start;
-}
-
 .ajuda {
-  font: 400 14px/1.4 var(--mv-fonte);
+  font: 400 13px/1.4 var(--mv-fonte);
   color: var(--mv-lista-apoio);
 }
 
 .erro-do-campo {
-  font: 500 14px/1.4 var(--mv-fonte);
+  font: 500 13px/1.4 var(--mv-fonte);
   color: var(--mv-erro-campo);
-}
-
-.logo {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.logo-linha {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.logo-previa {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 120px;
-  height: 64px;
-  padding: 8px 12px;
-  border: 1px dashed var(--mv-lista-borda-caixa);
-  border-radius: var(--mv-raio);
-
-  img {
-    display: block;
-    height: 36px;
-    width: auto;
-    max-width: 220px;
-    object-fit: contain;
-  }
-}
-
-.selo {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--mv-fundo-selo);
-  color: var(--mv-texto);
-  font: 600 12px/36px var(--mv-fonte);
-  letter-spacing: 0.04em;
-  text-align: center;
-}
-
-.logo-acoes {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.arquivo {
-  position: relative;
-  overflow: hidden;
-
-  input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  &:focus-within {
-    outline: 2px solid var(--mv-cor-marca);
-    outline-offset: 2px;
-  }
-}
-
-.confirmacao {
-  padding: 14px 16px;
-  border: 1px solid var(--mv-erro-borda);
-  border-radius: var(--mv-raio);
-  background: var(--mv-erro-fundo);
-
-  p {
-    margin: 0;
-    font: 500 14px/1.4 var(--mv-fonte);
-    color: var(--mv-erro-texto);
-  }
-
-  .acoes {
-    margin-top: 10px;
-    justify-content: flex-start;
-  }
 }
 
 .faixas {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 16px 0 0;
+  gap: 4px;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -241,9 +160,9 @@ input[type='tel'] {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 4px 10px;
   border-radius: var(--mv-raio);
-  font: 400 14px/1.4 var(--mv-fonte);
+  font: 400 13px/1.4 var(--mv-fonte);
 
   b {
     font-weight: 600;
@@ -280,8 +199,8 @@ input[type='tel'] {
 }
 
 .falha {
-  margin: 16px 0 0;
-  padding: 10px 14px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
   border: 1px solid var(--mv-erro-borda);
   border-radius: var(--mv-raio);
   background: var(--mv-erro-fundo);
@@ -292,13 +211,14 @@ input[type='tel'] {
 .acoes {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
   flex-wrap: wrap;
 }
 
 .botao {
-  padding: 11px 20px;
+  padding: 9px 16px;
   border: 0;
   border-radius: 999px;
   background: var(--mv-lista-grafite);
@@ -376,7 +296,7 @@ input[type='tel'] {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--mv-lista-divisor);
   font: 400 14px/1.45 var(--mv-fonte);
 
@@ -426,8 +346,12 @@ button:focus-visible {
 
 /* Celular (390 px): as seções uma embaixo da outra, campos em coluna. */
 @media (max-width: 768px) {
+  .secoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .secao {
-    padding: 16px;
+    padding: 14px;
   }
 
   .campo {

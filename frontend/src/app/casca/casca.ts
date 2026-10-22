@@ -23,7 +23,7 @@ import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
 import { EscolhaDoResumo, ResumoDiarioService, TEXTOS_DO_RESUMO } from '../resumo/resumo-api';
 import { IconeDoMenu } from './icone-do-menu';
-import { ItemDoMenu, barraDoPerfil, iniciais, maisDoPerfil, menuDoPerfil } from './menu';
+import { ItemDoMenu, MENU, barraDoPerfil, iniciais, maisDoPerfil, menuDoPerfil } from './menu';
 import { SemPermissao } from './sem-permissao';
 
 /**
@@ -62,11 +62,19 @@ export class Casca implements OnInit {
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly semPermissao = computed(() => this.sessao()?.perfil?.acessaGestao === false);
-  protected readonly menu = computed(() => menuDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
+  /** O menu do perfil, com a Plataforma para o admin do sistema (046). */
+  private readonly adminDoSistema = computed(() => !!this.sessao()?.adminDoSistema);
+  protected readonly menu = computed(() =>
+    menuDoPerfil(this.sessao()?.perfil?.codigo ?? '', MENU, this.adminDoSistema()),
+  );
   protected readonly iniciais = computed(() => iniciais(this.sessao()?.usuario.nome ?? ''));
   /** Barra inferior do celular e o que vai em "Mais", pelos perfis. */
-  protected readonly barra = computed(() => barraDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
-  protected readonly mais = computed(() => maisDoPerfil(this.sessao()?.perfil?.codigo ?? ''));
+  protected readonly barra = computed(() =>
+    barraDoPerfil(this.sessao()?.perfil?.codigo ?? '', MENU, this.adminDoSistema()),
+  );
+  protected readonly mais = computed(() =>
+    maisDoPerfil(this.sessao()?.perfil?.codigo ?? '', MENU, this.adminDoSistema()),
+  );
   protected readonly maisAberto = signal(false);
   protected readonly enderecoDoLogo = enderecoDoLogo;
   /** O logo que não carregou (storage fora do ar): com ele, volta o selo com o código (035, RN-6). */

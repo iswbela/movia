@@ -202,11 +202,12 @@ class ConfiguracoesComOSeedTest {
 		assertThat(equipe.entrar("equipe.movia@exemplo.com.br", BancoComOSeed.SENHA_DO_SEED, false).getStatus())
 			.isEqualTo(200);
 		assertThat(equipe.escolher(UUID.fromString(EVS)).getStatus()).isEqualTo(200);
-		String evs = ler(equipe, "/api/configuracoes");
-		assertThat(JsonPath.<String>read(evs, "$.empresa.codigo")).isEqualTo("EVS");
-		String dados = "{\"nome\": \"%s\", \"telefone\": \"(31) 3333-5555\", \"logo\": \"manter\", \"versao\": 0}"
-			.formatted(JsonPath.<String>read(evs, "$.empresa.nome"));
-		MockHttpServletResponse r = mvc.perform(multipart("/api/configuracoes/empresa").cookie(new jakarta.servlet.http.Cookie(ClienteDaApi.COOKIE, equipe.cookieDaSessao())).file(
+		// Os dados da empresa saíram das Configurações (046): a equipe muda o telefone no cadastro do cliente.
+		String evs = ler(equipe, "/api/plataforma/clientes/" + EVS);
+		assertThat(JsonPath.<String>read(evs, "$.sigla")).isEqualTo("EVS");
+		String dados = "{\"nome\": \"%s\", \"sigla\": \"EVS\", \"telefone\": \"(31) 3333-5555\", \"logo\": \"manter\", \"versao\": 0}"
+			.formatted(JsonPath.<String>read(evs, "$.nome"));
+		MockHttpServletResponse r = mvc.perform(multipart("/api/plataforma/clientes/" + EVS).cookie(new jakarta.servlet.http.Cookie(ClienteDaApi.COOKIE, equipe.cookieDaSessao())).file(
 				new MockMultipartFile("dados", "", MediaType.APPLICATION_JSON_VALUE, dados.getBytes(StandardCharsets.UTF_8)))
 			.with(csrf())).andReturn().getResponse();
 		assertThat(r.getStatus()).isEqualTo(200);
@@ -215,7 +216,7 @@ class ConfiguracoesComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(historico, "$.itens[0].linhas"))
 			.containsExactly("Telefone: — → (31) 3333-5555");
 		// A IML não mudou.
-		assertThat(JsonPath.<Object>read(ler(entrar(MARCELA), "/api/configuracoes"), "$.empresa.telefone")).isNull();
+		assertThat(JsonPath.<Object>read(ler(equipe, "/api/plataforma/clientes/" + IML), "$.telefone")).isNull();
 	}
 
 	// --- apoio ---

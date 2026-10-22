@@ -46,6 +46,10 @@ import { Icone } from './menu';
           <circle cx="12" cy="12" r="3" />
           <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
         }
+        @case ('plataforma') {
+          <path d="M3 21h18M5 21V7l7-4 7 4v14" />
+          <path d="M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-3h4v3" />
+        }
       }
     </svg>
   `,

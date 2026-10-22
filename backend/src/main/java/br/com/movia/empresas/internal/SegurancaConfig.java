@@ -44,6 +44,12 @@ class SegurancaConfig {
 	 */
 	static final String PAPEL_SENHA_PROVISORIA = "ROLE_SENHA_PROVISORIA";
 
+	/**
+	 * Papel da sessão de um admin do sistema dentro de uma empresa (demanda 046): só ele abre os clientes e os
+	 * admins do sistema. Vem junto do perfil administrador, que ele recebe em toda empresa (007, RN-3).
+	 */
+	static final String PAPEL_ADMIN_DO_SISTEMA = "ROLE_ADMIN_DO_SISTEMA";
+
 	/** Algoritmo das senhas gravadas a partir da 009: PBKDF2, sem o limite de 72 bytes do bcrypt. */
 	static final String HASH_DAS_SENHAS = "pbkdf2@SpringSecurity_v5_8";
 

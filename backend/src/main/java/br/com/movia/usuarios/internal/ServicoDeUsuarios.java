@@ -242,6 +242,20 @@ class ServicoDeUsuarios {
 
 	/** Mensagens da RN-11, as mesmas da tela. */
 	private static Map<String, String> validar(String nome, String email, List<Acesso> acessos) {
+		Map<String, String> erros = errosDoNomeEDoEmail(nome, email);
+		if (acessos.isEmpty()) {
+			erros.put("acessos", "Escolha pelo menos uma empresa");
+		}
+		for (Acesso acesso : acessos) {
+			if (acesso.perfil() == null || !PERFIS.contains(acesso.perfil())) {
+				erros.put(chave(acesso), "Escolha o perfil");
+			}
+		}
+		return erros;
+	}
+
+	/** Nome e e-mail já limpos (sem espaços nas pontas; e-mail em minúsculas), com as mensagens da RN-11. */
+	static Map<String, String> errosDoNomeEDoEmail(String nome, String email) {
 		Map<String, String> erros = new LinkedHashMap<>();
 		if (nome.isEmpty()) {
 			erros.put("nome", "Informe o nome");
@@ -254,14 +268,6 @@ class ServicoDeUsuarios {
 		}
 		else if (email.length() > 254 || !EMAIL.matcher(email).matches()) {
 			erros.put("email", "Informe um e-mail válido.");
-		}
-		if (acessos.isEmpty()) {
-			erros.put("acessos", "Escolha pelo menos uma empresa");
-		}
-		for (Acesso acesso : acessos) {
-			if (acesso.perfil() == null || !PERFIS.contains(acesso.perfil())) {
-				erros.put(chave(acesso), "Escolha o perfil");
-			}
 		}
 		return erros;
 	}

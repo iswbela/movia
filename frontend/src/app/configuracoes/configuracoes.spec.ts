@@ -70,18 +70,14 @@ describe('Configurações (035)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA-1: abre com o nome, o código só para leitura, o telefone vazio, sem logo, os prazos e a preventiva da massa', async () => {
+  it('CA-1: abre com os prazos e a preventiva da massa; os dados da empresa não estão mais aqui (046)', async () => {
     await abrir();
     await carregar();
 
     expect(tela().querySelector('h1')!.textContent).toBe('Configurações');
     expect(tela().querySelector('.subtitulo')!.textContent).toContain('Irmãos Lessa');
-    const [nome, telefone] = campos('empresa');
-    expect(nome.value).toBe('Irmãos Lessa');
-    expect(telefone.value).toBe('');
-    expect(secao('empresa').querySelector('.somente-leitura')!.textContent).toBe('IML');
-    expect(secao('empresa').textContent).toContain('O código é fixo. Para mudar, fale com o suporte do Movia.');
-    expect(secao('empresa').querySelector('.logo-previa .selo')!.textContent).toBe('IML');
+    expect(secao('empresa')).toBeNull();
+    expect(tela().textContent).not.toContain('Dados da empresa');
     expect(campos('prazos').map((c) => c.value)).toEqual(['15', '30']);
     expect(secao('prazos').textContent).toContain('Crítico a partir de');
     expect(secao('prazos').textContent).toContain('Atenção a partir de');
@@ -89,7 +85,7 @@ describe('Configurações (035)', () => {
     expect(secao('preventiva').textContent).toContain('Próxima quando faltarem até');
     expect(tela().textContent).toContain('Nenhuma alteração registrada.');
     // Sem mudança, os "Salvar" ficam desabilitados.
-    for (const s of ['empresa', 'prazos', 'preventiva']) {
+    for (const s of ['prazos', 'preventiva']) {
       expect(botao(secao(s), 'Salvar').disabled).toBe(true);
     }
   });
@@ -98,119 +94,6 @@ describe('Configurações (035)', () => {
     await abrir('/configuracoes?secao=prazos');
     await carregar();
     expect(rolados).toContain('secao-prazos');
-  });
-
-  it('CA-2: salva nome e telefone, o menu recebe o nome novo e o histórico é recarregado', async () => {
-    await abrir();
-    await carregar();
-    const [nome, telefone] = campos('empresa');
-    await digitar(nome, 'Irmãos Lessa Transportes');
-    await digitar(telefone, '3133334444');
-    expect(telefone.value).toBe('(31) 3333-4444');
-
-    botao(secao('empresa'), 'Salvar').click();
-    await atualizar();
-    const req = http.expectOne('/api/configuracoes/empresa');
-    expect(req.request.method).toBe('POST');
-    const dados = JSON.parse(await ((req.request.body as FormData).get('dados') as Blob).text());
-    expect(dados).toEqual({ nome: 'Irmãos Lessa Transportes', telefone: '(31) 3333-4444', logo: 'manter', versao: 0 });
-    req.flush({
-      ...MASSA,
-      empresa: { ...MASSA.empresa, nome: 'Irmãos Lessa Transportes', telefone: '3133334444', versao: 1 },
-    });
-    await atualizar();
-    http.expectOne((r) => r.url === '/api/configuracoes/historico').flush({
-      itens: [
-        {
-          quando: '2026-10-06T09:40:00Z',
-          autor: 'Marcela Bastos',
-          linhas: ['Nome: Irmãos Lessa → Irmãos Lessa Transportes', 'Telefone: — → (31) 3333-4444'],
-        },
-      ],
-      temMais: false,
-    });
-    await atualizar();
-
-    expect(TestBed.inject(SessaoService).sessao()!.empresa!.nome).toBe('Irmãos Lessa Transportes');
-    expect(tela().querySelector('.entrada .quem')!.textContent).toBe('Marcela Bastos · 06/10/2026, 06:40');
-    expect(Array.from(tela().querySelectorAll('.entrada .o-que')).map((e) => e.textContent)).toEqual([
-      'Nome: Irmãos Lessa → Irmãos Lessa Transportes',
-      'Telefone: — → (31) 3333-4444',
-    ]);
-    expect(botao(secao('empresa'), 'Salvar').disabled).toBe(true);
-  });
-
-  it('CA-2: nome vazio, com 121 caracteres e telefone com 9 dígitos são recusados sem chamar a API', async () => {
-    await abrir();
-    await carregar();
-    const [nome, telefone] = campos('empresa');
-    await digitar(nome, '   ');
-    botao(secao('empresa'), 'Salvar').click();
-    await atualizar();
-    expect(erros('empresa')).toEqual(['Informe o nome da empresa.']);
-
-    await digitar(nome, 'x'.repeat(121));
-    await digitar(telefone, '313333444');
-    botao(secao('empresa'), 'Salvar').click();
-    await atualizar();
-    expect(erros('empresa')).toEqual(['Use até 120 caracteres.', 'Informe o telefone com DDD.']);
-    http.expectNone('/api/configuracoes/empresa');
-  });
-
-  it('CA-4: o PNG mostra a prévia e vai no envio; um SVG é recusado; remover pede confirmação', async () => {
-    const criar = vi.fn(() => 'blob:previa');
-    URL.createObjectURL = criar;
-    URL.revokeObjectURL = vi.fn();
-    await abrir();
-    await carregar();
-    const arquivo = secao('empresa').querySelector<HTMLInputElement>('input[type="file"]')!;
-
-    const svg = new File(['<svg xmlns="http://www.w3.org/2000/svg"></svg>'], 'logo.svg', { type: 'image/svg+xml' });
-    Object.defineProperty(arquivo, 'files', { value: [svg], configurable: true });
-    arquivo.dispatchEvent(new Event('change'));
-    await new Promise((r) => setTimeout(r, 0));
-    await atualizar();
-    expect(erros('empresa')).toEqual(['Envie uma imagem PNG ou JPG de até 1 MB.']);
-    expect(botao(secao('empresa'), 'Salvar').disabled).toBe(true);
-
-    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])], 'logo.png', {
-      type: 'image/png',
-    });
-    Object.defineProperty(arquivo, 'files', { value: [png], configurable: true });
-    arquivo.dispatchEvent(new Event('change'));
-    await new Promise((r) => setTimeout(r, 0));
-    await atualizar();
-    expect(erros('empresa')).toEqual([]);
-    expect(secao('empresa').querySelector<HTMLImageElement>('.logo-previa img')!.getAttribute('src')).toBe('blob:previa');
-    botao(secao('empresa'), 'Salvar').click();
-    await atualizar();
-    const req = http.expectOne('/api/configuracoes/empresa');
-    const corpo = req.request.body as FormData;
-    expect(JSON.parse(await (corpo.get('dados') as Blob).text()).logo).toBe('trocar');
-    expect((corpo.get('arquivo') as File).name).toBe('logo.png');
-    req.flush({ ...MASSA, empresa: { ...MASSA.empresa, logo: 'logo-1', versao: 1 } });
-    await atualizar();
-    http.expectOne((r) => r.url === '/api/configuracoes/historico').flush(SEM_HISTORICO);
-    await atualizar();
-    expect(TestBed.inject(SessaoService).sessao()!.logo).toBe('logo-1');
-    expect(secao('empresa').querySelector('.logo-previa img')!.getAttribute('src')).toBe(
-      '/api/configuracoes/logo?v=logo-1',
-    );
-
-    // Remover: confirmação, e o envio leva "remover".
-    botao(secao('empresa'), 'Remover logo').click();
-    await atualizar();
-    expect(secao('empresa').querySelector('[role="alertdialog"]')!.textContent).toContain(
-      'Remover o logo? O menu volta a mostrar o código da empresa.',
-    );
-    botao(secao('empresa'), 'Remover').click();
-    await atualizar();
-    expect(secao('empresa').querySelector('.logo-previa .selo')).not.toBeNull();
-    botao(secao('empresa'), 'Salvar').click();
-    await atualizar();
-    const remover = http.expectOne('/api/configuracoes/empresa');
-    expect(JSON.parse(await ((remover.request.body as FormData).get('dados') as Blob).text()).logo).toBe('remover');
-    expect((remover.request.body as FormData).get('arquivo')).toBeNull();
   });
 
   it('CA-5: a explicação das faixas acompanha o que é digitado; os prazos inválidos são recusados', async () => {
@@ -300,14 +183,14 @@ describe('Configurações (035)', () => {
     await abrir();
     await atualizar();
     expect(tela().querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(tela().querySelectorAll('.secao.esqueleto').length).toBe(3);
+    expect(tela().querySelectorAll('.secao.esqueleto').length).toBe(2);
 
     http.expectOne('/api/configuracoes').error(new ProgressEvent('error'), { status: 0 });
     await atualizar();
     expect(tela().textContent).toContain('Não foi possível carregar as configurações.');
     botao(tela(), 'Tentar de novo').click();
     await carregar();
-    expect(secao('empresa')).not.toBeNull();
+    expect(secao('prazos')).not.toBeNull();
 
     const [km] = campos('preventiva');
     await digitar(km, '500');
@@ -321,12 +204,11 @@ describe('Configurações (035)', () => {
     expect(campos('preventiva')[0].value).toBe('500');
   });
 
-  it('CA-10: as três seções e o histórico ficam uma embaixo da outra, na ordem', async () => {
+  it('CA-10: as duas seções e o histórico ficam na ordem (046: lado a lado, com o histórico embaixo)', async () => {
     await abrir();
     await carregar();
     const titulos = Array.from(tela().querySelectorAll('.secoes > section h2')).map((h) => h.textContent);
     expect(titulos).toEqual([
-      'Dados da empresa',
       'Prazos dos documentos',
       'Manutenção preventiva',
       'Histórico de alterações',

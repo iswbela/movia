@@ -10,7 +10,7 @@
     @switch (estado()) {
       @case ('carregando') {
         <div class="secoes" aria-busy="true" aria-label="Carregando as configurações">
-          @for (i of [1, 2, 3]; track i) {
+          @for (i of [1, 2]; track i) {
             <section class="cartao secao esqueleto">
               <span class="barra larga"></span>
               <span class="barra"></span>
@@ -29,104 +29,7 @@
 
       @default {
         <div class="secoes">
-          <!-- 1. Dados da empresa (RN-3 a RN-6) -->
-          <section id="secao-empresa" class="cartao secao" aria-labelledby="titulo-empresa">
-            <h2 id="titulo-empresa">Dados da empresa</h2>
-            <form [formGroup]="empresa" (ngSubmit)="salvarEmpresa()" novalidate>
-              <div class="campos">
-                <label class="campo">
-                  <span class="rotulo">Nome da empresa</span>
-                  <input
-                    type="text"
-                    formControlName="nome"
-                    maxlength="200"
-                    autocomplete="organization"
-                    [attr.aria-invalid]="!!gravacaoDaEmpresa().erros['nome']"
-                    [attr.aria-describedby]="gravacaoDaEmpresa().erros['nome'] ? 'erro-nome' : null"
-                  />
-                  @if (gravacaoDaEmpresa().erros['nome']; as erro) {
-                    <span id="erro-nome" class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-
-                <div class="campo">
-                  <span class="rotulo" id="rotulo-codigo">Código</span>
-                  <span class="somente-leitura" aria-labelledby="rotulo-codigo">{{ dados()?.empresa?.codigo }}</span>
-                  <span class="ajuda">O código é fixo. Para mudar, fale com o suporte do Movia.</span>
-                </div>
-
-                <label class="campo">
-                  <span class="rotulo">Telefone para dúvidas dos motoristas</span>
-                  <input
-                    type="tel"
-                    inputmode="tel"
-                    formControlName="telefone"
-                    placeholder="(31) 99999-9999"
-                    (input)="mascarar($event)"
-                    [attr.aria-invalid]="!!gravacaoDaEmpresa().erros['telefone']"
-                    aria-describedby="ajuda-telefone"
-                  />
-                  <span id="ajuda-telefone" class="ajuda">Aparece no fim das mensagens da escala.</span>
-                  @if (gravacaoDaEmpresa().erros['telefone']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-              </div>
-
-              <div class="logo" role="group" aria-labelledby="rotulo-logo">
-                <span class="rotulo" id="rotulo-logo">Logo</span>
-                <div class="logo-linha">
-                  <div class="logo-previa">
-                    @if (logoNaTela(); as endereco) {
-                      <img [src]="endereco" alt="Prévia do logo da empresa" />
-                    } @else {
-                      <span class="selo" aria-label="Sem logo: o menu mostra o código">{{ dados()?.empresa?.codigo }}</span>
-                    }
-                  </div>
-                  <div class="logo-acoes">
-                    <label class="botao secundario arquivo">
-                      {{ logoNaTela() ? 'Trocar logo' : 'Enviar logo' }}
-                      <input type="file" accept="image/png,image/jpeg" (change)="escolherLogo($event)" />
-                    </label>
-                    @if (logoNaTela()) {
-                      <button type="button" class="botao secundario" (click)="confirmandoRemocao.set(true)">
-                        Remover logo
-                      </button>
-                    }
-                  </div>
-                </div>
-                <span class="ajuda">PNG ou JPG, até 1 MB. Aparece no alto do menu.</span>
-                @if (gravacaoDaEmpresa().erros['logo']; as erro) {
-                  <span class="erro-do-campo" role="alert">{{ erro }}</span>
-                }
-                @if (confirmandoRemocao()) {
-                  <div class="confirmacao" role="alertdialog" aria-labelledby="pergunta-remover">
-                    <p id="pergunta-remover">Remover o logo? O menu volta a mostrar o código da empresa.</p>
-                    <div class="acoes">
-                      <button type="button" class="botao secundario" (click)="confirmandoRemocao.set(false)">
-                        Cancelar
-                      </button>
-                      <button type="button" class="botao" (click)="confirmarRemocao()">Remover</button>
-                    </div>
-                  </div>
-                }
-              </div>
-
-              @if (gravacaoDaEmpresa().mensagem; as mensagem) {
-                <p class="falha" role="alert">{{ mensagem }}</p>
-              }
-              <div class="acoes">
-                <button type="button" class="botao secundario" [disabled]="!empresaMudou()" (click)="descartarEmpresa()">
-                  Descartar
-                </button>
-                <button type="submit" class="botao" [disabled]="!empresaMudou() || gravacaoDaEmpresa().salvando">
-                  {{ gravacaoDaEmpresa().salvando ? 'Salvando…' : 'Salvar' }}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <!-- 2. Prazos dos documentos (RN-7 e RN-8) -->
+          <!-- Prazos dos documentos (RN-7 e RN-8). Os dados da empresa foram para o cadastro do cliente (046). -->
           <section id="secao-prazos" class="cartao secao" aria-labelledby="titulo-prazos">
             <h2 id="titulo-prazos">Prazos dos documentos</h2>
             <form [formGroup]="prazos" (ngSubmit)="salvarPrazos()" novalidate>
@@ -189,7 +92,7 @@
             </form>
           </section>
 
-          <!-- 3. Manutenção preventiva (RN-9) -->
+          <!-- Manutenção preventiva (RN-9) -->
           <section id="secao-preventiva" class="cartao secao" aria-labelledby="titulo-preventiva">
             <h2 id="titulo-preventiva">Manutenção preventiva</h2>
             <form [formGroup]="preventiva" (ngSubmit)="salvarPreventiva()" novalidate>

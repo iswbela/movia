@@ -8,7 +8,6 @@ import org.springframework.http.HttpStatus;
 class ProblemaDeConfiguracoes extends RuntimeException {
 
 	static final String CONFLITO = "Estas configurações foram alteradas por outra pessoa. Atualize e tente de novo.";
-	static final String STORAGE_FORA_DO_AR = "Não foi possível guardar a imagem agora. Tente de novo.";
 
 	private final HttpStatus status;
 	private final Map<String, String> erros;
@@ -28,11 +27,6 @@ class ProblemaDeConfiguracoes extends RuntimeException {
 	/** 409: outro administrador salvou a mesma seção depois que a tela foi aberta (RN-10). */
 	static ProblemaDeConfiguracoes conflito() {
 		return new ProblemaDeConfiguracoes(HttpStatus.CONFLICT, CONFLITO, Map.of());
-	}
-
-	/** 503: o object storage não guardou o logo (CA-4). */
-	static ProblemaDeConfiguracoes storageForaDoAr() {
-		return new ProblemaDeConfiguracoes(HttpStatus.SERVICE_UNAVAILABLE, STORAGE_FORA_DO_AR, Map.of());
 	}
 
 	/** 503: o object storage não devolveu o logo; o menu volta ao selo com o código. */

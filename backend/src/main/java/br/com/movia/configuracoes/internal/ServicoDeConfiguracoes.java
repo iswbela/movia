@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -24,7 +23,7 @@ import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.manutencao.LimitesDaPreventiva;
 
 /**
- * As três seções das Configurações (demanda 035). Cada seção salva sozinha, numa transação: confere os
+ * As seções das Configurações (demanda 035; os dados da empresa saíram na 046 para o cadastro do cliente). Cada seção salva sozinha, numa transação: confere os
  * campos, compara com o que está gravado (sem mudança, nada é gravado nem entra no histórico), grava no dono
  * conferindo a versão (RN-10) e registra no histórico da empresa, na mesma transação (RN-12).
  */
@@ -35,27 +34,23 @@ class ServicoDeConfiguracoes {
 	static final String ENTIDADE = "configuracoes";
 	static final int POR_PAGINA = 10;
 
-	static final String NOME_VAZIO = "Informe o nome da empresa.";
-	static final String NOME_CURTO = "Use pelo menos 2 caracteres.";
-	static final String NOME_LONGO = "Use até 120 caracteres.";
-	static final String TELEFONE_INVALIDO = "Informe o telefone com DDD.";
 	static final String PRAZO_FORA = "Use um número de 0 a 365 dias.";
 	static final String PRAZO_INCOERENTE = "O prazo crítico precisa ser menor que o de atenção.";
 	static final String KM_FORA = "Use de 100 a 20.000 km.";
 	static final String DIAS_FORA = "Use de 1 a 90 dias.";
 
-	/** Campos gravados no histórico; o texto da linha é montado na leitura. */
+	/**
+	 * Campos gravados no histórico; o texto da linha é montado na leitura. Nome, telefone e logo saíram das
+	 * Configurações na demanda 046 (agora no cadastro do cliente), mas as entradas antigas continuam aqui.
+	 */
 	static final String NOME = "nome";
 	static final String TELEFONE = "telefone";
 	static final String LOGO = "logo";
+	static final String SIGLA = "sigla";
 	static final String CRITICO = "critico_dias";
 	static final String ATENCAO = "atencao_dias";
 	static final String PREVENTIVA_KM = "preventiva_km";
 	static final String PREVENTIVA_DIAS = "preventiva_dias";
-
-	enum AcaoDoLogo {
-		MANTER, TROCAR, REMOVER
-	}
 
 	record Empresa(String codigo, String nome, String telefone, UUID logo, int versao) {
 	}
@@ -111,81 +106,6 @@ class ServicoDeConfiguracoes {
 		return new Configuracoes(
 				new Empresa(d.codigo(), d.nome(), d.telefone(), d.logo() == null ? null : d.logo().id(), d.versao()),
 				new Prazos(f.criticoDias(), f.atencaoDias(), f.versao()), new Preventiva(l.km(), l.dias(), l.versao()));
-	}
-
-	// --- Dados da empresa (RN-3 a RN-6) ---
-
-	/**
-	 * @param arquivo o logo novo, com {@link AcaoDoLogo#TROCAR}
-	 */
-	Configuracoes salvarEmpresa(String nome, String telefone, AcaoDoLogo acao, byte[] arquivo, int versao) {
-		Map<String, String> erros = new LinkedHashMap<>();
-		String nomeLimpo = nome == null ? "" : nome.strip();
-		if (nomeLimpo.isEmpty()) {
-			erros.put("nome", NOME_VAZIO);
-		}
-		else if (nomeLimpo.length() > 120) {
-			erros.put("nome", NOME_LONGO);
-		}
-		else if (nomeLimpo.length() < 2) {
-			erros.put("nome", NOME_CURTO);
-		}
-		String digitos = telefone == null ? "" : telefone.replaceAll("\\D", "");
-		if (!digitos.isEmpty() && !digitos.matches("[1-9]\\d{9,10}")) {
-			erros.put("telefone", TELEFONE_INVALIDO);
-		}
-		AcaoDoLogo logo = acao == null ? AcaoDoLogo.MANTER : acao;
-		String tipo = null;
-		if (logo == AcaoDoLogo.TROCAR) {
-			tipo = ConferenciaDoLogo.tipo(arquivo);
-			if (tipo == null) {
-				erros.put("logo", ConferenciaDoLogo.RECUSADO);
-			}
-		}
-		if (!erros.isEmpty()) {
-			throw ProblemaDeConfiguracoes.camposInvalidos(erros);
-		}
-		String novoTelefone = digitos.isEmpty() ? null : digitos;
-		String tipoDoLogo = tipo;
-		return transacao.execute(s -> {
-			DadosDaEmpresa.Dados atual = dados.ler();
-			List<Alteracao> alteracoes = new ArrayList<>();
-			if (!atual.nome().equals(nomeLimpo)) {
-				alteracoes.add(alteracao(NOME, atual.nome(), nomeLimpo));
-			}
-			if (!Objects.equals(atual.telefone(), novoTelefone)) {
-				alteracoes.add(alteracao(TELEFONE, atual.telefone(), novoTelefone));
-			}
-			if (logo == AcaoDoLogo.TROCAR) {
-				alteracoes.add(alteracao(LOGO, null, atual.logo() == null ? "enviado" : "trocado"));
-			}
-			else if (logo == AcaoDoLogo.REMOVER && atual.logo() != null) {
-				alteracoes.add(alteracao(LOGO, null, "removido"));
-			}
-			if (alteracoes.isEmpty()) {
-				return lerNaTransacao();
-			}
-			if (atual.versao() != versao) {
-				throw ProblemaDeConfiguracoes.conflito();
-			}
-			DadosDaEmpresa.LogoNovo logoNovo = null;
-			if (logo == AcaoDoLogo.TROCAR) {
-				try {
-					logoNovo = new DadosDaEmpresa.LogoNovo(arquivos.guardar("logo", tipoDoLogo, arquivo), tipoDoLogo,
-							arquivo.length);
-				}
-				catch (ArquivosDaEmpresa.Indisponivel erro) {
-					throw ProblemaDeConfiguracoes.storageForaDoAr();
-				}
-			}
-			boolean gravou = dados.gravar(versao, new DadosDaEmpresa.Mudanca(nomeLimpo, novoTelefone, logoNovo,
-					logo == AcaoDoLogo.REMOVER));
-			if (!gravou) {
-				throw ProblemaDeConfiguracoes.conflito();
-			}
-			registrar("empresa", alteracoes);
-			return lerNaTransacao();
-		});
 	}
 
 	// --- Prazos dos documentos (RN-7 e RN-8) ---
@@ -293,6 +213,7 @@ class ServicoDeConfiguracoes {
 			case NOME -> "Nome: " + traco(a.antes()) + " → " + traco(a.depois());
 			case TELEFONE -> "Telefone: " + traco(telefone(a.antes())) + " → " + traco(telefone(a.depois()));
 			case LOGO -> "Logo: " + a.depois();
+			case SIGLA -> "Sigla: " + traco(a.antes()) + " → " + traco(a.depois());
 			case CRITICO -> "Crítico a partir de: " + a.antes() + " → " + a.depois() + " dias";
 			case ATENCAO -> "Atenção a partir de: " + a.antes() + " → " + a.depois() + " dias";
 			case PREVENTIVA_KM -> "Preventiva próxima: " + milhar(a.antes()) + " → " + milhar(a.depois()) + " km";

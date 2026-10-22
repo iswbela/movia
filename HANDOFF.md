@@ -357,7 +357,6 @@ Em 08/10/2026, entraram as demandas 007 a 010 (administradores e usuários), ped
 
 **Demandas futuras ainda sem número** (registradas nas notas das demandas 007 a 010):
 - bloqueio por tentativas erradas de login (002, P-3): agora é a demanda 021. O desbloqueio manual por um administrador e o aviso por e-mail ao dono da conta ficaram fora dela e continuam sem número (021, P-3 e P-5);
-- tela para dar e retirar a marca de admin do sistema (007, P-3);
 - tela de "Acessos" para o diretor ver quem entrou na empresa, inclusive a equipe Movia (003);
 - convite e redefinição de senha por e-mail (008, P-2);
 - "Alterar minha senha" no menu do topo (009, P-3).

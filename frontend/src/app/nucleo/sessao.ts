@@ -16,6 +16,8 @@ export interface Sessao {
   contato: string | null;
   /** Id do logo atual da empresa (035, RN-6); null ou ausente sem logo: o menu mostra o selo com o código. */
   logo?: string | null;
+  /** Tem a marca de admin do sistema: o menu mostra os clientes e os admins do sistema (046). */
+  adminDoSistema?: boolean;
   /**
    * Entrou com a senha provisória (demanda 009): a sessão só cria a senha e sai, sem empresa. Ausente
    * nas sessões comuns.
@@ -69,6 +71,9 @@ export class SessaoService {
    * editam, desativam e reativam (demanda 006). Os demais perfis da gestão só consultam.
    */
   readonly podeAdministrar = computed(() => this.estado()?.perfil?.codigo === 'administrador');
+
+  /** Admin do sistema (046): cadastra os clientes do Movia e os outros admins do sistema. */
+  readonly adminDoSistema = computed(() => !!this.estado()?.adminDoSistema);
 
   /**
    * Lê a sessão atual. Devolve null se não houver sessão (401). A sessão aberta com a senha provisória
@@ -162,11 +167,15 @@ export class SessaoService {
   }
 
   /**
-   * O administrador mudou o nome ou o logo nas Configurações (035, CA-2 e CA-4): o alto do menu muda sem
-   * recarregar a página.
+   * O admin do sistema mudou o nome, a sigla ou o logo da empresa da sessão no cadastro do cliente (035, CA-2 e
+   * CA-4; 046): o alto do menu muda sem recarregar a página.
    */
-  atualizarEmpresa(nome: string, logo: string | null): void {
-    this.estado.update((s) => (s?.empresa ? { ...s, empresa: { ...s.empresa, nome }, logo } : s));
+  atualizarEmpresa(nome: string, logo: string | null, codigo?: string): void {
+    this.estado.update((s) =>
+      s?.empresa
+        ? { ...s, empresa: { ...s.empresa, nome, codigo: codigo ?? s.empresa.codigo }, logo }
+        : s,
+    );
   }
 
   private definir(sessao: Sessao): void {

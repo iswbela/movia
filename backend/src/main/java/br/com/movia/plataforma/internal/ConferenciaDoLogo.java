@@ -1,7 +1,7 @@
-package br.com.movia.configuracoes.internal;
+package br.com.movia.plataforma.internal;
 
 /**
- * Confere o logo pelo conteúdo, e não pela extensão (ADR-024): PNG ou JPG, até 1 MB (demanda 035, RN-6).
+ * Confere o logo pelo conteúdo, e não pela extensão (ADR-024): PNG ou JPG, até 1 MB (demandas 035, RN-6, e 046).
  * SVG, PDF e o resto são recusados.
  */
 final class ConferenciaDoLogo {
