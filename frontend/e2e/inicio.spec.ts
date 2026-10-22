@@ -71,7 +71,7 @@ test('a manutenção não vê motoristas, a Escala nem o Financeiro', async ({ p
 test('em 375 px, uma coluna e sem rolagem lateral', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await expect(page.locator('.topo')).toBeVisible();
+  await expect(page.locator('mv-inicio .topo')).toBeVisible();
   const largura = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(largura).toBeLessThanOrEqual(375);
 });
