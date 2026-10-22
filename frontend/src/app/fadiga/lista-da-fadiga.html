@@ -22,9 +22,9 @@
 
     @switch (estado()) {
       @case ('carregando') {
-        <div class="tipos" aria-hidden="true">
-          @for (t of tipos; track t.chave) {
-            <span class="tipo esqueleto"></span>
+        <div class="resumo" aria-hidden="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <span class="cartao-do-resumo esqueleto"></span>
           }
         </div>
         <section
@@ -46,89 +46,214 @@
         </section>
       }
       @default {
-        <div class="tipos" role="group" aria-label="Filtrar por tipo">
-          @for (t of tipos; track t.chave) {
+        <section class="resumo" aria-label="Resumo do período">
+          @for (c of resumo(); track c.chave) {
             <button
               type="button"
-              class="tipo"
-              [attr.aria-pressed]="tipo() === t.chave"
-              (click)="escolherTipo(t.chave)"
+              class="cartao-do-resumo"
+              [class]="'cartao-do-resumo ' + c.chave"
+              [attr.aria-pressed]="situacao() === c.chave"
+              (click)="escolherSituacao(c.chave)"
             >
-              <span class="quantidade">{{ lista()?.contagem?.[t.chave] ?? 0 }}</span>
-              <span class="rotulo"><mv-icone-do-evento [tipo]="t.chave" />{{ t.rotulo }}</span>
-              <span class="fonte">{{ t.fonte }}</span>
+              <span class="nome"><span class="bolinha" aria-hidden="true"></span>{{ c.nome }}</span>
+              <span class="numero">{{ c.numero }}</span>
+              <span class="apoio">{{ c.apoio }}</span>
             </button>
           }
-        </div>
+        </section>
 
-        @if (itens().length === 0) {
-          <section class="cartao estado">
-            <p>
-              {{
-                tipo()
-                  ? 'Nenhum evento deste tipo no período.'
-                  : 'Nenhum sinal de fadiga no período.'
-              }}
-            </p>
-          </section>
-        } @else {
-          <div class="tabela-envolve">
-            <table class="tabela">
-              <thead>
-                <tr>
-                  <th scope="col">Evento</th>
-                  <th scope="col">Gravidade</th>
-                  <th scope="col">Motorista</th>
-                  <th scope="col">Ônibus · viagem</th>
-                  <th scope="col">Quando</th>
-                  <th scope="col">Evidência</th>
-                  <th scope="col">Situação</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of itens(); track item.chave) {
-                  <tr tabindex="0" (click)="abrir(item)" (keydown.enter)="abrir(item)">
-                    <td>
-                      <div class="evento">
-                        <mv-icone-do-evento [tipo]="item.tipo" />
-                        <div>
-                          <b>{{ rotuloDoTipo(item.tipo) }}</b>
-                          <small>{{ item.local ?? '—' }}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="selo" [class]="'selo ' + item.gravidade">{{
-                        gravidades[item.gravidade]
-                      }}</span>
-                    </td>
-                    <td>{{ item.motorista ?? 'Sem motorista' }}</td>
-                    <td>
-                      {{ item.veiculo ? item.veiculo + ' · ' : '' }}{{ textoDaViagem(item.viagem) }}
-                    </td>
-                    <td class="quando">{{ quando(item) }}</td>
-                    <td>
-                      <span class="evidencias">
-                        @for (e of item.evidencias; track e) {
-                          <span>{{ evidencias[e] }}</span>
-                        }
-                      </span>
-                    </td>
-                    <td>
-                      @if (item.tipo === 'descanso') {
-                        <span class="selo escala">Na escala</span>
-                      } @else {
-                        <span [class]="'selo ' + item.situacao">{{
-                          situacoes[item.situacao]
-                        }}</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+        <section class="cartao grupo" aria-labelledby="titulo-para-tratar">
+          <div class="cabecalho-do-grupo">
+            <span class="bolinha novo" aria-hidden="true"></span>
+            <h2 id="titulo-para-tratar">Para tratar agora</h2>
+            <span class="contagem">{{ contagemDosNovos() }}</span>
+            <span class="dica"
+              >Do mais grave para o mais leve. Ligue para o motorista e registre o que foi
+              feito.</span
+            >
           </div>
+          @if (paraTratar().length === 0) {
+            <p class="nada">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              Nada novo para tratar no período.
+            </p>
+          } @else {
+            <ul class="linhas-para-tratar">
+              @for (g of paraTratar(); track g.principal.chave) {
+                <li class="para-tratar">
+                  <span [class]="'quadro-do-tipo ' + g.principal.gravidade"
+                    ><mv-icone-do-evento [tipo]="g.principal.tipo"
+                  /></span>
+                  <div class="texto">
+                    <div class="titulo">
+                      <b
+                        >{{ rotuloDoTipo(g.principal.tipo) }} ·
+                        {{ g.principal.motorista ?? 'Sem motorista' }}</b
+                      >
+                      <span [class]="'selo ' + g.principal.gravidade">{{
+                        gravidades[g.principal.gravidade]
+                      }}</span>
+                    </div>
+                    @if (g.principal.resumo) {
+                      <span class="frase">{{ g.principal.resumo }}</span>
+                    }
+                    <span class="meta">{{ meta(g.principal) }}</span>
+                    @if (g.outros.length > 0) {
+                      <span class="junto">{{ textoDosOutros(g.outros) }}</span>
+                    }
+                  </div>
+                  <div class="acoes">
+                    <a class="botao" [routerLink]="link(g.principal)">{{
+                      verRotulo(g.principal)
+                    }}</a>
+                    <a class="botao principal" [routerLink]="link(g.principal)">Tratar</a>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        @for (d of descansos(); track d.chave) {
+          <section class="cartao para-tratar descanso" aria-label="Descanso curto na escala">
+            <span class="quadro-do-tipo escala"><mv-icone-do-evento tipo="descanso" /></span>
+            <div class="texto">
+              <div class="titulo">
+                <b>Descanso curto · {{ d.motorista }}</b>
+                <span class="selo escala">{{ naEscala(d) }}</span>
+              </div>
+              @if (d.resumo) {
+                <span class="frase">{{ d.resumo }}</span>
+              }
+              <span class="meta"
+                >Não tem tratativa: troque o motorista da {{ d.viagem?.sentido ?? 'viagem' }}
+                {{ d.viagem?.numero }} na Escala do dia.</span
+              >
+            </div>
+            <div class="acoes">
+              <a class="botao" [routerLink]="link(d)">Ver as viagens</a>
+              <a class="botao principal" routerLink="/escala">Abrir a escala</a>
+            </div>
+          </section>
         }
+
+        <section class="cartao grupo" aria-labelledby="titulo-todos">
+          <div class="cabecalho-do-grupo">
+            <h2 id="titulo-todos">Todos os eventos</h2>
+            <span class="contagem">{{
+              filtrados().length === 1 ? '1 evento' : filtrados().length + ' eventos'
+            }}</span>
+            @if (situacao()) {
+              <button
+                type="button"
+                class="chip ativo"
+                [attr.aria-label]="nomeDoFiltro() + ': tirar o filtro'"
+                (click)="escolherSituacao(null)"
+              >
+                {{ nomeDoFiltro() }}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            }
+            <div class="chips" role="group" aria-label="Filtrar por tipo">
+              @for (k of chips(); track k.nome) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="tipo() === k.chave"
+                  (click)="escolherTipo(k.chave)"
+                >
+                  {{ k.nome }}<span class="numero">{{ k.numero }}</span>
+                </button>
+              }
+            </div>
+          </div>
+          <div class="rolagem">
+            <div class="tabela">
+              <div class="linha cabecalho-da-tabela" aria-hidden="true">
+                <span>Hora</span>
+                <span>Evento</span>
+                <span>Motorista</span>
+                <span>Ônibus · viagem</span>
+                <span>Gravidade</span>
+                <span>Evidência</span>
+                <span>Situação</span>
+                <span></span>
+              </div>
+              @if (dias().length === 0) {
+                <p class="nada centro">
+                  {{
+                    tipo() || situacao()
+                      ? 'Nenhum evento com esses filtros.'
+                      : 'Nenhum sinal de fadiga no período.'
+                  }}
+                </p>
+              }
+              @for (d of dias(); track d.dia) {
+                <h3 class="dia">{{ d.rotulo }}</h3>
+                <ul class="eventos-do-dia">
+                  @for (item of d.itens; track item.chave) {
+                    <li>
+                      <a
+                        class="linha evento"
+                        [class.calmo]="grupoDaSituacao(item) === 'tratado'"
+                        [routerLink]="link(item)"
+                      >
+                        <span class="hora"
+                          ><b>{{ horaEmSP(item.quando) }}</b>
+                          @if (item.tipo === 'descanso') {
+                            <small>saída</small>
+                          }
+                        </span>
+                        <span class="evento-e-local">
+                          <span [class]="'quadro-do-tipo pequeno ' + item.gravidade"
+                            ><mv-icone-do-evento [tipo]="item.tipo"
+                          /></span>
+                          <span class="nome-e-local">
+                            <b>{{ rotuloDoTipo(item.tipo) }}</b>
+                            <small class="local">{{ item.local ?? '—' }}</small>
+                            <small class="no-celular"
+                              >{{ horaEmSP(item.quando) }} ·
+                              {{ item.motorista ?? 'Sem motorista' }}</small
+                            >
+                          </span>
+                        </span>
+                        <span>{{ item.motorista ?? 'Sem motorista' }}</span>
+                        <span class="secundario">{{ onibusEViagem(item) }}</span>
+                        <span
+                          ><span [class]="'selo ' + item.gravidade">{{
+                            gravidades[item.gravidade]
+                          }}</span></span
+                        >
+                        <span class="evidencias">
+                          @for (e of item.evidencias; track e) {
+                            <span class="evidencia" [attr.title]="evidencias[e]"
+                              ><mv-icone-da-evidencia [evidencia]="e" /><span class="invisivel">{{
+                                evidencias[e]
+                              }}</span></span
+                            >
+                          }
+                        </span>
+                        <span>
+                          @if (item.tipo === 'descanso') {
+                            <span class="selo escala">Na escala</span>
+                          } @else {
+                            <span [class]="'selo ' + item.situacao">{{
+                              situacoes[item.situacao]
+                            }}</span>
+                          }
+                        </span>
+                        <svg class="seta" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m9 6 6 6-6 6" />
+                        </svg>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </div>
+        </section>
+
         <p class="rodape">
           Cochilo, celular e bocejo vêm da câmera da cabine. Freada brusca vem da telemetria do
           ônibus. Descanso curto é calculado pela escala.

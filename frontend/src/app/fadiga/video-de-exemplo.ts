@@ -108,9 +108,9 @@ export function deteccao(q: Pick<QuadroDoExemplo, 'tipo' | 't' | 'inicio' | 'fim
   }
   switch (q.tipo) {
     case 'cochilo':
-      return `Olhos fechados ${(q.t - q.inicio).toFixed(1).replace('.', ',')} s`;
+      return 'Olhos fechados';
     case 'celular':
-      return 'Celular na mão';
+      return 'Celular';
     default:
       return 'Bocejo';
   }
@@ -186,6 +186,6 @@ export function desenharCabine(ctx: CanvasRenderingContext2D, q: QuadroDoExemplo
   ctx.strokeRect(hx - 72, hy - 90, 144, 180);
   ctx.font = '600 14px Poppins, sans-serif';
   ctx.fillStyle = cor;
-  ctx.fillText(texto ?? 'Atento', hx - 72, hy - 98);
+  ctx.fillText(texto ?? 'Rosto detectado', hx - 72, hy - 98);
   carimbo(ctx, q, 'CABINE');
 }

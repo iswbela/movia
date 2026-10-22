@@ -1,7 +1,7 @@
 ---
 id: 045c
 titulo: Deixar a Fadiga igual ao design novo, com o que pede ação no topo e as câmeras, o mapa e a velocidade num só player
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [045]
 telas: ["docs/design/atual/Fadiga.dc.html: lista (cabeçalho, resumo pela situação, 'Para tratar agora', descanso curto, 'Todos os eventos' por dia)", "docs/design/atual/Fadiga-freada.dc.html e Fadiga-cochilo.dc.html: detalhe de câmera e telemetria (frase em destaque, player, linha do tempo no gráfico, lateral)", "docs/design/atual/Fadiga-descanso.dc.html: detalhe do descanso curto (régua das 24 horas, 'Como resolver')", "docs/design/atual/Fadiga-celular.dc.html e Fadiga-celular-freada.dc.html: celular"]
@@ -142,7 +142,24 @@ Os da 045 (`scripts/gerar_seed_fadiga.py` e o descanso de Paulo Barbosa), sem mu
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Servidor:** o campo `resumo` no item da lista (`ServicoDeEventos.resumo` e `CalculoDoDescanso.resumo`), com velocidade, duração e g lidos na mesma consulta da lista. Sem migração.
+- **Frontend (`frontend/src/app/fadiga/`):**
+  - `fadiga-api.ts`: as contas da tela nova (`paraTratar`, `textoDosOutros`, `rotuloDoDia`, `pedacosDaFrase`, `metrosNoEvento`, `posicaoNaReguaDeG`, `areaDoGrafico`) e o gráfico de 800 × 200;
+  - lista, detalhe do evento e detalhe do descanso reescritos no padrão do design; o detalhe pede também a lista de 7 dias;
+  - `mapa-do-trecho.ts`: o trecho do evento em vermelho e o já percorrido em azul;
+  - `icone-da-evidencia.ts` novo; `video-de-exemplo.ts` com "Rosto detectado", "Olhos fechados" e "Celular" na caixa.
+
 ## Notas do dev
+Branch: `demanda/045c-fadiga-fiel-ao-design`.
+
+- **Como testar manualmente:** entre como `diretor.lessa@exemplo.com.br`, abra Operação → Fadiga e escolha 7 dias. Clique nos cartões do resumo e nos chips; abra a freada do Paulo por "Tratar", arraste o gráfico e use "Ir para a freada" e "Próximo para tratar".
+- **Decisões:**
+  - a lista de todos os eventos é uma lista de links por dia, com o cabeçalho das colunas só visual, para cada linha ser um link de verdade (teclado e leitor de tela);
+  - o controle da linha do tempo é um `input type="range"` transparente sobre a área do gráfico, com o contorno de foco no gráfico;
+  - "Abrir a escala" leva a `/escala`, que abre no dia de hoje: a Escala ainda não recebe a data pelo endereço;
+  - no celular, a câmera da cabine e o mapa ficam um embaixo do outro, e não lado a lado como no design: lado a lado, a atribuição do OpenStreetMap (obrigatória) cobria quase todo o mapa;
+  - o selo "Vídeo de exemplo" fica no canto de baixo à esquerda, porque o canto de cima já tem a hora e a velocidade desenhadas no vídeo.
+- **Testes:** `FadigaComOSeedTest` confere a frase curta de quatro itens da massa; `fadiga.spec.ts` foi reescrito (14 specs); o ponta a ponta `e2e/fadiga.spec.ts` cobre a lista, a freada no player e o descanso.
 
 <!-- ===== Seções do QA ===== -->
 

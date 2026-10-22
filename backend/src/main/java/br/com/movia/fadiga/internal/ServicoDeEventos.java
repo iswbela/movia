@@ -59,10 +59,11 @@ class ServicoDeEventos {
 	 * @param dia do descanso curto; nulo nos outros
 	 * @param quando o evento, ou a saída da viagem que definiu o descanso
 	 * @param evidencias {@code cabine}, {@code frontal}, {@code mapa}, {@code velocidade} ou {@code escala}
+	 * @param resumo a frase curta da lista (045c, RN-6)
 	 */
 	record Item(String chave, UUID id, String tipo, String gravidade, String situacao, UUID motoristaId,
 			String motorista, String veiculo, ViagemCitada viagem, Instant quando, LocalDate dia, String local,
-			List<String> evidencias) {
+			List<String> evidencias, String resumo) {
 	}
 
 	/** @param numero "046" */
@@ -113,7 +114,8 @@ class ServicoDeEventos {
 
 	private record Linha(UUID id, String tipo, String gravidade, String situacao, int versao, Instant quando,
 			String local, UUID motoristaId, String motorista, String veiculo, ViagemCitada viagem, boolean cabine,
-			boolean frontal, boolean serie, boolean posicao) {
+			boolean frontal, boolean serie, boolean posicao, Integer velocidade, Integer velocidadeFinal,
+			Integer duracao, BigDecimal desaceleracao) {
 	}
 
 	private static final List<String> TIPOS = List.of("cochilo", "celular", "bocejo", "freada", "descanso");
@@ -147,13 +149,14 @@ class ServicoDeEventos {
 					Map.of("de", inicioDoDia(inicio), "ate", inicioDoDia(fim.plusDays(1))))
 				.forEach(l -> itens.add(new Item(l.id().toString(), l.id(), l.tipo(), l.gravidade(), l.situacao(),
 						l.motoristaId(), l.motorista(), l.veiculo(), l.viagem(), l.quando(), null, l.local(),
-						evidencias(l))));
+						evidencias(l), resumo(l.tipo(), l.velocidade(), l.velocidadeFinal(), l.duracao(),
+								l.desaceleracao()))));
 			int minimo = limites.ler().descanso();
 			for (Descanso d : CalculoDoDescanso.curtos(inicio, fim,
 					lerViagens(inicio.minusDays(CalculoDoDescanso.DIAS_ANTES), fim), minimo)) {
 				itens.add(new Item("descanso-" + d.motoristaId() + "-" + d.dia(), null, "descanso", "media", "novo",
 						d.motoristaId(), d.motorista(), null, citada(d.viagem()), instante(d.viagem().inicio()),
-						d.dia(), "Escala do dia", List.of("escala")));
+						d.dia(), "Escala do dia", List.of("escala"), CalculoDoDescanso.resumo(d, minimo)));
 			}
 			itens.sort(Comparator.comparing(Item::quando).reversed());
 			Map<String, Integer> contagem = new LinkedHashMap<>();
@@ -252,6 +255,37 @@ class ServicoDeEventos {
 				}
 				if (desaceleracao != null) {
 					f.append(" (desaceleração de ").append(decimal(desaceleracao.doubleValue(), "0.00")).append(" g)");
+				}
+				yield f.append('.').toString();
+			}
+		};
+	}
+
+	/**
+	 * A frase curta da lista (045c, RN-6): "Olhos fechados por 2,4 segundos a 61 km/h."; "O ônibus foi de 58 para
+	 * 6 km/h em 2,1 segundos (0,70 g)." O que falta sai da frase.
+	 */
+	static String resumo(String tipo, Integer velocidade, Integer velocidadeFinal, Integer duracaoMs,
+			BigDecimal desaceleracao) {
+		String duracao = duracaoMs == null ? null : decimal(duracaoMs / 1000.0, "0.0") + " segundos";
+		String a = velocidade == null ? "" : " a " + velocidade + " km/h";
+		return switch (tipo) {
+			case "cochilo" -> "Olhos fechados" + (duracao == null ? "" : " por " + duracao) + a + ".";
+			case "celular" -> "Celular na mão" + (duracao == null ? "" : " por " + duracao) + a + ".";
+			case "bocejo" -> "Bocejos repetidos" + (duracao == null ? "" : " em " + duracao) + a + ".";
+			default -> {
+				StringBuilder f = new StringBuilder("O ônibus ");
+				if (velocidade != null && velocidadeFinal != null) {
+					f.append("foi de ").append(velocidade).append(" para ").append(velocidadeFinal).append(" km/h");
+				}
+				else {
+					f.append("freou de repente");
+				}
+				if (duracao != null) {
+					f.append(" em ").append(duracao);
+				}
+				if (desaceleracao != null) {
+					f.append(" (").append(decimal(desaceleracao.doubleValue(), "0.00")).append(" g)");
 				}
 				yield f.append('.').toString();
 			}
@@ -405,7 +439,8 @@ class ServicoDeEventos {
 				       exists (select 1 from movia.fadiga_video f where f.evento_id = e.id and f.camera = 'cabine') as cabine,
 				       exists (select 1 from movia.fadiga_video f where f.evento_id = e.id and f.camera = 'frontal') as frontal,
 				       jsonb_array_length(e.serie) > 0 as serie,
-				       (e.latitude is not null or jsonb_path_exists(e.serie, '$[*].lat')) as posicao
+				       (e.latitude is not null or jsonb_path_exists(e.serie, '$[*].lat')) as posicao,
+				       e.velocidade_kmh, e.velocidade_final_kmh, e.duracao_ms, e.desaceleracao_g
 				  from movia.fadiga_evento e
 				  join movia.veiculo ve on ve.id = e.veiculo_id
 				  left join movia.motorista m on m.id = e.motorista_id
@@ -418,7 +453,9 @@ class ServicoDeEventos {
 					rs.getString("situacao"), rs.getInt("versao"), rs.getObject("ocorrido_em", OffsetDateTime.class).toInstant(),
 					rs.getString("local"), rs.getObject("motorista_id", UUID.class), rs.getString("motorista"),
 					rs.getString("prefixo"), viagem(rs), rs.getBoolean("cabine"), rs.getBoolean("frontal"),
-					rs.getBoolean("serie"), rs.getBoolean("posicao")))
+					rs.getBoolean("serie"), rs.getBoolean("posicao"), inteiro(rs.getObject("velocidade_kmh")),
+					inteiro(rs.getObject("velocidade_final_kmh")), inteiro(rs.getObject("duracao_ms")),
+					rs.getBigDecimal("desaceleracao_g")))
 			.list();
 	}
 
