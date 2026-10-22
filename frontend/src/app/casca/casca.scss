@@ -15,8 +15,7 @@
   display: flex;
   flex-direction: column;
   padding: 24px 16px;
-  background: var(--mv-cor-branco);
-  border-right: 1px solid var(--mv-casca-borda);
+  background: var(--mv-lateral-fundo);
 }
 
 .empresa {
@@ -32,8 +31,8 @@
   height: 36px;
   flex: none;
   border-radius: 8px;
-  background: var(--mv-fundo-selo);
-  color: var(--mv-texto);
+  background: var(--mv-lateral-selo-fundo);
+  color: var(--mv-lateral-texto-forte);
   font: 600 12px/36px var(--mv-fonte);
   letter-spacing: 0.04em;
   text-align: center;
@@ -41,7 +40,7 @@
 
 .empresa-nome {
   font: 600 14px/1.25 var(--mv-fonte);
-  color: var(--mv-texto);
+  color: var(--mv-lateral-texto-forte);
 }
 
 nav {
@@ -60,23 +59,29 @@ nav {
   border: 0;
   border-radius: var(--mv-raio-menu);
   background: transparent;
-  color: var(--mv-menu-texto);
+  color: var(--mv-lateral-texto);
   font: 400 15px/1.5 var(--mv-fonte);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 
   &:hover {
-    background: var(--mv-menu-hover);
-    color: var(--mv-menu-texto);
+    background: var(--mv-lateral-hover);
+    color: var(--mv-lateral-texto-forte);
     text-decoration: none;
   }
 
   &.atual {
-    background: var(--mv-menu-ativo-fundo);
-    color: var(--mv-menu-ativo-texto);
+    background: var(--mv-lateral-ativo-fundo);
+    color: var(--mv-lateral-texto-forte);
     font-weight: 600;
   }
+}
+
+/* No item atual, o número de "Alertas" fica branco sobre o vermelho. */
+.item.atual .numero-do-menu {
+  background: var(--mv-lateral-texto-forte);
+  color: var(--mv-lateral-ativo-fundo);
 }
 
 .rotulo {
@@ -100,12 +105,12 @@ nav {
 
 /* Cabeçalho de grupo: como os outros itens; em destaque só aberto com a página atual (038 RN-3). */
 .grupo.com-atual {
-  color: var(--mv-menu-grupo);
+  color: var(--mv-lateral-texto-forte);
   font-weight: 600;
 }
 
 .seta {
-  color: var(--mv-menu-seta);
+  color: var(--mv-lateral-seta);
   transition: transform 0.15s;
 
   &.girada {
@@ -131,7 +136,7 @@ nav {
     top: 0;
     bottom: 0;
     width: 1px;
-    background: var(--mv-menu-arvore);
+    background: var(--mv-lateral-arvore);
   }
 
   &.ultimo::before {
@@ -145,7 +150,7 @@ nav {
   top: 50%;
   width: 10px;
   height: 1px;
-  background: var(--mv-menu-arvore);
+  background: var(--mv-lateral-arvore);
 }
 
 .subitem {
@@ -154,18 +159,18 @@ nav {
   padding: 8px 12px;
   border-radius: 10px;
   font: 400 14px/1.5 var(--mv-fonte);
-  color: var(--mv-menu-texto);
+  color: var(--mv-lateral-texto);
   text-decoration: none;
 
   &:hover {
-    background: var(--mv-menu-hover);
-    color: var(--mv-menu-texto);
+    background: var(--mv-lateral-hover);
+    color: var(--mv-lateral-texto-forte);
     text-decoration: none;
   }
 
   &.atual {
-    background: var(--mv-menu-ativo-fundo);
-    color: var(--mv-menu-ativo-texto);
+    background: var(--mv-lateral-ativo-fundo);
+    color: var(--mv-lateral-texto-forte);
     font-weight: 600;
   }
 }
@@ -215,7 +220,7 @@ nav {
 .separador {
   height: 1px;
   margin: 14px 10px;
-  background: var(--mv-casca-borda);
+  background: var(--mv-lateral-divisor);
 }
 
 .marca {
@@ -489,8 +494,13 @@ nav {
   gap: 0;
 }
 
+/* O logo da empresa vem pensado para fundo claro: no menu escuro, numa placa branca. */
 .logo-da-empresa {
   display: block;
+  box-sizing: content-box;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--mv-cor-branco);
   height: 36px;
   width: auto;
   max-width: 100%;

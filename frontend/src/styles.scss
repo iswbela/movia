@@ -69,6 +69,17 @@
   --mv-avatar-fundo: #24221f;
   --mv-raio-menu: 12px;
   --mv-largura-menu: 224px;
+  /* Menu lateral escuro (layout de painel, out/2026). O item atual usa o vermelho de hover da marca, que
+     dá 5,1:1 com o texto branco (o #E11D2E fica em 4,1:1). */
+  --mv-lateral-fundo: #16181d;
+  --mv-lateral-texto: #c9ccd2;
+  --mv-lateral-texto-forte: #ffffff;
+  --mv-lateral-hover: rgba(255, 255, 255, 0.07);
+  --mv-lateral-ativo-fundo: var(--mv-cor-marca-hover);
+  --mv-lateral-divisor: rgba(255, 255, 255, 0.1);
+  --mv-lateral-arvore: rgba(255, 255, 255, 0.16);
+  --mv-lateral-seta: #8b9099;
+  --mv-lateral-selo-fundo: #2a2d34;
   /* Topo da casca (038): "Avisar um problema" vermelho-claro e sino cinza. */
   --mv-avisar-fundo: var(--mv-menu-ativo-fundo);
   --mv-avisar-texto: var(--mv-menu-ativo-texto);

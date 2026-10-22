@@ -1,10 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 
+import type { PainelDeAlertas } from '../alertas/alertas-api';
+import { CAIXA, PAINEL } from '../financeiro/financeiro-de-teste';
+import type { OrdemDeServico } from '../manutencao/manutencao';
+import type { MotoristaDaLista } from '../motoristas/motorista';
 import { SessaoService } from '../nucleo/sessao';
-import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
+import type { ResumoDaViagem } from '../viagens/viagem';
 import { FOTO_DO_INICIO } from './foto-do-inicio';
 import { ATUALIZACAO_AUTOMATICA_MS, Inicio } from './inicio';
 import {
@@ -233,7 +237,74 @@ function painelZerado(): PainelDoInicio {
   return p;
 }
 
-describe('Início do Home v2 (demanda 031)', () => {
+const viagem = (
+  id: string,
+  saida: string,
+  status: ResumoDaViagem['status'],
+  extra: Partial<ResumoDaViagem> = {},
+): ResumoDaViagem =>
+  ({
+    id,
+    numero: id,
+    codigo: `V-${id}`,
+    data: '2026-10-06',
+    saidaPrevista: saida,
+    saidaReal: null,
+    linha: `L-${id}`,
+    linhaNome: `Trajeto ${id}`,
+    veiculo: '1007',
+    status,
+    atrasoMin: 0,
+    acimaDaTolerancia: false,
+    ...extra,
+  }) as ResumoDaViagem;
+
+const VIAGENS: ResumoDaViagem[] = [
+  viagem('001', '05:10', 'concluida'),
+  viagem('002', '06:05', 'em_andamento', { veiculo: '1012' }),
+  viagem('003', '06:20', 'em_andamento', { acimaDaTolerancia: true, veiculo: '1009' }),
+  viagem('004', '14:10', 'programada'),
+];
+
+const ORDENS = [
+  { status: 'aberta' },
+  { status: 'em_execucao' },
+  { status: 'concluida' },
+] as OrdemDeServico[];
+
+const motorista = (id: string, indisponivel: boolean, ativo = true) =>
+  ({
+    id,
+    nome: id,
+    ativo,
+    situacaoDocumental: { indisponivel, vencidos: [] },
+  }) as unknown as MotoristaDaLista;
+const MOTORISTAS = [
+  motorista('a', false),
+  motorista('b', false),
+  motorista('c', true),
+  motorista('d', false, false),
+];
+
+const ALERTAS = {
+  criticoDias: 7,
+  atencaoDias: 20,
+  alertas: [
+    { severidade: 'atencao', texto: 'Tacógrafo — ônibus 1009', prazo: 'vence em 12 dias' },
+    {
+      severidade: 'vencido',
+      texto: 'Licença de fretamento — ônibus 1011',
+      prazo: 'vencido há 6 dias',
+    },
+    {
+      severidade: 'vencido',
+      texto: 'Exame toxicológico — Rogério Campos',
+      prazo: 'vencido há 1 dia',
+    },
+  ],
+} as PainelDeAlertas;
+
+describe('Início no layout de painel', () => {
   let fixture: ComponentFixture<Inicio>;
   let http: HttpTestingController;
   let tela: HTMLElement;
@@ -266,15 +337,35 @@ describe('Início do Home v2 (demanda 031)', () => {
     fixture.detectChanges();
   }
 
-  async function responder(painel: PainelDoInicio) {
-    http.expectOne('/api/inicio').flush(painel);
-    await atualizar();
-  }
-
   async function atualizar() {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+  }
+
+  const viagensDeHoje = () => http.expectOne((r) => r.url === '/api/viagens');
+
+  /** Responde o Início e os módulos; `false` num módulo simula o perfil sem acesso (403). */
+  async function responder(
+    painel: PainelDoInicio,
+    modulos: { financeiro?: boolean; motoristas?: boolean } = {},
+  ) {
+    http.expectOne('/api/inicio').flush(painel);
+    await atualizar();
+    viagensDeHoje().flush(VIAGENS);
+    http.expectOne('/api/manutencao/os').flush(ORDENS);
+    const m = http.expectOne('/api/motoristas');
+    if (modulos.motoristas === false) {
+      m.flush(null, { status: 403, statusText: 'Forbidden' });
+    } else {
+      m.flush(MOTORISTAS);
+    }
+    http.expectOne('/api/alertas').flush(ALERTAS);
+    if (modulos.financeiro !== false) {
+      http.expectOne('/api/financeiro').flush(PAINEL);
+      http.expectOne('/api/financeiro/caixa').flush(CAIXA);
+    }
+    await atualizar();
   }
 
   const limpo = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -285,439 +376,156 @@ describe('Início do Home v2 (demanda 031)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA-1: a foto com a data, a saudação e a linha-resumo; o link dos pontos rola até "Precisa de atenção"', async () => {
-    await montar();
+  it('o topo com a saudação, a data com o ano e a faixa da marca', async () => {
+    await montar('diretor', 'Sr. Lessa', '/inicio/onibus.webp');
     await responder(painelDoDiretor());
 
-    const hero = tela.querySelector('.hero')!;
-    expect(limpo(hero.querySelector('.data'))).toBe('Terça-feira, 06 de outubro · 06:40');
-    expect(limpo(hero.querySelector('h1'))).toBe('Bom dia, Sr. Lessa.');
-    expect(limpo(hero.querySelector('.resumo'))).toBe(
-      '5 pontos precisam de atenção · 53 viagens hoje · 15 de 18 ônibus prontos',
+    expect(limpo(tela.querySelector('h1'))).toBe('Bom dia, Sr. Lessa');
+    expect(limpo(tela.querySelector('.topo .data'))).toBe(
+      'Terça-feira, 06 de outubro de 2026 · 06:40',
     );
-    expect(limpo(tela)).not.toContain('atualiza sozinho');
-
-    const alvo = tela.querySelector<HTMLElement>('#atencao')!;
-    expect(alvo.getAttribute('data-chave')).toBe('precisa-de-voce');
-    const rolar = vi.fn();
-    alvo.scrollIntoView = rolar;
-    const link = hero.querySelector<HTMLAnchorElement>('a.pontos')!;
-    expect(link.getAttribute('href')).toBe('#atencao');
-    link.click();
-    expect(rolar).toHaveBeenCalled();
+    expect(limpo(tela.querySelector('.faixa .lema'))).toBe(
+      'Gestão de transportemais simples e eficiente.',
+    );
+    expect(tela.querySelector('.faixa img')?.getAttribute('src')).toBe('/inicio/onibus.webp');
+    expect(limpo(tela)).not.toContain('Juntos por');
   });
 
-  it('CA-1 e RN-2: sem a imagem configurada, o topo fica com o fundo neutro; com ela, a foto, o degradê sobre ela e o texto alternativo', async () => {
+  it('os 4 cartões: Alertas, Manutenções, Viagens e Escalas, com os destinos', async () => {
     await montar();
-    await responder(painelDoDiretor());
-    expect(tela.querySelector('.hero img')).toBeNull();
-    expect(tela.querySelector('.hero .degrade')).not.toBeNull();
-    fixture.destroy();
-    http.verify();
-    TestBed.resetTestingModule();
+    const painel = painelDoDiretor();
+    painel.cartoes[5].blocos[0].diario!.push(
+      linha('07:10', 'TROCA', 'Troca', 'do 1009 pelo 1012', 'Enviado', 'POSITIVO'),
+    );
+    await responder(painel);
 
-    await montar('diretor', 'Sr. Lessa', '/inicio/onibus.png');
-    await responder(painelDoDiretor());
-    const foto = tela.querySelector<HTMLImageElement>('.hero img')!;
-    expect(foto.getAttribute('src')).toBe('/inicio/onibus.png');
-    expect(foto.alt).toBe('Ônibus na estrada ao amanhecer');
-    expect(tela.querySelector('.hero.com-foto .moldura-da-foto .degrade')).not.toBeNull();
-    // Se a imagem não carregar, fica o fundo do design.
-    foto.dispatchEvent(new Event('error'));
-    await atualizar();
-    expect(tela.querySelector('.hero img')).toBeNull();
+    expect(textos('.cartoes .titulo')).toEqual(['Alertas', 'Manutenções', 'Viagens', 'Escalas']);
+    expect(limpo(cartaoDe('precisa-de-voce'))).toContain('5 itens precisam de atenção');
+    expect(cartaoDe('precisa-de-voce')!.getAttribute('href')).toBe('/alertas');
+    expect(limpo(cartaoDe('manutencao'))).toContain('2 OS em aberto');
+    expect(cartaoDe('manutencao')!.getAttribute('href')).toBe('/manutencao');
+    expect(limpo(cartaoDe('viagens'))).toContain('4 em andamento');
+    expect(limpo(cartaoDe('escala'))).toContain('1 alteração hoje');
+    expect(cartaoDe('escala')!.getAttribute('href')).toBe('/escala');
   });
 
-  it('CA-2: os 4 cartões na ordem, com os números, as descrições e os destinos', async () => {
+  it('"Últimos alertas": os itens com o selo da severidade e o link da ação', async () => {
     await montar();
     await responder(painelDoDiretor());
 
-    expect(textos('.cartoes .cartao .titulo')).toEqual([
-      'Precisa de atenção',
-      'Viagens de hoje',
-      'Frota',
+    const itens = tela.querySelectorAll<HTMLAnchorElement>('#notificacoes a.notificacao');
+    expect(itens.length).toBe(5);
+    expect(textos('#notificacoes .selo')).toEqual([
+      'Crítico',
+      'Crítico',
+      'Crítico',
+      'Crítico',
+      'Crítico',
+    ]);
+    expect(limpo(itens[0].querySelector('b'))).toBe('1011 parado por documento');
+    expect(itens[0].getAttribute('href')).toBe('/cadastros/onibus/o1011?aba=documentos');
+    expect(itens[0].getAttribute('aria-label')).toMatch(/^Ver documentos: Ônibus 1011 está parado/);
+    expect(itens[0].title).toBe('Ver documentos');
+  });
+
+  it('"Viagens de hoje": os contadores, o gráfico do dia e as rotas em andamento', async () => {
+    await montar();
+    await responder(painelDoDiretor());
+
+    expect(textos('.contador')).toEqual(['1 concluídas', '2 em andamento', '1 programadas']);
+    expect(tela.querySelectorAll('.grafico-do-dia .coluna').length).toBe(40);
+    expect(textos('.rota')).toEqual([
+      '06:05 Trajeto 002 Em andamento 1012',
+      '06:20 Trajeto 003 Atrasada 1009',
+    ]);
+    expect(tela.querySelector('.rota')!.getAttribute('href')).toBe('/viagens/002');
+  });
+
+  it('Frota, Motoristas e "Alertas e ocorrências"', async () => {
+    await montar();
+    await responder(painelDoDiretor());
+
+    expect(limpo(cartaoDe('frota')!.querySelector('.grande'))).toBe('15 de 18 prontos');
+    expect(limpo(cartaoDe('frota')!.querySelector('.descricao'))).toContain(
+      '1009 (oficina), 1015 (revisão)',
+    );
+    const motoristas = tela.querySelector('[data-chave="motoristas"]')!;
+    expect(limpo(motoristas.querySelector('.grande'))).toBe('3 motoristas');
+    expect(textos('[data-chave="motoristas"] .descricao li')).toEqual([
+      '2 aptos para dirigir',
+      '1 não apto',
+    ]);
+    expect(textos('.filtro')).toEqual(['2 vencidos', '1 atenção']);
+    expect(textos('.linhas-dos-alertas li')).toEqual([
+      'Licença de fretamento — ônibus 1011 vencido há 6 dias',
+      'Exame toxicológico — Rogério Campos vencido há 1 dia',
+      'Tacógrafo — ônibus 1009 vence em 12 dias',
+    ]);
+  });
+
+  it('o diretor vê o Financeiro, o que precisa de atenção, o fluxo de caixa e a composição', async () => {
+    await montar();
+    await responder(painelDoDiretor());
+
+    const titulos = textos('.quadro h2');
+    expect(titulos).toContain('O que precisa de atenção');
+    expect(titulos.some((t) => t.startsWith('Fluxo de caixa'))).toBe(true);
+    expect(tela.querySelectorAll('.itens-do-financeiro li').length).toBeLessThanOrEqual(3);
+    expect(tela.querySelector('.saldo')).not.toBeNull();
+  });
+
+  it('a manutenção não vê o Financeiro nem os Motoristas; o quarto cartão é Vencimentos', async () => {
+    await montar('manutencao');
+    await responder(painelDaManutencao(), { financeiro: false, motoristas: false });
+
+    expect(textos('.cartoes .titulo')).toEqual([
+      'Alertas',
+      'Manutenções',
+      'Viagens',
       'Vencimentos',
     ]);
-    const atencao = cartaoDe('precisa-de-voce')!;
-    expect(limpo(atencao.querySelector('.numero'))).toBe('5');
-    expect(atencao.querySelector('.numero')!.classList).toContain('vermelho');
-    expect(limpo(atencao.querySelector('.descricao'))).toBe(
-      '1011 parado por documento · Rogério Campos não pode dirigir · 1009 escalado e na oficina · viagem extra em conflito · 1009 quebrou',
-    );
-    expect(atencao.getAttribute('href')).toBe('/escala');
-
-    const viagens = cartaoDe('viagens')!;
-    expect(limpo(viagens.querySelector('.numero'))).toBe('10 de 53 feitas');
-    expect(limpo(viagens.querySelector('.descricao'))).toBe(
-      '4 em andamento · 2 chegaram atrasadas',
-    );
-    expect(viagens.getAttribute('href')).toBe('/viagens?aba=hoje');
-    expect(limpo(viagens.querySelector('.seta'))).toBe('→');
-
-    const frota = cartaoDe('frota')!;
-    expect(limpo(frota.querySelector('.numero'))).toBe('15 de 18 prontos');
-    expect(limpo(frota.querySelector('.descricao'))).toBe(
-      '3 parados: 1009 (oficina), 1015 (revisão), 1011 (documento vencido)',
-    );
-    expect(frota.getAttribute('href')).toBe('/escala');
-
-    const vencimentos = cartaoDe('vencimentos')!;
-    expect(limpo(vencimentos.querySelector('.numero'))).toBe('4 vencidos');
-    expect(limpo(vencimentos.querySelector('.descricao'))).toBe('2 vencem em até 15 dias');
-    expect(vencimentos.getAttribute('href')).toBe('/alertas');
+    expect(limpo(cartaoDe('vencimentos'))).toContain('3 vencidos');
+    expect(cartaoDe('vencimentos')!.getAttribute('href')).toBe('/alertas');
+    expect(tela.querySelector('[data-chave="motoristas"]')).toBeNull();
+    expect(limpo(tela)).not.toContain('Fluxo de caixa');
+    expect(limpo(tela)).not.toContain('Composição da receita');
   });
 
-  it('CA-3: "Agora na operação" com os 4 quadros na ordem, nenhum é link', async () => {
+  it('quem abre a Escala e não tem o Diário vê "0 alterações hoje"', async () => {
     await montar();
-    await responder(painelDoDiretor());
-
-    expect(textos('.quadro')).toEqual([
-      '4 em viagem',
-      '2 atrasadas hoje',
-      '3 ônibus parados',
-      '2 motoristas de reserva livres',
-    ]);
-    expect(tela.querySelector('.quadros a')).toBeNull();
+    const painel = painelDoDiretor();
+    painel.cartoes = painel.cartoes.filter((c) => c.chave !== 'diario-de-hoje');
+    await responder(painel);
+    expect(limpo(cartaoDe('escala'))).toContain('0 alterações hoje');
   });
 
-  it('CA-4 e RN-10: as notificações na ordem, com a cor, o resumo, o texto e o link de cada item', async () => {
+  it('"Últimos alertas" sem o resumo: o texto se parte em título e frase', async () => {
     await montar();
-    await responder(painelDoDiretor());
-
-    const caixa = tela.querySelector('#notificacoes')!;
-    expect(caixa.querySelector('.tem-notificacao')).not.toBeNull();
-    const linhas = Array.from(caixa.querySelectorAll<HTMLAnchorElement>('a.notificacao'));
-    expect(linhas.map((l) => limpo(l.querySelector('b')))).toEqual([
-      '1011 parado por documento',
-      'Rogério Campos não pode dirigir',
-      '1009 escalado e na oficina',
-      'Viagem extra em conflito',
-      '1009 quebrou',
-    ]);
-    expect(limpo(linhas[0].querySelector('.frase'))).toBe(
-      'Ônibus 1011 está parado: licença de fretamento venceu em 30/09/2026.',
+    const painel = painelDoDiretor();
+    painel.cartoes[0].itens[0].resumo = null;
+    await responder(painel);
+    const primeira = tela.querySelector('#notificacoes a.notificacao')!;
+    expect(limpo(primeira.querySelector('b'))).toBe('Ônibus 1011 está parado');
+    expect(limpo(primeira.querySelector('.frase'))).toBe(
+      'Licença de fretamento venceu em 30/09/2026.',
     );
-    expect(
-      linhas.map((l) => l.querySelector('.bolinha')!.classList.contains('sev-BLOQUEANTE')),
-    ).toEqual([true, true, true, true, false]);
-    expect(linhas[4].querySelector('.bolinha')!.classList).toContain('sev-CRITICO');
-    expect(linhas[0].getAttribute('href')).toBe('/cadastros/onibus/o1011?aba=documentos');
-    expect(linhas[1].getAttribute('href')).toBe('/escala');
-    expect(linhas[4].getAttribute('href')).toBe('/ocorrencias/oc0405');
-    expect(linhas[0].getAttribute('aria-label')).toMatch(
-      /^Ver documentos: Ônibus 1011 está parado/,
-    );
-    expect(linhas[0].getAttribute('title')).toBe('Ver documentos');
   });
 
-  it('CA-4 e 016b CA-13: a notificação de atenção é amarela', async () => {
+  it('sem nada pendente: "Nada precisa de atenção agora."', async () => {
     await montar();
-    const p = painelDoDiretor();
-    p.cartoes[0].itens.push(
-      item(
-        '1003 com problema no ar-condicionado',
-        'Ônibus 1003 com problema no ar-condicionado, roda. Quem cuida: Oficina.',
-        'ATENCAO',
-        'Ver o aviso',
-        '/pendencias/p1',
-      ),
-    );
-    await responder(p);
-    const ultima = Array.from(tela.querySelectorAll('a.notificacao')).at(-1)!;
-    expect(ultima.querySelector('.bolinha')!.classList).toContain('sev-ATENCAO');
-  });
-
-  it('CA-5: "Diário de hoje" abaixo de "Agora na operação"', async () => {
-    await montar();
-    await responder(painelDoDiretor());
-
-    expect(textos('.quadro-branco h2')).toEqual(['Agora na operação', 'Diário de hoje']);
-  });
-
-  describe('Diário de hoje (demanda 031b)', () => {
-    const diarioDe = (p: PainelDoInicio) => p.cartoes[5].blocos[0];
-
-    it('CA-1 e RN-1: as 5 linhas do dia na ordem, com o ícone do tipo, o começo em negrito, o selo e "Hoje, HH:MM", sem links nem "Ver todas"', async () => {
-      await montar();
-      await responder(painelDoDiretor());
-
-      expect(textos('.linha-do-diario')).toEqual([
-        'Linha 302 chegou 41 min atrasada Atraso Hoje, 06:31',
-        'Linha 102 chegou 14 min atrasada Atraso Hoje, 06:04',
-        'Conserto do 1009 aberto na oficina Em andamento Hoje, 05:40',
-        'Ônibus 1009 quebrou na linha 302 Problema Hoje, 05:28',
-        'Passageiro ocorrência registrada na linha 201 Registrado Hoje, 04:31',
-      ]);
-      expect(textos('.linha-do-diario b')).toEqual([
-        'Linha 302',
-        'Linha 102',
-        'Conserto do 1009',
-        'Ônibus 1009',
-        'Passageiro',
-      ]);
-      expect(textos('.linha-do-diario .resto')[0]).toBe('chegou 41 min atrasada');
-      const icones = Array.from(tela.querySelectorAll('.icone-do-diario'));
-      expect(icones.map((i) => i.className.replace('icone-do-diario', '').trim())).toEqual([
-        'ATRASO',
-        'ATRASO',
-        'CONSERTO',
-        'QUEBRA',
-        'OCORRENCIA',
-      ]);
-      expect(icones.every((i) => i.querySelector('svg') && i.getAttribute('aria-hidden'))).toBe(
-        true,
-      );
-      const selos = Array.from(tela.querySelectorAll('.selo-do-diario'));
-      expect(selos.map((s) => s.className.replace('selo-do-diario', '').trim())).toEqual([
-        'CRITICO',
-        'CRITICO',
-        'INFORMATIVO',
-        'BLOQUEANTE',
-        'NEUTRO',
-      ]);
-      expect(tela.querySelector('.diario a, .diario button')).toBeNull();
-      expect(tela.querySelector('.ver-todas')).toBeNull();
-      expect(limpo(tela.querySelector('.cabeca-do-diario'))).toBe('Diário de hoje');
-    });
-
-    it('CA-2 e RN-3: com 7 linhas, as 6 mais recentes e "Ver todas →", que mostra as 7 e vira "Ver menos"', async () => {
-      await montar();
-      const p = painelDoDiretor();
-      diarioDe(p).diario = [
-        linha('06:40', 'AVISO', 'Micro 1014', 'pneu furado, não roda', 'Problema', 'BLOQUEANTE'),
-        linha(
-          '06:40',
-          'TROCA',
-          'Ônibus 1007',
-          'assume as viagens 031, 034 e 051 da linha 302',
-          'Não enviado',
-          'CRITICO',
-        ),
-        ...linhasDoDiretor(),
-      ];
-      await responder(p);
-
-      expect(textos('.linha-do-diario')).toHaveLength(6);
-      expect(textos('.linha-do-diario')[0]).toBe(
-        'Micro 1014 pneu furado, não roda Problema Hoje, 06:40',
-      );
-      expect(textos('.linha-do-diario')[1]).toBe(
-        'Ônibus 1007 assume as viagens 031, 034 e 051 da linha 302 Não enviado Hoje, 06:40',
-      );
-      expect(tela.querySelector('.icone-do-diario.TROCA')).not.toBeNull();
-      expect(limpo(tela)).not.toContain('Passageiro');
-      const verTodas = tela.querySelector<HTMLButtonElement>('.ver-todas')!;
-      expect(limpo(verTodas)).toBe('Ver todas →');
-      expect(verTodas.getAttribute('aria-expanded')).toBe('false');
-
-      verTodas.click();
-      await atualizar();
-      expect(textos('.linha-do-diario')).toHaveLength(7);
-      expect(textos('.linha-do-diario').at(-1)).toContain('Passageiro');
-      expect(limpo(verTodas)).toBe('Ver menos');
-      expect(verTodas.getAttribute('aria-expanded')).toBe('true');
-
-      verTodas.click();
-      await atualizar();
-      expect(textos('.linha-do-diario')).toHaveLength(6);
-      expect(limpo(verTodas)).toBe('Ver todas →');
-    });
-
-    it('CA-4: sem nada hoje, "Nada registrado hoje." e sem "Ver todas"', async () => {
-      await montar();
-      const p = painelZerado();
-      diarioDe(p).diario = [];
-      await responder(p);
-
-      expect(limpo(tela.querySelector('.nada-no-diario'))).toBe('Nada registrado hoje.');
-      expect(tela.querySelector('.linha-do-diario, .ver-todas')).toBeNull();
-    });
-
-    it('CA-6: um fato novo aparece no topo na atualização de um minuto, sem o esqueleto', async () => {
-      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-      try {
-        await montar();
-        await responder(painelDoDiretor());
-
-        vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
-        const depois = painelDoDiretor();
-        depois.atualizadoEm = '2026-10-06T09:41:00Z';
-        diarioDe(depois).diario = [
-          linha(
-            '06:41',
-            'OCORRENCIA',
-            'Avaria',
-            'ocorrência registrada na linha 302',
-            'Registrado',
-            'NEUTRO',
-          ),
-          ...linhasDoDiretor(),
-        ];
-        http.expectOne('/api/inicio').flush(depois);
-        await atualizar();
-
-        expect(tela.querySelector('.esqueleto')).toBeNull();
-        expect(textos('.linha-do-diario')[0]).toBe(
-          'Avaria ocorrência registrada na linha 302 Registrado Hoje, 06:41',
-        );
-        expect(textos('.linha-do-diario')).toHaveLength(6);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it('perfil que não vê o diário: sem o título nem as linhas', async () => {
-      await montar();
-      const p = painelDoDiretor();
-      p.cartoes = p.cartoes.filter((c) => c.chave !== 'diario-de-hoje');
-      await responder(p);
-
-      expect(textos('.quadro-branco h2')).toEqual(['Agora na operação']);
-      expect(tela.querySelector('.diario, .nada-no-diario')).toBeNull();
-    });
-  });
-
-  it('CA-6: os 4 atalhos; "Avisar um problema" abre o modal da 016b, "Trocar" leva à Escala e os "Em breve" não fazem nada', async () => {
-    await montar();
-    await responder(painelDoDiretor());
-    const abrir = vi.spyOn(TestBed.inject(AvisarUmProblema), 'abrir').mockResolvedValue(null);
-    const router = TestBed.inject(Router);
-    const navegar = vi.spyOn(router, 'navigateByUrl');
-
-    expect(textos('.atalho .texto-do-atalho')).toEqual([
-      'Avisar um problema',
-      'Trocar ônibus ou motorista',
-      'Lançar abastecimento',
-      'Mandar a escala no WhatsApp',
-    ]);
-    tela.querySelector<HTMLButtonElement>('button.atalho')!.click();
-    expect(abrir).toHaveBeenCalledWith();
-
-    const trocar = Array.from(tela.querySelectorAll<HTMLAnchorElement>('a.atalho')).find((a) =>
-      limpo(a).startsWith('Trocar'),
-    )!;
-    expect(trocar.getAttribute('href')).toBe('/escala');
-
-    const indisponiveis = Array.from(
-      tela.querySelectorAll<HTMLAnchorElement>('a.atalho.indisponivel'),
-    );
-    expect(indisponiveis.map((a) => limpo(a))).toEqual([
-      'Lançar abastecimento Em breve ›',
-      'Mandar a escala no WhatsApp Em breve ›',
-    ]);
-    for (const a of indisponiveis) {
-      expect(a.getAttribute('aria-disabled')).toBe('true');
-      expect(a.hasAttribute('href')).toBe(false);
-      a.click();
-    }
-    expect(navegar).not.toHaveBeenCalled();
-  });
-
-  it('CA-7: nada do Início antigo (faixa com botões, Motoristas, Setembro, linha do tempo, mini mapa)', async () => {
-    await montar();
-    await responder(painelDoDiretor());
-
-    const texto = limpo(tela);
-    for (const antigo of [
-      'Precisa de você agora',
-      'Em viagem agora',
-      'Motoristas',
-      'Alertas e ocorrências',
-      'Setembro',
-      'Próximos 30 dias',
-      'atualiza sozinho',
-    ]) {
-      expect(texto).not.toContain(antigo);
-    }
-    expect(tela.querySelector('mv-linha-do-tempo, mv-mini-mapa, .precisa, .acao')).toBeNull();
-  });
-
-  it('CA-10: a manutenção vê os pontos levando às notificações, Viagens sem link nem seta, Frota na lista e 3 quadros', async () => {
-    await montar('manutencao', 'Edson Pires');
-    await responder(painelDaManutencao());
-
-    expect(limpo(tela.querySelector('.resumo'))).toBe(
-      '2 pontos precisam de atenção · 53 viagens hoje · 15 de 18 ônibus prontos',
-    );
-    const atencao = cartaoDe('precisa-de-voce')!;
-    expect(limpo(atencao.querySelector('.descricao'))).toBe(
-      '1011 parado por documento · 1009 quebrou',
-    );
-    expect(atencao.getAttribute('href')).toBe('#notificacoes');
-    const notificacoes = tela.querySelector<HTMLElement>('#notificacoes')!;
-    const rolar = vi.fn();
-    notificacoes.scrollIntoView = rolar;
-    atencao.click();
-    expect(rolar).toHaveBeenCalled();
-
-    const viagens = cartaoDe('viagens')!;
-    expect(viagens.tagName).toBe('DIV');
-    expect(viagens.querySelector('.seta')).toBeNull();
-    expect(cartaoDe('frota')!.getAttribute('href')).toBe('/cadastros/onibus');
-    expect(limpo(cartaoDe('vencimentos')!.querySelector('.descricao'))).toBe(
-      '1 vence em até 15 dias',
-    );
-    expect(tela.querySelectorAll('.quadro').length).toBe(3);
-    expect(tela.querySelectorAll('a.notificacao').length).toBe(2);
-    expect(textos('.atalho .texto-do-atalho')).toEqual([
-      'Avisar um problema',
-      'Lançar abastecimento',
-    ]);
-    expect(limpo(tela)).not.toMatch(/Rogério|Paulo Barbosa|reserva/);
-  });
-
-  it('CA-11: o administrativo não tem "Trocar ônibus ou motorista"; o tráfego tem os 4 atalhos', async () => {
-    await montar('administrativo', 'Patrícia Moura');
-    await responder(painelDoDiretor());
-    expect(textos('.atalho .texto-do-atalho')).toEqual([
-      'Avisar um problema',
-      'Lançar abastecimento',
-      'Mandar a escala no WhatsApp',
-    ]);
-    fixture.destroy();
-    http.verify();
-    TestBed.resetTestingModule();
-
-    await montar('trafego', 'Júlio Ramos');
-    await responder(painelDoDiretor());
-    expect(textos('.atalho .texto-do-atalho')).toHaveLength(4);
-  });
-
-  it('CA-13: empresa zerada, com "Nada precisa de atenção", "Nenhum parado" e "Nenhuma notificação."', async () => {
-    await montar('administrador', 'Equipe Movia');
     await responder(painelZerado());
-
-    expect(limpo(tela.querySelector('.resumo'))).toBe(
-      'Nada precisa de atenção · 0 viagens hoje · 0 de 0 ônibus prontos',
-    );
-    expect(limpo(cartaoDe('precisa-de-voce')!.querySelector('.numero'))).toBe('0');
-    expect(limpo(cartaoDe('precisa-de-voce')!.querySelector('.descricao'))).toBe(
-      'Nada precisa de atenção',
-    );
-    expect(limpo(cartaoDe('viagens')!.querySelector('.numero'))).toBe('0 de 0 feitas');
-    expect(limpo(cartaoDe('viagens')!.querySelector('.descricao'))).toBe(
-      '0 em andamento · 0 chegaram atrasadas',
-    );
-    expect(limpo(cartaoDe('frota')!.querySelector('.numero'))).toBe('0 de 0 prontos');
-    expect(limpo(cartaoDe('frota')!.querySelector('.descricao'))).toBe('Nenhum parado');
-    expect(limpo(cartaoDe('vencimentos')!.querySelector('.numero'))).toBe('0 vencidos');
-    expect(textos('.quadro .numero-do-quadro')).toEqual(['0', '0', '0', '0']);
-    expect(limpo(tela.querySelector('#notificacoes'))).toContain('Nenhuma notificação.');
-    expect(tela.querySelector('.tem-notificacao')).toBeNull();
+    expect(limpo(cartaoDe('precisa-de-voce'))).toContain('0 itens precisam de atenção');
+    expect(limpo(tela.querySelector('#notificacoes'))).toContain('Nada precisa de atenção agora.');
   });
 
-  it('CA-14: esqueleto no desenho do Home v2 enquanto carrega; erro com "Tentar de novo", que repete a carga', async () => {
+  it('esqueleto enquanto carrega; erro com "Tentar de novo", que repete a carga', async () => {
     await montar();
 
     const esqueleto = tela.querySelector('[aria-busy="true"]')!;
-    expect(esqueleto.querySelector('.hero.esqueleto')).not.toBeNull();
     expect(esqueleto.querySelectorAll('.cartao.esqueleto').length).toBe(4);
-    expect(esqueleto.querySelector('.quadro-branco.esqueleto')).not.toBeNull();
-    expect(esqueleto.querySelectorAll('.direita .caixa.esqueleto').length).toBe(2);
 
     http.expectOne('/api/inicio').error(new ProgressEvent('error'), { status: 0, statusText: '' });
     await atualizar();
-    expect(tela.querySelector('.esqueleto')).toBeNull();
     const erro = tela.querySelector('[role="alert"]')!;
     expect(limpo(erro)).toContain(
       'Não foi possível carregar o Início. Verifique sua conexão e tente de novo.',
@@ -731,21 +539,30 @@ describe('Início do Home v2 (demanda 031)', () => {
     expect(cartaoDe('frota')).not.toBeNull();
   });
 
-  it('CA-14: resposta 500 também mostra o erro', async () => {
-    await montar();
-    http.expectOne('/api/inicio').flush(null, { status: 500, statusText: 'Erro' });
-    await atualizar();
-    expect(limpo(tela.querySelector('[role="alert"]'))).toContain('Tentar de novo');
-  });
-
-  it('CA-12: 403 mostra "Acesso não autorizado"', async () => {
+  it('403 mostra "Acesso não autorizado"', async () => {
     await montar();
     http.expectOne('/api/inicio').flush(null, { status: 403, statusText: 'Forbidden' });
     await atualizar();
     expect(limpo(tela)).toContain('Acesso não autorizado');
   });
 
-  it('CA-14: atualiza sozinho a cada minuto, sem o esqueleto, e a hora do topo passa para 06:41; se falhar, fica como estava', async () => {
+  it('um módulo que falha só some; o resto da tela continua', async () => {
+    await montar('trafego');
+    http.expectOne('/api/inicio').flush(painelDoDiretor());
+    await atualizar();
+    viagensDeHoje().flush(null, { status: 500, statusText: 'Erro' });
+    http.expectOne('/api/manutencao/os').flush(null, { status: 403, statusText: 'Forbidden' });
+    http.expectOne('/api/motoristas').flush(MOTORISTAS);
+    http.expectOne('/api/alertas').flush(ALERTAS);
+    await atualizar();
+
+    expect(cartaoDe('manutencao')).toBeNull();
+    expect(tela.querySelector('.contadores')).toBeNull();
+    expect(limpo(tela)).toContain('Viagens de hoje');
+    expect(tela.querySelector('[data-chave="motoristas"]')).not.toBeNull();
+  });
+
+  it('atualiza sozinho a cada minuto, sem o esqueleto; se falhar, fica como estava', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
       await montar();
@@ -754,16 +571,19 @@ describe('Início do Home v2 (demanda 031)', () => {
       vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
       const depois = painelDoDiretor();
       depois.atualizadoEm = '2026-10-06T09:41:00Z';
-      http.expectOne('/api/inicio').flush(depois);
-      await atualizar();
+      await responder(depois);
       expect(tela.querySelector('.esqueleto')).toBeNull();
-      expect(limpo(tela.querySelector('.hero .data'))).toBe('Terça-feira, 06 de outubro · 06:41');
+      expect(limpo(tela.querySelector('.topo .data'))).toBe(
+        'Terça-feira, 06 de outubro de 2026 · 06:41',
+      );
 
       vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
       http.expectOne('/api/inicio').flush(null, { status: 500, statusText: 'Erro' });
       await atualizar();
       expect(tela.querySelector('[role="alert"]')).toBeNull();
-      expect(limpo(tela.querySelector('.hero .data'))).toBe('Terça-feira, 06 de outubro · 06:41');
+      expect(limpo(tela.querySelector('.topo .data'))).toBe(
+        'Terça-feira, 06 de outubro de 2026 · 06:41',
+      );
 
       fixture.destroy();
       vi.advanceTimersByTime(ATUALIZACAO_AUTOMATICA_MS);
@@ -784,7 +604,7 @@ describe('Início do Home v2 (demanda 031)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Sr. Lessa' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: 'trafego', rotulo: 'Tráfego', acessaGestao: true },
       empresas: [],
       contato: null,
     });
@@ -796,19 +616,23 @@ describe('Início do Home v2 (demanda 031)', () => {
     await atualizar();
 
     http.expectNone('/api/inicio');
+    viagensDeHoje().flush([]);
+    http.expectOne('/api/manutencao/os').flush([]);
+    http.expectOne('/api/motoristas').flush([]);
+    http.expectOne('/api/alertas').flush(ALERTAS);
     expect(cartaoDe('frota')).not.toBeNull();
     expect(sessao.aproveitarInicio()).toBeNull();
   });
 
-  it('RN-3: sem nome na sessão, só "Bom dia."', async () => {
+  it('sem nome na sessão, só "Bom dia"', async () => {
     await montar('diretor', null);
     await responder(painelDoDiretor());
-    expect(limpo(tela.querySelector('h1'))).toBe('Bom dia.');
+    expect(limpo(tela.querySelector('h1'))).toBe('Bom dia');
   });
 });
 
 describe('Textos do topo do Início', () => {
-  it('CA-1 e RN-3: saudação pelo horário de Brasília (14:00 é "Boa tarde"; 03:59, "Boa noite")', () => {
+  it('saudação pelo horário de Brasília (14:00 é "Boa tarde"; 03:59, "Boa noite")', () => {
     expect(saudacao('2026-10-06T09:40:00Z')).toBe('Bom dia'); // 06:40
     expect(saudacao('2026-10-06T14:59:00Z')).toBe('Bom dia'); // 11:59
     expect(saudacao('2026-10-06T17:00:00Z')).toBe('Boa tarde'); // 14:00
@@ -818,19 +642,18 @@ describe('Textos do topo do Início', () => {
     expect(saudacao('2026-10-07T07:00:00Z')).toBe('Bom dia'); // 04:00
   });
 
-  it('RN-3: data com o dia da semana, o dia com dois dígitos, o mês por extenso e a hora, sem o ano', () => {
-    expect(linhaDaData('2026-10-06T09:40:00Z')).toBe('Terça-feira, 06 de outubro · 06:40');
-    expect(linhaDaData('2026-10-01T03:05:00Z')).toBe('Quinta-feira, 01 de outubro · 00:05');
+  it('data com o dia da semana, o dia com dois dígitos, o mês por extenso, o ano e a hora', () => {
+    expect(linhaDaData('2026-10-06T09:40:00Z')).toBe('Terça-feira, 06 de outubro de 2026 · 06:40');
+    expect(linhaDaData('2026-10-01T03:05:00Z')).toBe('Quinta-feira, 01 de outubro de 2026 · 00:05');
   });
 
-  it('RN-4: "Nada", "1 ponto" ou "N pontos" precisam de atenção', () => {
+  it('"Nada", "1 ponto" ou "N pontos" precisam de atenção', () => {
     expect(rotuloDosPontos(0)).toBe('Nada precisa de atenção');
     expect(rotuloDosPontos(1)).toBe('1 ponto precisa de atenção');
-    expect(rotuloDosPontos(5)).toBe('5 pontos precisam de atenção');
     expect(rotuloDosPontos(1384)).toBe('1.384 pontos precisam de atenção');
   });
 
-  it('RN-10: o resumo com a primeira letra maiúscula', () => {
+  it('o resumo com a primeira letra maiúscula', () => {
     expect(comMaiuscula('viagem extra em conflito')).toBe('Viagem extra em conflito');
   });
 });

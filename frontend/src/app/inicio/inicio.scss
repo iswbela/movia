@@ -1,26 +1,22 @@
-// Início no desenho do Home v2 (031): a foto com o degradê, os 4 cartões brancos, o quadro de "Agora na
-// operação" e as duas caixas da direita. Medidas, cantos e sombras do design; Poppins e o vermelho da
-// marca (ADR-011).
+// Início no layout de painel (out/2026): a saudação com a faixa escura da marca, os 4 cartões e os quadros
+// brancos em grade (2 e 3 colunas). Cores dos tokens do Início e do Diário; Poppins e o vermelho da marca
+// (ADR-011). As colunas lado a lado alinham topo e base.
 
 :host {
   display: block;
+  // O vão entre cartões e quadros; as larguras abaixo dependem dele.
+  --vao: 20px;
 }
 
 .pagina,
 .esqueleto-do-inicio {
   display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  align-items: flex-start;
-  max-width: 1336px;
-  font-size: 15px;
-  line-height: 1.5;
+  flex-direction: column;
+  gap: var(--vao);
+  font-size: 14px;
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
   color: var(--mv-lista-texto);
-}
-
-.esqueleto-do-inicio {
-  flex: 1 1 100%;
 }
 
 svg {
@@ -31,635 +27,896 @@ svg {
   stroke-linejoin: round;
 }
 
-h2 {
+h1,
+h2,
+h3,
+p,
+ul {
   margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
 // --- Topo ---
 
-.hero {
-  flex: 1 1 100%;
-  position: relative;
-  min-height: 260px;
-  border-radius: var(--mv-raio-secao);
-  overflow: hidden;
-  background: var(--mv-inicio-hero-fundo);
-
-  // Com a foto, o fundo é branco: continua o degradê, que começa branco no lado esquerdo da foto.
-  &.com-foto {
-    background: var(--mv-cor-branco);
-  }
-
-  .degrade {
-    position: absolute;
-    inset: 0;
-    background: var(--mv-inicio-hero-degrade);
-    pointer-events: none;
-  }
-}
-
-// A foto tem o ônibus na metade direita (a partir de ~52% da largura). A moldura segue a proporção da
-// imagem e fica presa à direita, então o degradê, medido nela, termina antes do ônibus em qualquer largura.
-.moldura-da-foto {
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 100%;
-  aspect-ratio: 2000 / 685;
-
-  .foto {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .degrade {
-    background: var(--mv-inicio-hero-degrade-da-foto);
-  }
-}
-
-.texto-do-hero {
-  position: relative;
-  padding: 44px 40px;
-  max-width: 520px;
-
-  .data {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--mv-lista-apoio);
-  }
+.topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px;
+  align-items: center;
 
   h1 {
-    margin: 6px 0 0;
-    font: 800 36px/1.15 var(--mv-fonte);
-    letter-spacing: -0.02em;
-    color: var(--mv-lista-texto);
-  }
-
-  .resumo {
-    margin: 10px 0 0;
-    font-size: 17px;
-    color: var(--mv-lista-secundario);
-    text-wrap: pretty;
-  }
-
-  .pontos {
+    font-size: 32px;
     font-weight: 700;
-    color: var(--mv-cor-marca);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1.5px;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--mv-texto);
+  }
 
-    &:hover {
-      color: var(--mv-cor-marca-hover);
-    }
+  .data {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--mv-texto-apoio);
   }
 }
 
-// --- Coluna central ---
-
-.centro {
-  flex: 1 1 640px;
-  min-width: 0;
+.faixa {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 20px;
+  align-items: center;
+  min-height: 112px;
+  padding: 0 28px;
+  border-radius: var(--mv-raio-cartao);
+  overflow: hidden;
+  background: var(--mv-fundo-hero);
+
+  .foto {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 72%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right center;
+    // A foto se apaga para a esquerda, sob o lema.
+    mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  }
+
+  .lema {
+    position: relative;
+    padding-left: 30px;
+    border-left: 3px solid var(--mv-cor-marca);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--mv-cor-branco);
+  }
 }
+
+// --- Os 4 cartões ---
 
 .cartoes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.cartao {
-  scroll-margin-top: 24px;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 22px;
-  background: var(--mv-cor-branco);
-  border-radius: 18px;
-  box-shadow: var(--mv-sombra-secao);
-  color: var(--mv-lista-texto);
-  text-decoration: none;
-  transition: box-shadow 0.15s;
-}
+  gap: var(--vao);
 
-a.cartao:hover {
-  color: var(--mv-lista-texto);
-  box-shadow: var(--mv-inicio-sombra-cartao-hover);
-}
+  .cartao {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 20px;
+    border: 1px solid var(--mv-casca-borda);
+    border-radius: var(--mv-raio-cartao);
+    background: var(--mv-cor-branco);
+    transition: box-shadow 0.15s;
 
-a.cartao:focus-visible,
-.notificacao:focus-visible,
-.atalho:focus-visible,
-.pontos:focus-visible {
-  outline: 2px solid var(--mv-cor-marca);
-  outline-offset: 2px;
-}
+    &:hover {
+      box-shadow: var(--mv-inicio-sombra-cartao-hover);
+    }
 
-.icone {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
+    &:focus-visible {
+      outline: 2px solid var(--mv-cor-marca);
+      outline-offset: 2px;
+    }
+  }
 
-  &.atencao {
+  .alertas {
+    border-color: var(--mv-erro-borda);
+    background: var(--mv-cor-marca-suave);
+  }
+
+  .icone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+  }
+
+  .alertas .icone {
     background: var(--mv-inicio-atencao-fundo);
     color: var(--mv-cor-marca);
   }
-
-  &.viagens {
+  .manutencao .icone {
+    background: var(--mv-diario-verde-fundo);
+    color: var(--mv-diario-verde-icone);
+  }
+  .viagens .icone {
     background: var(--mv-inicio-viagens-fundo);
     color: var(--mv-inicio-viagens-icone);
   }
-
-  &.frota {
-    background: var(--mv-inicio-frota-fundo);
-    color: var(--mv-inicio-frota-icone);
-  }
-
-  &.vencimentos {
+  .escala .icone {
     background: var(--mv-inicio-vencimentos-fundo);
     color: var(--mv-inicio-vencimentos-icone);
   }
-}
 
-.cabeca {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+  .corpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
 
   .titulo {
-    font-size: 17px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mv-texto);
+  }
+
+  .numero {
+    margin-top: 2px;
+    font-size: 28px;
     font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .alertas .titulo,
+  .alertas .numero {
+    color: var(--mv-cor-marca);
+  }
+  .manutencao .numero {
+    color: var(--mv-diario-verde-texto);
+  }
+  .viagens .numero,
+  .viagens .descricao {
+    color: var(--mv-inicio-viagens-icone);
+  }
+  .escala .numero {
+    color: var(--mv-inicio-vencimentos-icone);
+  }
+
+  .descricao {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--mv-texto-apoio);
   }
 
   .seta {
-    color: var(--mv-menu-seta);
+    font-size: 22px;
+    line-height: 1;
+    color: var(--mv-texto-discreto);
   }
 }
 
-.numero {
-  margin-top: -6px;
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+// --- Quadros ---
 
-  &.vermelho {
-    color: var(--mv-cor-marca);
+// Os quadros em linhas que se completam: c1 tem a largura de um cartão, c2 a de dois (com o vão do meio),
+// e terco um terço da linha. Assim as bordas batem com as dos 4 cartões; se um quadro some (perfil sem
+// acesso), os outros crescem e a linha continua cheia.
+.grade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vao);
+  align-items: stretch;
+
+  > * {
+    flex: 1 1 0;
   }
 
-  .de {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0;
-    color: var(--mv-lista-apoio);
-  }
-}
-
-.descricao {
-  margin-top: -8px;
-  font-size: 14px;
-  color: var(--mv-lista-apoio);
-}
-
-.quadro-branco {
-  padding: 26px 28px;
-  background: var(--mv-cor-branco);
-  border-radius: var(--mv-raio-secao);
-  box-shadow: var(--mv-sombra-secao);
-
-  h2 {
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
+  > .c1 {
+    flex: 1 1 calc((100% - 3 * var(--vao)) / 4);
   }
 
-  > h2 {
-    margin-bottom: 16px;
+  > .c2 {
+    flex: 1 1 calc((100% - var(--vao)) / 2);
   }
-}
 
-.quadros {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px;
+  > .terco {
+    flex: 1 1 calc((100% - 2 * var(--vao)) / 3);
+  }
 }
 
 .quadro {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  padding: 18px 20px;
-  border-radius: 16px;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--mv-casca-borda);
+  border-radius: var(--mv-raio-cartao);
+  background: var(--mv-cor-branco);
 
-  &.em-viagem {
-    background: var(--mv-inicio-quadro-em-viagem);
+  .cabeca {
+    display: flex;
+    gap: 10px;
+    align-items: center;
 
-    .icone-do-quadro {
-      color: var(--mv-inicio-viagens-icone);
+    h2 {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--mv-texto);
+    }
+
+    .discreto {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--mv-texto-discreto);
     }
   }
 
-  &.atrasadas {
-    background: var(--mv-inicio-quadro-atrasadas);
-
-    .icone-do-quadro {
-      color: var(--mv-inicio-frota-icone);
-    }
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mv-texto);
   }
 
-  &.parados {
-    background: var(--mv-inicio-quadro-parados);
-
-    .icone-do-quadro {
-      color: var(--mv-cor-marca);
-    }
-  }
-
-  &.reserva {
-    background: var(--mv-inicio-quadro-reserva);
-
-    .icone-do-quadro {
-      color: var(--mv-inicio-reserva-icone);
-    }
+  .vazio {
+    color: var(--mv-texto-discreto);
   }
 }
 
 .icone-do-quadro {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--mv-cor-branco);
   display: grid;
+  flex: none;
   place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--mv-texto);
+
+  &.vermelho {
+    background: var(--mv-cor-marca);
+    color: var(--mv-cor-branco);
+  }
+
+  &.verde {
+    background: var(--mv-diario-verde-icone);
+    color: var(--mv-cor-branco);
+  }
 }
 
-.numero-do-quadro {
-  margin-top: 12px;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.rotulo-do-quadro {
-  margin-top: 2px;
+.ver-todos {
+  flex: none;
   font-size: 13px;
-  color: var(--mv-lista-apoio);
-}
-
-// --- Diário de hoje (031b) ---
-
-.cabeca-do-diario {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 30px;
-}
-
-.ver-todas {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mv-diario-link);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+  color: var(--mv-texto-secundario);
 
   &:hover {
-    text-decoration: underline;
-  }
-}
-
-.nada-no-diario {
-  margin: 8px 0 0;
-  padding: 12px 0;
-  font-size: 14px;
-  color: var(--mv-lista-apoio);
-}
-
-.diario {
-  display: flex;
-  flex-direction: column;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.linha-do-diario {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto 110px;
-  gap: 14px;
-  align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--mv-diario-divisor);
-
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-
-.icone-do-diario {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-
-  &.ATRASO {
-    background: var(--mv-diario-laranja-fundo);
-    color: var(--mv-diario-laranja-icone);
-  }
-
-  &.CONSERTO {
-    background: var(--mv-diario-azul-fundo);
-    color: var(--mv-diario-azul-icone);
-  }
-
-  &.QUEBRA,
-  &.AVISO {
-    background: var(--mv-diario-vermelho-fundo);
     color: var(--mv-cor-marca);
   }
 
-  &.OCORRENCIA {
-    background: var(--mv-diario-cinza-fundo);
-    color: var(--mv-diario-cinza-texto);
-  }
-
-  &.TROCA {
-    background: var(--mv-diario-verde-fundo);
-    color: var(--mv-diario-verde-icone);
+  &.vermelho {
+    color: var(--mv-cor-marca);
   }
 }
 
-.frase-do-diario {
-  font-size: 14px;
-  line-height: 1.45;
-  text-wrap: pretty;
-
-  .resto {
-    color: var(--mv-lista-apoio);
-  }
+.chevron {
+  flex: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--mv-texto-discreto);
 }
 
-.selo-do-diario {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
+// --- Últimos alertas ---
 
-  &.CRITICO {
-    background: var(--mv-diario-laranja-fundo);
-    color: var(--mv-diario-laranja-texto);
-  }
-
-  &.INFORMATIVO {
-    background: var(--mv-diario-azul-fundo);
-    color: var(--mv-diario-azul-texto);
-  }
-
-  &.BLOQUEANTE {
-    background: var(--mv-diario-vermelho-fundo);
-    color: var(--mv-diario-vermelho-texto);
-  }
-
-  &.POSITIVO {
-    background: var(--mv-diario-verde-fundo);
-    color: var(--mv-diario-verde-texto);
-  }
-
-  &.NEUTRO,
-  &.ATENCAO {
-    background: var(--mv-diario-cinza-fundo);
-    color: var(--mv-diario-cinza-texto);
-  }
-}
-
-.hora-do-diario {
-  font-size: 13px;
-  color: var(--mv-diario-hora);
-  text-align: right;
-}
-
-.em-breve {
-  align-self: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--mv-em-breve-fundo);
-  color: var(--mv-em-breve-texto);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-// --- Coluna da direita ---
-
-.direita {
-  flex: 1 1 320px;
-  max-width: 380px;
-  min-width: 300px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.caixa {
-  scroll-margin-top: 24px;
-  padding: 24px;
-  background: var(--mv-cor-branco);
-  border-radius: var(--mv-raio-secao);
-  box-shadow: var(--mv-sombra-secao);
-
-  h2 {
-    flex: 1;
-    font-size: 18px;
-    font-weight: 800;
-  }
-}
-
-.cabeca-da-caixa {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-
-  &.atalhos {
-    gap: 10px;
-    margin-bottom: 6px;
-  }
-}
-
-.icone-da-caixa {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--mv-inicio-notificacoes-fundo);
-  color: var(--mv-inicio-reserva-icone);
-  display: grid;
-  place-items: center;
-}
-
-.tem-notificacao {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mv-cor-marca);
-}
-
-.raio {
-  display: flex;
-  color: var(--mv-inicio-frota-icone);
-
-  svg {
-    stroke-width: 2;
-  }
-}
-
-.notificacoes,
-.atalhos-rapidos {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li:not(:last-child) {
-    border-bottom: 1px solid var(--mv-lista-divisor);
-  }
+.lista-de-alertas li + li {
+  border-top: 1px solid var(--mv-borda-divisor);
 }
 
 .notificacao {
   display: grid;
-  grid-template-columns: 10px 1fr;
-  gap: 0 12px;
-  align-items: start;
-  padding: 12px 0;
-  font-size: 14px;
-  color: var(--mv-lista-texto);
-  text-decoration: none;
-
-  &:hover b {
-    text-decoration: underline;
-  }
-
-  .texto-da-notificacao {
-    text-wrap: pretty;
-  }
-
-  .frase {
-    color: var(--mv-lista-apoio);
-  }
-}
-
-.bolinha {
-  width: 10px;
-  height: 10px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: var(--mv-menu-seta);
-
-  &.sev-BLOQUEANTE {
-    background: var(--mv-cor-marca);
-  }
-
-  &.sev-CRITICO {
-    background: var(--mv-alerta-critico);
-  }
-
-  &.sev-ATENCAO {
-    background: var(--mv-alerta-atencao);
-  }
-}
-
-.nenhuma {
-  margin: 0;
-  padding: 12px 0 0;
-  font-size: 14px;
-  color: var(--mv-lista-apoio);
-}
-
-.atalho {
-  all: unset;
-  box-sizing: border-box;
-  width: 100%;
-  display: flex;
-  align-items: center;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
   gap: 14px;
-  padding: 12px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--mv-lista-texto);
-  cursor: pointer;
+  align-items: center;
+  padding: 11px 4px;
+  border-radius: var(--mv-raio);
 
   &:hover {
-    color: var(--mv-cor-marca-hover);
+    background: var(--mv-fundo-hover);
   }
 
-  &.indisponivel {
-    opacity: 0.5;
-    cursor: default;
+  .texto-do-alerta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 
-    &:hover {
-      color: var(--mv-lista-texto);
+    b {
+      font-weight: 600;
+      color: var(--mv-texto);
     }
   }
 
-  .texto-do-atalho {
+  .frase {
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--mv-texto-apoio);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.selo {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.critico {
+    background: var(--mv-diario-vermelho-fundo);
+    color: var(--mv-diario-vermelho-texto);
+  }
+  &.atencao {
+    background: var(--mv-diario-laranja-fundo);
+    color: var(--mv-diario-laranja-texto);
+  }
+  &.info {
+    background: var(--mv-diario-azul-fundo);
+    color: var(--mv-diario-azul-texto);
+  }
+}
+
+// --- Viagens de hoje ---
+
+.contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contador {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: var(--mv-raio);
+  font-size: 13px;
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  &.verde {
+    background: var(--mv-diario-verde-fundo);
+    color: var(--mv-diario-verde-texto);
+    i {
+      background: var(--mv-viagem-barra-verde);
+    }
+  }
+  &.azul {
+    background: var(--mv-diario-azul-fundo);
+    color: var(--mv-diario-azul-texto);
+    i {
+      background: var(--mv-viagem-barra-azul);
+    }
+  }
+  &.cinza {
+    background: var(--mv-diario-cinza-fundo);
+    color: var(--mv-texto-secundario);
+    i {
+      background: var(--mv-texto-placeholder);
+    }
+  }
+}
+
+.grafico-do-dia,
+.grafico-do-caixa {
+  .colunas {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 64px;
+    border-bottom: 1px solid var(--mv-borda-divisor);
+  }
+
+  .coluna {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    border-radius: 2px 2px 0 0;
+    overflow: hidden;
+
+    i {
+      flex-basis: 0;
+    }
+
+    .verde {
+      background: var(--mv-viagem-barra-verde);
+    }
+    .azul {
+      background: var(--mv-viagem-barra-azul);
+    }
+    .cinza {
+      background: var(--mv-borda);
+    }
   }
 
-  .chevron {
-    color: var(--mv-lista-desabilitado);
+  .eixo {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--mv-texto-discreto);
   }
 }
 
-.icone-do-atalho {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--mv-inicio-atalho-fundo);
-  color: var(--mv-lista-secundario);
+.rotas li + li {
+  border-top: 1px solid var(--mv-borda-divisor);
+}
+
+.rota {
   display: grid;
-  place-items: center;
+  grid-template-columns: 48px minmax(0, 1fr) auto 48px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: var(--mv-raio);
+  font-size: 13px;
+
+  &:hover {
+    background: var(--mv-fundo-hover);
+  }
+
+  .hora {
+    font-weight: 600;
+  }
+
+  .trajeto {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .veiculo {
+    text-align: right;
+    color: var(--mv-texto-apoio);
+  }
+
+  .status {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+
+    i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    &.andamento {
+      background: var(--mv-diario-verde-fundo);
+      color: var(--mv-diario-verde-texto);
+    }
+    &.atrasada {
+      background: var(--mv-diario-azul-fundo);
+      color: var(--mv-diario-azul-texto);
+    }
+  }
 }
 
-// --- Estados ---
+// --- Frota e Motoristas ---
 
-.erro {
-  flex: 1 1 100%;
+.grande {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+
+  .numero {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .de {
+    font-size: 13px;
+    color: var(--mv-texto-apoio);
+  }
+}
+
+.barra-de-progresso {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mv-diario-cinza-fundo);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  &.vermelha i {
+    background: var(--mv-cor-marca);
+  }
+  &.verde i {
+    background: var(--mv-viagem-barra-verde);
+  }
+}
+
+.descricao {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 24px;
-  background: var(--mv-cor-branco);
-  border-radius: var(--mv-raio-secao);
-  box-shadow: var(--mv-sombra-secao);
+  gap: 6px;
+  font-size: 13px;
+
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+
+  .sev-BLOQUEANTE,
+  .sev-CRITICO {
+    color: var(--mv-diario-vermelho-texto);
+  }
+  .sev-ATENCAO {
+    color: var(--mv-diario-laranja-texto);
+  }
+  .sev-POSITIVO {
+    color: var(--mv-diario-verde-texto);
+  }
+  .sev-INFORMATIVO {
+    color: var(--mv-diario-azul-texto);
+  }
+  .sev-NEUTRO {
+    color: var(--mv-texto-apoio);
+  }
+}
+
+// --- Alertas e ocorrências ---
+
+.filtros-dos-alertas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtro {
+  padding: 5px 12px;
+  border: 1px solid var(--mv-borda);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--mv-texto-secundario);
+
+  &.ativo {
+    border-color: var(--mv-cor-marca);
+    background: var(--mv-cor-marca);
+    color: var(--mv-cor-branco);
+  }
+}
+
+.linhas-dos-alertas,
+.itens-do-financeiro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .texto {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.linhas-dos-alertas {
+  .vencido,
+  .critico {
+    color: var(--mv-cor-marca);
+  }
+  i.vencido,
+  i.critico {
+    background: var(--mv-cor-marca);
+  }
+  .atencao {
+    color: var(--mv-diario-laranja-texto);
+  }
+  i.atencao {
+    background: var(--mv-diario-laranja-icone);
+  }
+  .prazo {
+    flex: none;
+  }
+}
+
+// --- Financeiro ---
+
+.receita {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
 
   p {
-    margin: 0;
+    display: flex;
+    flex-direction: column;
   }
+
+  .direita {
+    text-align: right;
+  }
+
+  .valor {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .apoio {
+    font-size: 12px;
+    color: var(--mv-texto-apoio);
+  }
+}
+
+.variacao {
+  font-size: 12px;
+  color: var(--mv-texto-apoio);
+
+  span,
+  b {
+    color: var(--mv-diario-verde-texto);
+  }
+
+  &.caiu span,
+  &.caiu b {
+    color: var(--mv-diario-vermelho-texto);
+  }
+}
+
+.itens-do-financeiro {
+  i.vermelho {
+    background: var(--mv-cor-marca);
+  }
+  i.laranja {
+    background: var(--mv-diario-laranja-icone);
+  }
+  i.cinza {
+    background: var(--mv-texto-placeholder);
+  }
+
+  .valor {
+    flex: none;
+    color: var(--mv-texto-secundario);
+  }
+
+  .ver {
+    flex: none;
+    padding: 4px 14px;
+    border-radius: var(--mv-raio);
+    background: var(--mv-cor-marca-suave);
+    font-weight: 500;
+    color: var(--mv-cor-marca);
+
+    &:hover {
+      background: var(--mv-inicio-atencao-fundo);
+    }
+  }
+}
+
+.saldo {
+  font-size: 22px;
+  font-weight: 700;
+
+  &.negativo {
+    color: var(--mv-diario-vermelho-texto);
+  }
+}
+
+.quadro > .apoio {
+  margin-top: -12px;
+  font-size: 12px;
+  color: var(--mv-texto-apoio);
+}
+
+.grafico-do-caixa .coluna {
+  background: var(--mv-viagem-barra-verde);
+  opacity: 0.75;
+
+  &.negativo {
+    background: var(--mv-cor-marca);
+  }
+}
+
+// --- Composição da receita ---
+
+.clientes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+
+  li {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--mv-casca-borda);
+    border-radius: var(--mv-raio);
+    font-size: 13px;
+
+    i {
+      grid-row: 1 / span 3;
+      align-self: start;
+      width: 8px;
+      height: 8px;
+      margin-top: 6px;
+      border-radius: 50%;
+    }
+
+    .nome {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--mv-texto-apoio);
+    }
+
+    .valor {
+      color: var(--mv-texto-apoio);
+    }
+  }
+
+  .cor-0 i {
+    background: var(--mv-relatorio-verde);
+  }
+  .cor-1 i {
+    background: var(--mv-relatorio-azul);
+  }
+  .cor-2 i {
+    background: var(--mv-relatorio-laranja);
+  }
+  .cor-3 i {
+    background: var(--mv-viagem-barra-azul);
+  }
+  .cor-4 i {
+    background: var(--mv-relatorio-roxo);
+  }
+}
+
+// --- Esqueleto e erro ---
+
+.esqueleto {
+  border: 1px solid var(--mv-casca-borda);
+  border-radius: var(--mv-raio-cartao);
+  background: var(--mv-cor-branco);
+
+  &.faixa {
+    background: var(--mv-diario-cinza-fundo);
+  }
+
+  &.alto {
+    min-height: 320px;
+  }
+}
+
+.esqueleto-do-inicio .cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 124px;
+  padding: 20px;
+}
+
+.barra {
+  display: block;
+  width: 70%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--mv-diario-cinza-fundo);
+  animation: pulsar 1.4s ease-in-out infinite;
+
+  &.grande {
+    width: 60%;
+    height: 28px;
+    margin-bottom: 10px;
+  }
+
+  &.curta {
+    width: 40%;
+  }
+
+  &.icone {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+  }
+}
+
+@keyframes pulsar {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra {
+    animation: none;
+  }
+}
+
+.erro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 24px;
+  border: 1px solid var(--mv-erro-borda);
+  border-radius: var(--mv-raio-cartao);
+  background: var(--mv-erro-fundo);
+  color: var(--mv-erro-texto);
 }
 
 .botao {
-  padding: 10px 18px;
+  height: 40px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--mv-raio);
   background: var(--mv-cor-marca);
+  font: inherit;
+  font-weight: 600;
   color: var(--mv-cor-branco);
-  font: 600 14px var(--mv-fonte);
   cursor: pointer;
 
   &:hover {
@@ -667,87 +924,57 @@ a.cartao:focus-visible,
   }
 }
 
-.esqueleto {
-  &.hero {
-    background: var(--mv-lista-esqueleto);
-  }
+// --- Telas menores ---
 
-  &.cartao,
-  &.quadro-branco,
-  &.caixa {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
+// Telas médias: 2 cartões e 2 quadros por linha; o quadro largo ocupa a linha.
+@media (max-width: 1180px) {
+  .cartoes {
+    flex-wrap: wrap;
 
-  &.alta {
-    min-height: 220px;
-  }
-
-  .barra {
-    display: block;
-    height: 14px;
-    width: 80%;
-    border-radius: 7px;
-    background: var(--mv-lista-esqueleto);
-
-    &.icone {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-    }
-
-    &.curta {
-      width: 45%;
-    }
-
-    &.grande {
-      height: 30px;
-      width: 35%;
+    .cartao {
+      flex-basis: calc((100% - var(--vao)) / 2);
     }
   }
 
-  .barra-quadro {
-    min-height: 110px;
-    background: var(--mv-lista-esqueleto);
+  .grade {
+    > .c1,
+    > .terco {
+      flex-basis: calc((100% - var(--vao)) / 2);
+    }
+
+    > .c2 {
+      flex-basis: 100%;
+    }
   }
 }
 
-// O design não tem versão de celular: em telas estreitas, uma coluna, sem rolagem lateral (CA-15).
+// Em telas estreitas, uma coluna, sem rolagem lateral (031, CA-15).
 @media (max-width: 720px) {
-  .direita {
+  .topo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cartoes .cartao,
+  .grade > *,
+  .grade > .c1,
+  .grade > .c2,
+  .grade > .terco {
     flex-basis: 100%;
-    max-width: none;
-    min-width: 0;
   }
 
-  // Sem largura para o texto ao lado do ônibus: a foto vira uma faixa abaixo do texto.
-  .hero.com-foto {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
+  .topo h1 {
+    font-size: 24px;
   }
 
-  .moldura-da-foto {
-    position: relative;
-    order: 1;
-    width: 100%;
-    height: auto;
+  .faixa {
+    min-height: 96px;
   }
 
-  .texto-do-hero {
-    padding: 32px 24px;
+  .notificacao {
+    grid-template-columns: minmax(0, 1fr) auto;
 
-    h1 {
-      font-size: 30px;
+    .selo {
+      grid-column: 1 / -1;
     }
-  }
-
-  .quadro-branco {
-    padding: 22px 20px;
-  }
-
-  .quadros {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
 }
