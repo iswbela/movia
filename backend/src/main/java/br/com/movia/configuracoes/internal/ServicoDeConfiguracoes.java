@@ -21,6 +21,7 @@ import br.com.movia.documentos.FaixasDosPrazos;
 import br.com.movia.empresas.DadosDaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.manutencao.LimitesDaPreventiva;
+import br.com.movia.ponto.RegrasDaJornada;
 
 /**
  * As seções das Configurações (demanda 035; os dados da empresa saíram na 046 para o cadastro do cliente). Cada seção salva sozinha, numa transação: confere os
@@ -38,6 +39,12 @@ class ServicoDeConfiguracoes {
 	static final String PRAZO_INCOERENTE = "O prazo crítico precisa ser menor que o de atenção.";
 	static final String KM_FORA = "Use de 100 a 20.000 km.";
 	static final String DIAS_FORA = "Use de 1 a 90 dias.";
+	static final String JORNADA_DIARIA_FORA = "Use de 01:00 a 12:00.";
+	static final String JORNADA_SEMANAL_FORA = "Use de 01:00 a 72:00.";
+	static final String PERCENTUAL_FORA = "Use de 0 a 200%.";
+	static final String HORARIO_FORA = "Use um horário de 00:00 a 23:59.";
+	static final String NOTURNO_IGUAL = "O início e o fim do noturno precisam ser diferentes.";
+	static final String HORA_NOTURNA_FORA = "Use de 30:00 a 60:00.";
 
 	/**
 	 * Campos gravados no histórico; o texto da linha é montado na leitura. Nome, telefone e logo saíram das
@@ -51,6 +58,14 @@ class ServicoDeConfiguracoes {
 	static final String ATENCAO = "atencao_dias";
 	static final String PREVENTIVA_KM = "preventiva_km";
 	static final String PREVENTIVA_DIAS = "preventiva_dias";
+	static final String JORNADA_DIARIA = "jornada_diaria";
+	static final String JORNADA_SEMANAL = "jornada_semanal";
+	static final String EXTRA_UTIL = "extra_util";
+	static final String EXTRA_DOMINGO = "extra_domingo";
+	static final String NOTURNO_INICIO = "noturno_inicio";
+	static final String NOTURNO_FIM = "noturno_fim";
+	static final String HORA_NOTURNA = "hora_noturna";
+	static final String ADICIONAL_NOTURNO = "adicional_noturno";
 
 	record Empresa(String codigo, String nome, String telefone, UUID logo, int versao) {
 	}
@@ -61,7 +76,12 @@ class ServicoDeConfiguracoes {
 	record Preventiva(int km, int dias, int versao) {
 	}
 
-	record Configuracoes(Empresa empresa, Prazos prazos, Preventiva preventiva) {
+	/** Regras de jornada dos motoristas (047a, RN-5): minutos, percentuais e a hora noturna em segundos. */
+	record Jornada(int jornadaDiaria, int jornadaSemanal, int extraUtil, int extraDomingo, int noturnoInicio,
+			int noturnoFim, int horaNoturna, int adicionalNoturno, int versao) {
+	}
+
+	record Configuracoes(Empresa empresa, Prazos prazos, Preventiva preventiva, Jornada jornada) {
 	}
 
 	/** @param autor o nome de quem mudou, ou "Equipe Movia" para o admin do sistema (ADR-021) */
@@ -78,17 +98,19 @@ class ServicoDeConfiguracoes {
 	private final DadosDaEmpresa dados;
 	private final FaixasDosPrazos faixas;
 	private final LimitesDaPreventiva limites;
+	private final RegrasDaJornada jornada;
 	private final ArquivosDaEmpresa arquivos;
 	private final RegistroDeHistorico registro;
 	private final HistoricoDeRegistros historico;
 	private final TransactionTemplate transacao;
 
 	ServicoDeConfiguracoes(DadosDaEmpresa dados, FaixasDosPrazos faixas, LimitesDaPreventiva limites,
-			ArquivosDaEmpresa arquivos, RegistroDeHistorico registro, HistoricoDeRegistros historico,
+			RegrasDaJornada jornada, ArquivosDaEmpresa arquivos, RegistroDeHistorico registro, HistoricoDeRegistros historico,
 			TransactionTemplate transacao) {
 		this.dados = dados;
 		this.faixas = faixas;
 		this.limites = limites;
+		this.jornada = jornada;
 		this.arquivos = arquivos;
 		this.registro = registro;
 		this.historico = historico;
@@ -103,9 +125,12 @@ class ServicoDeConfiguracoes {
 		DadosDaEmpresa.Dados d = dados.ler();
 		FaixasDosPrazos.Faixas f = faixas.ler();
 		LimitesDaPreventiva.Limites l = limites.ler();
+		RegrasDaJornada.Regras j = jornada.ler();
 		return new Configuracoes(
 				new Empresa(d.codigo(), d.nome(), d.telefone(), d.logo() == null ? null : d.logo().id(), d.versao()),
-				new Prazos(f.criticoDias(), f.atencaoDias(), f.versao()), new Preventiva(l.km(), l.dias(), l.versao()));
+				new Prazos(f.criticoDias(), f.atencaoDias(), f.versao()), new Preventiva(l.km(), l.dias(), l.versao()),
+				new Jornada(j.jornadaDiaria(), j.jornadaSemanal(), j.extraUtil(), j.extraDomingo(), j.noturnoInicio(),
+						j.noturnoFim(), j.horaNoturna(), j.adicionalNoturno(), j.versao()));
 	}
 
 	// --- Prazos dos documentos (RN-7 e RN-8) ---
@@ -177,6 +202,76 @@ class ServicoDeConfiguracoes {
 		});
 	}
 
+	// --- Jornada dos motoristas (047a, RN-5) ---
+
+	Configuracoes salvarJornada(Integer diaria, Integer semanal, Integer extraUtil, Integer extraDomingo,
+			Integer noturnoInicio, Integer noturnoFim, Integer horaNoturna, Integer adicionalNoturno, int versao) {
+		Map<String, String> erros = new LinkedHashMap<>();
+		if (fora(diaria, 60, 720)) {
+			erros.put("jornadaDiaria", JORNADA_DIARIA_FORA);
+		}
+		if (fora(semanal, 60, 4320)) {
+			erros.put("jornadaSemanal", JORNADA_SEMANAL_FORA);
+		}
+		if (fora(extraUtil, 0, 200)) {
+			erros.put("extraUtil", PERCENTUAL_FORA);
+		}
+		if (fora(extraDomingo, 0, 200)) {
+			erros.put("extraDomingo", PERCENTUAL_FORA);
+		}
+		if (fora(noturnoInicio, 0, 1439)) {
+			erros.put("noturnoInicio", HORARIO_FORA);
+		}
+		if (fora(noturnoFim, 0, 1439)) {
+			erros.put("noturnoFim", HORARIO_FORA);
+		}
+		if (!erros.containsKey("noturnoInicio") && !erros.containsKey("noturnoFim")
+				&& noturnoInicio.equals(noturnoFim)) {
+			erros.put("noturnoFim", NOTURNO_IGUAL);
+		}
+		if (fora(horaNoturna, 1800, 3600)) {
+			erros.put("horaNoturna", HORA_NOTURNA_FORA);
+		}
+		if (fora(adicionalNoturno, 0, 200)) {
+			erros.put("adicionalNoturno", PERCENTUAL_FORA);
+		}
+		if (!erros.isEmpty()) {
+			throw ProblemaDeConfiguracoes.camposInvalidos(erros);
+		}
+		return transacao.execute(s -> {
+			RegrasDaJornada.Regras atual = jornada.ler();
+			List<Alteracao> alteracoes = new ArrayList<>();
+			mudou(alteracoes, JORNADA_DIARIA, atual.jornadaDiaria(), diaria);
+			mudou(alteracoes, JORNADA_SEMANAL, atual.jornadaSemanal(), semanal);
+			mudou(alteracoes, EXTRA_UTIL, atual.extraUtil(), extraUtil);
+			mudou(alteracoes, EXTRA_DOMINGO, atual.extraDomingo(), extraDomingo);
+			mudou(alteracoes, NOTURNO_INICIO, atual.noturnoInicio(), noturnoInicio);
+			mudou(alteracoes, NOTURNO_FIM, atual.noturnoFim(), noturnoFim);
+			mudou(alteracoes, HORA_NOTURNA, atual.horaNoturna(), horaNoturna);
+			mudou(alteracoes, ADICIONAL_NOTURNO, atual.adicionalNoturno(), adicionalNoturno);
+			if (alteracoes.isEmpty()) {
+				return lerNaTransacao();
+			}
+			RegrasDaJornada.Regras novas = new RegrasDaJornada.Regras(diaria, semanal, extraUtil, extraDomingo,
+					noturnoInicio, noturnoFim, horaNoturna, adicionalNoturno, versao);
+			if (atual.versao() != versao || !jornada.gravar(novas, versao)) {
+				throw ProblemaDeConfiguracoes.conflito();
+			}
+			registrar("jornada", alteracoes);
+			return lerNaTransacao();
+		});
+	}
+
+	private static boolean fora(Integer valor, int minimo, int maximo) {
+		return valor == null || valor < minimo || valor > maximo;
+	}
+
+	private static void mudou(List<Alteracao> alteracoes, String campo, int antes, int depois) {
+		if (antes != depois) {
+			alteracoes.add(alteracao(campo, String.valueOf(antes), String.valueOf(depois)));
+		}
+	}
+
 	// --- Histórico (RN-12) e logo ---
 
 	PaginaDoHistorico historico(int pagina) {
@@ -218,6 +313,14 @@ class ServicoDeConfiguracoes {
 			case ATENCAO -> "Atenção a partir de: " + a.antes() + " → " + a.depois() + " dias";
 			case PREVENTIVA_KM -> "Preventiva próxima: " + milhar(a.antes()) + " → " + milhar(a.depois()) + " km";
 			case PREVENTIVA_DIAS -> "Preventiva próxima: " + a.antes() + " → " + a.depois() + " dias";
+			case JORNADA_DIARIA -> "Jornada diária: " + horas(a.antes()) + " → " + horas(a.depois());
+			case JORNADA_SEMANAL -> "Jornada semanal: " + horas(a.antes()) + " → " + horas(a.depois());
+			case EXTRA_UTIL -> "Extra no dia útil e no sábado: " + a.antes() + "% → " + a.depois() + "%";
+			case EXTRA_DOMINGO -> "Extra no domingo: " + a.antes() + "% → " + a.depois() + "%";
+			case NOTURNO_INICIO -> "Noturno começa às: " + horas(a.antes()) + " → " + horas(a.depois());
+			case NOTURNO_FIM -> "Noturno termina às: " + horas(a.antes()) + " → " + horas(a.depois());
+			case HORA_NOTURNA -> "Hora noturna: " + horas(a.antes()) + " → " + horas(a.depois());
+			case ADICIONAL_NOTURNO -> "Adicional noturno: " + a.antes() + "% → " + a.depois() + "%";
 			default -> a.campo() + ": " + traco(a.antes()) + " → " + traco(a.depois());
 		};
 	}
@@ -230,6 +333,15 @@ class ServicoDeConfiguracoes {
 		String numero = digitos.substring(2);
 		int corte = numero.length() - 4;
 		return "(" + digitos.substring(0, 2) + ") " + numero.substring(0, corte) + "-" + numero.substring(corte);
+	}
+
+	/**
+	 * "480" (minutos) vira "08:00"; na hora noturna, "3150" (segundos) vira "52:30": a mesma conta, em minutos e
+	 * segundos.
+	 */
+	private static String horas(String valor) {
+		int v = Integer.parseInt(valor);
+		return "%02d:%02d".formatted(v / 60, v % 60);
 	}
 
 	private static String milhar(String numero) {
