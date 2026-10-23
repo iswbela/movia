@@ -8,7 +8,7 @@ import { AlertasService } from '../alertas/alertas-api';
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { Casca } from './casca';
-import { iniciais, menuDoPerfil } from './menu';
+import { MENU, iniciais, menuDoPerfil } from './menu';
 
 @Component({ template: '<h1>Início</h1>' })
 class InicioFalso {}
@@ -242,6 +242,19 @@ describe('Casca do sistema', () => {
         'Clientes e linhas',
       ]);
     }
+  });
+
+  it('046: o grupo Plataforma (Clientes e Admins do sistema) só aparece para o admin do sistema', () => {
+    const rotulos = (adminDoSistema: boolean) =>
+      menuDoPerfil('administrador', MENU, adminDoSistema).map((i) => i.rotulo);
+    expect(rotulos(false)).not.toContain('Plataforma');
+    const plataforma = menuDoPerfil('administrador', MENU, true).find((i) => i.rotulo === 'Plataforma')!;
+    expect(plataforma.filhos!.map((f) => [f.rotulo, f.rota])).toEqual([
+      ['Clientes', '/plataforma/clientes'],
+      ['Admins do sistema', '/plataforma/admins'],
+    ]);
+    // O admin da empresa continua sem o grupo, mesmo com Configurações.
+    expect(rotulos(false)).toContain('Configurações');
   });
 
   it('008 CA-1: "Usuários" em Cadastros só para o administrador; 035 CA-7: Configurações também', () => {

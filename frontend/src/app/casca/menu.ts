@@ -8,7 +8,8 @@ export type Icone =
   | 'cadastros'
   | 'financeiro'
   | 'relatorios'
-  | 'configuracoes';
+  | 'configuracoes'
+  | 'plataforma';
 
 export interface ItemDoMenu {
   rotulo: string;
@@ -17,6 +18,8 @@ export interface ItemDoMenu {
   rota?: string;
   /** Perfis que veem o item. Sem lista, todos os perfis da gestão veem. */
   perfis?: readonly string[];
+  /** Só quem tem a marca de admin do sistema vê o item, em qualquer empresa (046). */
+  soAdminDoSistema?: boolean;
   filhos?: readonly ItemDoMenu[];
   /** Linha separadora antes do item. */
   separadorAntes?: boolean;
@@ -103,12 +106,24 @@ export const MENU: readonly ItemDoMenu[] = [
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
     separadorAntes: true,
   },
-  // Só os administradores (035, RN-1): dados da empresa, prazos dos documentos e da preventiva.
+  // Só os administradores (035, RN-1): prazos dos documentos e da preventiva. Os dados da empresa foram para o
+  // cadastro do cliente (046).
   {
     rotulo: 'Configurações',
     icone: 'configuracoes',
     rota: '/configuracoes',
     perfis: ['administrador'],
+  },
+  // Só o admin do sistema (046): os clientes do Movia e quem mais tem a marca.
+  {
+    rotulo: 'Plataforma',
+    icone: 'plataforma',
+    soAdminDoSistema: true,
+    separadorAntes: true,
+    filhos: [
+      { rotulo: 'Clientes', rota: '/plataforma/clientes' },
+      { rotulo: 'Admins do sistema', rota: '/plataforma/admins' },
+    ],
   },
 ];
 
@@ -116,15 +131,21 @@ export const MENU: readonly ItemDoMenu[] = [
  * Itens que o perfil pode ver: o que ele não pode usar não aparece (RN-4). Se o item escondido tinha o
  * separador antes dele, o separador passa para o próximo item visível (ex.: Relatórios para a manutenção).
  */
-export function menuDoPerfil(perfil: string, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
+export function menuDoPerfil(
+  perfil: string,
+  menu: readonly ItemDoMenu[] = MENU,
+  adminDoSistema = false,
+): ItemDoMenu[] {
   const visiveis: ItemDoMenu[] = [];
   let separadorPendente = false;
   for (const item of menu) {
-    if (item.perfis && !item.perfis.includes(perfil)) {
+    if ((item.perfis && !item.perfis.includes(perfil)) || (item.soAdminDoSistema && !adminDoSistema)) {
       separadorPendente = separadorPendente || !!item.separadorAntes;
       continue;
     }
-    const visivel = item.filhos ? { ...item, filhos: menuDoPerfil(perfil, item.filhos) } : item;
+    const visivel = item.filhos
+      ? { ...item, filhos: menuDoPerfil(perfil, item.filhos, adminDoSistema) }
+      : item;
     visiveis.push(separadorPendente ? { ...visivel, separadorAntes: true } : visivel);
     separadorPendente = false;
   }
@@ -167,16 +188,24 @@ function rotasDoMenu(menu: readonly ItemDoMenu[]): Set<string> {
 }
 
 /** Itens da barra inferior que o perfil vê (RN-4: o que ele não pode usar não aparece). */
-export function barraDoPerfil(perfil: string, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
-  const rotas = rotasDoMenu(menuDoPerfil(perfil, menu));
+export function barraDoPerfil(
+  perfil: string,
+  menu: readonly ItemDoMenu[] = MENU,
+  adminDoSistema = false,
+): ItemDoMenu[] {
+  const rotas = rotasDoMenu(menuDoPerfil(perfil, menu, adminDoSistema));
   return BARRA_INFERIOR.filter((item) => item.rota && rotas.has(item.rota));
 }
 
 /** O que vai em "Mais": o menu do perfil sem as telas da barra; grupos vazios somem. */
-export function maisDoPerfil(perfil: string, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
-  const naBarra = new Set(barraDoPerfil(perfil, menu).map((item) => item.rota));
+export function maisDoPerfil(
+  perfil: string,
+  menu: readonly ItemDoMenu[] = MENU,
+  adminDoSistema = false,
+): ItemDoMenu[] {
+  const naBarra = new Set(barraDoPerfil(perfil, menu, adminDoSistema).map((item) => item.rota));
   const resto: ItemDoMenu[] = [];
-  for (const item of menuDoPerfil(perfil, menu)) {
+  for (const item of menuDoPerfil(perfil, menu, adminDoSistema)) {
     if (item.filhos) {
       const filhos = item.filhos.filter((f) => !f.rota || !naBarra.has(f.rota));
       if (filhos.length > 0) {

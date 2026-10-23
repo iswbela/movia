@@ -1,0 +1,280 @@
+@if (!adminDoSistema()) {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo"><a routerLink="/plataforma/clientes">Plataforma · Clientes</a></span>
+        <h1>{{ novo() ? 'Novo cliente' : cliente()?.nome }}</h1>
+      </div>
+    </header>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="cartao secao esqueleto" aria-busy="true" aria-label="Carregando o cliente">
+          @for (i of [1, 2, 3]; track i) {
+            <span></span>
+          }
+        </section>
+      }
+
+      @case ('erro') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">Não foi possível carregar o cliente. Verifique sua conexão e tente de novo.</p>
+          <button type="button" class="botao" (click)="recarregar()">Tentar de novo</button>
+        </section>
+      }
+
+      @case ('nao-encontrado') {
+        <section class="cartao estado" role="alert">
+          <p class="estado-titulo">Cliente não encontrado.</p>
+          <a class="botao secundario" routerLink="/plataforma/clientes">Ver os clientes</a>
+        </section>
+      }
+
+      @default {
+        <!-- Dados do cliente: os antigos "Dados da empresa" das Configurações (035), agora no cadastro (046). -->
+        <section class="cartao secao" aria-labelledby="titulo-dados">
+          <h2 id="titulo-dados">Dados do cliente</h2>
+          <form [formGroup]="dados" (ngSubmit)="salvar()" novalidate>
+            <div class="campos">
+              <label class="campo">
+                <span class="rotulo">Nome</span>
+                <input
+                  type="text"
+                  formControlName="nome"
+                  maxlength="200"
+                  autocomplete="organization"
+                  [attr.aria-invalid]="!!gravacao().erros['nome']"
+                />
+                @if (gravacao().erros['nome']; as erro) {
+                  <span class="erro-do-campo">{{ erro }}</span>
+                }
+              </label>
+
+              <label class="campo curto">
+                <span class="rotulo">Sigla</span>
+                <input
+                  type="text"
+                  class="sigla-campo"
+                  formControlName="sigla"
+                  maxlength="3"
+                  autocomplete="off"
+                  aria-describedby="ajuda-dados"
+                  [attr.aria-invalid]="!!gravacao().erros['sigla']"
+                  (input)="digitarSigla($event)"
+                />
+                @if (gravacao().erros['sigla']; as erro) {
+                  <span class="erro-do-campo">{{ erro }}</span>
+                }
+              </label>
+
+              <label class="campo">
+                <span class="rotulo">Telefone para dúvidas</span>
+                <input
+                  type="tel"
+                  inputmode="tel"
+                  formControlName="telefone"
+                  placeholder="(31) 99999-9999"
+                  aria-describedby="ajuda-dados"
+                  [attr.aria-invalid]="!!gravacao().erros['telefone']"
+                  (input)="mascarar($event)"
+                />
+                @if (gravacao().erros['telefone']; as erro) {
+                  <span class="erro-do-campo">{{ erro }}</span>
+                }
+              </label>
+            </div>
+            <p id="ajuda-dados" class="ajuda">
+              A sigla tem 3 letras e aparece no menu quando não há logo. O telefone aparece no fim das mensagens da
+              escala.
+            </p>
+
+            <div class="logo" role="group" aria-labelledby="rotulo-logo">
+              <span class="rotulo" id="rotulo-logo">Logo</span>
+              <div class="logo-linha">
+                <div class="logo-previa">
+                  @if (logoNaTela(); as endereco) {
+                    <img [src]="endereco" alt="Prévia do logo do cliente" />
+                  } @else {
+                    <span class="selo" aria-label="Sem logo: o menu mostra a sigla">{{ siglaNoSelo() }}</span>
+                  }
+                </div>
+                <div class="logo-acoes">
+                  <label class="botao secundario pequeno arquivo">
+                    {{ logoNaTela() ? 'Trocar logo' : 'Enviar logo' }}
+                    <input type="file" accept="image/png,image/jpeg" (change)="escolherLogo($event)" />
+                  </label>
+                  @if (logoNaTela()) {
+                    <button type="button" class="botao secundario pequeno" (click)="confirmandoRemocao.set(true)">
+                      Remover logo
+                    </button>
+                  }
+                </div>
+              </div>
+              <span class="ajuda">PNG ou JPG, até 1 MB. Aparece no alto do menu.</span>
+              @if (gravacao().erros['logo']; as erro) {
+                <span class="erro-do-campo" role="alert">{{ erro }}</span>
+              }
+              @if (confirmandoRemocao()) {
+                <div class="confirmacao" role="alertdialog" aria-labelledby="pergunta-remover">
+                  <p id="pergunta-remover">Remover o logo? O menu volta a mostrar a sigla do cliente.</p>
+                  <div class="acoes">
+                    <button type="button" class="botao secundario pequeno" (click)="confirmandoRemocao.set(false)">
+                      Cancelar
+                    </button>
+                    <button type="button" class="botao pequeno" (click)="confirmarRemocao()">Remover</button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            @if (gravacao().mensagem; as mensagem) {
+              <p class="falha" role="alert">{{ mensagem }}</p>
+            }
+            <div class="acoes">
+              @if (novo()) {
+                <a class="botao secundario" routerLink="/plataforma/clientes">Cancelar</a>
+              } @else {
+                <button type="button" class="botao secundario" [disabled]="!mudou()" (click)="descartar()">
+                  Descartar
+                </button>
+              }
+              <button type="submit" class="botao" [disabled]="!mudou() || gravacao().salvando">
+                @if (gravacao().salvando) {
+                  Salvando…
+                } @else {
+                  {{ novo() ? 'Cadastrar cliente' : 'Salvar' }}
+                }
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Usuários do cliente: quem acessa e o vínculo de uma pessoa (046). -->
+        @if (cliente(); as c) {
+          <section class="cartao secao" aria-labelledby="titulo-usuarios">
+            <div class="titulo-da-secao">
+              <h2 id="titulo-usuarios">Usuários</h2>
+              @if (estadoDasPessoas() === 'pronto') {
+                <span class="total">
+                  {{ pessoas().length }} {{ pessoas().length === 1 ? 'pessoa' : 'pessoas' }}
+                </span>
+              }
+            </div>
+
+            @switch (estadoDasPessoas()) {
+              @case ('carregando') {
+                <div class="esqueleto" aria-busy="true"><span></span><span></span></div>
+              }
+              @case ('erro') {
+                <p class="vazio" role="alert">
+                  Não foi possível carregar os usuários.
+                  <button type="button" class="botao secundario pequeno" (click)="recarregarPessoas()">
+                    Tentar de novo
+                  </button>
+                </p>
+              }
+              @case ('inativo') {
+                <p class="vazio">Cliente inativo: os usuários não podem ser vistos nem vinculados.</p>
+              }
+              @default {
+                @if (pessoas().length === 0) {
+                  <p class="vazio">Ninguém acessa este cliente ainda. Vincule a primeira pessoa abaixo.</p>
+                } @else {
+                  <div class="rolagem">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Nome</th>
+                          <th scope="col" class="esconde-no-celular">E-mail</th>
+                          <th scope="col">Perfil</th>
+                          <th scope="col">Situação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (p of pessoas(); track p.id) {
+                          <tr>
+                            <td class="nome">
+                              {{ p.nome }}
+                              @if (p.aguardandoPrimeiroAcesso) {
+                                <span class="aguardando">Aguardando primeiro acesso</span>
+                              }
+                            </td>
+                            <td class="secundario-texto esconde-no-celular">{{ p.email }}</td>
+                            <td>{{ rotuloDoPerfil[p.perfil] }}</td>
+                            <td>
+                              <span class="situacao" [class.ativo]="p.ativo" [class.inativo]="!p.ativo">
+                                {{ p.ativo ? 'Ativo' : 'Desativado' }}
+                              </span>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+
+                <form class="vincular" [formGroup]="vinculo" (ngSubmit)="vincular()" novalidate>
+                  <h3>Vincular usuário a {{ c.nome }}</h3>
+                  <div class="campos">
+                    <label class="campo">
+                      <span class="rotulo">Nome</span>
+                      <input
+                        type="text"
+                        formControlName="nome"
+                        maxlength="120"
+                        autocomplete="off"
+                        [attr.aria-invalid]="!!gravacaoDoVinculo().erros['nome']"
+                      />
+                      @if (gravacaoDoVinculo().erros['nome']; as erro) {
+                        <span class="erro-do-campo">{{ erro }}</span>
+                      }
+                    </label>
+                    <label class="campo">
+                      <span class="rotulo">E-mail</span>
+                      <input
+                        type="email"
+                        formControlName="email"
+                        maxlength="254"
+                        autocomplete="off"
+                        [attr.aria-invalid]="!!gravacaoDoVinculo().erros['email']"
+                      />
+                      @if (gravacaoDoVinculo().erros['email']; as erro) {
+                        <span class="erro-do-campo">{{ erro }}</span>
+                      }
+                    </label>
+                    <label class="campo">
+                      <span class="rotulo">Perfil</span>
+                      <select formControlName="perfil" [attr.aria-invalid]="!!gravacaoDoVinculo().erros['perfil']">
+                        <option value="" disabled>Escolha</option>
+                        @for (perfil of perfis; track perfil) {
+                          <option [value]="perfil">{{ rotuloDoPerfil[perfil] }}</option>
+                        }
+                      </select>
+                      @if (gravacaoDoVinculo().erros['perfil']; as erro) {
+                        <span class="erro-do-campo">{{ erro }}</span>
+                      }
+                    </label>
+                  </div>
+                  <span class="ajuda">
+                    E-mail que já tem conta no Movia ganha o acesso e entra com a senha que já usa; e-mail novo recebe
+                    uma senha provisória.
+                  </span>
+                  @if (gravacaoDoVinculo().mensagem; as mensagem) {
+                    <p class="falha" role="alert">{{ mensagem }}</p>
+                  }
+                  <div class="acoes">
+                    <button type="submit" class="botao" [disabled]="gravacaoDoVinculo().salvando">
+                      {{ gravacaoDoVinculo().salvando ? 'Vinculando…' : 'Vincular usuário' }}
+                    </button>
+                  </div>
+                </form>
+              }
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}

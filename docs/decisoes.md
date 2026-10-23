@@ -177,6 +177,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
 - **Consequências:**
   - retirar a marca vale a partir da próxima entrada; para cortar na hora, apagam-se as sessões do usuário (README);
   - um dia, com mais gente no suporte, a marca pode ganhar tela própria, com histórico (P-3 da 007).
+- **Revista pela ADR-037 (22/10/2026, demanda 046):** a marca passou a ser dada e retirada pela tela dos admins do sistema, só por quem já a tem, com registro de quem e quando.
 
 ## ADR-022 — Tentativas de login em tabela global fechada
 > **Revista pela ADR-023 (021-b):** o resumo passou a ser HMAC-SHA256 com segredo, as funções mudaram de assinatura, entrou a janela de 24 horas e a liberação antes do prazo passou a ser pelo procedimento de `docs/suporte.md`. O que segue é o registro da 021.
@@ -460,6 +461,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - uma linha a mais por empresa em `empresa_dados` e em `preventiva_limite` só depois da primeira gravação;
   - o logo sai por `GET /api/configuracoes/logo` para toda a gestão da empresa, com cache privado de um dia; o endereço leva o id do logo, então a troca aparece na hora;
   - mudar o código ou criar empresas continua com a equipe Movia, no banco.
+- **Revista pela ADR-037 (22/10/2026, demanda 046):** nome, sigla, telefone e logo saíram das Configurações e foram para o cadastro do cliente, do admin do sistema, que também cria empresas e muda a sigla.
 
 ## ADR-034 — Conferência de prazos: alertas na leitura, pendência só para o responsável, idempotência no banco e a falha à vista
 - **Contexto:** a 017b põe um responsável em cada documento e preventiva que vence. A ADR-025 recusou gravar a situação do documento porque isso exigiria uma tarefa agendada que pode falhar, e o HANDOFF §11 pede monitoramento do agendador.
@@ -513,3 +515,18 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - trocar de fornecedor é só emitir outra chave, desde que ele aceite mandar no formato da API; um adaptador por fornecedor fica para quando houver um;
   - o vídeo inteiro sai numa resposta (até 50 MB), sem `Range`;
   - os vídeos da cabine são imagem do motorista (dado pessoal): os perfis que veem são os da Escala, e a retenção precisa ser revista com o jurídico antes do vídeo real (pergunta aberta da 045).
+
+## ADR-037 — Clientes e admins do sistema pela tela: plataforma num módulo próprio, funções privilegiadas e a sigla editável
+- **Contexto:** a Isabela pediu que o admin do sistema gerencie os clientes do Movia (as empresas que usam o sistema) e cadastre outros admins do sistema (demanda 046). Até aqui, criar empresa e dar ou retirar a marca era só direto no banco, pela equipe Movia (V1, ADR-021), e nome, telefone e logo ficavam nas Configurações do admin da empresa (ADR-032). Ela também pediu que esses dados saíssem das Configurações e fossem para o cadastro do cliente.
+- **Decisão (22/10/2026, demanda 046):**
+  - **Módulo `plataforma`:** só a tela dos clientes (rotas `/api/plataforma/clientes`). Não tem tabela: cria a empresa por `empresas.CadastroDeEmpresas`, grava nome, sigla, telefone e logo por `empresas.DadosDaEmpresa` e o arquivo por `documentos.ArquivosDaEmpresa`. Cada leitura e gravação roda com `EmpresaContexto.executarComo(id do cliente)`, numa transação daquela empresa: o RLS continua valendo.
+  - **Criar empresa:** função `movia.criar_empresa` (V64, `SECURITY DEFINER`), que confere de novo que o autor é admin do sistema ativo, insere a empresa no contexto dela e roda `criar_catalogo_de_documentos` (V16). A empresa, os dados, o logo e o histórico entram numa transação só.
+  - **Sigla:** é o `codigo` de 3 letras da V1, agora editável pelo admin do sistema (`GRANT UPDATE (codigo)` na V64, como o nome na V54). Continua única entre as empresas; a sessão lê a sigla vigente a cada `GET /api/sessao`.
+  - **Admins do sistema:** funções `movia.admins_do_sistema` e `movia.definir_admin_do_sistema` (V64). Só um admin do sistema ativo dá ou retira, nunca a própria marca; quem deu ou retirou e quando fica em `movia.admin_do_sistema_registro`, tabela da plataforma, sem empresa, fechada para a aplicação. Dar ou retirar a marca encerra as sessões abertas da pessoa. As rotas ficam no módulo `usuarios` (`/api/plataforma/admins`), dono das contas.
+  - **Usuários do cliente:** o vínculo de uma pessoa a um cliente usa o cadastro da 008, com a empresa do cliente (`/api/plataforma/clientes/{id}/usuarios`).
+  - **Autorização:** a sessão de quem tem a marca ganha o papel `ROLE_ADMIN_DO_SISTEMA` dentro de qualquer empresa; todas as rotas da plataforma exigem esse papel (403 para o admin da empresa e os outros perfis). Campos de marca no corpo de outras rotas continuam ignorados.
+  - **Histórico:** o cadastro entra no histórico do próprio cliente (entidade `empresa`); as mudanças de nome, sigla, telefone e logo continuam na entidade `configuracoes`, para o admin da empresa ver, no histórico das Configurações, que a equipe Movia mudou.
+- **Consequências:**
+  - revê a ADR-021 ("só direto no banco") e a ADR-032 (o admin da empresa não muda mais nome, telefone e logo);
+  - o admin do sistema precisa entrar numa empresa para abrir a Plataforma (a casca exige empresa); com nenhuma empresa ativa, a primeira continua sendo criada no banco;
+  - desativar um cliente ainda não tem tela.

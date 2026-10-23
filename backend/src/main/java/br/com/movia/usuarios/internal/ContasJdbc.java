@@ -38,6 +38,14 @@ class ContasJdbc {
 
 	}
 
+	/**
+	 * Um admin do sistema (demanda 046).
+	 *
+	 * @param desde quando recebeu a marca pela tela; nulo se recebeu direto no banco
+	 */
+	record Admin(UUID id, String nome, String email, boolean ativo, boolean senhaProvisoria, Instant desde) {
+	}
+
 	private final JdbcClient jdbc;
 
 	ContasJdbc(JdbcClient jdbc) {
@@ -89,6 +97,28 @@ class ContasJdbc {
 	/** Empresas em que a conta tem vínculo, ativo ou não (010, RN-17). */
 	List<UUID> empresasComVinculo(UUID id) {
 		return jdbc.sql("select movia.empresas_com_vinculo(?)").param(id).query(UUID.class).list();
+	}
+
+	/** Admins do sistema, em ordem de nome (demanda 046, V64). */
+	List<Admin> admins() {
+		return jdbc.sql("select id, nome, email, ativo, senha_provisoria, desde from movia.admins_do_sistema()")
+			.query((rs, linha) -> new Admin(rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("email"),
+					rs.getBoolean("ativo"), rs.getBoolean("senha_provisoria"),
+					instante(rs.getObject("desde", OffsetDateTime.class))))
+			.list();
+	}
+
+	/**
+	 * Dá ou retira a marca de admin do sistema (demanda 046, V64). O banco confere de novo que o autor é admin
+	 * do sistema e que não mexe na própria marca.
+	 *
+	 * @return se a marca mudou
+	 */
+	boolean definirAdmin(UUID id, boolean marca, UUID autor) {
+		return jdbc.sql("select movia.definir_admin_do_sistema(?, ?, ?)")
+			.params(id, marca, autor)
+			.query(Boolean.class)
+			.single();
 	}
 
 	private static Instant instante(OffsetDateTime quando) {

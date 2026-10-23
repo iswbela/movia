@@ -190,8 +190,25 @@ export const routes: Routes = [
         loadComponent: () => import('./usuarios/lista-de-usuarios').then((m) => m.ListaDeUsuarios),
       },
       {
-        // Dados da empresa, prazos dos documentos e da preventiva (035); só para administradores.
-        // Cada seção tem endereço próprio: /configuracoes?secao=empresa|prazos|preventiva.
+        // Clientes do Movia e admins do sistema (046); só para o admin do sistema.
+        path: 'plataforma/clientes',
+        title: 'Clientes · Movia',
+        loadComponent: () => import('./plataforma/lista-de-clientes').then((m) => m.ListaDeClientes),
+      },
+      {
+        // `novo` cadastra; o id edita os dados e vincula os usuários.
+        path: 'plataforma/clientes/:id',
+        title: 'Cliente · Movia',
+        loadComponent: () => import('./plataforma/ficha-do-cliente').then((m) => m.FichaDoCliente),
+      },
+      {
+        path: 'plataforma/admins',
+        title: 'Admins do sistema · Movia',
+        loadComponent: () => import('./plataforma/admins-do-sistema').then((m) => m.AdminsDoSistema),
+      },
+      {
+        // Prazos dos documentos e da preventiva (035); só para administradores. Os dados da empresa foram para
+        // o cadastro do cliente (046). Cada seção tem endereço próprio: /configuracoes?secao=prazos|preventiva.
         path: 'configuracoes',
         title: 'Configurações · Movia',
         loadComponent: () => import('./configuracoes/configuracoes').then((m) => m.Configuracoes),

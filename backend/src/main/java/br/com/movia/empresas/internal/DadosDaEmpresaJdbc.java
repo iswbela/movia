@@ -73,6 +73,9 @@ class DadosDaEmpresaJdbc implements DadosDaEmpresa {
 		if (!atual.nome().equals(mudanca.nome())) {
 			jdbc.sql("update movia.empresa set nome = ? where id = ?").params(mudanca.nome(), empresa).update();
 		}
+		if (mudanca.codigo() != null && !atual.codigo().equals(mudanca.codigo())) {
+			jdbc.sql("update movia.empresa set codigo = ? where id = ?").params(mudanca.codigo(), empresa).update();
+		}
 		return true;
 	}
 

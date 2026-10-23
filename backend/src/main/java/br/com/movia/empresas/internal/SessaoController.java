@@ -1,6 +1,7 @@
 package br.com.movia.empresas.internal;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -75,13 +76,14 @@ class SessaoController {
 	 * (RN-4 da 009), sem empresa e sem opções.
 	 *
 	 * @param logo id do logo atual da empresa, para o menu (demanda 035, RN-6); nulo sem logo
+	 * @param adminDoSistema mostra no menu os clientes e os admins do sistema (demanda 046)
 	 */
 	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
-			boolean criarSenha, UUID logo) {
+			boolean criarSenha, UUID logo, boolean adminDoSistema) {
 
 		Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 				boolean criarSenha) {
-			this(usuario, empresa, perfil, empresas, criarSenha, null);
+			this(usuario, empresa, perfil, empresas, criarSenha, null, false);
 		}
 
 	}
@@ -294,10 +296,15 @@ class SessaoController {
 	}
 
 	private void guardar(UsuarioLogado usuario, HttpServletRequest request, HttpServletResponse response) {
-		List<SimpleGrantedAuthority> papeis = usuario.temEmpresa()
-				? List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO"),
-						new SimpleGrantedAuthority(usuario.perfil().papel()))
-				: List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO"));
+		List<SimpleGrantedAuthority> papeis = new ArrayList<>(List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO")));
+		if (usuario.temEmpresa()) {
+			papeis.add(new SimpleGrantedAuthority(usuario.perfil().papel()));
+			// Clientes e admins do sistema (demanda 046): só com a marca, e dentro de uma empresa, como o resto da
+			// gestão.
+			if (usuario.adminDoSistema()) {
+				papeis.add(new SimpleGrantedAuthority(SegurancaConfig.PAPEL_ADMIN_DO_SISTEMA));
+			}
+		}
 		guardar(usuario, papeis, request, response);
 	}
 
@@ -320,11 +327,11 @@ class SessaoController {
 		}
 		EmpresaDaSessao empresa = usuario.empresa();
 		Perfil perfil = usuario.perfil();
-		// O nome e o logo vigentes, lidos a cada vez: o administrador pode mudá-los (demanda 035, RN-3 e RN-6).
+		// A sigla, o nome e o logo vigentes, lidos a cada vez: o admin do sistema pode mudá-los (demandas 035 e 046).
 		DadosDaEmpresa.Dados atuais = EmpresaContexto.executarComo(empresa.id(), dadosDaEmpresa::ler);
-		return new Sessao(quem, new Opcao(empresa.id(), empresa.codigo(), atuais.nome()),
+		return new Sessao(quem, new Opcao(empresa.id(), atuais.codigo(), atuais.nome()),
 				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of(),
-				false, atuais.logo() == null ? null : atuais.logo().id());
+				false, atuais.logo() == null ? null : atuais.logo().id(), usuario.adminDoSistema());
 	}
 
 }

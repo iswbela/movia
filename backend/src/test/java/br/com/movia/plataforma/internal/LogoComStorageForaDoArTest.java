@@ -1,4 +1,4 @@
-package br.com.movia.configuracoes.internal;
+package br.com.movia.plataforma.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,9 +29,14 @@ import br.com.movia.teste.BancoComoDono;
 import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.TesteIntegrado;
 
-/** CA-4 da 035: com o storage fora do ar, o envio do logo responde 503 e nada muda no banco. */
+/**
+ * Com o storage fora do ar, o envio do logo responde 503 e nada muda no banco: nem na edição (035, CA-4) nem no
+ * cadastro, em que a empresa nova não chega a existir (046).
+ */
 @AutoConfigureMockMvc
 class LogoComStorageForaDoArTest extends TesteIntegrado {
+
+	static final String SENHA = "Senha-de-teste-1";
 
 	@MockitoBean
 	ArquivosDaEmpresa arquivos;
@@ -46,22 +51,20 @@ class LogoComStorageForaDoArTest extends TesteIntegrado {
 	JdbcClient jdbc;
 
 	@Test
-	void ca4_storageForaDoAr_503ENadaMudaNoBanco() throws Exception {
+	void storageForaDoAr_503ENadaMudaNoBanco() throws Exception {
 		UUID empresa = BancoComoDono.criarEmpresa("Irmãos Lessa", true);
-		String email = "marcela." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
-		UUID marcela = BancoComoDono.criarUsuario("Marcela Bastos", email, "Senha-de-teste-1", true);
-		BancoComoDono.vincular(empresa, marcela, "administrador", true);
+		String email = "equipe." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
+		UUID equipe = BancoComoDono.criarUsuario("Fulano da Equipe", email, SENHA, true);
+		BancoComoDono.marcarAdminDoSistema(equipe, true);
 		ClienteDaApi api = new ClienteDaApi(mvc);
-		api.entrar(email, "Senha-de-teste-1", false);
+		api.entrar(email, SENHA, false);
+		assertThat(api.escolher(empresa).getStatus()).isEqualTo(200);
 		when(arquivos.guardar(anyString(), anyString(), any()))
 			.thenThrow(new ArquivosDaEmpresa.Indisponivel(new RuntimeException("fora do ar")));
 
-		String dados = "{\"nome\": \"Irmãos Lessa Transportes\", \"telefone\": \"3133334444\", \"logo\": \"trocar\", \"versao\": 0}";
-		MockHttpServletResponse r = mvc.perform(multipart("/api/configuracoes/empresa").cookie(new jakarta.servlet.http.Cookie(ClienteDaApi.COOKIE, api.cookieDaSessao()))
-			.file(new MockMultipartFile("dados", "", MediaType.APPLICATION_JSON_VALUE, dados.getBytes(StandardCharsets.UTF_8)))
-			.file(new MockMultipartFile("arquivo", "logo.png", "image/png", ConfiguracoesApiTest.png(2000)))
-			.with(csrf())).andReturn().getResponse();
-
+		MockHttpServletResponse r = enviar(api, "/api/plataforma/clientes/" + empresa,
+				"{\"nome\": \"Irmãos Lessa Transportes\", \"sigla\": \"%s\", \"telefone\": \"3133334444\", \"logo\": \"trocar\", \"versao\": 0}"
+					.formatted(BancoComoDono.codigoDa(empresa)));
 		assertThat(r.getStatus()).isEqualTo(503);
 		assertThat(JsonPath.<String>read(r.getContentAsString(StandardCharsets.UTF_8), "$.title"))
 			.isEqualTo("Não foi possível guardar a imagem agora. Tente de novo.");
@@ -73,6 +76,19 @@ class LogoComStorageForaDoArTest extends TesteIntegrado {
 				.query(Long.class)
 				.single()).isZero();
 		}));
+
+		long empresas = jdbc.sql("select count(*) from movia.listar_empresas()").query(Long.class).single();
+		r = enviar(api, "/api/plataforma/clientes",
+				"{\"nome\": \"Viação Fora do Ar\", \"sigla\": \"YFA\", \"telefone\": \"\"}");
+		assertThat(r.getStatus()).isEqualTo(503);
+		assertThat(jdbc.sql("select count(*) from movia.listar_empresas()").query(Long.class).single()).isEqualTo(empresas);
+	}
+
+	private MockHttpServletResponse enviar(ClienteDaApi api, String rota, String dados) throws Exception {
+		return mvc.perform(multipart(rota).cookie(new jakarta.servlet.http.Cookie(ClienteDaApi.COOKIE, api.cookieDaSessao()))
+			.file(new MockMultipartFile("dados", "", MediaType.APPLICATION_JSON_VALUE, dados.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("arquivo", "logo.png", "image/png", ClientesApiTest.png(2000)))
+			.with(csrf())).andReturn().getResponse();
 	}
 
 }

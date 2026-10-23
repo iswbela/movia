@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** Os dados da empresa da sessão (035, RN-3 a RN-6). */
+/** Os dados da empresa da sessão (035): só para leitura aqui; quem muda é o admin do sistema (046). */
 export interface DadosDaEmpresa {
   codigo: string;
   nome: string;
@@ -44,10 +44,11 @@ export interface PaginaDoHistorico {
   temMais: boolean;
 }
 
+/** O que fazer com o logo ao salvar o cliente (046; antes, nas Configurações da 035). */
 export type AcaoDoLogo = 'manter' | 'trocar' | 'remover';
 
 /** As seções da tela, cada uma com endereço próprio (`?secao=`). */
-export const SECOES = ['empresa', 'prazos', 'preventiva'] as const;
+export const SECOES = ['prazos', 'preventiva'] as const;
 export type Secao = (typeof SECOES)[number];
 
 export const MENSAGENS = {
@@ -72,18 +73,6 @@ export class ConfiguracoesService {
 
   ler(): Observable<Configuracoes> {
     return this.http.get<Configuracoes>('/api/configuracoes');
-  }
-
-  salvarEmpresa(
-    dados: { nome: string; telefone: string; logo: AcaoDoLogo; versao: number },
-    arquivo: File | null,
-  ): Observable<Configuracoes> {
-    const corpo = new FormData();
-    corpo.set('dados', new Blob([JSON.stringify(dados)], { type: 'application/json' }));
-    if (arquivo && dados.logo === 'trocar') {
-      corpo.set('arquivo', arquivo);
-    }
-    return this.http.post<Configuracoes>('/api/configuracoes/empresa', corpo);
   }
 
   salvarPrazos(criticoDias: number | null, atencaoDias: number | null, versao: number): Observable<Configuracoes> {
