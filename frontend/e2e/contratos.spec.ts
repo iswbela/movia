@@ -17,9 +17,8 @@ test('014a CA-1 e CA-2: pelo menu, o diretor vê os 5 contratos e abre o CT-2024
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Clientes e linhas' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/clientes$/);
+  await expect(page).toHaveURL(/\/clientes$/);
   await expect(page.locator('.total')).toHaveText('5 contratos');
 
   const linha = page.locator('tbody tr', { hasText: 'CT-2024-007' });
@@ -41,7 +40,7 @@ test('014a CA-1 e CA-2: pelo menu, o diretor vê os 5 contratos e abre o CT-2024
 
 test('014a CA-3 e CA-4: o tráfego vê sem valores; a manutenção não vê o item', async ({ page }) => {
   await entrar(page, 'julio.ramos@exemplo.com.br');
-  await page.goto('/cadastros/clientes');
+  await page.goto('/clientes');
   await page.locator('tbody tr', { hasText: 'CT-2024-007' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('CT-2024-007');
   await expect(page.locator('.dados').first()).toContainText('Renata Duarte');
@@ -50,6 +49,5 @@ test('014a CA-3 e CA-4: o tráfego vê sem valores; a manutenção não vê o it
   await page.goto('/entrar');
   await page.context().clearCookies();
   await entrar(page, 'edson.pires@exemplo.com.br');
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await expect(page.getByRole('link', { name: 'Clientes e linhas' })).toHaveCount(0);
 });

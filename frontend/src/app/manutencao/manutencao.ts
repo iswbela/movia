@@ -677,3 +677,15 @@ export function textoDaOficina(p: PassagemPelaOficina): string {
   const previsao = p.previsao ? `, com previsão de saída em ${dataEHora(p.previsao)}` : '';
   return `Na oficina pela ${p.numero} (${status})${previsao}.`;
 }
+
+/** "a cada 15.000 km" ou "a cada 180 dias": a medida que decide a barra (037c, RN-5). */
+export function textoDoACada(p: ItemDoPlano): string {
+  if (p.medida === 'km' && p.intervaloKm != null) {
+    return `a cada ${km(p.intervaloKm)}`;
+  }
+  if (p.medida === 'dias' && p.intervaloDias != null) {
+    return `a cada ${plural(p.intervaloDias, 'dia', 'dias')}`;
+  }
+  const intervalo = textoDoIntervalo(p);
+  return intervalo === '—' ? '—' : `a cada ${intervalo}`;
+}

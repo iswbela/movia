@@ -55,7 +55,7 @@ describe('Ações do cadastro de motoristas e avisos (demanda 013b)', () => {
     expect(await TestBed.inject(AcoesDoMotorista).novo()).toBe(true);
     expect(avisos.atual()).toEqual({
       texto: 'O cadastro de Lívia Moreira foi salvo.',
-      acao: { rotulo: 'Ver ficha', rota: ['/cadastros/motoristas', 'livia'] },
+      acao: { rotulo: 'Ver ficha', rota: ['/motoristas', 'livia'] },
     });
   });
 

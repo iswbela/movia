@@ -10,10 +10,8 @@ import { AvisosService } from '../compartilhado/avisos';
 import { Relogio } from '../compartilhado/relogio';
 import { FROTA_DE_TESTE } from '../frota/frota-de-teste';
 import { SessaoService } from '../nucleo/sessao';
-import { AbaManutencao } from './aba-manutencao';
 import {
   EntradaDoHistoricoDaOs,
-  ItemDoPlano,
   OrdemDeServico,
   lerPrevisao,
   linhasDoHistoricoDaOs,
@@ -21,7 +19,6 @@ import {
 } from './manutencao';
 import { ModalCustosOs } from './modal-custos-os';
 import {
-  ITENS_DA_0238,
   KANBAN,
   OS_0230,
   OS_0235,
@@ -747,80 +744,5 @@ describe('Abrir e editar pelo kanban, pelo plano, pelo detalhe e pela ficha (dem
       );
       expect(avisos()?.texto).toBe('Custos da OS-0235 corrigidos.');
     });
-  });
-});
-
-describe('Aba Manutenção da ficha do ônibus (demanda 024c)', () => {
-  let http: HttpTestingController;
-  let fixture: ComponentFixture<AbaManutencao>;
-  let tela: HTMLElement;
-  let abrirDialogo: ReturnType<typeof vi.fn>;
-
-  async function montar(perfil = 'manutencao', plano: ItemDoPlano[] = []) {
-    await TestBed.configureTestingModule({
-      imports: [AbaManutencao],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
-    }).compileComponents();
-    http = TestBed.inject(HttpTestingController);
-    abrirDialogo = vi.spyOn(TestBed.inject(Dialog), 'open') as unknown as ReturnType<typeof vi.fn>;
-    TestBed.inject(SessaoService).carregar().subscribe();
-    http.expectOne('/api/sessao').flush(sessao(perfil));
-    fixture = TestBed.createComponent(AbaManutencao);
-    fixture.componentRef.setInput('onibus', 'o1001');
-    fixture.componentRef.setInput('prefixo', '1001');
-    tela = fixture.nativeElement as HTMLElement;
-    fixture.detectChanges();
-    http.expectOne('/api/manutencao/onibus/o1001').flush({ os: [], plano });
-    await atualizar();
-  }
-
-  async function atualizar() {
-    fixture.detectChanges();
-    await fixture.whenStable();
-    await new Promise((fim) => setTimeout(fim, 0));
-    fixture.detectChanges();
-  }
-
-  afterEach(() => http.verify());
-
-  it('CA-4: "Nova OS" abre com o 1001 escolhido; aberta a OS, a aba mostra a OS nova e a ficha atualiza', async () => {
-    await montar();
-    expect(texto(tela)).toContain('Nenhum conserto aberto.');
-    const nova = os('OS-0242', '1001', 'aberta', { id: 'os-0242', veiculoId: 'o1001' });
-    abrirDialogo.mockReturnValue({
-      closed: of({ tipo: 'aberta', os: nova }),
-    } as unknown as ReturnType<Dialog['open']>);
-    const ficha = vi.fn();
-    fixture.componentInstance.mudou.subscribe(ficha);
-
-    // 037c, RN-5: "Abrir conserto" no lugar de "Nova OS", com a mesma ação (024c).
-    tela.querySelector<HTMLButtonElement>('.abrir-conserto')!.click();
-    await atualizar();
-
-    expect(abrirDialogo).toHaveBeenCalledWith(
-      PainelDaNovaOs,
-      expect.objectContaining({ data: { onibus: { id: 'o1001', prefixo: '1001' } } }),
-    );
-    http.expectOne('/api/manutencao/onibus/o1001').flush({ os: [nova], plano: [] });
-    await atualizar();
-    expect(Array.from(tela.querySelectorAll('.cartao-da-os .numero-da-os')).map((n) => texto(n))).toEqual(
-      ['OS-0242'],
-    );
-    expect(ficha).toHaveBeenCalled();
-  });
-
-  it('CA-2 e CA-12: "Gerar OS" no plano da ficha para quem mexe; o tráfego não vê "Nova OS" nem "Gerar OS"', async () => {
-    const vencido = item('1001', 'Revisão de freios', {
-      faltamKm: -50,
-      situacao: 'vencida',
-      veiculoId: 'o1001',
-    });
-    await montar('manutencao', [vencido, ...ITENS_DA_0238.slice(1)]);
-    expect(tela.querySelectorAll('.item-do-plano .gerar-os')).toHaveLength(1);
-
-    TestBed.resetTestingModule();
-    await montar('trafego', [vencido]);
-    expect(tela.querySelector('.abrir-conserto')).toBeNull();
-    expect(tela.querySelectorAll('.gerar-os')).toHaveLength(0);
   });
 });

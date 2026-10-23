@@ -1,0 +1,369 @@
+/* Aba "Problemas e consertos" da ficha do ônibus (042), no desenho do Ficha-nova: título 18 px, seções de
+   15 px, itens em grade 40px 1fr auto, faixa do conserto em #f7f8fa e o plano em quatro colunas. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-texto);
+}
+
+.titulo-da-aba,
+.titulo-da-secao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h2 {
+  margin: 0;
+  font: 600 18px/1.3 var(--mv-fonte);
+}
+
+h3 {
+  margin: 0;
+  font: 600 15px/1.3 var(--mv-fonte);
+}
+
+.resumo,
+.meta,
+.apoio {
+  font-size: 13px;
+  color: var(--mv-texto-apoio);
+}
+
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.itens,
+.plano {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.historico .item,
+.preventivas .linha-do-plano {
+  border-top: 1px solid var(--mv-lista-divisor);
+}
+
+.icone {
+  grid-row: span 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--mv-fundo-selo);
+  color: var(--mv-texto-apoio);
+
+  &.destaque {
+    background: var(--mv-pc-vermelho-fundo);
+    color: var(--mv-pc-vermelho-texto);
+  }
+}
+
+.cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.titulo {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pilulas {
+  grid-row: span 2;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.laranja {
+    background: var(--mv-pc-laranja-fundo);
+    color: var(--mv-pc-laranja-texto);
+  }
+
+  &.verde {
+    background: var(--mv-pc-verde-fundo);
+    color: var(--mv-pc-verde-texto);
+  }
+
+  &.vermelho {
+    background: var(--mv-pc-vermelho-fundo);
+    color: var(--mv-pc-vermelho-texto);
+  }
+
+  &.cinza {
+    background: var(--mv-pc-cinza-fundo);
+    color: var(--mv-pc-cinza-texto);
+  }
+}
+
+.descricao,
+.conserto-do-historico {
+  grid-column: 2;
+  color: var(--mv-texto-secundario);
+  text-wrap: pretty;
+}
+
+.conserto-do-historico b,
+.texto-do-conserto b {
+  font-weight: 600;
+  color: var(--mv-texto);
+}
+
+/* A faixa cinza do conserto, com os botões à direita (RN-11). */
+.faixa {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mv-pc-faixa);
+  color: var(--mv-texto-secundario);
+
+  &.sem-conserto {
+    justify-content: flex-end;
+    padding: 0;
+    background: transparent;
+  }
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.acao-da-os {
+  grid-column: 2 / 4;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Botões do revamp: cantos de 10 px, 40 px de altura; vermelho resolve, contorno branco navega. */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 136px;
+  height: 40px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  font: 500 14px/1 var(--mv-fonte);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+
+  &.contorno {
+    border: 1px solid var(--mv-borda);
+    background: var(--mv-cor-branco);
+    color: var(--mv-texto);
+
+    &:hover {
+      background: var(--mv-fundo-hover);
+    }
+  }
+
+  &.marca {
+    border: 0;
+    background: var(--mv-cor-marca);
+    color: var(--mv-cor-branco);
+    font-weight: 600;
+
+    &:hover {
+      background: var(--mv-cor-marca-hover);
+    }
+  }
+}
+
+/* Plano preventivo (RN-13). */
+.linha-do-plano {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(120px, 1fr) 180px 140px;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 0;
+
+  b {
+    font-weight: 600;
+  }
+}
+
+.barra-do-plano {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mv-pc-barra);
+  overflow: hidden;
+}
+
+.preenchido {
+  display: block;
+  height: 100%;
+  background: var(--mv-lista-grafite);
+
+  &.vencida {
+    background: var(--mv-cor-marca);
+  }
+
+  &.proxima {
+    background: var(--mv-onibus-oficina-ponto);
+  }
+}
+
+.prazo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.acao-do-plano {
+  display: flex;
+  justify-content: flex-end;
+
+  .botao {
+    min-width: 0;
+  }
+}
+
+.link-da-os {
+  font-weight: 600;
+  color: var(--mv-cor-marca-hover);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* A linha do histórico abre a ocorrência, o aviso ou a OS (RN-14). */
+.linha-do-historico {
+  width: 100%;
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  .icone {
+    grid-row: span 2;
+  }
+
+  &:hover {
+    background: var(--mv-lista-linha-hover);
+  }
+}
+
+.vazio {
+  padding: 10px 0;
+  color: var(--mv-texto-apoio);
+}
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0;
+
+  .barra {
+    display: block;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--mv-lista-esqueleto);
+  }
+}
+
+.erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+
+  p {
+    margin: 0;
+    color: var(--mv-texto-secundario);
+  }
+}
+
+.tentar {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--mv-borda);
+  border-radius: 10px;
+  background: var(--mv-cor-branco);
+  font: 500 14px/1 var(--mv-fonte);
+  color: var(--mv-texto);
+  cursor: pointer;
+}
+
+/* Abaixo de 768 px, as linhas viram blocos e os botões descem para baixo do texto (RN-19). */
+@media (max-width: 768px) {
+  .item {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .pilulas {
+    grid-column: 2;
+    grid-row: auto;
+    justify-content: flex-start;
+  }
+
+  .faixa,
+  .acao-da-os {
+    grid-column: 1 / 3;
+  }
+
+  .faixa {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .linha-do-plano {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .acao-do-plano {
+    justify-content: flex-start;
+  }
+}

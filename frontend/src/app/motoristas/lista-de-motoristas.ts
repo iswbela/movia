@@ -282,7 +282,7 @@ export class ListaDeMotoristas implements OnInit {
   }
 
   protected abrir(motorista: MotoristaDaLista): void {
-    void this.router.navigate(['/cadastros/motoristas', motorista.id]);
+    void this.router.navigate(['/motoristas', motorista.id]);
   }
 
   /** "Importar planilha" (demanda 012b): a lista recarrega depois de cada importação. */

@@ -13,9 +13,8 @@ async function entrar(page: Page, email: string) {
 }
 
 async function abrirOnibus(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Ônibus', exact: true }).click();
-  await expect(page).toHaveURL(/\/cadastros\/onibus$/);
+  await expect(page).toHaveURL(/\/onibus$/);
 }
 
 test('005 CA-1 e CA-3: pelo menu, o diretor vê a frota da Irmãos Lessa', async ({ page }) => {

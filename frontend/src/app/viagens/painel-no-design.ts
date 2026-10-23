@@ -221,7 +221,7 @@ export function cartoesDaViagem(v: Viagem): CartaoDaViagem[] {
       cartoes.push({
         rotulo: 'Ônibus',
         rotuloLigado: t.veiculo
-          ? { texto: t.veiculo, link: t.veiculoId ? ['/cadastros/onibus', t.veiculoId] : [] }
+          ? { texto: t.veiculo, link: t.veiculoId ? ['/onibus', t.veiculoId] : [] }
           : null,
         valor: `${t.inicio ?? '—'} → ${t.fim ?? '—'}`,
         link: null,
@@ -234,7 +234,7 @@ export function cartoesDaViagem(v: Viagem): CartaoDaViagem[] {
       rotulo: 'Ônibus',
       rotuloLigado: null,
       valor: r.veiculo ?? '—',
-      link: ['/cadastros/onibus', r.veiculoId],
+      link: ['/onibus', r.veiculoId],
       complemento: descricaoDoOnibus(o),
     });
   } else {
@@ -253,7 +253,7 @@ export function cartoesDaViagem(v: Viagem): CartaoDaViagem[] {
       rotulo: 'Motorista',
       rotuloLigado: null,
       valor: r.motorista ?? '—',
-      link: ['/cadastros/motoristas', r.motoristaId],
+      link: ['/motoristas', r.motoristaId],
       complemento: partes.length ? partes.join(' · ') : null,
     });
   } else {

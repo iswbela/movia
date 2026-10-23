@@ -262,7 +262,7 @@ test('040 CA-7: trajetos em andamento, ver toda a frota, ?onibus= e Ver no mapa 
   await trajetos.click();
   await expect(page.locator('path.mv-trajeto-em-andamento')).toHaveCount(0);
 
-  await page.goto('/cadastros/linhas');
+  await page.goto('/linhas');
   await page.getByRole('row', { name: 'Abrir a linha 101' }).click();
   await page.getByRole('link', { name: 'Ver no mapa' }).click();
   await expect(page).toHaveURL(/\/mapa\?linha=101$/);

@@ -14,8 +14,11 @@ import br.com.movia.empresas.Perfil;
  */
 public interface OcorrenciasDoOnibus {
 
-	/** Uma ocorrência e a descrição dela. */
-	record ComDescricao(OcorrenciasDaEmpresa.Resumo resumo, String descricao) {
+	/**
+	 * Uma ocorrência e a descrição dela.
+	 * @param osId a OS ligada à ocorrência (016c; demanda 042, RN-12); nula sem
+	 */
+	record ComDescricao(OcorrenciasDaEmpresa.Resumo resumo, String descricao, UUID osId) {
 	}
 
 	/** As do ônibus de {@code desde} em diante (o dia no horário de Brasília), da mais recente para a mais antiga. */

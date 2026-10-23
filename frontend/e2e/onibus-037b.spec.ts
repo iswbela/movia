@@ -29,7 +29,7 @@ async function rotulosDasAbas(page: Page): Promise<string[]> {
 
 async function abrirFicha(page: Page, prefixo: string, aba?: string) {
   const id = await idDoOnibus(page, prefixo);
-  await page.goto(`/cadastros/onibus/${id}${aba ? `?aba=${aba}` : ''}`);
+  await page.goto(`/onibus/${id}${aba ? `?aba=${aba}` : ''}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(prefixo);
   return id;
 }
@@ -69,20 +69,22 @@ test('037b CA-3 e CA-12: o diretor vê o 1004 pronto, a próxima saída e as via
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Viagem 023' })).toBeVisible();
 });
 
-test('037b CA-1 e CA-5: a admin no 1009 vê as abas, as ações e o quadro da oficina', async ({ page }) => {
+test('037b CA-1 e CA-5 (042 CA-7): a admin no 1009 vê as abas, as ações e o quadro da oficina', async ({ page }) => {
   await entrar(page, 'marcela.bastos@exemplo.com.br');
   const id = await abrirFicha(page, '1009');
 
   await expect(page.locator('.topo .situacao')).toHaveText('◔Na oficina');
+  // 042: o selo da OC-0405 com a OS-0241, contados uma vez.
+  await expect(page.locator('.abas .aba', { hasText: 'Problemas e consertos' }).locator('.selo')).toBeVisible();
   expect(await rotulosDasAbas(page)).toEqual([
     'Resumo',
     'Documentos',
-    'Manutenção 1 em aberto ou perto de vencer',
-    // 037c: o selo da OC-0405, em andamento.
-    'Problemas 1 sem resolver',
+    'Problemas e consertos 1 em aberto ou perto de vencer',
     'Viagens',
+    'Custos',
   ]);
   await expect(page.locator('.acoes').getByRole('button', { name: 'Editar' })).toBeVisible();
+  await expect(page.locator('.acoes').getByRole('button', { name: 'Abrir conserto' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Avisar um problema' }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Mais ações' }).click();
   await expect(page.getByRole('menuitem')).toHaveText(['Editar', 'Desativar']);
@@ -103,7 +105,7 @@ test('037b CA-1 e CA-5: a admin no 1009 vê as abas, as ações e o quadro da of
   }
 });
 
-test('037b CA-2 e CA-11: a manutenção não tem a aba Viagens, nem linha padrão, nem exigências', async ({
+test('037b CA-2 e CA-11 (042 CA-7): a manutenção não tem a aba Viagens, nem linha padrão, nem exigências', async ({
   page,
 }) => {
   await entrar(page, 'edson.pires@exemplo.com.br');
@@ -113,8 +115,8 @@ test('037b CA-2 e CA-11: a manutenção não tem a aba Viagens, nem linha padrã
   expect((await rotulosDasAbas(page)).map((r) => r.split(' ')[0])).toEqual([
     'Resumo',
     'Documentos',
-    'Manutenção',
     'Problemas',
+    'Custos',
   ]);
   await expect(page.locator('.identidade .linha')).toHaveText('2022 (4 anos) · 46 lugares · 340.578 km');
   await expect(page.locator('.exigencias')).toHaveCount(0);

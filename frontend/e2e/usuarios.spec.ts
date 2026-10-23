@@ -16,9 +16,8 @@ async function entrar(page: Page, email: string, senha = SENHA) {
 }
 
 async function abrirUsuarios(page: Page) {
-  await page.getByRole('button', { name: 'Cadastros' }).click();
   await page.getByRole('link', { name: 'Usuários' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/usuarios$/);
+  await expect(page).toHaveURL(/\/usuarios$/);
 }
 
 test.beforeAll(() => {
@@ -27,27 +26,35 @@ test.beforeAll(() => {
   }
 });
 
-test('008 CA-1 e CA-3: a Marcela abre Cadastros › Usuários e vê quem acessa a Irmãos Lessa', async ({
+test('008 CA-1 e CA-3 (042 CA-2): a Marcela abre Usuários, depois do separador, e vê quem acessa a Irmãos Lessa', async ({
   page,
 }) => {
   await entrar(page, 'marcela.bastos@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
-  await page.getByRole('button', { name: 'Cadastros' }).click();
-  await expect(page.locator('.filhos .subitem')).toHaveText([
+  await expect(page.locator('.lateral nav .item .rotulo')).toHaveText([
+    'Início',
+    'Operação',
+    'Viagens',
+    'Mapa',
+    'Alertas',
     'Ônibus',
     'Manutenção',
     'Motoristas',
     'Clientes e linhas',
+    'Financeiro',
+    'Relatórios',
     'Usuários',
+    'Configurações',
   ]);
   await page.getByRole('link', { name: 'Usuários' }).click();
-  await expect(page).toHaveURL(/\/cadastros\/usuarios$/);
+  await expect(page).toHaveURL(/\/usuarios$/);
   await expect(page.getByRole('link', { name: 'Usuários' })).toHaveAttribute(
     'aria-current',
     'page',
   );
   await expect(page.getByRole('heading', { name: 'Quem acessa o Movia' })).toBeVisible();
-  await expect(page.getByText('Cadastros · Usuários')).toBeVisible();
+  await expect(page.locator('.subtitulo', { hasText: 'Usuários' })).toBeVisible();
+  await expect(page.getByText('Cadastros')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Menu principal' })).toContainText(
     'Configurações',
   );
@@ -73,20 +80,26 @@ test('008 CA-1 e CA-3: a Marcela abre Cadastros › Usuários e vê quem acessa 
   await expect(page.locator('tbody tr')).toContainText('Patrícia Moura');
 });
 
-test('008 CA-1 e CA-2: o diretor não vê Usuários e, pelo endereço, vê "Acesso não autorizado"', async ({
+test('008 CA-1 e CA-2 (042 CA-1): o diretor não vê Usuários e, pelo endereço, vê "Acesso não autorizado"', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
-  await page.getByRole('button', { name: 'Cadastros' }).click();
-  await expect(page.locator('.filhos .subitem')).toHaveText([
+  await expect(page.locator('.lateral nav .item .rotulo')).toHaveText([
+    'Início',
+    'Operação',
+    'Viagens',
+    'Mapa',
+    'Alertas',
     'Ônibus',
     'Manutenção',
     'Motoristas',
     'Clientes e linhas',
+    'Financeiro',
+    'Relatórios',
   ]);
 
-  await page.goto('/cadastros/usuarios');
+  await page.goto('/usuarios');
   await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
   await expect(
     page.getByText('Seu perfil não tem permissão para acessar esta área.'),

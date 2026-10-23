@@ -62,7 +62,7 @@
               <dt>Ônibus</dt>
               <dd>
                 @if (r.veiculoId) {
-                  <a [routerLink]="['/cadastros/onibus', r.veiculoId]">{{ r.veiculo }}</a>
+                  <a [routerLink]="['/onibus', r.veiculoId]">{{ r.veiculo }}</a>
                 } @else {
                   —
                 }
@@ -86,7 +86,7 @@
               <dt>Motorista</dt>
               <dd class="motorista">
                 @if (o.motoristaId) {
-                  <a [routerLink]="['/cadastros/motoristas', o.motoristaId]">{{ o.motorista }}</a>
+                  <a [routerLink]="['/motoristas', o.motoristaId]">{{ o.motorista }}</a>
                 } @else {
                   —
                 }

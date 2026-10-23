@@ -45,7 +45,7 @@ export class PassageirosDoContrato implements OnInit {
   }
 
   protected abrir(linha: ContagemDaLinha): void {
-    void this.router.navigate(['/cadastros/linhas', linha.linhaId], {
+    void this.router.navigate(['/linhas', linha.linhaId], {
       queryParams: { aba: 'passageiros' },
     });
   }

@@ -1,0 +1,210 @@
+<div class="titulo-da-aba">
+  <h2 id="mv-titulo-problemas-e-consertos">Problemas e consertos</h2>
+  @if (resumo(); as r) {
+    <span class="resumo">{{ r }}</span>
+  }
+</div>
+<!-- A área do aviso de repetição ("O sistema percebeu") fica aqui; o conteúdo é da demanda 043. -->
+
+<ng-template #icone let-nome>
+  @if (nome === 'alerta') {
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9v4M12 17h.01" />
+    </svg>
+  } @else {
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z" />
+    </svg>
+  }
+</ng-template>
+
+<ng-template #esqueleto let-rotulo>
+  <div class="esqueleto" aria-busy="true" [attr.aria-label]="rotulo">
+    @for (i of [1, 2]; track i) {
+      <span class="barra"></span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #falha let-qual>
+  <div class="erro" role="alert">
+    <p>Não foi possível carregar. Verifique sua conexão e tente de novo.</p>
+    <button type="button" class="tentar" (click)="tentar(qual)">Tentar de novo</button>
+  </div>
+</ng-template>
+
+<section class="secao agora" aria-labelledby="mv-titulo-agora">
+  <h3 id="mv-titulo-agora">Agora</h3>
+  @switch (estadoDosProblemasEConsertos()) {
+    @case ('carregando') {
+      <ng-container *ngTemplateOutlet="esqueleto; context: { $implicit: 'Carregando o que está aberto' }" />
+    }
+    @case ('erro') {
+      <ng-container *ngTemplateOutlet="falha; context: { $implicit: 'problemas' }" />
+    }
+    @default {
+      <ol class="itens">
+        @for (i of agora(); track i.chave) {
+          <li class="item" [class.de-os]="i.icone === 'chave'">
+            <span class="icone" [class.destaque]="i.destaque" aria-hidden="true">
+              <ng-container *ngTemplateOutlet="icone; context: { $implicit: i.icone }" />
+            </span>
+            <span class="cabeca">
+              <b class="titulo">{{ i.titulo }}</b>
+              <span class="meta">{{ i.meta }}</span>
+            </span>
+            <span class="pilulas">
+              @for (p of i.pilulas; track p.rotulo) {
+                <span [class]="'pilula ' + p.tom">{{ p.rotulo }}</span>
+              }
+            </span>
+            @if (i.descricao) {
+              <span class="descricao">{{ i.descricao }}</span>
+            }
+            @if (i.verProblema; as ver) {
+              @if (i.conserto !== null) {
+                <span class="faixa">
+                  <span class="texto-do-conserto"><b>Conserto:</b> {{ i.conserto }}</span>
+                  <span class="botoes">
+                    <a class="botao contorno" [routerLink]="ver.rota">{{ ver.rotulo }}</a>
+                    @if (i.os; as os) {
+                      <button type="button" class="botao marca" (click)="abrirOs(os)">Ver {{ os.numero }}</button>
+                    }
+                  </span>
+                </span>
+              } @else {
+                <span class="faixa sem-conserto">
+                  <span class="botoes">
+                    <a class="botao contorno" [routerLink]="ver.rota">{{ ver.rotulo }}</a>
+                  </span>
+                </span>
+              }
+            } @else if (i.os; as os) {
+              <span class="acao-da-os">
+                <button type="button" class="botao marca" (click)="abrirOs(os)">Ver {{ os.numero }}</button>
+              </span>
+            }
+          </li>
+        } @empty {
+          <li class="vazio" role="status">Nenhum problema ou conserto em aberto.</li>
+        }
+      </ol>
+    }
+  }
+</section>
+
+<section class="secao preventivas" aria-labelledby="mv-titulo-preventivas">
+  <h3 id="mv-titulo-preventivas">Preventivas</h3>
+  @switch (estadoDaManutencao()) {
+    @case ('carregando') {
+      <ng-container *ngTemplateOutlet="esqueleto; context: { $implicit: 'Carregando as preventivas' }" />
+    }
+    @case ('erro') {
+      <ng-container *ngTemplateOutlet="falha; context: { $implicit: 'manutencao' }" />
+    }
+    @default {
+      <ul class="plano">
+        @for (p of manutencao()?.plano ?? []; track p.id) {
+          <li class="linha-do-plano">
+            <span class="nome-do-item"
+              ><b>{{ p.item }}</b><br /><span class="apoio">{{ textoDoACada(p) }}</span></span
+            >
+            <span
+              class="barra-do-plano"
+              role="progressbar"
+              [attr.aria-label]="'Intervalo já percorrido: ' + p.item"
+              [attr.aria-valuenow]="largura(p)"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              ><span [class]="'preenchido ' + (p.situacao ?? 'em_dia')" [style.width.%]="largura(p)"></span
+            ></span>
+            <span class="prazo">
+              @if (seloDoPrazo(p); as s) {
+                <span [class]="'pilula ' + s.tom">{{ s.texto }}</span>
+                @if (s.apoio) {
+                  <span class="apoio">{{ s.apoio }}</span>
+                }
+              } @else {
+                <span class="apoio">—</span>
+              }
+            </span>
+            <span class="acao-do-plano">
+              @if (podeMexer()) {
+                @if (p.osAberta; as aberta) {
+                  <a
+                    class="link-da-os"
+                    [routerLink]="['/onibus', onibus(), 'os', aberta.id]"
+                    [queryParams]="{ aba: 'problemas' }"
+                    >{{ aberta.numero }}</a
+                  >
+                } @else if (podeGerarOs(p)) {
+                  <button
+                    type="button"
+                    class="botao gerar-os"
+                    [class.marca]="p.situacao === 'vencida'"
+                    [class.contorno]="p.situacao !== 'vencida'"
+                    (click)="gerarOs(p)"
+                  >
+                    Gerar OS
+                  </button>
+                } @else {
+                  <span class="apoio">—</span>
+                }
+              }
+            </span>
+          </li>
+        } @empty {
+          <li class="vazio" role="status">Nenhum item no plano preventivo.</li>
+        }
+      </ul>
+    }
+  }
+</section>
+
+<section class="secao historico" aria-labelledby="mv-titulo-historico-90">
+  <div class="titulo-da-secao">
+    <h3 id="mv-titulo-historico-90">Histórico dos últimos 90 dias</h3>
+    @if (estadoDosProblemasEConsertos() === 'pronto' && totalDoHistorico(); as total) {
+      <span class="resumo">{{ total }}</span>
+    }
+  </div>
+  @switch (estadoDosProblemasEConsertos()) {
+    @case ('carregando') {
+      <ng-container *ngTemplateOutlet="esqueleto; context: { $implicit: 'Carregando o histórico' }" />
+    }
+    @case ('erro') {
+      <ng-container *ngTemplateOutlet="falha; context: { $implicit: 'problemas' }" />
+    }
+    @default {
+      <ol class="itens">
+        @for (i of historico(); track i.chave) {
+          <li>
+            <button type="button" class="item linha-do-historico" (click)="abrirLinha(i)">
+              <span class="icone" aria-hidden="true">
+                <ng-container *ngTemplateOutlet="icone; context: { $implicit: i.icone }" />
+              </span>
+              <span class="cabeca">
+                <b class="titulo">{{ i.titulo }}</b>
+                <span class="meta">{{ i.meta }}</span>
+              </span>
+              <span class="pilulas">
+                @for (p of i.pilulas; track p.rotulo) {
+                  <span [class]="'pilula ' + p.tom">{{ p.rotulo }}</span>
+                }
+              </span>
+              @if (i.descricao) {
+                <span class="descricao">{{ i.descricao }}</span>
+              }
+              @if (i.conserto) {
+                <span class="conserto-do-historico"><b>Conserto:</b> {{ i.conserto }}</span>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="vazio" role="status">Nada nos últimos 90 dias.</li>
+        }
+      </ol>
+    }
+  }
+</section>

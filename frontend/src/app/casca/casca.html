@@ -58,7 +58,7 @@
                 </div>
               }
             } @else if (item.rota) {
-              <a class="item" [routerLink]="item.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" [attr.aria-label]="nomeDoItem(item)" (click)="conferirSessao()">
+              <a class="item" [routerLink]="item.rota" [class.atual]="atual(item)" [attr.aria-current]="atual(item) ? 'page' : null" [attr.aria-label]="nomeDoItem(item)" (click)="conferirSessao()">
                 @if (item.icone) {
                   <mv-icone-do-menu [nome]="item.icone" />
                 }
@@ -181,7 +181,7 @@
                   }
                 }
               } @else if (item.rota) {
-                <a class="item-mais" [routerLink]="item.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="maisAberto.set(false)">
+                <a class="item-mais" [routerLink]="item.rota" [class.atual]="atual(item)" [attr.aria-current]="atual(item) ? 'page' : null" (click)="maisAberto.set(false)">
                   @if (item.icone) {
                     <mv-icone-do-menu [nome]="item.icone" />
                   }

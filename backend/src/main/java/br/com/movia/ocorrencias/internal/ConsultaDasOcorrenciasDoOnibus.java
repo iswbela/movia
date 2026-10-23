@@ -44,7 +44,7 @@ class ConsultaDasOcorrenciasDoOnibus implements OcorrenciasDoOnibus {
 			Map<UUID, AvisoDaOcorrencia> ligados = avisos.porOcorrencia();
 			return jdbc.sql("""
 					select o.id, o.numero, o.data_hora, o.tipo, o.gravidade, o.status, o.descricao, o.veiculo_id,
-					       ve.prefixo as veiculo, o.responsavel
+					       o.os_id, ve.prefixo as veiculo, o.responsavel
 					  from movia.ocorrencia o
 					  left join movia.veiculo ve on ve.id = o.veiculo_id
 					 where o.veiculo_id = ?
@@ -60,7 +60,8 @@ class ConsultaDasOcorrenciasDoOnibus implements OcorrenciasDoOnibus {
 							quando.toLocalDate(), quando.format(HORA), rs.getString("tipo"), rs.getString("gravidade"),
 							rs.getString("status"), rs.getObject("veiculo_id", UUID.class), rs.getString("veiculo"), null,
 							null, null, rs.getString("responsavel"));
-					return new ComDescricao(ServicoDeOcorrencias.comAviso(resumo, ligados), rs.getString("descricao"));
+					return new ComDescricao(ServicoDeOcorrencias.comAviso(resumo, ligados), rs.getString("descricao"),
+							rs.getObject("os_id", UUID.class));
 				})
 				.list();
 		});

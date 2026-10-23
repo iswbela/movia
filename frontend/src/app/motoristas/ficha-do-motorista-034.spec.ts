@@ -107,7 +107,7 @@ describe('Ficha do motorista com as ausências (demanda 034)', () => {
   it('CA-1: o clique na aba leva ao endereço próprio', async () => {
     await montar(RAFAEL);
     aba('Ausências').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/cadastros/motoristas', ID], {
+    expect(router.navigate).toHaveBeenCalledWith(['/motoristas', ID], {
       queryParams: { aba: 'ausencias' },
     });
   });

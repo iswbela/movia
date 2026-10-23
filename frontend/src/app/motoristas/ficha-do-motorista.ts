@@ -207,7 +207,7 @@ export class FichaDoMotorista implements OnInit {
   }
 
   protected irPara(aba: 'resumo' | 'documentos' | 'ausencias'): void {
-    void this.router.navigate(['/cadastros/motoristas', this.id], {
+    void this.router.navigate(['/motoristas', this.id], {
       queryParams: aba === 'resumo' ? {} : { aba },
     });
   }
@@ -287,7 +287,7 @@ export class FichaDoMotorista implements OnInit {
   }
 
   protected voltar(): void {
-    void this.router.navigate(['/cadastros/motoristas']);
+    void this.router.navigate(['/motoristas']);
   }
 
   protected sair(): void {

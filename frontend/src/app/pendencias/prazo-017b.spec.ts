@@ -136,7 +136,7 @@ describe('Painel da pendência de prazo (017b)', () => {
     expect(limpo(situacao)).toBe('vence em 9 dias · 15/10/2026');
     expect(situacao.classList).toContain('critico');
     const ver = Array.from(tela.querySelectorAll('a')).find((a) => limpo(a) === 'Ver veículo')!;
-    expect(ver.getAttribute('href')).toBe('/cadastros/onibus/v1003?aba=documentos');
+    expect(ver.getAttribute('href')).toBe('/onibus/v1003?aba=documentos');
     expect(limpo(tela.querySelector('.responsavel'))).toBe('Escritório');
     expect(limpo(tela.querySelector('.prazo'))).toBe('sem prazo');
     expect(botoes()).toEqual(expect.arrayContaining(['Trocar responsável', 'Assumir']));
@@ -172,7 +172,7 @@ describe('Painel da pendência de prazo (017b)', () => {
       'Em dia agora. Este prazo será encerrado na próxima conferência.',
     );
     const plano = Array.from(tela.querySelectorAll('a')).find((a) => limpo(a) === 'Ver plano')!;
-    expect(plano.getAttribute('href')).toBe('/cadastros/onibus/v1015?aba=manutencao');
+    expect(plano.getAttribute('href')).toBe('/onibus/v1015?aba=problemas');
   });
 
   it('CA-3: o prazo encerrado pelo sistema mostra o texto, sem botões', async () => {

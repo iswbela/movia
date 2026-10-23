@@ -148,23 +148,16 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
   });
 
   describe('topo, ações e abas', () => {
-    it('CA-1: a admin no 1009 vê o topo, o chip "◔ Na oficina", as cinco abas com o selo "1" e as ações', async () => {
+    it('CA-1 (042 CA-6 e CA-7): a admin no 1009 vê o topo, o chip "◔ Na oficina", as cinco abas e as ações', async () => {
       await montar(ficha('1009'), { perfil: 'administrador' });
 
       expect(limpo(tela.querySelector('.voltar'))).toBe('Voltar');
-      expect(limpo(tela.querySelector('.caminho')).replace(/\s/g, '')).toBe('Cadastros›Ônibus›1009');
+      expect(limpo(tela.querySelector('.caminho')).replace(/\s/g, '')).toBe('Ônibus›1009');
       expect(limpo(tela.querySelector('.topo .situacao'))).toBe('◔Na oficina');
       expect(tela.querySelector('.topo')!.textContent).not.toContain('dados de exemplo');
-      expect(abas()).toEqual([
-        'Resumo',
-        'Documentos',
-        'Manutenção 1 em aberto ou perto de vencer',
-        'Problemas',
-        'Viagens',
-      ]);
-      const selo = aba('Manutenção').querySelector('.selo')!;
-      expect(selo.classList).not.toContain('vencido');
-      expect(botoes()).toEqual(['Editar', 'Avisar um problema', '⋯']);
+      // O selo de "Problemas e consertos" espera as duas rotas (teste próprio na 042).
+      expect(abas()).toEqual(['Resumo', 'Documentos', 'Problemas e consertos', 'Viagens', 'Custos']);
+      expect(botoes()).toEqual(['Editar', 'Abrir conserto', 'Avisar um problema', '⋯']);
       expect(tela.querySelector('.avisar svg')).not.toBeNull();
 
       (tela.querySelector('.mais') as HTMLButtonElement).click();
@@ -173,9 +166,9 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
       expect(itens).toEqual(['Editar', 'Desativar']);
     });
 
-    it('CA-1: o diretor não vê "Editar" nem "⋯", e vê "Avisar um problema"', async () => {
+    it('CA-1 (042 CA-7): o diretor não vê "Editar" nem "⋯", e vê "Abrir conserto" e "Avisar um problema"', async () => {
       await montar(ficha('1009'));
-      expect(botoes()).toEqual(['Avisar um problema']);
+      expect(botoes()).toEqual(['Abrir conserto', 'Avisar um problema']);
     });
 
     it('CA-2: a manutenção não tem a aba Viagens, e ?aba=viagens abre o Resumo', async () => {
@@ -183,7 +176,7 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
         perfil: 'manutencao',
         aba: 'viagens',
       });
-      expect(abas()).toEqual(['Resumo', 'Documentos', 'Manutenção', 'Problemas']);
+      expect(abas()).toEqual(['Resumo', 'Documentos', 'Problemas e consertos', 'Custos']);
       expect(aba('Resumo').classList).toContain('atual');
       expect(tela.querySelector('.historico')).not.toBeNull();
       expect(tela.querySelector('mv-aba-viagens-do-onibus')).toBeNull();
@@ -193,7 +186,7 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
     it('RN-3: cada aba tem endereço próprio, ?aba=viagens', async () => {
       await montar(ficha('1004'));
       aba('Viagens').click();
-      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/cadastros/onibus', doDia('1004').id], {
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/onibus', doDia('1004').id], {
         queryParams: { aba: 'viagens' },
       });
     });
@@ -227,13 +220,6 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
     it('RN-5: próxima saída amanhã', async () => {
       await montar(ficha('1004', {}, { proximaViagem: { id: 'x', data: '2026-10-07', saida: '05:20', linha: '104' } }));
       expect(limpo(tela.querySelector('.quadro'))).toContain('próxima saída amanhã às 05:20 (linha 104)');
-    });
-
-    it('CA-3: o 1005 tem o selo "2" na Manutenção (a OS-0240 e a troca de óleo próxima)', async () => {
-      const o = ficha('1005');
-      o.manutencao = { ...o.manutencao!, preventivasVencidasOuProximas: 1 };
-      await montar(o);
-      expect(limpo(aba('Manutenção').querySelector('.selo'))).toBe('2 em aberto ou perto de vencer');
     });
 
     it('CA-4: 1001 em viagem, com o quadro azul e a linha padrão nos dados', async () => {

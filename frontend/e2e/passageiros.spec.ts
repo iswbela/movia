@@ -17,7 +17,7 @@ test('022 CA-1 e CA-2: o tráfego vê os 103 passageiros da linha 101 e filtra p
   page,
 }) => {
   await entrar(page, 'julio.ramos@exemplo.com.br');
-  await page.goto('/cadastros/linhas');
+  await page.goto('/linhas');
   await page.getByRole('row', { name: 'Abrir a linha 101' }).click();
   await page.getByRole('button', { name: 'Passageiros' }).click();
   await expect(page).toHaveURL(/aba=passageiros/);
@@ -38,7 +38,7 @@ test('022 CA-3: no CT-2024-007, a aba Passageiros soma 436 nas linhas 101 a 104'
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
-  await page.goto('/cadastros/clientes');
+  await page.goto('/clientes');
   await page.locator('tbody tr', { hasText: 'CT-2024-007' }).click();
   await page.getByRole('button', { name: 'Passageiros' }).click();
   await expect(page).toHaveURL(/aba=passageiros/);

@@ -1,13 +1,17 @@
-/** Ícones do menu lateral (design Cadastros-Onibus). */
+/** Ícones do menu lateral (design Cadastros-Onibus; os de Ônibus a Usuários, do Ficha-nova, 042). */
 export type Icone =
   | 'inicio'
   | 'operacao'
   | 'viagens'
   | 'mapa'
   | 'alertas'
-  | 'cadastros'
+  | 'onibus'
+  | 'manutencao'
+  | 'motoristas'
+  | 'clientes'
   | 'financeiro'
   | 'relatorios'
+  | 'usuarios'
   | 'configuracoes'
   | 'plataforma';
 
@@ -16,6 +20,8 @@ export interface ItemDoMenu {
   icone?: Icone;
   /** Rota da tela. Sem rota, o item aparece indisponível ("Em breve"). */
   rota?: string;
+  /** Outros começos de endereço que também marcam o item (042 RN-2: `/linhas` marca Clientes e linhas). */
+  tambemEm?: readonly string[];
   /** Perfis que veem o item. Sem lista, todos os perfis da gestão veem. */
   perfis?: readonly string[];
   /** Só quem tem a marca de admin do sistema vê o item, em qualquer empresa (046). */
@@ -66,29 +72,24 @@ export const MENU: readonly ItemDoMenu[] = [
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
   },
   { rotulo: 'Alertas', icone: 'alertas', rota: '/alertas' },
+  // 042 (RN-1): sem o grupo "Cadastros"; Ônibus, Manutenção, Motoristas e Clientes e linhas no primeiro
+  // nível, com endereços próprios (os antigos /cadastros/... redirecionam, RN-4 e RN-5).
+  { rotulo: 'Ônibus', icone: 'onibus', rota: '/onibus' },
+  { rotulo: 'Manutenção', icone: 'manutencao', rota: '/manutencao' },
+  // Manutenção não vê motoristas (PROMPT-DESIGN §3; demanda 013a, RN-11).
   {
-    rotulo: 'Cadastros',
-    icone: 'cadastros',
-    filhos: [
-      { rotulo: 'Ônibus', rota: '/cadastros/onibus' },
-      // [HIPÓTESE] da 024 (RN-7): Manutenção logo abaixo de Ônibus (PROMPT-DESIGN §6 junta os dois).
-      { rotulo: 'Manutenção', rota: '/manutencao' },
-      // Manutenção não vê motoristas (PROMPT-DESIGN §3; demanda 013a, RN-11).
-      {
-        rotulo: 'Motoristas',
-        rota: '/cadastros/motoristas',
-        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
-      },
-      // Manutenção não vê contratos (PROMPT-DESIGN §3; demanda 014a, RN-3).
-      {
-        rotulo: 'Clientes e linhas',
-        rota: '/cadastros/clientes',
-        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
-      },
-      // Só os administradores (008, RN-1): a resposta da Isabela à P-3 da 007 tirou Usuários de
-      // Configurações.
-      { rotulo: 'Usuários', rota: '/cadastros/usuarios', perfis: ['administrador'] },
-    ],
+    rotulo: 'Motoristas',
+    icone: 'motoristas',
+    rota: '/motoristas',
+    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+  },
+  // Manutenção não vê contratos (PROMPT-DESIGN §3; demanda 014a, RN-3). As linhas marcam o item (RN-2).
+  {
+    rotulo: 'Clientes e linhas',
+    icone: 'clientes',
+    rota: '/clientes',
+    tambemEm: ['/linhas'],
+    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
   },
   // Financeiro numa tela só, sem submenu (030a, RN-1). Medições, Contas e Rentabilidade saem do menu e
   // continuam abertas por links; com elas abertas, o item fica marcado (mesmo começo de rota).
@@ -106,6 +107,8 @@ export const MENU: readonly ItemDoMenu[] = [
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
     separadorAntes: true,
   },
+  // Só os administradores (008, RN-1; 042, RN-1: depois do separador, com Relatórios e Configurações).
+  { rotulo: 'Usuários', icone: 'usuarios', rota: '/usuarios', perfis: ['administrador'] },
   // Só os administradores (035, RN-1): prazos dos documentos e da preventiva. Os dados da empresa foram para o
   // cadastro do cliente (046).
   {
@@ -150,6 +153,17 @@ export function menuDoPerfil(
     separadorPendente = false;
   }
   return visiveis;
+}
+
+/**
+ * O endereço aberto está na tela do item (042 RN-2): `/onibus` e `/onibus/...` marcam Ônibus; `/linhas`
+ * marca Clientes e linhas. Compara por trecho inteiro, sem os parâmetros (`/onibus?aba=` também conta).
+ */
+export function itemAtual(item: ItemDoMenu, url: string): boolean {
+  const caminho = url.split(/[?#]/)[0];
+  return [item.rota, ...(item.tambemEm ?? [])].some(
+    (r) => !!r && (caminho === r || caminho.startsWith(r + '/')),
+  );
 }
 
 /** "Sr. Lessa" vira "SL"; "Equipe Movia" vira "EM". */

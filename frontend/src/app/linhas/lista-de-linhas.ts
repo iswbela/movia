@@ -70,7 +70,7 @@ export class ListaDeLinhas implements OnInit {
   }
 
   protected abrir(linha: ResumoDaLinha): void {
-    void this.router.navigate(['/cadastros/linhas', linha.id]);
+    void this.router.navigate(['/linhas', linha.id]);
   }
 
   protected sair(): void {

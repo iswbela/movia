@@ -147,6 +147,78 @@ class ProblemasDoOnibusComOSeedTest {
 	}
 
 	@Test
+	void d042_rn12_ca8_ca9_cadaProblemaTrazAOsLigadaEAGravidade() throws Exception {
+		ClienteDaApi edson = entrar(EDSON);
+		Map<String, Object> oc0405 = problemas(edson, "1009").getFirst();
+		assertThat(oc0405).containsEntry("numero", "OC-0405")
+			.containsEntry("gravidade", "alta")
+			.containsEntry("os", idDaOs(edson, "1009", "OS-0241"));
+
+		ClienteDaApi diretor = entrar(DIRETOR);
+		assertThat(problemas(diretor, "1006").getFirst()).containsEntry("numero", "OC-0402")
+			.containsEntry("os", idDaOs(diretor, "1006", "OS-0235"));
+		// Sem OS ligada: nula (OC-0403, objeto esquecido no 1003).
+		assertThat(problemas(diretor, "1003").getFirst()).containsEntry("numero", "OC-0403").containsEntry("os", null);
+	}
+
+	@Test
+	void d042_rn12_semOsNaOcorrencia_valeADoAvisoLigado_eNoAvisoSemOcorrenciaADele() throws Exception {
+		ClienteDaApi diretor = entrar(DIRETOR);
+		String id1013 = id(diretor, "1013");
+		String os = idDaOs(diretor, "1009", "OS-0241");
+		UUID ocorrencia = UUID.randomUUID();
+		UUID avisoLigado = UUID.randomUUID();
+		UUID avisoSolto = UUID.randomUUID();
+		try (Connection c = conectar()) {
+			c.setAutoCommit(false);
+			contexto(c);
+			try (PreparedStatement st = c.prepareStatement("""
+					insert into movia.ocorrencia (id, empresa_id, numero, data_hora, tipo, gravidade, status, descricao,
+					    veiculo_id, registrada_por)
+					values (?, ?, 'OC-9980', timestamptz '2026-10-05 10:00-03', 'avaria', 'baixa', 'aberta',
+					    'Avaria do teste.', ?, 'tráfego')""")) {
+				st.setObject(1, ocorrencia);
+				st.setObject(2, UUID.fromString(IML));
+				st.setObject(3, UUID.fromString(id1013));
+				st.executeUpdate();
+			}
+			for (UUID aviso : List.of(avisoLigado, avisoSolto)) {
+				try (PreparedStatement st = c.prepareStatement("""
+						insert into movia.pendencia (id, empresa_id, tipo, origem, categoria, veiculo_id, impede_rodar,
+						    responsavel_papel, status, avisada_por, avisada_por_nome, avisada_em, ocorrencia_id, os_id)
+						values (?, ?, 'problema', 'manual', 'outro', ?, false, 'manutencao', 'aberta', ?, 'Teste',
+						    timestamptz '2026-10-05 11:00-03', ?, ?)""")) {
+					st.setObject(1, aviso);
+					st.setObject(2, UUID.fromString(IML));
+					st.setObject(3, UUID.fromString(id1013));
+					st.setObject(4, UUID.randomUUID());
+					st.setObject(5, aviso.equals(avisoLigado) ? ocorrencia : null);
+					st.setObject(6, UUID.fromString(os));
+					st.executeUpdate();
+				}
+			}
+			c.commit();
+		}
+
+		List<Map<String, Object>> itens = problemas(diretor, "1013");
+		assertThat(itens).filteredOn(i -> ocorrencia.toString().equals(i.get("id")))
+			.singleElement()
+			.satisfies(i -> assertThat(i).containsEntry("os", os).containsEntry("gravidade", "baixa"));
+		assertThat(itens).filteredOn(i -> avisoSolto.toString().equals(i.get("id")))
+			.singleElement()
+			.satisfies(i -> assertThat(i).containsEntry("os", os).containsEntry("gravidade", null));
+		// O aviso ligado à ocorrência não repete (037c).
+		assertThat(itens).noneMatch(i -> avisoLigado.toString().equals(i.get("id")));
+	}
+
+	private String idDaOs(ClienteDaApi api, String prefixo, String numero) throws Exception {
+		List<String> ids = JsonPath.read(ler(api, "/api/manutencao/onibus/" + id(api, prefixo)),
+				"$.os[?(@.numero == '" + numero + "')].id");
+		assertThat(ids).as(numero).hasSize(1);
+		return ids.getFirst();
+	}
+
+	@Test
 	void ca4_1010SemProblemas_eAOcorrenciaDe91DiasNaoEntra() throws Exception {
 		ClienteDaApi diretor = entrar(DIRETOR);
 		assertThat(problemas(diretor, "1010")).isEmpty();
