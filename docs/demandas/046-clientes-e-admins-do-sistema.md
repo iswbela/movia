@@ -1,7 +1,7 @@
 ---
 id: 046
 titulo: Gerenciar os clientes do Movia e os admins do sistema pela tela, com os dados da empresa no cadastro do cliente
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [007, 008, 035]
 telas: ["Menu lateral, grupo novo 'Plataforma' (Clientes e Admins do sistema), só para o admin do sistema", "Configurações (035), sem 'Dados da empresa' e com cartões mais compactos"]
@@ -76,3 +76,5 @@ Seed local: `equipe.movia@exemplo.com.br` (admin do sistema), `marcela.bastos@ex
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Validação local em 22/10/2026: `mvnw verify` verde; frontend com lint verde e 1113 de 1114 testes (a falha de Alertas 033a CA-4 é da `main`, pela data real); ponta a ponta completo não concluído (ambiente). Merge pedido pela Isabela junto com 045c e 042.
