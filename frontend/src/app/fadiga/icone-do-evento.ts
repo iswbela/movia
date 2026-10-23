@@ -31,9 +31,7 @@ import { TipoDeEvento } from './fadiga-api';
           <path d="M8 9.5h2M14 9.5h2" />
         }
         @case ('freada') {
-          <circle cx="12" cy="12" r="8.5" />
-          <circle cx="12" cy="12" r="4" />
-          <path d="M2 12h1.5M20.5 12H22" />
+          <path d="M3.5 17a8.5 8.5 0 1 1 17 0M12 17 8.5 11.5" />
         }
         @default {
           <circle cx="12" cy="12" r="9" />

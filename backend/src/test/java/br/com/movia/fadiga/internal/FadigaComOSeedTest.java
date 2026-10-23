@@ -121,6 +121,15 @@ class FadigaComOSeedTest {
 		assertThat(JsonPath.<String>read(lista, "$.itens[3].veiculo")).isEqualTo("1001");
 		assertThat(JsonPath.<String>read(lista, "$.itens[3].viagem.numero")).isEqualTo("046");
 		assertThat(JsonPath.<List<String>>read(lista, "$.itens[0].evidencias")).containsExactly("escala");
+		// A frase curta da lista (045c, RN-6).
+		assertThat(JsonPath.<String>read(lista, "$.itens[0].resumo"))
+			.isEqualTo("Descansou só 9:50 nas 24 horas antes da volta 037 (18:05). Mínimo: 11:00.");
+		assertThat(JsonPath.<String>read(lista, "$.itens[3].resumo"))
+			.isEqualTo("O ônibus foi de 58 para 6 km/h em 2,1 segundos (0,70 g).");
+		assertThat(JsonPath.<String>read(lista, "$.itens[4].resumo"))
+			.isEqualTo("Olhos fechados por 2,4 segundos a 61 km/h.");
+		assertThat(JsonPath.<String>read(lista, "$.itens[6].resumo"))
+			.isEqualTo("Celular na mão por 6,0 segundos a 44 km/h.");
 
 		String hoje = ler(entrar(DIRETOR), "/api/fadiga/eventos");
 		assertThat(JsonPath.<List<String>>read(hoje, "$.itens[*].motorista"))

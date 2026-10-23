@@ -2,7 +2,18 @@
   <mv-sem-permissao (sair)="sair()" />
 } @else {
   <div class="pagina">
-    <button type="button" class="voltar" (click)="voltar()">‹ Todos os eventos</button>
+    <nav class="topo-do-detalhe" aria-label="Navegação dos eventos">
+      <a class="voltar" routerLink="/fadiga">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        Todos os eventos
+      </a>
+      @if (proximo(); as p) {
+        <a class="botao" [routerLink]="['/fadiga', p.id]">
+          {{ p.texto }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </a>
+      }
+    </nav>
 
     @switch (estado()) {
       @case ('carregando') {
@@ -15,24 +26,24 @@
       @case ('nao_encontrado') {
         <section class="cartao estado" role="alert">
           <p>Evento não encontrado. Ele pode ser de outra empresa ou o endereço está errado.</p>
-          <button type="button" class="botao" (click)="voltar()">Ver todos os eventos</button>
+          <a class="botao" routerLink="/fadiga">Ver todos os eventos</a>
         </section>
       }
       @case ('erro') {
         <section class="cartao estado" role="alert">
           <p>Não foi possível carregar o evento. Verifique sua conexão e tente de novo.</p>
-          <button type="button" class="botao" (click)="voltar()">Voltar</button>
+          <a class="botao" routerLink="/fadiga">Voltar</a>
         </section>
       }
       @default {
         @if (evento(); as e) {
-          <header class="cabecalho">
-            <div class="titulo-do-evento">
-              <span class="icone"><mv-icone-do-evento [tipo]="e.tipo" /></span>
-              <div class="titulos">
-                <span class="subtitulo">Fadiga · {{ fonteDoTipo(e.tipo) }}</span>
-                <h1>{{ rotuloDoTipo(e.tipo) }} · {{ e.motorista ?? 'Sem motorista' }}</h1>
-              </div>
+          <header class="cabecalho-do-evento">
+            <span [class]="'quadro-do-tipo grande ' + e.gravidade"
+              ><mv-icone-do-evento [tipo]="e.tipo"
+            /></span>
+            <div class="titulos">
+              <span class="subtitulo">Fadiga · {{ fonteDoTipo(e.tipo) }}</span>
+              <h1>{{ rotuloDoTipo(e.tipo) }} · {{ e.motorista ?? 'Sem motorista' }}</h1>
             </div>
             <div class="selos">
               <span [class]="'selo ' + e.gravidade">{{ gravidades[e.gravidade] }}</span>
@@ -40,207 +51,323 @@
             </div>
           </header>
 
-          <p class="fatos">
-            <span
-              >Quando <b>{{ quando() }}</b></span
-            >
-            <span
-              >Ônibus <b>{{ e.veiculo }}</b></span
-            >
-            <span
-              >Viagem <b>{{ textoDaViagem(e.viagem) }}</b></span
-            >
-            <span
-              >Local <b>{{ e.local ?? '—' }}</b></span
-            >
-            <span
-              >Velocidade <b>{{ textoDaVelocidade(e) }}</b></span
-            >
-          </p>
-
-          <section class="cartao o-que-houve">
-            <h2>O que houve</h2>
-            <p>{{ e.oQueHouve.join(' ') }}</p>
+          <section class="cartao o-que-houve" aria-labelledby="titulo-o-que-houve">
+            <div class="frase-e-destaque">
+              <div class="frase">
+                <h2 id="titulo-o-que-houve">O que houve</h2>
+                <p class="principal">
+                  @for (p of frase(); track $index) {
+                    @if (p.forte) {
+                      <b [class.alerta]="p.alerta">{{ p.texto }}</b>
+                    } @else {
+                      <span>{{ p.texto }}</span>
+                    }
+                  }
+                </p>
+                @for (x of extras(); track $index) {
+                  <p class="extra">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 9v4M12 17h.01" />
+                      <path
+                        d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                      />
+                    </svg>
+                    {{ x }}
+                  </p>
+                }
+              </div>
+              @if (reguaDeG(); as g) {
+                <div class="regua-de-g">
+                  <span class="rotulo">Onde {{ g.texto }} g fica</span>
+                  <div class="faixas" aria-hidden="true">
+                    <span class="leve"></span><span class="media"></span><span class="grave"></span>
+                    <span class="marcador" [style.left.%]="g.posicao"></span>
+                  </div>
+                  <div class="legenda">
+                    <span>Leve</span><span>Média</span><span>Grave a partir de 0,60 g</span>
+                  </div>
+                </div>
+              }
+              @if (metros() !== null) {
+                <div class="destaque-dos-metros">
+                  <span>De olhos fechados, o ônibus andou</span>
+                  <b>{{ metros() }} metros</b>
+                  <span
+                    >{{ ((e.duracaoMs ?? 0) / 1000).toFixed(1).replace('.', ',') }} s a
+                    {{ e.velocidadeKmh }} km/h. Cochilo é sempre grave.</span
+                  >
+                </div>
+              }
+            </div>
+            <dl class="fatos">
+              <div>
+                <dt>Quando</dt>
+                <dd>{{ quando() }}</dd>
+              </div>
+              <div>
+                <dt>Ônibus</dt>
+                <dd>{{ e.veiculo ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Viagem</dt>
+                <dd>{{ viagem() }}</dd>
+              </div>
+              <div>
+                <dt>Local</dt>
+                <dd>{{ e.local ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Velocidade</dt>
+                <dd>{{ textoDaVelocidade(e) }}</dd>
+              </div>
+            </dl>
           </section>
 
           <div class="grade">
-            <div class="midia" [class.uma-camera]="!temMapa() && !frontal()">
-              @if (temMapa()) {
-                <section class="cartao painel">
-                  <h3>
-                    Trajeto <span>{{ duracao() }} s em volta do evento</span>
-                  </h3>
-                  <div
-                    #mapa
-                    class="mapa-do-trecho"
-                    role="img"
-                    aria-label="Trajeto do ônibus com o ponto do evento"
-                  ></div>
-                </section>
-              }
-              <section class="cartao painel grafico">
-                <h3>Velocidade <span>km/h</span></h3>
-                <svg
-                  [attr.viewBox]="'0 0 ' + grafico.largura + ' ' + grafico.altura"
-                  role="img"
-                  aria-label="Velocidade ao longo do trecho"
-                >
-                  <rect
-                    [attr.x]="faixaNoGrafico().x"
-                    [attr.y]="grafico.y0"
-                    [attr.width]="faixaNoGrafico().largura"
-                    [attr.height]="grafico.y1 - grafico.y0"
-                    fill="var(--mv-documento-vencido-fundo)"
-                  />
-                  <text
-                    [attr.x]="faixaNoGrafico().x + 4"
-                    [attr.y]="grafico.y0 + 14"
-                    font-size="11"
-                    font-weight="600"
-                    fill="var(--mv-documento-vencido-texto)"
+            <section class="cartao player" aria-label="Evidência">
+              <div class="tela-escura" [class.de-cabine]="!daTelemetria()">
+                @if (daTelemetria()) {
+                  <figure class="video grande">
+                    @if (frontal(); as f) {
+                      @if (f.exemplo) {
+                        <canvas
+                          #frontal
+                          width="640"
+                          height="360"
+                          aria-label="Câmera frontal"
+                        ></canvas>
+                        <span class="exemplo">Vídeo de exemplo</span>
+                      } @else {
+                        <video
+                          #videoFrontal
+                          [src]="enderecoDoVideo(f.id)"
+                          aria-label="Câmera frontal"
+                          muted
+                          playsinline
+                          preload="auto"
+                        ></video>
+                      }
+                      @if (noEvento()) {
+                        <span class="etiqueta-do-evento">Freada</span>
+                      }
+                    } @else {
+                      <p class="sem-video">Sem câmera frontal neste evento.</p>
+                    }
+                  </figure>
+                  <div class="coluna-da-direita">
+                    @if (cabine(); as c) {
+                      <figure class="video">
+                        @if (c.exemplo) {
+                          <canvas
+                            #cabine
+                            width="640"
+                            height="360"
+                            aria-label="Câmera da cabine"
+                          ></canvas>
+                          <span class="exemplo">Vídeo de exemplo</span>
+                        } @else {
+                          <video
+                            #videoCabine
+                            [src]="enderecoDoVideo(c.id)"
+                            aria-label="Câmera da cabine"
+                            muted
+                            playsinline
+                            preload="auto"
+                          ></video>
+                        }
+                      </figure>
+                    }
+                    @if (temMapa()) {
+                      <figure class="mapa">
+                        <div
+                          #mapa
+                          class="mapa-do-trecho"
+                          role="img"
+                          aria-label="Trajeto do ônibus com o trecho do evento"
+                        ></div>
+                        <span class="rotulo-do-mapa">Trajeto · {{ duracao() }} s</span>
+                      </figure>
+                    }
+                  </div>
+                } @else {
+                  <figure class="video grande">
+                    @if (cabine(); as c) {
+                      @if (c.exemplo) {
+                        <canvas
+                          #cabine
+                          width="640"
+                          height="360"
+                          aria-label="Câmera da cabine"
+                        ></canvas>
+                        <span class="exemplo">Vídeo de exemplo</span>
+                      } @else {
+                        <video
+                          #videoCabine
+                          [src]="enderecoDoVideo(c.id)"
+                          aria-label="Câmera da cabine"
+                          muted
+                          playsinline
+                          preload="auto"
+                        ></video>
+                      }
+                    } @else {
+                      <p class="sem-video">Sem vídeo da cabine neste evento.</p>
+                    }
+                  </figure>
+                  <div class="nesta-viagem">
+                    <h3>
+                      Nesta viagem · {{ e.viagem ? (e.viagem.sentido ?? 'viagem') : 'sem viagem' }}
+                      {{ e.viagem?.numero }}
+                    </h3>
+                    <ol>
+                      @for (i of nestaViagem(); track i.chave) {
+                        <li [class.atual]="i.id === e.id">
+                          <span [class]="'ponto ' + i.gravidade" aria-hidden="true"></span>
+                          <span class="texto">
+                            <b>{{ horaEmSP(i.quando) }} · {{ rotuloDoTipo(i.tipo) }}</b>
+                            <small
+                              >{{ gravidades[i.gravidade] }} ·
+                              {{ i.id === e.id ? 'este evento' : (i.local ?? '—') }}</small
+                            >
+                          </span>
+                        </li>
+                      }
+                    </ol>
+                    <p class="nota">
+                      {{ rotuloDoTipo(e.tipo) }} vem só da câmera da cabine: este evento não tem
+                      mapa nem câmera frontal.
+                    </p>
+                  </div>
+                }
+              </div>
+
+              <div class="linha-do-tempo">
+                <div class="controles">
+                  <button
+                    type="button"
+                    class="play"
+                    [attr.aria-label]="tocando() ? 'Pausar' : 'Reproduzir'"
+                    (click)="alternar()"
                   >
-                    {{ rotuloDaFaixa() }}
-                  </text>
-                  @for (l of gradeY(); track l.v) {
-                    <line
-                      [attr.x1]="grafico.x0"
-                      [attr.x2]="grafico.x1"
-                      [attr.y1]="l.y"
-                      [attr.y2]="l.y"
-                      stroke="var(--mv-fadiga-grade)"
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      @if (tocando()) {
+                        <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+                      } @else {
+                        <path d="M8 5.5v13l10.5-6.5z" />
+                      }
+                    </svg>
+                  </button>
+                  <div class="leitura">
+                    <b>{{ horaAgora() }}</b>
+                    <small class="tempo">{{ textoDoTempo() }}</small>
+                  </div>
+                  <div class="leitura com-fio">
+                    <b class="velocidade-agora">{{ velocidadeAgora() }}</b>
+                    <small>velocidade neste instante</small>
+                  </div>
+                  <button type="button" class="botao ir-ao-evento" (click)="irAoEvento()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 12h12M12 6l6 6-6 6" />
+                    </svg>
+                    {{ irPara() }}
+                  </button>
+                </div>
+                <div class="grafico">
+                  <svg
+                    [attr.viewBox]="'0 0 ' + grafico.largura + ' ' + grafico.altura"
+                    role="img"
+                    [attr.aria-label]="
+                      'Velocidade ao longo de ' + duracao() + ' segundos, com a faixa do evento'
+                    "
+                  >
+                    <rect
+                      class="faixa-do-evento"
+                      [attr.x]="faixaNoGrafico().x"
+                      [attr.y]="grafico.y0"
+                      [attr.width]="faixaNoGrafico().largura"
+                      [attr.height]="grafico.y1 - grafico.y0"
                     />
                     <text
-                      [attr.x]="grafico.x0 - 8"
-                      [attr.y]="l.y + 4"
-                      text-anchor="end"
-                      font-size="11"
-                      fill="var(--mv-texto-discreto)"
+                      class="rotulo-da-faixa"
+                      [attr.x]="faixaNoGrafico().x + 6"
+                      [attr.y]="grafico.y0 + 16"
                     >
-                      {{ l.v }}
+                      {{ rotuloDaFaixa() }}
                     </text>
-                  }
-                  @for (m of marcasX(); track m.s) {
-                    <text
-                      [attr.x]="m.x"
-                      [attr.y]="grafico.y1 + 16"
-                      text-anchor="middle"
-                      font-size="11"
-                      fill="var(--mv-texto-discreto)"
-                    >
-                      {{ m.s }} s
-                    </text>
-                  }
-                  <polyline
-                    [attr.points]="polilinha()"
-                    fill="none"
-                    stroke="var(--mv-fadiga-linha)"
-                    stroke-width="2.2"
-                    stroke-linejoin="round"
-                  />
-                  <line
-                    [attr.x1]="agulha().x"
-                    [attr.x2]="agulha().x"
-                    [attr.y1]="grafico.y0"
-                    [attr.y2]="grafico.y1"
-                    stroke="var(--mv-cor-marca)"
-                    stroke-width="2"
-                  />
-                  <circle
-                    [attr.cx]="agulha().x"
-                    [attr.cy]="agulha().y"
-                    r="4.5"
-                    fill="var(--mv-cor-marca)"
-                  />
-                </svg>
-              </section>
-              @if (frontal(); as f) {
-                <section class="cartao painel">
-                  <h3>Câmera frontal <span>estrada</span></h3>
-                  <div class="video">
-                    @if (f.exemplo) {
-                      <canvas
-                        #frontal
-                        width="640"
-                        height="360"
-                        aria-label="Câmera frontal"
-                      ></canvas>
-                      <span class="exemplo">Vídeo de exemplo</span>
-                    } @else {
-                      <video
-                        #videoFrontal
-                        [src]="enderecoDoVideo(f.id)"
-                        muted
-                        playsinline
-                        preload="auto"
-                      ></video>
+                    @for (l of gradeY(); track l.v) {
+                      <line
+                        class="grade-y"
+                        [attr.x1]="grafico.x0"
+                        [attr.x2]="grafico.x1"
+                        [attr.y1]="l.y"
+                        [attr.y2]="l.y"
+                      />
+                      <text
+                        class="eixo"
+                        [attr.x]="grafico.x0 - 8"
+                        [attr.y]="l.y + 4"
+                        text-anchor="end"
+                      >
+                        {{ l.v }}
+                      </text>
                     }
-                  </div>
-                </section>
-              }
-              @if (cabine(); as c) {
-                <section class="cartao painel">
-                  <h3>Câmera da cabine <span>motorista</span></h3>
-                  <div class="video">
-                    @if (c.exemplo) {
-                      <canvas
-                        #cabine
-                        width="640"
-                        height="360"
-                        aria-label="Câmera da cabine"
-                      ></canvas>
-                      <span class="exemplo">Vídeo de exemplo</span>
-                    } @else {
-                      <video
-                        #videoCabine
-                        [src]="enderecoDoVideo(c.id)"
-                        muted
-                        playsinline
-                        preload="auto"
-                      ></video>
+                    @for (m of marcasX(); track m.s) {
+                      <text
+                        class="eixo"
+                        [attr.x]="m.x"
+                        [attr.y]="grafico.y1 + 22"
+                        text-anchor="middle"
+                      >
+                        {{ m.s }} s
+                      </text>
                     }
-                  </div>
-                </section>
-              }
-              <div class="cartao controles">
-                <button
-                  type="button"
-                  class="play"
-                  [attr.aria-label]="tocando() ? 'Pausar' : 'Reproduzir'"
-                  (click)="alternar()"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    @if (tocando()) {
-                      <path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
-                    } @else {
-                      <path fill="currentColor" d="M8 5.5v13l10.5-6.5z" />
-                    }
+                    <path class="area" [attr.d]="area()" />
+                    <polyline class="linha" [attr.points]="polilinha()" />
+                    <line
+                      class="agulha"
+                      [attr.x1]="agulha().x"
+                      [attr.x2]="agulha().x"
+                      [attr.y1]="grafico.y0"
+                      [attr.y2]="grafico.y1"
+                    />
+                    <circle class="ponto" [attr.cx]="agulha().x" [attr.cy]="agulha().y" r="5.5" />
+                    <rect
+                      class="alca"
+                      [attr.x]="agulha().x - 6"
+                      [attr.y]="grafico.y1 - 6"
+                      width="12"
+                      height="12"
+                      rx="3"
+                    />
                   </svg>
-                </button>
-                <div class="trilha">
                   <input
                     id="linha-do-tempo"
                     type="range"
                     min="0"
                     [attr.max]="duracao()"
-                    step="0.05"
+                    step="0.1"
                     [value]="t()"
                     aria-label="Momento do trecho"
+                    [attr.aria-valuetext]="textoDoTempo()"
+                    [style.left.%]="controleNoGrafico.esquerda"
+                    [style.width.%]="controleNoGrafico.largura"
                     (input)="mover($any($event.target).value)"
                   />
-                  <span
-                    class="faixa"
-                    [style.left.%]="faixaNaTrilha().esquerda"
-                    [style.width.%]="faixaNaTrilha().largura"
-                  ></span>
                 </div>
-                <span class="tempo">{{ textoDoTempo() }}</span>
+                <p class="dica">
+                  @if (daTelemetria()) {
+                    Arraste no gráfico: as duas câmeras e o ponto no mapa andam juntos.
+                  } @else {
+                    Arraste no gráfico para mover o vídeo.
+                  }
+                </p>
               </div>
-            </div>
+            </section>
 
             <aside class="lateral">
-              <section class="cartao painel">
+              <section class="cartao painel" aria-labelledby="titulo-tratativa">
+                <h2 id="titulo-tratativa">Tratativa</h2>
                 @if (e.tratativa) {
-                  <h3>Tratativa</h3>
                   <p class="tratativa">{{ e.tratativa }}</p>
                 }
                 @if (podeTratar()) {
@@ -248,7 +375,7 @@
                     @if (e.situacao === 'tratado' || e.situacao === 'falso_alarme') {
                       Motivo para reabrir
                     } @else {
-                      Tratativa com o motorista
+                      O que foi feito com o motorista
                     }
                   </label>
                   <textarea
@@ -264,67 +391,103 @@
                   @if (erroDoTexto(); as erro) {
                     <p class="erro" id="erro-da-tratativa">{{ erro }}</p>
                   }
-                  <div class="botoes">
-                    @if (e.situacao === 'novo' || e.situacao === 'em_analise') {
+                  @if (e.situacao === 'novo' || e.situacao === 'em_analise') {
+                    <div class="botoes">
                       <button
                         type="button"
-                        class="botao principal"
+                        class="botao principal largo"
                         [disabled]="salvando()"
                         (click)="mudar('tratado')"
                       >
                         Marcar como tratado
                       </button>
-                      @if (e.situacao === 'novo') {
+                      <div class="lado-a-lado">
+                        @if (e.situacao === 'novo') {
+                          <button
+                            type="button"
+                            class="botao"
+                            [disabled]="salvando()"
+                            (click)="mudar('em_analise')"
+                          >
+                            Colocar em análise
+                          </button>
+                        }
                         <button
                           type="button"
                           class="botao"
                           [disabled]="salvando()"
-                          (click)="mudar('em_analise')"
+                          (click)="mudar('falso_alarme')"
                         >
-                          Colocar em análise
+                          Falso alarme
                         </button>
-                      }
-                      <button
-                        type="button"
-                        class="botao"
-                        [disabled]="salvando()"
-                        (click)="mudar('falso_alarme')"
-                      >
-                        Falso alarme
-                      </button>
-                    } @else {
-                      <button
-                        type="button"
-                        class="botao"
-                        [disabled]="salvando()"
-                        (click)="mudar('em_analise')"
-                      >
-                        Voltar para análise
-                      </button>
-                    }
-                  </div>
+                      </div>
+                    </div>
+                  } @else {
+                    <button
+                      type="button"
+                      class="botao"
+                      [disabled]="salvando()"
+                      (click)="mudar('em_analise')"
+                    >
+                      Voltar para análise
+                    </button>
+                  }
                 } @else if (!e.tratativa) {
                   <p class="tratativa">Sem tratativa registrada.</p>
                 }
               </section>
-              <section class="cartao painel">
-                <h3>Histórico</h3>
-                <ul class="historico">
+
+              <section class="cartao painel cresce" aria-labelledby="titulo-historico">
+                <h2 id="titulo-historico">Histórico</h2>
+                <ol class="historico">
                   @for (h of e.historico; track $index) {
                     <li>
-                      <small>{{ quandoNoHistorico(h.quando) }} · {{ h.autor }}</small>
-                      @if (h.para) {
-                        <span>{{ situacoes[h.de ?? 'novo'] }} → {{ situacoes[h.para] }}</span>
-                      } @else {
-                        <span>Evento registrado</span>
-                      }
-                      @if (h.texto) {
-                        <span>“{{ h.texto }}”</span>
-                      }
+                      <span [class]="'ponto ' + (h.para ?? 'registro')" aria-hidden="true"></span>
+                      <span class="texto">
+                        <b>
+                          @if (h.para) {
+                            {{ situacoes[h.de ?? 'novo'] }} → {{ situacoes[h.para] }}
+                          } @else {
+                            Evento registrado
+                          }
+                        </b>
+                        <small>{{ quandoNoHistorico(h.quando) }} · {{ autor(h) }}</small>
+                        @if (h.texto) {
+                          <span class="citacao">“{{ h.texto }}”</span>
+                        }
+                      </span>
                     </li>
                   }
-                </ul>
+                </ol>
               </section>
+
+              @if (outrosSinais().length > 0) {
+                <section class="cartao painel" aria-labelledby="titulo-outros">
+                  <h2 id="titulo-outros">Outros sinais de {{ primeiroNome() }}</h2>
+                  <ul class="outros-sinais">
+                    @for (i of outrosSinais(); track i.chave) {
+                      <li>
+                        <a [routerLink]="linkDoSinal(i)">
+                          <span
+                            [class]="
+                              'quadro-do-tipo pequeno ' +
+                              (i.tipo === 'descanso' ? 'escala' : i.gravidade)
+                            "
+                            ><mv-icone-do-evento [tipo]="i.tipo"
+                          /></span>
+                          <span class="texto">
+                            <b>{{ tituloDoSinal(i) }}</b>
+                            <small>{{ apoioDoSinal(i) }}</small>
+                          </span>
+                          <svg class="seta" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m9 6 6 6-6 6" />
+                          </svg>
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
             </aside>
           </div>
         }

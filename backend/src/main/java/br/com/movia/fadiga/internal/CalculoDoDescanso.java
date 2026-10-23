@@ -219,6 +219,14 @@ final class CalculoDoDescanso {
 				+ ".";
 	}
 
+	/** A frase curta da lista (045c, RN-6): "Descansou só 9:50 nas 24 horas antes da volta 037 (18:05). Mínimo: 11:00." */
+	static String resumo(Descanso d, int minimo) {
+		Viagem v = d.viagem();
+		String viagem = "extra".equals(v.tipo()) ? "viagem extra" : v.sentido() == null ? "viagem" : v.sentido();
+		return "Descansou só " + horas(d.minutos()) + " nas 24 horas antes da " + viagem + " " + v.numero() + " ("
+				+ v.saida() + "). Mínimo: " + horas(minimo) + ".";
+	}
+
 	/** 590 minutos viram "9:50"; 660, "11:00". */
 	static String horas(long minutos) {
 		return minutos / 60 + ":" + String.format("%02d", minutos % 60);
