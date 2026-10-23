@@ -33,6 +33,7 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
       'Ônibus',
       'Manutenção',
       'Motoristas',
+      'Ponto',
       'Clientes e linhas',
       'Financeiro',
       'Relatórios',

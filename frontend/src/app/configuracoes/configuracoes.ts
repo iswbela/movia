@@ -21,6 +21,10 @@ import {
   EntradaDoHistorico,
   SECOES,
   Secao,
+  CampoDaJornada,
+  duracao,
+  emHoras,
+  errosDaJornada,
   errosDaPreventiva,
   errosDosPrazos,
   inteiro,
@@ -42,7 +46,7 @@ const SEM_CONEXAO = 'Não foi possível salvar. Verifique sua conexão e tente d
 
 /**
  * Configurações da empresa da sessão (demanda 035): duas seções lado a lado, cada uma com o próprio "Salvar"
- * (habilitado só com mudança) e "Descartar" — Prazos dos documentos e Manutenção preventiva — e o "Histórico de
+ * (habilitado só com mudança) e "Descartar" — Prazos dos documentos e Manutenção preventiva — mais a "Jornada dos motoristas" (047a), e o "Histórico de
  * alterações". Os dados da empresa (nome, sigla, telefone e logo) foram para o cadastro do cliente, do admin do
  * sistema (046). Só o administrador; os outros perfis veem "Acesso não autorizado". `?secao=` rola até a seção.
  */
@@ -70,11 +74,23 @@ export class Configuracoes implements OnInit {
 
   protected readonly prazos = this.fb.group({ critico: '', atencao: '' });
   protected readonly preventiva = this.fb.group({ km: '', dias: '' });
+  protected readonly jornada = this.fb.group({
+    jornadaDiaria: '',
+    jornadaSemanal: '',
+    extraUtil: '',
+    extraDomingo: '',
+    noturnoInicio: '',
+    noturnoFim: '',
+    horaNoturna: '',
+    adicionalNoturno: '',
+  });
   private readonly valorDosPrazos = toSignal(this.prazos.valueChanges, { initialValue: this.prazos.value });
   private readonly valorDaPreventiva = toSignal(this.preventiva.valueChanges, {
     initialValue: this.preventiva.value,
   });
 
+  private readonly valorDaJornada = toSignal(this.jornada.valueChanges, { initialValue: this.jornada.value });
+  protected readonly gravacaoDaJornada = signal<Gravacao>(LIVRE);
   protected readonly gravacaoDosPrazos = signal<Gravacao>(LIVRE);
   protected readonly gravacaoDaPreventiva = signal<Gravacao>(LIVRE);
 
@@ -95,6 +111,17 @@ export class Configuracoes implements OnInit {
     const d = this.dados()?.preventiva;
     const v = this.valorDaPreventiva();
     return !!d && (inteiro(v.km ?? '') !== d.km || inteiro(v.dias ?? '') !== d.dias);
+  });
+
+  /** Alguma regra da jornada mudou em relação ao gravado (047a). */
+  protected readonly jornadaMudou = computed(() => {
+    const d = this.dados()?.jornada;
+    this.valorDaJornada();
+    if (!d) {
+      return false;
+    }
+    const v = this.lerJornada();
+    return (Object.keys(v) as CampoDaJornada[]).some((c) => v[c] !== d[c]);
   });
 
   /** A explicação das faixas com os valores digitados (RN-7). */
@@ -136,6 +163,7 @@ export class Configuracoes implements OnInit {
         this.dados.set(d);
         this.descartarPrazos();
         this.descartarPreventiva();
+        this.descartarJornada();
         this.estado.set('pronto');
         this.rolarAte(this.rota.snapshot.queryParamMap.get('secao'));
         this.carregarHistorico();
@@ -205,6 +233,59 @@ export class Configuracoes implements OnInit {
         this.recarregarHistorico();
       },
       error: (e: HttpErrorResponse) => this.gravacaoDaPreventiva.set(falha(e)),
+    });
+  }
+
+  // --- Jornada dos motoristas (047a, RN-5) ---
+
+  protected descartarJornada(): void {
+    const d = this.dados()?.jornada;
+    this.jornada.setValue({
+      jornadaDiaria: d ? emHoras(d.jornadaDiaria) : '',
+      jornadaSemanal: d ? emHoras(d.jornadaSemanal) : '',
+      extraUtil: d ? `${d.extraUtil}` : '',
+      extraDomingo: d ? `${d.extraDomingo}` : '',
+      noturnoInicio: d ? emHoras(d.noturnoInicio) : '',
+      noturnoFim: d ? emHoras(d.noturnoFim) : '',
+      horaNoturna: d ? emHoras(d.horaNoturna) : '',
+      adicionalNoturno: d ? `${d.adicionalNoturno}` : '',
+    });
+    this.gravacaoDaJornada.set(LIVRE);
+  }
+
+  private lerJornada(): Record<CampoDaJornada, number | null> {
+    const v = this.jornada.getRawValue();
+    return {
+      jornadaDiaria: duracao(v.jornadaDiaria),
+      jornadaSemanal: duracao(v.jornadaSemanal),
+      extraUtil: inteiro(v.extraUtil.replace('%', '')),
+      extraDomingo: inteiro(v.extraDomingo.replace('%', '')),
+      noturnoInicio: duracao(v.noturnoInicio),
+      noturnoFim: duracao(v.noturnoFim),
+      horaNoturna: duracao(v.horaNoturna),
+      adicionalNoturno: inteiro(v.adicionalNoturno.replace('%', '')),
+    };
+  }
+
+  protected salvarJornada(): void {
+    const d = this.dados();
+    if (!d || !this.jornadaMudou()) {
+      return;
+    }
+    const valores = this.lerJornada();
+    const erros = errosDaJornada(valores);
+    if (Object.keys(erros).length > 0) {
+      this.gravacaoDaJornada.set({ salvando: false, mensagem: null, erros });
+      return;
+    }
+    this.gravacaoDaJornada.set({ ...LIVRE, salvando: true });
+    this.servico.salvarJornada(valores as Record<CampoDaJornada, number>, d.jornada.versao).subscribe({
+      next: (novos) => {
+        this.dados.update((atual) => (atual ? { ...atual, jornada: novos.jornada } : novos));
+        this.descartarJornada();
+        this.recarregarHistorico();
+      },
+      error: (e: HttpErrorResponse) => this.gravacaoDaJornada.set(falha(e)),
     });
   }
 

@@ -25,10 +25,24 @@ export interface LimitesDaPreventiva {
   versao: number;
 }
 
+/** Regras de jornada dos motoristas (047a, RN-5): minutos, percentuais e a hora noturna em segundos. */
+export interface JornadaDosMotoristas {
+  jornadaDiaria: number;
+  jornadaSemanal: number;
+  extraUtil: number;
+  extraDomingo: number;
+  noturnoInicio: number;
+  noturnoFim: number;
+  horaNoturna: number;
+  adicionalNoturno: number;
+  versao: number;
+}
+
 export interface Configuracoes {
   empresa: DadosDaEmpresa;
   prazos: PrazosDosDocumentos;
   preventiva: LimitesDaPreventiva;
+  jornada: JornadaDosMotoristas;
 }
 
 export interface EntradaDoHistorico {
@@ -48,7 +62,7 @@ export interface PaginaDoHistorico {
 export type AcaoDoLogo = 'manter' | 'trocar' | 'remover';
 
 /** As seções da tela, cada uma com endereço próprio (`?secao=`). */
-export const SECOES = ['prazos', 'preventiva'] as const;
+export const SECOES = ['prazos', 'preventiva', 'jornada'] as const;
 export type Secao = (typeof SECOES)[number];
 
 export const MENSAGENS = {
@@ -61,6 +75,12 @@ export const MENSAGENS = {
   prazoIncoerente: 'O prazo crítico precisa ser menor que o de atenção.',
   kmFora: 'Use de 100 a 20.000 km.',
   diasFora: 'Use de 1 a 90 dias.',
+  jornadaDiariaFora: 'Use de 01:00 a 12:00.',
+  jornadaSemanalFora: 'Use de 01:00 a 72:00.',
+  percentualFora: 'Use de 0 a 200%.',
+  horarioFora: 'Use um horário de 00:00 a 23:59.',
+  noturnoIgual: 'O início e o fim do noturno precisam ser diferentes.',
+  horaNoturnaFora: 'Use de 30:00 a 60:00.',
 } as const;
 
 /** Tamanho máximo do logo (035, RN-6). */
@@ -81,6 +101,10 @@ export class ConfiguracoesService {
 
   salvarPreventiva(km: number | null, dias: number | null, versao: number): Observable<Configuracoes> {
     return this.http.put<Configuracoes>('/api/configuracoes/preventiva', { km, dias, versao });
+  }
+
+  salvarJornada(jornada: Omit<JornadaDosMotoristas, 'versao'>, versao: number): Observable<Configuracoes> {
+    return this.http.put<Configuracoes>('/api/configuracoes/jornada', { ...jornada, versao });
   }
 
   historico(pagina: number): Observable<PaginaDoHistorico> {
@@ -178,4 +202,53 @@ export function quandoBrasileiro(instante: string): string {
     minute: '2-digit',
   });
   return `${data}, ${hora}`;
+}
+
+/** "08:00" (ou "8:00") vira 480; na hora noturna, "52:30" vira 3150 (minutos e segundos). Inválido: null. */
+export function duracao(texto: string): number | null {
+  const m = /^(\d{1,2}):([0-5]\d)$/.exec(texto.trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** 480 vira "08:00"; 3150 (segundos) vira "52:30". */
+export function emHoras(valor: number): string {
+  return `${String(Math.floor(valor / 60)).padStart(2, '0')}:${String(valor % 60).padStart(2, '0')}`;
+}
+
+export type CampoDaJornada = Exclude<keyof JornadaDosMotoristas, 'versao'>;
+
+/** Erros da jornada (047a, RN-5), as mesmas mensagens do servidor. */
+export function errosDaJornada(
+  j: Record<CampoDaJornada, number | null>,
+): Partial<Record<CampoDaJornada, string>> {
+  const erros: Partial<Record<CampoDaJornada, string>> = {};
+  const fora = (v: number | null, min: number, max: number) => v === null || v < min || v > max;
+  if (fora(j.jornadaDiaria, 60, 720)) {
+    erros.jornadaDiaria = MENSAGENS.jornadaDiariaFora;
+  }
+  if (fora(j.jornadaSemanal, 60, 4320)) {
+    erros.jornadaSemanal = MENSAGENS.jornadaSemanalFora;
+  }
+  if (fora(j.extraUtil, 0, 200)) {
+    erros.extraUtil = MENSAGENS.percentualFora;
+  }
+  if (fora(j.extraDomingo, 0, 200)) {
+    erros.extraDomingo = MENSAGENS.percentualFora;
+  }
+  if (fora(j.noturnoInicio, 0, 1439)) {
+    erros.noturnoInicio = MENSAGENS.horarioFora;
+  }
+  if (fora(j.noturnoFim, 0, 1439)) {
+    erros.noturnoFim = MENSAGENS.horarioFora;
+  }
+  if (!erros.noturnoInicio && !erros.noturnoFim && j.noturnoInicio === j.noturnoFim) {
+    erros.noturnoFim = MENSAGENS.noturnoIgual;
+  }
+  if (fora(j.horaNoturna, 1800, 3600)) {
+    erros.horaNoturna = MENSAGENS.horaNoturnaFora;
+  }
+  if (fora(j.adicionalNoturno, 0, 200)) {
+    erros.adicionalNoturno = MENSAGENS.percentualFora;
+  }
+  return erros;
 }

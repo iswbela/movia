@@ -85,6 +85,7 @@ describe('Casca do sistema', () => {
       'Ônibus',
       'Manutenção',
       'Motoristas',
+      'Ponto',
       'Clientes e linhas',
       'Financeiro',
       'Relatórios',

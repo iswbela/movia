@@ -139,6 +139,105 @@
             </form>
           </section>
 
+          <!-- Jornada dos motoristas (047a, RN-5): as regras do Ponto. -->
+          <section id="secao-jornada" class="cartao secao" aria-labelledby="titulo-jornada">
+            <h2 id="titulo-jornada">Jornada dos motoristas</h2>
+            <form [formGroup]="jornada" (ngSubmit)="salvarJornada()" novalidate>
+              <p class="frase">Usadas no Ponto para as horas extras e as noturnas. Valem na próxima vez que o espelho for aberto.</p>
+              <div class="campos">
+                <label class="campo curto">
+                  <span class="rotulo">Jornada diária</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="jornadaDiaria" placeholder="08:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['jornadaDiaria']" />
+                    <span class="unidade">h</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['jornadaDiaria']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Jornada semanal</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="jornadaSemanal" placeholder="44:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['jornadaSemanal']" />
+                    <span class="unidade">h</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['jornadaSemanal']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Extra no dia útil e no sábado</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="numeric" formControlName="extraUtil" placeholder="50" [attr.aria-invalid]="!!gravacaoDaJornada().erros['extraUtil']" />
+                    <span class="unidade">%</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['extraUtil']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Extra no domingo</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="numeric" formControlName="extraDomingo" placeholder="100" [attr.aria-invalid]="!!gravacaoDaJornada().erros['extraDomingo']" />
+                    <span class="unidade">%</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['extraDomingo']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Noturno começa às</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="noturnoInicio" placeholder="22:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['noturnoInicio']" />
+                  </span>
+                  @if (gravacaoDaJornada().erros['noturnoInicio']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Noturno termina às</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="noturnoFim" placeholder="05:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['noturnoFim']" />
+                  </span>
+                  @if (gravacaoDaJornada().erros['noturnoFim']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Hora noturna reduzida</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="horaNoturna" placeholder="52:30" [attr.aria-invalid]="!!gravacaoDaJornada().erros['horaNoturna']" />
+                    <span class="unidade">min</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['horaNoturna']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Adicional noturno</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="numeric" formControlName="adicionalNoturno" placeholder="20" [attr.aria-invalid]="!!gravacaoDaJornada().erros['adicionalNoturno']" />
+                    <span class="unidade">%</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['adicionalNoturno']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+              </div>
+              @if (gravacaoDaJornada().mensagem; as mensagem) {
+                <p class="falha" role="alert">{{ mensagem }}</p>
+              }
+              <div class="acoes">
+                <button type="button" class="botao secundario" [disabled]="!jornadaMudou()" (click)="descartarJornada()">
+                  Descartar
+                </button>
+                <button type="submit" class="botao" [disabled]="!jornadaMudou() || gravacaoDaJornada().salvando">
+                  {{ gravacaoDaJornada().salvando ? 'Salvando…' : 'Salvar' }}
+                </button>
+              </div>
+            </form>
+          </section>
+
           <!-- Histórico de alterações (RN-12) -->
           <section class="cartao secao historico" aria-labelledby="titulo-historico">
             <h2 id="titulo-historico">Histórico de alterações</h2>

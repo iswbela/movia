@@ -59,6 +59,8 @@ h1 {
   }
 }
 
+// A jornada (047a) tem oito campos: ocupa a largura toda, como o histórico.
+#secao-jornada,
 .historico,
 .estado {
   grid-column: 1 / -1;

@@ -163,6 +163,17 @@ export const routes: Routes = [
           import('./motoristas/ficha-do-motorista').then((m) => m.FichaDoMotorista),
       },
       {
+        // Ponto dos motoristas (047a): a lista do mês e o espelho de cada motorista; o mês no endereço.
+        path: 'ponto',
+        title: 'Ponto · Movia',
+        loadComponent: () => import('./ponto/lista-do-ponto').then((m) => m.ListaDoPonto),
+      },
+      {
+        path: 'ponto/:motorista',
+        title: 'Espelho do ponto · Movia',
+        loadComponent: () => import('./ponto/espelho-do-ponto').then((m) => m.EspelhoDoPonto),
+      },
+      {
         path: 'clientes',
         title: 'Clientes e contratos · Movia',
         loadComponent: () =>
