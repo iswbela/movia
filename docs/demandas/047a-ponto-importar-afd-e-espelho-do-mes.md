@@ -1,7 +1,7 @@
 ---
 id: 047a
 titulo: Importar o arquivo do relógio de ponto e ver o espelho do mês de cada motorista, com horas trabalhadas, extras e noturnas
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [013a, 018f, 035, 045]
 telas: ["Ponto (nova, grupo Motoristas): lista do mês e espelho do motorista — design da etapa 2 da 047"]
@@ -77,8 +77,49 @@ Família 047: a (importar e ver), b (ajustar), c (infrações), d (fechar e expo
 - **Configurações (035):** seção "Jornada dos motoristas" (`PUT /api/configuracoes/jornada`), com versão e histórico.
 - **Frontend:** tela `/ponto` (lista do mês, barra do mês, modal Importar, não reconhecidos) e `/ponto/:motorista` (espelho com a régua de 24 h e as viagens); item "Ponto" no menu logo abaixo de Motoristas (só administrador, administrativo e diretor); seção nova nas Configurações.
 - **Dados de teste:** `scripts/gerar_afd_ficticio.py` gera o AFD fictício de setembro das viagens do seed (`backend/src/test/resources/ponto/AFD-ficticio-setembro.txt`).
-- **Riscos:** a regra de corte da jornada só por descanso de 11 h junta dois dias quando o descanso foi curto (o caso da 047c); o datas do seed local andam com o dia de hoje, então o AFD dos testes (D = 06/10/2026) não casa com as viagens do ambiente local sem gerar de novo com `--dia`.
+- **Riscos:** a regra de corte da jornada só por descanso de 11 h junta dois dias quando o descanso foi curto (o caso da 047c); as datas do seed local andam com o dia de hoje, então o AFD dos testes (D = 06/10/2026) não casa com as viagens do ambiente local sem gerar de novo com `--dia`.
 ## Notas do dev
+**Como testar à mão** (perfil local, com o seed):
+1. Gere o AFD do calendário do seed de hoje: `python scripts/gerar_afd_ficticio.py --dia AAAA-MM-DD --saida <pasta>/AFD.txt` (D = hoje; sem `--dia`, D = 06/10/2026, o dos testes, e o arquivo vai para `backend/src/test/resources/ponto/AFD-ficticio-setembro.txt`). O script imprime os casos: dupla pegada, viagem fora do ponto, batida faltando e jornada noturna, com o motorista e o dia.
+2. Entre como `patricia.moura@exemplo.com.br` (administrativo), abra **Ponto** no menu (logo abaixo de Motoristas), volte para setembro com ‹ e use "Importar arquivo do relógio". A prévia mostra novas, repetidas e o CPF não reconhecido (`***.***.*89-00`) sem gravar; "Importar N batidas" grava e mostra o resumo. Importar de novo: tudo repetido.
+3. Na lista: cartões (pendências, extras, noturnas), busca por nome, "Só com pendência", a barra do mês com a última importação e o link dos CPFs não reconhecidos. Clique num motorista para o espelho: régua de 24 h com trabalhado, intervalo, faixa noturna e as viagens (a fora do ponto, hachurada).
+4. `diretor.lessa@...` vê sem o botão; `julio.ramos@...` (tráfego) não tem o item e cai em "Acesso não autorizado". Em Configurações (admin), a seção "Jornada dos motoristas" muda as regras e entra no histórico.
+
+**Decisões tomadas**
+- **Corte da jornada [HIPÓTESE]:** além do descanso de 11 h (o mínimo da Fadiga, `LimitesDaFadiga`, para não ter dois números), uma jornada com os pares fechados termina quando a próxima batida cai em outro dia depois de 4 h sem batida. Sem isso, o descanso curto entre dois dias (9:50 do Paulo, o caso da 047c) juntaria os dois dias numa jornada só. A espera longa da dupla pegada no mesmo dia continua no mesmo dia (mesmo passando de 11 h, as jornadas do mesmo dia somam). Constante `CalculoDoPonto.VIRADA`.
+- **Viagem fora do ponto:** viagem concluída com saída e chegada reais (018f), sem as excluídas, que não cabe inteira num par de batidas; vale também para a viagem num dia sem batida. No dia incompleto não se confere (não há pares). A viagem vai para o dia da jornada que a cobre; sem jornada, para o dia da saída.
+- **Lista do mês:** entram os motoristas com batida ou viagem realizada no mês (o que dirigiu sem bater ponto também aparece, com a pendência). Mês sem nenhuma batida: estado vazio.
+- **Trabalhado** é a soma dos pares (RN-6), sem converter a hora noturna; o noturno sai à parte, em hora reduzida (`segundos ÷ hora noturna`), arredondado por dia.
+- **Importação em dois passos:** prévia (`/importacoes/previa`, nada gravado) e importação. As batidas entram com `on conflict do nothing` na chave (empresa, série, NSR); as contagens finais vêm do que o banco gravou. Registro da importação imutável, com a chave estrangeira das batidas diferida para ele já nascer com as contagens. "Não reconhecidas" conta batidas; a tela fala em CPFs ("1 CPF não reconhecido (44 batidas)").
+- **AFD:** cabeçalho tipo 1 obrigatório (dele sai o nº de série); marcações tipo 7 e tipo 3 da 671 (data com fuso e CPF) e tipo 3 da 1510 (data local; o campo de 12 dígitos é comparado como CPF, os 11 finais). Outros tipos e a linha de assinatura são ignorados. Marcação fora do layout recusa o arquivo inteiro ("Este arquivo não parece um AFD."). Até 10 MB.
+- **CPF** no ponto sempre no formato do design, `***.***.*89-00` (também o do motorista no espelho).
+- **Mês padrão** sem `?mes=`: o de hoje.
+- **Regras de jornada:** oito campos na seção nova das Configurações (só administrador, como as outras seções), com versão e histórico ("Jornada diária: 08:00 → 07:20"). A jornada semanal e o adicional noturno ficam gravados, mas a 047a ainda não os usa nos cálculos (RN-6 não pede).
+- **Menu:** desde a 042 não existe mais o grupo "Cadastros"; "Ponto" ficou no primeiro nível, logo abaixo de Motoristas, com ícone de relógio. O olho do título diz "Cadastros · Ponto", como no design.
+
+**Desvios do design (ficam para 047b–d):** sem gaveta do dia, sem "Fechar o mês"/"Reabrir"/selo "Aberto para ajustes", sem "Exportar", sem cartão e filtro de infrações, sem selos de infração e de ajuste; no modal, sem o quadro "em mês fechado". A linha do motorista mostra o CPF mascarado no lugar de "Linha · turno" (não há linha fixa por motorista no cadastro).
+
+**Testes por critério**
+- CA-1: `PontoComOSeedTest.ca01_…` (prévia sem gravar, importação com 2.733 novas, 0 repetidas e o CPF `***.***.*89-00` com 44 batidas); `ponto.spec.ts` "CA-1: o administrativo importa o AFD…"; e2e `ponto-047a.spec.ts`.
+- CA-2: `PontoComOSeedTest.ca02_…` (tudo repetido, lista igual); `ponto.spec.ts` "CA-2".
+- CA-3: `PontoComOSeedTest.ca03_…`; `ponto.spec.ts` "CA-3: cada motorista com trabalhado…" (busca e "Só com pendência").
+- CA-4: `CalculoDoPontoTest.ca4_…` (dois pares, intervalo fora do total); `PontoComOSeedTest.ca04_…`; `ponto.spec.ts` régua e espelho.
+- CA-5: `CalculoDoPontoTest.ca5_…`; `PontoComOSeedTest.ca05_…`; `ponto.spec.ts`; e2e.
+- CA-6: `CalculoDoPontoTest.ca6_…` (21:00–05:30 = 8:30, noturno 8:00 reduzido, no dia em que começou); `PontoComOSeedTest.ca06_…`; e2e.
+- RN-7 (viagem fora do ponto): `CalculoDoPontoTest.rn7_…`; `PontoComOSeedTest.ca06b_…`.
+- CA-7: `PontoComOSeedTest.ca07_…` (a empresa B importa o AFD da A: tudo não reconhecido; não vê as batidas nem o espelho da A, 404); `CatalogoRlsTest` com as três tabelas novas (RLS forçado, política e índice).
+- CA-8: `PontoComOSeedTest.ca08_…` (diretor 200 na leitura e 403 na importação; tráfego 403); `ponto.spec.ts` "CA-8" (menu e botão); e2e.
+- CA-9: `LeitorDeAfdTest.ca9_…`; `PontoComOSeedTest.ca09_…` (422 "Este arquivo não parece um AFD.", mês vazio); `ponto.spec.ts` (carregando, erro com "Tentar de novo", vazio, arquivo inválido).
+- CA-10: `PontoComOSeedTest.ca10_…` (histórico com autor, quando e contagens).
+- RN-5 (Configurações): `ConfiguracoesApiTest.jornada047a_…`; `configuracoes.spec.ts` "047a (RN-5)"; `CalculoDoPontoTest.rn5_…`.
+
+**Verificação (23/10/2026, `scripts/verificar.sh`):** backend `./mvnw verify` verde; frontend lint e build verdes, testes 95 de 96 arquivos (a falha é `alertas.spec.ts`, 033a CA-4, por data, abaixo); ponta a ponta 100 passaram, 2 instáveis (um era o `ponto-047a`, que passou de novo e ganhou tempo maior na importação) e 17 falharam, todos fora desta demanda (dados que andam com a data: contadores de ônibus e motoristas, sugestão da escala, mapa, viagens de hoje; seletores ambíguos em `motoristas.spec.ts` e `plataforma.spec.ts`; cor do item ativo em `casca-038`). Rodados de novo depois do ajuste: `ponto-047a.spec.ts` e `configuracoes.spec.ts`, 6 de 6.
+
+**Débitos técnicos**
+- O AFD dos testes segue o calendário do dia da massa (D = 06/10/2026). No ambiente local o seed usa D = hoje: gere outro com `--dia` para as viagens baterem com as batidas.
+- `VIRADA` (4 h) é constante; se a empresa precisar, vira regra de jornada.
+- O histórico das importações está na auditoria (entidade `ponto_importacao`, com quem, quando e contagens) e a barra mostra a última; não há tela com a lista de todas as importações.
+- `alertas.spec.ts` (033a, CA-4) falha a partir de 21/10/2026 porque digita a validade fixa 20/10/2026, que já passou; não é desta demanda.
 
 <!-- ===== Seções do QA ===== -->
 

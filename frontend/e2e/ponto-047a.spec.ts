@@ -32,10 +32,13 @@ test('047a CA-1, CA-3, CA-5 e CA-6: o administrativo importa o AFD de setembro e
   await page.getByRole('button', { name: 'Importar arquivo do relógio' }).first().click();
   const modal = page.getByRole('dialog', { name: 'Importar arquivo do relógio' });
   await modal.locator('input[type=file]').setInputFiles(AFD);
-  await expect(modal.locator('.contas')).toContainText('***.***.*89-00');
+  // A primeira leitura do arquivo compila a tela e aquece o backend: numa máquina ocupada passa de 10 s.
+  await expect(modal.locator('.contas')).toContainText('***.***.*89-00', { timeout: ENTRADA });
   await modal.locator('footer').getByRole('button', { name: /^Importar/ }).click();
+  // A importação grava as quase 2.800 batidas uma a uma: também pode passar de 10 s.
   await expect(modal.getByRole('status')).toContainText(
     /[\d.]+ batidas? novas? · [\d.]+ repetidas? · 1 CPF não reconhecido \(44 batidas\)/,
+    { timeout: ENTRADA },
   );
   await modal.getByRole('button', { name: 'Fechar' }).click();
 
