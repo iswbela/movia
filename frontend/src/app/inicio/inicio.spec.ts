@@ -423,7 +423,7 @@ describe('Início no layout de painel', () => {
       'Crítico',
     ]);
     expect(limpo(itens[0].querySelector('b'))).toBe('1011 parado por documento');
-    expect(itens[0].getAttribute('href')).toBe('/cadastros/onibus/o1011?aba=documentos');
+    expect(itens[0].getAttribute('href')).toBe('/onibus/o1011?aba=documentos');
     expect(itens[0].getAttribute('aria-label')).toMatch(/^Ver documentos: Ônibus 1011 está parado/);
     expect(itens[0].title).toBe('Ver documentos');
   });
