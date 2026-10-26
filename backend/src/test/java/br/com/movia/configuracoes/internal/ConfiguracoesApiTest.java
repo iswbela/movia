@@ -220,6 +220,49 @@ class ConfiguracoesApiTest extends TesteIntegrado {
 		}
 	}
 
+	// --- 047c: limites das infrações, na mesma seção ---
+
+	@Test
+	void jornada047c_limitesComPadroes_salvaComHistorico_eValida() throws Exception {
+		ClienteDaApi marcela = pessoa(empresa, "Marcela Bastos", "marcela", "administrador");
+		String antes = ler(marcela);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.direcaoContinua")).isEqualTo(240);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.pausaDaDirecao")).isEqualTo(30);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.intervaloMinimo")).isEqualTo(60);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.jornadaComIntervalo")).isEqualTo(360);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.extraMaxima")).isEqualTo(120);
+		int versao = JsonPath.read(antes, "$.jornada.versao");
+		String regras = """
+				"jornadaDiaria": 480, "jornadaSemanal": 2640, "extraUtil": 50, "extraDomingo": 100,
+				 "noturnoInicio": 1320, "noturnoFim": 300, "horaNoturna": 3150, "adicionalNoturno": 20""";
+
+		MockHttpServletResponse invalido = chamar(marcela, put("/api/configuracoes/jornada"), "{" + regras + """
+				, "direcaoContinua": 30, "pausaDaDirecao": 0, "intervaloMinimo": 300, "jornadaComIntervalo": 800,
+				 "extraMaxima": 800, "versao": %d}""".formatted(versao));
+		assertThat(erro(invalido, "direcaoContinua")).isEqualTo("Use de 01:00 a 12:00.");
+		assertThat(erro(invalido, "pausaDaDirecao")).isEqualTo("Use de 00:05 a 04:00.");
+		assertThat(erro(invalido, "intervaloMinimo")).isEqualTo("Use de 00:05 a 04:00.");
+		assertThat(erro(invalido, "jornadaComIntervalo")).isEqualTo("Use de 01:00 a 12:00.");
+		assertThat(erro(invalido, "extraMaxima")).isEqualTo("Use de 00:00 a 12:00.");
+
+		MockHttpServletResponse r = chamar(marcela, put("/api/configuracoes/jornada"), "{" + regras + """
+				, "direcaoContinua": 210, "pausaDaDirecao": 30, "intervaloMinimo": 60, "jornadaComIntervalo": 360,
+				 "extraMaxima": 90, "versao": %d}""".formatted(versao));
+		assertThat(r.getStatus()).isEqualTo(200);
+		assertThat(json(r, "$.jornada.direcaoContinua")).isEqualTo("210");
+		assertThat(json(r, "$.jornada.extraMaxima")).isEqualTo("90");
+		assertThat(JsonPath.<List<String>>read(historico(marcela, 0), "$.itens[0].linhas"))
+			.containsExactly("Direção contínua: 04:00 → 03:30", "Extra máxima no dia: 02:00 → 01:30");
+
+		// A tela de antes da 047c, sem os limites: eles ficam como estão.
+		MockHttpServletResponse semLimites = chamar(marcela, put("/api/configuracoes/jornada"),
+				"{" + regras.replace("\"jornadaDiaria\": 480", "\"jornadaDiaria\": 470") + ", \"versao\": %d}"
+					.formatted(versao + 1));
+		assertThat(semLimites.getStatus()).isEqualTo(200);
+		assertThat(json(semLimites, "$.jornada.direcaoContinua")).isEqualTo("210");
+		assertThat(json(semLimites, "$.jornada.jornadaDiaria")).isEqualTo("470");
+	}
+
 	// --- apoio ---
 
 	String email(String apelido) {

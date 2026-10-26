@@ -45,6 +45,10 @@ class ServicoDeConfiguracoes {
 	static final String HORARIO_FORA = "Use um horário de 00:00 a 23:59.";
 	static final String NOTURNO_IGUAL = "O início e o fim do noturno precisam ser diferentes.";
 	static final String HORA_NOTURNA_FORA = "Use de 30:00 a 60:00.";
+	static final String DIRECAO_FORA = "Use de 01:00 a 12:00.";
+	static final String PAUSA_FORA = "Use de 00:05 a 04:00.";
+	static final String JORNADA_COM_INTERVALO_FORA = "Use de 01:00 a 12:00.";
+	static final String EXTRA_MAXIMA_FORA = "Use de 00:00 a 12:00.";
 
 	/**
 	 * Campos gravados no histórico; o texto da linha é montado na leitura. Nome, telefone e logo saíram das
@@ -66,6 +70,11 @@ class ServicoDeConfiguracoes {
 	static final String NOTURNO_FIM = "noturno_fim";
 	static final String HORA_NOTURNA = "hora_noturna";
 	static final String ADICIONAL_NOTURNO = "adicional_noturno";
+	static final String DIRECAO_CONTINUA = "direcao_continua";
+	static final String PAUSA_DA_DIRECAO = "pausa_da_direcao";
+	static final String INTERVALO_MINIMO = "intervalo_minimo";
+	static final String JORNADA_COM_INTERVALO = "jornada_com_intervalo";
+	static final String EXTRA_MAXIMA = "extra_maxima";
 
 	record Empresa(String codigo, String nome, String telefone, UUID logo, int versao) {
 	}
@@ -76,9 +85,18 @@ class ServicoDeConfiguracoes {
 	record Preventiva(int km, int dias, int versao) {
 	}
 
-	/** Regras de jornada dos motoristas (047a, RN-5): minutos, percentuais e a hora noturna em segundos. */
+	/**
+	 * Regras de jornada dos motoristas (047a, RN-5): minutos, percentuais e a hora noturna em segundos; e os limites
+	 * das infrações (047c), em minutos.
+	 */
 	record Jornada(int jornadaDiaria, int jornadaSemanal, int extraUtil, int extraDomingo, int noturnoInicio,
-			int noturnoFim, int horaNoturna, int adicionalNoturno, int versao) {
+			int noturnoFim, int horaNoturna, int adicionalNoturno, int direcaoContinua, int pausaDaDirecao,
+			int intervaloMinimo, int jornadaComIntervalo, int extraMaxima, int versao) {
+	}
+
+	/** Os limites das infrações pedidos (047c), em minutos; nulo fica como está. */
+	record LimitesPedidos(Integer direcaoContinua, Integer pausaDaDirecao, Integer intervaloMinimo,
+			Integer jornadaComIntervalo, Integer extraMaxima) {
 	}
 
 	record Configuracoes(Empresa empresa, Prazos prazos, Preventiva preventiva, Jornada jornada) {
@@ -130,7 +148,9 @@ class ServicoDeConfiguracoes {
 				new Empresa(d.codigo(), d.nome(), d.telefone(), d.logo() == null ? null : d.logo().id(), d.versao()),
 				new Prazos(f.criticoDias(), f.atencaoDias(), f.versao()), new Preventiva(l.km(), l.dias(), l.versao()),
 				new Jornada(j.jornadaDiaria(), j.jornadaSemanal(), j.extraUtil(), j.extraDomingo(), j.noturnoInicio(),
-						j.noturnoFim(), j.horaNoturna(), j.adicionalNoturno(), j.versao()));
+						j.noturnoFim(), j.horaNoturna(), j.adicionalNoturno(), j.limites().direcaoContinua(),
+						j.limites().pausaDaDirecao(), j.limites().intervaloMinimo(), j.limites().jornadaComIntervalo(),
+						j.limites().extraMaxima(), j.versao()));
 	}
 
 	// --- Prazos dos documentos (RN-7 e RN-8) ---
@@ -205,8 +225,24 @@ class ServicoDeConfiguracoes {
 	// --- Jornada dos motoristas (047a, RN-5) ---
 
 	Configuracoes salvarJornada(Integer diaria, Integer semanal, Integer extraUtil, Integer extraDomingo,
-			Integer noturnoInicio, Integer noturnoFim, Integer horaNoturna, Integer adicionalNoturno, int versao) {
+			Integer noturnoInicio, Integer noturnoFim, Integer horaNoturna, Integer adicionalNoturno,
+			LimitesPedidos limites, int versao) {
 		Map<String, String> erros = new LinkedHashMap<>();
+		if (limites.direcaoContinua() != null && fora(limites.direcaoContinua(), 60, 720)) {
+			erros.put("direcaoContinua", DIRECAO_FORA);
+		}
+		if (limites.pausaDaDirecao() != null && fora(limites.pausaDaDirecao(), 5, 240)) {
+			erros.put("pausaDaDirecao", PAUSA_FORA);
+		}
+		if (limites.intervaloMinimo() != null && fora(limites.intervaloMinimo(), 5, 240)) {
+			erros.put("intervaloMinimo", PAUSA_FORA);
+		}
+		if (limites.jornadaComIntervalo() != null && fora(limites.jornadaComIntervalo(), 60, 720)) {
+			erros.put("jornadaComIntervalo", JORNADA_COM_INTERVALO_FORA);
+		}
+		if (limites.extraMaxima() != null && fora(limites.extraMaxima(), 0, 720)) {
+			erros.put("extraMaxima", EXTRA_MAXIMA_FORA);
+		}
 		if (fora(diaria, 60, 720)) {
 			erros.put("jornadaDiaria", JORNADA_DIARIA_FORA);
 		}
@@ -249,17 +285,33 @@ class ServicoDeConfiguracoes {
 			mudou(alteracoes, NOTURNO_FIM, atual.noturnoFim(), noturnoFim);
 			mudou(alteracoes, HORA_NOTURNA, atual.horaNoturna(), horaNoturna);
 			mudou(alteracoes, ADICIONAL_NOTURNO, atual.adicionalNoturno(), adicionalNoturno);
+			RegrasDaJornada.Limites antes = atual.limites();
+			RegrasDaJornada.Limites depois = new RegrasDaJornada.Limites(
+					ouAtual(limites.direcaoContinua(), antes.direcaoContinua()),
+					ouAtual(limites.pausaDaDirecao(), antes.pausaDaDirecao()),
+					ouAtual(limites.intervaloMinimo(), antes.intervaloMinimo()),
+					ouAtual(limites.jornadaComIntervalo(), antes.jornadaComIntervalo()),
+					ouAtual(limites.extraMaxima(), antes.extraMaxima()));
+			mudou(alteracoes, DIRECAO_CONTINUA, antes.direcaoContinua(), depois.direcaoContinua());
+			mudou(alteracoes, PAUSA_DA_DIRECAO, antes.pausaDaDirecao(), depois.pausaDaDirecao());
+			mudou(alteracoes, INTERVALO_MINIMO, antes.intervaloMinimo(), depois.intervaloMinimo());
+			mudou(alteracoes, JORNADA_COM_INTERVALO, antes.jornadaComIntervalo(), depois.jornadaComIntervalo());
+			mudou(alteracoes, EXTRA_MAXIMA, antes.extraMaxima(), depois.extraMaxima());
 			if (alteracoes.isEmpty()) {
 				return lerNaTransacao();
 			}
 			RegrasDaJornada.Regras novas = new RegrasDaJornada.Regras(diaria, semanal, extraUtil, extraDomingo,
-					noturnoInicio, noturnoFim, horaNoturna, adicionalNoturno, versao);
+					noturnoInicio, noturnoFim, horaNoturna, adicionalNoturno, depois, versao);
 			if (atual.versao() != versao || !jornada.gravar(novas, versao)) {
 				throw ProblemaDeConfiguracoes.conflito();
 			}
 			registrar("jornada", alteracoes);
 			return lerNaTransacao();
 		});
+	}
+
+	private static int ouAtual(Integer pedido, int atual) {
+		return pedido == null ? atual : pedido;
 	}
 
 	private static boolean fora(Integer valor, int minimo, int maximo) {
@@ -321,6 +373,12 @@ class ServicoDeConfiguracoes {
 			case NOTURNO_FIM -> "Noturno termina às: " + horas(a.antes()) + " → " + horas(a.depois());
 			case HORA_NOTURNA -> "Hora noturna: " + horas(a.antes()) + " → " + horas(a.depois());
 			case ADICIONAL_NOTURNO -> "Adicional noturno: " + a.antes() + "% → " + a.depois() + "%";
+			case DIRECAO_CONTINUA -> "Direção contínua: " + horas(a.antes()) + " → " + horas(a.depois());
+			case PAUSA_DA_DIRECAO -> "Pausa que zera a direção: " + horas(a.antes()) + " → " + horas(a.depois());
+			case INTERVALO_MINIMO -> "Intervalo mínimo: " + horas(a.antes()) + " → " + horas(a.depois());
+			case JORNADA_COM_INTERVALO -> "Intervalo obrigatório acima de: " + horas(a.antes()) + " → "
+					+ horas(a.depois());
+			case EXTRA_MAXIMA -> "Extra máxima no dia: " + horas(a.antes()) + " → " + horas(a.depois());
 			default -> a.campo() + ": " + traco(a.antes()) + " → " + traco(a.depois());
 		};
 	}

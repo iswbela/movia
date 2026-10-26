@@ -35,9 +35,14 @@ class ConfiguracoesController {
 	record PedidoDaPreventiva(Integer km, Integer dias, int versao) {
 	}
 
-	/** Minutos (jornadas e horários), percentuais e a hora noturna em segundos (047a, RN-5). */
+	/**
+	 * Minutos (jornadas e horários), percentuais e a hora noturna em segundos (047a, RN-5), e os limites das infrações
+	 * em minutos (047c); sem um limite (a tela de antes da 047c), ele fica como está.
+	 */
 	record PedidoDaJornada(Integer jornadaDiaria, Integer jornadaSemanal, Integer extraUtil, Integer extraDomingo,
-			Integer noturnoInicio, Integer noturnoFim, Integer horaNoturna, Integer adicionalNoturno, int versao) {
+			Integer noturnoInicio, Integer noturnoFim, Integer horaNoturna, Integer adicionalNoturno,
+			Integer direcaoContinua, Integer pausaDaDirecao, Integer intervaloMinimo, Integer jornadaComIntervalo,
+			Integer extraMaxima, int versao) {
 	}
 
 	private final ServicoDeConfiguracoes servico;
@@ -68,7 +73,10 @@ class ConfiguracoesController {
 	@PreAuthorize(SO_ADMINISTRADOR)
 	Configuracoes salvarJornada(@RequestBody PedidoDaJornada p) {
 		return servico.salvarJornada(p.jornadaDiaria(), p.jornadaSemanal(), p.extraUtil(), p.extraDomingo(),
-				p.noturnoInicio(), p.noturnoFim(), p.horaNoturna(), p.adicionalNoturno(), p.versao());
+				p.noturnoInicio(), p.noturnoFim(), p.horaNoturna(), p.adicionalNoturno(),
+				new ServicoDeConfiguracoes.LimitesPedidos(p.direcaoContinua(), p.pausaDaDirecao(), p.intervaloMinimo(),
+						p.jornadaComIntervalo(), p.extraMaxima()),
+				p.versao());
 	}
 
 	@GetMapping("/historico")
