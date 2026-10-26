@@ -1,7 +1,7 @@
 ---
 id: 047c
 titulo: Ver as infrações da jornada no ponto e nos Alertas
-status: em_desenvolvimento
+status: em_revisao
 prioridade: MVP
 depende_de: [047a, 033a, 045]
 telas: ["Ponto: selos de infração na lista e no espelho", "Alertas (033a)"]
@@ -92,6 +92,8 @@ Bloquear a escala por jornada (a 045b já bloqueia pelo descanso), tempo de espe
 - CA-7: `InfracoesDoPontoComOSeedTest.ca07_…` (a correção da 047b tira a infração do espelho, da lista e dos Alertas); e2e (desfazer as batidas tira as infrações dos Alertas).
 - CA-8: `InfracoesDoPontoComOSeedTest.ca08_…` (a empresa B não vê nada da A, nem nos Alertas; o tráfego recebe 403) e `ca06b_…`; e2e "047c CA-8".
 - Limites nas Configurações: `ConfiguracoesApiTest.jornada047c_…` (padrões, validação, histórico, a tela antiga não apaga); `InfracoesDoPontoComOSeedTest.zz_…` (o limite novo muda a infração na próxima leitura); `CalculoDoPontoTest.rn_047c_…`; `configuracoes.spec.ts` "047c".
+
+**Verificação (26/10/2026):** backend compilado (`mvnw test-compile`), `ModulosTest` (fronteiras do Modulith) e os testes sem banco do ponto (`CalculoDoPontoTest`, 24 de 24; `AjustesDoPontoTest`; `LeitorDeAfdTest`) verdes. Frontend: lint e build verdes; testes 1.176 de 1.177 (a falha é `alertas.spec.ts`, 033a CA-4, a da `main`, pela data vencida). **Não rodaram** os testes com banco (Testcontainers: `InfracoesDoPontoComOSeedTest`, `PontoComOSeedTest`, `AjustesDoPontoComOSeedTest`, `ConfiguracoesApiTest`, `AlertasComOSeedTest`) nem o ponta a ponta (`ponto-047c.spec.ts`, `alertas.spec.ts`), porque o Docker Desktop estava parado na máquina; os casos esperados da massa foram conferidos por uma simulação do cálculo sobre o AFD novo (só Paulo 30/09, Márcio 07/09, Ronaldo 07/09 e Bruno 05/09). Rodar `scripts/verificar.sh` antes do merge.
 
 **Débitos técnicos**
 - O sino e a tela de Alertas recalculam as infrações dos 7 dias a cada leitura (6 consultas por empresa). Se pesar, dá para guardar em cache por empresa e dia.
