@@ -36,8 +36,13 @@ test('013a CA-4: contadores, total, página 1 e rodapé', async ({ page }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await abrirMotoristas(page);
   await expect(page.locator('.contadores')).toContainText('31 motoristas');
-  await expect(page.locator('.contadores')).toContainText('23 com CNH D');
-  await expect(page.locator('.contadores')).toContainText('8 com CNH E');
+  // 011b: o contador "não pode dirigir" entra logo depois de "N motoristas".
+  expect((await page.locator('.contadores .contador').allTextContents()).map((t) => t.trim())).toEqual([
+    '31 motoristas',
+    '1 não pode dirigir',
+    '23 com CNH D',
+    '8 com CNH E',
+  ]);
   await expect(page.getByRole('heading', { name: 'Motoristas cadastrados' })).toBeVisible();
   await expect(page.locator('.titulo-da-tabela .total')).toHaveText('31 motoristas');
   expect(await nomesDaPagina(page)).toEqual([
@@ -314,7 +319,7 @@ test('013a CA-2: manutenção, cliente e motorista sem acesso (menu, link direto
   expect(contarHistorico(ROGERIO, 'leitura')).toBe(leiturasAntes);
 });
 
-test('013a CA-13: conteúdo da ficha de Rogério Campos, sem estado; Rafael Freitas sem "férias"', async ({ page }) => {
+test('013a CA-13 (com a 011b): conteúdo da ficha de Rogério Campos, com o estado dos documentos; Rafael Freitas sem "férias"', async ({ page }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   const resposta = page.waitForResponse((r) => r.url().endsWith(`/api/motoristas/${ROGERIO}`));
   await page.goto(`/cadastros/motoristas/${ROGERIO}`);
@@ -323,9 +328,11 @@ test('013a CA-13: conteúdo da ficha de Rogério Campos, sem estado; Rafael Frei
   await expect(page.locator('.identidade .rotulo')).toHaveText('Motorista');
   await expect(page.getByRole('heading', { level: 1, name: 'Rogério Campos' })).toBeVisible();
   await expect(page.locator('.identidade .linha')).toHaveText('CNH categoria D · admissão em 24/09/2012');
-  await expect(page.locator('.quadro')).toContainText(
-    'Se o motorista pode dirigir ou não pode ser escalado vai aparecer aqui quando a CNH, o curso de transporte coletivo e o exame toxicológico estiverem no sistema, com as validades.',
+  // 011b (RN-3): o texto neutro da 013a (RN-23) deu lugar ao estado calculado pelos documentos.
+  await expect(page.locator('.quadro')).toHaveText(
+    /Não pode dirigir por documento vencido: exame toxicológico \(venceu em 05\/10\/2026\)\./,
   );
+  await expect(page.locator('.topo .situacao')).toHaveText('■Não pode dirigir');
   const dados = page.locator('dl.dados');
   const valor = (rotulo: string) => dados.locator('div', { has: page.locator('dt', { hasText: new RegExp(`^${rotulo}$`) }) }).locator('dd');
   await expect(valor('Nome')).toHaveText('Rogério Campos');
@@ -344,7 +351,8 @@ test('013a CA-13: conteúdo da ficha de Rogério Campos, sem estado; Rafael Frei
     'Admissão',
   ]);
   const texto = (await page.locator('main').textContent()) ?? '';
-  for (const proibido of ['Pode dirigir', 'Não pode ser escalado', 'toxicológico vencido', 'Validade', 'validade:']) {
+  // 011b: "Não pode ser escalado" foi trocado por "Não pode dirigir" (P-1); a validade fica na aba Documentos.
+  for (const proibido of ['Não pode ser escalado', 'Validade', 'validade:']) {
     expect(texto).not.toContain(proibido);
   }
   expect(JSON.stringify(corpo)).not.toMatch(/00933990731|009\.339\.907-31|00000094535/);
@@ -359,6 +367,7 @@ test('013a CA-13: conteúdo da ficha de Rogério Campos, sem estado; Rafael Frei
       'id',
       'motivoDesativacao',
       'nome',
+      'situacaoDocumental',
       'telefone',
       'versao',
     ].sort(),

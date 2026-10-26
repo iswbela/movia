@@ -183,7 +183,8 @@ test('013b CA-1: desativado fora da lista, dos contadores e do total; filtro Sit
   await expect(page.locator('.contadores')).toContainText('22 com CNH D');
   await expect(page.locator('.contadores')).toContainText('8 com CNH E');
   await expect(page.locator('.titulo-da-tabela .total')).toHaveText('30 motoristas');
-  await expect(page.locator('tbody td.situacao-da-linha').first()).toHaveText('●Ativo');
+  // 011b: o chip "Ativo" virou o estado calculado ("✓ Pode dirigir" para Ademir Pereira).
+  await expect(page.locator('tbody td.situacao-da-linha').first()).toHaveText('✓Pode dirigir');
   await expect(page.locator('tbody td.situacao-da-linha', { hasText: 'Desativado' })).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Filtros/ }).click();
@@ -201,8 +202,11 @@ test('013b CA-1: desativado fora da lista, dos contadores e do total; filtro Sit
   const corDoNome = await linhas.first().locator('td.nome').evaluate((td) => getComputedStyle(td).color);
   test.info().annotations.push({ type: 'esmaecido', description: `opacity=${opacidade} cor=${corDoNome}` });
 
+  // 011b: a opção "Ativos" virou "Pode dirigir" e "Não pode dirigir".
   await page.locator('.chips').getByRole('button', { name: /Situação/ }).click();
-  await menu.locator('label.opcao', { hasText: 'Ativos' }).click();
+  for (const rotulo of [/^Pode dirigir$/, /^Não pode dirigir$/]) {
+    await menu.locator('label.opcao').filter({ has: page.locator('.rotulo-opcao', { hasText: rotulo }) }).click();
+  }
   await menu.getByRole('button', { name: 'Pronto' }).click();
   await expect(page.locator('.titulo-da-tabela .total')).toHaveText(/^31 motoristas/);
   expect(await todosOsNomes(page)).toHaveLength(31);
@@ -295,7 +299,7 @@ test('013b CA-20: o admin reativa pelo ⋯ da lista; segunda reativação é 409
 
   const leandro = LEANDRO();
   await abrirFicha(page, leandro, 'Leandro Fernandes');
-  await expect(page.locator('.topo .situacao')).toHaveText('●Ativo');
+  await expect(page.locator('.topo .situacao')).toHaveText('✓Pode dirigir');
   await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
   await expect(page.locator('.historico .entrada').first()).toContainText('Reativou o cadastro');
 
@@ -337,7 +341,7 @@ test('013b CA-5: o admin cadastra Lívia Moreira', async ({ page }) => {
   await expect(linha.locator('td.telefone')).toHaveText('(31) 98877-6655');
   await expect(linha.locator('td.categoria')).toHaveText('D');
   await expect(linha.locator('td.admissao')).toHaveText('01/10/2026');
-  await expect(linha.locator('.situacao')).toHaveText('●Ativo');
+  await expect(linha.locator('.situacao')).toHaveText('✓Pode dirigir');
 
   const livia = idDoMotorista('Lívia Moreira');
   const criacao = sql(`select alteracoes::text from movia.historico where registro_id = '${livia}' and operacao = 'criacao'`);

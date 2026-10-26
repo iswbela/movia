@@ -139,3 +139,55 @@ export const JPG = Buffer.from(
   '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
   'base64',
 );
+
+// ===== Motorista (011b) =====
+
+export function idDoTipoDeMotorista(nome: string, empresa = IML): string {
+  return sql(
+    `select id from movia.tipo_documento where nome = '${nome}' and dono_tipo = 'motorista' and empresa_id = '${empresa}'`,
+  );
+}
+
+/** Documento atual de um tipo no motorista: id|validade|arquivo_chave|arquivo_nome. */
+export function documentoDoMotorista(motorista: string, tipo: string, empresa = IML): string {
+  return sql(`
+    select d.id || '|' || d.validade || '|' || coalesce(d.arquivo_chave, '') || '|' || coalesce(d.arquivo_nome, '')
+      from movia.documento d
+     where d.atual and d.dono_id = '${motorista}' and d.tipo_id = '${idDoTipoDeMotorista(tipo, empresa)}'`);
+}
+
+/** Abre a ficha do motorista pelo endereço (a aba Documentos com `?aba=documentos`). */
+export async function abrirFichaDoMotorista(page: Page, id: string, nome: string, aba?: 'documentos') {
+  await page.goto(`/cadastros/motoristas/${id}${aba ? '?aba=documentos' : ''}`);
+  await expect(page.locator('b[aria-current="page"]')).toHaveText(nome);
+  if (aba) {
+    await expect(page.locator('mv-aba-documentos tbody tr').first()).toBeVisible();
+  } else {
+    await expect(page.locator('.quadro')).toBeVisible();
+  }
+}
+
+export async function abrirListaDeMotoristas(page: Page) {
+  await page.goto('/cadastros/motoristas');
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+}
+
+/** Envio multipart direto à API do motorista, com a sessão e o CSRF da página. */
+export async function registrarNoMotorista(
+  page: Page,
+  motorista: string,
+  campos: Record<string, string>,
+  arquivo?: { name: string; mimeType: string; buffer: Buffer },
+): Promise<APIResponse> {
+  const xsrf = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+  const multipart: Record<string, string | { name: string; mimeType: string; buffer: Buffer }> = {
+    ...campos,
+  };
+  if (arquivo) {
+    multipart['arquivo'] = arquivo;
+  }
+  return page.request.post(`/api/motoristas/${motorista}/documentos`, {
+    headers: { 'X-XSRF-TOKEN': xsrf },
+    multipart,
+  });
+}
