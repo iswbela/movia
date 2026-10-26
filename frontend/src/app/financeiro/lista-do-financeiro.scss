@@ -4,6 +4,7 @@
 .contas {
   padding: 0;
   overflow: hidden;
+  scroll-margin-top: var(--mv-fin-recuo-da-rolagem, 84px);
 }
 
 .contas-topo {

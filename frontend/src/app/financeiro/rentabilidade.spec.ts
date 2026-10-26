@@ -656,6 +656,51 @@ describe('Rentabilidade: a tela (030c)', () => {
     }
   });
 
+  it('?ver=rentabilidade espera a rentabilidade chegar e ser desenhada antes de rolar', async () => {
+    const rolar = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = rolar;
+    try {
+      await abrir('/financeiro?ver=rentabilidade');
+      http.expectOne('/api/financeiro').flush(PAINEL);
+      http.expectOne('/api/financeiro/caixa').flush(CAIXA);
+      await atualizar();
+      await new Promise((r) => setTimeout(r));
+      expect(secao().querySelector('[aria-label="Carregando a rentabilidade"]')).not.toBeNull();
+      expect(rolar).not.toHaveBeenCalled();
+
+      http.expectOne('/api/rentabilidade').flush(RENTABILIDADE);
+      await atualizar();
+      await new Promise((r) => setTimeout(r));
+      expect(rolar).toHaveBeenCalledTimes(1);
+      const alvo = rolar.mock.contexts[0] as HTMLElement;
+      expect(alvo.id).toBe('fin-rent');
+      expect(alvo.querySelectorAll('.linha.contrato').length).toBeGreaterThan(0);
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('?ver=rentabilidade também rola quando a rentabilidade falha', async () => {
+    const rolar = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = rolar;
+    try {
+      await abrir('/financeiro?ver=rentabilidade');
+      http.expectOne('/api/financeiro').flush(PAINEL);
+      http.expectOne('/api/financeiro/caixa').flush(CAIXA);
+      http
+        .expectOne('/api/rentabilidade')
+        .flush(null, { status: 500, statusText: 'Internal Server Error' });
+      await atualizar();
+      await new Promise((r) => setTimeout(r));
+      expect(rolar).toHaveBeenCalledTimes(1);
+      expect((rolar.mock.contexts[0] as HTMLElement).id).toBe('fin-rent');
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   it('CA-9: tráfego, manutenção e cliente veem "Acesso não autorizado" e nada é pedido à API', async () => {
     for (const perfil of ['trafego', 'manutencao', 'cliente']) {
       TestBed.resetTestingModule();
