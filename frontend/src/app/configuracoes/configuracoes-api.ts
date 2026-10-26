@@ -25,7 +25,10 @@ export interface LimitesDaPreventiva {
   versao: number;
 }
 
-/** Regras de jornada dos motoristas (047a, RN-5): minutos, percentuais e a hora noturna em segundos. */
+/**
+ * Regras de jornada dos motoristas (047a, RN-5): minutos, percentuais e a hora noturna em segundos; e os limites
+ * das infrações (047c), em minutos.
+ */
 export interface JornadaDosMotoristas {
   jornadaDiaria: number;
   jornadaSemanal: number;
@@ -35,6 +38,16 @@ export interface JornadaDosMotoristas {
   noturnoFim: number;
   horaNoturna: number;
   adicionalNoturno: number;
+  /** Mais que isto dirigindo sem a pausa é "Direção contínua" (047c, RN-2). */
+  direcaoContinua: number;
+  /** A pausa entre viagens que zera a conta da direção. */
+  pausaDaDirecao: number;
+  /** O intervalo que a jornada longa precisa ter (RN-3). */
+  intervaloMinimo: number;
+  /** Acima disto trabalhado no dia, a jornada precisa do intervalo mínimo. */
+  jornadaComIntervalo: number;
+  /** Mais que isto de extra no dia é infração (RN-4). */
+  extraMaxima: number;
   versao: number;
 }
 
@@ -81,6 +94,9 @@ export const MENSAGENS = {
   horarioFora: 'Use um horário de 00:00 a 23:59.',
   noturnoIgual: 'O início e o fim do noturno precisam ser diferentes.',
   horaNoturnaFora: 'Use de 30:00 a 60:00.',
+  duracaoFora: 'Use de 01:00 a 12:00.',
+  pausaFora: 'Use de 00:05 a 04:00.',
+  extraMaximaFora: 'Use de 00:00 a 12:00.',
 } as const;
 
 /** Tamanho máximo do logo (035, RN-6). */
@@ -249,6 +265,22 @@ export function errosDaJornada(
   }
   if (fora(j.adicionalNoturno, 0, 200)) {
     erros.adicionalNoturno = MENSAGENS.percentualFora;
+  }
+  // 047c: os limites das infrações.
+  if (fora(j.direcaoContinua, 60, 720)) {
+    erros.direcaoContinua = MENSAGENS.duracaoFora;
+  }
+  if (fora(j.pausaDaDirecao, 5, 240)) {
+    erros.pausaDaDirecao = MENSAGENS.pausaFora;
+  }
+  if (fora(j.intervaloMinimo, 5, 240)) {
+    erros.intervaloMinimo = MENSAGENS.pausaFora;
+  }
+  if (fora(j.jornadaComIntervalo, 60, 720)) {
+    erros.jornadaComIntervalo = MENSAGENS.duracaoFora;
+  }
+  if (fora(j.extraMaxima, 0, 720)) {
+    erros.extraMaxima = MENSAGENS.extraMaximaFora;
   }
   return erros;
 }

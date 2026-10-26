@@ -14,6 +14,7 @@ import {
   PontoService,
   TotaisDoMotorista,
   horas,
+  infracoes,
   iniciaisDe,
   mesDe,
   mesValido,
@@ -26,12 +27,13 @@ import {
   tituloDoMes,
 } from './ponto-api';
 
-type Filtro = 'todos' | 'pendencia';
+type Filtro = 'todos' | 'pendencia' | 'infracao';
 
 /**
  * Ponto dos motoristas, a lista do mês (demanda 047a, CA-3): os cartões de resumo, a barra do mês com a última
  * importação e os CPFs não reconhecidos, a busca por nome, o filtro "Só com pendência" e uma linha por motorista.
  * O mês fica no endereço (`?mes=2026-09`). Ver: administrador, administrativo e diretor; importar: os dois primeiros.
+ * 047c: o cartão "Infrações" (que filtra), o filtro "Só com infração" e o selo "N infrações" na linha.
  */
 @Component({
   selector: 'mv-lista-do-ponto',
@@ -75,17 +77,20 @@ export class ListaDoPonto {
         noturno: t.noturno + m.noturno,
         incompletos: t.incompletos + m.incompletos,
         foraDoPonto: t.foraDoPonto + m.foraDoPonto,
+        infracoes: t.infracoes + m.infracoes,
       }),
-      { extraUtil: 0, extraDomingo: 0, noturno: 0, incompletos: 0, foraDoPonto: 0 },
+      { extraUtil: 0, extraDomingo: 0, noturno: 0, incompletos: 0, foraDoPonto: 0, infracoes: 0 },
     ),
   );
 
   protected readonly filtrados = computed(() => {
     const termo = normalizar(this.busca());
-    const soPendencia = this.filtro() === 'pendencia';
+    const filtro = this.filtro();
     return this.motoristas().filter(
       (m) =>
-        (!soPendencia || comPendencia(m)) && (!termo || normalizar(m.nome).includes(termo)),
+        (filtro !== 'pendencia' || comPendencia(m)) &&
+        (filtro !== 'infracao' || m.infracoes > 0) &&
+        (!termo || normalizar(m.nome).includes(termo)),
     );
   });
 
@@ -98,6 +103,7 @@ export class ListaDoPonto {
   protected readonly milhar = milhar;
   protected readonly quandoCurto = quandoCurto;
   protected readonly comPendencia = comPendencia;
+  protected readonly textoDasInfracoes = infracoes;
 
   constructor() {
     this.rota.queryParamMap

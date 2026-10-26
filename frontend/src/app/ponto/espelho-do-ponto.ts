@@ -14,6 +14,7 @@ import {
   PontoService,
   diaDaSemana,
   diaEMes,
+  diaValido,
   domingo,
   faixasNoturnas,
   horas,
@@ -30,7 +31,8 @@ import {
  * O espelho do mês de um motorista (demanda 047a, CA-4 a CA-6): os totais, e cada dia com as batidas, a régua de
  * 24 h (trabalhado, intervalo, horário noturno e as viagens realizadas), o total, a extra e a situação (incompleto,
  * viagem fora do ponto). O mês fica no endereço (`?mes=2026-09`). Clicar num dia abre a gaveta do dia, com os
- * ajustes de batida (047b).
+ * ajustes de batida (047b). 047c: o contador "Infrações", os selos vermelhos de cada dia, e `?dia=` abre a
+ * gaveta do dia.
  */
 @Component({
   selector: 'mv-espelho-do-ponto',
@@ -102,6 +104,11 @@ export class EspelhoDoPonto {
       next: (e) => {
         this.espelho.set(e);
         this.estado.set('pronto');
+        // 047c: o link dos Alertas abre o espelho no dia da infração (`?dia=2026-09-30`), com a gaveta aberta.
+        const dia = diaValido(this.rota.snapshot.queryParamMap.get('dia'), this.mes());
+        if (dia && e.dias.some((d) => d.data === dia)) {
+          this.diaAberto.set(dia);
+        }
       },
       error: (e: HttpErrorResponse) =>
         this.estado.set(

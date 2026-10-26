@@ -41,6 +41,7 @@ const SEM_CONEXAO = 'Não foi possível salvar o ajuste. Verifique sua conexão 
  * A gaveta do dia do espelho (demanda 047b): os avisos, as batidas com a origem (Relógio + NSR, "Ajuste · quem ·
  * motivo", riscada com "Corrigida para" ou "Desconsiderada"), os ajustes com motivo (RN-2) e a confirmação do que
  * mudou, as viagens realizadas e o histórico. O diretor vê tudo, sem os botões (CA-6). Fecha com Esc ou no véu.
+ * 047c: um aviso vermelho por infração, com a frase e os números, e as horas da viagem fora do ponto.
  */
 @Component({
   selector: 'mv-gaveta-do-dia',
@@ -80,6 +81,9 @@ export class GavetaDoDia implements OnInit, AfterViewInit {
   protected readonly diaEMes = diaEMes;
 
   private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
+
+  /** As viagens fora do ponto, cada uma com as horas da viagem e da batida (047c). */
+  protected readonly viagensFora = computed(() => this.detalhe()?.dia.viagens.filter((v) => v.fora) ?? []);
 
   protected readonly tituloDoDia = computed(() => {
     const d = this.data();

@@ -210,6 +210,11 @@ h1 {
     background: var(--mv-documento-atencao-texto);
   }
 
+  // As infrações da jornada (047c): o vermelho da marca, como no design.
+  &.grave {
+    background: var(--mv-cor-marca);
+  }
+
   &.trabalho {
     background: var(--mv-ponto-trabalho);
   }
@@ -401,6 +406,12 @@ td.nenhum {
     background: var(--mv-documento-em-dia-fundo);
     color: var(--mv-documento-em-dia-texto);
   }
+
+  // Infração da jornada (047c).
+  &.grave {
+    background: var(--mv-erro-fundo);
+    color: var(--mv-erro-texto);
+  }
 }
 
 .vazio-cel {
@@ -483,6 +494,10 @@ td.nenhum {
 
     &.com-pendencia {
       color: var(--mv-documento-atencao-texto);
+    }
+
+    &.com-infracao {
+      color: var(--mv-erro-texto);
     }
   }
 }
