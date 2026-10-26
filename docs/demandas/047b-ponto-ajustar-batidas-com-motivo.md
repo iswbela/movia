@@ -1,7 +1,7 @@
 ---
 id: 047b
 titulo: Incluir, corrigir e desconsiderar batidas do ponto com motivo, sem perder a original
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [047a, 003]
 telas: ["Ponto: espelho do motorista, gaveta do dia"]
@@ -100,3 +100,5 @@ Aprovação do ajuste pelo motorista, ajuste em lote, mês fechado (047d).
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Validação local em 26/10/2026: `mvnw verify` verde; frontend com lint e build verdes e 1.163 de 1.164 testes (a falha de Alertas 033a CA-4 é da `main`, pela data real); ponta a ponta do ponto (047a e 047b) e das Configurações verde, e o completo não rodou. Merge pedido pela Isabela em 26/10/2026 (#103, que substituiu o #102).

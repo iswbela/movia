@@ -1,7 +1,7 @@
 ---
 id: 047a
 titulo: Importar o arquivo do relógio de ponto e ver o espelho do mês de cada motorista, com horas trabalhadas, extras e noturnas
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [013a, 018f, 035, 045]
 telas: ["Ponto (nova, grupo Motoristas): lista do mês e espelho do motorista — design da etapa 2 da 047"]
@@ -124,3 +124,5 @@ Família 047: a (importar e ver), b (ajustar), c (infrações), d (fechar e expo
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Validação local em 23/10/2026: `mvnw verify` verde; frontend com lint e build verdes, e a única falha unitária é a de Alertas 033a CA-4, da `main`, pela data real; ponta a ponta do ponto e das Configurações verde (6/6), e o completo com 17 falhas de outras telas, sem comparação com a `main`. Merge pedido pela Isabela em 26/10/2026 (#101).
