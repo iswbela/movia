@@ -1,4 +1,12 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -58,7 +66,8 @@ import { SecaoDeRentabilidade } from './secao-de-rentabilidade';
  * O Caixa projetado (030b) vem numa chamada à parte: se ela falhar, o resto da tela continua; `?ver=caixa`
  * (os links de saldo do Início) rola até ele. A rentabilidade (030c) também vem à parte, com as premissas
  * digitadas guardadas só aqui (nada é gravado, RN-7), o item de atenção do prejuízo e a gaveta do contrato;
- * `?ver=rentabilidade` (o endereço antigo da 028) rola até ela.
+ * `?ver=rentabilidade` (o endereço antigo da 028) rola até ela. A rolagem espera a seção de destino (e o que
+ * fica acima dela) chegar e ser desenhada; antes disso a seção não existe ou ainda muda de lugar.
  */
 @Component({
   selector: 'mv-tela-do-financeiro',
@@ -71,6 +80,9 @@ export class TelaDoFinanceiro implements OnInit {
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly sessaoService = inject(SessaoService);
+  private readonly injetor = inject(Injector);
+  /** A seção de `?ver=`, até as chamadas de que ela depende terminarem. */
+  private rolagemPendente: 'fin-caixa' | 'fin-rent' | null = null;
 
   protected readonly permitido = computed(() =>
     podeVerOFinanceiro(this.sessaoService.sessao()?.perfil?.codigo),
@@ -202,6 +214,8 @@ export class TelaDoFinanceiro implements OnInit {
 
   ngOnInit(): void {
     if (this.permitido()) {
+      const ver = this.rota.snapshot.queryParamMap.get('ver');
+      this.rolagemPendente = ver === 'caixa' ? 'fin-caixa' : ver === 'rentabilidade' ? 'fin-rent' : null;
       this.carregar();
       this.carregarCaixa();
       this.carregarRentabilidade();
@@ -215,8 +229,12 @@ export class TelaDoFinanceiro implements OnInit {
         this.rentabilidade.set(r);
         this.textosDasPremissas.set(r.premissas ? textosDe(r.premissas) : null);
         this.estadoDaRentabilidade.set('pronto');
+        this.rolarSePronto();
       },
-      error: () => this.estadoDaRentabilidade.set('erro'),
+      error: () => {
+        this.estadoDaRentabilidade.set('erro');
+        this.rolarSePronto();
+      },
     });
   }
 
@@ -226,8 +244,12 @@ export class TelaDoFinanceiro implements OnInit {
       next: (c) => {
         this.caixa.set(c);
         this.estadoDoCaixa.set('pronto');
+        this.rolarSePronto();
       },
-      error: () => this.estadoDoCaixa.set('erro'),
+      error: () => {
+        this.estadoDoCaixa.set('erro');
+        this.rolarSePronto();
+      },
     });
   }
 
@@ -237,10 +259,7 @@ export class TelaDoFinanceiro implements OnInit {
       next: (p) => {
         this.painel.set(p);
         this.estado.set('pronto');
-        const ver = this.rota.snapshot.queryParamMap.get('ver');
-        if (ver === 'caixa' || ver === 'rentabilidade') {
-          setTimeout(() => this.rolarAte(ver === 'caixa' ? 'fin-caixa' : 'fin-rent'));
-        }
+        this.rolarSePronto();
       },
       error: () => this.estado.set('erro'),
     });
@@ -353,8 +372,26 @@ export class TelaDoFinanceiro implements OnInit {
       .then(() => this.rolarAte('fin-contas'));
   }
 
+  /**
+   * `?ver=`: as seções só existem depois do painel, e a rentabilidade fica abaixo do Caixa projetado, cuja
+   * altura muda quando ele chega. Rola uma vez, depois do desenho, quando o painel, o caixa e (para a
+   * rentabilidade) a própria rentabilidade terminaram, com dados ou com erro.
+   */
+  private rolarSePronto(): void {
+    const id = this.rolagemPendente;
+    if (!id || this.estado() !== 'pronto' || this.estadoDoCaixa() === 'carregando') return;
+    if (id === 'fin-rent' && this.estadoDaRentabilidade() === 'carregando') return;
+    this.rolagemPendente = null;
+    afterNextRender(() => this.rolarAte(id), { injector: this.injetor });
+  }
+
+  /** A barra do período é sticky: a altura dela vai para o `scroll-margin-top` das seções (cresce com chips). */
   private rolarAte(id: string): void {
     const secao = document.getElementById(id);
+    const periodo = document.getElementById('fin-periodo');
+    if (periodo) {
+      periodo.parentElement?.style.setProperty('--mv-fin-altura-do-periodo', `${periodo.offsetHeight}px`);
+    }
     if (secao && typeof secao.scrollIntoView === 'function') {
       secao.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
