@@ -51,6 +51,30 @@ class PontoController {
 		return servico.espelho(id, mes(mes, relogio));
 	}
 
+	/** A gaveta do dia (047b): batidas com a origem, viagens e histórico. O diretor também vê. */
+	@GetMapping("/motoristas/{id}/dias/{data}")
+	ServicoDoPonto.DiaDetalhado dia(@PathVariable UUID id, @PathVariable String data) {
+		return servico.dia(id, dia(data));
+	}
+
+	/** Inclui, corrige, desconsidera ou desfaz (047b). Só administrador e administrativo (CA-6). */
+	@PostMapping("/motoristas/{id}/ajustes")
+	@PreAuthorize(IMPORTAM)
+	@ResponseStatus(HttpStatus.CREATED)
+	ServicoDoPonto.DiaDetalhado ajustar(@PathVariable UUID id,
+			@org.springframework.web.bind.annotation.RequestBody ServicoDoPonto.PedidoDeAjuste pedido) {
+		return servico.ajustar(id, pedido);
+	}
+
+	private static java.time.LocalDate dia(String data) {
+		try {
+			return java.time.LocalDate.parse(data);
+		}
+		catch (DateTimeParseException e) {
+			throw ProblemaDoPonto.invalido("Dia inválido: use AAAA-MM-DD.");
+		}
+	}
+
 	/** Lê o AFD e conta o que entraria, sem gravar (o modal "Importar"). */
 	@PostMapping(path = "/importacoes/previa", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize(IMPORTAM)
