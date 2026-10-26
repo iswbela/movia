@@ -1,7 +1,7 @@
 ---
 id: 047c
 titulo: Ver as infrações da jornada no ponto e nos Alertas
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [047a, 033a, 045]
 telas: ["Ponto: selos de infração na lista e no espelho", "Alertas (033a)"]
@@ -48,6 +48,17 @@ Bloquear a escala por jornada (a 045b já bloqueia pelo descanso), tempo de espe
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V67__ponto_limites_da_jornada.sql:** `ponto_regra` ganha cinco colunas com padrão e CHECK de faixa: direção contínua (240 min), pausa que zera a direção (30), intervalo mínimo (60), jornada que pede o intervalo (360) e extra máxima no dia (120). A tabela já tem `empresa_id`, RLS forçado e versão; os limites entram na mesma seção "Jornada dos motoristas" das Configurações, com a mesma versão e o mesmo histórico. Reversível (comentário "Para desfazer").
+- **Backend (`ponto`):** `RegrasDaJornada.Regras` ganha os cinco limites. `CalculoDoPonto` passa a devolver as infrações de cada dia, na leitura, sem gravar nada:
+  - RN-1 descanso: o maior descanso medido pelas batidas válidas nas 24 h antes de cada entrada do dia (a mesma regra da Fadiga, com o mesmo mínimo de `LimitesDaFadiga`);
+  - RN-2 direção contínua: as viagens realizadas encadeadas, com as pausas menores que a pausa mínima sem zerar a conta;
+  - RN-3 intervalo curto e RN-4 extra acima do limite, só no dia completo (RN-5).
+  Cada infração leva o selo e a frase com os números (RN-7). A lista do mês e o espelho somam as infrações por motorista; a gaveta do dia traz as frases, e o aviso "Viagem fora do ponto" ganha as horas da viagem e da batida.
+- **Alertas (RN-6):** `InfracoesNosAlertas`, uma `documentos.FonteDeAlertas` do módulo `ponto` (como as preventivas e os avisos), categoria "jornada", grupo Atenção, com as infrações dos últimos 7 dias e o link para o espelho no dia. Sem pendência de prazo. Só administrador, administrativo e diretor; o tráfego e a manutenção não veem.
+- **Configurações:** cinco campos novos na seção "Jornada dos motoristas" (validação, histórico "Direção contínua: 04:00 → 03:30").
+- **Frontend:** cartão "Infrações" que filtra, chip "Só com infração" e selo "N infrações" na lista; selos vermelhos por dia e o contador "Infrações" no espelho; avisos vermelhos na gaveta; o espelho abre a gaveta do dia com `?dia=`; nos Alertas, a categoria "jornada" deixa de ser "Em breve" e a linha leva a "Ver espelho".
+- **Dados de teste:** `scripts/gerar_afd_ficticio.py` ganha os casos de descanso curto (9:50, Paulo Barbosa, 30/09), intervalo curto (7:00 com 0:40) e extra de 2:30; a direção contínua sai das viagens, que o AFD não cria: o teste com o seed acrescenta as viagens encadeadas.
+- **Riscos:** o cálculo dos Alertas lê as batidas e as viagens dos últimos dias a cada abertura do sino; o descanso perto de um dia incompleto não é conferido (não se sabe onde ficam os intervalos).
 ## Notas do dev
 
 <!-- ===== Seções do QA ===== -->
