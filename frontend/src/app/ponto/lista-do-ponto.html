@@ -1,0 +1,238 @@
+@if (estado() === 'sem-permissao') {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <header class="cabecalho">
+      <div class="titulos">
+        <span class="subtitulo">Cadastros · Ponto</span>
+        <h1>Ponto dos motoristas</h1>
+      </div>
+      @if (podeImportar()) {
+        <div class="acoes">
+          <button type="button" class="botao" (click)="modal.set('importar')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
+            Importar arquivo do relógio
+          </button>
+        </div>
+      }
+    </header>
+
+    <div class="barra-mes">
+      <div class="mes">
+        <button type="button" aria-label="Mês anterior" (click)="mudarMes(-1)">‹</button>
+        <strong aria-live="polite">{{ titulo() }}</strong>
+        <button type="button" aria-label="Próximo mês" (click)="mudarMes(1)">›</button>
+      </div>
+      @if (estado() === 'pronto' && dados(); as d) {
+        <span class="importacao">
+          @if (d.ultimaImportacao; as u) {
+            Última importação: {{ quandoCurto(u.quando) }} por {{ u.autor }} ·
+            {{ milhar(u.lidas) }} {{ u.lidas === 1 ? 'batida' : 'batidas' }}
+            @if (naoReconhecidos().length > 0) {
+              ·
+              <button type="button" class="link" (click)="modal.set('nao-reconhecidos')">
+                {{ textoDosNaoReconhecidos(naoReconhecidos()) }}
+              </button>
+            }
+          } @else {
+            Nenhuma importação com batidas deste mês.
+          }
+        </span>
+      }
+    </div>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="resumo" aria-hidden="true">
+          @for (i of [1, 2, 3]; track i) {
+            <span class="cartao-do-resumo esqueleto"></span>
+          }
+        </div>
+        <section class="painel tabela-esqueleto" aria-busy="true" aria-label="Carregando o ponto do mês">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <span></span>
+          }
+        </section>
+      }
+      @case ('erro') {
+        <section class="painel estado" role="alert">
+          <p>Não foi possível carregar o ponto do mês. Verifique sua conexão e tente de novo.</p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+      @default {
+        @if (!dados()?.temBatidas) {
+          <section class="painel estado vazio">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <p>Nenhuma batida em {{ nomeDoMes() }}. Importe o arquivo do relógio.</p>
+            @if (podeImportar()) {
+              <button type="button" class="botao principal" (click)="modal.set('importar')">
+                Importar arquivo do relógio
+              </button>
+            }
+          </section>
+        } @else {
+          <section class="resumo" aria-label="Resumo do mês">
+            <button
+              type="button"
+              class="cartao-do-resumo"
+              [attr.aria-pressed]="filtro() === 'pendencia'"
+              (click)="escolherFiltro('pendencia')"
+            >
+              <span class="nome"><span class="bolinha aviso" aria-hidden="true"></span>Pendências</span>
+              <span class="numero">{{ totais().incompletos + totais().foraDoPonto }}</span>
+              <span class="regra"
+                >{{ plural(totais().incompletos, 'dia incompleto', 'dias incompletos') }} ·
+                {{ plural(totais().foraDoPonto, 'dia com viagem fora do ponto', 'dias com viagem fora do ponto') }}</span
+              >
+            </button>
+            <div class="cartao-do-resumo">
+              <span class="nome"><span class="bolinha trabalho" aria-hidden="true"></span>Horas extras</span>
+              <span class="numero">{{ horas(totais().extraUtil + totais().extraDomingo) }}</span>
+              <span class="regra"
+                >{{ horas(totais().extraUtil) }} a {{ regras()?.extraUtil }}% ·
+                {{ horas(totais().extraDomingo) }} a {{ regras()?.extraDomingo }}% (domingo)</span
+              >
+            </div>
+            <div class="cartao-do-resumo">
+              <span class="nome"><span class="bolinha noite" aria-hidden="true"></span>Horas noturnas</span>
+              <span class="numero">{{ horas(totais().noturno) }}</span>
+              <span class="regra"
+                >Das {{ regras()?.noturnoInicio }} às {{ regras()?.noturnoFim }}, em hora reduzida de
+                {{ regras()?.horaNoturna }}.</span
+              >
+            </div>
+          </section>
+
+          <section class="painel" aria-label="Motoristas do mês">
+            <div class="painel-topo">
+              <input
+                class="busca"
+                type="search"
+                placeholder="Buscar motorista"
+                aria-label="Buscar motorista"
+                [value]="busca()"
+                (input)="busca.set($any($event.target).value)"
+              />
+              <div class="chips" role="group" aria-label="Filtro">
+                <button type="button" class="chip" [attr.aria-pressed]="filtro() === 'todos'" (click)="filtro.set('todos')">
+                  Todos
+                </button>
+                <button type="button" class="chip" [attr.aria-pressed]="filtro() === 'pendencia'" (click)="escolherFiltro('pendencia')">
+                  Só com pendência
+                </button>
+              </div>
+              <span class="contador">{{ filtrados().length }} de {{ motoristas().length }} motoristas</span>
+            </div>
+            <div class="rolagem">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Motorista</th>
+                    <th scope="col" class="num">Dias</th>
+                    <th scope="col" class="num">Trabalhado</th>
+                    <th scope="col" class="num">Extra {{ regras()?.extraUtil }}%</th>
+                    <th scope="col" class="num">Extra {{ regras()?.extraDomingo }}%</th>
+                    <th scope="col" class="num">Noturno</th>
+                    <th scope="col">Pendências</th>
+                    <th scope="col"><span class="mv-somente-leitor">Abrir</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of filtrados(); track m.id) {
+                    <tr (click)="abrir(m)">
+                      <td>
+                        <div class="pessoa">
+                          <span class="inic" aria-hidden="true">{{ iniciais(m.nome) }}</span>
+                          <div>
+                            <a class="nome-do-motorista" [routerLink]="['/ponto', m.id]" [queryParams]="{ mes: mes() }" (click)="$event.stopPropagation()">{{ m.nome }}</a>
+                            <small>CPF {{ m.cpf }}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="num">{{ m.dias }}</td>
+                      <td class="num"><b>{{ horas(m.trabalhado) }}</b></td>
+                      <td class="num">
+                        @if (m.extraUtil) {
+                          {{ horas(m.extraUtil) }}
+                        } @else {
+                          <span class="vazio-cel">—</span>
+                        }
+                      </td>
+                      <td class="num">
+                        @if (m.extraDomingo) {
+                          {{ horas(m.extraDomingo) }}
+                        } @else {
+                          <span class="vazio-cel">—</span>
+                        }
+                      </td>
+                      <td class="num">
+                        @if (m.noturno) {
+                          {{ horas(m.noturno) }}
+                        } @else {
+                          <span class="vazio-cel">—</span>
+                        }
+                      </td>
+                      <td>
+                        <div class="selos">
+                          @if (m.incompletos) {
+                            <span class="selo aviso">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+                              {{ plural(m.incompletos, 'incompleto', 'incompletos') }}
+                            </span>
+                          }
+                          @if (m.foraDoPonto) {
+                            <span class="selo aviso">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
+                              {{ plural(m.foraDoPonto, 'viagem fora do ponto', 'viagens fora do ponto') }}
+                            </span>
+                          }
+                          @if (!comPendencia(m)) {
+                            <span class="selo ok">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                              Em dia
+                            </span>
+                          }
+                        </div>
+                      </td>
+                      <td class="seta" aria-hidden="true">›</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="8" class="nenhum">Nenhum motorista com esse filtro.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      }
+    }
+  </div>
+
+  @switch (modal()) {
+    @case ('importar') {
+      <mv-modal-de-importacao-do-ponto (fechar)="modal.set(null)" (importou)="importou()" />
+    }
+    @case ('nao-reconhecidos') {
+      <div class="veu" aria-hidden="true" (click)="modal.set(null)"></div>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-nao-reconhecidos" (keydown.escape)="modal.set(null)">
+        <header><h2 id="titulo-nao-reconhecidos">{{ textoDosNaoReconhecidos(naoReconhecidos()) }}</h2></header>
+        <div class="corpo">
+          @for (n of naoReconhecidos(); track n.cpf) {
+            <p>
+              O arquivo trouxe {{ plural(n.batidas, 'batida', 'batidas') }} do CPF <b>{{ n.cpf }}</b>, que não está no
+              cadastro de motoristas. {{ n.batidas === 1 ? 'Ela não foi gravada.' : 'Elas não foram gravadas.' }}
+            </p>
+          }
+          <p class="apoio">Se for um motorista novo, cadastre-o em Motoristas e importe o arquivo de novo.</p>
+        </div>
+        <footer>
+          <button type="button" class="botao" (click)="modal.set(null)">Entendi</button>
+          <a class="botao principal" routerLink="/motoristas">Ir para Motoristas</a>
+        </footer>
+      </div>
+    }
+  }
+}

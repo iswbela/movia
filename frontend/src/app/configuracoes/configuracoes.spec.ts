@@ -13,6 +13,17 @@ const MASSA: Dados = {
   empresa: { codigo: 'IML', nome: 'Irmãos Lessa', telefone: null, logo: null, versao: 0 },
   prazos: { criticoDias: 15, atencaoDias: 30, versao: 0 },
   preventiva: { km: 1000, dias: 15, versao: 0 },
+  jornada: {
+    jornadaDiaria: 480,
+    jornadaSemanal: 2640,
+    extraUtil: 50,
+    extraDomingo: 100,
+    noturnoInicio: 1320,
+    noturnoFim: 300,
+    horaNoturna: 3150,
+    adicionalNoturno: 20,
+    versao: 0,
+  },
 };
 
 const SEM_HISTORICO: PaginaDoHistorico = { itens: [], temMais: false };
@@ -88,6 +99,45 @@ describe('Configurações (035)', () => {
     for (const s of ['prazos', 'preventiva']) {
       expect(botao(secao(s), 'Salvar').disabled).toBe(true);
     }
+  });
+
+  it('047a (RN-5): a jornada dos motoristas abre com os padrões, recusa valor inválido e salva só o que mudou', async () => {
+    await abrir();
+    await carregar();
+    expect(secao('jornada').querySelector('h2')!.textContent).toBe('Jornada dos motoristas');
+    const c = campos('jornada');
+    expect(c.map((x) => x.value)).toEqual(['08:00', '44:00', '50', '100', '22:00', '05:00', '52:30', '20']);
+    expect(botao(secao('jornada'), 'Salvar').disabled).toBe(true);
+
+    await digitar(c[0], '13:00');
+    await digitar(c[5], '22:00');
+    botao(secao('jornada'), 'Salvar').click();
+    await atualizar();
+    expect(erros('jornada')).toEqual(['Use de 01:00 a 12:00.', 'O início e o fim do noturno precisam ser diferentes.']);
+
+    await digitar(c[0], '07:20');
+    await digitar(c[5], '05:00');
+    await digitar(c[2], '60');
+    botao(secao('jornada'), 'Salvar').click();
+    const pedido = http.expectOne('/api/configuracoes/jornada');
+    expect(pedido.request.method).toBe('PUT');
+    expect(pedido.request.body).toEqual({
+      jornadaDiaria: 440,
+      jornadaSemanal: 2640,
+      extraUtil: 60,
+      extraDomingo: 100,
+      noturnoInicio: 1320,
+      noturnoFim: 300,
+      horaNoturna: 3150,
+      adicionalNoturno: 20,
+      versao: 0,
+    });
+    pedido.flush({ ...MASSA, jornada: { ...MASSA.jornada, jornadaDiaria: 440, extraUtil: 60, versao: 1 } });
+    await atualizar();
+    http.expectOne((r) => r.url === '/api/configuracoes/historico').flush(SEM_HISTORICO);
+    await atualizar();
+    expect(campos('jornada')[0].value).toBe('07:20');
+    expect(botao(secao('jornada'), 'Salvar').disabled).toBe(true);
   });
 
   it('CA-1: ?secao=prazos rola até "Prazos dos documentos"', async () => {
@@ -204,13 +254,14 @@ describe('Configurações (035)', () => {
     expect(campos('preventiva')[0].value).toBe('500');
   });
 
-  it('CA-10: as duas seções e o histórico ficam na ordem (046: lado a lado, com o histórico embaixo)', async () => {
+  it('CA-10: as seções e o histórico ficam na ordem (046: lado a lado; 047a: a jornada embaixo, com o histórico)', async () => {
     await abrir();
     await carregar();
     const titulos = Array.from(tela().querySelectorAll('.secoes > section h2')).map((h) => h.textContent);
     expect(titulos).toEqual([
       'Prazos dos documentos',
       'Manutenção preventiva',
+      'Jornada dos motoristas',
       'Histórico de alterações',
     ]);
   });

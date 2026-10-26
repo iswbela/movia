@@ -1,0 +1,88 @@
+<div class="veu" aria-hidden="true" (click)="fechar.emit()"></div>
+<div
+  class="modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-importar"
+  tabindex="-1"
+  (keydown.escape)="fechar.emit()"
+>
+  <header>
+    <h2 id="titulo-importar" #titulo tabindex="-1">Importar arquivo do relógio</h2>
+  </header>
+  <div class="corpo">
+    <p class="apoio">
+      Use o arquivo AFD que o relógio de ponto gera. As batidas são ligadas ao motorista pelo CPF. Importar o mesmo
+      arquivo de novo não duplica nada.
+    </p>
+
+    @switch (etapa()) {
+      @case ('escolher') {
+        <label
+          class="solta"
+          [class.arrastando]="arrastando()"
+          (dragover)="arrastou($event)"
+          (dragleave)="arrastando.set(false)"
+          (drop)="soltou($event)"
+        >
+          <strong>Arraste o arquivo AFD aqui</strong>
+          <span>ou <span class="link-falso">escolha no computador</span> · .txt</span>
+          <input class="mv-somente-leitor" type="file" accept=".txt,text/plain" (change)="escolheu($event)" />
+        </label>
+      }
+      @case ('lendo') {
+        <div class="solta" aria-busy="true"><strong>Lendo o arquivo…</strong></div>
+      }
+      @default {
+        @if (resultado(); as r) {
+          <div class="contas">
+            <div><strong>{{ milhar(r.novas) }}</strong><span>{{ r.novas === 1 ? 'batida nova' : 'batidas novas' }}</span></div>
+            <div><strong>{{ milhar(r.repetidas) }}</strong><span>já importadas (repetidas)</span></div>
+            <div>
+              <strong>{{ r.naoReconhecidos.length }}</strong>
+              <span>
+                {{ r.naoReconhecidos.length === 1 ? 'CPF não reconhecido' : 'CPFs não reconhecidos' }}
+                @for (n of r.naoReconhecidos; track n.cpf) {
+                  · {{ n.cpf }}
+                }
+              </span>
+            </div>
+          </div>
+          @if (etapa() === 'feito') {
+            <p class="aviso-box ok" role="status">
+              <b>Importado.</b> {{ resumo(r) }}.
+            </p>
+          } @else {
+            <span class="apoio pequeno"
+              >Resultado da leitura de <b>{{ r.arquivo }}</b>. Nada foi gravado ainda.
+              @if (r.naoReconhecidas > 0) {
+                As batidas dos CPFs não reconhecidos não serão gravadas.
+              }
+            </span>
+          }
+        }
+      }
+    }
+
+    @if (erro(); as e) {
+      <p class="aviso-box grave" role="alert">{{ e }}</p>
+    }
+  </div>
+  <footer>
+    @switch (etapa()) {
+      @case ('previa') {
+        <button type="button" class="botao" (click)="outroArquivo()">Escolher outro</button>
+        <button type="button" class="botao principal" (click)="importar()">{{ rotuloDoBotao(resultado()!) }}</button>
+      }
+      @case ('importando') {
+        <button type="button" class="botao principal" disabled>Importando…</button>
+      }
+      @case ('feito') {
+        <button type="button" class="botao principal" (click)="fechar.emit()">Fechar</button>
+      }
+      @default {
+        <button type="button" class="botao" (click)="fechar.emit()">Cancelar</button>
+      }
+    }
+  </footer>
+</div>

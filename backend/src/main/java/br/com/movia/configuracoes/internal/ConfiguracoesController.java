@@ -17,7 +17,7 @@ import br.com.movia.configuracoes.internal.ServicoDeConfiguracoes.Configuracoes;
 import br.com.movia.configuracoes.internal.ServicoDeConfiguracoes.PaginaDoHistorico;
 
 /**
- * Configurações da empresa da sessão (demanda 035): prazos dos documentos e da preventiva. Os dados da empresa
+ * Configurações da empresa da sessão (demanda 035): prazos dos documentos e da preventiva e as regras de jornada dos motoristas (047a). Os dados da empresa
  * (nome, sigla, telefone e logo) saíram daqui na demanda 046 e ficam no cadastro do cliente. Ler, salvar e ver
  * o histórico só para o perfil administrador: o admin da empresa e o admin do sistema (RN-1); os demais perfis
  * recebem 403. O logo sai para toda a gestão da empresa, para o menu. Nenhuma rota recebe id de empresa
@@ -33,6 +33,11 @@ class ConfiguracoesController {
 	}
 
 	record PedidoDaPreventiva(Integer km, Integer dias, int versao) {
+	}
+
+	/** Minutos (jornadas e horários), percentuais e a hora noturna em segundos (047a, RN-5). */
+	record PedidoDaJornada(Integer jornadaDiaria, Integer jornadaSemanal, Integer extraUtil, Integer extraDomingo,
+			Integer noturnoInicio, Integer noturnoFim, Integer horaNoturna, Integer adicionalNoturno, int versao) {
 	}
 
 	private final ServicoDeConfiguracoes servico;
@@ -57,6 +62,13 @@ class ConfiguracoesController {
 	@PreAuthorize(SO_ADMINISTRADOR)
 	Configuracoes salvarPreventiva(@RequestBody PedidoDaPreventiva pedido) {
 		return servico.salvarPreventiva(pedido.km(), pedido.dias(), pedido.versao());
+	}
+
+	@PutMapping("/jornada")
+	@PreAuthorize(SO_ADMINISTRADOR)
+	Configuracoes salvarJornada(@RequestBody PedidoDaJornada p) {
+		return servico.salvarJornada(p.jornadaDiaria(), p.jornadaSemanal(), p.extraUtil(), p.extraDomingo(),
+				p.noturnoInicio(), p.noturnoFim(), p.horaNoturna(), p.adicionalNoturno(), p.versao());
 	}
 
 	@GetMapping("/historico")

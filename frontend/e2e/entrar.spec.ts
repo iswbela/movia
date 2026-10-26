@@ -155,12 +155,12 @@ test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo
   await page.locator('body').click({ position: { x: 1, y: 1 } });
 
   const ordem: string[] = [];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 15; i++) {
     await page.keyboard.press('Tab');
     ordem.push(((await page.evaluate(() => document.activeElement?.textContent)) ?? '').trim());
   }
   expect(
-    ordem.slice(0, 11).map((t) => t.split(' (em breve)')[0].replace('Em breve', '').replace(/\d+$/, '').trim()),
+    ordem.slice(0, 12).map((t) => t.split(' (em breve)')[0].replace('Em breve', '').replace(/\d+$/, '').trim()),
   ).toEqual([
     'Início',
     'Operação',
@@ -170,14 +170,15 @@ test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo
     'Ônibus',
     'Manutenção',
     'Motoristas',
+    'Ponto',
     'Clientes e linhas',
     'Financeiro',
     'Relatórios',
   ]);
   // 016b: "Avisar um problema" vem primeiro no topo; 016a: depois o sino dos alertas e o usuário.
-  expect(ordem[11]).toContain('Avisar um problema');
-  expect(ordem[12]).toMatch(/^\d*$/);
-  expect(ordem[13]).toContain('Patrícia Moura');
+  expect(ordem[12]).toContain('Avisar um problema');
+  expect(ordem[13]).toMatch(/^\d*$/);
+  expect(ordem[14]).toContain('Patrícia Moura');
 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeFocused();

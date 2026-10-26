@@ -1,0 +1,480 @@
+<title>Ponto dos motoristas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: casca do Movia (menu lateral escuro + topo branco) e uma tela de lista → espelho → gaveta do dia.
+   Tela de produto só no tema claro, como o app; cores todas explícitas. */
+:root{
+  --fundo:#f5f6f8; --branco:#ffffff; --borda:#ebedf0; --borda-forte:#dde0e5;
+  --texto:#1a202b; --texto-2:#3a414d; --texto-3:#5b6472; --texto-4:#8a8f99;
+  --marca:#e11d2e; --marca-hover:#c8152a; --marca-clara:#fdecea; --marca-texto:#c6281a;
+  --ok:#2a9d4f; --ok-claro:#eaf6ef; --aviso:#7a5600; --aviso-claro:#fff8e1; --aviso-borda:#f0d68a;
+  --info:#2f5bb7; --info-claro:#e8eefb;
+  --lateral:#16181d; --lateral-texto:#c9ccd2; --lateral-divisor:rgba(255,255,255,.1); --lateral-arvore:rgba(255,255,255,.16);
+  --trabalho:#3b4a60; --intervalo:#dfe3ea; --noite:#eef0f6;
+  --fonte:Poppins, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:var(--fonte);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+a{color:var(--marca-hover);text-decoration:none}
+
+.app{display:flex;min-height:100vh}
+aside.lateral{flex:0 0 232px;background:var(--lateral);color:var(--lateral-texto);padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.empresa{display:flex;align-items:center;gap:10px;margin:0 8px 24px;color:#fff;font-weight:600}
+.empresa span:first-child{width:36px;height:36px;border-radius:8px;background:#2a2d34;display:grid;place-items:center;font-size:12px}
+.lateral a,.lateral .grupo{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;color:var(--lateral-texto);font-size:14.5px}
+.lateral .grupo{color:#fff;font-weight:600}
+.lateral .sub{display:flex;flex-direction:column;gap:2px;margin:0 0 4px 24px;padding-left:12px;border-left:1px solid var(--lateral-arvore)}
+.lateral .sub a{padding:8px 12px;border-radius:10px;font-size:14px}
+.lateral .sub a[aria-current]{background:var(--marca-hover);color:#fff;font-weight:600}
+.lateral hr{border:0;height:1px;background:var(--lateral-divisor);margin:12px 10px;width:auto}
+.lateral .marca{margin-top:auto;padding:24px 14px 0;font-weight:700;color:#fff;opacity:.75;letter-spacing:-.01em}
+
+.coluna{flex:1;min-width:0;display:flex;flex-direction:column}
+header.topo{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:12px 32px;background:var(--branco);border-bottom:1px solid var(--borda)}
+.avatar{width:40px;height:40px;border-radius:50%;background:#24221f;color:#fff;display:grid;place-items:center;font-weight:600}
+.quem{display:flex;flex-direction:column;line-height:1.3}.quem small{color:var(--texto-3)}
+main{padding:24px 32px 64px;display:flex;flex-direction:column;gap:20px;max-width:1400px;width:100%}
+
+.titulo{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.titulo .olho{font-size:13px;font-weight:600;color:var(--texto-3)}
+h1{margin:4px 0 0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--borda-forte);background:var(--branco);font-weight:500;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:#c4c8cf}
+.btn.principal{background:var(--marca);border-color:var(--marca);color:#fff;font-weight:600}
+.btn.principal:hover{background:var(--marca-hover)}
+.btn.pq{height:40px;padding:0 14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn svg{flex:none}
+
+.barra-mes{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:var(--branco);border:1px solid var(--borda);border-radius:14px}
+.mes{display:inline-flex;align-items:center;gap:4px}
+.mes button{width:36px;height:36px;border-radius:10px;border:1px solid var(--borda);background:var(--branco)}
+.mes strong{min-width:150px;text-align:center;font-weight:600}
+.selo{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.selo.aberto{background:var(--info-claro);color:var(--info)}
+.selo.fechado{background:var(--ok-claro);color:var(--ok)}
+.selo.aviso{background:var(--aviso-claro);color:var(--aviso)}
+.selo.grave{background:var(--marca-clara);color:var(--marca-texto)}
+.selo.neutro{background:#f0f1f3;color:var(--texto-2)}
+.importacao{color:var(--texto-3);font-size:13px;margin-left:auto}
+.importacao a{font-weight:600}
+
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.cartao{background:var(--branco);border:1px solid var(--borda);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;text-align:left}
+button.cartao:hover{border-color:#c4c8cf}
+button.cartao[aria-pressed=true]{border-color:var(--marca);box-shadow:0 0 0 1px var(--marca)}
+.cartao .nome{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--texto-2)}
+.bolinha{width:8px;height:8px;border-radius:50%}
+.cartao .numero{font-size:30px;font-weight:600;line-height:1.05}
+.cartao .regra{font-size:13px;color:var(--texto-3)}
+
+.painel{background:var(--branco);border:1px solid var(--borda);border-radius:16px;overflow:hidden}
+.painel-topo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--borda)}
+.busca{flex:1 1 240px;max-width:340px;height:40px;border:1px solid var(--borda-forte);border-radius:10px;padding:0 12px 0 36px;font:inherit;background:var(--branco) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--borda-forte);background:var(--branco);font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:#24221f;border-color:#24221f;color:#fff}
+.contador{margin-left:auto;color:var(--texto-3);font-size:13px}
+.rolagem{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-3);font-weight:600;text-align:left;padding:10px 18px;background:#f9f9fa;border-bottom:1px solid var(--borda)}
+td{padding:14px 18px;border-bottom:1px solid var(--borda);vertical-align:middle}
+th.num,td.num{text-align:right}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#fafbfc}
+tbody tr:last-child td{border-bottom:0}
+.pessoa{display:flex;align-items:center;gap:12px}
+.inic{width:36px;height:36px;border-radius:50%;background:#f0f1f3;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--texto-2);flex:none}
+.pessoa small{display:block;color:var(--texto-3);font-size:12.5px}
+.selos{display:flex;flex-wrap:wrap;gap:6px}
+.vazio-cel{color:var(--texto-4)}
+
+/* Espelho */
+.voltar{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--texto-2);background:none;border:0;padding:0}
+.motorista-topo{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.motorista-topo .pessoa .inic{width:52px;height:52px;font-size:16px}
+.totais{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--borda);border:1px solid var(--borda);border-radius:16px;overflow:hidden}
+.totais div{background:var(--branco);padding:14px 18px}
+.totais span{display:block;font-size:12.5px;color:var(--texto-3)}
+.totais strong{font-size:20px;font-weight:600}
+.legenda{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--texto-3);padding:12px 18px;border-bottom:1px solid var(--borda)}
+.legenda i{display:inline-block;width:18px;height:8px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.dia{display:grid;grid-template-columns:92px 210px minmax(260px,1fr) 70px 70px 190px;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--borda);cursor:pointer;min-width:960px}
+.dia:hover{background:#fafbfc}
+.dia.cab{cursor:default;background:#f9f9fa;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-3);font-weight:600;padding-block:10px}
+.dia.cab:hover{background:#f9f9fa}
+.dia.folga{color:var(--texto-4)}
+.data strong{display:block}.data small{color:var(--texto-3)}
+.dia.domingo .data small{color:var(--marca-texto);font-weight:600}
+.batidas{display:flex;flex-wrap:wrap;gap:4px}
+.bt{font-size:12.5px;padding:2px 7px;border-radius:6px;background:#f0f1f3;font-weight:500}
+.bt.ajuste{background:var(--info-claro);color:var(--info)}
+.bt.riscada{text-decoration:line-through;color:var(--texto-4);background:transparent;border:1px dashed var(--borda-forte)}
+.bt.falta{background:var(--aviso-claro);color:var(--aviso);border:1px dashed var(--aviso-borda)}
+.regua{position:relative;height:30px}
+.regua .faixa{position:absolute;left:0;right:0;top:4px;height:12px;border-radius:4px;background:linear-gradient(90deg,var(--noite) 0 20.83%,#f6f7f9 20.83% 91.67%,var(--noite) 91.67%)}
+.regua .b{position:absolute;top:4px;height:12px;border-radius:3px}
+.regua .b.trab{background:var(--trabalho)}
+.regua .b.int{background:var(--intervalo)}
+.regua .v{position:absolute;top:20px;height:6px;border-radius:3px;background:var(--marca)}
+.regua .v.fora{background:repeating-linear-gradient(45deg,var(--marca) 0 3px,#fff 3px 5px);outline:1px solid var(--marca)}
+.regua .marcas{position:absolute;inset:0;pointer-events:none}
+.regua .marcas span{position:absolute;top:0;bottom:0;border-left:1px dotted #d7dbe2}
+.horas{display:flex;justify-content:space-between;font-size:11px;color:var(--texto-4);padding:0 1px}
+
+/* Gaveta */
+.veu{position:fixed;inset:0;background:rgba(26,32,43,.35);z-index:20}
+.gaveta{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--branco);z-index:21;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(26,32,43,.12);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.gaveta header{padding:20px 24px;border-bottom:1px solid var(--borda);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.gaveta h2{margin:0;font-size:19px;font-weight:600}
+.gaveta .corpo{padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:18px;flex:1}
+.gaveta footer{padding:16px 24px;border-top:1px solid var(--borda);display:flex;gap:10px;justify-content:flex-end}
+.fechar{width:36px;height:36px;border-radius:10px;border:1px solid var(--borda);background:var(--branco);flex:none}
+.secao h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-3);font-weight:600}
+.lista-bt{display:flex;flex-direction:column;border:1px solid var(--borda);border-radius:12px}
+.lista-bt>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--borda)}
+.lista-bt>div:last-child{border-bottom:0}
+.lista-bt .hora{font-weight:600;width:52px}
+.lista-bt .orig{flex:1;font-size:12.5px;color:var(--texto-3);min-width:0}
+.lista-bt .riscada .hora{text-decoration:line-through;color:var(--texto-4)}
+.link{background:none;border:0;padding:0;color:var(--marca-hover);font-weight:600;font-size:13px}
+.aviso-box{border-radius:12px;padding:12px 14px;font-size:13.5px}
+.aviso-box.grave{background:var(--marca-clara);color:#7d1a12}
+.aviso-box.aviso{background:var(--aviso-claro);color:var(--aviso)}
+.aviso-box.ok{background:var(--ok-claro);color:#1e6b38}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label{font-weight:600;font-size:13px}
+.campo input,.campo select,.campo textarea{height:42px;border:1px solid var(--borda-forte);border-radius:10px;padding:0 12px;font:inherit;background:var(--branco);color:var(--texto)}
+.campo textarea{height:72px;padding:10px 12px;resize:vertical}
+.form-ajuste{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--borda);border-radius:12px;background:#fafbfc}
+.hist{font-size:13px;color:var(--texto-3);display:flex;flex-direction:column;gap:8px}
+.hist b{color:var(--texto-2);font-weight:600}
+
+/* Modal */
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;background:var(--branco);border-radius:18px;z-index:21;box-shadow:0 20px 60px rgba(26,32,43,.2)}
+.modal header{padding:22px 24px 0}.modal h2{margin:0;font-size:20px;font-weight:600}
+.modal .corpo{padding:16px 24px;display:flex;flex-direction:column;gap:14px}
+.modal footer{padding:0 24px 22px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.solta{border:2px dashed var(--borda-forte);border-radius:14px;padding:28px;text-align:center;color:var(--texto-3)}
+.solta strong{display:block;color:var(--texto);margin-bottom:4px}
+.contas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.contas div{border:1px solid var(--borda);border-radius:12px;padding:10px 14px}
+.contas strong{font-size:22px;display:block}
+.contas span{font-size:12.5px;color:var(--texto-3)}
+
+.nota-design{background:#24221f;color:#e9eaee;border-radius:14px;padding:14px 18px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.nota-design b{color:#fff}
+
+@media (max-width:860px){
+  aside.lateral{display:none}
+  main{padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  header.topo{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .importacao{margin-left:0}
+}
+@media (prefers-reduced-motion:no-preference){.gaveta{animation:entra .18s ease-out}@keyframes entra{from{transform:translateX(24px);opacity:.6}}}
+</style>
+
+<div class="app">
+  <aside class="lateral" aria-label="Menu principal">
+    <div class="empresa"><span>IL</span><span>Irmãos Lessa</span></div>
+    <a href="#">Início</a>
+    <a href="#">Operação</a>
+    <a href="#">Viagens</a>
+    <a href="#">Mapa</a>
+    <a href="#">Alertas</a>
+    <span class="grupo">Cadastros</span>
+    <div class="sub">
+      <a href="#">Ônibus</a><a href="#">Manutenção</a><a href="#">Motoristas</a>
+      <a href="#" aria-current="page">Ponto</a>
+      <a href="#">Clientes e linhas</a>
+    </div>
+    <a href="#">Financeiro</a>
+    <hr>
+    <a href="#">Relatórios</a>
+    <a href="#">Configurações</a>
+    <span class="marca">movia</span>
+  </aside>
+  <div class="coluna">
+    <header class="topo">
+      <span class="avatar">ML</span>
+      <span class="quem"><b>Márcia Lopes</b><small>Administrativo</small></span>
+    </header>
+    <main id="tela"></main>
+  </div>
+</div>
+<div id="camada"></div>
+
+<script>
+(() => {
+'use strict';
+const H = h => Math.round(h*60);               // "6.5" → minutos
+const hm = m => { m=Math.round(m); const s=m<0?'−':''; m=Math.abs(m); return s+Math.floor(m/60)+':'+String(m%60).padStart(2,'0'); };
+const hhmm = m => { m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+const parse = s => { const [a,b]=s.split(':').map(Number); return a*60+b; };
+const DIAS = ['dom','seg','ter','qua','qui','sex','sáb'];
+const JORNADA = 480, NOT_INI = 22*60, NOT_FIM = 5*60;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// Massa fictícia: motoristas e o padrão do dia de cada um (setembro de 2026)
+const MOTORISTAS = [
+  {id:1,nome:'Paulo Barbosa',linha:'Linha 302 · turno A',cpf:'***.***.*41-07',padrao:['04:50','07:55','17:05','20:40'],viagens:[['05:10','06:31'],['18:05','19:40']]},
+  {id:2,nome:'Ademir Pereira',linha:'Linha 101 · turno A',cpf:'***.***.*12-33',padrao:['04:20','08:10','13:50','17:30'],viagens:[['04:45','06:00'],['14:15','15:30']]},
+  {id:3,nome:'Robson Bittencourt',linha:'Linha 205 · turno C',cpf:'***.***.*77-90',padrao:['21:10','23:40','00:40','05:20'],viagens:[['21:30','22:50'],['03:40','05:00']]},
+  {id:4,nome:'Elaine Fonseca',linha:'Linha 102 · turno C',cpf:'***.***.*05-18',padrao:['13:30','17:20','18:20','22:10'],viagens:[['14:00','15:05'],['21:00','22:05']]},
+  {id:5,nome:'Cícero Valadares',linha:'Linha 101 · turno B',cpf:'***.***.*63-52',padrao:['12:40','16:10','17:10','21:00'],viagens:[['13:00','14:15'],['19:30','20:45']]},
+  {id:6,nome:'Gustavo Araújo',linha:'Linha 102 · turno A',cpf:'***.***.*29-84',padrao:['05:00','08:30','14:00','17:20'],viagens:[['05:20','06:25'],['14:15','15:20']]},
+  {id:7,nome:'Fernando Martins',linha:'Linha 101 · turno C',cpf:'***.***.*90-41',padrao:['20:50','23:10','00:20','05:00'],viagens:[['21:10','22:25'],['03:30','04:45']]},
+  {id:8,nome:'Reginaldo Tavares',linha:'Linha 102 · turno B',cpf:'***.***.*58-26',padrao:['11:50','15:40','16:40','20:10'],viagens:[['12:10','13:15'],['18:50','19:55']]},
+];
+// Casos especiais da massa (dia do mês → mudança)
+const ESPECIAIS = {
+  1:{ 4:{batidas:['04:50','07:55','17:05'],obs:'falta'},                                     // incompleto
+      9:{batidas:['04:20','08:30','15:30','21:50'],viagens:[['05:10','06:31'],['16:00','17:20'],['18:05','19:40'],['20:15','21:30']]},  // extra 2:30
+      17:{batidas:['04:50','07:55','17:05','20:40'],viagens:[['05:10','06:31'],['18:05','19:40']],descanso:'9:50'},
+      22:{batidas:['04:50','07:55','17:05','20:40','20:41'],dup:4} },
+  2:{ 11:{batidas:['04:20','08:10','13:50','17:30'],viagens:[['04:45','06:00'],['06:05','08:55'],['14:15','15:30']],fora:1} }, // viagem fora + direção contínua
+  3:{ 15:{batidas:['21:10','23:40','00:40'],obs:'falta'} },
+  4:{ 24:{batidas:['13:30','17:20','17:50','22:30'],obs:'intervalo'} },
+  7:{ 20:{batidas:['20:50','23:10','00:20','07:30']} },                                     // domingo com extra 100%
+  6:{ 3:{batidas:['05:00','08:30','14:00','17:20'],aj:{orig:'08:30',novo:'08:45',motivo:'Relógio com defeito',quem:'Márcia Lopes',quando:'02/10 09:14'}} },
+};
+const mesDias = 30, primeiroDiaSemana = 2; // 01/09/2026 é terça
+
+function folga(m,d){ const w=(primeiroDiaSemana+d-1)%7; return w===0 && ![3,7].includes(m.id) || (w===6 && m.id%2===0); }
+function minutosAbs(lista){ // batidas → minutos absolutos, virando a meia-noite
+  const out=[]; let base=0, ant=-1;
+  for(const s of lista){ let v=parse(s)+base; if(ant>=0 && v<ant){ base+=1440; v+=1440; } out.push(v); ant=v; }
+  return out;
+}
+function montaDia(m,d){
+  const w=(primeiroDiaSemana+d-1)%7;
+  const esp=(ESPECIAIS[m.id]||{})[d];
+  if(!esp && folga(m,d)) return {d,w,folga:true,batidas:[],viagens:[],selos:[]};
+  const bruto=(esp&&esp.batidas)||m.padrao;
+  const batidas=bruto.map((h,i)=>({h,origem:'Relógio',riscada:esp&&esp.dup===i}));
+  if(esp&&esp.aj){ const b=batidas.find(x=>x.h===esp.aj.orig); b.riscada=true; b.corrigida=esp.aj; batidas.splice(batidas.indexOf(b)+1,0,{h:esp.aj.novo,origem:'Ajuste',aj:esp.aj}); }
+  const validas=batidas.filter(b=>!b.riscada).map(b=>b.h);
+  const abs=minutosAbs(validas);
+  const viagens=((esp&&esp.viagens)||m.viagens).map((v,i)=>({ini:v[0],fim:v[1],fora:esp&&esp.fora===i}));
+  const dia={d,w,batidas,viagens,abs,selos:[],esp};
+  if(abs.length%2){ dia.incompleto=true; dia.selos.push(['aviso','Incompleto']); }
+  else{
+    let trab=0,noite=0; const pares=[];
+    for(let i=0;i<abs.length;i+=2){ pares.push([abs[i],abs[i+1]]); trab+=abs[i+1]-abs[i];
+      for(let t=abs[i];t<abs[i+1];t++){ const r=t%1440; if(r>=NOT_INI||r<NOT_FIM) noite++; } }
+    dia.trab=trab; dia.noite=noite*60/52.5; dia.pares=pares;
+    const extra=Math.max(0,trab-JORNADA); dia.extra50=w===0?0:extra; dia.extra100=w===0?extra:0;
+    let maiorInt=0; for(let i=1;i<pares.length;i++) maiorInt=Math.max(maiorInt,pares[i][0]-pares[i-1][1]);
+    if(trab>360 && maiorInt<60) dia.selos.push(['grave','Intervalo curto']), dia.inf=(dia.inf||[]).concat('Intervalo curto: maior intervalo de '+hm(maiorInt)+' numa jornada de '+hm(trab)+'. Mínimo: 1:00.');
+    if(extra>120) dia.selos.push(['grave','Extra acima de 2 h']), dia.inf=(dia.inf||[]).concat('Fez '+hm(extra)+' de extra no dia. Limite: 2:00.');
+  }
+  if(esp&&esp.descanso){ dia.selos.push(['grave','Descanso curto']); dia.inf=(dia.inf||[]).concat('Descansou só '+esp.descanso+' nas 24 horas antes da volta das 18:05. Mínimo: 11:00.'); }
+  if(esp&&esp.fora!==undefined){ dia.selos.push(['aviso','Viagem fora do ponto']); dia.selos.push(['grave','Direção contínua']); dia.inf=(dia.inf||[]).concat('Dirigiu 4:10 sem pausa de 30 min (das 04:45 às 08:55). Limite: 4:00.'); }
+  if(esp&&esp.dup!==undefined) dia.selos.push(['neutro','1 ajuste']);
+  if(esp&&esp.aj) dia.selos.push(['neutro','1 ajuste']);
+  return dia;
+}
+function resumoMot(m){
+  const dias=[]; for(let d=1;d<=mesDias;d++) dias.push(montaDia(m,d));
+  const s={m,dias,trab:0,e50:0,e100:0,noite:0,trabalhados:0,incompletos:0,fora:0,infracoes:0};
+  for(const x of dias){ if(x.folga) continue; s.trabalhados++;
+    if(x.incompleto) s.incompletos++; else { s.trab+=x.trab; s.e50+=x.extra50; s.e100+=x.extra100; s.noite+=x.noite; }
+    if(x.viagens.some(v=>v.fora)) s.fora++; s.infracoes+=(x.inf||[]).length; }
+  return s;
+}
+
+const estado={vista:'lista',filtro:'todos',busca:'',fechado:false,motorista:null,dia:null};
+let dados=MOTORISTAS.map(resumoMot);
+const tela=document.getElementById('tela'), camada=document.getElementById('camada');
+const ini=n=>n.split(' ').map(p=>p[0]).slice(0,2).join('');
+
+function render(){ tela.innerHTML = estado.vista==='lista' ? lista() : espelho(); ligar(); }
+
+function barraMes(){
+  return `<div class="barra-mes">
+    <div class="mes"><button aria-label="Mês anterior">‹</button><strong>Setembro de 2026</strong><button aria-label="Próximo mês">›</button></div>
+    ${estado.fechado?'<span class="selo fechado">Fechado em 05/10 por Márcia Lopes</span>':'<span class="selo aberto">Aberto para ajustes</span>'}
+    <span class="importacao">Última importação: 03/10 às 08:12 por Márcia Lopes · 1.284 batidas · <a href="#" data-acao="naoreconhecidos">1 CPF não reconhecido</a></span>
+  </div>`;
+}
+function lista(){
+  const tot=dados.reduce((a,s)=>({trab:a.trab+s.trab,e50:a.e50+s.e50,e100:a.e100+s.e100,noite:a.noite+s.noite,inc:a.inc+s.incompletos,fora:a.fora+s.fora,inf:a.inf+s.infracoes}),{trab:0,e50:0,e100:0,noite:0,inc:0,fora:0,inf:0});
+  const cartoes=[
+    ['pendencia','Pendências',tot.inc+tot.fora,'var(--aviso)',`${tot.inc} dias incompletos · ${tot.fora} viagem fora do ponto. Impedem o fechamento.`],
+    ['infracao','Infrações',tot.inf,'var(--marca)','Descanso, direção contínua, intervalo e extra acima do limite.'],
+    ['todos','Horas extras',hm(tot.e50+tot.e100),'var(--trabalho)',`${hm(tot.e50)} a 50% · ${hm(tot.e100)} a 100% (domingo)`],
+    ['todos','Horas noturnas',hm(tot.noite),'#7b8bb0','Das 22:00 às 05:00, em hora reduzida de 52:30.'],
+  ];
+  const f=dados.filter(s=>(estado.filtro==='todos'||(estado.filtro==='pendencia'&&(s.incompletos||s.fora))||(estado.filtro==='infracao'&&s.infracoes))&&s.m.nome.toLowerCase().includes(estado.busca.toLowerCase()));
+  return `
+  <div class="titulo">
+    <div><span class="olho">Cadastros · Ponto</span><h1>Ponto dos motoristas</h1></div>
+    <div class="acoes">
+      <button class="btn" data-acao="importar" ${estado.fechado?'disabled':''}>${ic('up')}Importar arquivo do relógio</button>
+      <button class="btn" data-acao="exportar">${ic('down')}Exportar planilha</button>
+      ${estado.fechado?'<button class="btn" data-acao="reabrir">Reabrir mês</button>':'<button class="btn principal" data-acao="fecharmes">Fechar o mês</button>'}
+    </div>
+  </div>
+  ${barraMes()}
+  <section class="resumo" aria-label="Resumo do mês">
+    ${cartoes.map(c=>`<button class="cartao" data-filtro="${c[0]}" aria-pressed="${estado.filtro===c[0]&&c[0]!=='todos'}"><span class="nome"><span class="bolinha" style="background:${c[3]}"></span>${c[1]}</span><span class="numero">${c[2]}</span><span class="regra">${c[4]}</span></button>`).join('')}
+  </section>
+  <section class="painel">
+    <div class="painel-topo">
+      <input class="busca" id="busca" type="search" placeholder="Buscar motorista" value="${esc(estado.busca)}" aria-label="Buscar motorista">
+      <div class="chips">${[['todos','Todos'],['pendencia','Só com pendência'],['infracao','Só com infração']].map(c=>`<button class="chip" data-filtro="${c[0]}" aria-pressed="${estado.filtro===c[0]}">${c[1]}</button>`).join('')}</div>
+      <span class="contador">${f.length} de ${dados.length} motoristas</span>
+    </div>
+    <div class="rolagem"><table>
+      <thead><tr><th>Motorista</th><th class="num">Dias</th><th class="num">Trabalhado</th><th class="num">Extra 50%</th><th class="num">Extra 100%</th><th class="num">Noturno</th><th>Pendências e infrações</th><th></th></tr></thead>
+      <tbody>${f.map(s=>`<tr data-mot="${s.m.id}" tabindex="0">
+        <td><div class="pessoa"><span class="inic">${ini(s.m.nome)}</span><div><b>${s.m.nome}</b><small>${s.m.linha}</small></div></div></td>
+        <td class="num">${s.trabalhados}</td><td class="num"><b>${hm(s.trab)}</b></td>
+        <td class="num">${s.e50?hm(s.e50):'<span class="vazio-cel">—</span>'}</td><td class="num">${s.e100?hm(s.e100):'<span class="vazio-cel">—</span>'}</td>
+        <td class="num">${s.noite?hm(s.noite):'<span class="vazio-cel">—</span>'}</td>
+        <td><div class="selos">${s.incompletos?`<span class="selo aviso">${s.incompletos} incompleto${s.incompletos>1?'s':''}</span>`:''}${s.fora?`<span class="selo aviso">${s.fora} viagem fora do ponto</span>`:''}${s.infracoes?`<span class="selo grave">${s.infracoes} infraç${s.infracoes>1?'ões':'ão'}</span>`:''}${!s.incompletos&&!s.fora&&!s.infracoes?'<span class="selo fechado">Em dia</span>':''}</div></td>
+        <td style="text-align:right;color:var(--texto-4)">›</td></tr>`).join('') || `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--texto-3)">Nenhum motorista com esse filtro.</td></tr>`}</tbody>
+    </table></div>
+  </section>
+  <div class="nota-design"><span>✎</span><span><b>Nota do protótipo:</b> dados fictícios. Clique numa linha para abrir o espelho, e num dia para ajustar as batidas. Os botões do topo abrem a importação e o fechamento.</span></div>`;
+}
+
+function regua(x){
+  if(x.folga) return '<div class="regua"><div class="faixa"></div></div>';
+  const pct=m=>Math.max(0,Math.min(100,(m/1440)*100));
+  const base=x.abs.length?Math.floor(x.abs[0]/1440)*1440:0;
+  let h='';
+  for(let i=0;i+1<x.abs.length;i+=2){ const a=x.abs[i]-base,b=Math.min(x.abs[i+1]-base,1440); h+=`<span class="b trab" style="left:${pct(a)}%;width:${pct(b)-pct(a)}%"></span>`;
+    if(x.abs[i+1]-base>1440) h+=`<span class="b trab" style="left:0;width:${pct(x.abs[i+1]-base-1440)}%;opacity:.55"></span>`;
+    if(i+2<x.abs.length){ const c=x.abs[i+2]-base; h+=`<span class="b int" style="left:${pct(b)}%;width:${pct(Math.min(c,1440))-pct(b)}%"></span>`; } }
+  if(x.abs.length%2){ const a=x.abs[x.abs.length-1]-base; h+=`<span class="b trab" style="left:${pct(a)}%;width:1%;"></span>`; }
+  for(const v of x.viagens){ let a=parse(v.ini),b=parse(v.fim); if(b<a)b+=1440; h+=`<span class="v ${v.fora?'fora':''}" style="left:${pct(a)}%;width:${pct(Math.min(b,1440))-pct(a)}%" title="Viagem ${v.ini}–${v.fim}"></span>`; }
+  return `<div class="regua"><div class="faixa"></div>${h}<div class="marcas">${[6,12,18].map(t=>`<span style="left:${t/24*100}%"></span>`).join('')}</div></div>`;
+}
+function espelho(){
+  const s=dados.find(x=>x.m.id===estado.motorista), m=s.m;
+  return `
+  <button class="voltar" data-acao="voltar">‹ Ponto dos motoristas</button>
+  <div class="motorista-topo">
+    <div class="pessoa"><span class="inic">${ini(m.nome)}</span><div><span class="olho" style="font-size:13px;color:var(--texto-3);font-weight:600">Espelho de setembro de 2026</span><h1 style="margin:0">${m.nome}</h1><small>${m.linha} · CPF ${m.cpf}</small></div></div>
+    <div class="acoes"><button class="btn" data-acao="exportar">${ic('down')}Exportar espelho</button></div>
+  </div>
+  <div class="totais">
+    <div><span>Dias trabalhados</span><strong>${s.trabalhados}</strong></div>
+    <div><span>Trabalhado</span><strong>${hm(s.trab)}</strong></div>
+    <div><span>Extra 50%</span><strong>${hm(s.e50)}</strong></div>
+    <div><span>Extra 100%</span><strong>${hm(s.e100)}</strong></div>
+    <div><span>Noturno (reduzido)</span><strong>${hm(s.noite)}</strong></div>
+    <div><span>Pendências</span><strong style="color:${s.incompletos+s.fora?'var(--aviso)':'inherit'}">${s.incompletos+s.fora}</strong></div>
+    <div><span>Infrações</span><strong style="color:${s.infracoes?'var(--marca-texto)':'inherit'}">${s.infracoes}</strong></div>
+  </div>
+  <section class="painel">
+    <div class="legenda"><span><i style="background:var(--trabalho)"></i>Trabalhado (entre batidas)</span><span><i style="background:var(--intervalo)"></i>Intervalo</span><span><i style="background:var(--marca)"></i>Viagem realizada</span><span><i style="background:repeating-linear-gradient(45deg,var(--marca) 0 3px,#fff 3px 5px)"></i>Viagem fora do ponto</span><span><i style="background:var(--noite)"></i>Horário noturno</span></div>
+    <div class="rolagem">
+      <div class="dia cab"><span>Dia</span><span>Batidas</span><div><div class="horas"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div><span style="text-align:right">Total</span><span style="text-align:right">Extra</span><span>Situação</span></div>
+      ${s.dias.map(x=>`<div class="dia ${x.folga?'folga':''} ${x.w===0?'domingo':''}" data-dia="${x.d}" tabindex="0">
+        <div class="data"><strong>${String(x.d).padStart(2,'0')}/09</strong><small>${DIAS[x.w]}${x.w===0?' · 100%':''}</small></div>
+        <div class="batidas">${x.folga?'Folga':x.batidas.map(b=>`<span class="bt ${b.riscada?'riscada':''} ${b.origem==='Ajuste'?'ajuste':''}">${b.h}</span>`).join('')+(x.incompleto?'<span class="bt falta">falta 1</span>':'')}</div>
+        ${regua(x)}
+        <span style="text-align:right;font-weight:600">${x.folga?'':x.incompleto?'—':hm(x.trab)}</span>
+        <span style="text-align:right">${x.folga||x.incompleto||!(x.extra50+x.extra100)?'<span class="vazio-cel">—</span>':hm(x.extra50+x.extra100)}</span>
+        <div class="selos">${x.selos.map(z=>`<span class="selo ${z[0]}">${z[1]}</span>`).join('')}</div>
+      </div>`).join('')}
+    </div>
+  </section>`;
+}
+
+function gavetaDia(){
+  const s=dados.find(x=>x.m.id===estado.motorista), x=s.dias[estado.dia-1];
+  const podeEditar=!estado.fechado;
+  const linhas=x.batidas.map((b,i)=>`<div class="${b.riscada?'riscada':''}"><span class="hora">${b.h}</span>
+    <span class="orig">${i%2===0&&!b.riscada?'Entrada · ':''}${b.origem==='Ajuste'?`Ajuste · ${b.aj.quem} · ${b.aj.motivo}`:b.riscada?(b.corrigida?`Corrigida para ${b.corrigida.novo}`:'Desconsiderada · Batida duplicada'):'Relógio · NSR '+(41000+x.d*10+i)}</span>
+    ${podeEditar&&!b.riscada?`<button class="link" data-ajuste="corrigir" data-h="${b.h}">Corrigir</button><button class="link" data-ajuste="desconsiderar" data-h="${b.h}">Desconsiderar</button>`:''}</div>`).join('');
+  return `<div class="veu" data-acao="fechar"></div>
+  <aside class="gaveta" role="dialog" aria-modal="true" aria-label="Dia ${x.d}/09">
+    <header><div><span style="font-size:13px;color:var(--texto-3);font-weight:600">${s.m.nome}</span><h2>${DIAS[x.w]}, ${String(x.d).padStart(2,'0')}/09/2026</h2></div><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+    <div class="corpo">
+      ${x.incompleto?'<div class="aviso-box aviso"><b>Dia incompleto.</b> Há um número ímpar de batidas, então o total não é calculado. Inclua a batida que falta ou desconsidere a que sobrou. Complete o dia para checar as infrações.</div>':''}
+      ${(x.inf||[]).map(t=>`<div class="aviso-box grave">${t}</div>`).join('')}
+      ${x.viagens.some(v=>v.fora)?'<div class="aviso-box aviso"><b>Viagem fora do ponto.</b> A viagem das 06:05 às 08:55 termina depois da saída batida às 08:10.</div>':''}
+      ${!x.folga&&!x.incompleto&&!(x.inf||[]).length&&!x.viagens.some(v=>v.fora)?`<div class="aviso-box ok">Dia em dia: ${hm(x.trab)} trabalhadas${x.extra50+x.extra100?`, ${hm(x.extra50+x.extra100)} de extra`:''}${x.noite>0?`, ${hm(x.noite)} noturnas`:''}.</div>`:''}
+      <div class="secao"><h3>Batidas</h3><div class="lista-bt">${linhas||'<div><span class="orig">Nenhuma batida neste dia.</span></div>'}</div></div>
+      ${podeEditar?`<div class="secao" id="area-ajuste"><button class="btn pq" data-ajuste="incluir">+ Incluir batida</button></div>`:'<div class="aviso-box aviso">O mês está fechado. Para ajustar, o administrador precisa reabrir.</div>'}
+      <div class="secao"><h3>Viagens realizadas</h3><div class="lista-bt">${x.viagens.length&&!x.folga?x.viagens.map(v=>`<div><span class="hora">${v.ini}</span><span class="orig">até ${v.fim}${v.fora?' · <b style="color:var(--marca-texto)">fora do ponto</b>':''}</span></div>`).join(''):'<div><span class="orig">Sem viagens.</span></div>'}</div></div>
+      <div class="secao"><h3>Histórico</h3><div class="hist">
+        ${x.esp&&x.esp.aj?`<span><b>02/10 09:14 · Márcia Lopes</b> corrigiu 08:30 → 08:45 (Relógio com defeito)</span>`:''}
+        ${x.esp&&x.esp.dup!==undefined?`<span><b>02/10 10:02 · Márcia Lopes</b> desconsiderou 20:41 (Batida duplicada)</span>`:''}
+        <span><b>03/10 08:12 · Márcia Lopes</b> importou o arquivo do relógio</span></div></div>
+    </div>
+  </aside>`;
+}
+function formAjuste(tipo,h){
+  const tit={incluir:'Incluir batida',corrigir:'Corrigir a batida das '+h,desconsiderar:'Desconsiderar a batida das '+h}[tipo];
+  return `<div class="form-ajuste"><b>${tit}</b>
+    ${tipo!=='desconsiderar'?`<div class="campo"><label for="aj-hora">Horário</label><input id="aj-hora" type="time" value="${tipo==='corrigir'?h:''}"></div>`:''}
+    <div class="campo"><label for="aj-motivo">Motivo</label><select id="aj-motivo"><option value="">Escolha o motivo</option><option>Esqueceu de bater</option><option>Relógio com defeito</option><option>Papeleta</option><option>Batida duplicada</option><option>Outro</option></select></div>
+    <div class="campo" id="campo-outro" hidden><label for="aj-texto">Descreva o motivo</label><textarea id="aj-texto" maxlength="200"></textarea></div>
+    <span style="font-size:12.5px;color:var(--texto-3)">A batida original não é apagada. O ajuste fica no histórico com o seu nome.</span>
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn pq" data-acao="cancelaraj">Cancelar</button><button class="btn pq principal" id="salvar-aj" disabled>Salvar ajuste</button></div></div>`;
+}
+function modal(tipo){
+  const tot=dados.reduce((a,s)=>a+s.incompletos,0);
+  const M={
+    importar:`<header><h2>Importar arquivo do relógio</h2></header><div class="corpo">
+      <p style="margin:0;color:var(--texto-3)">Use o arquivo AFD que o relógio de ponto gera. As batidas são ligadas ao motorista pelo CPF. Importar o mesmo arquivo de novo não duplica nada.</p>
+      <div class="solta"><strong>Arraste o arquivo AFD aqui</strong>ou <a href="#">escolha no computador</a> · .txt</div>
+      <div class="contas"><div><strong>312</strong><span>batidas novas</span></div><div><strong>972</strong><span>já importadas (repetidas)</span></div><div><strong>1</strong><span>CPF não reconhecido · ***.***.*89-00</span></div><div><strong>0</strong><span>em mês fechado</span></div></div>
+      <span style="font-size:12.5px;color:var(--texto-3)">Exemplo do resultado depois de ler <b>AFD_REP00004004330003048_202609.txt</b>.</span></div>
+      <footer><button class="btn" data-acao="fechar">Cancelar</button><button class="btn principal" data-acao="fechar">Importar 312 batidas</button></footer>`,
+    fecharmes:tot?`<header><h2>Ainda não dá para fechar setembro</h2></header><div class="corpo"><div class="aviso-box aviso">Ainda há <b>${tot} dias incompletos</b>. Complete ou desconsidere as batidas antes de fechar.</div><p style="margin:0;color:var(--texto-3)">Infrações não impedem o fechamento: elas aparecem na planilha.</p></div>
+      <footer><button class="btn" data-acao="fechar">Voltar</button><button class="btn principal" data-acao="simularok">Simular sem pendências</button></footer>`:'',
+    confirmar:`<header><h2>Fechar setembro de 2026?</h2></header><div class="corpo"><p style="margin:0">Depois de fechado, ninguém importa nem ajusta batidas deste mês. Só o administrador reabre, com motivo.</p><div class="aviso-box grave">O mês tem ${dados.reduce((a,s)=>a+s.infracoes,0)} infrações. Elas vão para a planilha.</div></div>
+      <footer><button class="btn" data-acao="fechar">Cancelar</button><button class="btn principal" data-acao="fecharok">Fechar o mês</button></footer>`,
+    reabrir:`<header><h2>Reabrir setembro de 2026</h2></header><div class="corpo"><div class="campo"><label for="re-motivo">Motivo</label><textarea id="re-motivo" placeholder="Ex.: a contabilidade pediu a correção de um dia"></textarea></div><span style="font-size:12.5px;color:var(--texto-3)">Só o administrador reabre. Fica no histórico.</span></div>
+      <footer><button class="btn" data-acao="fechar">Cancelar</button><button class="btn principal" data-acao="reabrirok">Reabrir</button></footer>`,
+    exportar:`<header><h2>Exportar planilha</h2></header><div class="corpo"><p style="margin:0">Vai baixar <b>ponto-2026-09${estado.fechado?'':'-PREVIA'}.xlsx</b>, com uma linha por motorista (dias, trabalhado, extras 50% e 100%, noturno, incompletos e infrações) e uma segunda aba com o espelho dia a dia.</p>${estado.fechado?'':'<div class="aviso-box aviso">O mês ainda está aberto, então o arquivo sai como prévia.</div>'}</div>
+      <footer><button class="btn" data-acao="fechar">Cancelar</button><button class="btn principal" data-acao="fechar">Baixar planilha</button></footer>`,
+    naoreconhecidos:`<header><h2>1 CPF não reconhecido</h2></header><div class="corpo"><p style="margin:0">O arquivo trouxe 38 batidas do CPF <b>***.***.*89-00</b>, que não está no cadastro de motoristas. Elas não foram gravadas.</p><p style="margin:0;color:var(--texto-3)">Se for um motorista novo, cadastre-o em Motoristas e importe o arquivo de novo.</p></div>
+      <footer><button class="btn" data-acao="fechar">Entendi</button><button class="btn principal" data-acao="fechar">Ir para Motoristas</button></footer>`,
+  };
+  return `<div class="veu" data-acao="fechar"></div><div class="modal" role="dialog" aria-modal="true">${M[tipo]}</div>`;
+}
+function ic(t){ return t==='up'?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>'; }
+
+function abrirCamada(html){ camada.innerHTML=html; ligarCamada(); }
+function fecharCamada(){ camada.innerHTML=''; }
+function ligar(){
+  tela.querySelectorAll('[data-filtro]').forEach(b=>b.onclick=()=>{ estado.filtro=b.dataset.filtro===estado.filtro?'todos':b.dataset.filtro; render(); });
+  const busca=tela.querySelector('#busca'); if(busca) busca.oninput=e=>{ estado.busca=e.target.value; const p=e.target.selectionStart; render(); const n=tela.querySelector('#busca'); n.focus(); n.setSelectionRange(p,p); };
+  tela.querySelectorAll('tr[data-mot]').forEach(r=>{ const abre=()=>{ estado.vista='espelho'; estado.motorista=+r.dataset.mot; render(); window.scrollTo(0,0); }; r.onclick=abre; r.onkeydown=e=>{ if(e.key==='Enter') abre(); }; });
+  tela.querySelectorAll('.dia[data-dia]').forEach(r=>{ const abre=()=>{ estado.dia=+r.dataset.dia; abrirCamada(gavetaDia()); }; r.onclick=abre; r.onkeydown=e=>{ if(e.key==='Enter') abre(); }; });
+  tela.querySelectorAll('[data-acao]').forEach(b=>b.onclick=e=>{ e.preventDefault(); acao(b.dataset.acao); });
+}
+function ligarCamada(){
+  camada.querySelectorAll('[data-acao]').forEach(b=>b.onclick=e=>{ e.preventDefault(); acao(b.dataset.acao); });
+  camada.querySelectorAll('[data-ajuste]').forEach(b=>b.onclick=()=>{ const area=camada.querySelector('#area-ajuste'); area.innerHTML=formAjuste(b.dataset.ajuste,b.dataset.h); ligarCamada(); area.scrollIntoView({block:'nearest'}); });
+  const mot=camada.querySelector('#aj-motivo');
+  if(mot){ const val=()=>{ const outro=mot.value==='Outro'; camada.querySelector('#campo-outro').hidden=!outro; const t=camada.querySelector('#aj-texto'); const h=camada.querySelector('#aj-hora');
+      camada.querySelector('#salvar-aj').disabled=!mot.value||(outro&&!t.value.trim())||(h&&!h.value); };
+    mot.onchange=val; camada.querySelector('#aj-texto').oninput=val; const h=camada.querySelector('#aj-hora'); if(h) h.oninput=val;
+    camada.querySelector('#salvar-aj').onclick=()=>{ camada.querySelector('#area-ajuste').innerHTML='<div class="aviso-box ok">Ajuste salvo. Os totais do dia e do mês foram recalculados. <i>(No protótipo, os números não mudam.)</i></div>'; }; }
+}
+function acao(a){
+  if(a==='voltar'){ estado.vista='lista'; render(); return; }
+  if(a==='fechar'){ fecharCamada(); return; }
+  if(a==='cancelaraj'){ camada.querySelector('#area-ajuste').innerHTML='<button class="btn pq" data-ajuste="incluir">+ Incluir batida</button>'; ligarCamada(); return; }
+  if(a==='fecharmes'){ abrirCamada(modal('fecharmes')); return; }
+  if(a==='simularok'){ abrirCamada(modal('confirmar')); return; }
+  if(a==='fecharok'){ estado.fechado=true; fecharCamada(); render(); return; }
+  if(a==='reabrirok'){ estado.fechado=false; fecharCamada(); render(); return; }
+  if(['importar','exportar','reabrir','naoreconhecidos'].includes(a)){ abrirCamada(modal(a)); }
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') fecharCamada(); });
+render();
+})();
+</script>

@@ -42,6 +42,10 @@ import { Icone } from './menu';
           <circle cx="9" cy="7" r="4" />
           <path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
         }
+        @case ('ponto') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        }
         @case ('clientes') {
           <path d="M3 21h18M5 21V7l7-4 7 4v14" />
           <path d="M9 21v-4h6v4M9 10h.01M15 10h.01M9 14h.01M15 14h.01" />

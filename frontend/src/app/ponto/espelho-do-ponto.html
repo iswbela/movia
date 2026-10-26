@@ -1,0 +1,139 @@
+@if (estado() === 'sem-permissao') {
+  <mv-sem-permissao (sair)="sair()" />
+} @else {
+  <div class="pagina">
+    <a class="voltar" routerLink="/ponto" [queryParams]="{ mes: mes() }">‹ Ponto dos motoristas</a>
+
+    @switch (estado()) {
+      @case ('carregando') {
+        <section class="painel tabela-esqueleto" aria-busy="true" aria-label="Carregando o espelho">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <span></span>
+          }
+        </section>
+      }
+      @case ('erro') {
+        <section class="painel estado" role="alert">
+          <p>Não foi possível carregar o espelho. Verifique sua conexão e tente de novo.</p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </section>
+      }
+      @case ('nao-encontrado') {
+        <section class="painel estado" role="alert">
+          <p>Motorista não encontrado.</p>
+          <a class="botao" routerLink="/ponto" [queryParams]="{ mes: mes() }">Voltar para o ponto</a>
+        </section>
+      }
+      @default {
+        @if (espelho(); as e) {
+          <div class="motorista-topo">
+            <div class="pessoa grande">
+              <span class="inic" aria-hidden="true">{{ iniciais(e.totais.nome) }}</span>
+              <div>
+                <span class="subtitulo">Espelho de {{ titulo() }}</span>
+                <h1>{{ e.totais.nome }}</h1>
+                <small>CPF {{ e.totais.cpf }}</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="totais">
+            <div><span>Dias trabalhados</span><strong>{{ e.totais.dias }}</strong></div>
+            <div><span>Trabalhado</span><strong>{{ horas(e.totais.trabalhado) }}</strong></div>
+            <div><span>Extra {{ e.regras.extraUtil }}%</span><strong>{{ horas(e.totais.extraUtil) }}</strong></div>
+            <div><span>Extra {{ e.regras.extraDomingo }}%</span><strong>{{ horas(e.totais.extraDomingo) }}</strong></div>
+            <div><span>Noturno (reduzido)</span><strong>{{ horas(e.totais.noturno) }}</strong></div>
+            <div>
+              <span>Pendências</span>
+              <strong [class.com-pendencia]="e.totais.incompletos + e.totais.foraDoPonto > 0">{{
+                e.totais.incompletos + e.totais.foraDoPonto
+              }}</strong>
+            </div>
+          </div>
+
+          <section class="painel" aria-label="Dias do mês">
+            <div class="legenda">
+              <span><i class="trabalho"></i>Trabalhado (entre batidas)</span>
+              <span><i class="intervalo"></i>Intervalo</span>
+              <span><i class="viagem"></i>Viagem realizada</span>
+              <span><i class="viagem-fora"></i>Viagem fora do ponto</span>
+              <span><i class="noite"></i>Horário noturno ({{ e.regras.noturnoInicio }} às {{ e.regras.noturnoFim }})</span>
+            </div>
+            <div class="rolagem">
+              <div class="dia cab" aria-hidden="true">
+                <span>Dia</span>
+                <span>Batidas</span>
+                <div class="horas"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+                <span class="num">Total</span>
+                <span class="num">Extra</span>
+                <span>Situação</span>
+              </div>
+              @for (d of e.dias; track d.data) {
+                <div class="dia" [class.sem-batida]="d.batidas.length === 0 && d.viagens.length === 0" [class.domingo]="domingo(d.data)">
+                  <div class="data">
+                    <strong>{{ diaEMes(d.data) }}</strong>
+                    <small>{{ diaDaSemana(d.data) }}@if (domingo(d.data)) { · {{ e.regras.extraDomingo }}%}</small>
+                  </div>
+                  <div class="batidas">
+                    @for (b of d.batidas; track $index) {
+                      <span class="bt">{{ b.hora }}</span>
+                    }
+                    @if (d.incompleto) {
+                      <span class="bt falta">falta 1</span>
+                    }
+                    @if (d.batidas.length === 0) {
+                      <span class="vazio-cel">Sem batidas</span>
+                    }
+                  </div>
+                  <div class="regua" role="img" [attr.aria-label]="descricao(d)">
+                    <div class="faixa">
+                      @for (n of noturnas(); track $index) {
+                        <span class="noite" [style.left.%]="n[0]" [style.width.%]="n[1] - n[0]"></span>
+                      }
+                    </div>
+                    @for (p of regua(d); track $index) {
+                      <span [class]="'b ' + p.tipo" [style.left.%]="p.esquerda" [style.width.%]="p.largura" [attr.title]="p.titulo"></span>
+                    }
+                    <div class="marcas">
+                      @for (m of marcas; track m) {
+                        <span [style.left.%]="m"></span>
+                      }
+                    </div>
+                  </div>
+                  <span class="num forte">
+                    @if (d.trabalhado !== null) {
+                      {{ horas(d.trabalhado) }}
+                    } @else if (d.incompleto) {
+                      —
+                    }
+                  </span>
+                  <span class="num">
+                    @if (d.trabalhado !== null && extra(d) > 0) {
+                      {{ horas(extra(d)) }}
+                    } @else if (d.batidas.length > 0) {
+                      <span class="vazio-cel">—</span>
+                    }
+                  </span>
+                  <div class="selos">
+                    @if (d.incompleto) {
+                      <span class="selo aviso">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+                        Incompleto
+                      </span>
+                    }
+                    @if (d.foraDoPonto) {
+                      <span class="selo aviso">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
+                        Viagem fora do ponto
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      }
+    }
+  </div>
+}

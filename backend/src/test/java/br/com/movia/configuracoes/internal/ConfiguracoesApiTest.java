@@ -178,6 +178,48 @@ class ConfiguracoesApiTest extends TesteIntegrado {
 		assertThat(JsonPath.<Boolean>read(segunda, "$.temMais")).isFalse();
 	}
 
+	// --- 047a, RN-5: jornada dos motoristas ---
+
+	@Test
+	void jornada047a_padroes_salvaComHistorico_validaOsCampos_eSoOAdministrador() throws Exception {
+		ClienteDaApi marcela = pessoa(empresa, "Marcela Bastos", "marcela", "administrador");
+		String antes = ler(marcela);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.jornadaDiaria")).isEqualTo(480);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.jornadaSemanal")).isEqualTo(2640);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.extraUtil")).isEqualTo(50);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.extraDomingo")).isEqualTo(100);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.noturnoInicio")).isEqualTo(1320);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.noturnoFim")).isEqualTo(300);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.horaNoturna")).isEqualTo(3150);
+		assertThat(JsonPath.<Integer>read(antes, "$.jornada.adicionalNoturno")).isEqualTo(20);
+
+		MockHttpServletResponse invalido = chamar(marcela, put("/api/configuracoes/jornada"), """
+				{"jornadaDiaria": 900, "jornadaSemanal": 2640, "extraUtil": 250, "extraDomingo": 100,
+				 "noturnoInicio": 300, "noturnoFim": 300, "horaNoturna": 100, "adicionalNoturno": 20, "versao": 0}""");
+		assertThat(erro(invalido, "jornadaDiaria")).isEqualTo("Use de 01:00 a 12:00.");
+		assertThat(erro(invalido, "extraUtil")).isEqualTo("Use de 0 a 200%.");
+		assertThat(erro(invalido, "noturnoFim")).isEqualTo("O início e o fim do noturno precisam ser diferentes.");
+		assertThat(erro(invalido, "horaNoturna")).isEqualTo("Use de 30:00 a 60:00.");
+
+		String jornada = """
+				{"jornadaDiaria": 440, "jornadaSemanal": 2640, "extraUtil": 60, "extraDomingo": 100,
+				 "noturnoInicio": 1320, "noturnoFim": 300, "horaNoturna": 3150, "adicionalNoturno": 20, "versao": 0}""";
+		MockHttpServletResponse r = chamar(marcela, put("/api/configuracoes/jornada"), jornada);
+		assertThat(r.getStatus()).isEqualTo(200);
+		assertThat(json(r, "$.jornada.jornadaDiaria")).isEqualTo("440");
+		assertThat(json(r, "$.jornada.versao")).isEqualTo("1");
+		assertThat(chamar(marcela, put("/api/configuracoes/jornada"), jornada).getStatus()).as("tela velha, sem mudança")
+			.isEqualTo(200);
+		assertThat(JsonPath.<List<String>>read(historico(marcela, 0), "$.itens[0].linhas"))
+			.containsExactly("Jornada diária: 08:00 → 07:20", "Extra no dia útil e no sábado: 50% → 60%");
+
+		for (String perfil : List.of("diretor", "administrativo", "trafego")) {
+			ClienteDaApi api = pessoa(empresa, "Pessoa " + perfil, perfil, perfil);
+			assertThat(chamar(api, put("/api/configuracoes/jornada"), jornada.replace("440", "420")).getStatus())
+				.as(perfil).isEqualTo(403);
+		}
+	}
+
 	// --- apoio ---
 
 	String email(String apelido) {

@@ -8,6 +8,7 @@ export type Icone =
   | 'onibus'
   | 'manutencao'
   | 'motoristas'
+  | 'ponto'
   | 'clientes'
   | 'financeiro'
   | 'relatorios'
@@ -82,6 +83,13 @@ export const MENU: readonly ItemDoMenu[] = [
     icone: 'motoristas',
     rota: '/motoristas',
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+  },
+  // Ponto dos motoristas (047a, RN-8): logo abaixo de Motoristas; o tráfego e a manutenção não veem.
+  {
+    rotulo: 'Ponto',
+    icone: 'ponto',
+    rota: '/ponto',
+    perfis: ['administrador', 'diretor', 'administrativo'],
   },
   // Manutenção não vê contratos (PROMPT-DESIGN §3; demanda 014a, RN-3). As linhas marcam o item (RN-2).
   {

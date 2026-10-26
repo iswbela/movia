@@ -73,7 +73,8 @@ class CatalogoRlsTest extends TesteIntegrado {
 				"rentabilidade_frota", "rentabilidade_premissa", "conta_cobranca", "garagem",
 				"escala_alteracao", "escala_envio", "pendencia", "importacao", "empresa_dados", "empresa_logo",
 				"preventiva_limite", "conferencia_de_prazos", "resumo_escolha", "resumo_fotografia",
-				"resumo_envio", "fadiga_evento", "fadiga_video", "fadiga_integracao", "fadiga_limite");
+				"resumo_envio", "fadiga_evento", "fadiga_video", "fadiga_integracao", "fadiga_limite", "ponto_regra",
+				"ponto_importacao", "ponto_batida");
 		assertThat(problemas).as("tabelas que descumprem a RN-3").isEmpty();
 	}
 

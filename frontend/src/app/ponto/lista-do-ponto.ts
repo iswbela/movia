@@ -1,0 +1,175 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { distinctUntilChanged, map } from 'rxjs';
+
+import { SemPermissao } from '../casca/sem-permissao';
+import { Relogio } from '../compartilhado/relogio';
+import { SessaoService } from '../nucleo/sessao';
+import { ModalDeImportacaoDoPonto } from './modal-de-importacao';
+import {
+  MesDoPonto,
+  NaoReconhecido,
+  PontoService,
+  TotaisDoMotorista,
+  horas,
+  iniciaisDe,
+  mesDe,
+  mesValido,
+  milhar,
+  nomeDoMes,
+  outroMes,
+  podeImportarPonto,
+  podeVerPonto,
+  quandoCurto,
+  tituloDoMes,
+} from './ponto-api';
+
+type Filtro = 'todos' | 'pendencia';
+
+/**
+ * Ponto dos motoristas, a lista do mês (demanda 047a, CA-3): os cartões de resumo, a barra do mês com a última
+ * importação e os CPFs não reconhecidos, a busca por nome, o filtro "Só com pendência" e uma linha por motorista.
+ * O mês fica no endereço (`?mes=2026-09`). Ver: administrador, administrativo e diretor; importar: os dois primeiros.
+ */
+@Component({
+  selector: 'mv-lista-do-ponto',
+  imports: [SemPermissao, RouterLink, ModalDeImportacaoDoPonto],
+  templateUrl: './lista-do-ponto.html',
+  styleUrl: './ponto.scss',
+})
+export class ListaDoPonto {
+  private readonly servico = inject(PontoService);
+  private readonly sessaoService = inject(SessaoService);
+  private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly relogio = inject(Relogio);
+
+  private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
+  protected readonly permitido = computed(() => podeVerPonto(this.perfil()));
+  protected readonly podeImportar = computed(() => podeImportarPonto(this.perfil()));
+  protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>('carregando');
+  protected readonly dados = signal<MesDoPonto | null>(null);
+  protected readonly busca = signal('');
+  protected readonly filtro = signal<Filtro>('todos');
+  protected readonly modal = signal<'importar' | 'nao-reconhecidos' | null>(null);
+
+  private readonly parametros = toSignal(this.rota.queryParamMap, {
+    initialValue: this.rota.snapshot.queryParamMap,
+  });
+  protected readonly mes = computed(
+    () => mesValido(this.parametros().get('mes')) ?? mesDe(this.relogio.agora()),
+  );
+  protected readonly titulo = computed(() => tituloDoMes(this.mes()));
+  protected readonly nomeDoMes = computed(() => nomeDoMes(this.mes()));
+
+  protected readonly motoristas = computed(() => this.dados()?.motoristas ?? []);
+  protected readonly regras = computed(() => this.dados()?.regras ?? null);
+
+  protected readonly totais = computed(() =>
+    this.motoristas().reduce(
+      (t, m) => ({
+        extraUtil: t.extraUtil + m.extraUtil,
+        extraDomingo: t.extraDomingo + m.extraDomingo,
+        noturno: t.noturno + m.noturno,
+        incompletos: t.incompletos + m.incompletos,
+        foraDoPonto: t.foraDoPonto + m.foraDoPonto,
+      }),
+      { extraUtil: 0, extraDomingo: 0, noturno: 0, incompletos: 0, foraDoPonto: 0 },
+    ),
+  );
+
+  protected readonly filtrados = computed(() => {
+    const termo = normalizar(this.busca());
+    const soPendencia = this.filtro() === 'pendencia';
+    return this.motoristas().filter(
+      (m) =>
+        (!soPendencia || comPendencia(m)) && (!termo || normalizar(m.nome).includes(termo)),
+    );
+  });
+
+  protected readonly naoReconhecidos = computed<NaoReconhecido[]>(
+    () => this.dados()?.ultimaImportacao?.naoReconhecidos ?? [],
+  );
+
+  protected readonly horas = horas;
+  protected readonly iniciais = iniciaisDe;
+  protected readonly milhar = milhar;
+  protected readonly quandoCurto = quandoCurto;
+  protected readonly comPendencia = comPendencia;
+
+  constructor() {
+    this.rota.queryParamMap
+      .pipe(
+        map((p) => p.get('mes')),
+        distinctUntilChanged(),
+      )
+      .subscribe(() => {
+        if (this.permitido()) {
+          this.carregar();
+        } else {
+          this.estado.set('sem-permissao');
+        }
+      });
+  }
+
+  carregar(): void {
+    this.estado.set('carregando');
+    this.servico.mes(this.mes()).subscribe({
+      next: (d) => {
+        this.dados.set(d);
+        this.estado.set('pronto');
+      },
+      error: (e: HttpErrorResponse) => this.estado.set(e.status === 403 ? 'sem-permissao' : 'erro'),
+    });
+  }
+
+  protected mudarMes(passo: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.rota,
+      queryParams: { mes: outroMes(this.mes(), passo) },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected escolherFiltro(filtro: Filtro): void {
+    this.filtro.set(this.filtro() === filtro ? 'todos' : filtro);
+  }
+
+  protected abrir(m: TotaisDoMotorista): void {
+    void this.router.navigate(['/ponto', m.id], { queryParams: { mes: this.mes() } });
+  }
+
+  protected importou(): void {
+    this.carregar();
+  }
+
+  protected textoDosNaoReconhecidos(lista: NaoReconhecido[]): string {
+    return lista.length === 1 ? '1 CPF não reconhecido' : `${lista.length} CPFs não reconhecidos`;
+  }
+
+  protected batidasDosNaoReconhecidos(lista: NaoReconhecido[]): number {
+    return lista.reduce((t, n) => t + n.batidas, 0);
+  }
+
+  protected plural(n: number, um: string, varios: string): string {
+    return `${n} ${n === 1 ? um : varios}`;
+  }
+
+  protected sair(): void {
+    this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
+  }
+}
+
+function comPendencia(m: TotaisDoMotorista): boolean {
+  return m.incompletos > 0 || m.foraDoPonto > 0;
+}
+
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+}
