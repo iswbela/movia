@@ -69,6 +69,8 @@ export interface MesDoPonto {
 export interface BatidaNaTela {
   hora: string;
   minuto: number;
+  /** Veio de um ajuste (047b), não do relógio. */
+  ajuste: boolean;
 }
 
 export interface ParNaTela {
@@ -100,6 +102,87 @@ export interface DiaDoEspelho {
   noturno: number;
   viagens: ViagemNaTela[];
   foraDoPonto: boolean;
+  /** As horas das batidas corrigidas, desconsideradas ou desfeitas neste dia (047b). */
+  riscadas: string[];
+}
+
+/** Uma batida na gaveta do dia (047b, RN-3), válida ou riscada. */
+export interface LancamentoNaTela {
+  /** "B:id" (relógio) ou "A:id" (ajuste): o alvo de Corrigir e Desconsiderar. */
+  chave: string;
+  hora: string;
+  minuto: number;
+  origem: 'relogio' | 'ajuste';
+  nsr: number | null;
+  autor: string | null;
+  motivo: string | null;
+  feitoEm: string | null;
+  situacao: 'valida' | 'corrigida' | 'desconsiderada' | 'desfeita';
+  corrigidaPara: string | null;
+  riscadaPor: string | null;
+  motivoDoRisco: string | null;
+  /** O ajuste que "Desfazer" anula a partir desta linha. */
+  desfazer: string | null;
+}
+
+export interface EntradaDoHistorico {
+  quando: string;
+  autor: string;
+  texto: string;
+}
+
+/** A gaveta do dia (047b). */
+export interface DiaDetalhado {
+  motorista: string;
+  nome: string;
+  dia: DiaDoEspelho;
+  lancamentos: LancamentoNaTela[];
+  historico: EntradaDoHistorico[];
+  /** Falso em mês fechado (047d). */
+  podeAjustar: boolean;
+}
+
+export type TipoDeAjuste = 'inclusao' | 'correcao' | 'desconsideracao' | 'desfazer';
+
+export interface PedidoDeAjuste {
+  tipo: TipoDeAjuste;
+  dia?: string;
+  hora?: string;
+  diaSeguinte?: boolean;
+  alvo?: string;
+  ajuste?: string;
+  motivo: string;
+  texto?: string;
+}
+
+/** RN-2: a lista fixa de motivos; "Outro" pede o texto. */
+export const MOTIVOS_DO_AJUSTE = [
+  'Esqueceu de bater',
+  'Relógio com defeito',
+  'Papeleta',
+  'Batida duplicada',
+  'Outro',
+] as const;
+
+export const LIMITE_DO_MOTIVO = 200;
+
+/** CA-4: "Salvar" só com motivo, texto em "Outro" e horário quando o ajuste pede. */
+export function ajusteValido(
+  tipo: TipoDeAjuste,
+  motivo: string,
+  texto: string,
+  hora: string,
+): boolean {
+  if (!motivo) {
+    return false;
+  }
+  if (motivo === 'Outro' && (!texto.trim() || texto.trim().length > LIMITE_DO_MOTIVO)) {
+    return false;
+  }
+  if ((tipo === 'inclusao' || tipo === 'correcao') && !/^\d{2}:\d{2}$/.test(hora)) {
+    return false;
+  }
+  return true;
 }
 
 export interface Espelho {
@@ -121,6 +204,19 @@ export class PontoService {
     return this.http.get<Espelho>(`/api/ponto/motoristas/${encodeURIComponent(motorista)}`, {
       params: { mes },
     });
+  }
+
+  dia(motorista: string, data: string): Observable<DiaDetalhado> {
+    return this.http.get<DiaDetalhado>(
+      `/api/ponto/motoristas/${encodeURIComponent(motorista)}/dias/${encodeURIComponent(data)}`,
+    );
+  }
+
+  ajustar(motorista: string, pedido: PedidoDeAjuste): Observable<DiaDetalhado> {
+    return this.http.post<DiaDetalhado>(
+      `/api/ponto/motoristas/${encodeURIComponent(motorista)}/ajustes`,
+      pedido,
+    );
   }
 
   previa(arquivo: File): Observable<ResultadoDaImportacao> {
@@ -146,7 +242,7 @@ export function podeVerPonto(perfil: string | undefined): boolean {
   return !!perfil && VEEM.includes(perfil);
 }
 
-/** Quem importa (RN-8): o diretor só vê. */
+/** Quem importa e ajusta batidas (RN-8 da 047a, RN-4 da 047b): o diretor só vê. */
 export function podeImportarPonto(perfil: string | undefined): boolean {
   return !!perfil && IMPORTAM.includes(perfil);
 }
