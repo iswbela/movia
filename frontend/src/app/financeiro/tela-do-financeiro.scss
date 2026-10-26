@@ -7,6 +7,8 @@
 }
 
 .financeiro {
+  // Recuo das seções de destino de rolagem, para a barra sticky do período não cobrir o começo delas.
+  --mv-fin-recuo-da-rolagem: calc(var(--mv-fin-altura-do-periodo, 72px) + 12px);
   display: flex;
   flex-direction: column;
   gap: 20px;

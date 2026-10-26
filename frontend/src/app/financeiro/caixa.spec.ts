@@ -417,4 +417,28 @@ describe('Caixa projetado: a tela (030b)', () => {
       }
     }
   });
+
+  it('?ver=caixa espera o Caixa projetado chegar e ser desenhado antes de rolar', async () => {
+    const rolar = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = rolar;
+    try {
+      await abrir('/financeiro?ver=caixa');
+      http.expectOne('/api/financeiro').flush(PAINEL);
+      await atualizar();
+      await new Promise((r) => setTimeout(r));
+      expect(rolar).not.toHaveBeenCalled();
+
+      http.expectOne('/api/financeiro/caixa').flush(CAIXA);
+      await atualizar();
+      await new Promise((r) => setTimeout(r));
+      expect(rolar).toHaveBeenCalledTimes(1);
+      const alvo = rolar.mock.contexts[0] as HTMLElement;
+      expect(alvo.id).toBe('fin-caixa');
+      expect(alvo.getAttribute('aria-busy')).toBeNull();
+      expect(alvo.querySelector('[aria-busy="true"]')).toBeNull();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
 });
