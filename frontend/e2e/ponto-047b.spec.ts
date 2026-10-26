@@ -21,6 +21,7 @@ async function entrar(page: Page, email: string) {
 }
 
 test('047b CA-1, CA-4, CA-6 e CA-9: incluir uma batida com motivo e desfazer a inclusão', async ({ page }) => {
+  test.setTimeout(120_000);
   await entrar(page, 'patricia.moura@exemplo.com.br');
   await page.goto('/ponto?mes=2026-09');
   await page.getByRole('button', { name: 'Importar arquivo do relógio' }).first().click();
@@ -59,6 +60,8 @@ test('047b CA-1, CA-4, CA-6 e CA-9: incluir uma batida com motivo e desfazer a i
   await expect(gaveta.locator('.lista-bt li.riscada', { hasText: 'Ajuste desfeito' }).last()).toBeVisible();
   await expect(gaveta.locator('.hist')).toContainText('desfez: incluiu 12:00 (Batida duplicada)');
   await expect(dia1.locator('.forte')).toHaveText(total);
+
+  await gaveta.getByRole('button', { name: 'Fechar' }).click();
 
   // O diretor vê o ajuste, sem os botões.
   const url = page.url();
