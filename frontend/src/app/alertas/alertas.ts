@@ -32,6 +32,7 @@ import {
   documentoDoAlerta,
   horaDeBrasilia,
   idDoAviso,
+  infracaoDoAlerta,
   rotaDoDono,
 } from './alertas-api';
 
@@ -43,15 +44,15 @@ const ROTULOS: Record<SeveridadeDoAlerta, string> = {
 };
 
 /**
- * Categorias, na ordem do design (033a, RN-4). "problema" (016c), "documento" (016a) e "preventiva"
- * (017a) existem; as outras ficam "Em breve" (004, RN-2).
+ * Categorias, na ordem do design (033a, RN-4). "problema" (016c), "documento" (016a), "preventiva"
+ * (017a) e "jornada" (047c, as infrações do ponto) existem; as outras ficam "Em breve" (004, RN-2).
  */
 const CATEGORIAS = [
   { valor: 'todas', rotulo: 'Todas', disponivel: true },
   { valor: 'problema', rotulo: 'problema', disponivel: true },
   { valor: 'documento', rotulo: 'documento', disponivel: true },
   { valor: 'preventiva', rotulo: 'preventiva', disponivel: true },
-  { valor: 'jornada', rotulo: 'jornada', disponivel: false },
+  { valor: 'jornada', rotulo: 'jornada', disponivel: true },
   { valor: 'contrato', rotulo: 'contrato', disponivel: false },
   { valor: 'frota', rotulo: 'frota', disponivel: false },
   { valor: 'consumo', rotulo: 'consumo', disponivel: false },
@@ -71,7 +72,8 @@ const SITUACAO_DO_GRUPO: Record<SeveridadeDoAlerta, SituacaoDoDocumento> = {
  * filtro de categoria, grupos e o quadro "Como funciona". Documentos e preventivas, tudo calculado na
  * hora pelo backend. Na linha de preventiva, o atalho é "Ver OS-<nº>" (OS aberta ligada ao item),
  * "Gerar OS" (quem abre OS, 024c RN-11) ou "Ver plano" (017a, RN-5). Na linha de documento, o
- * administrador tem "Anexar", que abre o modal da 011a (033a, RN-8).
+ * administrador tem "Anexar", que abre o modal da 011a (033a, RN-8). Na linha de infração da jornada (047c), sem
+ * tratativa, "Ver espelho" abre o espelho do motorista no dia.
  *
  * 017b: a linha com pendência de prazo aberta ganha o chip "aberta · Escritório" ou "em andamento · <pessoa>",
  * que abre o painel. A situação da conferência de prazos de hoje vem à parte: com "falhou" ou "atrasada", um
@@ -103,6 +105,7 @@ export class Alertas implements OnInit {
   protected readonly dataBrasileira = dataBrasileira;
   protected readonly rotaDoDono = rotaDoDono;
   protected readonly idDoAviso = idDoAviso;
+  protected readonly infracaoDoAlerta = infracaoDoAlerta;
   protected readonly documentoDoAlerta = documentoDoAlerta;
   /** Só o administrador renova documentos (011a RN-28; 011b): "Anexar" (033a, RN-8). */
   protected readonly podeAnexar = this.sessaoService.podeAdministrar;

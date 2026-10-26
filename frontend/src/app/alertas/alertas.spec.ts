@@ -335,7 +335,7 @@ describe('Alertas (016a e 017a)', () => {
   const chip = (rotulo: string) =>
     Array.from(tela().querySelectorAll<HTMLButtonElement>('.chip')).find((c) => c.textContent!.includes(rotulo))!;
 
-  it('CA-2 (017a): "Preventiva" filtra as 3 preventivas, "Documento" as 7, e "Jornada" continua "Em breve"', async () => {
+  it('CA-2 (017a): "Preventiva" filtra as 3 preventivas, "Documento" as 7, e "contrato" continua "Em breve"', async () => {
     await abrir();
     await responder(MASSA);
     const preventiva = chip('preventiva');
@@ -357,14 +357,15 @@ describe('Alertas (016a e 017a)', () => {
     expect(textos()).toHaveLength(7);
     expect(textos()).not.toContain('Revisão de freios — micro 1015');
 
-    const jornada = chip('jornada');
-    expect(jornada.getAttribute('aria-disabled')).toBe('true');
-    expect(jornada.textContent).toContain('Em breve');
-    expect(jornada.textContent).not.toMatch(/\d/);
+    // 047c: "jornada" passou a existir; "contrato" continua "Em breve".
+    const contrato = chip('contrato');
+    expect(contrato.getAttribute('aria-disabled')).toBe('true');
+    expect(contrato.textContent).toContain('Em breve');
+    expect(contrato.textContent).not.toMatch(/\d/);
     // Polimento: a dica é só a do passar do mouse, sem o balão do navegador.
-    expect(jornada.hasAttribute('title')).toBe(false);
-    expect(jornada.querySelector('.dica')!.getAttribute('aria-hidden')).toBe('true');
-    jornada.click();
+    expect(contrato.hasAttribute('title')).toBe(false);
+    expect(contrato.querySelector('.dica')!.getAttribute('aria-hidden')).toBe('true');
+    contrato.click();
     await atualizar();
     expect(textos()).toHaveLength(7);
   });
@@ -383,12 +384,12 @@ describe('Alertas (016a e 017a)', () => {
     expect(textos()).toHaveLength(10);
   });
 
-  it('CA-2 (017a): "Como funciona" diz "até 30 dias ou preventiva próxima" na Atenção', async () => {
+  it('CA-2 (017a) e 047c: "Como funciona" diz "até 30 dias, preventiva próxima ou jornada acima do limite"', async () => {
     await abrir();
     await responder(MASSA);
     const comoFunciona = (classe: string) =>
       tela().querySelector(`.como-funciona .${classe}`)!.textContent!.replace(/\s+/g, ' ');
-    expect(comoFunciona('atencao')).toContain('Atenção — até 30 dias ou preventiva próxima.');
+    expect(comoFunciona('atencao')).toContain('Atenção — até 30 dias, preventiva próxima ou jornada acima do limite.');
     // Polimento: a escala existe (015a); o Vencido volta a citá-la.
     expect(comoFunciona('vencido')).toContain('não entra em nova viagem; as já escaladas viram alerta na escala.');
   });
@@ -470,6 +471,44 @@ describe('Alertas (016a e 017a)', () => {
     await atualizar();
     expect(tela().textContent).toContain('Acesso não autorizado');
   });
+
+  it('047c CA-6: a infração da jornada entra na Atenção, com o chip "jornada" e "Ver espelho" no dia', async () => {
+    const infracao: Alerta = {
+      severidade: 'atencao',
+      categoria: 'jornada',
+      texto: 'Descanso curto em 30/09 — Paulo Barbosa',
+      prazo: 'Infração de jornada',
+      validade: '2026-09-30',
+      complemento: null,
+      donoTipo: 'motorista',
+      donoId: 'm-paulo',
+      detalhe: {
+        motorista: 'm-paulo',
+        mes: '2026-09',
+        dia: '2026-09-30',
+        tipo: 'descanso',
+        frase: 'Descansou só 9:50 nas 24 horas antes da entrada das 07:10 (das 21:20 de 29/09 às 07:10). Mínimo: 11:00.',
+      } as unknown as Alerta['detalhe'],
+    };
+    await abrir();
+    await responder({ ...MASSA, alertas: [...MASSA.alertas, infracao] });
+    const linha = Array.from(tela().querySelectorAll('.alerta')).find((l) =>
+      l.textContent!.includes('Descanso curto em 30/09'),
+    )!;
+    expect(linha.closest('.grupo-de-alertas')!.getAttribute('aria-label')).toBe('Atenção');
+    expect(linha.querySelector('.chip-categoria')!.textContent!.trim()).toBe('jornada');
+    expect(linha.querySelector('.dias')!.textContent!.trim()).toBe('Infração de jornada');
+    expect(linha.querySelector('.data')!.textContent!.trim()).toBe('30/09/2026');
+    const ver = linha.querySelector('a.ver')!;
+    expect(ver.textContent!.trim()).toBe('Ver espelho');
+    expect(ver.getAttribute('href')).toBe('/ponto/m-paulo?mes=2026-09&dia=2026-09-30');
+    expect(linha.querySelector('button.anexar')).toBeNull();
+
+    chip('jornada').click();
+    await atualizar();
+    expect(textos()).toEqual(['Descanso curto em 30/09 — Paulo Barbosa']);
+  });
+
   describe('033a: fiel ao design e "Anexar"', () => {
     const linha = (texto: string) =>
       Array.from(tela().querySelectorAll<HTMLElement>('.alerta')).find(
@@ -548,10 +587,10 @@ describe('Alertas (016a e 017a)', () => {
       await responder(MASSA);
       const texto = tela().querySelector('.como-funciona')!.textContent!.replace(/\s+/g, ' ');
       expect(texto).toContain('Crítico — vence em até 15 dias.');
-      expect(texto).toContain('Atenção — até 30 dias ou preventiva próxima.');
+      // 047c: as infrações da jornada existem; o texto do design volta inteiro.
+      expect(texto).toContain('Atenção — até 30 dias, preventiva próxima ou jornada acima do limite.');
       expect(texto).toContain('Planejamento — mais de 30 dias ou sem data.');
       expect(texto).toContain('Anexar o documento renovado atualiza a validade e encerra o alerta.');
-      expect(texto).not.toContain('jornada acima do limite');
       expect(texto).not.toContain('renovação de contrato');
       expect(texto).not.toContain('Os prazos são configuráveis.');
     });
@@ -573,9 +612,10 @@ describe('Alertas (016a e 017a)', () => {
         'consumo',
         'multa',
       ]);
-      for (const rotulo of ['jornada', 'contrato', 'frota', 'consumo', 'multa']) {
+      for (const rotulo of ['contrato', 'frota', 'consumo', 'multa']) {
         expect(chip(rotulo).getAttribute('aria-disabled')).toBe('true');
       }
+      expect(chip('jornada').getAttribute('aria-disabled')).toBeNull();
     });
 
     it('CA-3: a administradora vê "Anexar" nas 7 linhas de documento e em nenhuma de preventiva', async () => {
