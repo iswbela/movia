@@ -110,6 +110,7 @@ function dia(dados: Partial<DiaDoEspelho> & Pick<DiaDoEspelho, 'data'>): DiaDoEs
     noturno: 0,
     viagens: [],
     foraDoPonto: false,
+    riscadas: [],
     ...dados,
   };
 }
@@ -117,10 +118,10 @@ function dia(dados: Partial<DiaDoEspelho> & Pick<DiaDoEspelho, 'data'>): DiaDoEs
 const DUPLA = dia({
   data: '2026-09-01',
   batidas: [
-    { hora: '04:50', minuto: 290 },
-    { hora: '07:55', minuto: 475 },
-    { hora: '17:05', minuto: 1025 },
-    { hora: '20:40', minuto: 1240 },
+    { hora: '04:50', minuto: 290, ajuste: false },
+    { hora: '07:55', minuto: 475, ajuste: false },
+    { hora: '17:05', minuto: 1025, ajuste: false },
+    { hora: '20:40', minuto: 1240, ajuste: false },
   ],
   pares: [
     { entrada: 290, saida: 475 },
@@ -135,17 +136,17 @@ const DUPLA = dia({
 const INCOMPLETO = dia({
   data: '2026-09-05',
   batidas: [
-    { hora: '04:50', minuto: 290 },
-    { hora: '17:05', minuto: 1025 },
-    { hora: '20:40', minuto: 1240 },
+    { hora: '04:50', minuto: 290, ajuste: false },
+    { hora: '17:05', minuto: 1025, ajuste: false },
+    { hora: '20:40', minuto: 1240, ajuste: false },
   ],
   incompleto: true,
 });
 const NOTURNA = dia({
   data: '2026-09-06',
   batidas: [
-    { hora: '21:00', minuto: 1260 },
-    { hora: '05:30', minuto: 1770 },
+    { hora: '21:00', minuto: 1260, ajuste: false },
+    { hora: '05:30', minuto: 1770, ajuste: false },
   ],
   pares: [{ entrada: 1260, saida: 1770 }],
   trabalhado: 510,
@@ -155,8 +156,8 @@ const NOTURNA = dia({
 const FORA = dia({
   data: '2026-09-02',
   batidas: [
-    { hora: '04:20', minuto: 260 },
-    { hora: '08:10', minuto: 490 },
+    { hora: '04:20', minuto: 260, ajuste: false },
+    { hora: '08:10', minuto: 490, ajuste: false },
   ],
   pares: [{ entrada: 260, saida: 490 }],
   trabalhado: 230,

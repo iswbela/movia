@@ -7,6 +7,7 @@ import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 import { SemPermissao } from '../casca/sem-permissao';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
+import { GavetaDoDia } from './gaveta-do-dia';
 import {
   DiaDoEspelho,
   Espelho,
@@ -19,6 +20,7 @@ import {
   iniciaisDe,
   mesDe,
   mesValido,
+  podeImportarPonto,
   podeVerPonto,
   regua,
   tituloDoMes,
@@ -27,11 +29,12 @@ import {
 /**
  * O espelho do mês de um motorista (demanda 047a, CA-4 a CA-6): os totais, e cada dia com as batidas, a régua de
  * 24 h (trabalhado, intervalo, horário noturno e as viagens realizadas), o total, a extra e a situação (incompleto,
- * viagem fora do ponto). O mês fica no endereço (`?mes=2026-09`).
+ * viagem fora do ponto). O mês fica no endereço (`?mes=2026-09`). Clicar num dia abre a gaveta do dia, com os
+ * ajustes de batida (047b).
  */
 @Component({
   selector: 'mv-espelho-do-ponto',
-  imports: [SemPermissao, RouterLink],
+  imports: [SemPermissao, RouterLink, GavetaDoDia],
   templateUrl: './espelho-do-ponto.html',
   styleUrl: './ponto.scss',
 })
@@ -49,6 +52,12 @@ export class EspelhoDoPonto {
     'carregando' | 'pronto' | 'erro' | 'sem-permissao' | 'nao-encontrado'
   >('carregando');
   protected readonly espelho = signal<Espelho | null>(null);
+  /** O dia aberto na gaveta (047b). */
+  protected readonly diaAberto = signal<string | null>(null);
+  protected readonly podeAjustar = computed(() =>
+    podeImportarPonto(this.sessaoService.sessao()?.perfil?.codigo),
+  );
+  protected readonly motoristaId = computed(() => this.espelho()?.totais.id ?? '');
 
   private readonly parametros = toSignal(this.rota.queryParamMap, {
     initialValue: this.rota.snapshot.queryParamMap,
@@ -103,6 +112,17 @@ export class EspelhoDoPonto {
               : 'erro',
         ),
     });
+  }
+
+  /** Depois de um ajuste: os totais do dia e do mês, sem tirar a tela do lugar. */
+  protected recarregar(): void {
+    const motorista = this.rota.snapshot.paramMap.get('motorista') ?? '';
+    this.servico.espelho(motorista, this.mes()).subscribe({ next: (e) => this.espelho.set(e) });
+  }
+
+  protected abrirDia(d: DiaDoEspelho, evento?: Event): void {
+    evento?.preventDefault();
+    this.diaAberto.set(d.data);
   }
 
   protected extra(d: DiaDoEspelho): number {

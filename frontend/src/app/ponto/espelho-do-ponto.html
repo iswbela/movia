@@ -69,19 +69,30 @@
                 <span>Situação</span>
               </div>
               @for (d of e.dias; track d.data) {
-                <div class="dia" [class.sem-batida]="d.batidas.length === 0 && d.viagens.length === 0" [class.domingo]="domingo(d.data)">
+                <div
+                  class="dia clicavel"
+                  tabindex="0"
+                  role="button"
+                  [attr.aria-label]="'Abrir o dia ' + diaEMes(d.data)"
+                  (click)="abrirDia(d)"
+                  (keydown.enter)="abrirDia(d, $event)"
+                  (keydown.space)="abrirDia(d, $event)"
+                  [class.sem-batida]="d.batidas.length === 0 && d.viagens.length === 0" [class.domingo]="domingo(d.data)">
                   <div class="data">
                     <strong>{{ diaEMes(d.data) }}</strong>
                     <small>{{ diaDaSemana(d.data) }}@if (domingo(d.data)) { · {{ e.regras.extraDomingo }}%}</small>
                   </div>
                   <div class="batidas">
                     @for (b of d.batidas; track $index) {
-                      <span class="bt">{{ b.hora }}</span>
+                      <span class="bt" [class.ajuste]="b.ajuste" [attr.title]="b.ajuste ? 'Ajuste' : null">{{ b.hora }}</span>
+                    }
+                    @for (r of d.riscadas; track $index) {
+                      <span class="bt riscada" title="Fora do cálculo">{{ r }}</span>
                     }
                     @if (d.incompleto) {
                       <span class="bt falta">falta 1</span>
                     }
-                    @if (d.batidas.length === 0) {
+                    @if (d.batidas.length === 0 && !d.riscadas?.length) {
                       <span class="vazio-cel">Sem batidas</span>
                     }
                   </div>
@@ -132,6 +143,16 @@
               }
             </div>
           </section>
+
+          @if (diaAberto(); as data) {
+            <mv-gaveta-do-dia
+              [motorista]="motoristaId()"
+              [data]="data"
+              [podeEditar]="podeAjustar()"
+              (fechar)="diaAberto.set(null)"
+              (ajustou)="recarregar()"
+            />
+          }
         }
       }
     }

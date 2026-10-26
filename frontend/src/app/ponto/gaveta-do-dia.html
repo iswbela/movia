@@ -1,0 +1,186 @@
+<div class="veu" aria-hidden="true" (click)="fechar.emit()"></div>
+<aside
+  class="gaveta"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-do-dia"
+  tabindex="-1"
+  (keydown.escape)="fechar.emit()"
+>
+  <header>
+    <div>
+      <span class="olho">{{ detalhe()?.nome }}</span>
+      <h2 id="titulo-do-dia" #titulo tabindex="-1">{{ tituloDoDia() }}</h2>
+    </div>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar.emit()">✕</button>
+  </header>
+
+  <div class="corpo">
+    @switch (estado()) {
+      @case ('carregando') {
+        <div class="tabela-esqueleto" aria-busy="true" aria-label="Carregando o dia">
+          @for (i of [1, 2, 3]; track i) {
+            <span></span>
+          }
+        </div>
+      }
+      @case ('erro') {
+        <div class="estado" role="alert">
+          <p>Não foi possível carregar o dia. Verifique sua conexão e tente de novo.</p>
+          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+        </div>
+      }
+      @case ('nao-encontrado') {
+        <div class="estado" role="alert"><p>Motorista não encontrado.</p></div>
+      }
+      @default {
+        @if (detalhe(); as d) {
+          @if (salvo()) {
+            <p class="aviso-box ok" role="status">Ajuste salvo. Os totais do dia e do mês foram recalculados.</p>
+          }
+          @if (d.dia.incompleto) {
+            <p class="aviso-box aviso">
+              <b>Dia incompleto.</b> Há um número ímpar de batidas, então o total não é calculado. Inclua a batida
+              que falta ou desconsidere a que sobrou.
+            </p>
+          }
+          @if (d.dia.foraDoPonto) {
+            <p class="aviso-box aviso">
+              <b>Viagem fora do ponto.</b> Há viagem realizada fora dos horários batidos.
+            </p>
+          }
+          @if (!d.dia.incompleto && !d.dia.foraDoPonto && d.dia.trabalhado !== null) {
+            <p class="aviso-box ok">
+              Dia em dia: {{ horas(d.dia.trabalhado) }} trabalhadas@if (d.dia.extraUtil + d.dia.extraDomingo > 0) {, {{ horas(d.dia.extraUtil + d.dia.extraDomingo) }} de extra}@if (d.dia.noturno > 0) {, {{ horas(d.dia.noturno) }} noturnas}.
+            </p>
+          }
+
+          <section class="secao" aria-labelledby="titulo-batidas">
+            <h3 id="titulo-batidas">Batidas</h3>
+            <ul class="lista-bt">
+              @for (l of d.lancamentos; track l.chave) {
+                <li [class.riscada]="l.situacao !== 'valida'" [class.ajuste]="l.origem === 'ajuste' && l.situacao === 'valida'">
+                  <span class="hora">
+                    @if (l.situacao !== 'valida') {
+                      <s>{{ l.hora }}</s>
+                    } @else {
+                      {{ l.hora }}
+                    }
+                    @if (l.minuto >= 1440) {
+                      <small>{{ diaSeguinteData() }}</small>
+                    }
+                  </span>
+                  <span class="orig">@if (l.situacao === 'valida' && entrada(l)) {Entrada · }{{ origem(l) }}</span>
+                  @if (podeEditar() && d.podeAjustar) {
+                    @if (l.situacao === 'valida') {
+                      <button type="button" class="link" (click)="abrir('correcao', l)">Corrigir</button>
+                      <button type="button" class="link" (click)="abrir('desconsideracao', l)">Desconsiderar</button>
+                    }
+                    @if (l.desfazer && (l.situacao === 'desconsiderada' || l.origem === 'ajuste')) {
+                      <button type="button" class="link" (click)="abrir('desfazer', l)">Desfazer</button>
+                    }
+                  }
+                </li>
+              } @empty {
+                <li><span class="orig">Nenhuma batida neste dia.</span></li>
+              }
+            </ul>
+          </section>
+
+          @if (podeEditar() && d.podeAjustar) {
+            <section class="secao">
+              @if (formulario(); as f) {
+                <form class="form-ajuste" (submit)="$event.preventDefault(); salvar()" aria-labelledby="titulo-ajuste">
+                  <b id="titulo-ajuste">{{ tituloDoFormulario() }}</b>
+                  @if (f.tipo === 'inclusao' || f.tipo === 'correcao') {
+                    <div class="campo">
+                      <label for="aj-hora">Horário</label>
+                      <input id="aj-hora" type="time" [value]="hora()" (input)="hora.set(valor($event))" />
+                    </div>
+                    @if (perguntaDiaSeguinte()) {
+                      <label class="marcar">
+                        <input
+                          type="checkbox"
+                          [checked]="diaSeguinte()"
+                          (change)="diaSeguinteEscolhido.set($any($event.target).checked)"
+                        />
+                        Na madrugada do dia seguinte ({{ diaSeguinteData() }})
+                      </label>
+                    }
+                  }
+                  <div class="campo">
+                    <label for="aj-motivo">Motivo</label>
+                    <select id="aj-motivo" [value]="motivo()" (change)="motivo.set(valor($event))">
+                      <option value="">Escolha o motivo</option>
+                      @for (m of motivos; track m) {
+                        <option [value]="m">{{ m }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (motivo() === 'Outro') {
+                    <div class="campo">
+                      <label for="aj-texto">Descreva o motivo</label>
+                      <textarea
+                        id="aj-texto"
+                        [attr.maxlength]="limite"
+                        [value]="texto()"
+                        (input)="texto.set(valor($event))"
+                      ></textarea>
+                      <small class="apoio pequeno">{{ texto().length }} de {{ limite }} caracteres</small>
+                    </div>
+                  }
+                  <span class="apoio pequeno">
+                    A batida original não é apagada. O ajuste fica no histórico com o seu nome.
+                  </span>
+                  @if (erro(); as e) {
+                    <p class="aviso-box grave" role="alert">{{ e }}</p>
+                  }
+                  <div class="acoes-form">
+                    <button type="button" class="botao pq" (click)="cancelar()">Cancelar</button>
+                    <button type="submit" class="botao pq principal" [disabled]="!valido() || salvando()">
+                      {{ salvando() ? 'Salvando…' : 'Salvar ajuste' }}
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <button type="button" class="botao pq" (click)="abrir('inclusao')">+ Incluir batida</button>
+              }
+            </section>
+          } @else if (podeEditar() && !d.podeAjustar) {
+            <p class="aviso-box aviso">O mês está fechado. Para ajustar, o administrador precisa reabrir.</p>
+          }
+
+          <section class="secao" aria-labelledby="titulo-viagens">
+            <h3 id="titulo-viagens">Viagens realizadas</h3>
+            <ul class="lista-bt">
+              @for (v of d.dia.viagens; track v.id) {
+                <li>
+                  <span class="hora">{{ v.saida }}</span>
+                  <span class="orig">
+                    até {{ v.chegada }} · viagem {{ v.numero }}@if (v.linha) { · {{ v.linha }}}
+                    @if (v.fora) {
+                      · <b class="fora">fora do ponto</b>
+                    }
+                  </span>
+                </li>
+              } @empty {
+                <li><span class="orig">Sem viagens.</span></li>
+              }
+            </ul>
+          </section>
+
+          <section class="secao" aria-labelledby="titulo-historico">
+            <h3 id="titulo-historico">Histórico</h3>
+            <ul class="hist">
+              @for (h of d.historico; track $index) {
+                <li><b>{{ quandoCurto(h.quando) }} · {{ h.autor }}</b> {{ h.texto }}</li>
+              } @empty {
+                <li>Nada registrado neste dia.</li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    }
+  </div>
+</aside>

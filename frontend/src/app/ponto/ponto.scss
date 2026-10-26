@@ -806,6 +806,249 @@ td.nenhum {
     background: var(--mv-documento-em-dia-fundo);
     color: var(--mv-documento-em-dia-texto);
   }
+
+  &.aviso {
+    background: var(--mv-documento-atencao-fundo);
+    color: var(--mv-documento-atencao-texto);
+  }
+}
+
+// --- Gaveta do dia (047b) ---
+
+.dia.clicavel {
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--mv-lista-linha-hover);
+  }
+}
+
+.bt {
+  &.ajuste {
+    background: var(--mv-ponto-ajuste-fundo);
+    color: var(--mv-ponto-ajuste);
+  }
+
+  &.riscada {
+    background: transparent;
+    border: 1px dashed var(--mv-borda);
+    color: var(--mv-texto-placeholder);
+    text-decoration: line-through;
+  }
+}
+
+.gaveta {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100%);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--mv-cor-branco);
+  box-shadow: var(--mv-gaveta-sombra);
+  outline: none;
+
+  > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--mv-casca-borda);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    outline: none;
+  }
+
+  .olho {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mv-texto-apoio);
+  }
+
+  > .corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    flex: 1;
+    overflow: auto;
+    padding: 20px 24px;
+  }
+
+  .fechar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--mv-casca-borda);
+    border-radius: var(--mv-raio);
+    background: var(--mv-cor-branco);
+    color: var(--mv-texto);
+    cursor: pointer;
+  }
+
+  .secao h3 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--mv-texto-apoio);
+  }
+
+  .botao.pq {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta {
+    animation: entra-gaveta 0.18s ease-out;
+  }
+
+  @keyframes entra-gaveta {
+    from {
+      transform: translateX(24px);
+      opacity: 0.6;
+    }
+  }
+}
+
+.lista-bt {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mv-casca-borda);
+  border-radius: 12px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--mv-casca-borda);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .hora {
+    flex: none;
+    width: 52px;
+    font-weight: 600;
+
+    small {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--mv-texto-apoio);
+    }
+  }
+
+  .orig {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--mv-texto-apoio);
+  }
+
+  .riscada .hora {
+    color: var(--mv-texto-placeholder);
+  }
+
+  .ajuste .hora {
+    color: var(--mv-ponto-ajuste);
+  }
+
+  .link {
+    font-size: 13px;
+  }
+
+  .fora {
+    color: var(--mv-cor-marca-hover);
+  }
+}
+
+.form-ajuste {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--mv-casca-borda);
+  border-radius: 12px;
+  background: var(--mv-lista-linha-hover);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  input,
+  select,
+  textarea {
+    box-sizing: border-box;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--mv-borda);
+    border-radius: var(--mv-raio);
+    background: var(--mv-cor-branco);
+    color: var(--mv-texto);
+    font: inherit;
+  }
+
+  textarea {
+    height: 72px;
+    padding: 10px 12px;
+    resize: vertical;
+  }
+}
+
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.acoes-form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.hist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--mv-texto-apoio);
+
+  b {
+    font-weight: 600;
+    color: var(--mv-texto);
+  }
 }
 
 @media (max-width: 860px) {
