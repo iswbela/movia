@@ -3,9 +3,12 @@ name: Implantação
 # Só manual (Actions > Implantação > Run workflow, ou `gh workflow run implantacao.yml --ref <branch>`), como
 # o CI. Sobe o que a hospedagem sobe (048, docs/implantacao.md): o banco preparado pelo papeis.sql com um
 # administrador sem superusuário, o backend pela imagem com as variáveis da hospedagem e o frontend pelo
-# Dockerfile.producao, e entra no sistema pelo nginx.
+# Dockerfile.producao, cria o primeiro acesso e entra no sistema pelo nginx.
 on:
   workflow_dispatch:
+  # Temporário: só assim a versão desta branch roda antes do merge.
+  push:
+    branches: [demanda/049-primeiro-acesso-sem-seed]
 
 permissions:
   contents: read
@@ -17,7 +20,7 @@ jobs:
     env:
       OWNER_PW: senha-do-owner-de-teste
       APP_PW: senha-do-app-de-teste
-      SEED_PW: senha-do-seed-de-teste
+      ADMIN_PW: senha-provisoria-de-teste
     steps:
       - uses: actions/checkout@v5
 
@@ -55,10 +58,9 @@ jobs:
       - name: Backend com as variáveis da hospedagem (banco em partes, porta em PORT)
         run: |
           docker run -d --name backend --network movia -p 10000:10000 \
-            -e PORT=10000 -e SPRING_PROFILES_ACTIVE=local -e TZ=America/Sao_Paulo \
+            -e PORT=10000 -e TZ=America/Sao_Paulo \
             -e MOVIA_DB_HOST=banco -e MOVIA_DB_PORTA=5432 -e MOVIA_DB_NOME=movia \
             -e MOVIA_DB_OWNER_PASSWORD="$OWNER_PW" -e MOVIA_DB_APP_PASSWORD="$APP_PW" \
-            -e MOVIA_SEED_SENHA="$SEED_PW" \
             -e MOVIA_LOGIN_SEGREDO="$(openssl rand -base64 48)" -e MOVIA_RESUMO_SEGREDO="$(openssl rand -base64 48)" \
             -e MOVIA_FRONT_ORIGEM=http://localhost:8080 -e MOVIA_FRONT_ENDERECO=http://localhost:8080 \
             -e MOVIA_RESUMO_VERIFICACAO=- \
@@ -66,6 +68,17 @@ jobs:
             movia-backend
           for i in $(seq 90); do curl -fsS http://localhost:10000/actuator/health | grep -q UP && break; sleep 2; done
           curl -fsS http://localhost:10000/actuator/health || { docker logs backend; exit 1; }
+
+      - name: primeiro-acesso.sql duas vezes (a segunda não muda nada) e nenhum dado fictício
+        run: |
+          for vez in 1 2; do
+            docker exec -i banco psql "postgresql://movia_owner:$OWNER_PW@127.0.0.1/movia" \
+              -v nome="Admin de Teste" -v email="admin.teste@exemplo.com.br" -v senha="$ADMIN_PW" \
+              -f - < infra/postgres/primeiro-acesso.sql
+          done
+          contagem=$(docker exec banco psql -U postgres -d movia -tAc \
+            "select (select count(*) from movia.usuario) || '/' || (select count(*) from movia.empresa)")
+          test "$contagem" = 1/1
 
       - name: Frontend com nginx, encaminhando /api ao backend
         run: |
@@ -85,12 +98,23 @@ jobs:
           xsrf=$(awk '$6 == "XSRF-TOKEN" {print $7}' cookies)
           test -n "$xsrf"
 
-          # Entrar e ler a sessão, com a origem do site, como o navegador faz.
+          # Entrar com o primeiro acesso, com a origem do site, como o navegador faz: a senha provisória
+          # só deixa criar a senha nova, e depois dela o admin entra na Homologação.
           curl -fsS -b cookies -c cookies -H "Origin: http://localhost:8080" -H "X-XSRF-TOKEN: $xsrf" \
             -H 'Content-Type: application/json' \
-            -d "{\"email\":\"diretor.lessa@exemplo.com.br\",\"senha\":\"$SEED_PW\",\"lembrar\":false}" \
-            http://localhost:8080/api/sessao/entrar
-          curl -fsS -b cookies http://localhost:8080/api/sessao | grep -q 'Sr. Lessa'
+            -d "{\"email\":\"admin.teste@exemplo.com.br\",\"senha\":\"$ADMIN_PW\",\"lembrar\":false}" \
+            http://localhost:8080/api/sessao/entrar > sessao.json
+          cat sessao.json
+          grep -q '"criarSenha":true' sessao.json
+          xsrf=$(awk '$6 == "XSRF-TOKEN" {print $7}' cookies)
+          curl -fsS -b cookies -c cookies -H "Origin: http://localhost:8080" -H "X-XSRF-TOKEN: $xsrf" \
+            -H 'Content-Type: application/json' \
+            -d '{"novaSenha":"senha-propria-2026","repeticao":"senha-propria-2026"}' \
+            http://localhost:8080/api/sessao/senha > sessao.json
+          cat sessao.json
+          grep -q 'Homologação' sessao.json
+          curl -fsS -b cookies http://localhost:8080/api/sessao | grep -q 'Admin de Teste'
+          xsrf=$(awk '$6 == "XSRF-TOKEN" {print $7}' cookies)
 
           # Um corpo de 11 MB passa pelo nginx (sem 413); quem responde é o backend.
           head -c 11000000 /dev/zero > grande.bin
