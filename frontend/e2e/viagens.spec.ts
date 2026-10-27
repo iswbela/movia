@@ -236,15 +236,20 @@ test('032a CA-18: na outra empresa, "Já aconteceram" vazia com os indicadores e
   await expect(valoresDosIndicadores(page)).toHaveText(['0', '—', '0', '0', '0']);
 });
 
-test('018a CA-7 e 031 RN-7: o cartão "Viagens de hoje" leva à aba Hoje; as atrasadas são a 004 e a 007', async ({
+test('018a CA-7 e 031 RN-7: o cartão "Viagens" leva às Viagens e o quadro conta as do dia; as atrasadas são a 004 e a 007', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
+  // Início no layout de painel: o cartão mostra as em andamento e o quadro conta as do dia.
+  const quadro = page.locator('.quadro', {
+    has: page.getByRole('heading', { name: 'Viagens de hoje' }),
+  });
+  await expect(quadro.locator('.contador')).toContainText(['10 concluídas', '4 em andamento']);
   const cartao = page.locator('.cartao[data-chave="viagens"]');
-  await expect(cartao.locator('.numero')).toHaveText(/10\s*de 53 feitas/);
-  await expect(cartao.locator('.descricao')).toHaveText('4 em andamento · 2 chegaram atrasadas');
+  await expect(cartao.locator('.numero')).toHaveText('4');
+  await expect(cartao.locator('.descricao')).toHaveText('em andamento');
   await cartao.click();
-  await expect(page).toHaveURL(/\/viagens\?aba=hoje$/);
+  await expect(page).toHaveURL(/\/viagens$/);
   // 032a CA-13: com a pílula do filtro.
   await page.goto('/viagens?aba=hoje&problema=atraso');
   await expect(page.locator('.linha.clicavel .numero')).toHaveText(['004', '007']);

@@ -122,8 +122,8 @@ test('042 CA-7 e CA-8: o Edson no 1009 vê a quebra com o conserto, as preventiv
   await expect(page).toHaveURL(/\?aba=problemas$/);
   await expect(page.locator('.abas .aba')).toHaveText([
     'Resumo',
-    /^Documentos/,
-    /^Problemas e consertos/,
+    /^\s*Documentos/,
+    /^\s*Problemas e consertos/,
     'Custos',
   ]);
   await expect(page.locator('.acoes').getByRole('button', { name: 'Abrir conserto' })).toBeVisible();

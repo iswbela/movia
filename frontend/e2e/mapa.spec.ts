@@ -5,6 +5,12 @@ const ENTRADA = 30_000;
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
+/** dd/mm/aaaa em São Paulo, {dias} dias a partir de hoje: as validades do seed são relativas a hoje (D). */
+function data(dias: number): string {
+  const d = new Date(Date.now() + dias * 86_400_000);
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(d);
+}
+
 /**
  * Demandas 025 e 040, ponta a ponta com o seed. As situações vêm do que está gravado (viagens em
  * andamento e concluídas, OS, documento) e as datas do seed são relativas ao dia de hoje; a posição,
@@ -39,7 +45,9 @@ test('025 CA-1 e 040 CA-1 a CA-3: do Início ao Mapa pelo menu, com a frota, os 
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   // 031: o mini mapa saiu do Início; "Agora na operação" mostra só o número, e o Mapa fica no menu.
-  await expect(page.locator('.quadro[data-chave="em-viagem"]')).toHaveText(/4\s*em viagem/);
+  await expect(page.locator('.cartao[data-chave="viagens"]')).toHaveText(
+    /Viagens\s*4\s*em andamento/,
+  );
   await page
     .getByRole('navigation', { name: 'Menu principal' })
     .getByRole('link', { name: 'Mapa' })
@@ -143,9 +151,15 @@ test('040 CA-4 a CA-6: pílulas por local, o painel do 1001 com o trajeto, os pa
   }
   await expect(ferrovale.locator('.numero')).toHaveText('3');
   await expect(ferrovale.locator('.nome')).toHaveText('Portaria — Metalúrgica Ferrovale');
-  await expect(
-    page.locator('.mv-pilula-do-local', { hasText: 'Garagem Homologação' }).locator('.numero'),
-  ).toHaveText('8');
+  // A garagem tem 8 parados (5 na garagem, 2 na oficina e 1 por documento). Um ônibus em viagem perto dela
+  // pode encostar e virar uma bolha só, sem nome (RN-6, muda com a hora estimada): aí a bolha tem 8 ou mais.
+  const garagem = page.locator('.mv-pilula-do-local', { hasText: 'Garagem Homologação' });
+  if (await garagem.isVisible()) {
+    await expect(garagem.locator('.numero')).toHaveText('8');
+  } else {
+    const bolhas = await page.locator('.mv-pilula-do-local.bolha .numero').allTextContents();
+    expect(Math.max(...bolhas.map(Number))).toBeGreaterThanOrEqual(8);
+  }
 
   // CA-6: a pílula da Ferrovale abre o painel do local.
   await ferrovale.click();
@@ -223,7 +237,7 @@ test('040 CA-4 a CA-6: pílulas por local, o painel do 1001 com o trajeto, os pa
   await page.locator('.item[data-prefixo="1011"]').click();
   await expect(painel.locator('.rota')).toHaveText('Parado na garagem');
   await expect(painel.locator('.cartao-agora .texto')).toHaveText(
-    'Licença de fretamento vencida desde 30/09/2026. Não pode entrar na escala até renovar.',
+    `Licença de fretamento vencida desde ${data(-6)}. Não pode entrar na escala até renovar.`,
   );
   await expect(painel).not.toContainText('Próximas viagens de hoje');
 
@@ -278,6 +292,8 @@ test('040 CA-7: trajetos em andamento, ver toda a frota, ?onibus= e Ver no mapa 
 test('040 CA-8: tráfego e administrativo veem os telefones; manutenção e cliente recebem 403', async ({
   page,
 }) => {
+  // Quatro entradas seguidas: cada uma pode levar até ENTRADA numa máquina ocupada.
+  test.setTimeout(5 * ENTRADA);
   for (const email of ['julio.ramos@exemplo.com.br', 'patricia.moura@exemplo.com.br']) {
     await entrar(page, email);
     await page.goto('/mapa?onibus=1001');
@@ -289,7 +305,9 @@ test('040 CA-8: tráfego e administrativo veem os telefones; manutenção e clie
 
   await entrar(page, 'edson.pires@exemplo.com.br');
   await expect(page.getByRole('navigation', { name: 'Menu principal' })).not.toContainText('Mapa');
-  await expect(page.locator('.quadro[data-chave="em-viagem"]')).toHaveText(/4\s*em viagem/);
+  await expect(page.locator('.cartao[data-chave="viagens"]')).toHaveText(
+    /Viagens\s*4\s*em andamento/,
+  );
   await expect(page.locator('.quadros a')).toHaveCount(0);
   expect((await page.request.get('/api/mapa')).status()).toBe(403);
   await page.goto('/mapa');

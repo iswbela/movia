@@ -72,7 +72,7 @@ export async function abrirMotoristas(page: Page): Promise<void> {
   if ((await grupo.getAttribute('aria-expanded')) !== 'true') {
     await grupo.click();
   }
-  await page.getByRole('link', { name: 'Motoristas' }).click();
+  await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Motoristas' }).click();
   await expect(page).toHaveURL(/\/cadastros\/motoristas$/);
   await expect(page.locator('tbody tr, .vazio, .estado').first()).toBeVisible();
 }

@@ -5,11 +5,17 @@ const ENTRADA = 30_000;
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
+/** dd/mm/aaaa em São Paulo, {dias} dias a partir de hoje: as validades do seed são relativas a hoje (D). */
+function data(dias: number): string {
+  const d = new Date(Date.now() + dias * 86_400_000);
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(d);
+}
+
 test.describe.configure({ timeout: 3 * ENTRADA });
 
 /**
- * Demanda 044, ponta a ponta com o seed: Rogério Campos está com o exame toxicológico vencido (data fixa,
- * 05/10/2026) e dirigindo a 012 (em andamento, chega às 06:50); a 042 sai às 21:05. O relógio é o de verdade, então
+ * Demanda 044, ponta a ponta com o seed: Rogério Campos está com o exame toxicológico vencido (ontem,
+ * D - 1) e dirigindo a 012 (em andamento, chega às 06:50); a 042 sai às 21:05. O relógio é o de verdade, então
  * depois das 21:05 a 042 não entra mais ("Nenhuma outra viagem hoje."): o teste confere os dois casos. A confirmação
  * é desfeita no fim pelo "Desfazer", para não mudar os outros testes do dia.
  */
@@ -59,7 +65,7 @@ test('044 CA-1, CA-2, CA-3, CA-4 e CA-12: o tráfego afasta o Rogério pelo aler
   const modal = page.locator('mv-modal-do-afastamento');
   await expect(modal.getByRole('heading', { name: 'Afastar Rogério Campos' })).toBeVisible();
   await expect(modal.locator('.sub')).toHaveText(
-    'O exame toxicológico venceu em 05/10/2026. Volta para a escala quando o documento novo for anexado.',
+    `O exame toxicológico venceu em ${data(-1)}. Volta para a escala quando o documento novo for anexado.`,
   );
   await expect(modal.locator('.faixa')).toContainText(
     'Rogério Campos está dirigindo agora na viagem 012 da linha 103, com chegada às 06:50.',

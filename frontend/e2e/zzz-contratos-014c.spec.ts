@@ -116,12 +116,12 @@ test('014c CA-3, CA-8, CA-15 e CA-17: a administrativa cadastra o cliente e o co
   await modal.getByLabel('Data de encerramento').fill(encerramento);
   await modal.getByLabel('Motivo').fill('Cliente trocou de fornecedor');
   await modal.getByRole('button', { name: 'Encerrar contrato' }).click();
-  await expect(page.locator('.topo')).toContainText(`Vigente · encerra em ${br(encerramento)}`);
+  await expect(page.locator('main div.topo')).toContainText(`Vigente · encerra em ${br(encerramento)}`);
 
   await page.getByRole('button', { name: 'Histórico' }).click();
   await expect(page).toHaveURL(/aba=historico/);
   await expect(dados).toContainText(`Encerrou o contrato em ${br(encerramento)} · Cliente trocou de fornecedor`);
-  await expect(dados).toContainText('Turno 2º');
+  await expect(dados).toContainText('Incluiu o turno 2º 15:00–00:00');
 
   await page.getByRole('button', { name: 'Cancelar encerramento' }).click();
   await page.getByRole('dialog').getByLabel('Motivo').fill('Cliente renovou');

@@ -13,9 +13,15 @@ seed dos donos):
 Os documentos entram sem arquivo: os nomes de "arquivo" da massa não viram arquivo. "numero",
 "dias_para_vencer" e "situacao" não entram: a situação é calculada na leitura. Antes dos
 documentos, o seed cria o catálogo padrão de tipos e faixas para todas as empresas fictícias.
+
+Validades relativas a hoje, como nas ausências (gerar_seed_escala.py): o dia da massa, 06/10/2026, vira
+"D" (placeholder ${diaDaMassa}, que os testes fixam no dia da massa) e cada validade entra como
+D + (validade - 06/10/2026). Assim a situação dos documentos não muda com o passar dos dias. Os já
+gravados ficam como estão (ON CONFLICT DO NOTHING): o documento renovado na tela continua renovado.
 """
 import json
 import uuid
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +31,7 @@ SAIDA_MOTORISTAS = ROOT / "backend/src/main/resources/db/seed-local/R__motorista
 
 # Mesma empresa do seed R__empresas_ficticias.sql (HML · Homologação).
 EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+DIA_DA_MASSA = date(2026, 10, 6)
 # Mesmo namespace de scripts/gerar_seed_veiculos.py: o prefixo gera o id do veículo.
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")
 # Mesmo namespace de scripts/gerar_seed_motoristas.py: o id da massa gera o id do motorista.
@@ -66,6 +73,11 @@ def texto(valor):
     return "'" + str(valor).replace("'", "''") + "'"
 
 
+def dias_desde_d(iso):
+    """A validade em dias a partir do dia da massa (D)."""
+    return str((date.fromisoformat(iso) - DIA_DA_MASSA).days)
+
+
 def tipo_do_catalogo(nome_na_massa, tipos=TIPOS_DE_VEICULO):
     for inicio, nome in tipos:
         if nome_na_massa.startswith(inicio):
@@ -82,17 +94,19 @@ def main():
                 id=texto(uuid.uuid5(NAMESPACE_DOCUMENTOS, d["id"])),
                 veiculo=texto(uuid.uuid5(NAMESPACE_VEICULOS, d["dono_id"])),
                 tipo=texto(tipo_do_catalogo(d["tipo"])),
-                validade=texto(d["vencimento"]),
+                validade=dias_desde_d(d["vencimento"]),
             )
         )
     sql = (
         "-- Gerado por scripts/gerar_seed_documentos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Documentos fictícios dos veículos da Homologação, sem arquivo, só no perfil \"local\".\n\n"
+        "-- Documentos fictícios dos veículos da Homologação, sem arquivo, só no perfil \"local\", com as\n"
+        "-- validades relativas ao dia de hoje: ${diaDaMassa}\n\n"
         + CATALOGO +
         f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "INSERT INTO movia.documento (id, empresa_id, dono_tipo, dono_id, tipo_id, validade)\n"
-        f"SELECT d.id::uuid, '{EMPRESA_HML}', 'veiculo', d.veiculo::uuid, t.id, d.validade::date\n"
-        "  FROM (VALUES\n"
+        f"SELECT d.id::uuid, '{EMPRESA_HML}', 'veiculo', d.veiculo::uuid, t.id, dia.d + d.validade\n"
+        "  FROM (SELECT '${diaDaMassa}'::date AS d) dia\n"
+        "  CROSS JOIN (VALUES\n"
         + ",\n".join(linhas)
         + "\n  ) AS d (id, veiculo, tipo, validade)\n"
         "  JOIN movia.tipo_documento t ON t.dono_tipo = 'veiculo' AND t.nome = d.tipo\n"
@@ -114,17 +128,19 @@ def motoristas():
                 id=texto(uuid.uuid5(NAMESPACE_DOCUMENTOS, d["id"])),
                 motorista=texto(uuid.uuid5(NAMESPACE_MOTORISTAS, d["dono_id"])),
                 tipo=texto(tipo_do_catalogo(d["tipo"], TIPOS_DE_MOTORISTA)),
-                validade=texto(d["vencimento"]),
+                validade=dias_desde_d(d["vencimento"]),
             )
         )
     sql = (
         "-- Gerado por scripts/gerar_seed_documentos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Documentos fictícios dos motoristas da Homologação, sem arquivo, só no perfil \"local\".\n\n"
+        "-- Documentos fictícios dos motoristas da Homologação, sem arquivo, só no perfil \"local\", com as\n"
+        "-- validades relativas ao dia de hoje: ${diaDaMassa}\n\n"
         + CATALOGO +
         f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "INSERT INTO movia.documento (id, empresa_id, dono_tipo, dono_id, tipo_id, validade)\n"
-        f"SELECT d.id::uuid, '{EMPRESA_HML}', 'motorista', d.motorista::uuid, t.id, d.validade::date\n"
-        "  FROM (VALUES\n"
+        f"SELECT d.id::uuid, '{EMPRESA_HML}', 'motorista', d.motorista::uuid, t.id, dia.d + d.validade\n"
+        "  FROM (SELECT '${diaDaMassa}'::date AS d) dia\n"
+        "  CROSS JOIN (VALUES\n"
         + ",\n".join(linhas)
         + "\n  ) AS d (id, motorista, tipo, validade)\n"
         "  JOIN movia.tipo_documento t ON t.dono_tipo = 'motorista' AND t.nome = d.tipo\n"
