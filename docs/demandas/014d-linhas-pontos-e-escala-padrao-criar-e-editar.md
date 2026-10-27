@@ -1,7 +1,7 @@
 ---
 id: 014d
 titulo: Criar e editar linhas, pontos, horários e escala padrão, e desativar linha
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [014b]
 telas: ["PROMPT-DESIGN A5 Contrato (detalhe): aba Linhas e pontos (lista ordenada de pontos, editar a ordem arrastando) e ação 'adicionar linha'", "Cadastros-Clientes.dc.html (só o aviso 'Vamos montar esta parte juntos': sem desenho da lista nem da ficha)", "Cadastros-Onibus.dc.html: padrão do painel lateral Novo / Editar e do Desativar com motivo (como na 006 e na 013b)", "lista e ficha de linhas da 014b"]
@@ -229,9 +229,63 @@ Do `docs/design/dados-ficticios.json` (via seed local da IML):
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V71** (a V61 da demanda foi usada por outra demanda na `main`; a coordenação reservou a V71):
+  - `linha` ganha `vale_de`, `vale_ate`, `ativa`, `desativada_em`, `desativada_por`, `motivo_desativacao`, `ultima_viagem_em` e `versao`, com CHECK da vigência e da desativação. `vale_de` vazio vale o início do contrato (as linhas de antes e as dos testes que inserem direto no banco continuam valendo); a API sempre grava a data.
+  - `ponto_embarque` ganha `removido_em` e `removido_por`; a unicidade da ordem passa a ser um índice parcial só dos pontos não removidos.
+  - Tabela nova `linha_horario` (turno, sentido, saída e dias em 7 bits; no máximo uma ida e uma volta por turno), com `empresa_id`, RLS forçado, política e índice começando por `empresa_id` (coberta pelo `CatalogoRlsTest`).
+- **Backend, módulo `linhas`:**
+  - `EdicaoDeLinhas` (interno): criar, editar, salvar a lista de pontos, incluir/editar e remover turno, desativar, reativar, contar as marcadas e o histórico. Cada gravação trava a linha (`for update`), confere a versão, grava tudo ou nada e registra só o que mudou no histórico da entidade `linha` (`RegistroDeHistorico`).
+  - Rotas novas em `/api/linhas`: `GET opcoes`, `POST`, `PUT {id}`, `PUT {id}/pontos`, `PUT {id}/turnos/{turno}`, `POST {id}/turnos/{turno}/remover`, `GET {id}/programadas-depois` (sem "marca" no caminho: o `AdminDoSistemaTest` recusa rotas com "admin", "marca" ou "sistema" fora de `/api/plataforma/admins`), `POST {id}/desativar`, `POST {id}/reativar` e `GET {id}/historico`. Gravações só para administrador, diretor e tráfego (`@PreAuthorize` e conferência no serviço).
+  - `LinhasDaEmpresa` ganha `moldeDoDia(dia)` (RN-12, para a 018e); a ficha passa a trazer a vigência, a situação, a versão, os turnos do contrato e os horários; o resumo da lista traz `ativa` e `situacao`.
+  - Sem ciclo entre módulos: `linhas` define `ViagensMarcadasDasLinhas` (implementada em `viagens`) e `AvisosDaEscalaPadrao` (implementada em `escala`, com a regra de quem está livre da 018d). Os passageiros do ponto e do turno vêm da API pública `PassageirosDaEmpresa`.
+- **Viagens (018d):** a opção de linha da "Nova viagem" leva `ativa`; o painel esconde as desativadas, menos a da própria viagem na edição.
+- **Seed:** `scripts/gerar_seed_linhas.py` grava "Vale de" = início do contrato e os 52 horários das viagens regulares de hoje da massa, com os dias pelos dias de operação do contrato.
+- **Frontend (`frontend/src/app/linhas`):** painel da linha, painel do turno, modal de desativar, modal de confirmação, edição dos pontos na própria ficha (arrastar com o CDK e "Subir"/"Descer"), seções "Turnos e escala padrão" e "Histórico" e as faixas de aviso; na lista, "Nova linha", a coluna Situação e "Mostrar desativadas".
 
 ## Notas do dev
-Como testar manualmente, decisões, débitos técnicos. Branch: `demanda/014d-linhas-pontos-e-escala-padrao-criar-e-editar`.
+Branch: `demanda/014d-linhas-pontos-e-escala-padrao-criar-e-editar`, a partir da `main` de 26/10/2026.
+
+**Como testar manualmente:** com o seed local, entre como `julio.ramos@exemplo.com.br` (tráfego), abra Clientes e linhas › Linhas, clique em "Nova linha", crie a 403 no CT-2025-009, adicione o turno ADM com ida 07:10 e volta 17:20 e confira a chegada 08:00 e 18:10. Na 101, use "Editar pontos" e "Editar" no turno B (o 1009 aparece "na oficina hoje"). Como `diretor.lessa@exemplo.com.br`, desative a 104 e reative. Como `patricia.moura@exemplo.com.br` (administrativo), confira que não há botões de edição.
+
+**Critérios de aceite e testes**
+| CA | Teste |
+|---|---|
+| CA-1 | `EdicaoDeLinhasApiTest.ca1_...`; `linhas-014d.spec.ts` "Painel da linha" e "Lista" (Nova linha); e2e `zz-linhas-014d.spec.ts` |
+| CA-2 | `ca2_codigoRepetido_vigenciaForaDoContrato_...`; `linhas-014d.spec.ts` "Painel da linha" |
+| CA-3 | `ca3_incluiReordenaERemoveOPonto_...`; `linhas-014d.spec.ts` "CA-3" |
+| CA-4 | `ca4_pontoComPassageiros_...`; `LinhasComOSeedTest.ca4_...` (N lido do banco); `linhas-014d.spec.ts` "CA-4" (2) |
+| CA-5 | `ca5_trocaOnibusEMotoristaPadraoDoTurnoB_...`; `LinhasComOSeedTest.ca5_...` ("na oficina hoje"); `linhas-014d.spec.ts` "CA-5" (2) |
+| CA-6 | `ca6_mudarOMoldeNaoMexeEmNenhumaViagemJaGerada`; `LinhasComOSeedTest.ultimo_ca6_...` (marcadas de D+1 a D+7 do seed) |
+| CA-7 | `ca7_horariosComChegadaCalculada_...`; `linhas-014d.spec.ts` "Painel do turno" (2) e "CA-7 e CA-14"; e2e |
+| CA-8 | `ca8_turnoComPassageirosNaoSai_...` |
+| CA-9 | `LinhasComOSeedTest.ca9_...` (52/36/28 e a 101 A ida); `ca9_moldeDoDia_...` (desativada com a última viagem e "Vale de" no futuro) |
+| CA-10 | `ca10_desativaComMotivoEData_...`; `linhas-014d.spec.ts` "CA-10" (ficha e modal); e2e |
+| CA-11 | `ca11_quemSalvaDepoisAPartirDaTelaAntigaRecebe409...`; `linhas-014d.spec.ts` "RN-3" (409 no painel) |
+| CA-12 | `ca12_administrativoSoVe_...` (inclui o admin do sistema); `linhas-014d.spec.ts` "CA-12" e "CA-14 e CA-12" |
+| CA-13 | `ca13_usuarioDeBNaoMexeNaLinhaDeA_...`; `CatalogoRlsTest` (com `linha_horario`) |
+| CA-14 | `linhas-014d.spec.ts` "CA-14" (vazio com e sem botão, linha sem pontos e sem turnos, falha de rede no painel e nos pontos); a lista de pontos é gravada numa transação só (`ca4` confere que nada muda) |
+| CA-15 | `SeedLocalTest` (52 horários, dias, "Vale de", a 101 com os horários da RN-23); `LinhasComOSeedTest.ca15_...`; o script gera o mesmo arquivo de novo |
+
+**Decisões**
+- **Rotas (042):** a demanda fala de `/cadastros/linhas`; na `main` as linhas estão em `/linhas`. Segui a `main`. Nenhuma rota nova no `app.routes.ts`: os painéis abrem como diálogo.
+- **Migração:** V71 (reservada), e não a V61 da demanda.
+- [HIPÓTESE] **Turnos da linha = os da escala padrão.** Antes, a ficha e a lista mostravam todos os turnos do contrato; agora mostram só os que a linha atende, para "Adicionar turno" e "Remover turno" fazerem sentido (RN-8). No seed nada muda (as 26 escalas cobrem todos os turnos). Os testes da 014b foram ajustados de propósito: `LinhasApiTest` passa a gravar a escala do turno B, e o `linhas.spec.ts` usa o administrativo na CA-2, ganha a coluna Situação e atende o pedido do histórico.
+- [HIPÓTESE] **"Vale de" vazio no banco** vale o início do contrato (linhas de antes da V71); a ficha mostra a data do contrato.
+- [HIPÓTESE] **Turno removido e horário tirado são apagados** de `escala_padrao` e `linha_horario`, com a entrada no histórico dizendo o que o turno tinha (RN-11 e RN-20). Ponto removido não se apaga (RN-7).
+- [HIPÓTESE] **O ônibus ou motorista que já estava no turno** pode continuar mesmo desativado depois; só a troca exige ativo (RN-9).
+- [HIPÓTESE] **O aviso das marcadas (RN-13)** sai depois de mudar a vigência, um turno (escala padrão ou horários), remover turno ou desativar; não sai na mudança só de pontos, código, nome, km ou duração. Com uma viagem: "A viagem já marcada desta linha (em dd/mm/aaaa) não muda...".
+- [HIPÓTESE] **O aviso "na oficina hoje"** usa a regra de quem está livre da 018d (documento vencido, oficina, problema que impede rodar, "pode dirigir", ausência), com um horário vazio para não contar a ocupação do dia.
+- [HIPÓTESE] A duração menor que os minutos de um ponto é recusada na edição da linha; o último ponto precisa ter 0 min; nomes de ponto repetidos são recusados sem diferença de maiúsculas.
+- **Um horário de ida por turno:** a tela tem um espaço de ida e um de volta, então o segundo horário de ida não aparece na tela; a API recusa com 422 "Este turno já tem um horário de ida." (CA-7).
+- **Contrato da linha lido por SQL** na empresa do contexto, como as consultas da 014b, e não pela API pública de `contratos`: a 014c (em paralelo) pode fazer `contratos` depender de `linhas` (recusar remover turno atendido), e as duas dependências juntas fariam um ciclo.
+
+**Cortes e débitos**
+- **"Nova linha" na aba "Linhas e pontos" da ficha do contrato (RN-1)** não entrou: a ficha do contrato está sendo mexida pela 014c em paralelo. Fica para depois do merge da 014c (um botão que chama `AcoesDaLinha.nova()`; o painel precisa aceitar o contrato pré-escolhido).
+- O serviço continua lendo contrato, turno, ônibus e motorista por SQL (débito da 014b); trocar pelas consultas públicas quando existirem por id.
+- O molde do dia não tem rota HTTP: é a consulta pública `LinhasDaEmpresa.moldeDoDia`, para a 018e.
+- O arrastar dos pontos (CDK) não tem teste automatizado; os testes usam "Subir"/"Descer".
+
+**Testes rodados:** ver o PR (seção "Testes").
 
 <!-- ===== Seções do QA ===== -->
 

@@ -68,7 +68,29 @@
                 </button>
               }
             </nav>
+            @if (podeEditar()) {
+              @if (l.ativa === false) {
+                <button type="button" class="contorno" (click)="reativar()">Reativar linha</button>
+              } @else {
+                <button type="button" class="contorno" (click)="desativar()">
+                  Desativar linha
+                </button>
+                <button type="button" class="editar" (click)="editar()">Editar</button>
+              }
+            }
           </div>
+
+          @if (l.ativa === false) {
+            <p class="faixa desativada" role="status">
+              Desativada em {{ textoDoDiaDoInstante(l.desativadaEm) }}: {{ l.motivoDesativacao }}
+              <span class="apoio"
+                >Última viagem em {{ textoDaDataDaLinha(l.ultimaViagemEm) }}.</span
+              >
+            </p>
+          }
+          @if (avisoDasMarcadas(); as aviso) {
+            <p class="faixa marcadas" role="status">{{ aviso }}</p>
+          }
 
           <section class="cartao principal">
             <div class="identidade">
@@ -99,17 +121,142 @@
                   <dt>Duração</dt>
                   <dd>{{ textoDaDuracao(l.duracaoMin) }}</dd>
                 </div>
+                @if (l.valeDe) {
+                  <div>
+                    <dt>Vigência</dt>
+                    <dd>{{ textoDaVigencia(l.valeDe, l.valeAte) }}</dd>
+                  </div>
+                }
               </dl>
 
               <div class="secao-com-acao">
                 <h2 class="secao">Pontos de embarque</h2>
-                <!-- 025: a linha no Mapa, já filtrada. -->
-                <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: l.codigo }"
-                  >Ver no mapa</a
-                >
+                <span class="acoes-da-secao">
+                  @if (editavel() && !editandoPontos()) {
+                    <button type="button" class="contorno pequeno" (click)="editarPontos()">
+                      Editar pontos
+                    </button>
+                  }
+                  <!-- 025: a linha no Mapa, já filtrada. -->
+                  <a class="ver-no-mapa" routerLink="/mapa" [queryParams]="{ linha: l.codigo }"
+                    >Ver no mapa</a
+                  >
+                </span>
               </div>
-              @if (l.pontos.length === 0) {
-                <p class="vazio">Nenhum ponto cadastrado.</p>
+              @if (editandoPontos()) {
+                <ol
+                  class="pontos-em-edicao"
+                  aria-label="Pontos de embarque em edição"
+                  cdkDropList
+                  (cdkDropListDropped)="soltou($event)"
+                >
+                  @for (p of pontosNaEdicao(); track p.chave; let i = $index; let ultimo = $last) {
+                    <li cdkDrag [cdkDragData]="p">
+                      <span
+                        class="alca"
+                        cdkDragHandle
+                        aria-hidden="true"
+                        title="Arraste para mudar a ordem"
+                        >⋮⋮</span
+                      >
+                      <span class="ordem" aria-hidden="true">{{ i + 1 }}</span>
+                      <div class="campos-do-ponto">
+                        <label class="campo-do-ponto nome-do-ponto">
+                          Nome do ponto {{ i + 1 }}
+                          <input
+                            maxlength="120"
+                            [value]="p.nome"
+                            [attr.aria-invalid]="!!erroDoPonto(i, 'nome')"
+                            (input)="mudarPonto(i, 'nome', $event)"
+                          />
+                        </label>
+                        @if (ultimo) {
+                          <span class="campo-do-ponto chegada">Chegada</span>
+                        } @else {
+                          <label class="campo-do-ponto">
+                            Min. antes da chegada
+                            <input
+                              inputmode="numeric"
+                              [value]="p.minutos"
+                              [attr.aria-invalid]="!!erroDoPonto(i, 'minutosAntesDaChegada')"
+                              (input)="mudarPonto(i, 'minutos', $event)"
+                            />
+                          </label>
+                        }
+                        <label class="campo-do-ponto">
+                          Latitude
+                          <input
+                            inputmode="decimal"
+                            [value]="p.latitude"
+                            [attr.aria-invalid]="!!erroDoPonto(i, 'latitude')"
+                            (input)="mudarPonto(i, 'latitude', $event)"
+                          />
+                        </label>
+                        <label class="campo-do-ponto">
+                          Longitude
+                          <input
+                            inputmode="decimal"
+                            [value]="p.longitude"
+                            [attr.aria-invalid]="!!erroDoPonto(i, 'longitude')"
+                            (input)="mudarPonto(i, 'longitude', $event)"
+                          />
+                        </label>
+                      </div>
+                      <div class="botoes-do-ponto">
+                        <button
+                          type="button"
+                          [disabled]="i === 0"
+                          [attr.aria-label]="'Subir o ponto ' + (i + 1)"
+                          (click)="mover(i, i - 1)"
+                        >
+                          Subir
+                        </button>
+                        <button
+                          type="button"
+                          [disabled]="ultimo"
+                          [attr.aria-label]="'Descer o ponto ' + (i + 1)"
+                          (click)="mover(i, i + 1)"
+                        >
+                          Descer
+                        </button>
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Remover o ponto ' + (i + 1)"
+                          (click)="removerPonto(i)"
+                        >
+                          Remover
+                        </button>
+                      </div>
+                      @for (
+                        campo of ['nome', 'minutosAntesDaChegada', 'latitude', 'longitude'];
+                        track campo
+                      ) {
+                        @if (erroDoPonto(i, campo); as erro) {
+                          <span class="erro-do-ponto" role="alert">{{ erro }}</span>
+                        }
+                      }
+                    </li>
+                  }
+                </ol>
+                <div class="rodape-dos-pontos">
+                  <button type="button" class="contorno pequeno" (click)="adicionarPonto()">
+                    Adicionar ponto
+                  </button>
+                  <span class="falha" role="status">{{ falhaDosPontos() }}</span>
+                  <button type="button" class="contorno pequeno" (click)="cancelarPontos()">
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    class="editar"
+                    [disabled]="salvandoPontos()"
+                    (click)="salvarPontos()"
+                  >
+                    Salvar pontos
+                  </button>
+                </div>
+              } @else if (l.pontos.length === 0) {
+                <p class="vazio">Nenhum ponto cadastrado ainda.</p>
               } @else {
                 <ol class="pontos" aria-label="Pontos de embarque">
                   @for (p of l.pontos; track p.ordem) {
@@ -126,22 +273,115 @@
                 </ol>
               }
 
-              <h2 class="secao">Escala padrão</h2>
+              <div class="secao-com-acao">
+                <h2 class="secao">Turnos e escala padrão</h2>
+                @if (editavel()) {
+                  <button
+                    type="button"
+                    class="contorno pequeno"
+                    [disabled]="turnosLivres().length === 0"
+                    (click)="turno()"
+                  >
+                    Adicionar turno
+                  </button>
+                }
+              </div>
+              @if (editavel() && (l.turnosDoContrato ?? []).length === 0) {
+                <p class="vazio">
+                  Este contrato não tem turnos. Cadastre os turnos no contrato antes.
+                </p>
+              }
               @if (l.escalaPadrao.length === 0) {
-                <p class="vazio">Nenhum turno no contrato.</p>
+                <p class="vazio">
+                  Nenhum turno nesta linha ainda. Sem turnos, a linha não gera viagens.
+                </p>
               } @else {
                 <dl class="dados escala">
                   @for (e of l.escalaPadrao; track e.turnoId) {
                     <div>
-                      <dt>Turno {{ e.turno }} · {{ e.inicio }}–{{ e.fim }}</dt>
+                      <dt>
+                        Turno {{ e.turno }} · {{ e.inicio }}–{{ e.fim }}
+                        @if ((e.horarios ?? []).length === 0) {
+                          <span class="situacao oficina selo-do-turno">
+                            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                              <circle cx="5" cy="5" r="4" fill="currentColor" />
+                            </svg>
+                            Sem horários: não gera viagens
+                          </span>
+                        }
+                      </dt>
                       <dd>
                         {{ e.veiculo ? 'Ônibus ' + e.veiculo : 'Sem ônibus definido' }}
                         <span class="apoio">{{ e.motorista ?? 'Sem motorista definido' }}</span>
+                        @for (s of sentidos; track s) {
+                          @if (horarioDe(e, s); as h) {
+                            <span class="horario-do-turno"
+                              >{{ s === 'ida' ? 'Ida' : 'Volta' }} {{ textoDoHorario(h) }}</span
+                            >
+                          }
+                        }
+                        @if (editavel()) {
+                          <span class="acoes-do-turno">
+                            <button
+                              type="button"
+                              class="link"
+                              [attr.aria-label]="'Editar o turno ' + e.turno"
+                              (click)="turno(e)"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              class="link"
+                              [attr.aria-label]="'Remover o turno ' + e.turno"
+                              (click)="removerTurno(e)"
+                            >
+                              Remover turno
+                            </button>
+                          </span>
+                        }
                       </dd>
                     </div>
                   }
                 </dl>
               }
+
+              <section class="historico" aria-labelledby="mv-titulo-historico">
+                <h2 id="mv-titulo-historico">Histórico</h2>
+                @for (entrada of historico(); track $index) {
+                  <div class="entrada">
+                    <span class="quem">{{ quemEQuando(entrada) }}</span>
+                    @for (texto of linhasDaEntrada(entrada); track $index) {
+                      <b class="o-que">{{ texto }}</b>
+                    }
+                  </div>
+                }
+                @switch (estadoDoHistorico()) {
+                  @case ('carregando') {
+                    <div class="entrada esqueleto" aria-busy="true">
+                      <span class="barra"></span><span class="barra curta"></span>
+                    </div>
+                  }
+                  @case ('erro') {
+                    <div class="entrada" role="alert">
+                      <span>Não foi possível carregar o histórico.</span>
+                      <button type="button" class="link" (click)="recarregarHistorico()">
+                        Tentar de novo
+                      </button>
+                    </div>
+                  }
+                  @default {
+                    @if (historico().length === 0) {
+                      <p class="vazio">Nenhuma alteração registrada ainda.</p>
+                    }
+                    @if (temMaisHistorico()) {
+                      <button type="button" class="ver-mais" (click)="verMaisAntigas()">
+                        Ver mais antigas
+                      </button>
+                    }
+                  }
+                }
+              </section>
             }
           </section>
         }

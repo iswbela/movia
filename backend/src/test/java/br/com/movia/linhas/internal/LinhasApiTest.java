@@ -31,12 +31,17 @@ class LinhasApiTest extends TesteIntegrado {
 	record Cenario(UUID empresa, UUID contrato, UUID linha) {
 	}
 
-	/** Uma empresa com o CT-2024-007, os turnos A e B, a linha 101 com 2 pontos e a escala do turno A. */
+	/**
+	 * Uma empresa com o CT-2024-007, os turnos A e B, a linha 101 com 2 pontos e a escala dos dois turnos: o A
+	 * com o 1001 e o Ademir, o B sem ônibus nem motorista. Com a 014d, os turnos da linha são os da escala
+	 * padrão (não mais todos os do contrato), por isso o B também entra na escala.
+	 */
 	Cenario cenario() {
 		UUID empresa = BancoComoDono.criarEmpresa(true);
 		UUID cliente = UUID.randomUUID();
 		UUID contrato = UUID.randomUUID();
 		UUID turnoA = UUID.randomUUID();
+		UUID turnoB = UUID.randomUUID();
 		UUID linha = UUID.randomUUID();
 		UUID veiculo = UUID.randomUUID();
 		UUID motorista = UUID.randomUUID();
@@ -50,7 +55,7 @@ class LinhasApiTest extends TesteIntegrado {
 		DocumentosDeTeste.executarNoContexto(empresa, """
 				insert into movia.contrato_turno (id, empresa_id, contrato_id, codigo, inicio, fim, ordem)
 				values (?, ?, ?, 'A', time '06:00', time '14:00', 1), (?, ?, ?, 'B', time '14:00', time '22:00', 2)""",
-				turnoA, empresa, contrato, UUID.randomUUID(), empresa, contrato);
+				turnoA, empresa, contrato, turnoB, empresa, contrato);
 		DocumentosDeTeste.executarNoContexto(empresa, """
 				insert into movia.linha (id, empresa_id, contrato_id, codigo, nome, km_por_viagem, duracao_min)
 				values (?, ?, ?, '101', 'Contagem (Eldorado) → Mina Pedra Alta', 62, 75)""", linha, empresa, contrato);
@@ -68,7 +73,8 @@ class LinhasApiTest extends TesteIntegrado {
 				values (?, ?, 'Ademir Pereira', '00000000191', '31900001001', '00000000001', 'D')""", motorista, empresa);
 		DocumentosDeTeste.executarNoContexto(empresa, """
 				insert into movia.escala_padrao (id, empresa_id, linha_id, turno_id, veiculo_id, motorista_id)
-				values (?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), empresa, linha, turnoA, veiculo, motorista);
+				values (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, null, null)""", UUID.randomUUID(), empresa, linha, turnoA, veiculo,
+				motorista, UUID.randomUUID(), empresa, linha, turnoB);
 		return new Cenario(empresa, contrato, linha);
 	}
 

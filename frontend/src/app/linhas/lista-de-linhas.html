@@ -7,6 +7,23 @@
         <span class="subtitulo">Clientes e linhas</span>
         <h1>Linhas e pontos</h1>
       </div>
+      @if (podeCriar() && estado() === 'pronto' && linhas().length > 0) {
+        <button type="button" class="botao-novo" (click)="nova()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Nova linha
+        </button>
+      }
     </header>
     <mv-abas-de-clientes atual="linhas" />
 
@@ -32,6 +49,9 @@
         @if (linhas().length === 0) {
           <section class="cartao estado" role="status">
             <p class="estado-titulo">Nenhuma linha cadastrada ainda.</p>
+            @if (podeCriar()) {
+              <button type="button" class="botao" (click)="nova()">Nova linha</button>
+            }
           </section>
         } @else {
           <section class="cartao barra">
@@ -58,6 +78,17 @@
                   (input)="buscar($event)"
                 />
               </label>
+              <button
+                type="button"
+                class="interruptor"
+                role="switch"
+                [class.ligado]="mostrarDesativadas()"
+                [attr.aria-checked]="mostrarDesativadas()"
+                (click)="mostrarDesativadas.set(!mostrarDesativadas())"
+              >
+                <span class="trilho" aria-hidden="true"><span class="botao-do-trilho"></span></span>
+                Mostrar desativadas
+              </button>
             </div>
           </section>
 
@@ -83,6 +114,7 @@
                       <th scope="col" class="sem-ordem">Pontos</th>
                       <th scope="col" class="sem-ordem">Km por viagem</th>
                       <th scope="col" class="sem-ordem">Duração</th>
+                      <th scope="col" class="sem-ordem">Situação</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -106,6 +138,19 @@
                         <td>{{ l.pontos }}</td>
                         <td>{{ textoDoKm(l.kmPorViagem) }}</td>
                         <td>{{ textoDaDuracao(l.duracaoMin) }}</td>
+                        <td>
+                          <span
+                            class="situacao"
+                            [class.pronto]="situacao(l) === 'ativa'"
+                            [class.oficina]="situacao(l) === 'sem_horarios'"
+                            [class.desativado]="situacao(l) === 'desativada'"
+                          >
+                            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                              <circle cx="5" cy="5" r="4" fill="currentColor" />
+                            </svg>
+                            {{ rotuloDaSituacao(l) }}
+                          </span>
+                        </td>
                       </tr>
                     }
                   </tbody>

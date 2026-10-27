@@ -1,21 +1,22 @@
 -- Gerado por scripts/gerar_seed_linhas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Linhas, pontos de embarque e escala padrão fictícios da Irmãos Lessa, só no perfil "local" (014b).
+-- Linhas, pontos de embarque, escala padrão e horários fictícios da Irmãos Lessa, só no perfil "local"
+-- (014b e 014d).
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 
-INSERT INTO movia.linha (id, empresa_id, contrato_id, codigo, nome, km_por_viagem, duracao_min) VALUES
-    ('88c7f0f1-8745-5185-aab3-e125402b6f25', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '101', 'Contagem (Eldorado) → Mina Pedra Alta', 62, 75),
-    ('307c8caf-74e9-50c4-9e24-0b0b001689d0', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '102', 'BH (Barreiro) → Mina Pedra Alta', 48, 65),
-    ('ffe83af1-2d40-560d-b31f-0970bf7f1330', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '103', 'Nova Lima (Centro) → Mina Pedra Alta', 31, 45),
-    ('0005fca0-f660-5e6b-b8b0-ca017b601dcd', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '104', 'Itabirito (Centro) → Mina Pedra Alta', 14, 30),
-    ('0ff49273-c326-52fe-9146-d5704c44bb28', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2d3e1745-fcf5-50dc-89da-9005d108abae', '201', 'Sete Lagoas (Centro) → Fábrica Vertente', 12, 30),
-    ('e15bb373-cef2-5f4d-aea5-b3995e9681a7', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2d3e1745-fcf5-50dc-89da-9005d108abae', '202', 'Prudente de Morais → Fábrica Vertente', 22, 35),
-    ('b017caff-d352-5cda-a5d2-57b86e7f7df6', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35', '301', 'Betim (Centro) → Ferrovale', 28, 40),
-    ('a196ac1b-4e84-555e-b853-9bad57d5f185', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35', '302', 'Contagem (Cidade Industrial) → Ferrovale', 22, 40),
-    ('9e065734-7ca3-5e93-a18f-56d344bb9c13', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35', '303', 'Igarapé → Ferrovale', 25, 40),
-    ('3254057a-b39f-5818-acc8-811368f87920', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '59824d7b-a8b9-5216-82a0-255bd0e64959', '401', 'BH (Estação Vilarinho) → CD Atlas', 24, 45),
-    ('ce53a4d8-71aa-5258-b2b9-b82123fec841', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '59824d7b-a8b9-5216-82a0-255bd0e64959', '402', 'Contagem (Centro) → CD Atlas', 11, 25),
-    ('6bc2310c-fe98-5ed9-aee8-685080ea4986', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '78d47153-b97b-5f7d-9e65-ae9f335cb302', '501', 'BH (Estação Central) → Hospital Vida Plena', 10, 35)
+INSERT INTO movia.linha (id, empresa_id, contrato_id, codigo, nome, km_por_viagem, duracao_min, vale_de) VALUES
+    ('88c7f0f1-8745-5185-aab3-e125402b6f25', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '101', 'Contagem (Eldorado) → Mina Pedra Alta', 62, 75, DATE '2024-03-01'),
+    ('307c8caf-74e9-50c4-9e24-0b0b001689d0', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '102', 'BH (Barreiro) → Mina Pedra Alta', 48, 65, DATE '2024-03-01'),
+    ('ffe83af1-2d40-560d-b31f-0970bf7f1330', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '103', 'Nova Lima (Centro) → Mina Pedra Alta', 31, 45, DATE '2024-03-01'),
+    ('0005fca0-f660-5e6b-b8b0-ca017b601dcd', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2c65cf45-e7e9-5a22-96a8-c21baa8b76a7', '104', 'Itabirito (Centro) → Mina Pedra Alta', 14, 30, DATE '2024-03-01'),
+    ('0ff49273-c326-52fe-9146-d5704c44bb28', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2d3e1745-fcf5-50dc-89da-9005d108abae', '201', 'Sete Lagoas (Centro) → Fábrica Vertente', 12, 30, DATE '2025-01-15'),
+    ('e15bb373-cef2-5f4d-aea5-b3995e9681a7', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '2d3e1745-fcf5-50dc-89da-9005d108abae', '202', 'Prudente de Morais → Fábrica Vertente', 22, 35, DATE '2025-01-15'),
+    ('b017caff-d352-5cda-a5d2-57b86e7f7df6', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35', '301', 'Betim (Centro) → Ferrovale', 28, 40, DATE '2023-07-01'),
+    ('a196ac1b-4e84-555e-b853-9bad57d5f185', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35', '302', 'Contagem (Cidade Industrial) → Ferrovale', 22, 40, DATE '2023-07-01'),
+    ('9e065734-7ca3-5e93-a18f-56d344bb9c13', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'fe28fa84-fa33-5f78-b8e9-a5c39f398a35', '303', 'Igarapé → Ferrovale', 25, 40, DATE '2023-07-01'),
+    ('3254057a-b39f-5818-acc8-811368f87920', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '59824d7b-a8b9-5216-82a0-255bd0e64959', '401', 'BH (Estação Vilarinho) → CD Atlas', 24, 45, DATE '2025-11-01'),
+    ('ce53a4d8-71aa-5258-b2b9-b82123fec841', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '59824d7b-a8b9-5216-82a0-255bd0e64959', '402', 'Contagem (Centro) → CD Atlas', 11, 25, DATE '2025-11-01'),
+    ('6bc2310c-fe98-5ed9-aee8-685080ea4986', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '78d47153-b97b-5f7d-9e65-ae9f335cb302', '501', 'BH (Estação Central) → Hospital Vida Plena', 10, 35, DATE '2026-02-01')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO movia.ponto_embarque (id, empresa_id, linha_id, ordem, nome, minutos_antes_chegada, latitude,
@@ -99,6 +100,61 @@ INSERT INTO movia.escala_padrao (id, empresa_id, linha_id, turno_id, veiculo_id,
     ('71f46c1c-b56d-58f8-b197-84e11efcddd7', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ce53a4d8-71aa-5258-b2b9-b82123fec841', '14b0a796-10f8-5c0d-9830-b795df1d2f45', 'f754fa71-c23f-5249-9d6d-a2853815a562', 'aa7d4f5a-5a81-5106-8b52-e7c7c34cd7e4'),
     ('48bd0ded-b316-5853-9ddd-2b3ec6908930', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '6bc2310c-fe98-5ed9-aee8-685080ea4986', '9356eed9-e016-5d03-bdbd-fccc48db2575', 'e422a8c7-ab71-52ae-94e3-c20609edd2af', 'b742f945-e924-5255-a8ea-2ae224937869'),
     ('d0e4d9c5-20b0-577a-88d6-1e363136acb2', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '6bc2310c-fe98-5ed9-aee8-685080ea4986', '6351aebd-7de5-56a6-bd50-45f9b2d598a7', 'e422a8c7-ab71-52ae-94e3-c20609edd2af', '8ad1f48a-1688-5d73-a5de-5dfc9e15beee')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO movia.linha_horario (id, empresa_id, linha_id, turno_id, sentido, saida, dias) VALUES
+    ('c77661ce-d383-5ca2-a76d-afc7efd51304', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '88c7f0f1-8745-5185-aab3-e125402b6f25', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'ida', TIME '04:35', 127),
+    ('2435c4e3-c7e3-55e6-8892-44dfc98dea02', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '88c7f0f1-8745-5185-aab3-e125402b6f25', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'volta', TIME '14:05', 127),
+    ('a93e1933-e3ec-50fd-ba77-4cd1e57e5260', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '88c7f0f1-8745-5185-aab3-e125402b6f25', '5e839535-f4a2-5891-9005-891e805049e5', 'ida', TIME '12:35', 127),
+    ('aa3e82cf-00e0-56d3-a1ff-a689b6e53a27', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '88c7f0f1-8745-5185-aab3-e125402b6f25', '5e839535-f4a2-5891-9005-891e805049e5', 'volta', TIME '22:05', 127),
+    ('b50784b2-cafc-581d-8d8d-d21c9dc2cd33', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '88c7f0f1-8745-5185-aab3-e125402b6f25', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'ida', TIME '20:35', 127),
+    ('1bf28918-edf7-545b-baf2-0ab36a6009a4', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '88c7f0f1-8745-5185-aab3-e125402b6f25', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'volta', TIME '06:05', 127),
+    ('9374c01b-d724-557e-bfbf-c73ac6f0c75c', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '307c8caf-74e9-50c4-9e24-0b0b001689d0', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'ida', TIME '04:45', 127),
+    ('7e4edc09-01ef-59de-a693-27f9d6900cf4', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '307c8caf-74e9-50c4-9e24-0b0b001689d0', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'volta', TIME '14:05', 127),
+    ('535591e6-7b13-574d-aa42-5c915ea72482', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '307c8caf-74e9-50c4-9e24-0b0b001689d0', '5e839535-f4a2-5891-9005-891e805049e5', 'ida', TIME '12:45', 127),
+    ('c5e081b8-2df7-57a1-9fe3-258c464a2cef', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '307c8caf-74e9-50c4-9e24-0b0b001689d0', '5e839535-f4a2-5891-9005-891e805049e5', 'volta', TIME '22:05', 127),
+    ('71f3a07e-fd63-5cab-ac8a-6f8fb5001ddf', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '307c8caf-74e9-50c4-9e24-0b0b001689d0', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'ida', TIME '20:45', 127),
+    ('01c06163-837a-5588-b096-cd5e0b0785cc', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '307c8caf-74e9-50c4-9e24-0b0b001689d0', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'volta', TIME '06:05', 127),
+    ('34ad0ace-42b3-5498-a3b8-3cec5ee83c90', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ffe83af1-2d40-560d-b31f-0970bf7f1330', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'ida', TIME '05:05', 127),
+    ('e711b4bc-35a6-5da7-abd6-b9d6c8e25745', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ffe83af1-2d40-560d-b31f-0970bf7f1330', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'volta', TIME '14:05', 127),
+    ('65752c8c-4580-5df9-8167-5ad1346d626a', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ffe83af1-2d40-560d-b31f-0970bf7f1330', '5e839535-f4a2-5891-9005-891e805049e5', 'ida', TIME '13:05', 127),
+    ('2e78af80-fc57-5e15-93ef-f5e7b223b952', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ffe83af1-2d40-560d-b31f-0970bf7f1330', '5e839535-f4a2-5891-9005-891e805049e5', 'volta', TIME '22:05', 127),
+    ('ff038afa-a023-5825-9fb9-926d8535f0b2', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ffe83af1-2d40-560d-b31f-0970bf7f1330', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'ida', TIME '21:05', 127),
+    ('305ddf97-f443-5e1d-827d-d310d69972aa', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ffe83af1-2d40-560d-b31f-0970bf7f1330', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'volta', TIME '06:05', 127),
+    ('d7b6d831-d066-52df-8caf-84899f438f0b', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0005fca0-f660-5e6b-b8b0-ca017b601dcd', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'ida', TIME '05:20', 127),
+    ('79ed2358-bb89-5243-99ce-d5217001fe13', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0005fca0-f660-5e6b-b8b0-ca017b601dcd', 'f92f0fb3-20ef-5f7d-b80e-d4ff167b535d', 'volta', TIME '14:05', 127),
+    ('cbc5ad2a-a600-503d-a2cb-77a3a8f16334', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0005fca0-f660-5e6b-b8b0-ca017b601dcd', '5e839535-f4a2-5891-9005-891e805049e5', 'ida', TIME '13:20', 127),
+    ('7a6cb495-70cb-5cc7-9dc4-3ba4ebb52c01', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0005fca0-f660-5e6b-b8b0-ca017b601dcd', '5e839535-f4a2-5891-9005-891e805049e5', 'volta', TIME '22:05', 127),
+    ('41aed462-12c9-518d-b9a9-7acece7055ec', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0005fca0-f660-5e6b-b8b0-ca017b601dcd', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'ida', TIME '21:20', 127),
+    ('33c09b34-b1c6-54f0-a8be-c552b1b4d699', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0005fca0-f660-5e6b-b8b0-ca017b601dcd', 'c06faaed-3a5b-5b4c-888b-8c20a00836c7', 'volta', TIME '06:05', 127),
+    ('79ae533c-951f-5256-82bb-3590d5d65e9b', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0ff49273-c326-52fe-9146-d5704c44bb28', '91eda890-83d3-5686-8cc9-b3e9edd72e82', 'ida', TIME '04:20', 63),
+    ('cab01e36-8d83-5a8a-ac47-5957fc377486', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0ff49273-c326-52fe-9146-d5704c44bb28', '91eda890-83d3-5686-8cc9-b3e9edd72e82', 'volta', TIME '13:25', 63),
+    ('6f67b988-65da-5436-86f1-7b0ff6cede28', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0ff49273-c326-52fe-9146-d5704c44bb28', '49e5ddc8-a1c3-5056-85cc-572e4bd02848', 'ida', TIME '12:40', 63),
+    ('3fb80d31-9b9e-5889-bba9-e5734ee847c8', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '0ff49273-c326-52fe-9146-d5704c44bb28', '49e5ddc8-a1c3-5056-85cc-572e4bd02848', 'volta', TIME '21:45', 63),
+    ('5ec0e5db-9145-527c-b179-ae8248607fbf', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'e15bb373-cef2-5f4d-aea5-b3995e9681a7', '91eda890-83d3-5686-8cc9-b3e9edd72e82', 'ida', TIME '04:15', 63),
+    ('e5ad89ca-4e09-536c-b4b4-86609db78477', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'e15bb373-cef2-5f4d-aea5-b3995e9681a7', '91eda890-83d3-5686-8cc9-b3e9edd72e82', 'volta', TIME '13:25', 63),
+    ('b9ec7f3c-af16-5fe2-b900-542d9b69d8c1', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'e15bb373-cef2-5f4d-aea5-b3995e9681a7', '49e5ddc8-a1c3-5056-85cc-572e4bd02848', 'ida', TIME '12:35', 63),
+    ('435eddb8-dcd7-521b-9f12-52698b509e28', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'e15bb373-cef2-5f4d-aea5-b3995e9681a7', '49e5ddc8-a1c3-5056-85cc-572e4bd02848', 'volta', TIME '21:45', 63),
+    ('05b8914b-efca-5ca7-9f84-589a2056060e', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'b017caff-d352-5cda-a5d2-57b86e7f7df6', '57da5819-b88c-5f24-add2-6cc2c99f73d7', 'ida', TIME '05:10', 31),
+    ('f2190d56-d7e5-5fab-8664-19c204380679', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'b017caff-d352-5cda-a5d2-57b86e7f7df6', '57da5819-b88c-5f24-add2-6cc2c99f73d7', 'volta', TIME '15:05', 31),
+    ('cf9162ba-0406-5324-8d9e-5f1b4aa9164a', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'b017caff-d352-5cda-a5d2-57b86e7f7df6', '826d5d8b-e40d-5788-ae37-589d658f820f', 'ida', TIME '14:10', 31),
+    ('b0f57dc2-ef2a-50e1-bfe2-14a73c026b88', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'b017caff-d352-5cda-a5d2-57b86e7f7df6', '826d5d8b-e40d-5788-ae37-589d658f820f', 'volta', TIME '23:53', 31),
+    ('d7b52b31-96e1-5970-b319-07dfe4ee24b8', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'a196ac1b-4e84-555e-b853-9bad57d5f185', '57da5819-b88c-5f24-add2-6cc2c99f73d7', 'ida', TIME '05:10', 31),
+    ('9195e856-0d01-5435-96b1-463e0e21cb4a', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'a196ac1b-4e84-555e-b853-9bad57d5f185', '57da5819-b88c-5f24-add2-6cc2c99f73d7', 'volta', TIME '15:05', 31),
+    ('23aaee74-7a10-5493-b8db-792b3b979b5f', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'a196ac1b-4e84-555e-b853-9bad57d5f185', '826d5d8b-e40d-5788-ae37-589d658f820f', 'ida', TIME '14:10', 31),
+    ('e874627a-eff7-5e09-989e-8f2e6c3ab86d', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'a196ac1b-4e84-555e-b853-9bad57d5f185', '826d5d8b-e40d-5788-ae37-589d658f820f', 'volta', TIME '23:53', 31),
+    ('c7556ef0-f581-5ef4-9657-592fe69618ed', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '9e065734-7ca3-5e93-a18f-56d344bb9c13', '57da5819-b88c-5f24-add2-6cc2c99f73d7', 'ida', TIME '05:10', 31),
+    ('2e43ddf7-bc82-5c84-82e8-7b1da24e8b4b', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '9e065734-7ca3-5e93-a18f-56d344bb9c13', '57da5819-b88c-5f24-add2-6cc2c99f73d7', 'volta', TIME '15:05', 31),
+    ('14aff09c-14fa-5f97-8a53-c7ac6ce82c03', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '9e065734-7ca3-5e93-a18f-56d344bb9c13', '826d5d8b-e40d-5788-ae37-589d658f820f', 'ida', TIME '14:10', 31),
+    ('8fb74274-a649-512b-907c-ade91c364c6c', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '9e065734-7ca3-5e93-a18f-56d344bb9c13', '826d5d8b-e40d-5788-ae37-589d658f820f', 'volta', TIME '23:53', 31),
+    ('affb5451-a992-5a8c-82f6-26d64a42fe87', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '3254057a-b39f-5818-acc8-811368f87920', '14b0a796-10f8-5c0d-9830-b795df1d2f45', 'ida', TIME '07:05', 31),
+    ('80773da8-7c28-5177-a212-7869abb2f7da', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '3254057a-b39f-5818-acc8-811368f87920', '14b0a796-10f8-5c0d-9830-b795df1d2f45', 'volta', TIME '18:05', 31),
+    ('5c43fa38-1423-5c12-a931-099f914b057e', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ce53a4d8-71aa-5258-b2b9-b82123fec841', '14b0a796-10f8-5c0d-9830-b795df1d2f45', 'ida', TIME '07:25', 31),
+    ('b2a7ee39-84ab-5703-906d-cad082df75be', '6f1c2a40-1e55-4a7a-9c1d-000000000001', 'ce53a4d8-71aa-5258-b2b9-b82123fec841', '14b0a796-10f8-5c0d-9830-b795df1d2f45', 'volta', TIME '18:05', 31),
+    ('481d82b1-f6ac-51d8-81e3-2879ab817274', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '6bc2310c-fe98-5ed9-aee8-685080ea4986', '9356eed9-e016-5d03-bdbd-fccc48db2575', 'ida', TIME '06:15', 127),
+    ('8bb7e7f7-fbcf-5473-a09e-b60ef54933ef', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '6bc2310c-fe98-5ed9-aee8-685080ea4986', '9356eed9-e016-5d03-bdbd-fccc48db2575', 'volta', TIME '19:05', 127),
+    ('988d8f97-8cac-5f09-9dae-b2db27969ea3', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '6bc2310c-fe98-5ed9-aee8-685080ea4986', '6351aebd-7de5-56a6-bd50-45f9b2d598a7', 'ida', TIME '18:15', 127),
+    ('a05c0dfc-b5ac-5588-beec-ca6ff7ca0889', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '6bc2310c-fe98-5ed9-aee8-685080ea4986', '6351aebd-7de5-56a6-bd50-45f9b2d598a7', 'volta', TIME '07:05', 127)
 ON CONFLICT (id) DO NOTHING;
 
 SELECT set_config('app.empresa_id', '', true);

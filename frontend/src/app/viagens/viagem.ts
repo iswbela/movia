@@ -119,6 +119,8 @@ export interface ContratoDaNova {
     nome: string;
     duracaoMin: number | null;
     km?: number | null;
+    /** A desativada (014d, RN-15) não aparece para escolher; só na edição da viagem que já é dela. */
+    ativa?: boolean;
   }[];
 }
 

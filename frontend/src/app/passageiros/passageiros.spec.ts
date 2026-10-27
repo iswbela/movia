@@ -227,6 +227,11 @@ describe('Ficha da linha com a aba Passageiros (demanda 022)', () => {
     fixture.detectChanges();
     http.expectOne('/api/linhas/l101').flush(LINHA);
     await atualizar(fixture);
+    // A ficha da 014d traz o histórico da linha no Resumo.
+    http
+      .expectOne((r) => r.url === '/api/linhas/l101/historico')
+      .flush({ itens: [], pagina: 0, total: 0, temMais: false });
+    await atualizar(fixture);
     const tela = fixture.nativeElement as HTMLElement;
 
     expect(Array.from(tela.querySelectorAll('.abas .aba')).map(texto)).toEqual([
