@@ -1,6 +1,7 @@
 # Blueprint do Render (048), opcional: cria o banco, o backend e o frontend no plano gratuito. Nada do
 # projeto lê este arquivo; em outra hospedagem, as mesmas variáveis vão no painel (docs/implantacao.md).
-# Antes da primeira subida do backend, rode infra/postgres/papeis.sql no banco com as duas senhas geradas.
+# Antes da primeira subida do backend, rode infra/postgres/papeis.sql no banco com as duas senhas geradas;
+# depois dela, infra/postgres/primeiro-acesso.sql cria o primeiro admin do sistema e a primeira empresa (049).
 databases:
   - name: movia-banco
     databaseName: movia
@@ -18,11 +19,7 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
-      # Demonstração: perfil local, com as empresas e as pessoas fictícias do seed.
-      - key: SPRING_PROFILES_ACTIVE
-        value: local
-      - key: MOVIA_SEED_SENHA
-        sync: false
+      # Sem perfil: nenhum dado fictício do seed entra (049). O primeiro acesso vem do primeiro-acesso.sql.
       - key: TZ
         value: America/Sao_Paulo
       - key: JAVA_TOOL_OPTIONS
