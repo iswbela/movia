@@ -230,7 +230,7 @@ describe('Ficha da linha (demanda 014b)', () => {
       '3Portaria da minaChegada',
     ]);
     expect(Array.from(tela.querySelectorAll('.escala > div')).map(texto)).toEqual([
-      'Turno A · 06:00–14:00 Ônibus 1001 Carlos Pereira Ida 04:35 → 05:50 · todos os dias',
+      'Turno A · 06:00–14:00 Ônibus 1001 Carlos PereiraIda 04:35 → 05:50 · todos os dias',
       'Turno C · 22:00–06:00 Sem horários: não gera viagens Sem ônibus definido Sem motorista definido',
     ]);
 

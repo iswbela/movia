@@ -639,7 +639,7 @@ describe('Painel do turno (014d)', () => {
     for (const dia of Array.from(
       tela
         .querySelectorAll<HTMLInputElement>('.horario')[0]
-        .querySelectorAll('input[type="checkbox"]'),
+        .querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
     )) {
       dia.click();
     }
