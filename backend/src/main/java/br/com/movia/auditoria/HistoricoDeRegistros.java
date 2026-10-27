@@ -19,6 +19,16 @@ public interface HistoricoDeRegistros {
 	 */
 	Pagina consultarAlteracoes(String entidade, UUID registroId, int pagina, int tamanho);
 
+	/**
+	 * Como {@link #consultarAlteracoes(String, UUID, int, int)}, com as entradas de vários registros juntas,
+	 * da mais recente para a mais antiga (ex.: o contrato e o cliente dele, demanda 014c, RN-24).
+	 */
+	Pagina consultarAlteracoes(List<Alvo> alvos, int pagina, int tamanho);
+
+	/** Um registro do histórico: a entidade e o id. */
+	record Alvo(String entidade, UUID registroId) {
+	}
+
 	record Alteracao(String campo, String antes, String depois, boolean sensivel) {
 	}
 

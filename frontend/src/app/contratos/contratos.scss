@@ -22,9 +22,150 @@
   color: var(--mv-situacao-frota-texto);
 }
 
-.situacao.encerrado {
+.situacao.encerrado,
+.situacao.cliente_desativado {
   background: var(--mv-situacao-desativado-fundo);
   color: var(--mv-situacao-desativado-texto);
+}
+
+/* 014c RN-1: "Vigente · encerra em", "Sem contrato" e "Cliente desativado", sempre com cor, ícone e texto. */
+.situacao.vigente.encerra {
+  background: var(--mv-documento-atencao-fundo);
+  color: var(--mv-documento-atencao-texto);
+}
+
+.situacao.sem_contrato {
+  background: var(--mv-situacao-frota-fundo);
+  color: var(--mv-situacao-frota-texto);
+}
+
+.situacao .icone::before {
+  content: '●';
+  font-size: 11px;
+}
+
+.situacao.a_iniciar .icone::before {
+  content: '◷';
+  font-size: 14px;
+}
+
+.situacao.vigente.encerra .icone::before {
+  content: '⏱';
+  font-size: 13px;
+}
+
+.situacao.encerrado .icone::before {
+  content: '■';
+}
+
+.situacao.sem_contrato .icone::before {
+  content: '○';
+  font-size: 13px;
+}
+
+.situacao.cliente_desativado .icone::before {
+  content: '⊘';
+  font-size: 14px;
+}
+
+.sem-contrato .numero {
+  color: var(--mv-lista-apoio);
+}
+
+.filtros-da-situacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rotulo-do-filtro {
+  font: 700 14px/1.2 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.chip-da-situacao {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.2 var(--mv-fonte);
+  cursor: pointer;
+
+  &.marcado {
+    background: var(--mv-lista-grafite);
+    box-shadow: none;
+    color: var(--mv-cor-branco);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+/* Padrão de botões do revamp: vermelho resolve, contorno navega (014c RN-1 e RN-2). */
+.botao-novo,
+.botao-vermelho {
+  background: var(--mv-cor-marca);
+
+  &:hover {
+    background: var(--mv-cor-marca-hover);
+  }
+}
+
+.botao-vermelho,
+.botao-contorno {
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  font: 700 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.botao-vermelho {
+  color: var(--mv-cor-branco);
+}
+
+.botao-contorno {
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+  color: var(--mv-lista-texto);
+
+  &:hover {
+    background: var(--mv-lista-botao-hover);
+  }
+}
+
+.titulo-da-secao {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.acoes-da-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.selo-cliente {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--mv-situacao-frota-fundo);
+  color: var(--mv-situacao-frota-texto);
+  font: 700 14px/1.4 var(--mv-fonte);
 }
 
 .secao {

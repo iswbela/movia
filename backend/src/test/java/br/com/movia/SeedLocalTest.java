@@ -188,6 +188,19 @@ class SeedLocalTest {
 				assertThat(r.getInt(2)).isEqualTo(5);
 				assertThat(r.getInt(3)).isEqualTo(10);
 				assertThat(r.getString(4)).isEqualTo("A,B,C");
+				// 014c CA-1: os veículos contratados (4 ônibus; 1 micro e 1 van), os dias da semana e os tipos aceitos.
+				ResultSet v = st.executeQuery("""
+						select string_agg(c.numero || ':' || v.tipo || 'x' || v.quantidade || '=' || v.valor_mensal, ','
+						                  order by c.numero, v.ordem),
+						       (select string_agg(numero || ':' || array_to_string(dias_semana, '') || ':'
+						                          || array_to_string(tipos_aceitos, '+'), ',' order by numero)
+						          from movia.contrato)
+						  from movia.contrato_veiculo v join movia.contrato c on c.id = v.contrato_id""");
+				v.next();
+				assertThat(v.getString(1))
+					.isEqualTo("CT-2024-007:onibusx4=58500.00,CT-2025-009:microx1=13800.00,CT-2025-009:vanx1=10400.00");
+				assertThat(v.getString(2)).isEqualTo("CT-2023-011:12345:onibus,CT-2024-007:1234567:onibus,"
+						+ "CT-2025-002:123456:micro,CT-2025-009:12345:micro+van,CT-2026-001:1234567:van");
 			}
 			app.rollback();
 		}
