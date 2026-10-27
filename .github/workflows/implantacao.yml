@@ -6,9 +6,6 @@ name: Implantação
 # Dockerfile.producao, cria o primeiro acesso e entra no sistema pelo nginx.
 on:
   workflow_dispatch:
-  # Temporário: só assim a versão desta branch roda antes do merge.
-  push:
-    branches: [demanda/049-primeiro-acesso-sem-seed]
 
 permissions:
   contents: read
