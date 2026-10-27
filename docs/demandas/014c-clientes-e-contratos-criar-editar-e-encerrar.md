@@ -1,7 +1,7 @@
 ---
 id: 014c
 titulo: Cadastrar e editar clientes e contratos, encerrar contrato e desativar cliente
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [014a, 003, 007]
 telas: ["PROMPT-DESIGN A5 Contrato (detalhe): aba Resumo, aba Turnos e dias, aba Histórico e ação 'editar contrato'", "PROMPT-DESIGN §11, Clientes e contratos", "Cadastros-Clientes.dc.html (só o aviso, sem desenho): vale o padrão de lista, painel lateral Novo/Editar e modal Desativar de Cadastros-Onibus.dc.html (006, 037a, 037b)"]
@@ -284,9 +284,81 @@ O seed converte os dias por extenso da massa em dias da semana ("todos os dias" 
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração `V70__clientes_e_contratos_criar_editar_e_encerrar.sql`** (a demanda previa V60, número já usado na `main`; V70 foi o reservado):
+  - `cliente` ganha `ativo`, `desativado_em`, `desativacao_motivo` e `versao`, com CHECK de coerência; índices únicos `(empresa_id, lower(btrim(nome)))` e `(empresa_id, dígitos do CNPJ)`, que são a garantia final contra dois cadastros simultâneos (RN-19);
+  - `contrato` ganha `dias_semana smallint[]` (1 = segunda … 7 = domingo), `tipos_aceitos varchar(10)[]`, `encerramento_data`, `encerramento_motivo` (CHECK: data ≤ fim da vigência, com motivo) e `versao`;
+  - tabela nova `contrato_veiculo` (tipo, quantidade 1–99, valor mensal > 0), com `empresa_id`, índice começando por `empresa_id`, RLS habilitado e forçado e política por `empresa_atual()`;
+  - a conversão roda empresa por empresa (o RLS está forçado também para o dono): o texto dos dias vira o conjunto (função `dias_da_semana_do_texto`), o "micro ou van" vira os tipos aceitos (`tipos_do_texto`) e os valores mensais por tipo viram linhas de `contrato_veiculo` com quantidade 1 [HIPÓTESE: a V18 não tinha a quantidade];
+  - as colunas da V18 continuam e a aplicação grava as duas formas juntas (o texto dos dias, os valores por tipo, o tipo exigido em texto e o `reajuste_proximo`), porque escala, medições, financeiro e viagens leem essas colunas direto; um gatilho `BEFORE INSERT` preenche os conjuntos de quem só grava as colunas antigas (os testes dos outros módulos). Reversível (comentário "Para desfazer").
+- **Backend (`contratos`):** `CadastroDeClientes` (cadastrar, editar, desativar, reativar) e `CadastroDeContratos` (cadastrar, editar com turnos e veículos, encerrar, cancelar o encerramento, turnos em uso), com SQL direto e o histórico pelo `RegistroDeHistorico` na mesma transação; `Formatos` (pt-BR, CNPJ, telefone, data-base, próximo reajuste); `ProblemaDosContratos` + `ErrosDosContratos` (`ProblemDetail` 422 com `erros` por campo, 409, 404). `ServicoDeContratos` passa a calcular a situação pelo fim efetivo e o próximo reajuste na leitura (RN-13, RN-17) e entrega o que a RN-25 pede (ids dos turnos, versão, encerramento, fim efetivo, dias da semana, veículos, tipos aceitos, `ativo` do cliente).
+- **Auditoria:** `HistoricoDeRegistros.consultarAlteracoes(List<Alvo>, …)`, para juntar numa página as entradas do contrato e do cliente dele (RN-24).
+- **Rotas:** `GET /api/contratos/clientes`; `POST /api/contratos/clientes`, `PUT /api/contratos/clientes/{id}`, `POST …/clientes/{id}/desativar` e `…/reativar`; `POST /api/contratos`, `PUT /api/contratos/{id}`, `POST /api/contratos/{id}/termino` (encerrar) e `…/termino/cancelar`; `GET /api/contratos/{id}/turnos-em-uso` e `GET /api/contratos/{id}/historico?pagina=`. Escrita, turnos em uso e histórico só para administrador, diretor e administrativo (RN-20).
+- **Frontend (`contratos`):** a lista junta contratos e clientes (linha "Sem contrato"), com o filtro Situação em chips e em `?situacao=`, os botões "Novo cliente" (contorno) e "Novo contrato" (vermelho) e o "⋯"; `PainelDoCliente`, `PainelDoContrato` (3 passos), `ModalDeMotivo` (desativar, encerrar, cancelar o encerramento) e `AcoesDosContratos`; a ficha ganha "Editar contrato", "Encerrar contrato"/"Cancelar encerramento", "Editar cliente", a situação "Vigente · encerra em", os veículos contratados e a aba Histórico.
+- **Seed:** `scripts/gerar_seed_contratos.py` passa a gerar os dias da semana, os tipos aceitos e os veículos contratados (4 ônibus no CT-2024-007; 1 micro e 1 van no CT-2025-009, conferidos com as medições de setembro da massa). Só o seed dos contratos recebe a quantidade; a massa (`dados-ficticios.json`) não mudou.
+- **Riscos:** a V70 mexe em colunas que vários módulos leem; por isso nada da V18 sai e a leitura antiga continua igual. Turnos em uso são conferidos por SQL nas tabelas `escala_padrao`, `viagem` e `passageiro` (como as outras leituras entre módulos já fazem), e a chave estrangeira continua sendo a garantia final.
 
 ## Notas do dev
 Branch: `demanda/014c-clientes-e-contratos-criar-editar-e-encerrar`.
+
+**Como testar à mão** (perfil local, com o seed):
+1. Entre como `patricia.moura@exemplo.com.br` e abra Clientes e linhas (`/clientes`). "Novo cliente": Cerâmica Horizonte, CNPJ 11.222.333/0001-81, Pará de Minas/MG, Joana Prado, RH, (37) 90000-1111. O painel mostra "Cliente Cerâmica Horizonte cadastrado." e "Cadastrar um contrato para este cliente". Fechando, a lista mostra a linha "Sem contrato" e o contador "5 contratos · 1 cliente sem contrato"; o chip "Sem contrato" filtra e vai para `?situacao=sem_contrato`.
+2. Pelo "⋯" da linha, "Novo contrato": CT-2026-014, 01/11/2026 a 31/10/2027, segunda a sexta, turnos 1º 06:00–15:00 e 2º 15:00–00:00 ("termina no dia seguinte"), fixo mensal com 2 ônibus × 41.000, viagem extra 600, glosa por não realizada 500, tolerância 10, idade 10, ônibus, ar-condicionado, IPCA 01/11. A ficha abre "A iniciar", com "2 ônibus × R$ 41.000,00", "Glosa por atraso: sem glosa" e o próximo reajuste em 01/11/2027.
+3. Na ficha do CT-2024-007 (vigente), "Editar contrato": o "Remover" do turno A fica desabilitado com a dica; mudar o horário do A mostra "As viagens já marcadas não mudam de horário."; salvar pede o motivo. A aba Histórico mostra a entrada com o motivo.
+4. Na ficha do CT-2025-002, "Encerrar contrato" com 30/11/2026 e um motivo: "Vigente · encerra em 30/11/2026" e "Cancelar encerramento" no lugar de "Encerrar contrato". Com `julio.ramos@…` (tráfego), nada disso aparece, nem a aba Histórico.
+
+**Decisões tomadas**
+- **Rotas do encerramento: `/termino` e `/termino/cancelar`**, não `/encerrar`: o teste da 021b (`JanelaEDesbloqueioTest.ca19`) proíbe rota da API com "encerr" (ninguém encerra bloqueio de login pela API). Os textos da tela continuam "Encerrar contrato" e "Cancelar encerramento".
+- **Histórico com rótulo e valor em pt-BR** ("Valor mensal por ônibus", "R$ 58.500,00", "30/11/2026"), gravados assim na entrada (as entradas são só para ler). Turnos por código ("Turno A"): incluir é antes vazio, remover é depois vazio, e a tela escreve "Incluiu o turno 3º 00:00–06:00" e "Removeu o turno 3º". Encerrar e cancelar o encerramento são `alteracao` com `detalhe.acao` = `encerramento` ou `cancelamento_do_encerramento` (sem operação nova na auditoria). No fixo mensal, cada tipo tem duas linhas: "Quantidade de ônibus" e "Valor mensal por ônibus".
+- **CNPJ:** conferido contra os outros clientes antes dos dígitos verificadores, para o CA-4 ("23.456.789/0001-01" é da Pedra Alta). Os CNPJs da massa são fictícios e não têm os verificadores certos; por isso, na edição, campo que não mudou (CNPJ, cidade, telefone, e-mail) não é conferido de novo.
+- **[HIPÓTESE] textos novos:** "Use o formato Cidade/UF, ex.: Itabirito/MG.", "Informe o DDD e o número, ex.: (31) 90000-0101.", "Informe um e-mail válido.", "Informe o nome do contato." (cargo, telefone ou e-mail sem o nome), "Este cliente já está desativado.", "Este contrato já está encerrado." (encerrar depois do fim da vigência), "Este contrato não tem encerramento marcado.", "O contrato foi encerrado em dd/mm/aaaa e não reabre." (cancelar depois da data), "O fim da vigência não pode ser antes do encerramento marcado (…)".
+- **[HIPÓTESE] próximo reajuste:** a primeira data-base depois de hoje **e** do início da vigência (assim o CT-2026-014, que começa em 01/11/2026, reajusta em 01/11/2027, como no CA-8). Calculado na leitura; a coluna `reajuste_proximo` continua gravada para quem a lê.
+- **[HIPÓTESE] reajuste no painel:** "Sem reajuste" vem marcado no contrato novo; o índice "Outro" leva o nome em até 10 caracteres.
+- **Motivo:** o servidor só o exige quando algo mudou num contrato Vigente ou Encerrado; sem mudança, responde "Nada mudou" (0 mudanças) sem pedir motivo. A tela pede o motivo quando o formulário foi mexido. No "A iniciar", um motivo informado também é gravado.
+- **Edição simultânea:** a versão vai no painel do cliente, no do contrato e nos modais (desativar, encerrar, cancelar); versão nula não é conferida (só chamadas diretas à API).
+- **Turno com id que não é do contrato** entra como turno novo [HIPÓTESE]; turno em uso removido recebe 409 com a frase da RN-11.
+- **Datas** nos campos `type="date"` (o navegador mostra dd/mm/aaaa em pt-BR); horários em `type="time"`; valores em texto com "58500", "58.500" ou "58.500,00" e formatação ao sair do campo.
+
+**Divergências com a demanda (vale a `main`)**
+- Endereços: a lista e a ficha estão em `/clientes` e `/clientes/:id` (042), não em `/cadastros/clientes`.
+- Migração: V70 (reservada), não V60.
+- CA-1 "Fixo mensal por veículo: 4 ônibus × R$ 58.500,00": a ficha mostra "Cobrança: Fixo mensal por veículo" e "Veículos contratados: 4 ônibus × R$ 58.500,00", no padrão de pares da 014a; os dias aparecem com maiúscula ("Todos os dias").
+- CA-8 "Próximo reajuste em 01/11/2027": a ficha mantém o formato da 014a, "Próximo reajuste: IPCA em 01/11/2027 (em N dias)".
+- CA-21 "o tráfego abrindo direto o endereço de um painel de edição": os painéis não têm endereço próprio (abrem por botão, como no ônibus); o tráfego não vê os botões e a API responde 403.
+- RN-8 (027b e 022 não oferecerem cliente desativado): a API entrega `ativo` em `ContratosDaEmpresa.clientes()` e em `GET /api/contratos/clientes`; hoje não existe tela de conta a receber nova nem de passageiro novo para filtrar. Quem fizer essas telas filtra por `ativo`.
+
+**Testes por critério**
+
+| CA | Testes |
+|---|---|
+| CA-1 | `SeedLocalTest.conferirContratos` (4 ônibus; 1 micro e 1 van; dias da semana e tipos aceitos dos 5 contratos); `contratos-014c.spec.ts` "RN-10 e CA-1"; e2e `zzz-contratos-014c.spec.ts` "CA-1"; seed regerado pelo script sem diferença |
+| CA-2 | `contratos-014c.spec.ts` "CA-2" (linha "Sem contrato", contador, filtro e `?situacao=`); `CadastroDeContratosApiTest.ca3_…` (o cliente novo na lista dos clientes) |
+| CA-3 | `CadastroDeContratosApiTest.ca3_…` (criação, autora e campos no histórico); `contratos-014c.spec.ts` "CA-3 e RN-5"; e2e |
+| CA-4 | `CadastroDeContratosApiTest.ca4_…` (422 com a mensagem de cada caso, nada gravado); `contratos-014c.spec.ts` "CA-4" (nenhuma requisição) |
+| CA-5 | `CadastroDeContratosApiTest.ca5_…` (telefone novo e a entrada do cliente no histórico do contrato); `contratos-014c.spec.ts` "CA-5 e CA-21" (selo "Cliente") |
+| CA-6 | `CadastroDeContratosApiTest.ca6_…` (409 com a frase, nada muda); a ação não aparece: `ListaDeContratos.podeDesativar` |
+| CA-7 | `CadastroDeContratosApiTest.ca7_…` (motivo, edição recusada, contrato recusado, reativar, 409 "já está ativo", histórico); `contratos-014c.spec.ts` "CA-17 e CA-7" e "RN-1" |
+| CA-8 | `CadastroDeContratosApiTest.ca8_…`; `contratos-014c.spec.ts` "CA-8 e CA-21"; e2e |
+| CA-9 | `CadastroDeContratosApiTest.ca9_…`; `contratos-014c.spec.ts` "CA-9" |
+| CA-10 | `CadastroDeContratosApiTest.ca10_…` (cada caso com 422 e a mensagem, e dois cadastros simultâneos do CT-2026-020: um 200 e um 422); `contratos-014c.spec.ts` "CA-10" |
+| CA-11 | `CadastroDeContratosApiTest.ca11_…`; `contratos-014c.spec.ts` "CA-11 e CA-13" |
+| CA-12 | `CadastroDeContratosApiTest.ca12_…` (sem motivo no A iniciar, "nada mudou" sem entrada, cliente fixo); `contratos-014c.spec.ts` "RN-21" (sem campo de motivo no A iniciar) |
+| CA-13 | `CadastroDeContratosApiTest.ca13_…` (turnos em uso, 409, horário com histórico, incluir e remover o 3º); `contratos-014c.spec.ts` "CA-11 e CA-13" (remover desabilitado com a dica e o aviso) |
+| CA-14 | `CadastroDeContratosApiTest.ca14_…` |
+| CA-15 | `CadastroDeContratosApiTest.ca15_…` (datas, fim efetivo pela `ContratosDaEmpresa.buscar`, histórico, linhas e turnos intactos); `contratos-014c.spec.ts` "CA-15" (modal) e "CA-15 e CA-16" (ficha); e2e |
+| CA-16 | `CadastroDeContratosApiTest.ca16_…` (30/11 23:59 Vigente, 01/12 00:00 Encerrado, sem entrada nova, cancelar recusado) |
+| CA-17 | `CadastroDeContratosApiTest.ca17_…`; `contratos-014c.spec.ts` "CA-17 e CA-7"; e2e |
+| CA-18 | `CadastroDeContratosApiTest.ca18_…` (tráfego, manutenção, cliente e motorista com 403 em todas as rotas; tráfego lê a ficha sem financeiro; a admin faz tudo); `contratos-014c.spec.ts` "CA-18 e CA-21" e "RN-2 e CA-18"; e2e "CA-18" |
+| CA-19 | `CadastroDeContratosApiTest.ca19_bNaoMexe…` (404 em tudo de A, 422 "Escolha um cliente.", mesmos nomes e número em B, histórico só de B) e `ca19_contratoVeiculoIsoladoPorQueryNativa`; `CatalogoRlsTest` com `contrato_veiculo` |
+| CA-20 | `CadastroDeContratosApiTest.ca20_…` (contrato, modal de encerrar aberto antes e cliente); `contratos-014c.spec.ts` "RN-21" |
+| CA-21 | `contratos-014c.spec.ts` "CA-8 e CA-21" (uma requisição e "Salvando…"), "RN-3" (descartar e sem rede), "CA-5 e CA-21" (esqueleto e erro do histórico), "CA-21" e "CA-18 e CA-21" (vazio) |
+| CA-22 | `FormatosTest`; `contratos-014c.spec.ts` "CA-22" |
+
+**Verificação (26/10/2026):** VERIFICACAO_AQUI
+
+**Débitos técnicos**
+- Escala, medições, financeiro, viagens e linhas ainda leem as colunas antigas do contrato direto no banco (não pela `ContratosDaEmpresa`); quando passarem a ler o conjunto de dias, os tipos aceitos e os veículos, as colunas da V18 e o gatilho da V70 podem sair.
+- A quantidade dos contratos convertidos pela V70 num banco que não seja o seed entra como 1: confira e corrija editando o contrato.
+- A lista dos clientes e a dos contratos vão inteiras para o painel (aviso de repetido); se a empresa tiver centenas de clientes, trocar por uma conferência na API.
 
 <!-- ===== Seções do QA ===== -->
 
