@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import java.util.Comparator;
+import java.text.Collator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -124,7 +125,11 @@ class AdminDoSistemaTest extends TesteIntegrado {
 		List<String> ids = JsonPath.read(entrada.getContentAsString(), "$.empresas[*].id");
 		List<String> nomes = JsonPath.read(entrada.getContentAsString(), "$.empresas[*].nome");
 		assertThat(ids).contains(h.toString()).doesNotContain(i.toString());
-		assertThat(nomes).isSortedAccordingTo(Comparator.naturalOrder());
+		// Ordem do banco (collation do Postgres), que ignora maiúsculas e acentos no primeiro nível: "Irmãos Lessa
+		// fde73dfd" vem antes de "Irmãos Lessa Transportes", ao contrário da ordem natural das strings em Java.
+		Collator alfabetica = Collator.getInstance(Locale.of("pt", "BR"));
+		alfabetica.setStrength(Collator.PRIMARY);
+		assertThat(nomes).isSortedAccordingTo(alfabetica::compare);
 
 		MockHttpServletResponse escolha = api.escolher(h);
 		assertThat(escolha.getStatus()).isEqualTo(200);
