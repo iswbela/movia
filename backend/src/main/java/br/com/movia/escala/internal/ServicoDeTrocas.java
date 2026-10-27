@@ -222,14 +222,16 @@ class ServicoDeTrocas implements TrocasNaEscala {
 
 	/**
 	 * Registra que o motorista que não pode dirigir sai da escala depois de chegar da viagem em andamento. A
-	 * viagem não muda; o afastamento vai para as alterações não enviadas e para o histórico do motorista.
+	 * viagem não muda; o afastamento vai para as alterações não enviadas e para o histórico do motorista. Roda na
+	 * transação de quem chama ou abre uma (044: junto com as trocas do "Afastar" de Alertas).
+	 * @return o id da ação, para o "Desfazer" (015c)
 	 */
-	void afastar(UUID motoristaId, UUID viagemId) {
+	UUID afastar(UUID motoristaId, UUID viagemId) {
 		exigirPerfil();
 		if (motoristaId == null || viagemId == null) {
 			throw new RecusaNaViagem(422, "Informe o motorista e a viagem.");
 		}
-		transacao.executeWithoutResult(s -> {
+		return transacao.execute(s -> {
 			LocalDate hoje = hoje();
 			LeituraDoDia.Lido lido = dados.ler(hoje);
 			Quadro q = lido.quadro();
@@ -249,9 +251,10 @@ class ServicoDeTrocas implements TrocasNaEscala {
 			if (lido.afastados().getOrDefault(motoristaId, Set.of()).contains(viagemId)) {
 				throw jaAfastado(motorista.nome(), v.numero());
 			}
+			UUID acao = UUID.randomUUID();
 			try {
-				registrarAlteracao(hoje, UUID.randomUUID(), "afastamento", viagemId,
-						new Referencia(motoristaId, motorista.nome()), null, null);
+				registrarAlteracao(hoje, acao, "afastamento", viagemId, new Referencia(motoristaId, motorista.nome()),
+						null, null);
 			}
 			catch (DuplicateKeyException e) {
 				throw jaAfastado(motorista.nome(), v.numero());
@@ -259,6 +262,7 @@ class ServicoDeTrocas implements TrocasNaEscala {
 			registro.registrar("motorista", motoristaId, Operacao.ALTERACAO, List.of(),
 					Map.of("acao", ACAO_DO_AFASTAMENTO, "viagem", v.numero()),
 					"Afastado após a chegada da viagem " + v.numero());
+			return acao;
 		});
 	}
 
