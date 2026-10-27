@@ -555,8 +555,10 @@ describe('Alertas (016a e 017a)', () => {
       expect(exportar.querySelector('.mv-somente-leitor')!.textContent).toBe(' (em breve)');
       expect(exportar.querySelector('.dica')!.textContent).toBe('Em breve');
       expect(cabecalho.textContent).not.toContain('Configurar avisos');
-      // CA-7: clicar não faz nada. A situação da conferência de prazos (017b) foi pedida ao abrir a tela.
+      // CA-7: clicar não faz nada. A situação da conferência de prazos (017b) e a situação de hoje do Rogério
+      // (044, a segunda chamada) foram pedidas ao abrir a tela.
       http.match('/api/prazos/conferencia');
+      http.match('/api/escala/afastar-pelo-alerta?motoristas=m-rogerio');
       exportar.click();
       await atualizar();
       expect(router.url).toBe('/alertas');
@@ -618,9 +620,19 @@ describe('Alertas (016a e 017a)', () => {
       expect(chip('jornada').getAttribute('aria-disabled')).toBeNull();
     });
 
+    /** A segunda chamada da 044: a situação de hoje do Rogério (exame vencido), pela Escala. */
+    async function situacaoDoRogerio(afastar: boolean, afastado = false) {
+      http.expectOne('/api/escala/afastar-pelo-alerta?motoristas=m-rogerio').flush([
+        { motoristaId: 'm-rogerio', contexto: afastado ? 'Sai da escala às 06:50' : 'Escalado hoje às 21:05', afastar, afastado },
+      ]);
+      await atualizar();
+    }
+
     it('CA-3: a administradora vê "Anexar" nas 7 linhas de documento e em nenhuma de preventiva', async () => {
       await abrir('/alertas', 'administrador');
       await responder(MASSA);
+      // 044: sem o Rogério escalado hoje, a linha dele continua com "Anexar".
+      await situacaoDoRogerio(false);
       expect(tela().querySelectorAll('button.anexar')).toHaveLength(7);
       for (const a of MASSA.alertas) {
         expect(anexar(a.texto) === null).toBe(a.categoria === 'preventiva');
@@ -633,6 +645,17 @@ describe('Alertas (016a e 017a)', () => {
       expect(anexar(SEGURO)!.getAttribute('aria-label')).toBe('Anexar: Seguro APP/RC — ônibus 1003');
     });
 
+    it('CA-3 (mudado pela 044): com o Rogério escalado hoje, a linha dele tem "Afastar" no lugar de "Anexar": 6 linhas com "Anexar"', async () => {
+      await abrir('/alertas', 'administrador');
+      await responder(MASSA);
+      await situacaoDoRogerio(true);
+      expect(tela().querySelectorAll('button.anexar')).toHaveLength(6);
+      expect(anexar('Exame toxicológico — Rogério Campos')).toBeNull();
+      expect(linha('Exame toxicológico — Rogério Campos').querySelector('button.afastar')!.textContent!.trim()).toBe(
+        'Afastar',
+      );
+    });
+
     for (const perfil of ['administrativo', 'trafego', 'manutencao']) {
       it(`CA-5: ${perfil} não vê "Anexar"`, async () => {
         await abrir('/alertas', perfil);
@@ -640,6 +663,14 @@ describe('Alertas (016a e 017a)', () => {
         expect(tela().querySelectorAll('button.anexar')).toHaveLength(0);
       });
     }
+
+    it('CA-5 (mudado pela 044): o tráfego não vê "Anexar", mas vê "Afastar" na linha do Rogério escalado', async () => {
+      await abrir('/alertas', 'trafego');
+      await responder(MASSA);
+      await situacaoDoRogerio(true);
+      expect(tela().querySelectorAll('button.anexar')).toHaveLength(0);
+      expect(tela().querySelectorAll('button.afastar')).toHaveLength(1);
+    });
 
     it('CA-3: anexar o seguro do 1003 encerra o alerta: aviso, resumo 4 · 1 · 4 · 0 e total 9, sem recarregar', async () => {
       await abrir('/alertas', 'administrador');
@@ -742,9 +773,11 @@ describe('Alertas (016a e 017a)', () => {
       expect(TestBed.inject(AlertasService).totalNoTopo()).toBe(0);
     });
 
-    it('CA-4: no exame toxicológico, o modal manda para a rota do motorista', async () => {
+    it('CA-4 (mudado pela 044): no exame toxicológico, depois do afastamento, o modal manda para a rota do motorista', async () => {
       await abrir('/alertas', 'administrador');
       await responder(MASSA);
+      // 044: enquanto ele está escalado, a linha tem "Afastar"; depois do afastamento, volta o "Anexar".
+      await situacaoDoRogerio(false, true);
       await abrirOModal('Exame toxicológico — Rogério Campos');
       await digitarNoModal('05/10/2027');
       botaoDoModal('Salvar e encerrar alerta').click();

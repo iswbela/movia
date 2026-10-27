@@ -200,6 +200,9 @@
   /* Batida de ajuste (047b): o azul de "--info" do design. */
   --mv-ponto-ajuste: #2f5bb7;
   --mv-ponto-ajuste-fundo: #e8eefb;
+  /* Selo "Aberto para ajustes" na barra do mês (047d): o mesmo azul de "--info". */
+  --mv-ponto-aberto: var(--mv-ponto-ajuste);
+  --mv-ponto-aberto-fundo: var(--mv-ponto-ajuste-fundo);
 
   /* Início (design Home v2, 031): topo, ícones dos cartões, quadros de "Agora na operação" e selo "Em breve" */
   --mv-inicio-hero-fundo: #dfe3e8;
@@ -272,6 +275,16 @@
   /* Botões em pílula cinza da linha ("Anexar", 033a) */
   --mv-alerta-botao-cinza-hover: #e6e8ec;
   --mv-alerta-botao-claro-hover: #f0f1f3;
+  /* "Afastar" a partir do alerta (044, design Afastar-alertas): a faixa laranja de quem está dirigindo, a pílula
+     verde do substituto, a caixa verde da mensagem e o selo grafite "Afastado após a chegada". */
+  --mv-afastar-faixa-fundo: #fff5ea;
+  --mv-afastar-faixa-texto: #7a3a08;
+  --mv-afastar-substituto-fundo: #eaf6ee;
+  --mv-afastar-substituto-texto: #1f6b3a;
+  --mv-afastar-mensagem-fundo: #eef7ec;
+  --mv-afastar-mensagem-texto: #1f3a24;
+  --mv-afastar-icone-fundo: #fdecea;
+  --mv-afastar-selo: #24221f;
 
   /* Viagens: status com cor + ícone + texto (prompts-design B5) e barras da linha do tempo (018a) */
   --mv-viagem-no-horario-fundo: #eaf6ef;

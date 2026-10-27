@@ -169,7 +169,11 @@ test('033a CA-3 e CA-4: a administradora anexa a aferição do 1006 pela linha e
   const documentos = await page
     .locator('.alerta .chip-categoria', { hasText: /^documento$/ })
     .count();
-  await expect(page.locator('button.anexar')).toHaveCount(documentos);
+  // 044 (mudado de propósito): com o Rogério dirigindo a 012, a linha do exame dele tem "Afastar" no lugar de
+  // "Anexar" (ele renova pela ficha ou depois do afastamento). Outras linhas de motorista escalado hoje também.
+  await expect(page.getByRole('button', { name: 'Afastar Rogério Campos' })).toBeVisible();
+  const comAfastar = await page.locator('button.afastar').count();
+  await expect(page.locator('button.anexar')).toHaveCount(documentos - comAfastar);
 
   const texto = 'Aferição do cronotacógrafo — ônibus 1006';
   const anexar = page.getByRole('button', { name: `Anexar: ${texto}` });

@@ -136,6 +136,14 @@
                         <div class="bloco">
                           <div class="texto">{{ a.texto }}</div>
                           <span class="chip-categoria">{{ a.categoria }}</span>
+                          @if (situacaoDe(a); as s) {
+                            @if (s.afastado) {
+                              <span class="selo-afastado">Afastado após a chegada</span>
+                            }
+                            @if (s.contexto) {
+                              <span class="contexto-de-hoje">{{ s.contexto }}</span>
+                            }
+                          }
                           @if (a.acompanhamento; as ac) {
                             <a
                               class="chip-acompanhamento"
@@ -179,7 +187,17 @@
                             textoDoLink(a)
                           }}</a>
                         }
-                        @if (podeAnexar() && documentoDoAlerta(a)) {
+                        @if (mostraAfastar(a)) {
+                          <!-- 044, RN-3: "Afastar" no lugar de "Anexar"; o administrador renova pela ficha. -->
+                          <button
+                            type="button"
+                            class="afastar"
+                            [attr.aria-label]="'Afastar ' + (documentoDoAlerta(a)?.dono ?? '')"
+                            (click)="afastar(a)"
+                          >
+                            Afastar
+                          </button>
+                        } @else if (podeAnexar() && documentoDoAlerta(a)) {
                           <button type="button" class="anexar" [attr.aria-label]="'Anexar: ' + a.texto" (click)="anexar(a)">Anexar</button>
                         }
                       </div>

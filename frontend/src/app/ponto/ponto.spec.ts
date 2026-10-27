@@ -355,7 +355,7 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
     pedido.flush(previa);
     await atualizar();
     const contas = Array.from(document.querySelectorAll('.contas > div'));
-    expect(contas.map((c) => texto(c.querySelector('strong')))).toEqual(['2.733', '0', '1']);
+    expect(contas.map((c) => texto(c.querySelector('strong')))).toEqual(['2.733', '0', '1', '0']);
     expect(texto(contas[0].querySelector('span'))).toBe('batidas novas');
     expect(texto(contas[2].querySelector('span'))).toBe('CPF não reconhecido · ***.***.*89-00');
 
