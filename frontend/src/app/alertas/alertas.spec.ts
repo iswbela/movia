@@ -9,6 +9,7 @@ import { AcoesDaOs } from '../manutencao/acoes-da-os';
 import { ItemDoPlano } from '../manutencao/manutencao';
 import { item, os, sessao } from '../manutencao/os-de-teste';
 import { AvisosService } from '../compartilhado/avisos';
+import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { Alertas } from './alertas';
 import { Alerta, AlertasService, PainelDeAlertas } from './alertas-api';
@@ -99,6 +100,13 @@ const MASSA: PainelDeAlertas = {
   ],
 };
 
+/** O dia da massa (D = 06/10/2026): a nova validade do "Anexar" é conferida contra ele, não contra o relógio real. */
+class RelogioDaDemo extends Relogio {
+  override agora(): Date {
+    return new Date('2026-10-06T06:40:00-03:00');
+  }
+}
+
 describe('Alertas (016a e 017a)', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -119,6 +127,7 @@ describe('Alertas (016a e 017a)', () => {
           { path: 'manutencao/os/:id', component: FichaFalsa },
         ]),
         { provide: AcoesDaOs, useValue: { abrirNova } },
+        { provide: Relogio, useClass: RelogioDaDemo },
       ],
     });
     http = TestBed.inject(HttpTestingController);
