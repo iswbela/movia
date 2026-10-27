@@ -214,7 +214,7 @@ export class LinhasService {
   }
 
   marcadasDepois(id: string, dia: string): Observable<{ marcadas: number }> {
-    return this.http.get<{ marcadas: number }>(`/api/linhas/${id}/marcadas-depois`, {
+    return this.http.get<{ marcadas: number }>(`/api/linhas/${id}/programadas-depois`, {
       params: new HttpParams().set('dia', dia),
     });
   }

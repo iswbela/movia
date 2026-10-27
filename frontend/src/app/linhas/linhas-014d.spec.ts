@@ -790,7 +790,7 @@ describe('Modal de desativar a linha (014d)', () => {
     fixture.detectChanges();
     http
       .expectOne(
-        (r) => r.url === '/api/linhas/l101/marcadas-depois' && r.params.get('dia') === '2026-10-06',
+        (r) => r.url === '/api/linhas/l101/programadas-depois' && r.params.get('dia') === '2026-10-06',
       )
       .flush({ marcadas: 8 });
     await atualizar(fixture);
@@ -806,7 +806,7 @@ describe('Modal de desativar a linha (014d)', () => {
     await atualizar(fixture);
     expect(texto(tela)).toContain('A última viagem não pode ser antes de hoje.');
     digitar(tela.querySelector('input')!, '06/10/2026');
-    http.expectOne((r) => r.url === '/api/linhas/l101/marcadas-depois').flush({ marcadas: 8 });
+    http.expectOne((r) => r.url === '/api/linhas/l101/programadas-depois').flush({ marcadas: 8 });
     digitar(tela.querySelector('textarea')!, 'Cliente encerrou a rota de Itabirito');
     await atualizar(fixture);
     botao(tela, 'Desativar linha')!.click();

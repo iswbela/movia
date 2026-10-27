@@ -473,9 +473,9 @@ class EdicaoDeLinhasApiTest extends TesteIntegrado {
 		Empresa e = empresa();
 		ClienteDaApi diretor = entrarComo(e.id(), "diretor");
 		String url = "/api/linhas/" + e.linha();
-		assertThat((Integer) JsonPath.read(ler(diretor, url + "/marcadas-depois?dia=" + hoje()), "$.marcadas"))
+		assertThat((Integer) JsonPath.read(ler(diretor, url + "/programadas-depois?dia=" + hoje()), "$.marcadas"))
 			.isEqualTo(3);
-		assertThat((Integer) JsonPath.read(ler(diretor, url + "/marcadas-depois?dia=" + hoje().plusDays(2)), "$.marcadas"))
+		assertThat((Integer) JsonPath.read(ler(diretor, url + "/programadas-depois?dia=" + hoje().plusDays(2)), "$.marcadas"))
 			.isEqualTo(1);
 		assertRecusa(enviar(diretor, post(url + "/desativar"), "{\"versao\": 0}"), 422, "motivo", "Informe o motivo.");
 		assertRecusa(enviar(diretor, post(url + "/desativar"), "{\"versao\": 0, \"motivo\": \"ab\"}"), 422, "motivo",
@@ -576,7 +576,7 @@ class EdicaoDeLinhasApiTest extends TesteIntegrado {
 				put(l + "/turnos/" + e.turnoB()).content(turno(0, null, null)),
 				post(l + "/turnos/" + e.turnoB() + "/remover").content("{\"versao\": 0}"),
 				post(l + "/desativar").content("{\"versao\": 0, \"motivo\": \"Motivo\"}"),
-				post(l + "/reativar").content("{\"versao\": 0}"), get("/api/linhas/opcoes"), get(l + "/marcadas-depois")));
+				post(l + "/reativar").content("{\"versao\": 0}"), get("/api/linhas/opcoes"), get(l + "/programadas-depois")));
 	}
 
 	// --- CA-13: isolamento ---

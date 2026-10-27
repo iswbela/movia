@@ -105,7 +105,7 @@ class LinhasController {
 	}
 
 	/** Quantas viagens marcadas a linha tem depois da data da última viagem (confirmação, RN-14). */
-	@GetMapping("/{id}/marcadas-depois")
+	@GetMapping("/{id}/programadas-depois")
 	@PreAuthorize(QUEM_ALTERA)
 	Marcadas marcadasDepois(@PathVariable UUID id,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dia) {
