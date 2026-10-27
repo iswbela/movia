@@ -1,5 +1,5 @@
 """
-Gera o seed local dos clientes, contratos e turnos da Irmãos Lessa a partir de
+Gera o seed local dos clientes, contratos e turnos da Homologação a partir de
 docs/design/dados-ficticios.json, a massa oficial (demanda 014a). Rode de novo sempre que o JSON
 mudar:
 
@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__empresas_ficticias_contratos.sql"
 
-# Mesma empresa do seed R__empresas_ficticias.sql (IML · Irmãos Lessa).
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+# Mesma empresa do seed R__empresas_ficticias.sql (HML · Homologação).
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 # Ids estáveis: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE = uuid.UUID("c7a3e9b1-5d24-4f6a-8b0e-2f9d1c4e7a35")
 
@@ -79,7 +79,7 @@ def main():
         clientes.append(
             "    ({id}, '{empresa}', {nome}, {cnpj}, {cidade}, {cn}, {cc}, {ct}, {ce})".format(
                 id=texto(uid(c["id"])),
-                empresa=EMPRESA_IML,
+                empresa=EMPRESA_HML,
                 nome=texto(c["nome"]),
                 cnpj=texto(c.get("cnpj")),
                 cidade=texto(c.get("cidade")),
@@ -104,7 +104,7 @@ def main():
             "{vmv}, {vmicro}, {vvan}, {vviagem}, {vkm}, {minimo}, {extra}, {glosa_nr}, {glosa_at}, "
             "{indice}, {base}, {proximo}, {idade}, {tipo}, {ar}, {outras}, {dias_semana}, {tipos})".format(
                 id=texto(uid(k["id"])),
-                empresa=EMPRESA_IML,
+                empresa=EMPRESA_HML,
                 cliente=texto(uid(k["cliente_id"])),
                 numero_=texto(k["numero"]),
                 objeto=texto(k.get("objeto")),
@@ -142,7 +142,7 @@ def main():
                 veiculos.append(
                     "    ({id}, '{empresa}', {contrato}, '{tipo}', {qtd}, {valor}, {ordem})".format(
                         id=texto(uid(k["id"] + ":veiculo:" + tipo)),
-                        empresa=EMPRESA_IML,
+                        empresa=EMPRESA_HML,
                         contrato=texto(uid(k["id"])),
                         tipo=tipo,
                         qtd=QUANTIDADES[k["id"]][tipo],
@@ -154,7 +154,7 @@ def main():
             turnos.append(
                 "    ({id}, '{empresa}', {contrato}, {codigo}, {ini}, {fim}, {ordem})".format(
                     id=texto(uid(k["id"] + ":" + t["codigo"])),
-                    empresa=EMPRESA_IML,
+                    empresa=EMPRESA_HML,
                     contrato=texto(uid(k["id"])),
                     codigo=texto(t["codigo"]),
                     ini=texto(t["inicio"]),
@@ -165,8 +165,8 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_contratos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Clientes, contratos e turnos fictícios da Irmãos Lessa, só no perfil \"local\" (014a).\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        "-- Clientes, contratos e turnos fictícios da Homologação, só no perfil \"local\" (014a).\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "INSERT INTO movia.cliente (id, empresa_id, nome, cnpj, cidade, contato_nome, contato_cargo, contato_telefone,\n"
         "                           contato_email) VALUES\n"
         + ",\n".join(clientes)

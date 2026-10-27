@@ -41,9 +41,9 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 034 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 034 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Antes de cada teste, o seed das viagens e o das ausências são reaplicados
- * com o papel dono, no contexto da IML (como na virada do dia, ADR-030): as ausências registradas pela tela
+ * com o papel dono, no contexto da HML (como na virada do dia, ADR-030): as ausências registradas pela tela
  * saem, com as entradas delas no histórico dos motoristas, e as alterações da escala são apagadas.
  */
 @SpringBootTest
@@ -53,7 +53,7 @@ class AusenciasComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
 	static final String JULIO = "julio.ramos@exemplo.com.br";
@@ -94,7 +94,7 @@ class AusenciasComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			st.execute("delete from movia.escala_alteracao");
 			st.execute(seed("R__viagens_ficticias.sql"));
 			st.execute(seed("R__motoristas_ficticios_ausencias.sql"));
@@ -323,10 +323,10 @@ class AusenciasComOSeedTest {
 	@Test
 	void ca6_ausenciaEncerradaNaoEditaNemCancela() throws Exception {
 		String encerrada = "11111111-0000-4000-8000-000000000034";
-		executarNaIml("""
+		executarNaHml("""
 				insert into movia.ausencia_motorista (id, empresa_id, motorista_id, tipo, inicio, fim, registrada_por_nome)
 				values ('%s', '%s', '%s', 'folga', date '2026-10-01', date '2026-10-01', 'Teste')""".formatted(encerrada,
-				IML, THIAGO));
+				HML, THIAGO));
 		ClienteDaApi diretor = entrar(DIRETOR);
 		assertThat(listar(diretor, THIAGO).getFirst()).containsEntry("situacao", "ENCERRADA");
 
@@ -427,22 +427,22 @@ class AusenciasComOSeedTest {
 		}
 	}
 
-	private void executarNaIml(String sql) throws Exception {
+	private void executarNaHml(String sql) throws Exception {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			st.execute(sql);
 			c.commit();
 		}
 	}
 
-	/** As ausências e o histórico dos motoristas na IML, para provar que nada foi gravado. */
+	/** As ausências e o histórico dos motoristas na HML, para provar que nada foi gravado. */
 	private String fotografia() throws Exception {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			StringBuilder foto = new StringBuilder();
 			for (String sql : List.of("select count(*) || md5(coalesce(string_agg(t::text, '|' order by t::text), '')) "
 					+ "from movia.ausencia_motorista t",

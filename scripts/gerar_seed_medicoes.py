@@ -1,5 +1,5 @@
 """
-Gera o seed local das medições da Irmãos Lessa a partir de docs/design/dados-ficticios.json, a massa
+Gera o seed local das medições da Homologação a partir de docs/design/dados-ficticios.json, a massa
 oficial (demanda 026). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_medicoes.py
@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__viagens_ficticias_medicoes.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 # Namespaces dos outros seeds: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE_CONTRATOS = uuid.UUID("c7a3e9b1-5d24-4f6a-8b0e-2f9d1c4e7a35")  # gerar_seed_contratos.py
@@ -196,14 +196,14 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_medicoes.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Medições fictícias da Irmãos Lessa, só no perfil \"local\" (026): totais gravados como na massa (RN-2),\n"
+        "-- Medições fictícias da Homologação, só no perfil \"local\" (026): totais gravados como na massa (RN-2),\n"
         "-- competência no mês anterior ao de hoje e o histórico relativo ao dia de hoje.\n"
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "INSERT INTO movia.medicao (id, empresa_id, contrato_id, competencia, status, nota_fiscal, dias_operacao,\n"
         "                           km_em_linha, viagens_previstas, viagens_realizadas, viagens_nao_realizadas,\n"
         "                           viagens_extras, atrasos_acima_tolerancia, valor_total, nf_numero, nf_vencimento)\n"
-        f"SELECT m.id, '{EMPRESA_IML}', m.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,\n"
+        f"SELECT m.id, '{EMPRESA_HML}', m.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,\n"
         "       m.status, m.nota_fiscal, m.dias_operacao, m.km_em_linha, m.viagens_previstas, m.viagens_realizadas,\n"
         "       m.viagens_nao_realizadas, m.viagens_extras, m.atrasos_acima_tolerancia, m.valor_total, m.nf_numero,\n"
         "       dia.d + m.nf_vencimento\n"
@@ -222,7 +222,7 @@ def main():
         "    contestada_por = NULL, contestacao = NULL, nf_numero = EXCLUDED.nf_numero,\n"
         "    nf_vencimento = EXCLUDED.nf_vencimento;\n\n"
         "INSERT INTO movia.medicao_item (id, empresa_id, medicao_id, ordem, descricao, valor, tipo_glosa)\n"
-        f"SELECT i.id, '{EMPRESA_IML}', i.medicao_id, i.ordem, i.descricao, i.valor, i.tipo_glosa\n"
+        f"SELECT i.id, '{EMPRESA_HML}', i.medicao_id, i.ordem, i.descricao, i.valor, i.tipo_glosa\n"
         "  FROM (VALUES\n"
         + valores(COLUNAS_ITEM, itens)
         + f"\n  ) AS i ({nomes(COLUNAS_ITEM)})\n"
@@ -230,7 +230,7 @@ def main():
         "    medicao_id = EXCLUDED.medicao_id, ordem = EXCLUDED.ordem, descricao = EXCLUDED.descricao,\n"
         "    valor = EXCLUDED.valor, tipo_glosa = EXCLUDED.tipo_glosa, abonados = 0;\n\n"
         "INSERT INTO movia.medicao_falha (id, empresa_id, medicao_id, viagem_id, tipo, atraso_min, motivo, glosa, abonavel)\n"
-        f"SELECT f.id, '{EMPRESA_IML}', f.medicao_id, f.viagem_id, f.tipo, f.atraso_min, f.motivo, f.glosa, f.abonavel\n"
+        f"SELECT f.id, '{EMPRESA_HML}', f.medicao_id, f.viagem_id, f.tipo, f.atraso_min, f.motivo, f.glosa, f.abonavel\n"
         "  FROM (VALUES\n"
         + valores(COLUNAS_FALHA, falhas)
         + f"\n  ) AS f ({nomes(COLUNAS_FALHA)})\n"
@@ -240,7 +240,7 @@ def main():
         "    abonavel = EXCLUDED.abonavel, abonada_em = NULL, abonada_por = NULL, abonada_por_id = NULL,\n"
         "    abono_justificativa = NULL;\n\n"
         "INSERT INTO movia.medicao_evento (id, empresa_id, medicao_id, quando, quem, o_que)\n"
-        f"SELECT e.id, '{EMPRESA_IML}', e.medicao_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,\n"
+        f"SELECT e.id, '{EMPRESA_HML}', e.medicao_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,\n"
         "       e.o_que\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"

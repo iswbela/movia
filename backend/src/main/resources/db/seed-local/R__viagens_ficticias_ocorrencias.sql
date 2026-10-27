@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_ocorrencias.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Ocorrências fictícias da Irmãos Lessa, só no perfil "local" (023), com as datas relativas ao dia de hoje.
+-- Ocorrências fictícias da Homologação, só no perfil "local" (023), com as datas relativas ao dia de hoje.
 -- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);

@@ -40,9 +40,9 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 031b ("Diário de hoje" no Início) com a massa da IML (seed do perfil local, com o isolamento ligado) e
+ * Demanda 031b ("Diário de hoje" no Início) com a massa da HML (seed do perfil local, com o isolamento ligado) e
  * o relógio dos testes, 06/10/2026, 06:40 em São Paulo. Antes de cada teste, o seed das viagens é reaplicado e
- * as trocas, os envios e os avisos criados nos testes são apagados com o papel dono, no contexto da IML.
+ * as trocas, os envios e os avisos criados nos testes são apagados com o papel dono, no contexto da HML.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -51,7 +51,7 @@ class DiarioDeHojeComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	/** O aviso do 1009 do seed (016c), que fica. */
 	static final String AVISO_DO_SEED = "3bc341af-d265-5fcb-b141-cbcc0ff6ce11";
@@ -96,7 +96,7 @@ class DiarioDeHojeComOSeedTest {
 		}
 		try (Connection c = dono(); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			st.execute("delete from movia.escala_alteracao");
 			st.execute("delete from movia.escala_envio");
 			st.execute("delete from movia.historico where entidade = 'escala_envio'");
@@ -204,7 +204,7 @@ class DiarioDeHojeComOSeedTest {
 	private String id(String sql) throws Exception {
 		try (Connection c = dono(); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery(sql)) {
 				assertThat(rs.next()).as(sql).isTrue();
 				String id = rs.getString(1);

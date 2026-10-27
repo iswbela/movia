@@ -1,5 +1,5 @@
 """
-Gera o seed local das ocorrências da Irmãos Lessa a partir de docs/design/dados-ficticios.json, a massa
+Gera o seed local das ocorrências da Homologação a partir de docs/design/dados-ficticios.json, a massa
 oficial (demanda 023). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_ocorrencias.py
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__viagens_ficticias_ocorrencias.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 # Namespaces dos outros seeds: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")  # gerar_seed_veiculos.py
@@ -114,12 +114,12 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_ocorrencias.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Ocorrências fictícias da Irmãos Lessa, só no perfil \"local\" (023), com as datas relativas ao dia de hoje.\n"
+        "-- Ocorrências fictícias da Homologação, só no perfil \"local\" (023), com as datas relativas ao dia de hoje.\n"
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "INSERT INTO movia.ocorrencia (id, empresa_id, numero, data_hora, tipo, gravidade, status, descricao, viagem_id,\n"
         "                              veiculo_id, motorista_id, os_id, registrada_por, responsavel)\n"
-        f"SELECT o.id, '{EMPRESA_IML}', o.numero, (dia.d + o.data_hora) AT TIME ZONE 'America/Sao_Paulo', o.tipo,\n"
+        f"SELECT o.id, '{EMPRESA_HML}', o.numero, (dia.d + o.data_hora) AT TIME ZONE 'America/Sao_Paulo', o.tipo,\n"
         "       o.gravidade, o.status, o.descricao, o.viagem_id, o.veiculo_id, o.motorista_id, o.os_id, o.registrada_por,\n"
         "       o.responsavel\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
@@ -132,7 +132,7 @@ def main():
         "    viagem_id = EXCLUDED.viagem_id, veiculo_id = EXCLUDED.veiculo_id, motorista_id = EXCLUDED.motorista_id,\n"
         "    os_id = EXCLUDED.os_id, registrada_por = EXCLUDED.registrada_por, responsavel = EXCLUDED.responsavel;\n\n"
         "INSERT INTO movia.ocorrencia_evento (id, empresa_id, ocorrencia_id, quando, quem, o_que)\n"
-        f"SELECT e.id, '{EMPRESA_IML}', e.ocorrencia_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,\n"
+        f"SELECT e.id, '{EMPRESA_HML}', e.ocorrencia_id, (dia.d + e.quando) AT TIME ZONE 'America/Sao_Paulo', e.quem,\n"
         "       e.o_que\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"

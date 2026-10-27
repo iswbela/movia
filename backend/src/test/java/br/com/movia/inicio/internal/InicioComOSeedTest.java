@@ -40,7 +40,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 031 (Início do Home v2): o {@code GET /api/inicio} com a massa da IML (seed do perfil local, com o
+ * Demanda 031 (Início do Home v2): o {@code GET /api/inicio} com a massa da HML (seed do perfil local, com o
  * isolamento ligado) e o relógio dos testes, 06/10/2026, 06:40 em São Paulo. Os avisos criados no teste
  * (CA-8) são apagados no fim dele. A conferência de prazos das 04:30 concluiu (017b): sem ela, o
  * administrador e o diretor veriam o item "Sistema · prazos" às 06:40.
@@ -54,7 +54,7 @@ class InicioComOSeedTest {
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
 
@@ -110,7 +110,7 @@ class InicioComOSeedTest {
 		}
 	}
 
-	/** 017b: a conferência de prazos das 04:30 concluiu na IML e na EVS, como no dia normal. */
+	/** 017b: a conferência de prazos das 04:30 concluiu na HML e na EVS, como no dia normal. */
 	@BeforeEach
 	void conferenciaDasQuatroEMeiaConcluida() throws java.sql.SQLException {
 		String url = PostgresDeTeste.container().getJdbcUrl().replace("/movia", "/movia_inicio_seed");
@@ -134,7 +134,7 @@ class InicioComOSeedTest {
 	void ca2_ca7_diretorRecebeOsLugaresDoHomeV2NaOrdem_semOsQueSairam() throws Exception {
 		String corpo = inicio(entrar(DIRETOR));
 
-		assertThat(JsonPath.<String>read(corpo, "$.empresa.codigo")).isEqualTo("IML");
+		assertThat(JsonPath.<String>read(corpo, "$.empresa.codigo")).isEqualTo("HML");
 		assertThat(JsonPath.<String>read(corpo, "$.atualizadoEm")).isEqualTo("2026-10-06T09:40:00Z");
 		assertThat(JsonPath.<List<String>>read(corpo, "$.cartoes[*].chave")).containsExactly("precisa-de-voce",
 				"viagens-de-hoje", "frota", "vencimentos", "agora-na-operacao", "diario-de-hoje");
@@ -326,7 +326,7 @@ class InicioComOSeedTest {
 		assertThat(numeros(corpo, "vencimentos")).containsExactly("0 vencidos", "0 vencem em até 15 dias");
 		assertThat(quadros(corpo)).containsExactly("0 em viagem", "0 atrasadas hoje", "0 ônibus parados",
 				"0 motoristas de reserva livres");
-		assertThat(corpo).doesNotContain("1011", "1009", "Rogério", "Irmãos Lessa");
+		assertThat(corpo).doesNotContain("1011", "1009", "Rogério", "Homologação");
 	}
 
 	// --- apoio ---
@@ -440,7 +440,7 @@ class InicioComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

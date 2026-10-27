@@ -32,13 +32,13 @@ async function abrirUsuarios(page: Page) {
   await expect(page).toHaveURL(/\/usuarios$/);
 }
 
-/** A Marcela cadastra a pessoa na Irmãos Lessa e devolve a senha provisória. */
+/** A Marcela cadastra a pessoa na Homologação e devolve a senha provisória. */
 async function cadastrar(page: Page, nome: string, email: string, perfil: string) {
   await page.getByRole('button', { name: 'Novo usuário' }).click();
   const painel = page.getByRole('dialog');
   await painel.getByLabel('Nome').fill(nome);
   await painel.getByLabel('E-mail').fill(email);
-  await painel.getByLabel('Perfil em Irmãos Lessa').selectOption({ label: perfil });
+  await painel.getByLabel('Perfil em Homologação').selectOption({ label: perfil });
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
   const modal = page.getByRole('dialog', { name: 'Usuário cadastrado' });
   const senha = (await modal.locator('code').textContent())!.trim();
@@ -103,7 +103,7 @@ test('009 CA-1 a CA-3, CA-8: o Rafael cria a própria senha no primeiro acesso',
   await criarSenha(page, 'frota2026', 'frota2025');
   await expect(page.getByText('As senhas não são iguais.')).toBeVisible();
 
-  // CA-3: entra direto na Irmãos Lessa, como Rafael Toledo e Tráfego.
+  // CA-3: entra direto na Homologação, como Rafael Toledo e Tráfego.
   await criarSenha(page, 'frota2026');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.locator('header')).toContainText('Rafael Toledo');
@@ -226,13 +226,13 @@ test('009 CA-11: conta de mais de uma empresa, item desabilitado com a dica', as
   test.setTimeout(90_000);
   const email = `conta.dupla.${Date.now()}@exemplo.com.br`;
   const nome = `Conta Dupla ${Date.now().toString(36)}`;
-  // A equipe Movia cadastra a pessoa na Irmãos Lessa e na Expresso Vale Sereno.
+  // A equipe Movia cadastra a pessoa na Homologação e na Expresso Vale Sereno.
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill('equipe.movia@exemplo.com.br');
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
   const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
-  await empresas.getByText('Irmãos Lessa').click();
+  await empresas.getByText('Homologação').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
@@ -240,7 +240,7 @@ test('009 CA-11: conta de mais de uma empresa, item desabilitado com a dica', as
   const painel = page.getByRole('dialog');
   await painel.getByLabel('Nome', { exact: true }).fill(nome);
   await painel.getByLabel('E-mail', { exact: true }).fill(email);
-  for (const empresa of ['Irmãos Lessa', 'Expresso Vale Sereno']) {
+  for (const empresa of ['Homologação', 'Expresso Vale Sereno']) {
     await painel.locator('li.empresa', { hasText: empresa }).getByRole('checkbox').check();
     await painel.getByLabel(`Perfil em ${empresa}`).selectOption({ label: 'Administrativo' });
   }

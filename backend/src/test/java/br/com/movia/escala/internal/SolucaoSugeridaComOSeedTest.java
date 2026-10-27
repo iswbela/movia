@@ -46,8 +46,8 @@ import br.com.movia.teste.PostgresDeTeste;
 import br.com.movia.teste.RelogioDeTeste;
 
 /**
- * Demanda 016c com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
- * relógio às 06:40 em São Paulo. Antes de cada teste, com o papel dono no contexto da IML: as alterações e os
+ * Demanda 016c com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * relógio às 06:40 em São Paulo. Antes de cada teste, com o papel dono no contexto da HML: as alterações e os
  * envios da escala são apagados, o seed das viagens é reaplicado (como na virada do dia), os avisos criados
  * pelos testes e as OS acima da OS-0241 saem, e o seed do aviso do 1009 é reaplicado (RN-12).
  */
@@ -57,7 +57,7 @@ import br.com.movia.teste.RelogioDeTeste;
 class SolucaoSugeridaComOSeedTest {
 
 	static final String BANCO = "movia_solucao_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	/** O aviso do 1009 do seed (RN-12). */
@@ -603,7 +603,7 @@ class SolucaoSugeridaComOSeedTest {
 			.getStatus()).isEqualTo(200);
 
 		// Cliente e motorista: 403 em tudo.
-		String motoristaDoTeste = criarUsuarioNaIml("motorista");
+		String motoristaDoTeste = criarUsuarioNaHml("motorista");
 		for (String email : List.of(RENATA, motoristaDoTeste)) {
 			assertThat(chamar(email, "/api/solucao/avisos/" + AVISO_DO_1009).getStatus()).as(email).isEqualTo(403);
 			assertThat(chamar(email, "/api/solucao?categoria=quebrou&veiculoId=" + v1014 + "&impedeRodar=true")
@@ -816,8 +816,8 @@ class SolucaoSugeridaComOSeedTest {
 		}
 	}
 
-	/** Um usuário da IML criado no teste, com o perfil dado; devolve o e-mail. */
-	private static String criarUsuarioNaIml(String perfil) throws SQLException {
+	/** Um usuário da HML criado no teste, com o perfil dado; devolve o e-mail. */
+	private static String criarUsuarioNaHml(String perfil) throws SQLException {
 		String email = perfil + "." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
 		UUID usuario = UUID.randomUUID();
 		try (Connection c = conectar()) {
@@ -836,7 +836,7 @@ class SolucaoSugeridaComOSeedTest {
 			try (PreparedStatement st = c.prepareStatement(
 					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, true)")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, usuario);
 				st.setString(4, perfil);
 				st.executeUpdate();
@@ -876,7 +876,7 @@ class SolucaoSugeridaComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

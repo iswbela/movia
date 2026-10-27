@@ -29,7 +29,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demandas 016a e 017a: {@code GET /api/alertas} e {@code GET /api/alertas/total} com a massa da IML
+ * Demandas 016a e 017a: {@code GET /api/alertas} e {@code GET /api/alertas/total} com a massa da HML
  * (seed do perfil local, isolamento ligado) e o relógio dos testes, 06/10/2026, 06:40 em São Paulo.
  * Desde a 017a, as 3 preventivas da massa (1003, 1015 e 1005) entram depois dos documentos de cada
  * grupo: 7 documentos + 3 preventivas.

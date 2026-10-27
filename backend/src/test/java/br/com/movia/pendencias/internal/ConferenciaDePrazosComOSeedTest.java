@@ -50,9 +50,9 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 017b com a massa da IML (seed do perfil local, com o isolamento ligado). A conferência roda às
+ * Demanda 017b com a massa da HML (seed do perfil local, com o isolamento ligado). A conferência roda às
  * 06/10/2026, 04:30, e as telas são vistas às 06:40 (relógio ajustável). Antes de cada teste, as pendências
- * e o registro das conferências da IML são apagados pelo dono do banco: a tabela começa sem prazos. O CA-4
+ * e o registro das conferências da HML são apagados pelo dono do banco: a tabela começa sem prazos. O CA-4
  * conclui a OS-0238 de verdade, então roda por último.
  */
 @SpringBootTest
@@ -62,7 +62,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class ConferenciaDePrazosComOSeedTest {
 
 	static final String BANCO = "movia_prazos_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 	static final Instant AS_0430 = brasilia(2026, 10, 6, 4, 30);
 	static final Instant AS_0640 = brasilia(2026, 10, 6, 6, 40);
@@ -184,7 +184,7 @@ class ConferenciaDePrazosComOSeedTest {
 		long historicoAntes = contarHistorico();
 
 		relogio.agora = brasilia(2026, 10, 6, 5, 30);
-		conferencia.conferir(iml(), ConferenciaDePrazos.Inicio.REPETICAO, null);
+		conferencia.conferir(hml(), ConferenciaDePrazos.Inicio.REPETICAO, null);
 		assertThat(abertasPorFonte()).isEqualTo(antes);
 		assertThat(contarHistorico()).isEqualTo(historicoAntes);
 		assertThat(registros()).containsExactly("agendada concluida 10/0/0", "repeticao concluida 0/0/10");
@@ -206,13 +206,13 @@ class ConferenciaDePrazosComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(alertas, "$.alertas[?(@.texto == 'Seguro APP/RC — ônibus 1003')].severidade"))
 			.containsExactly("vencido");
 
-		// Duas conferências da IML ao mesmo tempo: continuam 10.
+		// Duas conferências da HML ao mesmo tempo: continuam 10.
 		executar("delete from movia.pendencia");
 		relogio.agora = AS_0430;
 		CompletableFuture<ConferenciaDePrazos.Resultado> uma = CompletableFuture
-			.supplyAsync(() -> conferencia.conferir(iml(), ConferenciaDePrazos.Inicio.AGENDADA, null));
+			.supplyAsync(() -> conferencia.conferir(hml(), ConferenciaDePrazos.Inicio.AGENDADA, null));
 		CompletableFuture<ConferenciaDePrazos.Resultado> outra = CompletableFuture
-			.supplyAsync(() -> conferencia.conferir(iml(), ConferenciaDePrazos.Inicio.AGENDADA, null));
+			.supplyAsync(() -> conferencia.conferir(hml(), ConferenciaDePrazos.Inicio.AGENDADA, null));
 		assertThat(uma.join().concluida()).isTrue();
 		assertThat(outra.join().concluida()).isTrue();
 		assertThat(contarPrazosAbertos()).isEqualTo(10);
@@ -245,7 +245,7 @@ class ConferenciaDePrazosComOSeedTest {
 		assertThat(JsonPath.<String>read(ler(DIRETOR, "/api/pendencias/" + freios), "$.status")).isEqualTo("aberta");
 
 		relogio.agora = brasilia(2026, 10, 6, 7, 30);
-		conferencia.conferir(iml(), ConferenciaDePrazos.Inicio.REPETICAO, null);
+		conferencia.conferir(hml(), ConferenciaDePrazos.Inicio.REPETICAO, null);
 		String painel = ler(DIRETOR, "/api/pendencias/" + freios);
 		assertThat(JsonPath.<String>read(painel, "$.status")).isEqualTo("resolvida");
 		assertThat(JsonPath.<String>read(painel, "$.encerramento.texto"))
@@ -323,10 +323,10 @@ class ConferenciaDePrazosComOSeedTest {
 		try {
 			executar("""
 					insert into movia.tipo_documento (id, empresa_id, nome, dono_tipo, obrigatorio, abertura_registrada, ordem)
-					values ('%s', '%s', 'Vistoria municipal', 'veiculo', false, false, 99)""".formatted(tipo, IML));
+					values ('%s', '%s', 'Vistoria municipal', 'veiculo', false, false, 99)""".formatted(tipo, HML));
 			executar("""
 					insert into movia.documento (id, empresa_id, dono_tipo, dono_id, tipo_id, validade)
-					values ('%s', '%s', 'veiculo', '%s', '%s', '2026-10-01')""".formatted(documento, IML, veiculo("1007"),
+					values ('%s', '%s', 'veiculo', '%s', '%s', '2026-10-01')""".formatted(documento, HML, veiculo("1007"),
 					tipo));
 			String comNovo = ler(DIRETOR, "/api/alertas");
 			List<Map<String, Object>> linha = JsonPath.read(comNovo,
@@ -388,7 +388,7 @@ class ConferenciaDePrazosComOSeedTest {
 		assertThat(alteracoes(historico(DIRETOR, seguro).getFirst())).contains("responsavel: Escritório → Oficina · Edson Pires");
 
 		relogio.agora = brasilia(2026, 10, 6, 8, 30);
-		conferencia.conferir(iml(), ConferenciaDePrazos.Inicio.REPETICAO, null);
+		conferencia.conferir(hml(), ConferenciaDePrazos.Inicio.REPETICAO, null);
 		assertThat(JsonPath.<String>read(ler(DIRETOR, "/api/pendencias/" + seguro), "$.responsavel.rotulo"))
 			.isEqualTo("Oficina · Edson Pires");
 	}
@@ -412,7 +412,7 @@ class ConferenciaDePrazosComOSeedTest {
 		assertThat(chamar(EDSON, "/api/pendencias/" + exame).getStatus()).isEqualTo(404);
 		assertThat(chamar(EDSON, "/api/pendencias/" + exame + "/situacao").getStatus()).isEqualTo(404);
 
-		String motorista = criarUsuarioNaIml("motorista");
+		String motorista = criarUsuarioNaHml("motorista");
 		for (String email : List.of(RENATA, motorista)) {
 			for (MockHttpServletResponse r : List.of(chamar(email, "/api/pendencias/" + exame),
 					chamar(email, "/api/prazos/conferencia"), postar(email, "/api/prazos/conferencia", "{}"))) {
@@ -428,8 +428,8 @@ class ConferenciaDePrazosComOSeedTest {
 		conferencia.conferirTodas(ConferenciaDePrazos.Inicio.AGENDADA);
 	}
 
-	private static EmpresaResumo iml() {
-		return new EmpresaResumo(UUID.fromString(IML), "IML", "Irmãos Lessa", true);
+	private static EmpresaResumo hml() {
+		return new EmpresaResumo(UUID.fromString(HML), "HML", "Homologação", true);
 	}
 
 	private ClienteDaApi sessao(String email) throws Exception {
@@ -587,8 +587,8 @@ class ConferenciaDePrazosComOSeedTest {
 		}
 	}
 
-	/** Um usuário da IML criado no teste, com o perfil dado; devolve o e-mail. */
-	private static String criarUsuarioNaIml(String perfil) throws SQLException {
+	/** Um usuário da HML criado no teste, com o perfil dado; devolve o e-mail. */
+	private static String criarUsuarioNaHml(String perfil) throws SQLException {
 		String email = perfil + "." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
 		UUID usuario = UUID.randomUUID();
 		try (Connection c = conectar()) {
@@ -607,7 +607,7 @@ class ConferenciaDePrazosComOSeedTest {
 			try (PreparedStatement st = c.prepareStatement(
 					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, true)")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, usuario);
 				st.setString(4, perfil);
 				st.executeUpdate();
@@ -619,7 +619,7 @@ class ConferenciaDePrazosComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

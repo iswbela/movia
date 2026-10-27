@@ -17,7 +17,7 @@ async function abrirOnibus(page: Page) {
   await expect(page).toHaveURL(/\/onibus$/);
 }
 
-test('005 CA-1 e CA-3: pelo menu, o diretor vê a frota da Irmãos Lessa', async ({ page }) => {
+test('005 CA-1 e CA-3: pelo menu, o diretor vê a frota da Homologação', async ({ page }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirOnibus(page);

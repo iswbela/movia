@@ -1,5 +1,5 @@
 """
-Gera o seed local das contas a receber, das contas a pagar e do saldo bancário da Irmãos Lessa a partir de
+Gera o seed local das contas a receber, das contas a pagar e do saldo bancário da Homologação a partir de
 docs/design/dados-ficticios.json, a massa oficial (demanda 027). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_contas.py
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__empresas_ficticias_contratos_contas.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 # Namespace do seed dos contratos: o mesmo id da massa gera sempre o mesmo id do cliente.
 NAMESPACE_CONTRATOS = uuid.UUID("c7a3e9b1-5d24-4f6a-8b0e-2f9d1c4e7a35")  # gerar_seed_contratos.py
@@ -127,17 +127,17 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_contas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Contas a receber, contas a pagar e o saldo fictícios da Irmãos Lessa, só no perfil \"local\" (027), com\n"
+        "-- Contas a receber, contas a pagar e o saldo fictícios da Homologação, só no perfil \"local\" (027), com\n"
         "-- as datas relativas ao dia de hoje. A situação é calculada na leitura (RN-2).\n"
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "-- As cobranças pelo WhatsApp (030d) saem, com as linhas delas no histórico, para a demonstração recomeçar\n"
         "-- (RN-14). Só no perfil local, como as viagens criadas na tela (ADR-030).\n"
         "DELETE FROM movia.historico h USING movia.conta_cobranca c\n"
         " WHERE h.entidade = 'conta_cobranca' AND h.registro_id = c.id;\n"
         "DELETE FROM movia.conta_cobranca;\n\n"
         "INSERT INTO movia.conta_receber (id, empresa_id, numero, cliente_id, descricao, valor, vencimento, recebido_em)\n"
-        f"SELECT c.id, '{EMPRESA_IML}', c.numero, c.cliente_id, c.descricao, c.valor, dia.d + c.vencimento,\n"
+        f"SELECT c.id, '{EMPRESA_HML}', c.numero, c.cliente_id, c.descricao, c.valor, dia.d + c.vencimento,\n"
         "       dia.d + c.recebido_em\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
@@ -147,7 +147,7 @@ def main():
         "    numero = EXCLUDED.numero, cliente_id = EXCLUDED.cliente_id, descricao = EXCLUDED.descricao,\n"
         "    valor = EXCLUDED.valor, vencimento = EXCLUDED.vencimento, recebido_em = EXCLUDED.recebido_em;\n\n"
         "INSERT INTO movia.conta_pagar (id, empresa_id, numero, descricao, categoria, valor, vencimento, pago_em)\n"
-        f"SELECT c.id, '{EMPRESA_IML}', c.numero, c.descricao, c.categoria, c.valor, dia.d + c.vencimento,\n"
+        f"SELECT c.id, '{EMPRESA_HML}', c.numero, c.descricao, c.categoria, c.valor, dia.d + c.vencimento,\n"
         "       dia.d + c.pago_em\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
@@ -157,7 +157,7 @@ def main():
         "    numero = EXCLUDED.numero, descricao = EXCLUDED.descricao, categoria = EXCLUDED.categoria,\n"
         "    valor = EXCLUDED.valor, vencimento = EXCLUDED.vencimento, pago_em = EXCLUDED.pago_em;\n\n"
         "INSERT INTO movia.saldo_bancario (id, empresa_id, data, valor, observacao)\n"
-        f"SELECT s.id, '{EMPRESA_IML}', dia.d + s.data, s.valor, s.observacao\n"
+        f"SELECT s.id, '{EMPRESA_HML}', dia.d + s.data, s.valor, s.observacao\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
         + valores(COLUNAS_SALDO, saldos)

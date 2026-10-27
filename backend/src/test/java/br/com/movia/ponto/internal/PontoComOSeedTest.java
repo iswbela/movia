@@ -41,7 +41,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 047a com a massa da IML (seed do perfil local, com o isolamento ligado, D = 06/10/2026) e o AFD fictício de
+ * Demanda 047a com a massa da HML (seed do perfil local, com o isolamento ligado, D = 06/10/2026) e o AFD fictício de
  * setembro gerado por {@code scripts/gerar_afd_ficticio.py} das viagens da massa: 2.741 batidas de motoristas do
  * cadastro e 44 de um CPF desconhecido (***.***.*89-00). Os casos: dupla pegada (Cícero Valadares, 01/09), viagem
  * fora do ponto (Ademir Pereira, 02/09), batida faltando (Caio Barros, 05/09) e jornada noturna das 21:00 às 05:30
@@ -53,7 +53,7 @@ import br.com.movia.teste.PostgresDeTeste;
 @TestMethodOrder(MethodOrderer.MethodName.class)
 class PontoComOSeedTest {
 
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
 	static final String ADMINISTRATIVO = "patricia.moura@exemplo.com.br";
@@ -117,7 +117,7 @@ class PontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery("""
 					select autor_nome, ocorrido_em, operacao, detalhe->>'novas', detalhe->>'repetidas',
 					       detalhe->>'naoReconhecidas', detalhe->>'arquivo'
@@ -293,7 +293,7 @@ class PontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery("select cpf from movia.motorista where nome = '" + motorista + "'")) {
 				assertThat(rs.next()).isTrue();
 				return rs.getString(1);

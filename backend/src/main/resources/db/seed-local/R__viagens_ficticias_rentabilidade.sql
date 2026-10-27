@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_rentabilidade.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Custos estimados fictícios da Irmãos Lessa por contrato, só no perfil "local" (028): só os custos (RN-4),
+-- Custos estimados fictícios da Homologação por contrato, só no perfil "local" (028): só os custos (RN-4),
 -- competência no mês anterior ao de hoje. A receita vem da medição na leitura (RN-2).
 -- Desde a 030c, também a frota por tipo de veículo e as premissas de referência (RN-1).
 -- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}

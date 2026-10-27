@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 export const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 const CONTAINER = process.env['QA_CONTAINER_DB'] ?? 'movia-motoristas-postgres-1';
 
-export const IML = '6f1c2a40-1e55-4a7a-9c1d-000000000001';
+export const HML = '6f1c2a40-1e55-4a7a-9c1d-000000000001';
 export const EVS = '6f1c2a40-1e55-4a7a-9c1d-000000000003';
 /** Rogério Campos (mot_009) no seed local. */
 export const ROGERIO = '9607d0b6-0e22-5623-97a7-b44a42f3c448';
@@ -21,7 +21,7 @@ export function sql(comando: string): string {
   ).trim();
 }
 
-export function idDoMotorista(nome: string, empresa = IML): string {
+export function idDoMotorista(nome: string, empresa = HML): string {
   return sql(
     `select id from movia.motorista where nome = '${nome}' and empresa_id = '${empresa}'`,
   );

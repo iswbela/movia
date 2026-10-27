@@ -28,11 +28,11 @@ import br.com.movia.teste.PostgresDeTeste;
 /**
  * Demanda 018b, RN-18 a RN-20: os seeds com datas relativas a D só são reaplicados quando o conteúdo
  * muda ou quando D muda (o placeholder {@code diaDaMassa}). O Flyway roda como na subida do backend,
- * com o papel dono e o isolamento ligado; as "ações da tela" são feitas com SQL no contexto da IML.
+ * com o papel dono e o isolamento ligado; as "ações da tela" são feitas com SQL no contexto da HML.
  */
 class SeedDoDiaTest {
 
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	/** A 053 de D (extra da Atlas Log) e a 001 de D+1: o id da massa vem do deslocamento em relação a D. */
 	static final String V053 = "b451c070-9a83-5fa0-9daa-f92c931933c2";
@@ -52,8 +52,8 @@ class SeedDoDiaTest {
 		migrar(url, "2026-10-06", "classpath:db/seed-local");
 
 		// As ações feitas na tela no dia 06/10: a 053 cancelada, a 001 de 07/10 excluída, com o histórico; um
-		// ônibus alterado na IML e uma entrada no histórico de outra empresa.
-		executar(url, IML, """
+		// ônibus alterado na HML e uma entrada no histórico de outra empresa.
+		executar(url, HML, """
 				update movia.viagem set status = 'cancelada', motivo = 'Cliente cancelou' where id = '%1$s';
 				update movia.viagem set excluida_em = now(), excluida_por = 'Sr. Lessa', motivo_exclusao = 'Criada por engano'
 				 where id = '%2$s';
@@ -65,7 +65,7 @@ class SeedDoDiaTest {
 				        'Criada por engano'),
 				       (gen_random_uuid(), '%3$s', now(), 'usuario', 'Sr. Lessa', 'veiculo', gen_random_uuid(), 'alteracao',
 				        null);
-				""".formatted(V053, V001_AMANHA, IML));
+				""".formatted(V053, V001_AMANHA, HML));
 		executar(url, EVS, """
 				insert into movia.historico (id, empresa_id, ocorrido_em, autor_tipo, autor_nome, entidade, registro_id,
 				                             operacao)
@@ -77,29 +77,29 @@ class SeedDoDiaTest {
 		MigrateResult mesmoDia = migrar(url, "2026-10-06", "classpath:db/seed-local");
 		assertThat(mesmoDia.migrationsExecuted).isZero();
 		assertThat(contar(url, null, "select count(*) from movia.flyway_schema_history")).isEqualTo(linhasDoFlyway);
-		assertThat(texto(url, IML, "select status from movia.viagem where id = '" + V053 + "'")).isEqualTo("cancelada");
-		assertThat(contar(url, IML, "select count(*) from movia.viagem where id = '" + V001_AMANHA
+		assertThat(texto(url, HML, "select status from movia.viagem where id = '" + V053 + "'")).isEqualTo("cancelada");
+		assertThat(contar(url, HML, "select count(*) from movia.viagem where id = '" + V001_AMANHA
 				+ "' and excluida_em is not null")).isEqualTo(1);
-		assertThat(contar(url, IML, "select count(*) from movia.historico where entidade = 'viagem'")).isEqualTo(2);
+		assertThat(contar(url, HML, "select count(*) from movia.historico where entidade = 'viagem'")).isEqualTo(2);
 
 		// CA-18: D = 07/10, os 8 seeds do dia (com o aviso do 1009, 016c) são reaplicados e a demonstração recomeça.
 		MigrateResult diaNovo = migrar(url, "2026-10-07", "classpath:db/seed-local");
 		assertThat(diaNovo.migrations).extracting(m -> m.description)
 			.containsExactlyInAnyOrderElementsOf(SEEDS_DO_DIA);
-		assertThat(texto(url, IML, "select status || ' ' || data from movia.viagem where id = '" + V053 + "'"))
+		assertThat(texto(url, HML, "select status || ' ' || data from movia.viagem where id = '" + V053 + "'"))
 			.isEqualTo("programada 2026-10-07");
-		assertThat(texto(url, IML, "select coalesce(motivo, '—') from movia.viagem where id = '" + V053 + "'"))
+		assertThat(texto(url, HML, "select coalesce(motivo, '—') from movia.viagem where id = '" + V053 + "'"))
 			.isEqualTo("—");
-		assertThat(texto(url, IML, "select data || ' ' || numero || ' ' || (excluida_em is null) from movia.viagem"
+		assertThat(texto(url, HML, "select data || ' ' || numero || ' ' || (excluida_em is null) from movia.viagem"
 				+ " where id = '" + V001_AMANHA + "'")).isEqualTo("2026-10-08 1 true");
-		assertThat(contar(url, IML, "select count(*) from movia.historico where entidade = 'viagem'")).isZero();
-		assertThat(contar(url, IML, "select count(*) from movia.historico where entidade = 'veiculo'")).isEqualTo(1);
+		assertThat(contar(url, HML, "select count(*) from movia.historico where entidade = 'viagem'")).isZero();
+		assertThat(contar(url, HML, "select count(*) from movia.historico where entidade = 'veiculo'")).isEqualTo(1);
 		assertThat(contar(url, EVS, "select count(*) from movia.historico where entidade = 'viagem'")).isEqualTo(1);
-		assertThat(contar(url, IML, "select count(*) from movia.medicao_falha")).isEqualTo(18);
-		assertThat(contar(url, IML, """
+		assertThat(contar(url, HML, "select count(*) from movia.medicao_falha")).isEqualTo(18);
+		assertThat(contar(url, HML, """
 				select count(*) from movia.medicao_falha f join movia.viagem v on v.id = f.viagem_id
 				 where v.excluida_em is null""")).isEqualTo(18);
-		assertThat(contar(url, IML, "select count(*) from movia.viagem where data = '2026-10-07'")).isEqualTo(53);
+		assertThat(contar(url, HML, "select count(*) from movia.viagem where data = '2026-10-07'")).isEqualTo(53);
 	}
 
 	@Test
@@ -119,8 +119,8 @@ class SeedDoDiaTest {
 		MigrateResult depois = migrar(url, "2026-10-06", "filesystem:" + pastaDosSeeds);
 
 		assertThat(depois.migrations).extracting(m -> m.description).containsExactly("viagens ficticias");
-		assertThat(contar(url, IML, "select numero from movia.viagem where id = '" + V053 + "'")).isEqualTo(52);
-		assertThat(contar(url, IML, "select numero from movia.viagem where id = '" + V052 + "'")).isEqualTo(53);
+		assertThat(contar(url, HML, "select numero from movia.viagem where id = '" + V053 + "'")).isEqualTo(52);
+		assertThat(contar(url, HML, "select numero from movia.viagem where id = '" + V052 + "'")).isEqualTo(53);
 	}
 
 	// --- apoio ---

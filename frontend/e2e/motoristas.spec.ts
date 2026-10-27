@@ -20,7 +20,7 @@ async function abrirMotoristas(page: Page) {
   await expect(page).toHaveURL(/\/motoristas$/);
 }
 
-test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Irmãos Lessa', async ({
+test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Homologação', async ({
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');

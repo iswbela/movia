@@ -1,6 +1,6 @@
 import { APIResponse, Locator, Page, expect } from '@playwright/test';
 
-import { IML, sql } from './apoio';
+import { HML, sql } from './apoio';
 
 /** Pasta dos prints do QA (QA_PRINTS), fora de test-results, que o Playwright limpa a cada execução. */
 export const PRINTS = process.env['QA_PRINTS'] ?? 'test-results';
@@ -43,27 +43,27 @@ export function situacaoEsperada(iso: string): string {
   return 'em dia';
 }
 
-export function idDoOnibus(prefixo: string, empresa = IML): string {
+export function idDoOnibus(prefixo: string, empresa = HML): string {
   return sql(
     `select id from movia.veiculo where prefixo = '${prefixo}' and empresa_id = '${empresa}'`,
   );
 }
 
-export function idDoTipo(nome: string, empresa = IML): string {
+export function idDoTipo(nome: string, empresa = HML): string {
   return sql(
     `select id from movia.tipo_documento where nome = '${nome}' and dono_tipo = 'veiculo' and empresa_id = '${empresa}'`,
   );
 }
 
 /** Documento atual de um tipo no ônibus: id|validade|arquivo_chave|arquivo_nome. */
-export function documentoAtual(prefixo: string, tipo: string, empresa = IML): string {
+export function documentoAtual(prefixo: string, tipo: string, empresa = HML): string {
   return sql(`
     select d.id || '|' || d.validade || '|' || coalesce(d.arquivo_chave, '') || '|' || coalesce(d.arquivo_nome, '')
       from movia.documento d
      where d.atual and d.dono_id = '${idDoOnibus(prefixo, empresa)}' and d.tipo_id = '${idDoTipo(tipo, empresa)}'`);
 }
 
-export function entradasDoOnibus(prefixo: string, empresa = IML): number {
+export function entradasDoOnibus(prefixo: string, empresa = HML): number {
   return Number(
     sql(
       `select count(*) from movia.historico where registro_id = '${idDoOnibus(prefixo, empresa)}'`,
@@ -80,7 +80,7 @@ export function leiturasDoDocumento(documento: string): string[] {
 }
 
 /** Abre a ficha direto pelo endereço (a aba Documentos com `?aba=documentos`). */
-export async function abrirFicha(page: Page, prefixo: string, aba?: 'documentos', empresa = IML) {
+export async function abrirFicha(page: Page, prefixo: string, aba?: 'documentos', empresa = HML) {
   const id = idDoOnibus(prefixo, empresa);
   await page.goto(`/cadastros/onibus/${id}${aba ? '?aba=documentos' : ''}`);
   // Na aba Documentos o título grande fica só no Resumo (como no design): confere pela trilha.

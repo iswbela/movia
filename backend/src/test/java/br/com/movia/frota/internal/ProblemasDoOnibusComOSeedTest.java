@@ -40,7 +40,7 @@ import br.com.movia.teste.PostgresDeTeste;
 
 /**
  * Demanda 037c: a rota da aba Problemas ({@code GET /api/onibus/{id}/problemas}) e a da aba Manutenção da
- * 024 ({@code GET /api/manutencao/onibus/{id}}) com a massa da IML (seed do perfil local, isolamento
+ * 024 ({@code GET /api/manutencao/onibus/{id}}) com a massa da HML (seed do perfil local, isolamento
  * ligado), D = 06/10/2026 e o relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
@@ -49,7 +49,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class ProblemasDoOnibusComOSeedTest {
 
 	static final String BANCO = "movia_problemas_onibus_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String DIRETOR = ListaDeOnibusComOSeedTest.DIRETOR;
 	static final String ADMIN = ListaDeOnibusComOSeedTest.ADMIN;
 	static final String EDSON = ListaDeOnibusComOSeedTest.MANUTENCAO;
@@ -178,7 +178,7 @@ class ProblemasDoOnibusComOSeedTest {
 					values (?, ?, 'OC-9980', timestamptz '2026-10-05 10:00-03', 'avaria', 'baixa', 'aberta',
 					    'Avaria do teste.', ?, 'tráfego')""")) {
 				st.setObject(1, ocorrencia);
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, UUID.fromString(id1013));
 				st.executeUpdate();
 			}
@@ -189,7 +189,7 @@ class ProblemasDoOnibusComOSeedTest {
 						values (?, ?, 'problema', 'manual', 'outro', ?, false, 'manutencao', 'aberta', ?, 'Teste',
 						    timestamptz '2026-10-05 11:00-03', ?, ?)""")) {
 					st.setObject(1, aviso);
-					st.setObject(2, UUID.fromString(IML));
+					st.setObject(2, UUID.fromString(HML));
 					st.setObject(3, UUID.fromString(id1013));
 					st.setObject(4, UUID.randomUUID());
 					st.setObject(5, aviso.equals(avisoLigado) ? ocorrencia : null);
@@ -263,7 +263,7 @@ class ProblemasDoOnibusComOSeedTest {
 
 		String id1009 = id(diretor, "1009");
 		assertThat(pedir(entrar(RENATA), "/api/onibus/" + id1009 + "/problemas").getStatus()).isEqualTo(403);
-		assertThat(pedir(entrar(criarUsuarioNaIml("motorista")), "/api/onibus/" + id1009 + "/problemas").getStatus())
+		assertThat(pedir(entrar(criarUsuarioNaHml("motorista")), "/api/onibus/" + id1009 + "/problemas").getStatus())
 			.isEqualTo(403);
 	}
 
@@ -314,7 +314,7 @@ class ProblemasDoOnibusComOSeedTest {
 					values (?, ?, ?, (?::timestamp) at time zone 'America/Sao_Paulo', 'quebra', 'media', 'resolvida',
 					    'Ocorrência antiga do teste.', ?, 'tráfego')""")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setString(3, numero);
 				st.setString(4, quando);
 				st.setObject(5, UUID.fromString(veiculo));
@@ -324,8 +324,8 @@ class ProblemasDoOnibusComOSeedTest {
 		}
 	}
 
-	/** Um usuário da IML criado no teste, com o perfil dado; devolve o e-mail. */
-	private static String criarUsuarioNaIml(String perfil) throws SQLException {
+	/** Um usuário da HML criado no teste, com o perfil dado; devolve o e-mail. */
+	private static String criarUsuarioNaHml(String perfil) throws SQLException {
 		String email = perfil + "." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
 		UUID usuario = UUID.randomUUID();
 		try (Connection c = conectar()) {
@@ -343,7 +343,7 @@ class ProblemasDoOnibusComOSeedTest {
 			try (PreparedStatement st = c.prepareStatement(
 					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, true)")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, usuario);
 				st.setString(4, perfil);
 				st.executeUpdate();
@@ -355,7 +355,7 @@ class ProblemasDoOnibusComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

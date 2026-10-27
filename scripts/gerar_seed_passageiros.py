@@ -1,5 +1,5 @@
 """
-Gera o seed local dos passageiros da Irmãos Lessa a partir de docs/design/dados-ficticios.json, a massa
+Gera o seed local dos passageiros da Homologação a partir de docs/design/dados-ficticios.json, a massa
 oficial (demanda 022). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_passageiros.py
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__veiculos_ficticios_linhas_e_escala_passageiros.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 # Namespaces dos outros seeds: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE_CONTRATOS = uuid.UUID("c7a3e9b1-5d24-4f6a-8b0e-2f9d1c4e7a35")  # gerar_seed_contratos.py
 NAMESPACE_LINHAS = uuid.UUID("e2b8d4f6-1a3c-4b5d-9e7f-0c2a4b6d8e1f")  # gerar_seed_linhas.py
@@ -40,7 +40,7 @@ def main():
         passageiros.append(
             "    ('{id}', '{empresa}', '{cliente}', '{linha}', '{turno}', '{ponto}', {nome}, {matricula}, {ativo})".format(
                 id=uuid.uuid5(NAMESPACE_PASSAGEIROS, p["id"]),
-                empresa=EMPRESA_IML,
+                empresa=EMPRESA_HML,
                 cliente=uuid.uuid5(NAMESPACE_CONTRATOS, p["cliente_id"]),
                 linha=uuid.uuid5(NAMESPACE_LINHAS, p["linha_id"]),
                 turno=uuid.uuid5(NAMESPACE_CONTRATOS, contrato_da_linha[p["linha_id"]] + ":" + p["turno"]),
@@ -53,8 +53,8 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_passageiros.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Passageiros fictícios da Irmãos Lessa, só no perfil \"local\" (022).\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        "-- Passageiros fictícios da Homologação, só no perfil \"local\" (022).\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "INSERT INTO movia.passageiro (id, empresa_id, cliente_id, linha_id, turno_id, ponto_id, nome, matricula,\n"
         "                              ativo) VALUES\n"
         + ",\n".join(passageiros)

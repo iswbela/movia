@@ -1,5 +1,5 @@
 """
-Gera o seed local dos ônibus da Irmãos Lessa a partir de docs/design/dados-ficticios.json, a massa
+Gera o seed local dos ônibus da Homologação a partir de docs/design/dados-ficticios.json, a massa
 oficial (demanda 005). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_veiculos.py
@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__veiculos_ficticios.sql"
 
-# Mesma empresa do seed R__empresas_ficticias.sql (IML · Irmãos Lessa).
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+# Mesma empresa do seed R__empresas_ficticias.sql (HML · Homologação).
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 # Ids estáveis: o mesmo prefixo gera sempre o mesmo id.
 NAMESPACE = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")
 
@@ -34,7 +34,7 @@ def main():
         linhas.append(
             "    ({id}, {empresa}, {prefixo}, {placa}, {tipo}, {modelo}, {carroceria}, {ano}, {lugares}, {km}, {ar}, {acess})".format(
                 id=texto(uuid.uuid5(NAMESPACE, v["prefixo"])),
-                empresa=texto(EMPRESA_IML),
+                empresa=texto(EMPRESA_HML),
                 prefixo=texto(v["prefixo"]),
                 placa=texto(v["placa"]),
                 tipo=texto(v["tipo"]),
@@ -49,8 +49,8 @@ def main():
         )
     sql = (
         "-- Gerado por scripts/gerar_seed_veiculos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Ônibus fictícios da Irmãos Lessa, só no perfil \"local\". Inseridos no contexto da empresa (RLS).\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n"
+        "-- Ônibus fictícios da Homologação, só no perfil \"local\". Inseridos no contexto da empresa (RLS).\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "INSERT INTO movia.veiculo (id, empresa_id, prefixo, placa, tipo, modelo, carroceria, ano, lugares, km_atual,\n"
         "                           ar_condicionado, acessibilidade) VALUES\n"
         + ",\n".join(linhas)

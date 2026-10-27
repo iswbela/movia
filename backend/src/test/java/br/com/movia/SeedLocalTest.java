@@ -27,13 +27,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * CA-2 e RN-13: o seed do perfil local cria as 7 empresas, respeitando o RLS. Roda num banco
+ * CA-2 e RN-13: o seed do perfil local cria as 8 empresas, respeitando o RLS. Roda num banco
  * próprio, com a mesma configuração de Flyway do {@code application-local.yml}.
  */
 class SeedLocalTest {
 
 	static final String EQUIPE = "7b3e9d10-5a1c-4c2e-8f00-000000000006";
 	static final String MARCELA = "7b3e9d10-5a1c-4c2e-8f00-000000000007";
+	static final String IRMAOS_LESSA = "6f1c2a40-1e55-4a7a-9c1d-000000000008";
 
 	/** Cria um banco vazio com o nome dado e aplica as migrações das pastas indicadas. */
 	static String migrarBancoNovo(String nome, String... pastas) throws SQLException {
@@ -67,7 +68,7 @@ class SeedLocalTest {
 	}
 
 	@Test
-	void ca2_seedLocalCriaAsSeteEmpresas() throws SQLException {
+	void ca2_seedLocalCriaAsOitoEmpresas() throws SQLException {
 		String url = migrarBancoNovo("movia_seed", "classpath:db/migration", "classpath:db/seed-local");
 
 		List<String> codigos = new ArrayList<>();
@@ -78,9 +79,9 @@ class SeedLocalTest {
 				codigos.add(rs.getString(1));
 			}
 		}
-		assertThat(codigos).containsExactlyInAnyOrder("IML", "VIP", "EVS", "RQT", "FPC", "TLG", "CNV");
+		assertThat(codigos).containsExactlyInAnyOrder("HML", "IML", "VIP", "EVS", "RQT", "FPC", "TLG", "CNV");
 
-		// Demanda 002: usuários do seed, senha só como hash. Demanda 007: a equipe Movia entra nas 7
+		// Demanda 002: usuários do seed, senha só como hash. Demanda 007: a equipe Movia entra nas 8
 		// empresas pela marca de admin do sistema, sem vínculo.
 		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
 				Statement st = dono.createStatement()) {
@@ -93,13 +94,13 @@ class SeedLocalTest {
 					select count(*) from movia.empresas_do_usuario(
 					  (select id from movia.credencial_por_email('equipe.movia@exemplo.com.br')))""");
 			equipe.next();
-			assertThat(equipe.getInt(1)).isEqualTo(7);
+			assertThat(equipe.getInt(1)).isEqualTo(8);
 		}
 		assertThat(vinculosAtivosDa(url, EQUIPE)).isEmpty();
 		assertThat(ehAdminDoSistema(url, EQUIPE)).isTrue();
-		assertThat(vinculosAtivosDa(url, MARCELA)).containsExactly("IML:administrador");
+		assertThat(vinculosAtivosDa(url, MARCELA)).containsExactly("HML:administrador");
 
-		// Demanda 005: os 18 veículos do JSON na Irmãos Lessa, vistos no contexto dela.
+		// Demanda 005: os 18 veículos do JSON na Homologação, vistos no contexto dela.
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
 			app.setAutoCommit(false);
 			try (Statement st = app.createStatement()) {
@@ -123,9 +124,36 @@ class SeedLocalTest {
 		conferirContratos(url);
 		conferirLinhas(url);
 		conferirPassageiros(url);
+		conferirIrmaosLessaSemMassa(url);
 	}
 
-	/** CA-6 da 022: 821 passageiros na IML, todos com turno e ponto da própria linha; 113 na 102. */
+	/**
+	 * A massa fictícia fica só na HML (Homologação): a IML (Irmãos Lessa) tem só o catálogo padrão de
+	 * documentos, sem usuários, frota, cadastros nem movimento. O dono lê empresas e vínculos sem filtro, por
+	 * isso o filtro explícito.
+	 */
+	private static void conferirIrmaosLessaSemMassa(String url) throws SQLException {
+		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO)) {
+			dono.setAutoCommit(false);
+			try (Statement st = dono.createStatement()) {
+				st.execute("select set_config('app.empresa_id', '" + IRMAOS_LESSA + "', true)");
+				ResultSet empresa = st.executeQuery("select codigo, nome from movia.empresa where id = '" + IRMAOS_LESSA + "'");
+				empresa.next();
+				assertThat(empresa.getString(1) + " · " + empresa.getString(2)).isEqualTo("IML · Irmãos Lessa");
+				for (String tabela : List.of("vinculo", "veiculo", "motorista", "documento", "ausencia_motorista", "cliente",
+						"contrato", "linha", "passageiro", "garagem", "viagem", "ocorrencia", "ordem_servico", "pendencia",
+						"medicao", "conta_receber", "conta_pagar", "rentabilidade_custo", "fadiga_evento")) {
+					ResultSet r = st.executeQuery(
+							"select count(*) from movia." + tabela + " where empresa_id = '" + IRMAOS_LESSA + "'");
+					r.next();
+					assertThat(r.getInt(1)).as(tabela).isZero();
+				}
+			}
+			dono.rollback();
+		}
+	}
+
+	/** CA-6 da 022: 821 passageiros na HML, todos com turno e ponto da própria linha; 113 na 102. */
 	private static void conferirPassageiros(String url) throws SQLException {
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
 			app.setAutoCommit(false);
@@ -149,7 +177,7 @@ class SeedLocalTest {
 		}
 	}
 
-	/** CA-6 da 014b: 12 linhas, 50 pontos e 26 escalas padrão completas na IML. */
+	/** CA-6 da 014b: 12 linhas, 50 pontos e 26 escalas padrão completas na HML. */
 	private static void conferirLinhas(String url) throws SQLException {
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
 			app.setAutoCommit(false);
@@ -195,7 +223,7 @@ class SeedLocalTest {
 		}
 	}
 
-	/** CA-6 da 014a: 5 clientes, 5 contratos e 10 turnos da massa na IML. */
+	/** CA-6 da 014a: 5 clientes, 5 contratos e 10 turnos da massa na HML. */
 	private static void conferirContratos(String url) throws SQLException {
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP)) {
 			app.setAutoCommit(false);
@@ -230,7 +258,7 @@ class SeedLocalTest {
 	}
 
 	/**
-	 * CA-20 da 011c: os 18 veículos da IML com RENAVAM (11 dígitos, verificador válido) e chassi
+	 * CA-20 da 011c: os 18 veículos da HML com RENAVAM (11 dígitos, verificador válido) e chassi
 	 * (17 caracteres, sem I, O e Q) fictícios, sem repetição; o 1009 com os valores da demanda.
 	 */
 	private static void conferirCrlv(String url) throws SQLException {
@@ -279,7 +307,7 @@ class SeedLocalTest {
 
 	/**
 	 * Demanda 011a: catálogo padrão em todas as empresas (CA-1) e os 72 documentos dos veículos da
-	 * IML, sem arquivo, com a situação da massa no relógio da demo (CA-27). Demanda 011b: os 93
+	 * HML, sem arquivo, com a situação da massa no relógio da demo (CA-27). Demanda 011b: os 93
 	 * documentos dos motoristas, 3 por motorista, com o exame de Rogério Campos vencido (CA-18).
 	 */
 	private static void conferirDocumentos(String url) throws SQLException {

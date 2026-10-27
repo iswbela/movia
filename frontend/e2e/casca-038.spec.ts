@@ -147,7 +147,7 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     await expect(usuario.locator('.usuario-nome')).toHaveText('Marcela Bastos');
     await expect(usuario.locator('.usuario-perfil')).toHaveText('Admin da empresa');
     await usuario.click();
-    await expect(page.locator('.menu-empresa')).toContainText('IML · Irmãos Lessa');
+    await expect(page.locator('.menu-empresa')).toContainText('HML · Homologação');
     await page.getByRole('menuitem', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/entrar$/);
   });

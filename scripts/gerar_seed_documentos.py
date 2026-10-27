@@ -1,5 +1,5 @@
 """
-Gera o seed local dos documentos com validade da Irmãos Lessa a partir de
+Gera o seed local dos documentos com validade da Homologação a partir de
 docs/design/dados-ficticios.json, a massa oficial (demandas 011a e 011b). Rode de novo sempre que
 o JSON mudar:
 
@@ -23,8 +23,8 @@ DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__veiculos_ficticios_documentos.sql"
 SAIDA_MOTORISTAS = ROOT / "backend/src/main/resources/db/seed-local/R__motoristas_ficticios_documentos.sql"
 
-# Mesma empresa do seed R__empresas_ficticias.sql (IML · Irmãos Lessa).
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+# Mesma empresa do seed R__empresas_ficticias.sql (HML · Homologação).
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 # Mesmo namespace de scripts/gerar_seed_veiculos.py: o prefixo gera o id do veículo.
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")
 # Mesmo namespace de scripts/gerar_seed_motoristas.py: o id da massa gera o id do motorista.
@@ -87,11 +87,11 @@ def main():
         )
     sql = (
         "-- Gerado por scripts/gerar_seed_documentos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Documentos fictícios dos veículos da Irmãos Lessa, sem arquivo, só no perfil \"local\".\n\n"
+        "-- Documentos fictícios dos veículos da Homologação, sem arquivo, só no perfil \"local\".\n\n"
         + CATALOGO +
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "INSERT INTO movia.documento (id, empresa_id, dono_tipo, dono_id, tipo_id, validade)\n"
-        f"SELECT d.id::uuid, '{EMPRESA_IML}', 'veiculo', d.veiculo::uuid, t.id, d.validade::date\n"
+        f"SELECT d.id::uuid, '{EMPRESA_HML}', 'veiculo', d.veiculo::uuid, t.id, d.validade::date\n"
         "  FROM (VALUES\n"
         + ",\n".join(linhas)
         + "\n  ) AS d (id, veiculo, tipo, validade)\n"
@@ -119,11 +119,11 @@ def motoristas():
         )
     sql = (
         "-- Gerado por scripts/gerar_seed_documentos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Documentos fictícios dos motoristas da Irmãos Lessa, sem arquivo, só no perfil \"local\".\n\n"
+        "-- Documentos fictícios dos motoristas da Homologação, sem arquivo, só no perfil \"local\".\n\n"
         + CATALOGO +
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "INSERT INTO movia.documento (id, empresa_id, dono_tipo, dono_id, tipo_id, validade)\n"
-        f"SELECT d.id::uuid, '{EMPRESA_IML}', 'motorista', d.motorista::uuid, t.id, d.validade::date\n"
+        f"SELECT d.id::uuid, '{EMPRESA_HML}', 'motorista', d.motorista::uuid, t.id, d.validade::date\n"
         "  FROM (VALUES\n"
         + ",\n".join(linhas)
         + "\n  ) AS d (id, motorista, tipo, validade)\n"

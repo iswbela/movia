@@ -40,7 +40,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 018b com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 018b com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Antes de cada teste, o seed das viagens é reaplicado como na virada do
  * dia (RN-20): as viagens voltam ao original e o histórico delas é apagado.
  */
@@ -51,7 +51,7 @@ class AcoesNasViagensComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 
 	@TestConfiguration
@@ -457,7 +457,7 @@ class AcoesNasViagensComOSeedTest {
 	@Test
 	void ca14_adminDoSistemaExcluiAQueJaAconteceu_eOHistoricoMostraEquipeMovia() throws Exception {
 		ClienteDaApi equipe = entrar("equipe.movia@exemplo.com.br");
-		assertThat(equipe.escolher(UUID.fromString(IML)).getStatus()).isEqualTo(200);
+		assertThat(equipe.escolher(UUID.fromString(HML)).getStatus()).isEqualTo(200);
 		String id003 = id(equipe, "aconteceram", D.minusDays(1), "003");
 
 		assertThat(acao(equipe, id003, "excluir", "{\"motivo\":\"Lançada em duplicidade\"}").getStatus())

@@ -3,7 +3,7 @@ import { Page, expect, test } from '@playwright/test';
 import {
   EVS,
   HOJE,
-  IML,
+  HML,
   ROGERIO,
   abrirMotoristas,
   api,
@@ -352,7 +352,7 @@ test('013b CA-8: CPF e CNH repetidos só depois de salvar, com o nome de quem j�
   await entrar(page, ADMIN);
   const r = await api(page, 'POST', `/api/motoristas/${LEANDRO()}/desativar`, { motivo: 'saiu_da_empresa' });
   expect(r.status()).toBe(200);
-  const total = sql(`select count(*) from movia.motorista where empresa_id = '${IML}'`);
+  const total = sql(`select count(*) from movia.motorista where empresa_id = '${HML}'`);
 
   await abrirMotoristas(page);
   const painel = await novoMotorista(page);
@@ -375,12 +375,12 @@ test('013b CA-8: CPF e CNH repetidos só depois de salvar, com o nome de quem j�
   await painel.getByLabel('CPF', { exact: true }).fill('123.456.789-09');
   await painel.getByRole('button', { name: 'Salvar motorista' }).click();
   await expect(painel.getByText('Este CPF já é de Lívia Moreira.')).toBeVisible();
-  expect(sql(`select count(*) from movia.motorista where empresa_id = '${IML}'`)).toBe(total);
+  expect(sql(`select count(*) from movia.motorista where empresa_id = '${HML}'`)).toBe(total);
 });
 
 test('013b CA-9: a API valida de novo, sem repetir CPF nem CNH, e não duplica em cadastros simultâneos', async ({ page }) => {
   await entrar(page, ADMIN);
-  const total = sql(`select count(*) from movia.motorista where empresa_id = '${IML}'`);
+  const total = sql(`select count(*) from movia.motorista where empresa_id = '${HML}'`);
   const invalido = await api(page, 'POST', '/api/motoristas', {
     nome: 'Teste API',
     cpf: '12345678900',
@@ -418,10 +418,10 @@ test('013b CA-9: a API valida de novo, sem repetir CPF nem CNH, e não duplica e
   const recusada = respostas.find((r) => r.status() === 422)!;
   expect((await recusada.json()).erros.cpf).toBe('Este CPF já é de Teste Simultâneo.');
   expect(sql(`select count(*) from movia.motorista where cpf = '${cpf}'`)).toBe('1');
-  expect(Number(sql(`select count(*) from movia.motorista where empresa_id = '${IML}'`))).toBe(Number(total) + 1);
+  expect(Number(sql(`select count(*) from movia.motorista where empresa_id = '${HML}'`))).toBe(Number(total) + 1);
 });
 
-test('013b CA-10 e CA-27/28: na EVS o mesmo CPF e CNH são aceitos; o admin da EVS recebe 404 nos motoristas da IML', async ({ page }) => {
+test('013b CA-10 e CA-27/28: na EVS o mesmo CPF e CNH são aceitos; o admin da EVS recebe 404 nos motoristas da HML', async ({ page }) => {
   await entrar(page, 'equipe.movia@exemplo.com.br', 'Expresso Vale Sereno');
   const r = await api(page, 'POST', '/api/motoristas', {
     nome: 'Motorista da EVS',
@@ -573,7 +573,7 @@ test('013b CA-15: edição simultânea pela tela recebe a mensagem da RN-18', as
 
   const contexto = await browser.newContext();
   const outro = await contexto.newPage();
-  await entrar(outro, 'equipe.movia@exemplo.com.br', 'Irmãos Lessa');
+  await entrar(outro, 'equipe.movia@exemplo.com.br', 'Homologação');
   await abrirFicha(outro, helio, 'Hélio Correia');
   await outro.getByRole('button', { name: 'Editar', exact: true }).click();
   const painelOutro = outro.getByRole('dialog', { name: 'Editar o cadastro de Hélio Correia' });
@@ -722,7 +722,7 @@ test('013b CA-25: rota do histórico por perfil, ordem e 404 de outra empresa', 
 test('013b CA-26: diretor, administrativo e tráfego só consultam (tela e API)', async ({ browser }) => {
   const helio = HELIO();
   const linhaAntes = sql(`select nome, telefone, cnh_categoria, ativo, versao from movia.motorista where id = '${helio}'`);
-  const total = sql(`select count(*) from movia.motorista where empresa_id = '${IML}'`);
+  const total = sql(`select count(*) from movia.motorista where empresa_id = '${HML}'`);
   const antes = contarHistorico(helio);
   for (const email of [DIRETOR, 'patricia.moura@exemplo.com.br', 'julio.ramos@exemplo.com.br']) {
     const contexto = await browser.newContext();
@@ -752,7 +752,7 @@ test('013b CA-26: diretor, administrativo e tráfego só consultam (tela e API)'
     await contexto.close();
   }
   expect(sql(`select nome, telefone, cnh_categoria, ativo, versao from movia.motorista where id = '${helio}'`)).toBe(linhaAntes);
-  expect(sql(`select count(*) from movia.motorista where empresa_id = '${IML}'`)).toBe(total);
+  expect(sql(`select count(*) from movia.motorista where empresa_id = '${HML}'`)).toBe(total);
   expect(contarHistorico(helio)).toBe(antes);
 });
 

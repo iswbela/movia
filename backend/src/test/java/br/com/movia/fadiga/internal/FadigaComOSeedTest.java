@@ -44,7 +44,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 045 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio às
+ * Demanda 045 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio às
  * 06:40 em São Paulo. Paulo Barbosa cobriu a volta 046 de ontem (ônibus 1001). O vídeo do fornecedor vai para um MinIO
  * real. Os testes rodam pelo nome: a lista (ca1) vem antes do evento recebido pela API (ca6).
  */
@@ -56,14 +56,14 @@ import br.com.movia.teste.PostgresDeTeste;
 class FadigaComOSeedTest {
 
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
 	static final String TRAFEGO = "julio.ramos@exemplo.com.br";
 	static final String ADMINISTRATIVO = "patricia.moura@exemplo.com.br";
 	static final String MANUTENCAO = "edson.pires@exemplo.com.br";
 	/** Chaves fictícias de teste: o banco guarda só o hash. */
-	static final String CHAVE_IML = "chave-ficticia-de-teste-iml";
+	static final String CHAVE_HML = "chave-ficticia-de-teste-hml";
 	static final String CHAVE_EVS = "chave-ficticia-de-teste-evs";
 
 	@TestConfiguration
@@ -90,7 +90,7 @@ class FadigaComOSeedTest {
 
 	@BeforeAll
 	void chavesDaIntegracao() throws Exception {
-		for (String[] e : List.of(new String[] { IML, CHAVE_IML }, new String[] { EVS, CHAVE_EVS })) {
+		for (String[] e : List.of(new String[] { HML, CHAVE_HML }, new String[] { EVS, CHAVE_EVS })) {
 			try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 					PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 				c.setAutoCommit(false);
@@ -220,14 +220,14 @@ class FadigaComOSeedTest {
 				 "velocidadeFinalKmh": 10, "duracaoMs": 1500, "desaceleracaoG": 0.75,
 				 "inicioDoTrecho": "2026-10-05T22:52:30-03:00",
 				 "serie": [{"t": 0, "v": 50, "lat": -19.98, "lon": -44.0}, {"t": 10, "v": 10}]}""";
-		MockHttpServletResponse criado = integracao(post("/api/integracao/fadiga/eventos"), CHAVE_IML, evento);
+		MockHttpServletResponse criado = integracao(post("/api/integracao/fadiga/eventos"), CHAVE_HML, evento);
 		assertThat(criado.getStatus()).isEqualTo(201);
 		String id = JsonPath.read(criado.getContentAsString(), "$.id");
-		assertThat(integracao(post("/api/integracao/fadiga/eventos"), CHAVE_IML, evento).getStatus()).isEqualTo(200);
+		assertThat(integracao(post("/api/integracao/fadiga/eventos"), CHAVE_HML, evento).getStatus()).isEqualTo(200);
 
 		byte[] video = { 0, 0, 0, 24, 'f', 't', 'y', 'p', 'm', 'p', '4', '2' };
 		MockHttpServletResponse enviado = mvc.perform(put("/api/integracao/fadiga/eventos/forn-123/videos/cabine")
-			.header("Authorization", "Bearer " + CHAVE_IML).contentType("video/mp4").content(video))
+			.header("Authorization", "Bearer " + CHAVE_HML).contentType("video/mp4").content(video))
 			.andReturn().getResponse();
 		assertThat(enviado.getStatus()).isEqualTo(201);
 
@@ -245,20 +245,20 @@ class FadigaComOSeedTest {
 		assertThat(integracao(post("/api/integracao/fadiga/eventos"), "chave-errada", evento).getStatus()).isEqualTo(401);
 		assertThat(mvc.perform(post("/api/integracao/fadiga/eventos").contentType(MediaType.APPLICATION_JSON)
 			.content(evento)).andReturn().getResponse().getStatus()).isEqualTo(401);
-		// O 1001 é da IML: a chave da EVS não o encontra (CA-8).
+		// O 1001 é da HML: a chave da EVS não o encontra (CA-8).
 		MockHttpServletResponse outraEmpresa = integracao(post("/api/integracao/fadiga/eventos"), CHAVE_EVS,
 				evento.replace("forn-123", "forn-evs"));
 		assertThat(outraEmpresa.getStatus()).isEqualTo(422);
 		assertThat(JsonPath.<String>read(outraEmpresa.getContentAsString(StandardCharsets.UTF_8), "$.erros.prefixo"))
 			.isEqualTo("Ônibus não encontrado.");
-		assertThat(integracao(post("/api/integracao/fadiga/eventos"), CHAVE_IML,
+		assertThat(integracao(post("/api/integracao/fadiga/eventos"), CHAVE_HML,
 				evento.replace("\"freada\"", "\"velocidade\"").replace("forn-123", "forn-124")).getStatus()).isEqualTo(422);
 	}
 
 	// --- CA-7 e CA-8 ---
 
 	@Test
-	void ca7_manutencaoRecebe403_eCa8_aEvsNaoVeOsEventosDaIml() throws Exception {
+	void ca7_manutencaoRecebe403_eCa8_aEvsNaoVeOsEventosDaHml() throws Exception {
 		ClienteDaApi edson = entrar(MANUTENCAO);
 		assertThat(chamar(edson, get("/api/fadiga/eventos"), null).getStatus()).isEqualTo(403);
 
@@ -269,8 +269,8 @@ class FadigaComOSeedTest {
 		String lista = ler(equipe, "/api/fadiga/eventos?periodo=30");
 		assertThat(JsonPath.<List<String>>read(lista, "$.itens[*].motorista"))
 			.doesNotContain("Paulo Barbosa", "Reginaldo Tavares", "Caio Barros");
-		String idDaIml = idDo(entrar(DIRETOR), "freada", "Paulo Barbosa");
-		assertThat(chamar(equipe, get("/api/fadiga/eventos/" + idDaIml), null).getStatus()).isEqualTo(404);
+		String idDaHml = idDo(entrar(DIRETOR), "freada", "Paulo Barbosa");
+		assertThat(chamar(equipe, get("/api/fadiga/eventos/" + idDaHml), null).getStatus()).isEqualTo(404);
 	}
 
 	// --- apoio ---

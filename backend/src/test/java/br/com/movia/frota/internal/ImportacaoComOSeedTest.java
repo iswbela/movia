@@ -54,10 +54,10 @@ import br.com.movia.teste.PostgresDeTeste;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Demanda 012 com a massa da IML (seed do perfil local, com o isolamento ligado) e o relógio em
+ * Demanda 012 com a massa da HML (seed do perfil local, com o isolamento ligado) e o relógio em
  * 06/10/2026, 06:40 em São Paulo. A planilha de exemplo {@code frota-lessa-exemplo.xlsx} é gerada aqui,
  * com os ônibus 1001 a 1015 lidos do próprio seed. Antes de cada teste, os ônibus e as importações
- * criados por testes anteriores são apagados com o papel dono, no contexto da IML (RLS).
+ * criados por testes anteriores são apagados com o papel dono, no contexto da HML (RLS).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -66,7 +66,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ImportacaoComOSeedTest {
 
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String ADMIN = "marcela.bastos@exemplo.com.br";
 	static final String ARQUIVO = "frota-lessa-exemplo.xlsx";
 	static final String SEED = "('1001','1002','1003','1004','1005','1006','1007','1008','1009','1010','1011','1012',"
@@ -97,7 +97,7 @@ class ImportacaoComOSeedTest {
 
 	@BeforeEach
 	void frotaDoSeed() throws SQLException {
-		donoNaIml("""
+		donoNaHml("""
 				delete from movia.historico where entidade = 'onibus'
 				   and registro_id in (select id from movia.veiculo where prefixo not in %1$s);
 				delete from movia.documento where dono_tipo = 'veiculo'
@@ -288,11 +288,11 @@ class ImportacaoComOSeedTest {
 
 	static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 
-	void donoNaIml(String sql) throws SQLException {
+	void donoNaHml(String sql) throws SQLException {
 		try (Connection c = dono()) {
 			c.setAutoCommit(false);
 			contexto(c);
@@ -303,7 +303,7 @@ class ImportacaoComOSeedTest {
 		}
 	}
 
-	long contarNaIml(String sql) throws SQLException {
+	long contarNaHml(String sql) throws SQLException {
 		try (Connection c = dono()) {
 			c.setAutoCommit(false);
 			contexto(c);
@@ -316,8 +316,8 @@ class ImportacaoComOSeedTest {
 		}
 	}
 
-	/** Um usuário criado no teste, com o perfil dado na IML. */
-	String criarUsuarioNaIml(String perfil) throws SQLException {
+	/** Um usuário criado no teste, com o perfil dado na HML. */
+	String criarUsuarioNaHml(String perfil) throws SQLException {
 		UUID id = UUID.randomUUID();
 		String email = perfil + "." + id.toString().substring(0, 8) + "@exemplo.com.br";
 		try (Connection c = dono()) {
@@ -334,7 +334,7 @@ class ImportacaoComOSeedTest {
 			try (PreparedStatement st = c.prepareStatement(
 					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?::uuid, ?, ?, true)")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setString(2, IML);
+				st.setString(2, HML);
 				st.setObject(3, id);
 				st.setString(4, perfil);
 				st.executeUpdate();
@@ -356,7 +356,7 @@ class ImportacaoComOSeedTest {
 
 		List<String> outros = new ArrayList<>(List.of("diretor.lessa@exemplo.com.br", "patricia.moura@exemplo.com.br",
 				"julio.ramos@exemplo.com.br", "edson.pires@exemplo.com.br", "renata.duarte@exemplo.com.br"));
-		outros.add(criarUsuarioNaIml("motorista"));
+		outros.add(criarUsuarioNaHml("motorista"));
 		for (String email : outros) {
 			ClienteDaApi api = entrar(email);
 			List<MockHttpServletResponse> respostas = List.of(ler(api, ARQUIVO, planilha),
@@ -368,7 +368,7 @@ class ImportacaoComOSeedTest {
 				assertThat(corpo(r).get("title")).as(email).isEqualTo("Seu perfil não tem acesso a esta área.");
 			}
 		}
-		assertThat(contarNaIml("select count(*) from movia.importacao")).isEqualTo(1);
+		assertThat(contarNaHml("select count(*) from movia.importacao")).isEqualTo(1);
 	}
 
 	// ===== CA-3, CA-5 e CA-6: leitura e colunas =====
@@ -471,7 +471,7 @@ class ImportacaoComOSeedTest {
 		}
 		assertThat(mensagens(linha(c, 10))).containsExactly("Já cadastrado. A planilha tem outro valor em: Km atual "
 				+ "(planilha 781.200; sistema 778.310). Nada muda: para corrigir, use “Editar” na ficha.");
-		assertThat(contarNaIml("select count(*) from movia.importacao")).as("conferir não registra (CA-21)").isZero();
+		assertThat(contarNaHml("select count(*) from movia.importacao")).as("conferir não registra (CA-21)").isZero();
 	}
 
 	@Test
@@ -498,10 +498,10 @@ class ImportacaoComOSeedTest {
 		ClienteDaApi admin = entrar(ADMIN);
 		byte[] planilha = exemplo().xlsx();
 		Map<String, Object> ligacao = ligacaoConferida(admin, ARQUIVO, planilha);
-		long historicoAntes = contarNaIml("select count(*) from movia.historico where entidade = 'onibus'");
+		long historicoAntes = contarNaHml("select count(*) from movia.historico where entidade = 'onibus'");
 		String dosQuinze = "select count(*) from movia.historico h join movia.veiculo v on v.id = h.registro_id "
 				+ "where h.entidade = 'onibus' and v.prefixo between '1001' and '1015'";
-		long dosQuinzeAntes = contarNaIml(dosQuinze);
+		long dosQuinzeAntes = contarNaHml(dosQuinze);
 
 		MockHttpServletResponse r = importar(admin, ARQUIVO, planilha, ligacao);
 
@@ -520,9 +520,9 @@ class ImportacaoComOSeedTest {
 			.map(o -> (String) o.get("prefixo"))).containsExactlyInAnyOrder("1011", "1021");
 		assertThat(frota.stream().filter(o -> "1009".equals(o.get("prefixo"))).findFirst().orElseThrow())
 			.containsEntry("kmAtual", 778310);
-		assertThat(contarNaIml("select count(*) from movia.historico where entidade = 'onibus'")
+		assertThat(contarNaHml("select count(*) from movia.historico where entidade = 'onibus'")
 				- historicoAntes).as("3 criações + 3 documentos do 1019 e do 1020 + 1 do 1021, nada nos 15").isEqualTo(7);
-		assertThat(contarNaIml(dosQuinze)).as("nenhum dos 15 já cadastrados ganhou entrada").isEqualTo(dosQuinzeAntes);
+		assertThat(contarNaHml(dosQuinze)).as("nenhum dos 15 já cadastrados ganhou entrada").isEqualTo(dosQuinzeAntes);
 
 		// CA-15: ficha, documentos e histórico do 1020; o 1021 parado
 		String id1020 = idDo(admin, "1020");
@@ -564,12 +564,12 @@ class ImportacaoComOSeedTest {
 			.containsEntry("mensagens", List.of("Placa no formato ABC1D23; Ano entre 1995 e 2027"));
 
 		// CA-21: o registro no banco, sem objeto no storage (o seed não tem storage: nenhum arquivo foi enviado)
-		assertThat(contarNaIml("""
+		assertThat(contarNaHml("""
 				select count(*) from movia.importacao
 				 where arquivo = 'frota-lessa-exemplo.xlsx' and aba = 'Frota' and linhas_lidas = 22 and cadastrados = 3
 				   and ja_cadastrados = 15 and com_erro = 4 and autor_nome = 'Marcela Bastos'
 				   and jsonb_array_length(lista_cadastrados) = 3 and jsonb_array_length(linhas_com_erro) = 4""")).isEqualTo(1);
-		assertThat(contarNaIml("select count(*) from movia.documento d join movia.veiculo v on v.id = d.dono_id "
+		assertThat(contarNaHml("select count(*) from movia.documento d join movia.veiculo v on v.id = d.dono_id "
 				+ "where v.prefixo in ('1019', '1020', '1021') and d.arquivo_chave is not null")).isZero();
 	}
 
@@ -607,7 +607,7 @@ class ImportacaoComOSeedTest {
 		ClienteDaApi admin = entrar(ADMIN);
 		byte[] planilha = exemplo().xlsx();
 		Map<String, Object> ligacao = ligacaoConferida(admin, ARQUIVO, planilha);
-		ClienteDaApi outro = entrar(criarUsuarioNaIml("administrador"));
+		ClienteDaApi outro = entrar(criarUsuarioNaHml("administrador"));
 		MockHttpServletResponse painel = mvc.perform(outro.comSessao(post("/api/onibus")).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("""
@@ -625,7 +625,7 @@ class ImportacaoComOSeedTest {
 		assertThat(atualizada).containsEntry("novos", 2).containsEntry("jaCadastrados", 16);
 		assertThat(linha(atualizada, 18)).containsEntry("situacao", "JA_CADASTRADO");
 		assertThat(prefixosNaFrota(admin)).doesNotContain("1019", "1021");
-		assertThat(contarNaIml("select count(*) from movia.importacao")).isZero();
+		assertThat(contarNaHml("select count(*) from movia.importacao")).isZero();
 	}
 
 	@Test
@@ -633,7 +633,7 @@ class ImportacaoComOSeedTest {
 		ClienteDaApi admin = entrar(ADMIN);
 		byte[] planilha = exemplo().xlsx();
 		Map<String, Object> ligacao = ligacaoConferida(admin, ARQUIVO, planilha);
-		donoNaIml("""
+		donoNaHml("""
 				create function movia.falha_simulada_012() returns trigger language plpgsql as $$
 				begin
 				  if new.prefixo = '1021' then raise exception 'falha simulada no teste'; end if;
@@ -651,11 +651,11 @@ class ImportacaoComOSeedTest {
 			}
 		}
 		finally {
-			donoNaIml("drop trigger falha_simulada_012 on movia.veiculo; drop function movia.falha_simulada_012();");
+			donoNaHml("drop trigger falha_simulada_012 on movia.veiculo; drop function movia.falha_simulada_012();");
 		}
 		assertThat(prefixosNaFrota(admin)).doesNotContain("1019", "1020", "1021");
-		assertThat(contarNaIml("select count(*) from movia.importacao")).isZero();
-		assertThat(contarNaIml("select count(*) from movia.documento d where not exists "
+		assertThat(contarNaHml("select count(*) from movia.importacao")).isZero();
+		assertThat(contarNaHml("select count(*) from movia.documento d where not exists "
 				+ "(select 1 from movia.veiculo v where v.id = d.dono_id) and d.dono_tipo = 'veiculo'")).isZero();
 	}
 
@@ -679,8 +679,8 @@ class ImportacaoComOSeedTest {
 		finally {
 			duas.shutdownNow();
 		}
-		assertThat(contarNaIml("select count(*) from movia.importacao")).isEqualTo(1);
-		assertThat(contarNaIml("select count(*) from movia.veiculo where prefixo in ('1019', '1020', '1021')")).isEqualTo(3);
+		assertThat(contarNaHml("select count(*) from movia.importacao")).isEqualTo(1);
+		assertThat(contarNaHml("select count(*) from movia.veiculo where prefixo in ('1019', '1020', '1021')")).isEqualTo(3);
 	}
 
 	@Test
@@ -697,7 +697,7 @@ class ImportacaoComOSeedTest {
 		MockHttpServletResponse r = importar(admin, ARQUIVO, planilha, semLugares);
 		assertThat(r.getStatus()).isEqualTo(422);
 		assertThat(corpo(r).get("title")).isEqualTo("Escolha a coluna de: Lugares.");
-		assertThat(contarNaIml("select count(*) from movia.importacao")).isZero();
+		assertThat(contarNaHml("select count(*) from movia.importacao")).isZero();
 
 		MockMultipartFile linhasDaTela = new MockMultipartFile("linhas", "", MediaType.APPLICATION_JSON_VALUE,
 				"[17, 18, 19, 20]".getBytes());
@@ -723,7 +723,7 @@ class ImportacaoComOSeedTest {
 			assertThat(leitura.get("arquivo")).isEqualTo(nome);
 			assertThat(importar(admin, nome, planilha, ligacao).getStatus()).isEqualTo(201);
 			// As seis no mesmo instante do relógio fixo: a ordem vem da gravação.
-			donoNaIml("update movia.importacao set importado_em = importado_em + interval '" + i
+			donoNaHml("update movia.importacao set importado_em = importado_em + interval '" + i
 					+ " minutes' where arquivo = '" + nome + "'");
 		}
 
@@ -801,9 +801,9 @@ class ImportacaoComOSeedTest {
 				+ chamar(admin, "/api/importacoes/onibus/" + corpo(importada).get("id")).getContentAsString()
 				+ chamar(admin, "/api/onibus/" + idDo(admin, "1030") + "/historico").getContentAsString() + saida.getAll();
 		assertThat(tudo).doesNotContain("00123456780", "9MVTESTI202500019");
-		assertThat(contarNaIml("select count(*) from movia.historico where alteracoes::text like '%00123456789%' "
+		assertThat(contarNaHml("select count(*) from movia.historico where alteracoes::text like '%00123456789%' "
 				+ "or alteracoes::text like '%00123456780%' or detalhe::text like '%9MVTESTI%'")).isZero();
-		assertThat(contarNaIml("select count(*) from movia.importacao where linhas_com_erro::text like '%00123456780%' "
+		assertThat(contarNaHml("select count(*) from movia.importacao where linhas_com_erro::text like '%00123456780%' "
 				+ "or linhas_com_erro::text like '%9MVTESTI202500019%'")).isZero();
 	}
 

@@ -74,8 +74,8 @@ class CodigoDoLinkTest {
 	void rn9_oCodigoNaoTemNadaLegivel() {
 		String codigo = codigos.gerar(EMPRESA, FOTOGRAFIA, EXPIRA);
 		String decodificado = new String(Base64.getUrlDecoder().decode(codigo), StandardCharsets.ISO_8859_1);
-		assertThat(codigo).doesNotContain("IML", "Lessa", "exemplo", EMPRESA.toString());
-		assertThat(decodificado).doesNotContain("IML", "Lessa", "exemplo");
+		assertThat(codigo).doesNotContain("HML", "Lessa", "exemplo", EMPRESA.toString());
+		assertThat(decodificado).doesNotContain("HML", "Lessa", "exemplo");
 	}
 
 }

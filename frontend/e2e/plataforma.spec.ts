@@ -11,13 +11,13 @@ const PNG = Buffer.from(
   'base64',
 );
 
-async function entrarComoEquipeNaIml(page: Page) {
+async function entrarComoEquipeNaHml(page: Page) {
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill('equipe.movia@exemplo.com.br');
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
   const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
-  await empresas.getByText('Irmãos Lessa').click();
+  await empresas.getByText('Homologação').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
 }
@@ -42,29 +42,29 @@ test.beforeAll(() => {
   }
 });
 
-test('046: a equipe Movia muda nome, telefone e logo da IML no cadastro do cliente, e o menu acompanha', async ({
+test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do cliente, e o menu acompanha', async ({
   page,
 }) => {
-  await entrarComoEquipeNaIml(page);
+  await entrarComoEquipeNaHml(page);
   await page.locator('aside nav').getByRole('button', { name: 'Plataforma' }).click();
   await page.locator('aside nav').getByRole('link', { name: 'Clientes', exact: true }).click();
   await expect(page).toHaveURL(/\/plataforma\/clientes$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clientes do Movia');
-  await expect(page.locator('tbody tr')).toHaveCount(7);
-  await page.getByRole('row', { name: 'Abrir Irmãos Lessa' }).click();
+  await expect(page.locator('tbody tr')).toHaveCount(8);
+  await page.getByRole('row', { name: 'Abrir Homologação' }).click();
 
   const dados = dadosDoCliente(page);
-  await expect(dados.getByLabel('Nome')).toHaveValue('Irmãos Lessa');
-  await expect(dados.getByLabel('Sigla')).toHaveValue('IML');
-  await expect(page.locator('aside .empresa .selo')).toHaveText('IML');
+  await expect(dados.getByLabel('Nome')).toHaveValue('Homologação');
+  await expect(dados.getByLabel('Sigla')).toHaveValue('HML');
+  await expect(page.locator('aside .empresa .selo')).toHaveText('HML');
 
   try {
     // 035 CA-2: nome e telefone; o alto do menu muda sem recarregar.
-    await dados.getByLabel('Nome').fill('Irmãos Lessa Transportes');
+    await dados.getByLabel('Nome').fill('Homologação Transportes');
     await dados.getByLabel('Telefone para dúvidas').pressSequentially('3133334444');
     await expect(dados.getByLabel('Telefone para dúvidas')).toHaveValue('(31) 3333-4444');
     await salvar(page);
-    await expect(page.locator('aside .empresa-nome')).toContainText('Irmãos Lessa Transportes');
+    await expect(page.locator('aside .empresa-nome')).toContainText('Homologação Transportes');
 
     // 035 CA-4: o logo, com prévia antes de salvar; depois, só o logo no menu.
     await dados.locator('input[type="file"]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
@@ -78,9 +78,9 @@ test('046: a equipe Movia muda nome, telefone e logo da IML no cadastro do clien
     await expect(dados.getByRole('alertdialog')).toContainText('Remover o logo? O menu volta a mostrar a sigla do cliente.');
     await dados.getByRole('button', { name: 'Remover', exact: true }).click();
     await salvar(page);
-    await expect(page.locator('aside .empresa .selo')).toHaveText('IML');
+    await expect(page.locator('aside .empresa .selo')).toHaveText('HML');
 
-    // A administradora da IML vê a mudança no histórico das Configurações, feita pela equipe Movia.
+    // A administradora da HML vê a mudança no histórico das Configurações, feita pela equipe Movia.
     await page.goto('/configuracoes');
     const historico = page.locator('section.secao', { has: page.getByRole('heading', { name: 'Histórico de alterações' }) });
     await expect(historico.locator('.entrada').first()).toContainText('Equipe Movia');
@@ -88,9 +88,9 @@ test('046: a equipe Movia muda nome, telefone e logo da IML no cadastro do clien
   } finally {
     // Volta ao que a massa tem, para os outros testes.
     await page.goto('/plataforma/clientes');
-    await page.getByRole('row', { name: /^Abrir Irmãos Lessa/ }).click();
+    await page.getByRole('row', { name: /^Abrir Homologação/ }).click();
     const volta = dadosDoCliente(page);
-    await volta.getByLabel('Nome').fill('Irmãos Lessa');
+    await volta.getByLabel('Nome').fill('Homologação');
     await volta.getByLabel('Telefone para dúvidas').fill('');
     if (await volta.getByRole('button', { name: 'Remover logo' }).isVisible()) {
       await volta.getByRole('button', { name: 'Remover logo' }).click();
@@ -103,7 +103,7 @@ test('046: a equipe Movia muda nome, telefone e logo da IML no cadastro do clien
 });
 
 test('046: a lista de admins do sistema mostra a equipe, sem "Retirar" na própria linha', async ({ page }) => {
-  await entrarComoEquipeNaIml(page);
+  await entrarComoEquipeNaHml(page);
   await page.goto('/plataforma/admins');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Admins do sistema');
   const minhaLinha = page.getByRole('row', { name: /Equipe Movia/ });

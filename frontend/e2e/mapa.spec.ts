@@ -144,7 +144,7 @@ test('040 CA-4 a CA-6: pílulas por local, o painel do 1001 com o trajeto, os pa
   await expect(ferrovale.locator('.numero')).toHaveText('3');
   await expect(ferrovale.locator('.nome')).toHaveText('Portaria — Metalúrgica Ferrovale');
   await expect(
-    page.locator('.mv-pilula-do-local', { hasText: 'Garagem Irmãos Lessa' }).locator('.numero'),
+    page.locator('.mv-pilula-do-local', { hasText: 'Garagem Homologação' }).locator('.numero'),
   ).toHaveText('8');
 
   // CA-6: a pílula da Ferrovale abre o painel do local.
@@ -228,7 +228,7 @@ test('040 CA-4 a CA-6: pílulas por local, o painel do 1001 com o trajeto, os pa
   await expect(painel).not.toContainText('Próximas viagens de hoje');
 
   await page.locator('.item[data-prefixo="1010"]').click();
-  await expect(painel.locator('.rota')).toHaveText('Garagem Irmãos Lessa');
+  await expect(painel.locator('.rota')).toHaveText('Garagem Homologação');
   await expect(painel.locator('.cartao-agora .texto')).toHaveText(
     'Pronto para rodar, sem viagem marcada.',
   );
