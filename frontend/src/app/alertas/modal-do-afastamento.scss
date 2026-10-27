@@ -1,0 +1,268 @@
+/* Modal "Afastar Rogério Campos" (044, design Afastar-alertas): cartão de 640 px com cantos de 20 px sobre o véu do
+   sistema; a 390 px ocupa a largura toda com 16 px de margem e os botões descem um embaixo do outro (CA-12). */
+.modal {
+  position: relative;
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 28px 30px;
+  background: var(--mv-cor-branco);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(20, 24, 40, 0.2);
+  font-family: var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.fechar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mv-lista-apoio);
+  font: 400 24px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-chip-neutro);
+  }
+}
+
+.cabecalho {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding-right: 36px;
+}
+
+.icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--mv-afastar-icone-fundo);
+  color: var(--mv-cor-marca);
+}
+
+h2 {
+  margin: 0;
+  font: 600 20px/1.3 var(--mv-fonte);
+  letter-spacing: -0.01em;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+h3 {
+  margin: 22px 0 10px;
+  font: 600 15px/1.4 var(--mv-fonte);
+}
+
+.faixa {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--mv-afastar-faixa-fundo);
+  color: var(--mv-afastar-faixa-texto);
+
+  svg {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  p {
+    margin: 0;
+    font: 400 14px/1.5 var(--mv-fonte);
+  }
+}
+
+.viagens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 14px;
+
+  li {
+    display: grid;
+    grid-template-columns: 110px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+    font: 400 14px/1.4 var(--mv-fonte);
+
+    & + li {
+      border-top: 1px solid var(--mv-lista-divisor);
+    }
+  }
+}
+
+.quando {
+  font-weight: 600;
+}
+
+.descricao {
+  min-width: 0;
+  color: var(--mv-lista-apoio);
+}
+
+.pilula {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mv-afastar-substituto-fundo);
+  color: var(--mv-afastar-substituto-texto);
+  font: 600 13px/1.4 var(--mv-fonte);
+  white-space: nowrap;
+
+  &.sem {
+    background: var(--mv-lista-chip-neutro);
+    color: var(--mv-lista-apoio);
+  }
+}
+
+.nenhuma {
+  margin: 0;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.sem-substituto {
+  margin: 10px 0 0;
+  font: 600 14px/1.5 var(--mv-fonte);
+  color: var(--mv-aviso-campo);
+
+  a {
+    margin-left: 4px;
+    color: var(--mv-lista-texto);
+  }
+}
+
+.nota {
+  margin: 8px 0 0;
+  font: 400 13px/1.5 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.mensagem {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--mv-afastar-mensagem-fundo);
+  color: var(--mv-afastar-mensagem-texto);
+  font: 400 14px/1.55 var(--mv-fonte);
+  overflow-wrap: anywhere;
+}
+
+.mudou {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mv-alerta-atencao-fundo);
+  color: var(--mv-alerta-atencao-texto);
+  font: 600 14px/1.45 var(--mv-fonte);
+}
+
+.esqueleto {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+
+  span {
+    height: 44px;
+    border-radius: 10px;
+    background: var(--mv-lista-esqueleto);
+  }
+}
+
+.erro,
+.falha {
+  margin-top: 16px;
+  font: 400 14px/1.45 var(--mv-fonte);
+}
+
+.erro p,
+.falha {
+  font-weight: 600;
+  color: var(--mv-aviso-campo);
+}
+
+.erro p {
+  margin: 0 0 8px;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.secundario,
+.principal {
+  min-height: 40px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  font: 600 14px/1.5 var(--mv-fonte);
+  cursor: pointer;
+}
+
+.secundario {
+  border: 1px solid var(--mv-lista-borda-caixa);
+  background: var(--mv-cor-branco);
+  color: var(--mv-lista-texto);
+}
+
+.principal {
+  border: 0;
+  background: var(--mv-cor-marca);
+  color: var(--mv-cor-branco);
+
+  &:hover:not(:disabled) {
+    background: var(--mv-cor-marca-hover);
+  }
+
+  &:disabled {
+    background: var(--mv-cor-marca-desabilitada);
+    cursor: not-allowed;
+  }
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--mv-cor-marca);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .modal {
+    padding: 22px 16px;
+  }
+
+  .viagens li {
+    grid-template-columns: 1fr auto;
+
+    .descricao {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+
+  .acoes {
+    flex-direction: column-reverse;
+
+    button {
+      width: 100%;
+    }
+  }
+}
