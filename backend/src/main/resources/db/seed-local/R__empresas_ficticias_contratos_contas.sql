@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_contas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Contas a receber, contas a pagar e o saldo fictícios da Irmãos Lessa, só no perfil "local" (027), com
+-- Contas a receber, contas a pagar e o saldo fictícios da Homologação, só no perfil "local" (027), com
 -- as datas relativas ao dia de hoje. A situação é calculada na leitura (RN-2).
 -- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 

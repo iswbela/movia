@@ -39,7 +39,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 018d com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 018d com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Antes de cada teste, o seed das viagens é reaplicado como na virada do
  * dia: as viagens da massa voltam ao original e as criadas à mão somem (RN-16).
  */

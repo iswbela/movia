@@ -29,7 +29,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 023 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 023 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
@@ -193,7 +193,7 @@ class OcorrenciasComOSeedTest {
 	}
 
 	@Test
-	void ca8_seedTem6OcorrenciasE9EventosNaIml_3EmD() throws Exception {
+	void ca8_seedTem6OcorrenciasE9EventosNaHml_3EmD() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		List<Map<String, Object>> lista = lista(diretor, "");
 		assertThat(lista).hasSize(6);

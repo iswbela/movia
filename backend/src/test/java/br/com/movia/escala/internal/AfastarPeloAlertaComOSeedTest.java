@@ -44,10 +44,10 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 044 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio às
+ * Demanda 044 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio às
  * 06:40 em São Paulo: Rogério Campos com o exame toxicológico vencido em 05/10/2026, dirigindo a 012 (chega às
  * 06:50) e escalado na 042 (21:05). Antes de cada teste, o seed das viagens é reaplicado e as alterações da escala,
- * os envios, os afastamentos e as ausências criadas aqui são apagados com o papel dono, no contexto da IML. A
+ * os envios, os afastamentos e as ausências criadas aqui são apagados com o papel dono, no contexto da HML. A
  * renovação do exame (CA-5) fica por último, porque muda o documento da massa.
  */
 @SpringBootTest
@@ -58,7 +58,7 @@ class AfastarPeloAlertaComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 	static final String ROGERIO = "9607d0b6-0e22-5623-97a7-b44a42f3c448";
 	static final String ADRIANO = "c6adea1a-8788-5d49-9551-e559478801d9";
@@ -394,7 +394,7 @@ class AfastarPeloAlertaComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			for (String comando : comandos) {
 				st.execute(comando);
 			}

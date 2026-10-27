@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_fadiga.py. Não edite à mão.
--- Eventos de fadiga fictícios da Irmãos Lessa (demanda 045), só no perfil "local", com as datas relativas ao dia
+-- Eventos de fadiga fictícios da Homologação (demanda 045), só no perfil "local", com as datas relativas ao dia
 -- de hoje: ${diaDaMassa}
 -- Ao reaplicar, os eventos da massa voltam ao original e o histórico deles é apagado. Os recebidos pela API ficam.
 

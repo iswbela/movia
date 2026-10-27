@@ -532,3 +532,15 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - revê a ADR-021 ("só direto no banco") e a ADR-032 (o admin da empresa não muda mais nome, telefone e logo);
   - o admin do sistema precisa entrar numa empresa para abrir a Plataforma (a casca exige empresa); com nenhuma empresa ativa, a primeira continua sendo criada no banco;
   - desativar um cliente ainda não tem tela.
+
+## ADR-038 — Tenant de homologação: a massa fictícia sai da Irmãos Lessa e vai para a HML
+- **Contexto:** desde o início, toda a massa fictícia do seed local (frota, motoristas, contratos, viagens, medições, financeiro, fadiga) ficava na empresa `IML · Irmãos Lessa`. Antes do primeiro deploy, a Isabela pediu que o tenant da Irmãos Lessa ficasse limpo, para receber os dados reais do cliente-piloto, e que os dados fictícios só aparecessem num tenant de homologação.
+- **Decisão (27/10/2026):**
+  - **HML · Homologação:** a empresa de id `6f1c2a40-…-000000000001`, que guarda a massa, passa a se chamar `Homologação`, com a sigla `HML`. Os ids não mudam, então os seeds e os testes que conferem os números da massa continuam valendo; muda só o nome (a garagem vira "Garagem Homologação" e a razão social do AFD fictício, "HOMOLOGACAO TRANSPORTES (FICTICIO)").
+  - **IML · Irmãos Lessa:** nova empresa de id `6f1c2a40-…-000000000008`, sem usuários nem dados fictícios; só o catálogo padrão de documentos, que toda empresa recebe ao ser criada (V16, V64). O `SeedLocalTest` confere que ela continua vazia.
+  - **Bancos locais antigos:** o seed das empresas usa `ON CONFLICT … DO UPDATE` no id `…0001`, o que troca a sigla e o nome e libera o código `IML` (único) antes de criar a Irmãos Lessa. O mesmo vale para o nome da garagem.
+  - **Pessoas fictícias continuam como estão** (o diretor "Sr. Lessa", `diretor.lessa@exemplo.com.br`): são da massa e do design, não do cliente.
+- **Consequências:**
+  - o seed local passa a ter 8 empresas; a equipe Movia vê a `Irmãos Lessa` logo depois da `Homologação` na seleção de empresa;
+  - o seed continua só no perfil `local`: em produção não entra nenhum dado fictício, nem a HML. Ter a HML com a massa num ambiente publicado pede uma decisão à parte;
+  - as demandas e os relatórios de QA antigos continuam falando em "IML" para a massa: valem como registro da época.

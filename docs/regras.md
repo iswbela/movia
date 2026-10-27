@@ -17,7 +17,7 @@ Movia é um SaaS **multiempresa** de gestão para empresas de **fretamento cont�
 ## Regras
 
 - **Não invente fatos sobre o negócio.** O que não está em `docs/contexto.md` ou na demanda é `[HIPÓTESE]` e deve ser escrito assim.
-- **Só dados fictícios no repositório.** Nada de nomes, CPFs, placas ou contratos reais de qualquer pessoa ou empresa (LGPD). Exceção autorizada: o nome e o logo da Irmãos Lessa (ADR-012); pessoas, placas e contratos dela continuam fictícios. A massa oficial é `docs/design/dados-ficticios.json`, gerada por `scripts/gerar_dados_ficticios.py`.
+- **Só dados fictícios no repositório.** Nada de nomes, CPFs, placas ou contratos reais de qualquer pessoa ou empresa (LGPD). Exceção autorizada: o nome e o logo da Irmãos Lessa (ADR-012). A massa fictícia fica só na empresa `HML · Homologação`; a `IML · Irmãos Lessa` do seed fica sem dados fictícios (ADR-038). A massa oficial é `docs/design/dados-ficticios.json`, gerada por `scripts/gerar_dados_ficticios.py`.
 - **Multiempresa sempre.** Toda tabela de negócio tem `empresa_id`, e o isolamento entre empresas é imposto no banco com RLS e coberto por teste. Nunca desligue ou contorne o isolamento, nem "temporariamente".
 - **A Irmãos Lessa é piloto, não molde.** Regras específicas dela (forma de cobrança, turnos, documentos) viram configuração por empresa ou por contrato, nunca código fixo.
 - **Escopo pequeno.** Cada demanda deve caber em até ~3 dias de trabalho de uma pessoa. Na dúvida, corte e registre o resto como nova demanda.

@@ -36,7 +36,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 030c com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 030c com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
@@ -46,7 +46,7 @@ class RentabilidadeComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final UUID IML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
+	static final UUID HML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
 
 	@TestConfiguration
 	static class ComRelogio {
@@ -126,7 +126,7 @@ class RentabilidadeComOSeedTest {
 		esperadas.forEach((k, v) -> assertThat(numero(premissas.get(k))).as(k).isEqualByComparingTo(v));
 
 		// A soma dos km da frota bate com o km estimado da 028; tudo na competência de setembro.
-		List<Map<String, Object>> soma = naImlDesfazendo(() -> jdbc.sql("""
+		List<Map<String, Object>> soma = naHmlDesfazendo(() -> jdbc.sql("""
 				select c.contrato_id, c.km_estimado, sum(f.km) as km_da_frota, min(f.competencia) as competencia
 				  from movia.rentabilidade_custo c
 				  join movia.rentabilidade_frota f on f.contrato_id = c.contrato_id and f.competencia = c.competencia
@@ -236,7 +236,7 @@ class RentabilidadeComOSeedTest {
 
 	@Test
 	void ca4_lerARentabilidadeEAGavetaNaoGravaNada() throws Exception {
-		Supplier<List<Long>> contagens = () -> naImlDesfazendo(() -> List.of(
+		Supplier<List<Long>> contagens = () -> naHmlDesfazendo(() -> List.of(
 				jdbc.sql("select count(*) from movia.historico").query(Long.class).single(),
 				jdbc.sql("select count(*) from movia.rentabilidade_premissa").query(Long.class).single(),
 				jdbc.sql("select count(*) from movia.rentabilidade_custo").query(Long.class).single()));
@@ -259,10 +259,10 @@ class RentabilidadeComOSeedTest {
 		return Map.of("tipo", tipo, "quantidade", quantidade, "km", km);
 	}
 
-	/** Roda na IML numa transação que é desfeita no fim: a massa não muda para os outros testes. */
-	private <T> T naImlDesfazendo(Supplier<T> acao) {
+	/** Roda na HML numa transação que é desfeita no fim: a massa não muda para os outros testes. */
+	private <T> T naHmlDesfazendo(Supplier<T> acao) {
 		TransactionTemplate transacao = new TransactionTemplate(transacoes);
-		return EmpresaContexto.executarComo(IML, () -> transacao.execute(s -> {
+		return EmpresaContexto.executarComo(HML, () -> transacao.execute(s -> {
 			s.setRollbackOnly();
 			return acao.get();
 		}));

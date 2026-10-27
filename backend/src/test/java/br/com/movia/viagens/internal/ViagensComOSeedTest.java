@@ -38,7 +38,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 018a com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 018a com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
@@ -49,7 +49,7 @@ class ViagensComOSeedTest {
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 
 	@TestConfiguration
@@ -200,7 +200,7 @@ class ViagensComOSeedTest {
 	}
 
 	@Test
-	void ca8_seedTem1965ViagensE2TrechosNaIml_53EmD() throws Exception {
+	void ca8_seedTem1965ViagensE2TrechosNaHml_53EmD() throws Exception {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		List<Map<String, Object>> hoje = lista(diretor, "hoje");
 		assertThat(hoje).hasSize(53).allMatch(v -> "2026-10-06".equals(v.get("data")));
@@ -337,7 +337,7 @@ class ViagensComOSeedTest {
 			c.setAutoCommit(false);
 			try {
 				st.execute(seed);
-				st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+				st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 				try (ResultSet rs = st.executeQuery("""
 						select count(*), count(distinct (data, numero)), min(data), max(data),
 						       count(*) filter (where data = '2026-10-07')

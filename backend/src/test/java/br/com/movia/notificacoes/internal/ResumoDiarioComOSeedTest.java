@@ -58,7 +58,7 @@ import br.com.movia.teste.PostgresDeTeste;
 import br.com.movia.teste.RelogioDeTeste;
 
 /**
- * Demanda 020 (resumo diário por e-mail e link para o WhatsApp) com a massa da IML (seed do perfil local, com o
+ * Demanda 020 (resumo diário por e-mail e link para o WhatsApp) com a massa da HML (seed do perfil local, com o
  * isolamento ligado), o relógio dos testes em 06/10/2026, 05:00 em São Paulo, e um servidor SMTP em memória que
  * guarda as mensagens ({@link CorreioDeTeste}: nada sai da máquina). Antes de cada teste, as escolhas, as
  * fotografias, os envios, o histórico do resumo e os vínculos criados nos testes são apagados com o papel dono, no
@@ -71,7 +71,7 @@ import br.com.movia.teste.RelogioDeTeste;
 @ExtendWith(OutputCaptureExtension.class)
 class ResumoDiarioComOSeedTest {
 
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
 	static final String ADMINISTRADORA = "marcela.bastos@exemplo.com.br";
@@ -95,8 +95,8 @@ class ResumoDiarioComOSeedTest {
 	static final Pattern WHATSAPP = Pattern.compile("https://wa\\.me/\\?text=([^\\s\"]+)");
 	static final AtomicInteger EMPRESAS = new AtomicInteger();
 
-	/** Liga a falha forçada na IML (CA-6): a contribuição de teste lança exceção só na IML. */
-	static volatile boolean falharNaIml;
+	/** Liga a falha forçada na HML (CA-6): a contribuição de teste lança exceção só na HML. */
+	static volatile boolean falharNaHml;
 
 	/** Relógio que o teste ajusta; os módulos pedem a hora no fuso deles ({@code withZone}). */
 	static final class Relogio extends Clock {
@@ -133,10 +133,10 @@ class ResumoDiarioComOSeedTest {
 		}
 
 		@Bean
-		ContribuicaoDoInicio falhaForcadaNaIml() {
+		ContribuicaoDoInicio falhaForcadaNaHml() {
 			return pedido -> {
-				if (falharNaIml && EmpresaContexto.atual().map(e -> e.toString().equals(IML)).orElse(false)) {
-					throw new IllegalStateException("falha forçada na IML (teste do CA-6)");
+				if (falharNaHml && EmpresaContexto.atual().map(e -> e.toString().equals(HML)).orElse(false)) {
+					throw new IllegalStateException("falha forçada na HML (teste do CA-6)");
 				}
 				return ContribuicaoDoInicio.Contribuicao.VAZIA;
 			};
@@ -165,7 +165,7 @@ class ResumoDiarioComOSeedTest {
 	@BeforeEach
 	void limpar() throws Exception {
 		RELOGIO.ajustar(CINCO);
-		falharNaIml = false;
+		falharNaHml = false;
 		CORREIO.limpar();
 		try (Connection c = dono()) {
 			c.setAutoCommit(false);
@@ -192,12 +192,12 @@ class ResumoDiarioComOSeedTest {
 	// --- CA-1 ---
 
 	@Test
-	void ca1_as0500_saemDoisEmailsDaIml_paraODiretorEAAdministradora_comAssuntoSaudacaoAcoesERodape() {
+	void ca1_as0500_saemDoisEmailsDaHml_paraODiretorEAAdministradora_comAssuntoSaudacaoAcoesERodape() {
 		resumo.executar(CINCO);
 
 		List<Recebido> recebidos = CORREIO.recebidos();
 		assertThat(recebidos).extracting(Recebido::para).containsExactlyInAnyOrder(DIRETOR, ADMINISTRADORA);
-		assertThat(recebidos).extracting(Recebido::assunto).containsOnly("Resumo de terça, 06/10 — Irmãos Lessa");
+		assertThat(recebidos).extracting(Recebido::assunto).containsOnly("Resumo de terça, 06/10 — Homologação");
 		Recebido diretor = para(DIRETOR);
 		assertThat(diretor.texto()).startsWith("Bom dia, Sr. Lessa!\n\nResumo de terça, 06/10/2026, às 05:00.");
 		assertThat(para(ADMINISTRADORA).texto()).startsWith("Bom dia, Marcela Bastos!");
@@ -266,14 +266,14 @@ class ResumoDiarioComOSeedTest {
 		ClienteDaApi julio = entrar(TRAFEGO);
 		assertThat(corpo(mvc.perform(julio.comSessao(get("/api/resumo-diario/escolha"))).andReturn().getResponse()))
 			.isEqualTo("{\"ligado\":false,\"disponivel\":true}");
-		String idDoDiretor = umValor(IML, "select usuario_id from movia.vinculo where perfil = 'diretor'");
+		String idDoDiretor = umValor(HML, "select usuario_id from movia.vinculo where perfil = 'diretor'");
 
 		// Um id de outra pessoa no corpo é ignorado: só a escolha da sessão muda.
 		MockHttpServletResponse ligou = escolha(julio, "{\"ligado\": true, \"usuarioId\": \"" + idDoDiretor + "\"}");
 		assertThat(corpo(ligou)).isEqualTo("{\"ligado\":true,\"disponivel\":true}");
-		String idDoJulio = umValor(IML, "select usuario_id from movia.resumo_escolha");
+		String idDoJulio = umValor(HML, "select usuario_id from movia.resumo_escolha");
 		assertThat(idDoJulio).isNotEqualTo(idDoDiretor);
-		assertThat(valores(IML, "select autor_nome || '|' || operacao || '|' || (alteracoes -> 0 ->> 'campo') || '|'"
+		assertThat(valores(HML, "select autor_nome || '|' || operacao || '|' || (alteracoes -> 0 ->> 'campo') || '|'"
 				+ " || (alteracoes -> 0 ->> 'antes') || '|' || (alteracoes -> 0 ->> 'depois') || '|' || ocorrido_em"
 				+ " from movia.historico where entidade = 'resumo_diario' and registro_id = '" + idDoJulio + "'"))
 			.singleElement()
@@ -289,14 +289,14 @@ class ResumoDiarioComOSeedTest {
 	}
 
 	@Test
-	void ca4_quemTemDuasEmpresasEDesligaNaIml_continuaRecebendoODaEvs() throws Exception {
+	void ca4_quemTemDuasEmpresasEDesligaNaHml_continuaRecebendoODaEvs() throws Exception {
 		String email = "duas.empresas.020@exemplo.com.br";
 		UUID pessoa = criarUsuario("Pessoa de Duas Empresas", email);
-		vincular(IML, pessoa, "diretor", true);
+		vincular(HML, pessoa, "diretor", true);
 		vincular(EVS, pessoa, "diretor", true);
 		ClienteDaApi api = new ClienteDaApi(mvc);
 		assertThat(api.entrar(email, SENHA, false).getStatus()).isEqualTo(200);
-		assertThat(api.escolher(UUID.fromString(IML)).getStatus()).isEqualTo(200);
+		assertThat(api.escolher(UUID.fromString(HML)).getStatus()).isEqualTo(200);
 		assertThat(escolha(api, "{\"ligado\": false}").getStatus()).isEqualTo(200);
 
 		resumo.executar(CINCO);
@@ -311,9 +311,9 @@ class ResumoDiarioComOSeedTest {
 	@Test
 	void ca5_clienteMotoristaAdminDoSistemaVinculoInativoEEmpresaInativa_naoRecebem() throws Exception {
 		UUID motorista = criarUsuario("Motorista com Conta 020", "motorista.020@exemplo.com.br");
-		vincular(IML, motorista, "motorista", true);
+		vincular(HML, motorista, "motorista", true);
 		UUID inativo = criarUsuario("Diretor Inativo 020", "inativo.020@exemplo.com.br");
-		vincular(IML, inativo, "diretor", false);
+		vincular(HML, inativo, "diretor", false);
 		UUID empresaInativa = criarEmpresa("Viação Inativa 020", false);
 		UUID daInativa = criarUsuario("Diretor da Inativa 020", "diretor.inativa.020@exemplo.com.br");
 		vincular(empresaInativa.toString(), daInativa, "diretor", true);
@@ -331,7 +331,7 @@ class ResumoDiarioComOSeedTest {
 			.getStatus()).isEqualTo(403);
 		// O admin do sistema entra pela marca, sem vínculo: o interruptor não aparece para ele.
 		ClienteDaApi equipe = entrar(EQUIPE);
-		assertThat(equipe.escolher(UUID.fromString(IML)).getStatus()).isEqualTo(200);
+		assertThat(equipe.escolher(UUID.fromString(HML)).getStatus()).isEqualTo(200);
 		assertThat(corpo(mvc.perform(equipe.comSessao(get("/api/resumo-diario/escolha"))).andReturn().getResponse()))
 			.isEqualTo("{\"ligado\":false,\"disponivel\":false}");
 		assertThat(escolha(equipe, "{\"ligado\": true}").getStatus()).isEqualTo(403);
@@ -346,7 +346,7 @@ class ResumoDiarioComOSeedTest {
 		resumo.executar(CINCO.plus(Duration.ofHours(1)));
 
 		assertThat(CORREIO.recebidos()).hasSize(2);
-		assertThat(valores(IML, "select situacao || '|' || tentativas from movia.resumo_envio"))
+		assertThat(valores(HML, "select situacao || '|' || tentativas from movia.resumo_envio"))
 			.containsOnly("enviado|1");
 	}
 
@@ -364,9 +364,9 @@ class ResumoDiarioComOSeedTest {
 		List<Recebido> recebidos = CORREIO.recebidos();
 		assertThat(recebidos).extracting(Recebido::para).containsExactlyInAnyOrder(DIRETOR, ADMINISTRADORA);
 		assertThat(para(DIRETOR).texto()).contains("Resumo de terça, 06/10/2026, às 05:00.");
-		assertThat(valores(IML, "select situacao || '|' || tentativas || '|' || to_char(enviado_em at time zone"
+		assertThat(valores(HML, "select situacao || '|' || tentativas || '|' || to_char(enviado_em at time zone"
 				+ " 'America/Sao_Paulo', 'HH24:MI') from movia.resumo_envio")).containsOnly("enviado|3|05:30");
-		assertThat(valores(IML, "select to_char(gerado_em at time zone 'America/Sao_Paulo', 'HH24:MI')"
+		assertThat(valores(HML, "select to_char(gerado_em at time zone 'America/Sao_Paulo', 'HH24:MI')"
 				+ " from movia.resumo_fotografia")).containsOnly("05:00");
 	}
 
@@ -380,24 +380,24 @@ class ResumoDiarioComOSeedTest {
 		resumo.executar(CINCO.plus(Duration.ofHours(2)).plus(Duration.ofMinutes(15)));
 
 		assertThat(CORREIO.recebidos()).isEmpty();
-		assertThat(valores(IML, "select situacao || '|' || tentativas from movia.resumo_envio"))
+		assertThat(valores(HML, "select situacao || '|' || tentativas from movia.resumo_envio"))
 			.containsOnly("falhou|8");
 		String log = saida.getAll();
-		assertThat(log).contains("di***@exemplo.com.br", "ma***@exemplo.com.br", "falhou na empresa " + IML);
+		assertThat(log).contains("di***@exemplo.com.br", "ma***@exemplo.com.br", "falhou na empresa " + HML);
 		assertThat(log).doesNotContain(DIRETOR, ADMINISTRADORA, "Rogério Campos não pode", "Ônibus 1011 está parado");
 	}
 
 	@Test
-	void ca6_falhaForcadaNaIml_naoImpedeAEvs() {
+	void ca6_falhaForcadaNaHml_naoImpedeAEvs() {
 		String email = "diretor.evs.020@exemplo.com.br";
 		vincular(EVS, criarUsuario("Diretor da EVS 020", email), "diretor", true);
-		falharNaIml = true;
+		falharNaHml = true;
 
 		resumo.executar(CINCO);
 		assertThat(CORREIO.recebidos()).extracting(Recebido::para).containsExactly(email);
 
-		// Na volta da IML, o próximo passe dentro da janela manda os dela.
-		falharNaIml = false;
+		// Na volta da HML, o próximo passe dentro da janela manda os dela.
+		falharNaHml = false;
 		resumo.executar(CINCO.plus(Duration.ofMinutes(15)));
 		assertThat(CORREIO.recebidos()).extracting(Recebido::para)
 			.containsExactlyInAnyOrder(email, DIRETOR, ADMINISTRADORA);
@@ -412,7 +412,7 @@ class ResumoDiarioComOSeedTest {
 		MockHttpServletResponse r = publico(codigo(diretor));
 
 		String pagina = corpo(r);
-		assertThat(JsonPath.<String>read(pagina, "$.empresa")).isEqualTo("Irmãos Lessa");
+		assertThat(JsonPath.<String>read(pagina, "$.empresa")).isEqualTo("Homologação");
 		assertThat(JsonPath.<String>read(pagina, "$.diaPorExtenso")).isEqualTo("terça, 06/10/2026");
 		assertThat(JsonPath.<String>read(pagina, "$.geradoAs")).isEqualTo("05:00");
 		List<String> itens = JsonPath.read(pagina, "$.precisaDeVoce[*].texto");
@@ -440,11 +440,11 @@ class ResumoDiarioComOSeedTest {
 	void ca7_codigoAdulteradoInexistenteOuDeOutroSegredo_404Igual() throws Exception {
 		resumo.executar(CINCO);
 		String codigo = codigo(para(DIRETOR));
-		String inexistente = codigos.gerar(UUID.fromString(IML), UUID.randomUUID(),
+		String inexistente = codigos.gerar(UUID.fromString(HML), UUID.randomUUID(),
 				LocalDate.of(2026, 10, 7).atStartOfDay(ResumoDiario.FUSO).toInstant());
 		CodigoDoLink outroSegredo = new CodigoDoLink(new ConfiguracaoDoResumo("05:00", Duration.ofHours(2),
 				Duration.ofMinutes(15), "outro-segredo-ficticio-com-32-caracteres-ou-mais", "http://movia.teste", false));
-		String deOutroSegredo = outroSegredo.gerar(UUID.fromString(IML), UUID.fromString(umValor(IML,
+		String deOutroSegredo = outroSegredo.gerar(UUID.fromString(HML), UUID.fromString(umValor(HML,
 				"select id from movia.resumo_fotografia where perfil = 'diretor'")),
 				LocalDate.of(2026, 10, 7).atStartOfDay(ResumoDiario.FUSO).toInstant());
 
@@ -483,7 +483,7 @@ class ResumoDiarioComOSeedTest {
 		assertThat(publico.find()).isTrue();
 
 		List<String> linhas = List.of(texto.split("\n"));
-		assertThat(linhas.getFirst()).isEqualTo("*Irmãos Lessa — resumo de terça, 06/10 (05:00)*");
+		assertThat(linhas.getFirst()).isEqualTo("*Homologação — resumo de terça, 06/10 (05:00)*");
 		List<String> trocados = itens.stream().map(i -> i.replace("exame toxicológico", "documento obrigatório")).toList();
 		assertThat(itens).hasSizeGreaterThan(3);
 		assertThat(linhas.subList(1, 4)).containsExactlyElementsOf(trocados.subList(0, 3).stream().map(i -> "• " + i).toList());

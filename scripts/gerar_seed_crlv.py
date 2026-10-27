@@ -1,5 +1,5 @@
 """
-Gera o RENAVAM e o chassi fictícios dos veículos da Irmãos Lessa (demanda 011c, RN-15). A massa
+Gera o RENAVAM e o chassi fictícios dos veículos da Homologação (demanda 011c, RN-15). A massa
 oficial (docs/design/dados-ficticios.json) não tem esses dados e não muda. Rode de novo sempre que
 os veículos da massa mudarem:
 
@@ -21,7 +21,7 @@ DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__veiculos_ficticios_crlv.sql"
 
 # Mesma empresa e mesmo namespace de scripts/gerar_seed_veiculos.py: o prefixo gera o id do veículo.
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")
 PESOS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
 
@@ -54,8 +54,8 @@ def main():
         )
     sql = (
         "-- Gerado por scripts/gerar_seed_crlv.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- RENAVAM e chassi fictícios dos veículos da Irmãos Lessa, só no perfil \"local\" (011c).\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n"
+        "-- RENAVAM e chassi fictícios dos veículos da Homologação, só no perfil \"local\" (011c).\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "UPDATE movia.veiculo v\n"
         "   SET renavam = c.renavam, chassi = c.chassi\n"
         "  FROM (VALUES\n"

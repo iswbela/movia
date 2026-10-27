@@ -1,6 +1,6 @@
 """
 Gera um arquivo AFD fictício (Portaria 671/2021, registros tipo 1, 7 e 9) com as batidas de setembro dos
-motoristas da Irmãos Lessa, a partir das viagens do seed local (demanda 047a, "Dados de teste"):
+motoristas da Homologação, a partir das viagens do seed local (demanda 047a, "Dados de teste"):
 
   python scripts/gerar_afd_ficticio.py                  # D = 06/10/2026, o dia da massa (o dos testes)
   python scripts/gerar_afd_ficticio.py --dia 2026-10-23 # D = outro dia, para o ambiente local (seed com D = hoje)
@@ -35,11 +35,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "backend/src/main/resources/db/seed-local"
 SAIDA = ROOT / "backend/src/test/resources/ponto/AFD-ficticio-setembro.txt"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 SERIE = "00004004330003048"
 CNPJ = "12345678000190"
-RAZAO = "IRMAOS LESSA TRANSPORTES (FICTICIO)"
+RAZAO = "HOMOLOGACAO TRANSPORTES (FICTICIO)"
 CNPJ_FABRICANTE = "98765432000110"
 MODELO = "RELOGIO FICTICIO MOVIA"
 
@@ -87,7 +87,7 @@ def instante(intervalo, d):
 
 def motoristas():
     texto = (SEED / "R__motoristas_ficticios.sql").read_text(encoding="utf-8")
-    achados = re.findall(r"\('([0-9a-f-]{36})', '" + EMPRESA_IML + r"', '((?:[^']|'')*)', '(\d{11})'", texto)
+    achados = re.findall(r"\('([0-9a-f-]{36})', '" + EMPRESA_HML + r"', '((?:[^']|'')*)', '(\d{11})'", texto)
     return {i: (nome.replace("''", "'"), cpf) for i, nome, cpf in achados}
 
 

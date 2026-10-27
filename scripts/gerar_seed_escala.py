@@ -1,5 +1,5 @@
 """
-Gera o seed local das ausências dos motoristas da Irmãos Lessa (folga e férias) a partir de
+Gera o seed local das ausências dos motoristas da Homologação (folga e férias) a partir de
 docs/design/dados-ficticios.json, a massa oficial (demanda 015a, RN-7). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_escala.py
@@ -14,7 +14,7 @@ dia de hoje em America/Sao_Paulo, e cada data entra como D + (data - 06/10/2026)
 ${diaDaMassa} (018b, RN-18), que os testes fixam no dia da massa. Como o Flyway calcula o checksum
 depois de trocar o placeholder, o seed só é reaplicado quando o conteúdo muda ou na primeira subida de
 um dia novo (upsert pelo id). Ao reaplicar, apaga as ausências registradas na tela e as entradas delas
-no histórico dos motoristas (só na IML) e desfaz o cancelamento das da massa (034).
+no histórico dos motoristas (só na HML) e desfaz o cancelamento das da massa (034).
 """
 import json
 import re
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__motoristas_ficticios_ausencias.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 NAMESPACE_MOTORISTAS = uuid.UUID("6d2e4b10-8c3a-4e7f-b1d5-2a9c0f4e7b13")  # gerar_seed_motoristas.py
 NAMESPACE_AUSENCIAS = uuid.UUID("2c8e5a17-4b6d-4f3a-9e1c-7d5b3a9f1e42")
@@ -66,9 +66,9 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_escala.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Folgas e férias dos motoristas fictícios da Irmãos Lessa, só no perfil \"local\" (015a), com as datas\n"
+        "-- Folgas e férias dos motoristas fictícios da Homologação, só no perfil \"local\" (015a), com as datas\n"
         "-- relativas ao dia de hoje. Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "-- Na virada do dia a demonstração recomeça (ADR-030, demanda 034): as ausências registradas na tela\n"
         "-- saem, com as entradas delas no histórico dos motoristas, e as da massa voltam ao original.\n"
         "DELETE FROM movia.historico\n"
@@ -76,7 +76,7 @@ def main():
         "   AND detalhe->>'acao' IN ('ausencia_registrada', 'ausencia_alterada', 'ausencia_cancelada');\n"
         "DELETE FROM movia.ausencia_motorista WHERE registrada_por_nome IS NOT NULL;\n\n"
         "INSERT INTO movia.ausencia_motorista (id, empresa_id, motorista_id, tipo, inicio, fim, observacao)\n"
-        f"SELECT a.id, '{EMPRESA_IML}', a.motorista_id, a.tipo, dia.d + a.inicio, dia.d + a.fim, a.observacao\n"
+        f"SELECT a.id, '{EMPRESA_HML}', a.motorista_id, a.tipo, dia.d + a.inicio, dia.d + a.fim, a.observacao\n"
         "  FROM (SELECT '${diaDaMassa}'::date AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
         + ",\n".join(linhas)

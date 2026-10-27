@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__viagens_ficticias_pendencias.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 # Namespaces dos outros seeds: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")  # gerar_seed_veiculos.py
@@ -60,7 +60,7 @@ def main():
         f"-- O aviso do {oc['veiculo_prefixo']} (016c, RN-12), só no perfil \"local\": quebrou, não roda, Em andamento com o\n"
         f"-- Tráfego · Júlio Ramos, ligado à {OCORRENCIA} e à {oc['os_id']}, com a hora relativa ao dia de hoje.\n"
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "-- Ao reaplicar, o aviso volta ao estado da massa, sem histórico (como as viagens, ADR-030).\n"
         f"DELETE FROM movia.historico WHERE entidade = 'pendencia' AND registro_id = '{pendencia}';\n\n"
         "INSERT INTO movia.pendencia (id, empresa_id, tipo, origem, categoria, veiculo_id, motorista_id, impede_rodar,\n"
@@ -68,7 +68,7 @@ def main():
         "                             avisada_por, avisada_por_nome, avisada_em, versao, ocorrencia_id, os_id,\n"
         "                             encerrada_por, encerrada_por_nome, encerrada_em, encerramento,\n"
         "                             solucao_aplicada_em)\n"
-        f"SELECT '{pendencia}', '{EMPRESA_IML}', 'problema', 'manual', 'quebrou', '{veiculo}', NULL, true,\n"
+        f"SELECT '{pendencia}', '{EMPRESA_HML}', 'problema', 'manual', 'quebrou', '{veiculo}', NULL, true,\n"
         f"       {texto(OBSERVACAO)}, 'trafego', '{JULIO_RAMOS}', 'Júlio Ramos', NULL,\n"
         f"       'em_andamento', '{JULIO_RAMOS}', 'Júlio Ramos',\n"
         f"       ('${{diaDaMassa}}'::date + interval '{relativo(AVISADA_EM)}') AT TIME ZONE 'America/Sao_Paulo', 0,\n"

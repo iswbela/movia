@@ -26,7 +26,7 @@ test.beforeAll(() => {
   }
 });
 
-test('CA-36a: o diretor entra direto na Irmãos Lessa', async ({ page }) => {
+test('CA-36a: o diretor entra direto na Homologação', async ({ page }) => {
   await page.goto('/entrar');
   await expect(page.getByRole('heading', { name: 'Bem-vindo(a) ao Movia' })).toBeVisible();
 
@@ -35,8 +35,8 @@ test('CA-36a: o diretor entra direto na Irmãos Lessa', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar' }).click();
 
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
-  await expect(page.locator('aside .empresa')).toContainText('IML');
-  await expect(page.locator('aside .empresa')).toContainText('Irmãos Lessa');
+  await expect(page.locator('aside .empresa')).toContainText('HML');
+  await expect(page.locator('aside .empresa')).toContainText('Homologação');
   await expect(page.locator('header')).toContainText('Sr. Lessa');
   await expect(page.locator('header')).toContainText('Diretor');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -82,12 +82,13 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
 
   const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
   await expect(modal).toBeVisible();
-  await expect(modal.getByRole('radio')).toHaveCount(7);
-  // 007 CA-1: admin do sistema, sem vínculo, vê as 7 empresas ativas em ordem alfabética.
+  await expect(modal.getByRole('radio')).toHaveCount(8);
+  // 007 CA-1: admin do sistema, sem vínculo, vê as 8 empresas ativas em ordem alfabética.
   await expect(modal.locator('label.item .nome')).toHaveText([
     /Caminhos do Norte Viagens/,
     /Expresso Vale Sereno/,
     /Fretamentos Pedra Clara/,
+    /Homologação/,
     /Irmãos Lessa/,
     /Rota Quaresmeira/,
     /Translago Fretamento/,
@@ -103,7 +104,7 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   await expect(page.locator('aside .empresa')).toContainText('Expresso Vale Sereno');
   await expect(page.locator('header')).toContainText('Equipe Movia');
   await expect(page.locator('header')).toContainText('Admin do sistema');
-  await expect(page.getByText('Irmãos Lessa')).toHaveCount(0);
+  await expect(page.getByText('Homologação')).toHaveCount(0);
 
   await sair(page);
 });

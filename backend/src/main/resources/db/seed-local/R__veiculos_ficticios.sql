@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_veiculos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Ônibus fictícios da Irmãos Lessa, só no perfil "local". Inseridos no contexto da empresa (RLS).
+-- Ônibus fictícios da Homologação, só no perfil "local". Inseridos no contexto da empresa (RLS).
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 INSERT INTO movia.veiculo (id, empresa_id, prefixo, placa, tipo, modelo, carroceria, ano, lugares, km_atual,

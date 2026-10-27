@@ -2,7 +2,7 @@ import { Page, expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 
-import { EVS, IML, api, criarUsuario, entrar, sql } from './apoio';
+import { EVS, HML, api, criarUsuario, entrar, sql } from './apoio';
 import {
   HOJE_ISO,
   PRINTS,
@@ -560,14 +560,14 @@ test('011a CA-22: chave sem dado pessoal, bucket privado e chave do corpo ignora
 }) => {
   const [, , chave, nome] = documentoAtual('1011', 'Licença de fretamento').split('|');
   expect(nome).toBe('licenca-1011.pdf');
-  expect(chave.startsWith(`${IML}/`)).toBe(true);
+  expect(chave.startsWith(`${HML}/`)).toBe(true);
   for (const proibido of ['licenca', '1011', 'PFG9J23', 'pdf', 'Lessa']) {
     expect(chave).not.toContain(proibido);
   }
-  expect(chave).toMatch(new RegExp(`^${IML}/[0-9a-f-]{36}$`));
+  expect(chave).toMatch(new RegExp(`^${HML}/[0-9a-f-]{36}$`));
   // O objeto existe no MinIO com essa chave
   const destino = test.info().outputPath('bucket');
-  docker('cp', `${MINIO}:/data/movia-documentos/${IML}`, destino);
+  docker('cp', `${MINIO}:/data/movia-documentos/${HML}`, destino);
   expect(readdirSync(destino)).toContain(chave.split('/')[1]);
   // Anônimo, direto no MinIO: recusado (objeto e listagem do bucket)
   const objeto = await fetch(`${MINIO_URL}/movia-documentos/${chave}`);
@@ -593,7 +593,7 @@ test('011a CA-22: chave sem dado pessoal, bucket privado e chave do corpo ignora
   );
   expect(r.status()).toBe(200);
   const nova = documentoAtual('1009', 'CRLV').split('|')[2];
-  expect(nova.startsWith(`${IML}/`)).toBe(true);
+  expect(nova.startsWith(`${HML}/`)).toBe(true);
   expect(nova).not.toContain('roubo');
 });
 
@@ -670,7 +670,7 @@ test('011a CA-19: dois administradores renovam o seguro do 1003; o segundo a sal
   page,
   browser,
 }) => {
-  criarUsuario('Segundo Admin QA', 'segundo.admin.qa011a@exemplo.com.br', IML, 'administrador');
+  criarUsuario('Segundo Admin QA', 'segundo.admin.qa011a@exemplo.com.br', HML, 'administrador');
   await entrar(page, ADMIN);
   await abrirFicha(page, '1003', 'documentos');
   const outro = await (
@@ -881,7 +881,7 @@ test('011a CA-24 e CA-25: admin de outra empresa recebe 404 em tudo; "crlv.pdf" 
   page,
 }) => {
   criarUsuario('Admin Vale Sereno QA', 'admin.evs.qa011a@exemplo.com.br', EVS, 'administrador');
-  // A (IML): crlv.pdf na aferição do 1009
+  // A (HML): crlv.pdf na aferição do 1009
   await entrar(page, ADMIN);
   const [aferA] = documentoAtual('1009', 'Aferição do cronotacógrafo').split('|');
   const regA = await registrarPelaApi(
@@ -931,9 +931,9 @@ test('011a CA-24 e CA-25: admin de outra empresa recebe 404 em tudo; "crlv.pdf" 
   const [lic1011] = documentoAtual('1011', 'Licença de fretamento').split('|');
   const [crlv1019] = documentoAtual('1019', 'CRLV').split('|');
   const estadoA = sql(
-    `select string_agg(id::text || validade::text || atual::text || coalesce(arquivo_chave,''), ',' order by id) from movia.documento where empresa_id = '${IML}'`,
+    `select string_agg(id::text || validade::text || atual::text || coalesce(arquivo_chave,''), ',' order by id) from movia.documento where empresa_id = '${HML}'`,
   );
-  const historicoA = sql(`select count(*) from movia.historico where empresa_id = '${IML}'`);
+  const historicoA = sql(`select count(*) from movia.historico where empresa_id = '${HML}'`);
   const historicoB = sql(`select count(*) from movia.historico where empresa_id = '${EVS}'`);
   const leiturasCrlv = leiturasDoDocumento(crlv1019).length;
 
@@ -979,10 +979,10 @@ test('011a CA-24 e CA-25: admin de outra empresa recebe 404 em tudo; "crlv.pdf" 
 
   expect(
     sql(
-      `select string_agg(id::text || validade::text || atual::text || coalesce(arquivo_chave,''), ',' order by id) from movia.documento where empresa_id = '${IML}'`,
+      `select string_agg(id::text || validade::text || atual::text || coalesce(arquivo_chave,''), ',' order by id) from movia.documento where empresa_id = '${HML}'`,
     ),
   ).toBe(estadoA);
-  expect(sql(`select count(*) from movia.historico where empresa_id = '${IML}'`)).toBe(historicoA);
+  expect(sql(`select count(*) from movia.historico where empresa_id = '${HML}'`)).toBe(historicoA);
   expect(sql(`select count(*) from movia.historico where empresa_id = '${EVS}'`)).toBe(historicoB);
   expect(leiturasDoDocumento(crlv1019)).toHaveLength(leiturasCrlv);
 
@@ -1001,7 +1001,7 @@ test('011a CA-24 e CA-25: admin de outra empresa recebe 404 em tudo; "crlv.pdf" 
   const chaves = sql(
     `select arquivo_chave from movia.documento where id in ('${docA}', '${docB}') order by empresa_id`,
   ).split('\n');
-  expect(chaves[0].startsWith(`${IML}/`)).toBe(true);
+  expect(chaves[0].startsWith(`${HML}/`)).toBe(true);
   expect(chaves[1].startsWith(`${EVS}/`)).toBe(true);
 });
 

@@ -1,5 +1,5 @@
 """
-Gera o seed local dos motoristas da Irmãos Lessa a partir de docs/design/dados-ficticios.json, a
+Gera o seed local dos motoristas da Homologação a partir de docs/design/dados-ficticios.json, a
 massa oficial (demanda 013a). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_motoristas.py
@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__motoristas_ficticios.sql"
 
-# Mesma empresa do seed R__empresas_ficticias.sql (IML · Irmãos Lessa).
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+# Mesma empresa do seed R__empresas_ficticias.sql (HML · Homologação).
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 # Ids estáveis: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE = uuid.UUID("6d2e4b10-8c3a-4e7f-b1d5-2a9c0f4e7b13")
 
@@ -70,7 +70,7 @@ def main():
         linhas.append(
             "    ({id}, {empresa}, {nome}, {cpf}, {telefone}, {cnh}, {categoria}, {admissao})".format(
                 id=texto(uuid.uuid5(NAMESPACE, m["id"])),
-                empresa=texto(EMPRESA_IML),
+                empresa=texto(EMPRESA_HML),
                 nome=texto(m["nome"]),
                 cpf=texto(cpf),
                 telefone=texto(re.sub(r"\D", "", m["telefone"])),
@@ -83,9 +83,9 @@ def main():
     assert len(cnhs) == len(motoristas), "CNH repetida no seed"
     sql = (
         "-- Gerado por scripts/gerar_seed_motoristas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Motoristas fictícios da Irmãos Lessa, só no perfil \"local\". Inseridos no contexto da empresa (RLS).\n"
+        "-- Motoristas fictícios da Homologação, só no perfil \"local\". Inseridos no contexto da empresa (RLS).\n"
         "-- CPF e CNH inventados de forma determinística (veja o script); não pertencem a ninguém.\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "INSERT INTO movia.motorista (id, empresa_id, nome, cpf, telefone, cnh_numero, cnh_categoria, admissao) VALUES\n"
         + ",\n".join(linhas)
         + "\nON CONFLICT (id) DO NOTHING;\n\n"

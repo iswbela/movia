@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_medicoes.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Medições fictícias da Irmãos Lessa, só no perfil "local" (026): totais gravados como na massa (RN-2),
+-- Medições fictícias da Homologação, só no perfil "local" (026): totais gravados como na massa (RN-2),
 -- competência no mês anterior ao de hoje e o histórico relativo ao dia de hoje.
 -- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 

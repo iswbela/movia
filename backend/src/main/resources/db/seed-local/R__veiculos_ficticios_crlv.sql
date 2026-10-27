@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_crlv.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- RENAVAM e chassi fictícios dos veículos da Irmãos Lessa, só no perfil "local" (011c).
+-- RENAVAM e chassi fictícios dos veículos da Homologação, só no perfil "local" (011c).
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
 UPDATE movia.veiculo v

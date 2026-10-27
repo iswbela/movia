@@ -40,10 +40,10 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 015b com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 015b com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Antes de cada teste, o seed das viagens é reaplicado (como na virada do
  * dia, 018b) e as alterações da escala e os afastamentos no histórico dos motoristas são apagados com o
- * papel dono, no contexto da IML.
+ * papel dono, no contexto da HML.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -52,7 +52,7 @@ class TrocasNaEscalaComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 	static final String JULIO = "julio.ramos@exemplo.com.br";
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
@@ -87,7 +87,7 @@ class TrocasNaEscalaComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			st.execute("delete from movia.escala_alteracao");
 			st.execute("delete from movia.historico where entidade = 'motorista' and detalhe->>'acao' = '"
 					+ ServicoDeTrocas.ACAO_DO_AFASTAMENTO + "'");

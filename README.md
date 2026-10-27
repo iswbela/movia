@@ -71,8 +71,8 @@ Para desenvolver com recarga rápida, suba só a infraestrutura e rode backend e
    ```
 
    Usuários fictícios do seed, todos com a senha de `MOVIA_SEED_SENHA` no `.env`:
-   - `diretor.lessa@exemplo.com.br`: diretor da Irmãos Lessa (entra direto);
-   - `equipe.movia@exemplo.com.br`: equipe Movia, escolhe entre as 7 empresas;
+   - `diretor.lessa@exemplo.com.br`: diretor da Homologação (HML), a empresa com a massa fictícia (entra direto);
+   - `equipe.movia@exemplo.com.br`: equipe Movia, escolhe entre as 8 empresas. A Irmãos Lessa (IML) fica sem dados fictícios (ADR-038);
    - `patricia.moura@`, `julio.ramos@` e `edson.pires@exemplo.com.br`: administrativo, tráfego e manutenção;
    - `renata.duarte@exemplo.com.br`: cliente, vê "sem permissão".
 

@@ -1,8 +1,8 @@
 -- Gerado por scripts/gerar_seed_viagens.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Viagens fictícias da Irmãos Lessa, só no perfil "local" (018a), com as datas relativas ao dia de hoje.
+-- Viagens fictícias da Homologação, só no perfil "local" (018a), com as datas relativas ao dia de hoje.
 -- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}
 -- Ao reaplicar, a demonstração recomeça (018b, RN-20): as viagens da massa voltam ao original, a exclusão
--- é desfeita e o histórico delas é apagado (só a entidade viagem, só os ids da massa, só na IML, pelo RLS).
+-- é desfeita e o histórico delas é apagado (só a entidade viagem, só os ids da massa, só na HML, pelo RLS).
 -- As viagens criadas pela tela (criada_por preenchido, 018d, RN-16) não são da massa: somem com o histórico,
 -- os trechos, as alterações da escala e as falhas de medição delas, e a ocorrência que apontava para uma
 -- delas fica sem viagem. Assim nenhuma colide em nº com a massa deslocada.

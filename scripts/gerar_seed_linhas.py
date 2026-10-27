@@ -1,5 +1,5 @@
 """
-Gera o seed local das linhas, dos pontos de embarque e da escala padrão da Irmãos Lessa a partir de
+Gera o seed local das linhas, dos pontos de embarque e da escala padrão da Homologação a partir de
 docs/design/dados-ficticios.json, a massa oficial (demanda 014b). Rode de novo sempre que o JSON
 mudar:
 
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__veiculos_ficticios_linhas_e_escala.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 # Namespaces dos outros seeds: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE_CONTRATOS = uuid.UUID("c7a3e9b1-5d24-4f6a-8b0e-2f9d1c4e7a35")  # gerar_seed_contratos.py
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")  # gerar_seed_veiculos.py
@@ -65,7 +65,7 @@ def main():
         linhas.append(
             "    ('{id}', '{empresa}', '{contrato}', {codigo}, {nome}, {km}, {duracao}, DATE '{vale_de}')".format(
                 id=linha_id,
-                empresa=EMPRESA_IML,
+                empresa=EMPRESA_HML,
                 contrato=uuid.uuid5(NAMESPACE_CONTRATOS, l["contrato_id"]),
                 codigo=texto(l["codigo"]),
                 nome=texto(l["nome"]),
@@ -78,7 +78,7 @@ def main():
             pontos.append(
                 "    ('{id}', '{empresa}', '{linha}', {ordem}, {nome}, {minutos}, {lat}, {lng})".format(
                     id=uuid.uuid5(NAMESPACE_LINHAS, p["id"]),
-                    empresa=EMPRESA_IML,
+                    empresa=EMPRESA_HML,
                     linha=linha_id,
                     ordem=p["ordem"],
                     nome=texto(p["nome"]),
@@ -92,7 +92,7 @@ def main():
             escalas.append(
                 "    ('{id}', '{empresa}', '{linha}', '{turno}', {veiculo}, {motorista})".format(
                     id=uuid.uuid5(NAMESPACE_LINHAS, l["id"] + ":" + turno),
-                    empresa=EMPRESA_IML,
+                    empresa=EMPRESA_HML,
                     linha=linha_id,
                     turno=uuid.uuid5(NAMESPACE_CONTRATOS, l["contrato_id"] + ":" + turno),
                     veiculo=texto(uuid.uuid5(NAMESPACE_VEICULOS, l["veiculo_padrao"])) if l.get("veiculo_padrao") else "NULL",
@@ -106,7 +106,7 @@ def main():
                 horarios.append(
                     "    ('{id}', '{empresa}', '{linha}', '{turno}', '{sentido}', TIME '{saida}', {dias})".format(
                         id=uuid.uuid5(NAMESPACE_LINHAS, l["id"] + ":" + turno + ":" + sentido),
-                        empresa=EMPRESA_IML,
+                        empresa=EMPRESA_HML,
                         linha=linha_id,
                         turno=uuid.uuid5(NAMESPACE_CONTRATOS, l["contrato_id"] + ":" + turno),
                         sentido=sentido,
@@ -117,9 +117,9 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_linhas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Linhas, pontos de embarque, escala padrão e horários fictícios da Irmãos Lessa, só no perfil \"local\"\n"
+        "-- Linhas, pontos de embarque, escala padrão e horários fictícios da Homologação, só no perfil \"local\"\n"
         "-- (014b e 014d).\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "INSERT INTO movia.linha (id, empresa_id, contrato_id, codigo, nome, km_por_viagem, duracao_min, vale_de) VALUES\n"
         + ",\n".join(linhas)
         + "\nON CONFLICT (id) DO NOTHING;\n\n"

@@ -41,8 +41,8 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 035 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
- * às 06:40 em São Paulo. Antes de cada teste, as configurações da IML e da EVS voltam às da massa.
+ * Demanda 035 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
+ * às 06:40 em São Paulo. Antes de cada teste, as configurações da HML e da EVS voltam às da massa.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -51,7 +51,7 @@ class ConfiguracoesComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final String MARCELA = "marcela.bastos@exemplo.com.br";
 
@@ -78,7 +78,7 @@ class ConfiguracoesComOSeedTest {
 
 	@BeforeEach
 	void configuracoesDaMassa() throws Exception {
-		for (String empresa : List.of(IML, EVS)) {
+		for (String empresa : List.of(HML, EVS)) {
 			try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 					PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 				c.setAutoCommit(false);
@@ -95,11 +95,11 @@ class ConfiguracoesComOSeedTest {
 	// --- CA-1 ---
 
 	@Test
-	void ca1_marcelaAbreAsConfiguracoesDaIml_comOsValoresDaMassa() throws Exception {
+	void ca1_marcelaAbreAsConfiguracoesDaHml_comOsValoresDaMassa() throws Exception {
 		ClienteDaApi marcela = entrar(MARCELA);
 		String corpo = ler(marcela, "/api/configuracoes");
-		assertThat(JsonPath.<String>read(corpo, "$.empresa.nome")).isEqualTo("Irmãos Lessa");
-		assertThat(JsonPath.<String>read(corpo, "$.empresa.codigo")).isEqualTo("IML");
+		assertThat(JsonPath.<String>read(corpo, "$.empresa.nome")).isEqualTo("Homologação");
+		assertThat(JsonPath.<String>read(corpo, "$.empresa.codigo")).isEqualTo("HML");
 		assertThat(JsonPath.<Object>read(corpo, "$.empresa.telefone")).isNull();
 		assertThat(JsonPath.<Object>read(corpo, "$.empresa.logo")).isNull();
 		assertThat(JsonPath.<Integer>read(corpo, "$.prazos.criticoDias")).isEqualTo(15);
@@ -109,7 +109,7 @@ class ConfiguracoesComOSeedTest {
 		assertThat(JsonPath.<List<Object>>read(ler(marcela, "/api/configuracoes/historico"), "$.itens")).isEmpty();
 		// Sem logo: o menu mostra o selo com o código.
 		assertThat(JsonPath.<Object>read(marcela.sessao().getContentAsString(), "$.logo")).isNull();
-		assertThat(JsonPath.<String>read(marcela.sessao().getContentAsString(), "$.empresa.codigo")).isEqualTo("IML");
+		assertThat(JsonPath.<String>read(marcela.sessao().getContentAsString(), "$.empresa.codigo")).isEqualTo("HML");
 	}
 
 	// --- CA-5 ---
@@ -215,8 +215,8 @@ class ConfiguracoesComOSeedTest {
 		assertThat(JsonPath.<String>read(historico, "$.itens[0].autor")).isEqualTo("Equipe Movia");
 		assertThat(JsonPath.<List<String>>read(historico, "$.itens[0].linhas"))
 			.containsExactly("Telefone: — → (31) 3333-5555");
-		// A IML não mudou.
-		assertThat(JsonPath.<Object>read(ler(equipe, "/api/plataforma/clientes/" + IML), "$.telefone")).isNull();
+		// A HML não mudou.
+		assertThat(JsonPath.<Object>read(ler(equipe, "/api/plataforma/clientes/" + HML), "$.telefone")).isNull();
 	}
 
 	// --- apoio ---

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   EVS,
   HOJE,
-  IML,
+  HML,
   ROGERIO,
   abrirMotoristas,
   api,
@@ -290,7 +290,7 @@ test('013a CA-2: manutenção, cliente e motorista sem acesso (menu, link direto
   await expect(page.getByText('Seu perfil não tem permissão para acessar esta área.')).toBeVisible();
   await expect(page.getByText('***.339.907-**')).toHaveCount(0);
 
-  criarUsuario('Motorista QA', 'motorista.qa@exemplo.com.br', IML, 'motorista');
+  criarUsuario('Motorista QA', 'motorista.qa@exemplo.com.br', HML, 'motorista');
   const usuarios = ['edson.pires@exemplo.com.br', 'renata.duarte@exemplo.com.br', 'motorista.qa@exemplo.com.br'];
   for (const email of usuarios) {
     const contexto = await browser.newContext();
@@ -462,7 +462,7 @@ test('013a CA-20: nenhuma entrada do histórico contém CPF ou CNH completos', a
   expect(achados).toBe('0');
 });
 
-test('013a isolamento: um admin na Expresso Vale Sereno não lê, não lista e não mostra motoristas da Irmãos Lessa', async ({ page }) => {
+test('013a isolamento: um admin na Expresso Vale Sereno não lê, não lista e não mostra motoristas da Homologação', async ({ page }) => {
   const leiturasAntes = Number(sql(`select count(*) from movia.historico where operacao = 'leitura'`));
   await entrar(page, 'equipe.movia@exemplo.com.br', 'Expresso Vale Sereno');
   const lista = await api(page, 'GET', '/api/motoristas');

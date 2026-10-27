@@ -32,7 +32,7 @@ import br.com.movia.teste.ClienteDaApi;
 
 /**
  * Demanda 037b: a ficha do ônibus ({@code GET /api/onibus/{id}}) com os campos da lista e os da ficha, e a
- * rota da aba Viagens ({@code GET /api/onibus/{id}/viagens}), com a massa da IML (seed do perfil local,
+ * rota da aba Viagens ({@code GET /api/onibus/{id}/viagens}), com a massa da HML (seed do perfil local,
  * isolamento ligado), D = 06/10/2026 e o relógio às 06:40 em São Paulo.
  */
 @SpringBootTest

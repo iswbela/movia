@@ -37,7 +37,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 017a com a massa da IML (seed do perfil local, isolamento ligado) e o relógio dos testes,
+ * Demanda 017a com a massa da HML (seed do perfil local, isolamento ligado) e o relógio dos testes,
  * 06/10/2026, 06:40 em São Paulo: as preventivas são calculadas na leitura, então concluir a OS-0238
  * (024b) tira a linha do 1015 na próxima leitura, e abrir Alertas não grava nada (CA-4). Banco
  * próprio, porque o teste conclui uma OS.
@@ -48,7 +48,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class PreventivasNosAlertasComOSeedTest {
 
 	static final String BANCO = "movia_preventivas_alertas_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 
@@ -143,13 +143,13 @@ class PreventivasNosAlertasComOSeedTest {
 		return (String) os.stream().filter(o -> numero.equals(o.get("numero"))).findFirst().orElseThrow().get("id");
 	}
 
-	/** Entradas do histórico da IML, fora as de sessão. */
+	/** Entradas do histórico da HML, fora as de sessão. */
 	private static long historico() throws SQLException {
 		String url = PostgresDeTeste.container().getJdbcUrl().replace("/movia", "/" + BANCO);
 		try (Connection c = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO)) {
 			c.setAutoCommit(false);
 			try (Statement st = c.createStatement()) {
-				st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+				st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 				try (ResultSet rs = st.executeQuery("""
 						select count(*) from movia.historico
 						where operacao not in ('entrada', 'escolha_empresa', 'saida', 'sessao_expirada')""")) {

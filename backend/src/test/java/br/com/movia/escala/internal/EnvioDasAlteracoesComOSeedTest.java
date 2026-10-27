@@ -42,10 +42,10 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 015c com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 015c com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo, sempre depois das ações da 015b. Antes de cada teste, o seed das viagens
  * é reaplicado e as alterações, os envios e as entradas de histórico da escala são apagados com o papel
- * dono, no contexto da IML.
+ * dono, no contexto da HML.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -54,12 +54,12 @@ class EnvioDasAlteracoesComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 	static final String JULIO = "julio.ramos@exemplo.com.br";
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
 	static final String PREVIA_DO_FLUXO_1 = """
-			*Irmãos Lessa — escala de hoje (06/10) alterada*
+			*Homologação — escala de hoje (06/10) alterada*
 			Bruno Carvalho: viagens 031 (14:10) e 051 (23:53), linha 302 — veículo agora é o *1007* (antes 1009).
 			Vinícius Lima: viagem 034 (15:05), linha 302 — veículo agora é o *1007* (antes 1009).""";
 
@@ -92,7 +92,7 @@ class EnvioDasAlteracoesComOSeedTest {
 		}
 		try (Connection c = dono(); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			st.execute("delete from movia.escala_alteracao");
 			st.execute("delete from movia.escala_envio");
 			st.execute("delete from movia.historico where entidade = 'escala_envio' or (entidade = 'motorista' and "
@@ -212,7 +212,7 @@ class EnvioDasAlteracoesComOSeedTest {
 
 		String previa = previa(julio);
 		assertThat(JsonPath.<String>read(previa, "$.texto")).isEqualTo("""
-				*Irmãos Lessa — escala de hoje (06/10) alterada*
+				*Homologação — escala de hoje (06/10) alterada*
 				Rogério Campos: após a chegada da viagem 012 (06:50), você fica afastado até regularizar a documentação e falar com o escritório. Você não faz mais a viagem 042 (21:05), linha 103.
 				Adriano Gomes: você assume a viagem 042 — linha 103, ida do turno C, *21:05*, ônibus 1003.""");
 		assertThat(previa.toLowerCase()).doesNotContain("toxicológico");
@@ -223,33 +223,33 @@ class EnvioDasAlteracoesComOSeedTest {
 
 	@Test
 	void ca3_035_comTelefoneDaEmpresa_aPreviaEOWhatsAppTerminamComDuvidas_eSemTelefoneVoltaA015c() throws Exception {
-		donoNaIml("update movia.empresa set nome = 'Irmãos Lessa Transportes'",
-				"insert into movia.empresa_dados (empresa_id, telefone, versao) values ('" + IML + "', '3133334444', 1)");
+		donoNaHml("update movia.empresa set nome = 'Homologação Transportes'",
+				"insert into movia.empresa_dados (empresa_id, telefone, versao) values ('" + HML + "', '3133334444', 1)");
 		try {
 			ClienteDaApi julio = entrar(JULIO);
 			aplicarSugestao(julio, escala(julio), "VEICULO_INDISPONIVEL");
 			String previa = previa(julio);
 			assertThat(JsonPath.<String>read(previa, "$.texto")).isEqualTo(
-					PREVIA_DO_FLUXO_1.replace("Irmãos Lessa", "Irmãos Lessa Transportes") + "\nDúvidas: (31) 3333-4444.");
+					PREVIA_DO_FLUXO_1.replace("Homologação", "Homologação Transportes") + "\nDúvidas: (31) 3333-4444.");
 			for (String link : JsonPath.<List<String>>read(previa, "$.motoristas[*].whatsapp")) {
 				assertThat(URLDecoder.decode(link.substring(link.indexOf("?text=") + 6), StandardCharsets.UTF_8))
-					.startsWith("*Irmãos Lessa Transportes — escala de hoje (06/10) alterada*")
+					.startsWith("*Homologação Transportes — escala de hoje (06/10) alterada*")
 					.endsWith("\nDúvidas: (31) 3333-4444.");
 			}
 
-			donoNaIml("update movia.empresa_dados set telefone = null, versao = 2");
+			donoNaHml("update movia.empresa_dados set telefone = null, versao = 2");
 			assertThat(JsonPath.<String>read(previa(julio), "$.texto"))
-				.isEqualTo(PREVIA_DO_FLUXO_1.replace("Irmãos Lessa", "Irmãos Lessa Transportes"));
+				.isEqualTo(PREVIA_DO_FLUXO_1.replace("Homologação", "Homologação Transportes"));
 		}
 		finally {
-			donoNaIml("delete from movia.empresa_dados", "update movia.empresa set nome = 'Irmãos Lessa'");
+			donoNaHml("delete from movia.empresa_dados", "update movia.empresa set nome = 'Homologação'");
 		}
 	}
 
-	private void donoNaIml(String... comandos) throws Exception {
+	private void donoNaHml(String... comandos) throws Exception {
 		try (Connection c = dono(); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			for (String comando : comandos) {
 				st.execute(comando);
 			}
@@ -267,7 +267,7 @@ class EnvioDasAlteracoesComOSeedTest {
 		String previa = previa(julio);
 		assertThat(JsonPath.<Integer>read(previa, "$.quantidade")).isEqualTo(1);
 		assertThat(JsonPath.<String>read(previa, "$.texto")).isEqualTo("""
-				*Irmãos Lessa — escala de hoje (06/10) alterada*
+				*Homologação — escala de hoje (06/10) alterada*
 				Thiago Santos: viagem 015 (07:05), linha 401 — veículo agora é o *1014* (antes 1012).""");
 
 		trocarVeiculo(julio, "015", "1012");
@@ -427,11 +427,11 @@ class EnvioDasAlteracoesComOSeedTest {
 		return DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
 	}
 
-	/** Uma linha de uma consulta no contexto da IML, como o dono vê. */
+	/** Uma linha de uma consulta no contexto da HML, como o dono vê. */
 	private Map<String, String> umaLinha(String sql) throws Exception {
 		try (Connection c = dono(); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery(sql)) {
 				assertThat(rs.next()).as(sql).isTrue();
 				Map<String, String> linha = new HashMap<>();

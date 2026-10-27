@@ -31,7 +31,7 @@ async function cadastrar(page: Page, nome: string, email: string, perfil: string
   const painel = page.getByRole('dialog');
   await painel.getByLabel('Nome').fill(nome);
   await painel.getByLabel('E-mail').fill(email);
-  await painel.getByLabel('Perfil em Irmãos Lessa').selectOption({ label: perfil });
+  await painel.getByLabel('Perfil em Homologação').selectOption({ label: perfil });
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
   const modal = page.getByRole('dialog', { name: 'Usuário cadastrado' });
   const senha = (await modal.locator('code').textContent())!.trim();
@@ -98,7 +98,7 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   await expect(painel.locator('.historico')).toContainText(
     'Cadastrou o usuário com o perfil Tráfego',
   );
-  await painel.getByLabel('Perfil em Irmãos Lessa').selectOption({ label: 'Manutenção' });
+  await painel.getByLabel('Perfil em Homologação').selectOption({ label: 'Manutenção' });
   await painel.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(
     page.getByText(`Alterações de ${nome} salvas e registradas no histórico (1 mudança).`),
@@ -121,7 +121,7 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   await linha.getByRole('button', { name: `Mais ações de ${nome}` }).click();
   await page.getByRole('menuitem', { name: 'Desativar acesso' }).click();
   const modal = page.getByRole('dialog', {
-    name: `Desativar o acesso de ${nome} à Irmãos Lessa?`,
+    name: `Desativar o acesso de ${nome} à Homologação?`,
   });
   await expect(modal.getByRole('button', { name: 'Desativar acesso' })).toBeDisabled();
   await modal.getByLabel('Motivo').fill('Saiu da empresa');

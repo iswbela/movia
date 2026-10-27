@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { api, criarUsuario, entrar, IML } from './apoio';
+import { api, criarUsuario, entrar, HML } from './apoio';
 import {
   PRINTS,
   abrirFicha,
@@ -247,7 +247,7 @@ test('011a CA-23 (API): os quatro perfis recebem 403 ao informar e renovar; nada
 test('011a CA-23 (cliente e motorista): 403 na lista de documentos e no arquivo; link direto mostra "sem permissão"', async ({
   page,
 }) => {
-  criarUsuario('Motorista QA Documentos', 'motorista.qa011a@exemplo.com.br', IML, 'motorista');
+  criarUsuario('Motorista QA Documentos', 'motorista.qa011a@exemplo.com.br', HML, 'motorista');
   const onibus = idDoOnibus('1011');
   const [docId] = documentoAtual('1011', 'Licença de fretamento').split('|');
   for (const email of ['renata.duarte@exemplo.com.br', 'motorista.qa011a@exemplo.com.br']) {

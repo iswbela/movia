@@ -38,7 +38,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 033a: "Anexar" na linha de documento da tela de Alertas, com a massa da IML, o MinIO de teste
+ * Demanda 033a: "Anexar" na linha de documento da tela de Alertas, com a massa da HML, o MinIO de teste
  * e o relógio em 06/10/2026, 06:40. A tela usa a API de renovação da 011a/011b com o {@code tipoId} e o
  * {@code documentoId} que o alerta traz; aqui se confere que, pela API, o alerta sai (ou fica), o total
  * do sino e do menu acompanha, o histórico é o da renovação e os outros perfis recebem 403.

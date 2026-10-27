@@ -1,5 +1,5 @@
 """
-Gera o seed local dos custos estimados da Rentabilidade da Irmãos Lessa a partir de
+Gera o seed local dos custos estimados da Rentabilidade da Homologação a partir de
 docs/design/dados-ficticios.json, a massa oficial (demanda 028). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_rentabilidade.py
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__viagens_ficticias_rentabilidade.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 # Namespace do seed dos contratos: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE_CONTRATOS = uuid.UUID("c7a3e9b1-5d24-4f6a-8b0e-2f9d1c4e7a35")  # gerar_seed_contratos.py
 NAMESPACE_RENTABILIDADE = uuid.UUID("5e1d7c3a-9b2f-4a68-8c4e-3f0a6b2d9e71")
@@ -121,14 +121,14 @@ def main():
     nomes = ", ".join(c for c, _ in COLUNAS)
     sql = (
         "-- Gerado por scripts/gerar_seed_rentabilidade.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Custos estimados fictícios da Irmãos Lessa por contrato, só no perfil \"local\" (028): só os custos (RN-4),\n"
+        "-- Custos estimados fictícios da Homologação por contrato, só no perfil \"local\" (028): só os custos (RN-4),\n"
         "-- competência no mês anterior ao de hoje. A receita vem da medição na leitura (RN-2).\n"
         "-- Desde a 030c, também a frota por tipo de veículo e as premissas de referência (RN-1).\n"
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "INSERT INTO movia.rentabilidade_custo (id, empresa_id, contrato_id, competencia, combustivel, motoristas,\n"
         "                                       manutencao, veiculos, motoristas_alocados, km_estimado)\n"
-        f"SELECT r.id, '{EMPRESA_IML}', r.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,\n"
+        f"SELECT r.id, '{EMPRESA_HML}', r.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,\n"
         "       r.combustivel, r.motoristas, r.manutencao, r.veiculos, r.motoristas_alocados, r.km_estimado\n"
         "  FROM (SELECT '${diaDaMassa}'::date AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
@@ -141,7 +141,7 @@ def main():
         "    km_estimado = EXCLUDED.km_estimado;\n\n"
         "-- 030c, RN-1: a frota estimada de cada contrato por tipo de veículo.\n"
         "INSERT INTO movia.rentabilidade_frota (id, empresa_id, contrato_id, competencia, tipo_veiculo, quantidade, km)\n"
-        f"SELECT f.id, '{EMPRESA_IML}', f.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,\n"
+        f"SELECT f.id, '{EMPRESA_HML}', f.contrato_id, (date_trunc('month', dia.d) - interval '1 month')::date,\n"
         "       f.tipo_veiculo, f.quantidade, f.km\n"
         "  FROM (SELECT '${diaDaMassa}'::date AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
@@ -152,7 +152,7 @@ def main():
         "    tipo_veiculo = EXCLUDED.tipo_veiculo, quantidade = EXCLUDED.quantidade, km = EXCLUDED.km;\n\n"
         "-- 030c, RN-1: as premissas de referência da competência.\n"
         f"INSERT INTO movia.rentabilidade_premissa (id, empresa_id, competencia, {colunas_das_premissas})\n"
-        f"SELECT '{id_premissa}'::uuid, '{EMPRESA_IML}', (date_trunc('month', dia.d) - interval '1 month')::date,\n"
+        f"SELECT '{id_premissa}'::uuid, '{EMPRESA_HML}', (date_trunc('month', dia.d) - interval '1 month')::date,\n"
         f"       {valores_das_premissas}\n"
         "  FROM (SELECT '${diaDaMassa}'::date AS d) dia\n"
         "ON CONFLICT (id) DO UPDATE SET\n"
