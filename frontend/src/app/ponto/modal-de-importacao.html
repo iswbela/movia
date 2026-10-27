@@ -47,6 +47,7 @@
                 }
               </span>
             </div>
+            <div><strong>{{ milhar(r.emMesFechado ?? 0) }}</strong><span>em mês fechado</span></div>
           </div>
           @if (etapa() === 'feito') {
             <p class="aviso-box ok" role="status">
@@ -57,6 +58,9 @@
               >Resultado da leitura de <b>{{ r.arquivo }}</b>. Nada foi gravado ainda.
               @if (r.naoReconhecidas > 0) {
                 As batidas dos CPFs não reconhecidos não serão gravadas.
+              }
+              @if ((r.emMesFechado ?? 0) > 0) {
+                As batidas de mês fechado também não: para importá-las, o administrador precisa reabrir o mês.
               }
             </span>
           }

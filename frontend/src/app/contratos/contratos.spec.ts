@@ -160,12 +160,14 @@ describe('Lista de contratos (demanda 014a)', () => {
     const tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     http.expectOne('/api/contratos').flush(LISTA);
+    http.expectOne('/api/contratos/clientes').flush([]);
     await atualizar(fixture);
 
     expect(tela.querySelector('.total')!.textContent!.trim()).toBe('2 contratos');
-    const celulas = Array.from(tela.querySelectorAll('tbody tr')[0].querySelectorAll('td')).map(
-      (td) => td.textContent!.replace(/\s+/g, ' ').trim(),
-    );
+    // A última coluna é a do "⋯" de quem pode alterar (014c).
+    const celulas = Array.from(tela.querySelectorAll('tbody tr')[0].querySelectorAll('td'))
+      .slice(0, 7)
+      .map((td) => td.textContent!.replace(/\s+/g, ' ').trim());
     expect(celulas).toEqual([
       'CT-2024-007',
       'Mineração Pedra AltaItabirito/MG',
@@ -196,7 +198,10 @@ describe('Lista de contratos (demanda 014a)', () => {
     const fixture = TestBed.createComponent(ListaDeContratos);
     const tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    // A 014c carrega contratos e clientes juntos: a falha de um cancela o outro.
+    const clientes = http.expectOne('/api/contratos/clientes');
     http.expectOne('/api/contratos').flush({}, { status: 500, statusText: 'erro' });
+    expect(clientes.cancelled).toBe(true);
     await atualizar(fixture);
     expect(texto(tela)).toContain('Não foi possível carregar os contratos.');
     (
@@ -205,6 +210,7 @@ describe('Lista de contratos (demanda 014a)', () => {
       ) as HTMLElement
     ).click();
     http.expectOne('/api/contratos').flush([]);
+    http.expectOne('/api/contratos/clientes').flush([]);
     await atualizar(fixture);
     expect(texto(tela)).toContain('Nenhum contrato cadastrado ainda.');
     http.verify();
@@ -283,8 +289,8 @@ describe('Ficha do contrato (demanda 014a)', () => {
   it('CA-2: a aba Turnos e dias mostra A, B e C e "todos os dias"; abas sem dados ficam "Em breve"', async () => {
     const { tela, router, fixture, http } = await montar('diretor', CT_2024_007, 'turnos');
     expect(dado(tela, 'Turno A')).toBe('06:00–14:00');
-    expect(dado(tela, 'Turno C')).toBe('22:00–06:00');
-    expect(dado(tela, 'Dias de operação')).toBe('todos os dias');
+    expect(dado(tela, 'Turno C')).toBe('22:00–06:00 termina no dia seguinte');
+    expect(dado(tela, 'Dias de operação')).toBe('Todos os dias');
 
     (
       Array.from(tela.querySelectorAll('.abas .aba')).find((a) =>

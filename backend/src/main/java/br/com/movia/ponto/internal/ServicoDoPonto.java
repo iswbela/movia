@@ -56,9 +56,10 @@ class ServicoDoPonto {
 	/**
 	 * O resultado da leitura de um AFD (prévia) ou da importação.
 	 * @param naoReconhecidas batidas de CPFs fora do cadastro, que não são gravadas
+	 * @param emMesFechado batidas novas de um mês fechado, recusadas (047d, RN-2)
 	 */
 	record Resultado(String arquivo, int lidas, int novas, int repetidas, int naoReconhecidas,
-			List<NaoReconhecido> naoReconhecidos) {
+			List<NaoReconhecido> naoReconhecidos, int emMesFechado) {
 	}
 
 	record UltimaImportacao(Instant quando, String autor, String arquivo, int lidas, int novas, int repetidas,
@@ -86,8 +87,9 @@ class ServicoDoPonto {
 	record InfracaoRecente(UUID motorista, String nome, LocalDate dia, String tipo, String selo, String frase) {
 	}
 
+	/** @param situacao aberto ou fechado, com quem e quando fechou (047d) */
 	record Mes(String mes, boolean temBatidas, UltimaImportacao ultimaImportacao, RegrasNaTela regras,
-			List<Totais> motoristas) {
+			List<Totais> motoristas, TravaDoMes.Situacao situacao) {
 	}
 
 	/**
@@ -149,7 +151,26 @@ class ServicoDoPonto {
 			boolean foraDoPonto, List<String> riscadas, List<InfracaoNaTela> infracoes) {
 	}
 
-	record Espelho(String mes, RegrasNaTela regras, Totais totais, List<DiaNaTela> dias) {
+	record Espelho(String mes, RegrasNaTela regras, Totais totais, List<DiaNaTela> dias,
+			TravaDoMes.Situacao situacao) {
+	}
+
+	/** Um motorista no mês calculado: os totais da lista e, quando pedidos, os dias do espelho (047d, planilha). */
+	record MotoristaNoMes(Totais totais, List<DiaNaTela> dias) {
+	}
+
+	/** O mês calculado, o mesmo da lista: a planilha da 047d bate com a tela (CA-5). */
+	record MesCalculado(Regras regras, RegrasNaTela regrasNaTela, boolean temBatidas,
+			List<MotoristaNoMes> motoristas) {
+
+		int incompletos() {
+			return motoristas.stream().mapToInt(m -> m.totais().incompletos()).sum();
+		}
+
+		int infracoes() {
+			return motoristas.stream().mapToInt(m -> m.totais().infracoes()).sum();
+		}
+
 	}
 
 	private record Motorista(UUID id, String nome, String cpf) {
@@ -182,29 +203,44 @@ class ServicoDoPonto {
 
 	Mes mes(YearMonth mes) {
 		return transacao.execute(s -> {
-			Regras r = regras.ler();
-			int descanso = fadiga.ler().descanso();
-			LocalDate inicio = mes.atDay(1);
-			LocalDate fim = mes.atEndOfMonth();
-			Map<UUID, List<Instant>> batidas = new HashMap<>();
-			batidas(null, inicio, fim).forEach((m, todas) -> batidas.put(m, AjustesDoPonto.validas(todas)));
-			Map<UUID, List<Viagem>> viagens = viagens(null, inicio, fim);
-			boolean temBatidas = batidas.values()
-				.stream()
-				.flatMap(List::stream)
-				.anyMatch(b -> !CalculoDoPonto.dia(b).isBefore(inicio) && !CalculoDoPonto.dia(b).isAfter(fim));
-			List<Totais> linhas = new ArrayList<>();
-			if (temBatidas) {
-				for (Motorista m : motoristas(null)) {
-					List<Dia> dias = CalculoDoPonto.espelho(inicio, fim, batidas.getOrDefault(m.id(), List.of()),
-							viagens.getOrDefault(m.id(), List.of()), r, descanso);
-					if (dias.stream().anyMatch(d -> d.comBatida() || !d.viagens().isEmpty())) {
-						linhas.add(totais(m, dias));
-					}
+			MesCalculado c = calcular(mes, false);
+			return new Mes(mes.toString(), c.temBatidas(), ultimaImportacao(mes.atDay(1), mes.atEndOfMonth()),
+					c.regrasNaTela(), c.motoristas().stream().map(MotoristaNoMes::totais).toList(),
+					trava.situacao(mes));
+		});
+	}
+
+	/**
+	 * A lista do mês: entram os motoristas com batida ou viagem realizada no mês, e só se o mês tem alguma batida.
+	 * Roda na transação de quem chama (a lista, o fechamento e a planilha da 047d).
+	 * @param comDias também os dias do espelho de cada motorista (a segunda aba da planilha)
+	 */
+	MesCalculado calcular(YearMonth mes, boolean comDias) {
+		Regras r = regras.ler();
+		int descanso = fadiga.ler().descanso();
+		LocalDate inicio = mes.atDay(1);
+		LocalDate fim = mes.atEndOfMonth();
+		Map<UUID, List<Batida>> todas = batidas(null, inicio, fim);
+		Map<UUID, List<Instant>> batidas = new HashMap<>();
+		todas.forEach((m, doMotorista) -> batidas.put(m, AjustesDoPonto.validas(doMotorista)));
+		Map<UUID, List<Viagem>> viagens = viagens(null, inicio, fim);
+		boolean temBatidas = batidas.values()
+			.stream()
+			.flatMap(List::stream)
+			.anyMatch(b -> !CalculoDoPonto.dia(b).isBefore(inicio) && !CalculoDoPonto.dia(b).isAfter(fim));
+		List<MotoristaNoMes> linhas = new ArrayList<>();
+		if (temBatidas) {
+			for (Motorista m : motoristas(null)) {
+				List<Dia> dias = CalculoDoPonto.espelho(inicio, fim, batidas.getOrDefault(m.id(), List.of()),
+						viagens.getOrDefault(m.id(), List.of()), r, descanso);
+				if (dias.stream().anyMatch(d -> d.comBatida() || !d.viagens().isEmpty())) {
+					List<Batida> suas = todas.getOrDefault(m.id(), List.of());
+					linhas.add(new MotoristaNoMes(totais(m, dias),
+							comDias ? dias.stream().map(d -> naTela(d, suas)).toList() : List.of()));
 				}
 			}
-			return new Mes(mes.toString(), temBatidas, ultimaImportacao(inicio, fim), naTela(r), linhas);
-		});
+		}
+		return new MesCalculado(r, naTela(r), temBatidas, linhas);
 	}
 
 	// --- Espelho (CA-4, CA-5 e CA-6) ---
@@ -219,7 +255,7 @@ class ServicoDoPonto {
 			List<Dia> dias = CalculoDoPonto.espelho(inicio, fim, AjustesDoPonto.validas(todas),
 					viagens(motoristaId, inicio, fim).getOrDefault(motoristaId, List.of()), r, fadiga.ler().descanso());
 			return new Espelho(mes.toString(), naTela(r), totais(m, dias),
-					dias.stream().map(d -> naTela(d, todas)).toList());
+					dias.stream().map(d -> naTela(d, todas)).toList(), trava.situacao(mes));
 		});
 	}
 
@@ -317,6 +353,8 @@ class ServicoDoPonto {
 		String textoFinal = texto;
 		String autor = usuario.adminDoSistema() ? "Equipe Movia" : usuario.nome();
 		return transacao.execute(s -> {
+			// Espera um fechamento do mês em curso (047d); depois, a conferência abaixo já vê o mês fechado.
+			trava.compartilhar();
 			// Um ajuste por vez em cada motorista: a conferência do alvo e a gravação não se cruzam.
 			jdbc.sql("select pg_advisory_xact_lock(hashtextextended(?, 0))")
 				.param("ponto_ajuste:" + motoristaId)
@@ -530,7 +568,7 @@ class ServicoDoPonto {
 		return transacao.execute(s -> {
 			Conferencia c = conferir(afd);
 			return new Resultado(arquivo, afd.marcacoes().size(), c.novas().size(), c.repetidas(),
-					c.naoReconhecidas(), c.naoReconhecidos());
+					c.naoReconhecidas(), c.naoReconhecidos(), c.emMesFechado());
 		});
 	}
 
@@ -542,6 +580,8 @@ class ServicoDoPonto {
 		UUID empresa = EmpresaContexto.atual()
 			.orElseThrow(() -> new IllegalStateException("Importação do ponto sem empresa"));
 		return transacao.execute(s -> {
+			// Espera um fechamento em curso (047d): as batidas de um mês que acabou de fechar já são recusadas.
+			trava.compartilhar();
 			Conferencia c = conferir(afd);
 			UUID id = UUID.randomUUID();
 			LocalDate primeiro = afd.marcacoes().stream().map(x -> CalculoDoPonto.dia(x.quando())).min(LocalDate::compareTo)
@@ -566,17 +606,18 @@ class ServicoDoPonto {
 			jdbc.sql("""
 					insert into movia.ponto_importacao (id, empresa_id, arquivo, relogio_serie, importada_por,
 					    importada_por_nome, primeiro_dia, ultimo_dia, lidas, novas, repetidas, nao_reconhecidas,
-					    nao_reconhecidos)
-					values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb))""")
+					    nao_reconhecidos, em_mes_fechado)
+					values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?)""")
 				.params(id, empresa, arquivo, afd.serie(), usuario.usuarioId(), autor, primeiro, ultimo,
-						afd.marcacoes().size(), novas, repetidas, c.naoReconhecidas(), json(c.naoReconhecidos()))
+						afd.marcacoes().size(), novas, repetidas, c.naoReconhecidas(), json(c.naoReconhecidos()),
+						c.emMesFechado())
 				.update();
 			Resultado resultado = new Resultado(arquivo, afd.marcacoes().size(), novas, repetidas, c.naoReconhecidas(),
-					c.naoReconhecidos());
+					c.naoReconhecidos(), c.emMesFechado());
 			registro.registrar(ENTIDADE, id, Operacao.CRIACAO, List.of(),
 					Map.of("arquivo", arquivo, "lidas", String.valueOf(resultado.lidas()), "novas",
 							String.valueOf(novas), "repetidas", String.valueOf(repetidas), "naoReconhecidas",
-							String.valueOf(c.naoReconhecidas())));
+							String.valueOf(c.naoReconhecidas()), "emMesFechado", String.valueOf(c.emMesFechado())));
 			return resultado;
 		});
 	}
@@ -585,11 +626,15 @@ class ServicoDoPonto {
 	}
 
 	private record Conferencia(List<Nova> novas, int repetidas, int naoReconhecidas,
-			List<NaoReconhecido> naoReconhecidos) {
+			List<NaoReconhecido> naoReconhecidos, int emMesFechado) {
 	}
 
-	/** Separa as marcações em novas, repetidas (já gravadas ou repetidas no arquivo) e não reconhecidas. */
+	/**
+	 * Separa as marcações em novas, repetidas (já gravadas ou repetidas no arquivo), não reconhecidas e, das novas,
+	 * as de um mês fechado (047d, RN-2), que não entram. O mês da batida é o do dia dela no horário de Brasília.
+	 */
 	private Conferencia conferir(LeitorDeAfd.Arquivo afd) {
+		Map<YearMonth, Boolean> fechado = new HashMap<>();
 		Map<String, UUID> porCpf = new HashMap<>();
 		motoristas(null).forEach(m -> porCpf.put(m.cpf(), m.id()));
 		Set<Long> gravados = new HashSet<>(jdbc.sql("select nsr from movia.ponto_batida where relogio_serie = ?")
@@ -599,6 +644,7 @@ class ServicoDoPonto {
 		List<Nova> novas = new ArrayList<>();
 		int repetidas = 0;
 		int naoReconhecidas = 0;
+		int emMesFechado = 0;
 		Map<String, Integer> desconhecidos = new LinkedHashMap<>();
 		for (Marcacao m : afd.marcacoes()) {
 			UUID motorista = porCpf.get(m.cpf());
@@ -609,6 +655,9 @@ class ServicoDoPonto {
 			else if (!gravados.add(m.nsr())) {
 				repetidas++;
 			}
+			else if (fechado.computeIfAbsent(YearMonth.from(CalculoDoPonto.dia(m.quando())), x -> !trava.aberto(x))) {
+				emMesFechado++;
+			}
 			else {
 				novas.add(new Nova(motorista, m));
 			}
@@ -617,7 +666,7 @@ class ServicoDoPonto {
 			.stream()
 			.map(e -> new NaoReconhecido(e.getKey(), e.getValue()))
 			.toList();
-		return new Conferencia(novas, repetidas, naoReconhecidas, lista);
+		return new Conferencia(novas, repetidas, naoReconhecidas, lista, emMesFechado);
 	}
 
 	private static LeitorDeAfd.Arquivo ler(byte[] conteudo) {

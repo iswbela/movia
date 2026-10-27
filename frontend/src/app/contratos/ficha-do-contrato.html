@@ -51,14 +51,26 @@
               ><span aria-hidden="true">›</span>
               <b aria-current="page">{{ c.numero }}</b>
             </nav>
-            <span [class]="'situacao ' + c.situacao.toLowerCase()">{{
-              rotuloDaSituacao[c.situacao]
-            }}</span>
+            @if (situacao(); as s) {
+              <span [class]="'situacao ' + s.tom"><span class="icone" aria-hidden="true"></span>{{ s.texto }}</span>
+            }
+            @if (podeAlterar()) {
+              <div class="acoes-da-ficha">
+                @if (podeCancelarEncerramento()) {
+                  <button type="button" class="botao-contorno" (click)="cancelarEncerramento()">
+                    Cancelar encerramento
+                  </button>
+                } @else if (podeEncerrar()) {
+                  <button type="button" class="botao-contorno" (click)="encerrar()">Encerrar contrato</button>
+                }
+                <button type="button" class="botao-vermelho" (click)="editarContrato()">Editar contrato</button>
+              </div>
+            }
           </div>
 
           <div class="acoes">
             <nav class="abas" aria-label="Seções do contrato">
-              @for (a of abas; track a.chave) {
+              @for (a of abas(); track a.chave) {
                 <button
                   type="button"
                   class="aba"
@@ -85,6 +97,44 @@
 
             @if (emBreve()) {
               <p class="em-breve" role="status">Em breve.</p>
+            } @else if (abaAtual() === 'historico') {
+              <section class="historico" aria-labelledby="mv-titulo-historico">
+                <h2 id="mv-titulo-historico" class="secao">Histórico de alterações</h2>
+                @for (entrada of historico(); track $index) {
+                  <div class="entrada">
+                    <span class="quem">
+                      @if (entrada.entidade === 'cliente') {
+                        <span class="selo-cliente">Cliente</span>
+                      }
+                      {{ entrada.autorNome }} · {{ dataEHora(entrada.ocorridoEm) }}</span
+                    >
+                    @for (linha of linhasDaEntrada(entrada); track $index) {
+                      <b class="o-que">{{ linha }}</b>
+                    }
+                  </div>
+                }
+                @switch (estadoDoHistorico()) {
+                  @case ('carregando') {
+                    <div class="entrada esqueleto" aria-busy="true" aria-label="Carregando o histórico">
+                      <span class="barra"></span><span class="barra curta"></span>
+                    </div>
+                  }
+                  @case ('erro') {
+                    <div class="entrada" role="alert">
+                      <span>Não foi possível carregar o histórico.</span>
+                      <button type="button" class="link" (click)="recarregarHistorico()">Tentar de novo</button>
+                    </div>
+                  }
+                  @default {
+                    @if (historico().length === 0) {
+                      <p class="vazio">Nenhuma alteração registrada desde o cadastro.</p>
+                    }
+                    @if (temMaisHistorico()) {
+                      <button type="button" class="ver-mais" (click)="verMaisAntigas()">Ver mais antigas</button>
+                    }
+                  }
+                }
+              </section>
             } @else if (abaAtual() === 'passageiros') {
               <mv-passageiros-do-contrato [contrato]="c.id" />
             } @else if (abaAtual() === 'linhas') {
@@ -126,16 +176,26 @@
                 @for (t of c.turnos; track t.codigo) {
                   <div>
                     <dt>Turno {{ t.codigo }}</dt>
-                    <dd>{{ t.inicio }}–{{ t.fim }}</dd>
+                    <dd>
+                      {{ t.inicio }}–{{ t.fim }}
+                      @if (terminaNoDiaSeguinte(t)) {
+                        <span class="apoio">termina no dia seguinte</span>
+                      }
+                    </dd>
                   </div>
                 }
                 <div>
                   <dt>Dias de operação</dt>
-                  <dd>{{ c.diasDeOperacao }}</dd>
+                  <dd>{{ maiuscula(c.diasDeOperacao) }}</dd>
                 </div>
               </dl>
             } @else if (resumo(); as r) {
-              <h2 class="secao">Cliente</h2>
+              <div class="titulo-da-secao">
+                <h2 class="secao">Cliente</h2>
+                @if (podeAlterar() && c.cliente.ativo !== false) {
+                  <button type="button" class="link" (click)="editarCliente()">Editar cliente</button>
+                }
+              </div>
               <dl class="dados">
                 <div>
                   <dt>Cliente</dt>
@@ -149,30 +209,50 @@
                   <dt>Cidade</dt>
                   <dd>{{ c.cliente.cidade ?? '—' }}</dd>
                 </div>
-                <div>
-                  <dt>Contato</dt>
-                  <dd>
-                    {{ c.cliente.contatoNome ?? '—' }}
-                    @if (c.cliente.contatoCargo) {
-                      <span class="apoio">{{ c.cliente.contatoCargo }}</span>
-                    }
-                  </dd>
-                </div>
-                <div>
-                  <dt>Telefone</dt>
-                  <dd>{{ c.cliente.contatoTelefone ?? '—' }}</dd>
-                </div>
-                <div>
-                  <dt>E-mail</dt>
-                  <dd>{{ c.cliente.contatoEmail ?? '—' }}</dd>
-                </div>
+                @if (temContato()) {
+                  <div>
+                    <dt>Contato</dt>
+                    <dd>
+                      {{ c.cliente.contatoNome ?? '—' }}
+                      @if (c.cliente.contatoCargo) {
+                        <span class="apoio">{{ c.cliente.contatoCargo }}</span>
+                      }
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Telefone</dt>
+                    <dd>{{ c.cliente.contatoTelefone ?? '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>E-mail</dt>
+                    <dd>{{ c.cliente.contatoEmail ?? '—' }}</dd>
+                  </div>
+                }
               </dl>
+              @if (!temContato()) {
+                <p class="vazio">Nenhum contato a avisar cadastrado.</p>
+              }
 
               <h2 class="secao">Contrato</h2>
               <dl class="dados">
                 <div>
                   <dt>Vigência</dt>
                   <dd>{{ dataBr(c.vigenciaInicio) }} a {{ dataBr(c.vigenciaFim) }}</dd>
+                </div>
+                @if (c.encerramento) {
+                  <div>
+                    <dt>Encerramento</dt>
+                    <dd>
+                      {{ dataBr(c.encerramento) }}
+                      @if (c.motivoDoEncerramento) {
+                        <span class="apoio">{{ c.motivoDoEncerramento }}</span>
+                      }
+                    </dd>
+                  </div>
+                }
+                <div>
+                  <dt>Dias de operação</dt>
+                  <dd>{{ maiuscula(c.diasDeOperacao) }}</dd>
                 </div>
                 <div>
                   <dt>Tolerância de atraso</dt>

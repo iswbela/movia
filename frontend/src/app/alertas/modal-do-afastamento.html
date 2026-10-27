@@ -1,0 +1,132 @@
+<div class="modal" role="document">
+  <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
+  <header class="cabecalho">
+    <span class="icone" aria-hidden="true">
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="8.5" cy="7" r="4" />
+        <line x1="18" y1="8" x2="23" y2="13" />
+        <line x1="23" y1="8" x2="18" y2="13" />
+      </svg>
+    </span>
+    <div class="titulos">
+      <h2 id="mv-titulo-afastar">Afastar {{ nome() }}</h2>
+      @if (previa(); as p) {
+        <p class="sub">{{ p.documento }}</p>
+      }
+    </div>
+  </header>
+
+  @if (mudou(); as m) {
+    <p class="mudou" role="status">{{ m }}</p>
+  }
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <div class="esqueleto" aria-busy="true" aria-label="Calculando as trocas">
+        @for (i of [1, 2, 3]; track i) {
+          <span></span>
+        }
+      </div>
+    }
+    @case ('erro') {
+      <div class="erro" role="alert">
+        <p>{{ NAO_CALCULOU }}</p>
+        <button type="button" class="secundario" (click)="carregar()">Tentar de novo</button>
+      </div>
+    }
+    @default {
+      @if (previa(); as p) {
+        @if (p.emViagem; as e) {
+          <div class="faixa">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <p>
+              <b>{{ p.motorista }} está dirigindo agora</b> na viagem {{ e.numero }} da linha
+              {{ e.linha + (e.chegada ? ', com chegada às ' + e.chegada : '') }}. O afastamento vale
+              <b>depois da chegada</b>, sem interromper a viagem.
+            </p>
+          </div>
+        }
+
+        <h3>Viagens de hoje · {{ p.viagens.length }}</h3>
+        @if (p.viagens.length === 0) {
+          <p class="nenhuma">{{ p.nenhuma }}</p>
+        } @else {
+          <ul class="viagens" aria-label="Viagens de hoje">
+            @for (v of p.viagens; track v.id) {
+              <li>
+                <span class="quando">Hoje {{ v.saida }}</span>
+                <span class="descricao">{{ descricaoDaViagem(v) }}</span>
+                @if (v.substituto; as s) {
+                  <span class="pilula">{{ s.nome }}</span>
+                } @else {
+                  <span class="pilula sem">Sem substituto</span>
+                }
+              </li>
+            }
+          </ul>
+          @if (p.semSubstituto) {
+            <p class="sem-substituto" role="alert">
+              {{ p.semSubstituto }}
+              <a routerLink="/escala" (click)="fechar()">Abrir a Escala</a>
+            </p>
+          }
+          <p class="nota">
+            Sugestão da escala: quem pode dirigir e está livre no horário. Dá para trocar depois na
+            Escala.
+          </p>
+        }
+        <p class="nota">
+          Viagens de amanhã em diante não entram: enquanto o documento estiver vencido, a escala de
+          cada dia mostra as viagens dele como conflito.
+        </p>
+
+        @if (p.mensagem) {
+          <h3>Mensagens prontas</h3>
+          <div class="mensagem" aria-label="Prévia da mensagem">
+            <b>Para {{ p.motorista }}:</b> {{ p.mensagem }}
+          </div>
+          <p class="nota">{{ nota() }}</p>
+        }
+      }
+    }
+  }
+
+  @if (falha(); as f) {
+    <p class="falha" role="alert">{{ f }}</p>
+  }
+  <div class="acoes">
+    <button type="button" class="secundario" (click)="fechar()">Cancelar</button>
+    <button
+      type="button"
+      class="principal"
+      [disabled]="!podeConfirmar()"
+      [attr.aria-busy]="gravando()"
+      (click)="confirmar()"
+    >
+      {{ previa()?.botao ?? 'Afastar' }}
+    </button>
+  </div>
+</div>

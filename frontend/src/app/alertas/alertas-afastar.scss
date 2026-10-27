@@ -1,0 +1,42 @@
+/* Linha de Alertas com "Afastar" (044, design Afastar-alertas), sobre os estilos de alertas.scss. */
+.alerta {
+  /* 044 (design Afastar-alertas): o principal vermelho da marca, cantos de 10 px e 40 px de altura. */
+  .afastar {
+    min-height: 40px;
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--mv-cor-marca);
+    color: var(--mv-cor-branco);
+    font: 600 14px/1.5 var(--mv-fonte);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--mv-cor-marca-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mv-cor-marca);
+      outline-offset: 2px;
+    }
+  }
+
+  /* 044, RN-2 e RN-9: a situação de hoje ao lado do chip (13 px, cinza) e o selo grafite. */
+  .contexto-de-hoje {
+    display: inline-block;
+    margin: 6px 0 0 8px;
+    font: 400 13px/1.5 var(--mv-fonte);
+    color: var(--mv-lista-apoio);
+  }
+
+  .selo-afastado {
+    display: inline-block;
+    margin: 6px 0 0 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--mv-afastar-selo);
+    color: var(--mv-cor-branco);
+    font: 600 12px/1.5 var(--mv-fonte);
+  }
+}

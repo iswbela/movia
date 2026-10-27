@@ -352,22 +352,9 @@ class SolucaoSugerida {
 				substituto = textoDoSubstituto(q, campo, um, afetadas);
 			}
 			else {
-				Map<UUID, UUID> escolhidos = new HashMap<>();
-				for (ViagemDoDia v : afetadas) {
-					Candidato c = candidatos(q, campo, List.of(v)).stream()
-						.filter(x -> x.grupo() == Grupo.APTO)
-						.filter(x -> afetadas.stream()
-							.noneMatch(o -> o != v && x.id().equals(escolhidos.get(o.id())) && o.cruza(v)))
-						.findFirst()
-						.orElse(null);
-					if (c == null) {
-						porViagem.clear();
-						semSubstituto = (campo == Campo.VEICULO ? "Nenhum ônibus livre" : "Nenhum motorista livre")
-								+ " atende estas viagens. Troque pela Escala.";
-						break;
-					}
-					escolhidos.put(v.id(), c.id());
-					porViagem.put(v.id(), new Substituto(c.id(), c.rotulo(), rotulo(q, campo, c.id()), c.descricao()));
+				porViagem.putAll(umPorViagem(q, campo, afetadas));
+				if (porViagem.isEmpty()) {
+					semSubstituto = semSubstituto(campo);
 				}
 			}
 		}
@@ -418,6 +405,57 @@ class SolucaoSugerida {
 				abrirConserto, aosMotoristas, aoCliente, aberto, CalculoDosCandidatos.hora(agora),
 				referencia(lido, alvo, quem, afetadas, agora), alertasDosDocumentos(campo, afetadas, hoje),
 				List.copyOf(aptos));
+	}
+
+	/**
+	 * RN-4: o substituto da 015b de cada viagem afetada, um só para todas quando um apto atende a todas; senão, um
+	 * por viagem. Vazio quando alguma viagem fica sem substituto (ou sem viagem). A 044 usa a mesma conta para as
+	 * viagens do motorista afastado pelo alerta.
+	 */
+	static Map<UUID, Substituto> substitutos(Quadro q, Campo campo, List<ViagemDoDia> afetadas) {
+		if (afetadas.isEmpty()) {
+			return Map.of();
+		}
+		Candidato um = candidatos(q, campo, afetadas).stream()
+			.filter(c -> c.grupo() == Grupo.APTO)
+			.findFirst()
+			.orElse(null);
+		if (um == null) {
+			return umPorViagem(q, campo, afetadas);
+		}
+		Substituto s = new Substituto(um.id(), um.rotulo(), rotulo(q, campo, um.id()), motivo(q, campo, um, afetadas));
+		Map<UUID, Substituto> porViagem = new LinkedHashMap<>();
+		afetadas.forEach(v -> porViagem.put(v.id(), s));
+		return porViagem;
+	}
+
+	/** "Nenhum motorista livre atende estas viagens. Troque pela Escala." (RN-4). */
+	static String semSubstituto(Campo campo) {
+		return (campo == Campo.VEICULO ? "Nenhum ônibus livre" : "Nenhum motorista livre")
+				+ " atende estas viagens. Troque pela Escala.";
+	}
+
+	/**
+	 * Sem um apto para todas: o primeiro apto de cada viagem que não esteja escolhido para outra no mesmo horário.
+	 * Vazio quando alguma fica sem substituto.
+	 */
+	private static Map<UUID, Substituto> umPorViagem(Quadro q, Campo campo, List<ViagemDoDia> afetadas) {
+		Map<UUID, Substituto> porViagem = new LinkedHashMap<>();
+		Map<UUID, UUID> escolhidos = new HashMap<>();
+		for (ViagemDoDia v : afetadas) {
+			Candidato c = candidatos(q, campo, List.of(v)).stream()
+				.filter(x -> x.grupo() == Grupo.APTO)
+				.filter(x -> afetadas.stream()
+					.noneMatch(o -> o != v && x.id().equals(escolhidos.get(o.id())) && o.cruza(v)))
+				.findFirst()
+				.orElse(null);
+			if (c == null) {
+				return Map.of();
+			}
+			escolhidos.put(v.id(), c.id());
+			porViagem.put(v.id(), new Substituto(c.id(), c.rotulo(), rotulo(q, campo, c.id()), c.descricao()));
+		}
+		return porViagem;
 	}
 
 	/** "Usar o ônibus 1007 nas 3 viagens" ou "Usar o motorista Adriano Gomes na viagem 015". */
@@ -784,7 +822,7 @@ class SolucaoSugerida {
 	}
 
 	/** A viagem como fica depois da troca, para a prévia da 015c. */
-	private static ViagensDaEmpresa.Resumo comSubstituto(ViagensDaEmpresa.Resumo r, Campo campo, Substituto s) {
+	static ViagensDaEmpresa.Resumo comSubstituto(ViagensDaEmpresa.Resumo r, Campo campo, Substituto s) {
 		boolean doVeiculo = campo == Campo.VEICULO;
 		return new ViagensDaEmpresa.Resumo(r.id(), r.numero(), r.codigo(), r.data(), r.saidaPrevista(),
 				r.chegadaPrevista(), r.saidaReal(), r.contratoId(), r.contrato(), r.clienteId(), r.cliente(), r.linhaId(),

@@ -115,6 +115,10 @@ export class ModalDeImportacaoDoPonto implements AfterViewInit {
             r.naoReconhecidas === 1 ? 'batida' : 'batidas'
           })`,
     );
+    const fechado = r.emMesFechado ?? 0;
+    if (fechado > 0) {
+      partes.push(`${milhar(fechado)} em mês fechado`);
+    }
     return partes.join(' · ');
   }
 

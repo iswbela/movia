@@ -1,0 +1,520 @@
+<form class="painel" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <header class="cabecalho">
+    <h2 id="mv-titulo-painel">{{ titulo }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="cancelar()">×</button>
+  </header>
+
+  <nav class="passos tres" aria-label="Passos do contrato">
+    @for (p of [1, 2, 3]; track p) {
+      <button
+        type="button"
+        class="passo"
+        [class.feito]="passo() >= p"
+        [class.com-erro]="tentouSalvar() && temErroNoPasso($any(p))"
+        [attr.aria-current]="passo() === p ? 'step' : null"
+        (click)="irPara($any(p))"
+      >
+        <span class="barra" aria-hidden="true"></span>
+        {{ p === 1 ? '1. Contrato e turnos' : p === 2 ? '2. Cobrança e glosas' : '3. Exigências e reajuste' }}
+      </button>
+    }
+  </nav>
+
+  <!-- Passo 1: contrato e turnos (RN-10 e RN-11) -->
+  <div class="corpo" [hidden]="passo() !== 1">
+    <label class="campo" for="contrato-cliente">
+      Cliente
+      @if (edicao) {
+        <input id="contrato-cliente" class="so-leitura" readonly [value]="nomeDoCliente()" />
+        <span class="dica">O cliente do contrato não muda depois de cadastrado.</span>
+      } @else {
+        <select
+          id="contrato-cliente"
+          formControlName="cliente"
+          [attr.aria-invalid]="!!erroDe('cliente')"
+          (change)="digitou('cliente')"
+          (blur)="tocou('cliente')"
+        >
+          <option value="">Escolha o cliente</option>
+          @for (c of clientesAtivos; track c.id) {
+            <option [value]="c.id">{{ c.nome }}</option>
+          }
+        </select>
+      }
+      @if (erroDe('cliente'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+    <div class="grade">
+      <label class="campo">
+        Número
+        <input
+          formControlName="numero"
+          maxlength="20"
+          placeholder="Ex.: CT-2026-014"
+          [attr.aria-invalid]="!!erroDe('numero')"
+          (blur)="tocou('numero')"
+          (input)="digitou('numero')"
+        />
+        @if (erroDe('numero'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Objeto
+        <input formControlName="objeto" maxlength="200" placeholder="Ex.: Transporte de funcionários" />
+      </label>
+    </div>
+    <div class="grade">
+      <label class="campo">
+        Início da vigência
+        <input
+          type="date"
+          formControlName="vigenciaInicio"
+          [attr.aria-invalid]="!!erroDe('vigenciaInicio')"
+          (blur)="tocou('vigenciaInicio')"
+          (input)="digitou('vigenciaInicio')"
+        />
+        @if (erroDe('vigenciaInicio'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Fim da vigência
+        <input
+          type="date"
+          formControlName="vigenciaFim"
+          [attr.aria-invalid]="!!erroDe('vigenciaFim')"
+          (blur)="tocou('vigenciaFim')"
+          (input)="digitou('vigenciaFim')"
+        />
+        @if (erroDe('vigenciaFim'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+
+    <fieldset class="escolha">
+      <legend>Dias de operação</legend>
+      <div class="opcoes">
+        @for (d of dias; track d.valor) {
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="form.controls.dias.value.includes(d.valor)"
+            [attr.aria-pressed]="form.controls.dias.value.includes(d.valor)"
+            [attr.aria-label]="d.nome"
+            (click)="marcarDia(d.valor)"
+          >
+            {{ d.rotulo }}
+          </button>
+        }
+      </div>
+      @if (diasPorExtenso()) {
+        <span class="dica">{{ diasPorExtenso() }}</span>
+      }
+      @if (erroDe('diasDaSemana'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </fieldset>
+
+    <fieldset class="escolha" formArrayName="turnos">
+      <legend>Turnos</legend>
+      @for (t of turnos.controls; track t; let i = $index) {
+        <div class="linha-do-turno" [formGroupName]="i">
+          <label class="campo">
+            Código
+            <input
+              formControlName="codigo"
+              maxlength="10"
+              [attr.aria-label]="'Código do turno ' + (i + 1)"
+              [attr.aria-invalid]="!!erroDe('turnos.' + i + '.codigo')"
+              (input)="digitou('turnos.' + i + '.codigo')"
+              (blur)="tocou('turnos.' + i + '.codigo')"
+            />
+          </label>
+          <label class="campo">
+            Início
+            <input
+              type="time"
+              formControlName="inicio"
+              [attr.aria-label]="'Início do turno ' + (i + 1)"
+              [attr.aria-invalid]="!!erroDe('turnos.' + i + '.inicio')"
+              (input)="digitou('turnos.' + i + '.inicio')"
+              (blur)="tocou('turnos.' + i + '.inicio')"
+            />
+          </label>
+          <label class="campo">
+            Fim
+            <input
+              type="time"
+              formControlName="fim"
+              [attr.aria-label]="'Fim do turno ' + (i + 1)"
+              [attr.aria-invalid]="!!erroDe('turnos.' + i + '.fim')"
+              (input)="digitou('turnos.' + i + '.fim')"
+              (blur)="tocou('turnos.' + i + '.fim')"
+            />
+          </label>
+          <button
+            type="button"
+            class="remover"
+            [disabled]="turnoEmUso(i)"
+            [attr.title]="turnoEmUso(i) ? 'Este turno tem linhas, viagens ou passageiros ligados.' : null"
+            [attr.aria-label]="'Remover o turno ' + (t.controls.codigo.value || i + 1)"
+            (click)="removerTurno(i)"
+          >
+            Remover
+          </button>
+          <div class="notas-do-turno">
+            @if (terminaNoDiaSeguinte(i)) {
+              <span class="dica">termina no dia seguinte</span>
+            }
+            @if (turnoEmUso(i)) {
+              <span class="dica">Este turno tem linhas, viagens ou passageiros ligados.</span>
+            }
+            @for (c of ['codigo', 'inicio', 'fim']; track c) {
+              @if (erroDe('turnos.' + i + '.' + c); as erro) {
+                <span class="erro" role="alert">{{ erro }}</span>
+              }
+            }
+          </div>
+        </div>
+      }
+      <button type="button" class="link" (click)="incluirTurno()">Incluir turno</button>
+      @if (erroDe('turnos'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+      @if (mudouHorarioEmUso()) {
+        <p class="aviso-laranja" role="status">As viagens já marcadas não mudam de horário.</p>
+      }
+    </fieldset>
+  </div>
+
+  <!-- Passo 2: cobrança e glosas (RN-12) -->
+  <div class="corpo" [hidden]="passo() !== 2">
+    <fieldset class="escolha">
+      <legend>Forma de cobrança</legend>
+      <div class="opcoes">
+        @for (m of modelos; track m.valor) {
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="modelo() === m.valor"
+            [attr.aria-pressed]="modelo() === m.valor"
+            (click)="escolherModelo(m.valor)"
+          >
+            {{ m.rotulo }}
+          </button>
+        }
+      </div>
+      @if (erroDe('cobrancaModelo'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </fieldset>
+
+    @if (modelo() === 'fixo_mensal_por_veiculo') {
+      <fieldset class="escolha" formArrayName="veiculos">
+        <legend>Veículos contratados</legend>
+        @for (v of veiculos.controls; track v; let i = $index) {
+          <div class="linha-do-veiculo" [formGroupName]="i">
+            <label class="campo">
+              Tipo de veículo
+              <select formControlName="tipo" [attr.aria-invalid]="!!erroDe('veiculos.' + i + '.tipo')" (change)="digitou('veiculos.' + i + '.tipo')">
+                <option value="">Escolha</option>
+                @for (t of tipos; track t.valor) {
+                  <option [value]="t.valor">{{ t.rotulo }}</option>
+                }
+              </select>
+            </label>
+            <label class="campo">
+              Quantidade contratada
+              <input
+                formControlName="quantidade"
+                inputmode="numeric"
+                [attr.aria-invalid]="!!erroDe('veiculos.' + i + '.quantidade')"
+                (input)="digitou('veiculos.' + i + '.quantidade')"
+                (blur)="tocou('veiculos.' + i + '.quantidade')"
+              />
+            </label>
+            <label class="campo">
+              Valor mensal por veículo (R$)
+              <input
+                formControlName="valorMensal"
+                inputmode="decimal"
+                placeholder="0,00"
+                [attr.aria-invalid]="!!erroDe('veiculos.' + i + '.valorMensal')"
+                (input)="digitou('veiculos.' + i + '.valorMensal')"
+                (blur)="formatarValor(v.controls.valorMensal, 'veiculos.' + i + '.valorMensal')"
+              />
+            </label>
+            <button type="button" class="remover" [attr.aria-label]="'Remover o tipo ' + (i + 1)" (click)="removerVeiculo(i)">
+              Remover
+            </button>
+            <div class="notas-do-turno">
+              @for (c of ['tipo', 'quantidade', 'valorMensal']; track c) {
+                @if (erroDe('veiculos.' + i + '.' + c); as erro) {
+                  <span class="erro" role="alert">{{ erro }}</span>
+                }
+              }
+            </div>
+          </div>
+        }
+        @if (veiculos.length < 3) {
+          <button type="button" class="link" (click)="incluirVeiculo()">Adicionar tipo de veículo</button>
+        }
+        @if (erroDe('veiculos'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </fieldset>
+    } @else if (modelo() === 'por_viagem') {
+      <label class="campo">
+        Valor por viagem realizada (R$)
+        <input
+          formControlName="valorPorViagem"
+          inputmode="decimal"
+          placeholder="0,00"
+          [attr.aria-invalid]="!!erroDe('valorPorViagem')"
+          (input)="digitou('valorPorViagem')"
+          (blur)="formatarValor(form.controls.valorPorViagem, 'valorPorViagem')"
+        />
+        @if (erroDe('valorPorViagem'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    } @else if (modelo() === 'por_km') {
+      <div class="grade">
+        <label class="campo">
+          Valor por km (R$)
+          <input
+            formControlName="valorPorKm"
+            inputmode="decimal"
+            placeholder="0,00"
+            [attr.aria-invalid]="!!erroDe('valorPorKm')"
+            (input)="digitou('valorPorKm')"
+            (blur)="formatarValor(form.controls.valorPorKm, 'valorPorKm')"
+          />
+          @if (erroDe('valorPorKm'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+        <label class="campo">
+          Mínimo mensal (R$)
+          <input
+            formControlName="minimoMensal"
+            inputmode="decimal"
+            placeholder="Vazio = sem mínimo"
+            [attr.aria-invalid]="!!erroDe('minimoMensal')"
+            (input)="digitou('minimoMensal')"
+            (blur)="formatarValor(form.controls.minimoMensal, 'minimoMensal')"
+          />
+          @if (erroDe('minimoMensal'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+        </label>
+      </div>
+    }
+
+    <div class="grade">
+      <label class="campo">
+        Viagem extra (R$)
+        <input
+          formControlName="valorViagemExtra"
+          inputmode="decimal"
+          placeholder="Vazio = sem valor previsto"
+          [attr.aria-invalid]="!!erroDe('valorViagemExtra')"
+          (input)="digitou('valorViagemExtra')"
+          (blur)="formatarValor(form.controls.valorViagemExtra, 'valorViagemExtra')"
+        />
+        @if (erroDe('valorViagemExtra'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Tolerância de atraso (min)
+        <input
+          formControlName="toleranciaAtrasoMin"
+          inputmode="numeric"
+          [attr.aria-invalid]="!!erroDe('toleranciaAtrasoMin')"
+          (input)="digitou('toleranciaAtrasoMin')"
+          (blur)="tocou('toleranciaAtrasoMin')"
+        />
+        @if (erroDe('toleranciaAtrasoMin'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Glosa por viagem não realizada (R$)
+        <input
+          formControlName="glosaViagemNaoRealizada"
+          inputmode="decimal"
+          placeholder="Vazio = sem glosa"
+          [attr.aria-invalid]="!!erroDe('glosaViagemNaoRealizada')"
+          (input)="digitou('glosaViagemNaoRealizada')"
+          (blur)="formatarValor(form.controls.glosaViagemNaoRealizada, 'glosaViagemNaoRealizada')"
+        />
+        @if (erroDe('glosaViagemNaoRealizada'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+      <label class="campo">
+        Glosa por atraso (R$)
+        <input
+          formControlName="glosaAtraso"
+          inputmode="decimal"
+          placeholder="Vazio = sem glosa"
+          [attr.aria-invalid]="!!erroDe('glosaAtraso')"
+          (input)="digitou('glosaAtraso')"
+          (blur)="formatarValor(form.controls.glosaAtraso, 'glosaAtraso')"
+        />
+        @if (erroDe('glosaAtraso'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+  </div>
+
+  <!-- Passo 3: exigências e reajuste (RN-13 e RN-14) -->
+  <div class="corpo" [hidden]="passo() !== 3">
+    <div class="grade">
+      <label class="campo">
+        Idade máxima do veículo (anos)
+        <input
+          formControlName="idadeMaximaVeiculoAnos"
+          inputmode="numeric"
+          placeholder="Vazio = sem limite"
+          [attr.aria-invalid]="!!erroDe('idadeMaximaVeiculoAnos')"
+          (input)="digitou('idadeMaximaVeiculoAnos')"
+          (blur)="tocou('idadeMaximaVeiculoAnos')"
+        />
+        @if (erroDe('idadeMaximaVeiculoAnos'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    </div>
+    <fieldset class="escolha">
+      <legend>Tipos de veículo aceitos</legend>
+      <div class="opcoes">
+        @for (t of tipos; track t.valor) {
+          <button
+            type="button"
+            class="opcao"
+            [class.marcada]="form.controls.tiposAceitos.value.includes(t.valor)"
+            [attr.aria-pressed]="form.controls.tiposAceitos.value.includes(t.valor)"
+            (click)="marcarTipoAceito(t.valor)"
+          >
+            {{ t.rotulo }}
+          </button>
+        }
+      </div>
+      <span class="dica">Nenhum marcado = qualquer tipo.</span>
+    </fieldset>
+    <fieldset class="escolha">
+      <legend>Ar-condicionado obrigatório</legend>
+      <div class="opcoes">
+        <button type="button" class="opcao" [class.marcada]="form.controls.arCondicionado.value" [attr.aria-pressed]="form.controls.arCondicionado.value" (click)="escolherAr(true)">Sim</button>
+        <button type="button" class="opcao" [class.marcada]="!form.controls.arCondicionado.value" [attr.aria-pressed]="!form.controls.arCondicionado.value" (click)="escolherAr(false)">Não</button>
+      </div>
+    </fieldset>
+    <label class="campo">
+      Outras exigências (uma por linha)
+      <textarea
+        formControlName="outrasExigencias"
+        rows="3"
+        [attr.aria-invalid]="!!erroDe('outrasExigencias')"
+        (input)="digitou('outrasExigencias')"
+        (blur)="tocou('outrasExigencias')"
+      ></textarea>
+      @if (erroDe('outrasExigencias'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </label>
+
+    <fieldset class="escolha">
+      <legend>Reajuste</legend>
+      <div class="opcoes">
+        @for (i of indices; track i) {
+          <button type="button" class="opcao" [class.marcada]="indice() === i" [attr.aria-pressed]="indice() === i" (click)="escolherIndice(i)">{{ i }}</button>
+        }
+        <button type="button" class="opcao" [class.marcada]="indice() === 'outro'" [attr.aria-pressed]="indice() === 'outro'" (click)="escolherIndice('outro')">Outro</button>
+        <button type="button" class="opcao" [class.marcada]="indice() === 'sem'" [attr.aria-pressed]="indice() === 'sem'" (click)="escolherIndice('sem')">Sem reajuste</button>
+      </div>
+      @if (erroDe('reajusteIndice'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </fieldset>
+    @if (indice() !== 'sem') {
+      <div class="grade">
+        @if (indice() === 'outro') {
+          <label class="campo">
+            Nome do índice
+            <input formControlName="reajusteOutro" maxlength="10" (input)="digitou('reajusteIndice')" />
+          </label>
+        }
+        <label class="campo">
+          Data-base (dd/mm)
+          <input
+            formControlName="reajusteDataBase"
+            placeholder="01/03"
+            maxlength="5"
+            [attr.aria-invalid]="!!erroDe('reajusteDataBase')"
+            (input)="digitou('reajusteDataBase')"
+            (blur)="tocou('reajusteDataBase')"
+          />
+          @if (erroDe('reajusteDataBase'); as erro) {
+            <span class="erro" role="alert">{{ erro }}</span>
+          }
+          <span class="dica">O sistema não aplica o reajuste: quem reajusta edita os valores com o motivo.</span>
+        </label>
+      </div>
+    }
+
+    @if (pedeMotivo) {
+      <label class="campo">
+        Motivo da alteração
+        <input
+          formControlName="motivo"
+          maxlength="200"
+          placeholder="Ex.: Reajuste IPCA 2027, Aditivo nº 3"
+          [attr.aria-invalid]="!!erroDe('motivo')"
+          (input)="digitou('motivo')"
+          (blur)="tocou('motivo')"
+        />
+        @if (erroDe('motivo'); as erro) {
+          <span class="erro" role="alert">{{ erro }}</span>
+        }
+      </label>
+    }
+  </div>
+
+  <footer class="rodape">
+    @if (perguntandoDescartar()) {
+      <span class="aviso" role="alert">Descartar as alterações?</span>
+      <button type="button" class="secundario" (click)="perguntandoDescartar.set(false)">Continuar editando</button>
+      <button type="button" class="principal" (click)="dialogo.close()">Descartar</button>
+    } @else {
+      <span class="aviso" role="status">
+        @if (falha(); as mensagem) {
+          {{ mensagem }}
+        } @else if (tentouSalvar() && temErro()) {
+          Corrija os campos marcados para continuar.
+        }
+      </span>
+      @if (passo() === 1) {
+        <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      } @else {
+        <button type="button" class="secundario" [disabled]="salvando()" (click)="irPara($any(passo() - 1))">Voltar</button>
+      }
+      @if (passo() < 3) {
+        <button type="submit" class="principal">Continuar</button>
+      } @else {
+        <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+          @if (salvando()) {
+            Salvando…
+          } @else {
+            Salvar contrato
+          }
+        </button>
+      }
+    }
+  </footer>
+</form>

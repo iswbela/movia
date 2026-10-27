@@ -8,8 +8,11 @@ import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * O ponto dos motoristas (demanda 047a, RN-8). Ver: administrador, administrativo e diretor; importar: administrador
  * e administrativo. O tráfego e os demais recebem 403. Nenhuma rota recebe id de empresa: vale a da sessão.
+ * 047d (RN-5, CA-6): fechar, administrador e administrativo; reabrir, só o administrador; exportar, os três.
  */
 @RestController
 @RequestMapping("/api/ponto")
@@ -31,13 +35,47 @@ import org.springframework.web.multipart.MultipartFile;
 class PontoController {
 
 	static final String IMPORTAM = "hasAnyRole('ADMINISTRADOR', 'ADMINISTRATIVO')";
+	static final String REABREM = "hasRole('ADMINISTRADOR')";
 
 	private final ServicoDoPonto servico;
+	private final FechamentoDoPonto fechamento;
 	private final Clock relogio;
 
-	PontoController(ServicoDoPonto servico, Optional<Clock> relogio) {
+	PontoController(ServicoDoPonto servico, FechamentoDoPonto fechamento, Optional<Clock> relogio) {
 		this.servico = servico;
+		this.fechamento = fechamento;
 		this.relogio = relogio.orElse(Clock.system(ServicoDoPonto.FUSO));
+	}
+
+	/** O pedido de reabertura (047d, RN-3): o motivo é obrigatório. */
+	record PedidoDeReabertura(String motivo) {
+	}
+
+	/** Fecha o mês (047d, RN-1): 422 com o número de dias incompletos; 409 se já estava fechado. */
+	@PostMapping("/meses/{mes}/fechamento")
+	@PreAuthorize(IMPORTAM)
+	TravaDoMes.Situacao fechar(@PathVariable String mes) {
+		return fechamento.fechar(mes(mes, relogio));
+	}
+
+	/** Reabre o mês com motivo (047d, RN-3): só o administrador. */
+	@PostMapping("/meses/{mes}/reabertura")
+	@PreAuthorize(REABREM)
+	TravaDoMes.Situacao reabrir(@PathVariable String mes,
+			@org.springframework.web.bind.annotation.RequestBody(required = false) PedidoDeReabertura pedido) {
+		return fechamento.reabrir(mes(mes, relogio), pedido == null ? null : pedido.motivo());
+	}
+
+	/** A planilha do mês para a folha (047d, RN-4): {@code ponto-2026-09.xlsx}, ou {@code -PREVIA} no mês aberto. */
+	@GetMapping("/meses/{mes}/planilha")
+	ResponseEntity<byte[]> planilha(@PathVariable String mes) {
+		FechamentoDoPonto.Planilha p = fechamento.exportar(mes(mes, relogio));
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(PlanilhaDoPonto.TIPO))
+			.header(HttpHeaders.CONTENT_DISPOSITION,
+					ContentDisposition.attachment().filename(p.nome()).build().toString())
+			.header(HttpHeaders.CACHE_CONTROL, "no-store")
+			.body(p.conteudo());
 	}
 
 	/** {@code mes}: "AAAA-MM"; sem ele, o mês de hoje. */

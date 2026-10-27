@@ -240,6 +240,14 @@ class EnvioDasAlteracoes {
 	 * regras de indisponibilidade da 015b: o conflito simplesmente volta.
 	 */
 	void desfazer(UUID acao) {
+		desfazer(acao, MOTIVO_DO_DESFAZER);
+	}
+
+	/**
+	 * Como {@link #desfazer(UUID)}, com o motivo do histórico de quem desfaz (044: "Desfeito em Alertas antes do
+	 * envio"). Roda na transação de quem chama ou abre uma.
+	 */
+	void desfazer(UUID acao, String motivo) {
 		exigirPerfil();
 		transacao.executeWithoutResult(s -> {
 			LocalDate hoje = hoje();
@@ -275,7 +283,7 @@ class EnvioDasAlteracoes {
 					.map(CalculoDosCandidatos.ViagemDoDia::numero)
 					.orElse("?");
 				registro.registrar("motorista", l.antes(), Operacao.ALTERACAO, List.of(),
-						Map.of("acao", ACAO_DESFEZ_AFASTAMENTO, "viagem", numero), MOTIVO_DO_DESFAZER);
+						Map.of("acao", ACAO_DESFEZ_AFASTAMENTO, "viagem", numero), motivo);
 			}
 			else {
 				Map<UUID, List<Linha>> porViagem = new LinkedHashMap<>();
@@ -296,7 +304,7 @@ class EnvioDasAlteracoes {
 						campos.put(doVeiculo ? GravacaoDeViagens.Campo.VEICULO : GravacaoDeViagens.Campo.MOTORISTA,
 								l.antes() == null ? null : new Referencia(l.antes(), l.antesRotulo()));
 					}
-					return new GravacaoDeViagens.Mudanca(campos, MOTIVO_DO_DESFAZER, Map.of("acao", ACAO_DESFEZ_TROCA));
+					return new GravacaoDeViagens.Mudanca(campos, motivo, Map.of("acao", ACAO_DESFEZ_TROCA));
 				}));
 			}
 			String quem = UsuarioLogado.atual().map(UsuarioLogado::nome).orElse("Sistema");

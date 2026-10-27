@@ -7,6 +7,20 @@
         <span class="subtitulo">Clientes e linhas</span>
         <h1>Clientes e contratos</h1>
       </div>
+      @if (podeAlterar() && estado() === 'pronto') {
+        <button type="button" class="botao-importar" (click)="novoCliente()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo cliente
+        </button>
+        <button type="button" class="botao-novo" (click)="novoContrato()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo contrato
+        </button>
+      }
     </header>
     <mv-abas-de-clientes atual="contratos" />
 
@@ -29,9 +43,15 @@
       }
 
       @default {
-        @if (semContratos()) {
+        @if (vazia()) {
           <section class="cartao estado" role="status">
             <p class="estado-titulo">Nenhum contrato cadastrado ainda.</p>
+            @if (podeAlterar()) {
+              <div class="acoes-do-vazio">
+                <button type="button" class="botao secundario" (click)="novoCliente()">Novo cliente</button>
+                <button type="button" class="botao" (click)="novoContrato()">Novo contrato</button>
+              </div>
+            }
           </section>
         } @else {
           <section class="cartao barra">
@@ -59,6 +79,20 @@
                 />
               </label>
             </div>
+            <div class="filtros-da-situacao" role="group" aria-label="Situação">
+              <span class="rotulo-do-filtro">Situação</span>
+              @for (f of filtros; track f.valor) {
+                <button
+                  type="button"
+                  class="chip-da-situacao"
+                  [class.marcado]="filtro() === f.valor"
+                  [attr.aria-pressed]="filtro() === f.valor"
+                  (click)="filtrar(f.valor)"
+                >
+                  {{ f.rotulo }}
+                </button>
+              }
+            </div>
           </section>
 
           <section class="cartao tabela-cartao">
@@ -70,7 +104,7 @@
             @if (filtrados().length === 0) {
               <div class="sem-resultado" role="status">
                 <p>Nenhum contrato com essa busca</p>
-                <button type="button" class="botao" (click)="busca.set('')">Limpar busca</button>
+                <button type="button" class="botao" (click)="busca.set(''); filtrar(null)">Limpar busca</button>
               </div>
             } @else {
               <div class="rolagem">
@@ -84,38 +118,103 @@
                       <th scope="col" class="sem-ordem">Cobrança</th>
                       <th scope="col" class="sem-ordem">Vigência</th>
                       <th scope="col" class="sem-ordem">Situação</th>
+                      @if (podeAlterar()) {
+                        <th scope="col" class="sem-ordem"><span class="mv-somente-leitor">Ações</span></th>
+                      }
                     </tr>
                   </thead>
                   <tbody>
-                    @for (c of filtrados(); track c.id) {
-                      <tr
-                        class="clicavel"
-                        tabindex="0"
-                        [attr.aria-label]="'Abrir o contrato ' + c.numero"
-                        (click)="abrir(c)"
-                        (keydown.enter)="abrir(c)"
-                      >
-                        <td class="numero">{{ c.numero }}</td>
-                        <td>
-                          <span class="principal">{{ c.cliente }}</span>
-                          <span class="apoio">{{ c.cidade }}</span>
-                        </td>
-                        <td class="turnos">{{ textoDosTurnos(c.turnos) }}</td>
-                        <td>{{ c.diasDeOperacao }}</td>
-                        <td>{{ rotuloDoModelo[c.cobrancaModelo] }}</td>
-                        <td class="vigencia">
-                          {{ dataBr(c.vigenciaInicio) }} a {{ dataBr(c.vigenciaFim) }}
-                        </td>
-                        <td>
-                          <span class="situacao" [class]="'situacao ' + c.situacao.toLowerCase()">
-                            {{ rotuloDaSituacao[c.situacao] }}
-                          </span>
-                        </td>
-                      </tr>
+                    @for (l of filtrados(); track l.chave) {
+                      @if (l.contrato; as c) {
+                        <tr
+                          class="clicavel"
+                          tabindex="0"
+                          [attr.aria-label]="'Abrir o contrato ' + c.numero"
+                          (click)="abrir(l)"
+                          (keydown.enter)="abrir(l)"
+                        >
+                          <td class="numero">{{ c.numero }}</td>
+                          <td>
+                            <span class="principal">{{ c.cliente }}</span>
+                            <span class="apoio">{{ c.cidade }}</span>
+                          </td>
+                          <td class="turnos">{{ textoDosTurnos(c.turnos) }}</td>
+                          <td>{{ c.diasDeOperacao }}</td>
+                          <td>{{ rotuloDoModelo[c.cobrancaModelo] }}</td>
+                          <td class="vigencia">
+                            {{ dataBr(c.vigenciaInicio) }} a {{ dataBr(c.vigenciaFim) }}
+                          </td>
+                          <td>
+                            <span [class]="'situacao ' + l.tom">
+                              <span class="icone" aria-hidden="true"></span>{{ l.texto }}
+                            </span>
+                          </td>
+                          @if (podeAlterar()) {
+                            <td class="acoes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                              <button
+                                type="button"
+                                class="mais"
+                                [attr.aria-label]="'Mais ações do ' + c.numero"
+                                [cdkMenuTriggerFor]="menuDaLinha"
+                                [cdkMenuTriggerData]="{ $implicit: l }"
+                              >
+                                ⋯
+                              </button>
+                            </td>
+                          }
+                        </tr>
+                      } @else {
+                        <tr class="sem-contrato">
+                          <td class="numero">Sem contrato</td>
+                          <td>
+                            <span class="principal">{{ l.cliente.nome }}</span>
+                            <span class="apoio">{{ l.cliente.cidade }}</span>
+                          </td>
+                          <td>—</td>
+                          <td>—</td>
+                          <td>—</td>
+                          <td>—</td>
+                          <td>
+                            <span [class]="'situacao ' + l.tom">
+                              <span class="icone" aria-hidden="true"></span>{{ l.texto }}
+                            </span>
+                          </td>
+                          @if (podeAlterar()) {
+                            <td class="acoes">
+                              <button
+                                type="button"
+                                class="mais"
+                                [attr.aria-label]="'Mais ações do cliente ' + l.cliente.nome"
+                                [cdkMenuTriggerFor]="menuDaLinha"
+                                [cdkMenuTriggerData]="{ $implicit: l }"
+                              >
+                                ⋯
+                              </button>
+                            </td>
+                          }
+                        </tr>
+                      }
                     }
                   </tbody>
                 </table>
               </div>
+
+              <ng-template #menuDaLinha let-linha>
+                <div class="menu" cdkMenu>
+                  @if (linha.contrato) {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="abrir(linha)">Ver ficha</button>
+                  }
+                  @if (linha.cliente.ativo !== false) {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="novoContrato(linha.cliente)">Novo contrato</button>
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editarCliente(linha.cliente)">Editar cliente</button>
+                    @if (podeDesativar(linha.cliente)) {
+                      <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativarCliente(linha.cliente)">Desativar cliente</button>
+                    }
+                  } @else {
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativarCliente(linha.cliente)">Reativar cliente</button>
+                  }
+                </div>
+              </ng-template>
             }
           </section>
         }
