@@ -646,7 +646,7 @@ class CadastroDeContratosApiTest extends TesteIntegrado {
 	void ca15_encerrarComDataEMotivo_fimEfetivoEHistorico() throws Exception {
 		Cenario c = cenario();
 		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor");
-		String url = "/api/contratos/" + c.ct2() + "/encerrar";
+		String url = "/api/contratos/" + c.ct2() + "/termino";
 		MockHttpServletResponse ontem = chamar(diretor, post(url),
 				"{\"versao\": 0, \"data\": \"2026-10-13\", \"motivo\": \"Cliente trocou de fornecedor\"}");
 		assertThat(ontem.getStatus()).isEqualTo(422);
@@ -683,7 +683,7 @@ class CadastroDeContratosApiTest extends TesteIntegrado {
 	void ca16_aSituacaoMudaNoDiaSeguinteSemGravarNada_eOCancelamentoNaoValeMais() throws Exception {
 		Cenario c = cenario();
 		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor");
-		assertThat(chamar(diretor, post("/api/contratos/" + c.ct2() + "/encerrar"),
+		assertThat(chamar(diretor, post("/api/contratos/" + c.ct2() + "/termino"),
 				"{\"data\": \"2026-11-30\", \"motivo\": \"Cliente trocou de fornecedor\"}").getStatus()).isEqualTo(200);
 		int entradas = entradas(c.empresa(), "contrato", c.ct2());
 
@@ -699,7 +699,7 @@ class CadastroDeContratosApiTest extends TesteIntegrado {
 				"$[?(@.numero == 'CT-2025-002')].situacao")).containsExactly("ENCERRADO");
 		assertThat(entradas(c.empresa(), "contrato", c.ct2())).isEqualTo(entradas);
 		MockHttpServletResponse cancelar = chamar(noDiaSeguinte,
-				post("/api/contratos/" + c.ct2() + "/cancelar-encerramento"), "{\"motivo\": \"Cliente renovou\"}");
+				post("/api/contratos/" + c.ct2() + "/termino/cancelar"), "{\"motivo\": \"Cliente renovou\"}");
 		assertThat(cancelar.getStatus()).isEqualTo(409);
 		assertThat((String) ler(cancelar, "$.title")).isEqualTo("O contrato foi encerrado em 30/11/2026 e não reabre.");
 	}
@@ -708,14 +708,14 @@ class CadastroDeContratosApiTest extends TesteIntegrado {
 	void ca17_segundoEncerramento409_cancelarComMotivoVoltaOFimEfetivo() throws Exception {
 		Cenario c = cenario();
 		ClienteDaApi diretor = entrarComo(c.empresa(), "diretor");
-		chamar(diretor, post("/api/contratos/" + c.ct2() + "/encerrar"),
+		chamar(diretor, post("/api/contratos/" + c.ct2() + "/termino"),
 				"{\"data\": \"2026-11-30\", \"motivo\": \"Cliente trocou de fornecedor\"}");
-		MockHttpServletResponse duasVezes = chamar(diretor, post("/api/contratos/" + c.ct2() + "/encerrar"),
+		MockHttpServletResponse duasVezes = chamar(diretor, post("/api/contratos/" + c.ct2() + "/termino"),
 				"{\"data\": \"2026-11-15\", \"motivo\": \"De novo\"}");
 		assertThat(duasVezes.getStatus()).isEqualTo(409);
 		assertThat((String) ler(duasVezes, "$.title")).isEqualTo("Este contrato já tem encerramento marcado para 30/11/2026.");
 
-		String url = "/api/contratos/" + c.ct2() + "/cancelar-encerramento";
+		String url = "/api/contratos/" + c.ct2() + "/termino/cancelar";
 		MockHttpServletResponse semMotivo = chamar(diretor, post(url), "{\"motivo\": \"\"}");
 		assertThat(semMotivo.getStatus()).isEqualTo(422);
 		assertThat((String) ler(semMotivo, "$.erros.motivo")).isEqualTo("Informe o motivo.");
@@ -743,8 +743,8 @@ class CadastroDeContratosApiTest extends TesteIntegrado {
 					chamar(api, post("/api/contratos/clientes/" + c.vertente() + "/reativar"), null),
 					chamar(api, post("/api/contratos"), ct14(c.vertente())),
 					chamar(api, put("/api/contratos/" + c.ct2()), ct14(c.vertente())),
-					chamar(api, post("/api/contratos/" + c.ct2() + "/encerrar"), "{\"data\": \"2026-11-30\", \"motivo\": \"x\"}"),
-					chamar(api, post("/api/contratos/" + c.ct2() + "/cancelar-encerramento"), "{\"motivo\": \"x\"}"),
+					chamar(api, post("/api/contratos/" + c.ct2() + "/termino"), "{\"data\": \"2026-11-30\", \"motivo\": \"x\"}"),
+					chamar(api, post("/api/contratos/" + c.ct2() + "/termino/cancelar"), "{\"motivo\": \"x\"}"),
 					chamar(api, get("/api/contratos/" + c.ct2() + "/historico"), null),
 					chamar(api, get("/api/contratos/" + c.ct7() + "/turnos-em-uso"), null));
 			assertThat(respostas).as(perfil).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(403));
@@ -773,8 +773,8 @@ class CadastroDeContratosApiTest extends TesteIntegrado {
 						+ "from movia.contrato");
 		List<MockHttpServletResponse> respostas = List.of(
 				chamar(deB, put("/api/contratos/" + a.ct2()), edicaoDoContrato(deB, b.ct2(), Map.of("motivo", "x"))),
-				chamar(deB, post("/api/contratos/" + a.ct2() + "/encerrar"), "{\"data\": \"2026-11-30\", \"motivo\": \"x\"}"),
-				chamar(deB, post("/api/contratos/" + a.ct2() + "/cancelar-encerramento"), "{\"motivo\": \"x\"}"),
+				chamar(deB, post("/api/contratos/" + a.ct2() + "/termino"), "{\"data\": \"2026-11-30\", \"motivo\": \"x\"}"),
+				chamar(deB, post("/api/contratos/" + a.ct2() + "/termino/cancelar"), "{\"motivo\": \"x\"}"),
 				chamar(deB, put("/api/contratos/clientes/" + a.vertente()), CERAMICA),
 				chamar(deB, post("/api/contratos/clientes/" + a.vertente() + "/desativar"), "{\"motivo\": \"x\"}"),
 				chamar(deB, post("/api/contratos/clientes/" + a.vertente() + "/reativar"), null),
@@ -863,7 +863,7 @@ class CadastroDeContratosApiTest extends TesteIntegrado {
 		assertThat(historico(diretor, c.ct7())).hasSize(1);
 
 		// O modal de encerrar aberto antes da edição.
-		MockHttpServletResponse encerrar = chamar(diretor, post("/api/contratos/" + c.ct7() + "/encerrar"),
+		MockHttpServletResponse encerrar = chamar(diretor, post("/api/contratos/" + c.ct7() + "/termino"),
 				"{\"versao\": 0, \"data\": \"2026-11-30\", \"motivo\": \"x\"}");
 		assertThat(encerrar.getStatus()).isEqualTo(409);
 

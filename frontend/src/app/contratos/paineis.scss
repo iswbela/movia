@@ -1,0 +1,105 @@
+/* Painéis do cliente e do contrato (014c): o que muda sobre o painel do ônibus (006, 037b). */
+.passos.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.passo.com-erro {
+  color: var(--mv-aviso-campo);
+}
+
+.campo {
+  select,
+  textarea {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--mv-lista-borda-chip);
+    border-radius: 12px;
+    background: var(--mv-casca-fundo);
+    font: 600 15px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+    outline: none;
+
+    &:focus {
+      border-color: var(--mv-cor-marca);
+      box-shadow: 0 0 0 4px var(--mv-cor-marca-halo);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--mv-aviso-campo);
+    }
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.escolha {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.linha-do-turno,
+.linha-do-veiculo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.notas-do-turno {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font: 500 14px/1.3 var(--mv-fonte);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.remover {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-lista-divisor);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1 var(--mv-fonte);
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--mv-lista-apoio);
+    cursor: not-allowed;
+  }
+}
+
+.aviso-laranja {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--mv-onibus-oficina-contador);
+  color: var(--mv-onibus-oficina-texto);
+  font: 700 15px/1.45 var(--mv-fonte);
+}
+
+.sucesso {
+  margin: 0;
+  font: 700 17px/1.4 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+}
+
+.acoes-do-sucesso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .passos.tres,
+  .linha-do-turno,
+  .linha-do-veiculo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

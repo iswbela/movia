@@ -139,13 +139,13 @@ class ContratosController {
 		return cadastro.editar(id, pedido);
 	}
 
-	@PostMapping("/{id}/encerrar")
+	@PostMapping("/{id}/termino")
 	@PreAuthorize(ALTERAM)
 	ContratosDaEmpresa.Contrato encerrar(@PathVariable UUID id, @RequestBody Encerramento pedido) {
 		return cadastro.encerrar(id, pedido.versao(), pedido.data(), pedido.motivo());
 	}
 
-	@PostMapping("/{id}/cancelar-encerramento")
+	@PostMapping("/{id}/termino/cancelar")
 	@PreAuthorize(ALTERAM)
 	ContratosDaEmpresa.Contrato cancelarEncerramento(@PathVariable UUID id, @RequestBody ComVersao pedido) {
 		return cadastro.cancelarEncerramento(id, pedido.versao(), pedido.motivo());
