@@ -85,8 +85,11 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 	/**
 	 * @param duracaoMin nula: a chegada é obrigatória (RN-1)
 	 * @param km os km por viagem do cadastro da linha, para "11 km" no painel (032b, RN-22); nulo sem
+	 * @param ativa a linha desativada (014d, RN-15) não aparece para escolher; vem só para a viagem que já
+	 *        é dela continuar mostrando a linha na edição
 	 */
-	record LinhaDaNova(UUID id, String codigo, String nome, Integer duracaoMin, java.math.BigDecimal km) {
+	record LinhaDaNova(UUID id, String codigo, String nome, Integer duracaoMin, java.math.BigDecimal km,
+			boolean ativa) {
 	}
 
 	/** Um contrato que não terminou, com a vigência para a tela filtrar pela data (RN-1). */
@@ -112,7 +115,8 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 					.list();
 				List<LinhaDaNova> doContrato = todas.stream()
 					.filter(l -> c.id().equals(l.contratoId()))
-					.map(l -> new LinhaDaNova(l.id(), l.codigo(), l.nome(), l.duracaoMin(), l.kmPorViagem()))
+					.map(l -> new LinhaDaNova(l.id(), l.codigo(), l.nome(), l.duracaoMin(), l.kmPorViagem(),
+							l.ativa()))
 					.toList();
 				lista.add(new ContratoDaNova(c.id(), c.numero(), c.cliente(), c.vigenciaInicio(), c.vigenciaFim(),
 						turnos, doContrato));

@@ -167,6 +167,29 @@ class SeedLocalTest {
 				assertThat(r.getInt(3)).isEqualTo(26);
 				assertThat(r.getInt(4)).isZero();
 				assertThat(r.getString(5)).startsWith("Praça do Eldorado,");
+
+				// CA-15 da 014d: 52 horários (uma ida e uma volta por turno), os dias pelos dias de operação do
+				// contrato, "Vale de" igual ao início do contrato, todas ativas; a 101 com os horários da RN-23.
+				ResultSet m = st.executeQuery("""
+						select (select count(*) from movia.linha_horario),
+						       (select count(*) from movia.linha where ativa),
+						       (select count(*) from movia.linha l join movia.contrato c on c.id = l.contrato_id
+						         where l.vale_de = c.vigencia_inicio and l.vale_ate is null),
+						       (select count(*) from movia.linha_horario h join movia.linha l on l.id = h.linha_id
+						          join movia.contrato c on c.id = l.contrato_id
+						         where h.dias <> case c.dias_operacao when 'todos os dias' then 127
+						                              when 'segunda a sábado' then 63 else 31 end),
+						       (select string_agg(t.codigo || ' ' || h.sentido || ' ' || to_char(h.saida, 'HH24:MI'), ', '
+						                          order by t.ordem, h.sentido)
+						          from movia.linha_horario h join movia.linha l on l.id = h.linha_id
+						          join movia.contrato_turno t on t.id = h.turno_id where l.codigo = '101')""");
+				m.next();
+				assertThat(m.getInt(1)).isEqualTo(52);
+				assertThat(m.getInt(2)).isEqualTo(12);
+				assertThat(m.getInt(3)).isEqualTo(12);
+				assertThat(m.getInt(4)).isZero();
+				assertThat(m.getString(5))
+					.isEqualTo("A ida 04:35, A volta 14:05, B ida 12:35, B volta 22:05, C ida 20:35, C volta 06:05");
 			}
 			app.rollback();
 		}

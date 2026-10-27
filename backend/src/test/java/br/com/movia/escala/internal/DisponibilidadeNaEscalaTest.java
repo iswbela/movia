@@ -91,7 +91,9 @@ class DisponibilidadeNaEscalaTest {
 		LinhasDaEmpresa linhas = mock(LinhasDaEmpresa.class);
 		when(linhas.buscar(LINHA)).thenReturn(Optional.of(new LinhasDaEmpresa.Linha(LINHA, "402", "Linha 402", null,
 				"CT-2025-009", "Atlas Log", null, 25, List.of(),
-				List.of(new LinhasDaEmpresa.EscalaDoTurno(TURNO, "ADM", "07:30", "17:30", v1003, "1003", null, null)))));
+				List.of(new LinhasDaEmpresa.EscalaDoTurno(TURNO, "ADM", "07:30", "17:30", v1003, "1003", null, null,
+						List.of())),
+				null, null, null, null, null, List.of(), true, null, null, null, 0)));
 		disponibilidade = new DisponibilidadeNaEscala(dados, documentos, linhas);
 	}
 
