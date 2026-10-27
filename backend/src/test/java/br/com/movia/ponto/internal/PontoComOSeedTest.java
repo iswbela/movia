@@ -42,7 +42,7 @@ import br.com.movia.teste.PostgresDeTeste;
 
 /**
  * Demanda 047a com a massa da IML (seed do perfil local, com o isolamento ligado, D = 06/10/2026) e o AFD fictício de
- * setembro gerado por {@code scripts/gerar_afd_ficticio.py} das viagens da massa: 2.733 batidas de motoristas do
+ * setembro gerado por {@code scripts/gerar_afd_ficticio.py} das viagens da massa: 2.741 batidas de motoristas do
  * cadastro e 44 de um CPF desconhecido (***.***.*89-00). Os casos: dupla pegada (Cícero Valadares, 01/09), viagem
  * fora do ponto (Ademir Pereira, 02/09), batida faltando (Caio Barros, 05/09) e jornada noturna das 21:00 às 05:30
  * (Bruno Carvalho, 05/09). Os testes rodam pelo nome: a importação (ca01) vem antes do resto.
@@ -60,7 +60,7 @@ class PontoComOSeedTest {
 	static final String ADMINISTRADOR = "marcela.bastos@exemplo.com.br";
 	static final String TRAFEGO = "julio.ramos@exemplo.com.br";
 	static final String SETEMBRO = "/api/ponto?mes=2026-09";
-	static final int RECONHECIDAS = 2733;
+	static final int RECONHECIDAS = 2741;
 	static final int DESCONHECIDAS = 44;
 
 	@DynamicPropertySource

@@ -22,6 +22,11 @@ const MASSA: Dados = {
     noturnoFim: 300,
     horaNoturna: 3150,
     adicionalNoturno: 20,
+    direcaoContinua: 240,
+    pausaDaDirecao: 30,
+    intervaloMinimo: 60,
+    jornadaComIntervalo: 360,
+    extraMaxima: 120,
     versao: 0,
   },
 };
@@ -106,7 +111,22 @@ describe('Configurações (035)', () => {
     await carregar();
     expect(secao('jornada').querySelector('h2')!.textContent).toBe('Jornada dos motoristas');
     const c = campos('jornada');
-    expect(c.map((x) => x.value)).toEqual(['08:00', '44:00', '50', '100', '22:00', '05:00', '52:30', '20']);
+    // 047c: depois das oito regras, os cinco limites das infrações.
+    expect(c.map((x) => x.value)).toEqual([
+      '08:00',
+      '44:00',
+      '50',
+      '100',
+      '22:00',
+      '05:00',
+      '52:30',
+      '20',
+      '04:00',
+      '00:30',
+      '01:00',
+      '06:00',
+      '02:00',
+    ]);
     expect(botao(secao('jornada'), 'Salvar').disabled).toBe(true);
 
     await digitar(c[0], '13:00');
@@ -130,6 +150,11 @@ describe('Configurações (035)', () => {
       noturnoFim: 300,
       horaNoturna: 3150,
       adicionalNoturno: 20,
+      direcaoContinua: 240,
+      pausaDaDirecao: 30,
+      intervaloMinimo: 60,
+      jornadaComIntervalo: 360,
+      extraMaxima: 120,
       versao: 0,
     });
     pedido.flush({ ...MASSA, jornada: { ...MASSA.jornada, jornadaDiaria: 440, extraUtil: 60, versao: 1 } });
@@ -138,6 +163,31 @@ describe('Configurações (035)', () => {
     await atualizar();
     expect(campos('jornada')[0].value).toBe('07:20');
     expect(botao(secao('jornada'), 'Salvar').disabled).toBe(true);
+  });
+
+  it('047c: os limites das infrações, na mesma seção, validam e vão no mesmo pedido', async () => {
+    await abrir();
+    await carregar();
+    expect(secao('jornada').textContent).toContain('Limites que viram infração no Ponto.');
+    const c = campos('jornada');
+    await digitar(c[8], '00:30');
+    await digitar(c[9], '00:00');
+    await digitar(c[12], '13:00');
+    botao(secao('jornada'), 'Salvar').click();
+    await atualizar();
+    expect(erros('jornada')).toEqual(['Use de 01:00 a 12:00.', 'Use de 00:05 a 04:00.', 'Use de 00:00 a 12:00.']);
+
+    await digitar(c[8], '03:30');
+    await digitar(c[9], '00:30');
+    await digitar(c[12], '01:30');
+    botao(secao('jornada'), 'Salvar').click();
+    const pedido = http.expectOne('/api/configuracoes/jornada');
+    expect(pedido.request.body).toMatchObject({ direcaoContinua: 210, pausaDaDirecao: 30, extraMaxima: 90, versao: 0 });
+    pedido.flush({ ...MASSA, jornada: { ...MASSA.jornada, direcaoContinua: 210, extraMaxima: 90, versao: 1 } });
+    await atualizar();
+    http.expectOne((r) => r.url === '/api/configuracoes/historico').flush(SEM_HISTORICO);
+    await atualizar();
+    expect(campos('jornada')[8].value).toBe('03:30');
   });
 
   it('CA-1: ?secao=prazos rola até "Prazos dos documentos"', async () => {

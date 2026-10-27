@@ -39,6 +39,7 @@ function dia(dados: Partial<DiaDoEspelho> & Pick<DiaDoEspelho, 'data'>): DiaDoEs
     viagens: [],
     foraDoPonto: false,
     riscadas: [],
+    infracoes: [],
     ...dados,
   };
 }
@@ -90,6 +91,7 @@ const ESPELHO: Espelho = {
     noturno: 0,
     incompletos: 1,
     foraDoPonto: 0,
+    infracoes: 0,
   },
   dias: [INCOMPLETO],
 };

@@ -54,6 +54,17 @@ export interface TotaisDoMotorista {
   noturno: number;
   incompletos: number;
   foraDoPonto: number;
+  /** Quantas infrações da jornada no mês (047c), somando as de cada dia. */
+  infracoes: number;
+}
+
+/** Uma infração da jornada num dia (047c): o selo e a frase com os números (RN-7). */
+export interface InfracaoNaTela {
+  tipo: 'descanso' | 'direcao' | 'intervalo' | 'extra';
+  /** "Descanso curto", "Direção contínua", "Intervalo curto", "Extra acima de 2 h". */
+  selo: string;
+  /** "Dirigiu 4:35 sem pausa de 30 min (das 05:10 às 09:45). Limite: 4:00." */
+  frase: string;
 }
 
 export interface MesDoPonto {
@@ -87,6 +98,11 @@ export interface ViagemNaTela {
   inicio: number;
   fim: number;
   fora: boolean;
+  /**
+   * Por que está fora do ponto, com as horas (047c): "A viagem das 06:05 às 08:55 termina depois da saída batida às
+   * 08:10." Nulo quando não está.
+   */
+  motivo?: string | null;
 }
 
 export interface DiaDoEspelho {
@@ -104,6 +120,8 @@ export interface DiaDoEspelho {
   foraDoPonto: boolean;
   /** As horas das batidas corrigidas, desconsideradas ou desfeitas neste dia (047b). */
   riscadas: string[];
+  /** As infrações da jornada do dia (047c), na ordem das regras. */
+  infracoes: InfracaoNaTela[];
 }
 
 /** Uma batida na gaveta do dia (047b, RN-3), válida ou riscada. */
@@ -299,6 +317,16 @@ export function mesDe(agora: Date): string {
 /** "2026-09" (ou "2026-9", ou lixo) vira um mês válido, ou null. */
 export function mesValido(texto: string | null): string | null {
   return texto && /^\d{4}-(0[1-9]|1[0-2])$/.test(texto) ? texto : null;
+}
+
+/** "2026-09-30" num dia do mês dado (047c: o link dos Alertas abre o espelho no dia), ou null. */
+export function diaValido(texto: string | null, mes: string): string | null {
+  return texto && /^\d{4}-\d{2}-\d{2}$/.test(texto) && texto.startsWith(`${mes}-`) ? texto : null;
+}
+
+/** "1 infração", "3 infrações". */
+export function infracoes(n: number): string {
+  return `${n} ${n === 1 ? 'infração' : 'infrações'}`;
 }
 
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

@@ -70,9 +70,20 @@ class ServicoDoPonto {
 			String horaNoturna) {
 	}
 
-	/** Uma linha da lista do mês, ou os totais do espelho. Minutos. */
+	/**
+	 * Uma linha da lista do mês, ou os totais do espelho. Minutos.
+	 * @param infracoes quantas infrações da jornada no mês (047c), somando as de cada dia
+	 */
 	record Totais(UUID id, String nome, String cpf, int dias, int trabalhado, int extraUtil, int extraDomingo,
-			int noturno, int incompletos, int foraDoPonto) {
+			int noturno, int incompletos, int foraDoPonto, int infracoes) {
+	}
+
+	/** Uma infração do dia na tela (047c): o selo e a frase com os números (RN-7). */
+	record InfracaoNaTela(String tipo, String selo, String frase) {
+	}
+
+	/** Uma infração de um motorista num dia, para os Alertas (047c, RN-6). */
+	record InfracaoRecente(UUID motorista, String nome, LocalDate dia, String tipo, String selo, String frase) {
 	}
 
 	record Mes(String mes, boolean temBatidas, UltimaImportacao ultimaImportacao, RegrasNaTela regras,
@@ -124,14 +135,18 @@ class ServicoDoPonto {
 	record ParNaTela(int entrada, int saida) {
 	}
 
+	/** @param motivo por que a viagem está fora do ponto, com as horas da viagem e da batida (047c); nulo se não está */
 	record ViagemNaTela(UUID id, String numero, String linha, String saida, String chegada, int inicio, int fim,
-			boolean fora) {
+			boolean fora, String motivo) {
 	}
 
-	/** @param riscadas as horas das batidas corrigidas, desconsideradas ou desfeitas neste dia (047b) */
+	/**
+	 * @param riscadas as horas das batidas corrigidas, desconsideradas ou desfeitas neste dia (047b)
+	 * @param infracoes as infrações da jornada do dia (047c)
+	 */
 	record DiaNaTela(LocalDate data, List<BatidaNaTela> batidas, List<ParNaTela> pares, boolean incompleto,
 			Integer trabalhado, int extraUtil, int extraDomingo, int noturno, List<ViagemNaTela> viagens,
-			boolean foraDoPonto, List<String> riscadas) {
+			boolean foraDoPonto, List<String> riscadas, List<InfracaoNaTela> infracoes) {
 	}
 
 	record Espelho(String mes, RegrasNaTela regras, Totais totais, List<DiaNaTela> dias) {
@@ -205,6 +220,38 @@ class ServicoDoPonto {
 					viagens(motoristaId, inicio, fim).getOrDefault(motoristaId, List.of()), r, fadiga.ler().descanso());
 			return new Espelho(mes.toString(), naTela(r), totais(m, dias),
 					dias.stream().map(d -> naTela(d, todas)).toList());
+		});
+	}
+
+	// --- Infrações recentes, para os Alertas (047c, RN-6) ---
+
+	/**
+	 * As infrações da jornada de todos os motoristas de {@code de} a {@code ate}, inclusive, calculadas na leitura com
+	 * as batidas válidas (depois dos ajustes da 047b): o ajuste que desfaz a infração a tira daqui. Do dia mais recente
+	 * para o mais antigo, por nome e na ordem das regras.
+	 */
+	List<InfracaoRecente> infracoes(LocalDate de, LocalDate ate) {
+		return transacao.execute(s -> {
+			Regras r = regras.ler();
+			int descanso = fadiga.ler().descanso();
+			Map<UUID, List<Batida>> batidas = batidas(null, de, ate);
+			Map<UUID, List<Viagem>> viagens = viagens(null, de, ate);
+			List<InfracaoRecente> todas = new ArrayList<>();
+			for (Motorista m : motoristas(null)) {
+				List<Batida> doMotorista = batidas.getOrDefault(m.id(), List.of());
+				List<Viagem> suas = viagens.getOrDefault(m.id(), List.of());
+				if (doMotorista.isEmpty() && suas.isEmpty()) {
+					continue;
+				}
+				for (Dia d : CalculoDoPonto.espelho(de, ate, AjustesDoPonto.validas(doMotorista), suas, r, descanso)) {
+					d.infracoes()
+						.forEach(i -> todas.add(new InfracaoRecente(m.id(), m.nome(), d.data(), i.tipo(), i.selo(),
+								i.frase())));
+				}
+			}
+			todas.sort(java.util.Comparator.comparing(InfracaoRecente::dia).reversed()
+				.thenComparing(InfracaoRecente::nome));
+			return todas;
 		});
 	}
 
@@ -731,7 +778,9 @@ class ServicoDoPonto {
 		int noturno = 0;
 		int incompletos = 0;
 		int fora = 0;
+		int infracoes = 0;
 		for (Dia d : dias) {
+			infracoes += d.infracoes().size();
 			if (d.comBatida()) {
 				comBatida++;
 			}
@@ -749,7 +798,7 @@ class ServicoDoPonto {
 			}
 		}
 		return new Totais(m.id(), m.nome(), LeitorDeAfd.mascarar(m.cpf()), comBatida, trabalhado, extraUtil,
-				extraDomingo, noturno, incompletos, fora);
+				extraDomingo, noturno, incompletos, fora, infracoes);
 	}
 
 	/** As batidas válidas que o cálculo pôs no dia, na ordem dele. */
@@ -780,10 +829,14 @@ class ServicoDoPonto {
 			.stream()
 			.map(v -> new ViagemNaTela(v.viagem().id(), v.viagem().numero(), v.viagem().linha(), hora(v.viagem().saida()),
 					hora(v.viagem().chegada()), minutos(zero, v.viagem().saida()), minutos(zero, v.viagem().chegada()),
-					v.fora()))
+					v.fora(), v.motivo()))
+			.toList();
+		List<InfracaoNaTela> infracoes = d.infracoes()
+			.stream()
+			.map(i -> new InfracaoNaTela(i.tipo(), i.selo(), i.frase()))
 			.toList();
 		return new DiaNaTela(d.data(), batidas, pares, d.incompleto(), d.trabalhado(), d.extraUtil(), d.extraDomingo(),
-				d.noturno(), viagens, d.foraDoPonto(), riscadas);
+				d.noturno(), viagens, d.foraDoPonto(), riscadas, infracoes);
 	}
 
 	private static RegrasNaTela naTela(Regras r) {

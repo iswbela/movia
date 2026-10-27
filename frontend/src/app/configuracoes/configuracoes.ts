@@ -83,6 +83,11 @@ export class Configuracoes implements OnInit {
     noturnoFim: '',
     horaNoturna: '',
     adicionalNoturno: '',
+    direcaoContinua: '',
+    pausaDaDirecao: '',
+    intervaloMinimo: '',
+    jornadaComIntervalo: '',
+    extraMaxima: '',
   });
   private readonly valorDosPrazos = toSignal(this.prazos.valueChanges, { initialValue: this.prazos.value });
   private readonly valorDaPreventiva = toSignal(this.preventiva.valueChanges, {
@@ -236,7 +241,7 @@ export class Configuracoes implements OnInit {
     });
   }
 
-  // --- Jornada dos motoristas (047a, RN-5) ---
+  // --- Jornada dos motoristas (047a, RN-5; os limites das infrações, 047c) ---
 
   protected descartarJornada(): void {
     const d = this.dados()?.jornada;
@@ -249,6 +254,11 @@ export class Configuracoes implements OnInit {
       noturnoFim: d ? emHoras(d.noturnoFim) : '',
       horaNoturna: d ? emHoras(d.horaNoturna) : '',
       adicionalNoturno: d ? `${d.adicionalNoturno}` : '',
+      direcaoContinua: d ? emHoras(d.direcaoContinua) : '',
+      pausaDaDirecao: d ? emHoras(d.pausaDaDirecao) : '',
+      intervaloMinimo: d ? emHoras(d.intervaloMinimo) : '',
+      jornadaComIntervalo: d ? emHoras(d.jornadaComIntervalo) : '',
+      extraMaxima: d ? emHoras(d.extraMaxima) : '',
     });
     this.gravacaoDaJornada.set(LIVRE);
   }
@@ -264,6 +274,11 @@ export class Configuracoes implements OnInit {
       noturnoFim: duracao(v.noturnoFim),
       horaNoturna: duracao(v.horaNoturna),
       adicionalNoturno: inteiro(v.adicionalNoturno.replace('%', '')),
+      direcaoContinua: duracao(v.direcaoContinua),
+      pausaDaDirecao: duracao(v.pausaDaDirecao),
+      intervaloMinimo: duracao(v.intervaloMinimo),
+      jornadaComIntervalo: duracao(v.jornadaComIntervalo),
+      extraMaxima: duracao(v.extraMaxima),
     };
   }
 

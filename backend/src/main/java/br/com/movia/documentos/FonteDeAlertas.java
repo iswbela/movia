@@ -22,6 +22,8 @@ public interface FonteDeAlertas {
 	int ORDEM_PREVENTIVAS = 10;
 	/** A posição dos avisos de problema (016c) entre as fontes: depois das preventivas. */
 	int ORDEM_PROBLEMAS = 20;
+	/** A posição das infrações da jornada do ponto (047c) entre as fontes: depois dos avisos. */
+	int ORDEM_JORNADA = 30;
 
 	/** O chip de categoria da tela ("preventiva"). */
 	String categoria();

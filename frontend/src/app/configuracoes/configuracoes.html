@@ -143,7 +143,7 @@
           <section id="secao-jornada" class="cartao secao" aria-labelledby="titulo-jornada">
             <h2 id="titulo-jornada">Jornada dos motoristas</h2>
             <form [formGroup]="jornada" (ngSubmit)="salvarJornada()" novalidate>
-              <p class="frase">Usadas no Ponto para as horas extras e as noturnas. Valem na próxima vez que o espelho for aberto.</p>
+              <p class="frase">Usadas no Ponto para as horas extras, as noturnas e as infrações. Valem na próxima vez que o espelho for aberto.</p>
               <div class="campos">
                 <label class="campo curto">
                   <span class="rotulo">Jornada diária</span>
@@ -220,6 +220,59 @@
                     <span class="unidade">%</span>
                   </span>
                   @if (gravacaoDaJornada().erros['adicionalNoturno']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+              </div>
+              <p class="frase">Limites que viram infração no Ponto. O descanso entre jornadas é o mínimo da Fadiga.</p>
+              <div class="campos">
+                <label class="campo curto">
+                  <span class="rotulo">Direção contínua (máximo)</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="direcaoContinua" placeholder="04:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['direcaoContinua']" />
+                    <span class="unidade">h</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['direcaoContinua']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Pausa que zera a direção</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="pausaDaDirecao" placeholder="00:30" [attr.aria-invalid]="!!gravacaoDaJornada().erros['pausaDaDirecao']" />
+                    <span class="unidade">h</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['pausaDaDirecao']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Intervalo mínimo</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="intervaloMinimo" placeholder="01:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['intervaloMinimo']" />
+                    <span class="unidade">h</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['intervaloMinimo']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Intervalo obrigatório acima de</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="jornadaComIntervalo" placeholder="06:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['jornadaComIntervalo']" />
+                    <span class="unidade">h</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['jornadaComIntervalo']; as erro) {
+                    <span class="erro-do-campo">{{ erro }}</span>
+                  }
+                </label>
+                <label class="campo curto">
+                  <span class="rotulo">Extra máxima no dia</span>
+                  <span class="com-unidade">
+                    <input type="text" inputmode="text" formControlName="extraMaxima" placeholder="02:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['extraMaxima']" />
+                    <span class="unidade">h</span>
+                  </span>
+                  @if (gravacaoDaJornada().erros['extraMaxima']; as erro) {
                     <span class="erro-do-campo">{{ erro }}</span>
                   }
                 </label>

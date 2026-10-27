@@ -69,6 +69,7 @@ const SETEMBRO: MesDoPonto = {
       noturno: 0,
       incompletos: 1,
       foraDoPonto: 0,
+      infracoes: 0,
     },
     {
       id: 'm2',
@@ -81,6 +82,7 @@ const SETEMBRO: MesDoPonto = {
       noturno: 480,
       incompletos: 0,
       foraDoPonto: 0,
+      infracoes: 0,
     },
     {
       id: 'm3',
@@ -93,6 +95,7 @@ const SETEMBRO: MesDoPonto = {
       noturno: 0,
       incompletos: 0,
       foraDoPonto: 2,
+      infracoes: 3,
     },
   ],
 };
@@ -111,6 +114,7 @@ function dia(dados: Partial<DiaDoEspelho> & Pick<DiaDoEspelho, 'data'>): DiaDoEs
     viagens: [],
     foraDoPonto: false,
     riscadas: [],
+    infracoes: [],
     ...dados,
   };
 }
@@ -276,7 +280,16 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
     await abrirSetembro();
     expect(nomes()).toEqual(['Caio Barros', 'Cícero Valadares', 'Ademir Pereira']);
     const cabecalho = Array.from(tela.querySelectorAll('thead th')).map(texto);
-    expect(cabecalho).toEqual(['Motorista', 'Dias', 'Trabalhado', 'Extra 50%', 'Extra 100%', 'Noturno', 'Pendências', 'Abrir']);
+    expect(cabecalho).toEqual([
+      'Motorista',
+      'Dias',
+      'Trabalhado',
+      'Extra 50%',
+      'Extra 100%',
+      'Noturno',
+      'Pendências e infrações',
+      'Abrir',
+    ]);
     const cicero = Array.from(tela.querySelectorAll('tbody tr'))[1];
     expect(Array.from(cicero.querySelectorAll('td')).map(texto).slice(1, 7)).toEqual([
       '22',
@@ -291,10 +304,15 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
     expect(texto(Array.from(tela.querySelectorAll('tbody tr'))[2])).toContain('2 viagens fora do ponto');
 
     const cartoes = Array.from(tela.querySelectorAll('.cartao-do-resumo'));
-    expect(cartoes.map((c) => texto(c.querySelector('.nome')))).toEqual(['Pendências', 'Horas extras', 'Horas noturnas']);
-    expect(cartoes.map((c) => texto(c.querySelector('.numero')))).toEqual(['3', '2:00', '8:00']);
+    expect(cartoes.map((c) => texto(c.querySelector('.nome')))).toEqual([
+      'Pendências',
+      'Infrações',
+      'Horas extras',
+      'Horas noturnas',
+    ]);
+    expect(cartoes.map((c) => texto(c.querySelector('.numero')))).toEqual(['3', '3', '2:00', '8:00']);
     expect(texto(cartoes[0].querySelector('.regra'))).toBe('1 dia incompleto · 2 dias com viagem fora do ponto');
-    expect(texto(cartoes[1].querySelector('.regra'))).toBe('1:30 a 50% · 0:30 a 100% (domingo)');
+    expect(texto(cartoes[2].querySelector('.regra'))).toBe('1:30 a 50% · 0:30 a 100% (domingo)');
     expect(texto(tela.querySelector('.importacao'))).toBe(
       'Última importação: 03/10 às 08:12 por Patrícia Moura · 2.777 batidas · 1 CPF não reconhecido',
     );
@@ -451,6 +469,7 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
       'Extra 100%: 0:30',
       'Noturno (reduzido): 8:00',
       'Pendências: 0',
+      'Infrações: 0',
     ]);
 
     const dias = Array.from(tela.querySelectorAll('.dia:not(.cab)'));

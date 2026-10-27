@@ -41,15 +41,21 @@
           @if (d.dia.incompleto) {
             <p class="aviso-box aviso">
               <b>Dia incompleto.</b> Há um número ímpar de batidas, então o total não é calculado. Inclua a batida
-              que falta ou desconsidere a que sobrou.
+              que falta ou desconsidere a que sobrou. Complete o dia para checar as infrações.
             </p>
+          }
+          @for (i of d.dia.infracoes; track $index) {
+            <p class="aviso-box grave">{{ i.frase }}</p>
           }
           @if (d.dia.foraDoPonto) {
             <p class="aviso-box aviso">
-              <b>Viagem fora do ponto.</b> Há viagem realizada fora dos horários batidos.
+              <b>Viagem fora do ponto.</b>
+              @for (v of viagensFora(); track v.id) {
+                {{ v.motivo ?? 'Há viagem realizada fora dos horários batidos.' }}
+              }
             </p>
           }
-          @if (!d.dia.incompleto && !d.dia.foraDoPonto && d.dia.trabalhado !== null) {
+          @if (!d.dia.incompleto && !d.dia.foraDoPonto && !d.dia.infracoes.length && d.dia.trabalhado !== null) {
             <p class="aviso-box ok">
               Dia em dia: {{ horas(d.dia.trabalhado) }} trabalhadas@if (d.dia.extraUtil + d.dia.extraDomingo > 0) {, {{ horas(d.dia.extraUtil + d.dia.extraDomingo) }} de extra}@if (d.dia.noturno > 0) {, {{ horas(d.dia.noturno) }} noturnas}.
             </p>

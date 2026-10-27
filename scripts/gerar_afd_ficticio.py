@@ -17,6 +17,12 @@ dupla pegada). Os casos da demanda (cada um impresso no fim, para os testes):
 - batida faltando: um dia de dupla pegada sem a 2ª batida (3 batidas), antes de um dia de folga;
 - viagem fora do ponto: um dia de dupla pegada em que a última saída foi batida 30 min antes da chegada;
 - CPF desconhecido: ***.***.*89-00, fora do cadastro, com 2 batidas em cada dia útil (não reconhecido).
+Os casos das infrações da jornada (demanda 047c):
+- descanso curto: o Paulo Barbosa sai às 21:20 em D-7 e entra no horário de sempre em D-6 (com D = 06/10, 30/09):
+  9:50 de descanso nas 24 horas antes da entrada, no período dos Alertas (os últimos 7 dias);
+- intervalo curto: 05:00 às 08:50 e 09:30 às 12:40 (7:00 com 0:40 de intervalo), num dia de folga de outro motorista;
+- extra acima de 2 h: 05:00 às 10:00 e 11:00 às 16:30 (10:30, 2:30 de extra), num dia de folga de outro motorista.
+A direção contínua sai das viagens realizadas, que o AFD não cria: o teste do backend acrescenta as viagens.
 O nº de série do relógio e o CNPJ são fictícios. Só dados fictícios (LGPD).
 """
 import argparse
@@ -209,6 +215,48 @@ def main():
                 break
         if "dupla" in casos:
             break
+    usados.add(casos["dupla"][0])
+
+    # Descanso curto (047c): o Paulo Barbosa, o do design, fica até 21:20 em D-7 e entra no horário de sempre em D-6.
+    # O intervalo da dupla pegada de D-7 também cai nas 24 horas antes da entrada: ele não pode passar de 9:50.
+    curto = timedelta(hours=9, minutes=50)
+    paulo = next((m for m in ordem if cadastro[m][0] == "Paulo Barbosa"), None)
+    antes, depois = fim - timedelta(days=1), fim
+    if paulo is None or paulo in usados or antes not in dias[paulo] or depois not in dias[paulo]:
+        raise SystemExit("O Paulo Barbosa precisa trabalhar em D-7 e D-6 para o caso do descanso curto")
+    pares_antes = dias[paulo][antes]
+    saida = dias[paulo][depois][0][0] - curto
+    if saida <= pares_antes[-1][0] or any(b[0] - a[1] > curto for a, b in zip(pares_antes, pares_antes[1:])):
+        raise SystemExit("Os horários do Paulo Barbosa não dão o descanso curto de 9:50")
+    # A batida muda de hora, mas guarda o NSR da de antes (ver a numeração abaixo).
+    deslocada = (pares_antes[-1][1], cadastro[paulo][1], saida)
+    casos["descanso"] = (paulo, depois)
+    usados.add(paulo)
+
+    # Intervalo curto e extra acima de 2 h (047c): num dia de folga (sem viagem, nem no dia anterior), fora do
+    # domingo, de motoristas ainda não usados.
+    def folga(m, dia):
+        return dia not in dias[m] and dia - timedelta(days=1) not in dias[m] and dia.weekday() != 6
+
+    jornadas_047c = {
+        "intervalo": [(time(5), time(8, 50)), (time(9, 30), time(12, 40))],
+        "extra": [(time(5), time(10)), (time(11), time(16, 30))],
+    }
+    extras = []  # (quando, cpf) das marcações novas da 047c
+    for caso, horarios in jornadas_047c.items():
+        for m in ordem:
+            if m in usados:
+                continue
+            achado = next((inicio + timedelta(days=k) for k in range(1, (fim - inicio).days)
+                           if folga(m, inicio + timedelta(days=k))), None)
+            if achado:
+                for a, b in horarios:
+                    extras.append((datetime.combine(achado, a), cadastro[m][1]))
+                    extras.append((datetime.combine(achado, b), cadastro[m][1]))
+                dias[m][achado] = []  # o dia deixa de ser folga para o caso seguinte
+                casos[caso] = (m, achado)
+                usados.add(m)
+                break
 
     for m, dia_pares in dias.items():
         for dia, pares in dia_pares.items():
@@ -232,6 +280,11 @@ def main():
             marcacoes.append((datetime.combine(dia, time(14)), desconhecido))
             estranhas += 2
     marcacoes.sort()
+    # A numeração (NSR) das marcações da 047a não muda, para o arquivo novo não duplicar batidas num banco que já
+    # importou o antigo (a chave é o nº de série + NSR): a batida do descanso curto troca só a hora, e as marcações
+    # novas da 047c entram no fim, com os NSRs seguintes.
+    marcacoes = [(deslocada[2], cpf) if (quando, cpf) == deslocada[:2] else (quando, cpf) for quando, cpf in marcacoes]
+    marcacoes.extend(sorted(extras))
 
     gerado = datetime.combine(fim + timedelta(days=3), time(8, 12))
     linhas = [

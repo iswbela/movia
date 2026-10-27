@@ -130,7 +130,7 @@
                     <h2>{{ g.rotulo }}</h2>
                     <span class="contagem">{{ g.contagem }}</span>
                   </div>
-                  @for (a of g.itens; track a.donoId + a.texto) {
+                  @for (a of g.itens; track a.categoria + a.donoId + a.texto + $index) {
                     <div class="alerta">
                       <div class="corpo">
                         <div class="bloco">
@@ -153,6 +153,14 @@
                       <div class="acoes-do-alerta">
                         @if (idDoAviso(a); as aviso) {
                           <a class="ver" [routerLink]="['/pendencias', aviso]">Ver o aviso</a>
+                        } @else if (infracaoDoAlerta(a); as infracao) {
+                          <a
+                            class="ver"
+                            [routerLink]="['/ponto', infracao.motorista]"
+                            [queryParams]="{ mes: infracao.mes, dia: infracao.dia }"
+                            [attr.title]="infracao.frase"
+                            >Ver espelho</a
+                          >
                         } @else if (a.categoria === 'preventiva' && a.detalhe) {
                           @if (a.detalhe.osAberta; as os) {
                             <a class="ver" [routerLink]="['/manutencao/os', os.id]">Ver {{ os.numero }}</a>
@@ -199,7 +207,8 @@
               <li class="atencao">
                 <span class="bolinha" aria-hidden="true"></span>
                 <span
-                  ><b>Atenção</b> — até {{ painel()?.atencaoDias }} dias ou preventiva próxima.</span
+                  ><b>Atenção</b> — até {{ painel()?.atencaoDias }} dias, preventiva próxima ou jornada acima do
+                  limite.</span
                 >
               </li>
               <li class="planejamento">

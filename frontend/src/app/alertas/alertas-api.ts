@@ -9,10 +9,13 @@ export type SeveridadeDoAlerta = 'vencido' | 'critico' | 'atencao' | 'planejamen
 
 export const SEVERIDADES: readonly SeveridadeDoAlerta[] = ['vencido', 'critico', 'atencao', 'planejamento'];
 
-/** Um alerta de documento (016a), de preventiva (017a) ou um aviso de problema (016c), calculado na hora. */
+/**
+ * Um alerta de documento (016a), de preventiva (017a), um aviso de problema (016c) ou uma infração da jornada do
+ * ponto (047c), calculado na hora.
+ */
 export interface Alerta {
   severidade: SeveridadeDoAlerta;
-  categoria: 'documento' | 'preventiva' | 'problema';
+  categoria: 'documento' | 'preventiva' | 'problema' | 'jornada';
   /** "Licença de fretamento — ônibus 1011", "Alinhamento e balanceamento — ônibus 1003". */
   texto: string;
   /**
@@ -169,6 +172,26 @@ export function diaEHoraDeBrasilia(instante: string): string {
 export function rotaDoDono(a: Alerta): string {
   const base = a.donoTipo === 'veiculo' ? '/onibus/' : '/motoristas/';
   return base + a.donoId;
+}
+
+/** O `detalhe` de uma infração da jornada (047c, RN-6): o espelho no dia e a frase com os números. */
+export interface InfracaoDoAlerta {
+  motorista: string;
+  /** "2026-09". */
+  mes: string;
+  /** "2026-09-30". */
+  dia: string;
+  tipo: string;
+  frase: string;
+}
+
+/** O espelho no dia de uma linha "jornada" (047c, RN-6), para "Ver espelho"; nulo nas outras. */
+export function infracaoDoAlerta(a: Alerta): InfracaoDoAlerta | null {
+  if (a.categoria !== 'jornada' || !a.detalhe) {
+    return null;
+  }
+  const detalhe = a.detalhe as unknown as Partial<InfracaoDoAlerta>;
+  return detalhe.motorista && detalhe.mes && detalhe.dia ? (detalhe as InfracaoDoAlerta) : null;
 }
 
 /** O tipo e o documento atual de uma linha de documento (033a); nulo nas outras categorias. */
