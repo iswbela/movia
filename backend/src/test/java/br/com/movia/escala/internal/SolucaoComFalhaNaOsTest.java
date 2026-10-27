@@ -51,7 +51,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class SolucaoComFalhaNaOsTest {
 
 	static final String BANCO = "movia_solucao_falha_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 
 	@TestConfiguration
 	static class ComRelogio {
@@ -128,7 +128,7 @@ class SolucaoComFalhaNaOsTest {
 		try (Connection c = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO)) {
 			c.setAutoCommit(false);
 			try (Statement st = c.createStatement()) {
-				st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+				st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 				try (ResultSet rs = st.executeQuery(sql)) {
 					rs.next();
 					String v = rs.getString(1);

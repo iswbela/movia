@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_linhas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Linhas, pontos de embarque, escala padrão e horários fictícios da Irmãos Lessa, só no perfil "local"
+-- Linhas, pontos de embarque, escala padrão e horários fictícios da Homologação, só no perfil "local"
 -- (014b e 014d).
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);

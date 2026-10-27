@@ -48,7 +48,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 024b com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 024b com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Cada teste parte do seed limpo: antes de cada um, o seed da
  * manutenção é reaplicado e o km dos ônibus volta ao do início (o histórico, imutável, só cresce; os
  * testes conferem as entradas novas).
@@ -59,7 +59,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class AcoesNaOsComOSeedTest {
 
 	static final String BANCO = "movia_acoes_os_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	static final String FROTA = "$.cartoes[*].blocos[?(@.chave == 'frota')]";
@@ -82,7 +82,7 @@ class AcoesNaOsComOSeedTest {
 	@Autowired
 	MockMvc mvc;
 
-	/** Km dos ônibus da IML no seed, para devolver antes de cada teste. */
+	/** Km dos ônibus da HML no seed, para devolver antes de cada teste. */
 	private static Map<UUID, Integer> kmDoSeed;
 
 	@BeforeEach
@@ -478,7 +478,7 @@ class AcoesNaOsComOSeedTest {
 	void ca19_administrativoETrafegoSoConsultam_clienteEMotoristaSemAcesso() throws Exception {
 		ClienteDaApi edson = entrar("edson.pires@exemplo.com.br");
 		String os0241 = id(edson, "OS-0241");
-		String motorista = criarUsuarioNaIml("motorista");
+		String motorista = criarUsuarioNaHml("motorista");
 		List<String> acoes = List.of("mover", "concluir", "cancelar", "reabrir");
 		String corpo = "{\"de\": \"em_diagnostico\", \"para\": \"aguardando_peca\", \"motivo\": \"Teste.\", "
 				+ "\"custoPecas\": 1, \"custoMaoObra\": 1, \"km\": 999999}";
@@ -509,7 +509,7 @@ class AcoesNaOsComOSeedTest {
 	@ParameterizedTest(name = "CA-20: {0} move a OS-0240")
 	@CsvSource({ "diretor", "administrador" })
 	void ca20_diretorEAdministradorMovem_comOAutorNoHistorico(String perfil) throws Exception {
-		String email = "diretor".equals(perfil) ? "diretor.lessa@exemplo.com.br" : criarUsuarioNaIml("administrador");
+		String email = "diretor".equals(perfil) ? "diretor.lessa@exemplo.com.br" : criarUsuarioNaHml("administrador");
 		String nome = "diretor".equals(perfil) ? "Sr. Lessa" : "Usuário administrador";
 		ClienteDaApi api = entrar(email);
 
@@ -673,8 +673,8 @@ class AcoesNaOsComOSeedTest {
 		return entradas;
 	}
 
-	/** Um usuário da IML criado no teste, com o perfil dado; devolve o e-mail. */
-	private String criarUsuarioNaIml(String perfil) throws SQLException {
+	/** Um usuário da HML criado no teste, com o perfil dado; devolve o e-mail. */
+	private String criarUsuarioNaHml(String perfil) throws SQLException {
 		String email = perfil + "." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
 		UUID usuario = UUID.randomUUID();
 		try (Connection c = conectar()) {
@@ -692,7 +692,7 @@ class AcoesNaOsComOSeedTest {
 			try (PreparedStatement st = c.prepareStatement(
 					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, true)")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, usuario);
 				st.setString(4, perfil);
 				st.executeUpdate();
@@ -704,7 +704,7 @@ class AcoesNaOsComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

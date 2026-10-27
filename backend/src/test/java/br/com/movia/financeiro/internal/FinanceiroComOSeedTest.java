@@ -33,7 +33,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 030a com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
+ * Demanda 030a com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
  * às 06:40 em São Paulo. Os números da tela (período, atenção, posição) são contados na tela sobre estas
  * contas; aqui se confere o que a API entrega para eles.
  */

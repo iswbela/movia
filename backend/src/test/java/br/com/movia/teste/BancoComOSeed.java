@@ -10,7 +10,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Um banco próprio, no mesmo contêiner de {@link PostgresDeTeste}, com as migrações e o seed do
- * perfil local (a massa da IML e as 7 empresas), para os testes que conferem os números da massa
+ * perfil local (a massa da HML e as 8 empresas), para os testes que conferem os números da massa
  * (019a). Inclui a tabela de amostra dos testes ({@code db/teste}), que as entidades de teste
  * exigem. O seed respeita o RLS, como no ambiente local, e o isolamento continua ligado. Sem
  * object storage: credenciais fictícias, que estes testes não usam.

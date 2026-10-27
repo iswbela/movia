@@ -49,7 +49,7 @@ import br.com.movia.teste.PostgresDeTeste;
 import br.com.movia.viagens.MedicoesDasViagens;
 
 /**
- * Demanda 026b com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 026b com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:41 em São Paulo. Antes de cada teste o seed das medições é reaplicado, o que devolve as
  * medições ao estado da massa (versão 1, sem abono, prévia nem envio, e o histórico da massa). A auditoria,
  * imutável, só cresce: os testes conferem as linhas novas.
@@ -60,7 +60,7 @@ import br.com.movia.viagens.MedicoesDasViagens;
 class AcoesNaMedicaoComOSeedTest {
 
 	static final String BANCO = "movia_medicoes_acoes_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:41 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:41:00Z");
 	static final String BLOCO = "$.cartoes[*].blocos[?(@.chave == 'medicoes')]";
@@ -404,7 +404,7 @@ class AcoesNaMedicaoComOSeedTest {
 	}
 
 	private boolean jaSaiu(String contrato) {
-		return EmpresaContexto.executarComo(UUID.fromString(IML), () -> transacao
+		return EmpresaContexto.executarComo(UUID.fromString(HML), () -> transacao
 			.execute(s -> medicoesDasViagens.jaSaiuParaOCliente(UUID.fromString(contrato), YearMonth.of(2026, 9))));
 	}
 
@@ -502,7 +502,7 @@ class AcoesNaMedicaoComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

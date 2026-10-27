@@ -26,7 +26,7 @@ test.beforeAll(() => {
   }
 });
 
-test('008 CA-1 e CA-3 (042 CA-2): a Marcela abre Usuários, depois do separador, e vê quem acessa a Irmãos Lessa', async ({
+test('008 CA-1 e CA-3 (042 CA-2): a Marcela abre Usuários, depois do separador, e vê quem acessa a Homologação', async ({
   page,
 }) => {
   await entrar(page, 'marcela.bastos@exemplo.com.br');
@@ -125,7 +125,7 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
   const painel = page.getByRole('dialog');
   await expect(painel.getByRole('heading', { name: 'Novo usuário' })).toBeVisible();
   await expect(painel.locator('li.empresa')).toHaveCount(1);
-  await expect(painel.locator('li.empresa')).toContainText('IML');
+  await expect(painel.locator('li.empresa')).toContainText('HML');
   await expect(painel.getByRole('checkbox')).toHaveCount(0);
 
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
@@ -134,13 +134,13 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
 
   await painel.getByLabel('Nome').fill('Rafael Toledo');
   await painel.getByLabel('E-mail').fill(`  ${email.replace('rafael', 'Rafael')}  `);
-  await painel.getByLabel('Perfil em Irmãos Lessa').selectOption({ label: 'Tráfego' });
+  await painel.getByLabel('Perfil em Homologação').selectOption({ label: 'Tráfego' });
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
 
   const modal = page.getByRole('dialog', { name: 'Usuário cadastrado' });
   await expect(modal).toContainText('Rafael Toledo');
   await expect(modal).toContainText(email);
-  await expect(modal).toContainText('IML · Irmãos Lessa — Tráfego');
+  await expect(modal).toContainText('HML · Homologação — Tráfego');
   const senha = (await modal.locator('code').textContent())!.trim();
   expect(senha).toMatch(/^[A-HJ-NP-Za-km-z2-9]{12}$/);
   await modal.getByRole('button', { name: 'Fechar' }).click();

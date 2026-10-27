@@ -45,7 +45,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 026c com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 026c com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:45 em São Paulo. Antes de cada teste o seed das medições é reaplicado: as medições voltam
  * ao estado da massa (sem aprovação, contestação nem NF do Movia) e as contas a receber lançadas por elas
  * saem, com a CR-1284 ligada ao CT-2025-009. A auditoria, imutável, só cresce: os testes conferem as linhas
@@ -57,7 +57,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class RespostaDoClienteENotaFiscalComOSeedTest {
 
 	static final String BANCO = "movia_medicoes_nf_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:45 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:45:00Z");
 	static final String BLOCO = "$.cartoes[*].blocos[?(@.chave == 'medicoes')]";
@@ -455,7 +455,7 @@ class RespostaDoClienteENotaFiscalComOSeedTest {
 		return new BigDecimal(String.valueOf(valor));
 	}
 
-	/** "cliente | descrição | valor | vencimento | recebido em | medição", da IML. */
+	/** "cliente | descrição | valor | vencimento | recebido em | medição", da HML. */
 	private static String contaReceber(String numero) throws SQLException {
 		return umValor("""
 				select cl.nome || ' | ' || c.descricao || ' | ' || c.valor || ' | ' || c.vencimento || ' | '
@@ -528,7 +528,7 @@ class RespostaDoClienteENotaFiscalComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

@@ -1,5 +1,5 @@
 """
-Gera o seed local dos eventos de fadiga da Irmãos Lessa (demanda 045): cochilo, celular, bocejo e freada, com a
+Gera o seed local dos eventos de fadiga da Homologação (demanda 045): cochilo, celular, bocejo e freada, com a
 série de telemetria (velocidade e posição a cada meio segundo, 20 segundos em volta do evento) e os vídeos de
 exemplo (sem arquivo: a tela os desenha, RN-9). Rode de novo sempre que mudar:
 
@@ -22,7 +22,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "backend/src/main/resources/db/seed-local/R__viagens_ficticias_fadiga.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 NAMESPACE = uuid.UUID("2f8e6c1a-4b7d-4e95-a3c0-5d1f9b2e7a46")
 JULIO = ("7b3e9d10-5a1c-4c2e-8f00-000000000003", "Júlio Ramos")
 TRECHO_S = 20
@@ -107,11 +107,11 @@ def main():
             )
 
     sql = f"""-- Gerado por scripts/gerar_seed_fadiga.py. Não edite à mão.
--- Eventos de fadiga fictícios da Irmãos Lessa (demanda 045), só no perfil "local", com as datas relativas ao dia
+-- Eventos de fadiga fictícios da Homologação (demanda 045), só no perfil "local", com as datas relativas ao dia
 -- de hoje: ${{diaDaMassa}}
 -- Ao reaplicar, os eventos da massa voltam ao original e o histórico deles é apagado. Os recebidos pela API ficam.
 
-SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);
+SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);
 
 DELETE FROM movia.historico WHERE entidade = 'fadiga_evento' AND registro_id IN ({", ".join(ids)});
 
@@ -119,7 +119,7 @@ INSERT INTO movia.fadiga_evento (id, empresa_id, referencia, tipo, gravidade, oc
                                  viagem_id, local, latitude, longitude, velocidade_kmh, duracao_ms,
                                  velocidade_final_kmh, desaceleracao_g, inicio_do_trecho, serie, situacao, tratativa,
                                  versao, recebido_em)
-SELECT e.id::uuid, '{EMPRESA_IML}', e.referencia, e.tipo, e.gravidade,
+SELECT e.id::uuid, '{EMPRESA_HML}', e.referencia, e.tipo, e.gravidade,
        ((dia.d + e.desloc) + e.hora) AT TIME ZONE 'America/Sao_Paulo', v.veiculo_id, v.motorista_id, v.id, e.local,
        e.latitude, e.longitude, e.velocidade, e.duracao, e.velocidade_final, e.g,
        ((dia.d + e.desloc) + e.hora - interval '{EVENTO_S} seconds') AT TIME ZONE 'America/Sao_Paulo',
@@ -142,7 +142,7 @@ ON CONFLICT (id) DO UPDATE SET
 
 -- Vídeos de exemplo (RN-9): sem arquivo.
 INSERT INTO movia.fadiga_video (id, empresa_id, evento_id, camera, exemplo)
-SELECT v.id::uuid, '{EMPRESA_IML}', v.evento_id::uuid, v.camera, true
+SELECT v.id::uuid, '{EMPRESA_HML}', v.evento_id::uuid, v.camera, true
   FROM (VALUES
 {",\n".join(videos)}
   ) AS v (id, evento_id, camera)
@@ -151,7 +151,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Quem mudou a situação dos eventos que não estão como novos (RN-3).
 INSERT INTO movia.historico (id, empresa_id, ocorrido_em, autor_tipo, autor_id, autor_nome, entidade, registro_id,
                              operacao, alteracoes, motivo)
-SELECT h.id::uuid, '{EMPRESA_IML}', ((dia.d + h.desloc) + h.hora + interval '9 hours') AT TIME ZONE 'America/Sao_Paulo',
+SELECT h.id::uuid, '{EMPRESA_HML}', ((dia.d + h.desloc) + h.hora + interval '9 hours') AT TIME ZONE 'America/Sao_Paulo',
        'usuario', '{JULIO[0]}', '{JULIO[1]}', 'fadiga_evento', h.evento_id::uuid, 'alteracao',
        jsonb_build_array(jsonb_build_object('campo', 'situacao', 'antes', 'novo', 'depois', h.situacao,
                                             'sensivel', false)),

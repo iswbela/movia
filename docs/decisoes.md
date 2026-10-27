@@ -533,14 +533,26 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o admin do sistema precisa entrar numa empresa para abrir a Plataforma (a casca exige empresa); com nenhuma empresa ativa, a primeira continua sendo criada no banco;
   - desativar um cliente ainda não tem tela.
 
-## ADR-038 — Implantação portátil: Dockerfiles e variáveis, o Render só como atalho
+## ADR-038 — Tenant de homologação: a massa fictícia sai da Irmãos Lessa e vai para a HML
+- **Contexto:** desde o início, toda a massa fictícia do seed local (frota, motoristas, contratos, viagens, medições, financeiro, fadiga) ficava na empresa `IML · Irmãos Lessa`. Antes do primeiro deploy, a Isabela pediu que o tenant da Irmãos Lessa ficasse limpo, para receber os dados reais do cliente-piloto, e que os dados fictícios só aparecessem num tenant de homologação.
+- **Decisão (27/10/2026):**
+  - **HML · Homologação:** a empresa de id `6f1c2a40-…-000000000001`, que guarda a massa, passa a se chamar `Homologação`, com a sigla `HML`. Os ids não mudam, então os seeds e os testes que conferem os números da massa continuam valendo; muda só o nome (a garagem vira "Garagem Homologação" e a razão social do AFD fictício, "HOMOLOGACAO TRANSPORTES (FICTICIO)").
+  - **IML · Irmãos Lessa:** nova empresa de id `6f1c2a40-…-000000000008`, sem usuários nem dados fictícios; só o catálogo padrão de documentos, que toda empresa recebe ao ser criada (V16, V64). O `SeedLocalTest` confere que ela continua vazia.
+  - **Bancos locais antigos:** o seed das empresas usa `ON CONFLICT … DO UPDATE` no id `…0001`, o que troca a sigla e o nome e libera o código `IML` (único) antes de criar a Irmãos Lessa. O mesmo vale para o nome da garagem.
+  - **Pessoas fictícias continuam como estão** (o diretor "Sr. Lessa", `diretor.lessa@exemplo.com.br`): são da massa e do design, não do cliente.
+- **Consequências:**
+  - o seed local passa a ter 8 empresas; a equipe Movia vê a `Irmãos Lessa` logo depois da `Homologação` na seleção de empresa;
+  - o seed continua só no perfil `local`: em produção não entra nenhum dado fictício, nem a HML. Ter a HML com a massa num ambiente publicado pede uma decisão à parte;
+  - as demandas e os relatórios de QA antigos continuam falando em "IML" para a massa: valem como registro da época.
+
+## ADR-039 — Implantação portátil: Dockerfiles e variáveis, o Render só como atalho
 - **Contexto:** a Isabela quer o Movia no ar para demonstração. O Railway, a primeira opção, está fora do ar; o Render entra agora, com a volta para o Railway quando ele voltar (demanda 048). O projeto só rodava pelo `docker compose`.
 - **Decisão (27/10/2026, demanda 048):**
   - **Sem amarra à hospedagem:** banco, backend e frontend sobem pelos Dockerfiles do repositório e por variáveis de ambiente, com as mesmas chaves em qualquer lugar. O `render.yaml` é só um atalho do Render; o passo a passo fica em `docs/implantacao.md`.
   - **Frontend:** `frontend/Dockerfile.producao`, com o build de produção servido pelo nginx, que encaminha `/api` para `MOVIA_BACKEND_ENDERECO`. O navegador só fala com o frontend, e os cookies da sessão e do CSRF continuam na mesma origem, como no local. Não usamos o site estático do Render, porque o encaminhamento dele só existe lá.
   - **Banco:** os papéis `movia_owner` e `movia_app` saem do `infra/postgres/papeis.sql`, rodado uma vez com o usuário administrador (idempotente). O backend aceita o endereço inteiro (`MOVIA_DB_URL`) ou em partes (`MOVIA_DB_HOST`, `MOVIA_DB_PORTA`, `MOVIA_DB_NOME`) e a porta por `PORT`, a variável que as hospedagens definem.
   - **Arquivos:** qualquer storage compatível com S3, pelas `MOVIA_ARQUIVOS_*` da ADR-024; o código não muda.
-  - **Demonstração:** perfil `local`, com o seed fictício, e o resumo diário desligado (`MOVIA_RESUMO_VERIFICACAO=-`) enquanto não houver servidor de e-mail. Planos gratuitos: a Isabela não quer pagar pelo projeto por enquanto.
+  - **Demonstração:** perfil `local`, com o seed fictício (a massa fica na `HML · Homologação` e a `IML · Irmãos Lessa` vem vazia, ADR-038; esta é a decisão à parte que a ADR-038 pede para publicar a massa), e o resumo diário desligado (`MOVIA_RESUMO_VERIFICACAO=-`) enquanto não houver servidor de e-mail. Planos gratuitos: a Isabela não quer pagar pelo projeto por enquanto.
 - **Consequências:**
   - o banco gratuito do Render expira em 30 dias; até lá a demonstração precisa ir para o Railway ou para um banco pago;
   - um perfil de produção sem o seed, com a criação do primeiro admin do sistema, fica para uma demanda própria;

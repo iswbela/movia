@@ -1,5 +1,5 @@
 """
-Gera o seed local das viagens da Irmãos Lessa a partir de docs/design/dados-ficticios.json, a massa
+Gera o seed local das viagens da Homologação a partir de docs/design/dados-ficticios.json, a massa
 oficial (demanda 018a). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_viagens.py
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__viagens_ficticias.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 # Namespaces dos outros seeds: o mesmo id da massa gera sempre o mesmo id.
 NAMESPACE_CONTRATOS = uuid.UUID("c7a3e9b1-5d24-4f6a-8b0e-2f9d1c4e7a35")  # gerar_seed_contratos.py
@@ -223,14 +223,14 @@ def main():
 
     sql = (
         "-- Gerado por scripts/gerar_seed_viagens.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- Viagens fictícias da Irmãos Lessa, só no perfil \"local\" (018a), com as datas relativas ao dia de hoje.\n"
+        "-- Viagens fictícias da Homologação, só no perfil \"local\" (018a), com as datas relativas ao dia de hoje.\n"
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n"
         "-- Ao reaplicar, a demonstração recomeça (018b, RN-20): as viagens da massa voltam ao original, a exclusão\n"
-        "-- é desfeita e o histórico delas é apagado (só a entidade viagem, só os ids da massa, só na IML, pelo RLS).\n"
+        "-- é desfeita e o histórico delas é apagado (só a entidade viagem, só os ids da massa, só na HML, pelo RLS).\n"
         "-- As viagens criadas pela tela (criada_por preenchido, 018d, RN-16) não são da massa: somem com o histórico,\n"
         "-- os trechos, as alterações da escala e as falhas de medição delas, e a ocorrência que apontava para uma\n"
         "-- delas fica sem viagem. Assim nenhuma colide em nº com a massa deslocada.\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n"
         "SET CONSTRAINTS movia.viagem_numero_uk DEFERRED;\n\n"
         "DELETE FROM movia.historico h USING movia.viagem v\n"
         " WHERE h.entidade = 'viagem' AND h.registro_id = v.id AND v.criada_por IS NOT NULL;\n"
@@ -247,7 +247,7 @@ def main():
         "                          saida_prevista, chegada_prevista, saida_real, chegada_real, veiculo_id, motorista_id,\n"
         "                          passageiros_previstos, passageiros_embarcados, km_previsto, km_inicial, km_final,\n"
         "                          atraso_min, observacao, motivo)\n"
-        f"SELECT v.id, '{EMPRESA_IML}', dia.d + v.desloc, v.numero, v.contrato_id, v.linha_id, v.turno_id, v.sentido,\n"
+        f"SELECT v.id, '{EMPRESA_HML}', dia.d + v.desloc, v.numero, v.contrato_id, v.linha_id, v.turno_id, v.sentido,\n"
         "       v.tipo, v.status, " + ", ".join(instante(c) for c in ("saida_prevista", "chegada_prevista", "saida_real", "chegada_real")) + ",\n"
         "       v.veiculo_id, v.motorista_id, v.passageiros_previstos, v.passageiros_embarcados, v.km_previsto, v.km_inicial,\n"
         "       v.km_final, v.atraso_min, v.observacao, v.motivo\n"
@@ -271,7 +271,7 @@ def main():
         "DELETE FROM movia.historico h USING massa WHERE h.entidade = 'viagem' AND h.registro_id = massa.id;\n\n"
         "INSERT INTO movia.viagem_trecho (id, empresa_id, viagem_id, ordem, veiculo_id, inicio, fim, km_inicial, km_final,\n"
         "                                 observacao)\n"
-        f"SELECT v.id, '{EMPRESA_IML}', v.viagem_id, v.ordem, v.veiculo_id, {instante('inicio')},\n"
+        f"SELECT v.id, '{EMPRESA_HML}', v.viagem_id, v.ordem, v.veiculo_id, {instante('inicio')},\n"
         f"       {instante('fim')}, v.km_inicial, v.km_final, v.observacao\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"

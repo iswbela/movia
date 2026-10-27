@@ -20,11 +20,11 @@ import br.com.movia.teste.PostgresDeTeste;
  * Demanda 018d, RN-16 e CA-15: a viagem criada pela tela (criada_por preenchido) continua quando o backend
  * reinicia no mesmo D e some, com o histórico e as alterações da escala que apontam para ela, quando D
  * muda. A reaplicação não falha, mesmo com o nº dela ocupado pela massa deslocada. O Flyway roda como na
- * subida do backend, com o papel dono e o isolamento ligado; a criação é feita com SQL no contexto da IML.
+ * subida do backend, com o papel dono e o isolamento ligado; a criação é feita com SQL no contexto da HML.
  */
 class SeedComViagensCriadasTest {
 
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	/** A "053 de 07/10/2026", criada pelo Júlio quando D era 06/10/2026 (CA-2). */
 	static final String CRIADA = "0d0d0d0d-0018-4d00-8000-000000000053";
@@ -34,7 +34,7 @@ class SeedComViagensCriadasTest {
 		String url = BancoComOSeed.criar("movia_seed_viagens_criadas");
 		migrar(url, "2026-10-06");
 
-		executar(url, IML, """
+		executar(url, HML, """
 				insert into movia.viagem (id, empresa_id, data, numero, contrato_id, linha_id, turno_id, sentido, tipo,
 				                          status, saida_prevista, chegada_prevista, passageiros_previstos, criada_por)
 				select '%1$s', empresa_id, data, 53, contrato_id, linha_id, turno_id, 'volta', 'extra', 'programada',
@@ -47,8 +47,8 @@ class SeedComViagensCriadasTest {
 				                                    depois_rotulo, autor_nome)
 				values (gen_random_uuid(), '%2$s', '2026-10-07', gen_random_uuid(), 'motorista', '%1$s',
 				        gen_random_uuid(), 'Anderson Rodrigues', 'Júlio Ramos');
-				""".formatted(CRIADA, IML));
-		// Uma entrada de outra empresa com o mesmo id não é tocada (só a IML, pelo RLS).
+				""".formatted(CRIADA, HML));
+		// Uma entrada de outra empresa com o mesmo id não é tocada (só a HML, pelo RLS).
 		executar(url, EVS, """
 				insert into movia.historico (id, empresa_id, ocorrido_em, autor_tipo, autor_nome, entidade, registro_id,
 				                             operacao)
@@ -58,20 +58,20 @@ class SeedComViagensCriadasTest {
 		// Mesmo D: nada é reaplicado e a viagem criada continua, com o histórico.
 		MigrateResult mesmoDia = migrar(url, "2026-10-06");
 		assertThat(mesmoDia.migrationsExecuted).isZero();
-		assertThat(contar(url, IML, "select count(*) from movia.viagem where id = '" + CRIADA + "'")).isEqualTo(1);
-		assertThat(contar(url, IML, "select count(*) from movia.historico where registro_id = '" + CRIADA + "'"))
+		assertThat(contar(url, HML, "select count(*) from movia.viagem where id = '" + CRIADA + "'")).isEqualTo(1);
+		assertThat(contar(url, HML, "select count(*) from movia.historico where registro_id = '" + CRIADA + "'"))
 			.isEqualTo(1);
 
 		// D = 07/10: a demonstração recomeça, a criada some com o histórico e a alteração da escala, sem falhar.
 		MigrateResult diaNovo = migrar(url, "2026-10-07");
 		assertThat(diaNovo.success).isTrue();
-		assertThat(contar(url, IML, "select count(*) from movia.viagem where id = '" + CRIADA + "'")).isZero();
-		assertThat(contar(url, IML, "select count(*) from movia.historico where registro_id = '" + CRIADA + "'"))
+		assertThat(contar(url, HML, "select count(*) from movia.viagem where id = '" + CRIADA + "'")).isZero();
+		assertThat(contar(url, HML, "select count(*) from movia.historico where registro_id = '" + CRIADA + "'"))
 			.isZero();
-		assertThat(contar(url, IML, "select count(*) from movia.escala_alteracao where viagem_id = '" + CRIADA + "'"))
+		assertThat(contar(url, HML, "select count(*) from movia.escala_alteracao where viagem_id = '" + CRIADA + "'"))
 			.isZero();
-		assertThat(contar(url, IML, "select count(*) from movia.viagem where criada_por is not null")).isZero();
-		assertThat(contar(url, IML, "select count(*) from movia.viagem where data = '2026-10-07'")).isEqualTo(53);
+		assertThat(contar(url, HML, "select count(*) from movia.viagem where criada_por is not null")).isZero();
+		assertThat(contar(url, HML, "select count(*) from movia.viagem where data = '2026-10-07'")).isEqualTo(53);
 		assertThat(contar(url, EVS, "select count(*) from movia.historico where registro_id = '" + CRIADA + "'"))
 			.isEqualTo(1);
 	}

@@ -43,7 +43,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 041 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio às
+ * Demanda 041 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio às
  * 06:40 em São Paulo: o que o passo 2 e a "Solução sugerida" passam a devolver para a tela ficar igual ao
  * design. Nada do que é gravado muda (os testes da 016b e da 016c continuam como estão). Antes de cada teste,
  * como na 016c: as alterações e os envios da escala saem, o seed das viagens e o do aviso do 1009 voltam.
@@ -54,7 +54,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class AvisarFielAoDesignComOSeedTest {
 
 	static final String BANCO = "movia_avisar_041_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	static final String AVISO_DO_1009 = "3bc341af-d265-5fcb-b141-cbcc0ff6ce11";
@@ -307,7 +307,7 @@ class AvisarFielAoDesignComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

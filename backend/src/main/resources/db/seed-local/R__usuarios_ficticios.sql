@@ -20,7 +20,7 @@ INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
     ('9c5a2f00-0000-4000-8000-000000000103', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000003', 'trafego'),
     ('9c5a2f00-0000-4000-8000-000000000104', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000004', 'manutencao'),
     ('9c5a2f00-0000-4000-8000-000000000105', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000005', 'cliente'),
-    -- Admin da empresa (demanda 006, RN-32): administrador só na Irmãos Lessa.
+    -- Admin da empresa (demanda 006, RN-32): administrador só na Homologação.
     ('9c5a2f00-0000-4000-8000-000000000107', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000007', 'administrador')
 ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
 

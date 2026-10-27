@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_documentos.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Documentos fictícios dos motoristas da Irmãos Lessa, sem arquivo, só no perfil "local".
+-- Documentos fictícios dos motoristas da Homologação, sem arquivo, só no perfil "local".
 
 -- Catálogo padrão de tipos e faixas para todas as empresas fictícias (as do seed são criadas
 -- depois da migração V16, que só alcança as empresas que já existiam).

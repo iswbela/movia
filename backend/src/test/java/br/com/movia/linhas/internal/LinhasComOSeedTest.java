@@ -38,7 +38,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 014d com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 014d com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo: o molde do dia com os números da 018c (CA-9), a ficha da 101 com os
  * horários do seed (CA-15), o aviso "na oficina hoje" do 1009 (CA-5), o número de passageiros lido do banco
  * (CA-4) e as viagens marcadas de D+1 a D+7 intactas depois de mudar o molde (CA-6). O único teste que muda
@@ -51,7 +51,7 @@ import br.com.movia.teste.ClienteDaApi;
 class LinhasComOSeedTest {
 
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final UUID IML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
+	static final UUID HML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
 	static final UUID LINHA_101 = UUID.fromString("88c7f0f1-8745-5185-aab3-e125402b6f25");
 
 	@TestConfiguration
@@ -120,7 +120,7 @@ class LinhasComOSeedTest {
 
 	@Test
 	void ca4_aRemocaoDoTrevoDoRiachoDizOsPassageirosLidosDoBanco() throws Exception {
-		int passageiros = EmpresaContexto.executarComo(IML, () -> transacao.execute(s -> jdbc.sql("""
+		int passageiros = EmpresaContexto.executarComo(HML, () -> transacao.execute(s -> jdbc.sql("""
 				select count(*) from movia.passageiro p join movia.ponto_embarque pe on pe.id = p.ponto_id
 				 where pe.linha_id = ? and pe.nome = 'Trevo do Riacho' and p.ativo""")
 			.param(LINHA_101)
@@ -177,11 +177,11 @@ class LinhasComOSeedTest {
 	// --- apoio ---
 
 	List<LinhasDaEmpresa.ViagemDoMolde> molde(LocalDate dia) {
-		return EmpresaContexto.executarComo(IML, () -> linhas.moldeDoDia(dia));
+		return EmpresaContexto.executarComo(HML, () -> linhas.moldeDoDia(dia));
 	}
 
 	String noBanco(String sql) {
-		return EmpresaContexto.executarComo(IML,
+		return EmpresaContexto.executarComo(HML,
 				() -> transacao.execute(s -> jdbc.sql(sql).param(LINHA_101).query(String.class).single()));
 	}
 

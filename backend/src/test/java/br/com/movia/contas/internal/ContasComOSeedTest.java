@@ -29,7 +29,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 027 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 027 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
@@ -136,7 +136,7 @@ class ContasComOSeedTest {
 	}
 
 	@Test
-	void ca7_seedCom7ContasAReceber11APagarE1SaldoNaIml() throws Exception {
+	void ca7_seedCom7ContasAReceber11APagarE1SaldoNaHml() throws Exception {
 		String json = corpo(chamar(entrar("diretor.lessa@exemplo.com.br"), "/api/contas"));
 		assertThat(JsonPath.<List<Object>>read(json, "$.receber")).hasSize(7);
 		assertThat(JsonPath.<List<Object>>read(json, "$.pagar")).hasSize(11);

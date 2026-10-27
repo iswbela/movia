@@ -53,7 +53,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 047d com a massa da IML e o AFD fictício de setembro da 047a (ver {@link PontoComOSeedTest}): setembro tem
+ * Demanda 047d com a massa da HML e o AFD fictício de setembro da 047a (ver {@link PontoComOSeedTest}): setembro tem
  * um dia incompleto (Caio Barros, 05/09) e infrações (047c). Os testes rodam pelo nome: a importação (a00) vem antes;
  * o mês fecha no ca02 e reabre no ca04.
  */
@@ -63,7 +63,7 @@ import br.com.movia.teste.PostgresDeTeste;
 @TestMethodOrder(MethodOrderer.MethodName.class)
 class FechamentoDoPontoComOSeedTest {
 
-	static final String IML = PontoComOSeedTest.IML;
+	static final String HML = PontoComOSeedTest.HML;
 	static final String EVS = PontoComOSeedTest.EVS;
 	static final String SETEMBRO = PontoComOSeedTest.SETEMBRO;
 	static final String FECHAR = "/api/ponto/meses/2026-09/fechamento";
@@ -332,14 +332,14 @@ class FechamentoDoPontoComOSeedTest {
 				assertThat(rs.getInt(1)).isZero();
 			}
 			assertThatThrownBy(() -> st.execute("insert into movia.ponto_fechamento (id, empresa_id, mes, acao,"
-					+ " feito_por, feito_por_nome) values (gen_random_uuid(), '" + IML + "', '2026-09-01', 'fechamento',"
+					+ " feito_por, feito_por_nome) values (gen_random_uuid(), '" + HML + "', '2026-09-01', 'fechamento',"
 					+ " gen_random_uuid(), 'Intruso')")).isInstanceOf(SQLException.class);
 			c.rollback();
 		}
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_APP,
 				PostgresDeTeste.SENHA_APP); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			// A aplicação não apaga nem muda o registro: reabrir é outro registro.
 			assertThatThrownBy(() -> st.execute("delete from movia.ponto_fechamento")).isInstanceOf(SQLException.class);
 			c.rollback();
@@ -353,7 +353,7 @@ class FechamentoDoPontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			List<String> eventos = new ArrayList<>();
 			try (ResultSet rs = st.executeQuery("""
 					select detalhe->>'acao', autor_nome, motivo, alteracoes::text, detalhe->>'mes'
@@ -491,7 +491,7 @@ class FechamentoDoPontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery(sql)) {
 				rs.next();
 				return rs.getLong(1);
@@ -506,7 +506,7 @@ class FechamentoDoPontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery("select cpf from movia.motorista where nome = '" + motorista + "'")) {
 				assertThat(rs.next()).isTrue();
 				return rs.getString(1);

@@ -44,7 +44,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 015a com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 015a com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Com a 024, o 1009 e o 1015 estão na oficina. Os cenários que mudam a massa (CA-3) rodam numa transação desfeita
  * no fim.
  */
@@ -55,7 +55,7 @@ class EscalaComOSeedTest {
 
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
-	static final UUID IML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
+	static final UUID HML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
 	static final String EVS = "6f1c2a40-1e55-4a7a-9c1d-000000000003";
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 
@@ -174,7 +174,7 @@ class EscalaComOSeedTest {
 
 	@Test
 	void d036_ca3_aCanceladaSaiDoTotal_aNaoRealizadaFicaNoTotalESaiDasProgramadas() {
-		EscalaDoDia escala = naImlDesfazendo(() -> {
+		EscalaDoDia escala = naHmlDesfazendo(() -> {
 			jdbc.sql("update movia.viagem set status = 'cancelada' where data = ? and numero = 40").param(D).update();
 			jdbc.sql("update movia.viagem set status = 'nao_realizada' where data = ? and numero = 45")
 				.param(D)
@@ -197,7 +197,7 @@ class EscalaComOSeedTest {
 
 	@Test
 	void ca3_o1011NaViagem015GeraOConflitoDoParado() {
-		EscalaDoDia escala = naImlDesfazendo(() -> {
+		EscalaDoDia escala = naHmlDesfazendo(() -> {
 			jdbc.sql("""
 					update movia.viagem set veiculo_id = (select id from movia.veiculo where prefixo = '1011')
 					 where data = ? and numero = 15""").param(D).update();
@@ -211,7 +211,7 @@ class EscalaComOSeedTest {
 
 	@Test
 	void ca3_a012ConcluidaFazOCf2CitarSoA042() {
-		EscalaDoDia escala = naImlDesfazendo(() -> {
+		EscalaDoDia escala = naHmlDesfazendo(() -> {
 			jdbc.sql("update movia.viagem set status = 'concluida' where data = ? and numero = 12").param(D).update();
 			return servico.montar(D, "06:40");
 		});
@@ -223,7 +223,7 @@ class EscalaComOSeedTest {
 	@Test
 	void ca3_em16DeOutubroOSeguroDo1003VenceuEOConflitoCitaAsCincoViagens() {
 		LocalDate dia16 = LocalDate.of(2026, 10, 16);
-		EscalaDoDia escala = naImlDesfazendo(() -> {
+		EscalaDoDia escala = naHmlDesfazendo(() -> {
 			jdbc.sql("""
 					update movia.viagem set data = ?, saida_prevista = saida_prevista + interval '10 days',
 					       chegada_prevista = chegada_prevista + interval '10 days'
@@ -242,7 +242,7 @@ class EscalaComOSeedTest {
 
 	@Test
 	void ca3_comA024ONaOficinaDo1009GeraOCf1() {
-		EscalaDoDia escala = naImlDesfazendo(() -> servico.montar(D, "06:40"));
+		EscalaDoDia escala = naHmlDesfazendo(() -> servico.montar(D, "06:40"));
 
 		ConflitoDoDia cf1 = escala.conflitos().get(1);
 		assertThat(cf1.tipo()).isEqualTo("VEICULO_INDISPONIVEL");
@@ -318,11 +318,11 @@ class EscalaComOSeedTest {
 	}
 
 	@Test
-	void ca8_seedTem3AusenciasNaIml() throws Exception {
+	void ca8_seedTem3AusenciasNaHml() throws Exception {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery("""
 					select count(*), count(*) filter (where tipo = 'folga' and inicio = date '2026-10-06'
 					                                  and fim = date '2026-10-06'),
@@ -340,22 +340,22 @@ class EscalaComOSeedTest {
 
 	// --- apoio ---
 
-	/** Roda na IML numa transação que é desfeita no fim: a massa não muda para os outros testes. */
-	private <T> T naImlDesfazendo(Supplier<T> acao) {
+	/** Roda na HML numa transação que é desfeita no fim: a massa não muda para os outros testes. */
+	private <T> T naHmlDesfazendo(Supplier<T> acao) {
 		TransactionTemplate transacao = new TransactionTemplate(transacoes);
-		return EmpresaContexto.executarComo(IML, () -> transacao.execute(s -> {
+		return EmpresaContexto.executarComo(HML, () -> transacao.execute(s -> {
 			s.setRollbackOnly();
 			return acao.get();
 		}));
 	}
 
-	/** O conteúdo das tabelas que a escala lê, na IML, para provar que nada foi gravado. */
+	/** O conteúdo das tabelas que a escala lê, na HML, para provar que nada foi gravado. */
 	private Map<String, String> fotografia() throws Exception {
 		Map<String, String> foto = new LinkedHashMap<>();
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			for (String tabela : List.of("viagem", "viagem_trecho", "ausencia_motorista", "veiculo", "motorista",
 					"documento", "historico", "linha", "escala_padrao", "ocorrencia")) {
 				try (ResultSet rs = st.executeQuery("select count(*) || ':' || coalesce(md5(string_agg(t::text, '|' "

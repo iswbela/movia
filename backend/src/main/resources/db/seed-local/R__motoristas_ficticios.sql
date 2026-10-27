@@ -1,5 +1,5 @@
 -- Gerado por scripts/gerar_seed_motoristas.py a partir de docs/design/dados-ficticios.json. Não edite à mão.
--- Motoristas fictícios da Irmãos Lessa, só no perfil "local". Inseridos no contexto da empresa (RLS).
+-- Motoristas fictícios da Homologação, só no perfil "local". Inseridos no contexto da empresa (RLS).
 -- CPF e CNH inventados de forma determinística (veja o script); não pertencem a ninguém.
 
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);

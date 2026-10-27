@@ -30,7 +30,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demandas 025 e 040 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e
+ * Demandas 025 e 040 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e
  * o relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
@@ -122,7 +122,7 @@ class MapaComOSeedTest {
 		Map<String, Object> ferrovale = local(corpo, "Portaria — Metalúrgica Ferrovale");
 		Map<String, Object> vertente = local(corpo, "Portaria — Laticínios Vertente");
 		Map<String, Object> itabirito = local(corpo, "Rodoviária de Itabirito");
-		Map<String, Object> garagem = local(corpo, "Garagem Irmãos Lessa");
+		Map<String, Object> garagem = local(corpo, "Garagem Homologação");
 		assertThat(garagem).containsEntry("latitude", -19.93).containsEntry("longitude", -44.07)
 			.containsEntry("descricao", "Contagem · pátio e oficina própria")
 			.containsEntry("garagem", true);
@@ -139,7 +139,7 @@ class MapaComOSeedTest {
 			assertNoLocal(corpo, p, garagem);
 		}
 		assertThat(JsonPath.<List<String>>read(corpo, "$.locais[*].nome")).containsExactlyInAnyOrder(
-				"Garagem Irmãos Lessa", "Portaria — Metalúrgica Ferrovale", "Portaria — Laticínios Vertente",
+				"Garagem Homologação", "Portaria — Metalúrgica Ferrovale", "Portaria — Laticínios Vertente",
 				"Rodoviária de Itabirito");
 	}
 

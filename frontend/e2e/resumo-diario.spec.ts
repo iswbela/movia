@@ -15,7 +15,7 @@ async function entrar(page: Page, email: string) {
 
 /** Um resumo como a API devolve, para a página pública (a fotografia real sai do job das 05:00). */
 const RESUMO = {
-  empresa: 'Irmãos Lessa',
+  empresa: 'Homologação',
   dia: '2026-10-06',
   diaPorExtenso: 'terça, 06/10/2026',
   geradoAs: '05:00',
@@ -114,7 +114,7 @@ test.describe('020: resumo diário por e-mail', () => {
         'Resumo de terça, 06/10/2026, gerado às 05:00',
         { timeout: ENTRADA },
       );
-      await expect(page.getByText('Irmãos Lessa', { exact: true })).toBeVisible();
+      await expect(page.getByText('Homologação', { exact: true })).toBeVisible();
       await expect(
         page.getByText('Pode estar desatualizado. Para ver agora, entre no Movia.'),
       ).toBeVisible();

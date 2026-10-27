@@ -38,7 +38,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.ClienteDaApi;
 
 /**
- * Demanda 029 com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 029 com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo.
  */
 @SpringBootTest
@@ -64,8 +64,8 @@ class RelatoriosComOSeedTest {
 		BancoComOSeed.registrar(registro, "movia_relatorios_seed");
 	}
 
-	/** A Irmãos Lessa no seed. */
-	static final UUID IML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
+	/** A Homologação no seed. */
+	static final UUID HML = UUID.fromString("6f1c2a40-1e55-4a7a-9c1d-000000000001");
 
 	@Autowired
 	MockMvc mvc;
@@ -229,7 +229,7 @@ class RelatoriosComOSeedTest {
 		ClienteDaApi diretor = entrar("diretor.lessa@exemplo.com.br");
 		String json = corpo(chamar(diretor, "/api/relatorios?mes=2026-09"));
 
-		long noBanco = naIml(() -> jdbc.sql("""
+		long noBanco = naHml(() -> jdbc.sql("""
 				select count(distinct veiculo_id) from movia.viagem
 				 where data between date '2026-09-01' and date '2026-09-30' and status = 'concluida'
 				   and excluida_em is null""").query(Long.class).single());
@@ -318,10 +318,10 @@ class RelatoriosComOSeedTest {
 
 	// --- apoio ---
 
-	/** Lê na IML numa transação desfeita no fim, com o isolamento ligado. */
-	private <T> T naIml(java.util.function.Supplier<T> acao) {
+	/** Lê na HML numa transação desfeita no fim, com o isolamento ligado. */
+	private <T> T naHml(java.util.function.Supplier<T> acao) {
 		TransactionTemplate transacao = new TransactionTemplate(transacoes);
-		return EmpresaContexto.executarComo(IML, () -> transacao.execute(s -> {
+		return EmpresaContexto.executarComo(HML, () -> transacao.execute(s -> {
 			s.setRollbackOnly();
 			return acao.get();
 		}));

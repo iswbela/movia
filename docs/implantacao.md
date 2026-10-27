@@ -1,6 +1,6 @@
 # Implantação do Movia (demonstração)
 
-Como subir o Movia numa hospedagem com contêineres (demanda 048, ADR-038). Tudo é configurado por variável de ambiente, com as mesmas chaves em qualquer hospedagem. O `render.yaml` só adianta a criação no Render.
+Como subir o Movia numa hospedagem com contêineres (demanda 048, ADR-039). Tudo é configurado por variável de ambiente, com as mesmas chaves em qualquer hospedagem. O `render.yaml` só adianta a criação no Render.
 
 ## O que sobe
 
@@ -19,7 +19,7 @@ O navegador só fala com o frontend: o nginx dele leva o `/api` até o backend, 
 
 | Variável | Valor |
 |---|---|
-| `SPRING_PROFILES_ACTIVE` | `local` na demonstração: cria as 7 empresas e as pessoas fictícias do seed |
+| `SPRING_PROFILES_ACTIVE` | `local` na demonstração: cria as empresas do seed, com a massa fictícia na `HML · Homologação` e a `IML · Irmãos Lessa` vazia (ADR-038) |
 | `MOVIA_SEED_SENHA` | senha de todos os usuários fictícios |
 | `MOVIA_DB_URL` | `jdbc:postgresql://<host>:<porta>/<banco>`; ou, no lugar dela, `MOVIA_DB_HOST`, `MOVIA_DB_PORTA` e `MOVIA_DB_NOME` |
 | `MOVIA_DB_OWNER_PASSWORD` e `MOVIA_DB_APP_PASSWORD` | senhas dos papéis; as mesmas usadas no `papeis.sql` |

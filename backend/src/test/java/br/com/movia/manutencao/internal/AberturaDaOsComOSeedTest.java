@@ -51,7 +51,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 024c com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 024c com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Cada teste parte do seed sem alterações: antes de cada um, as OS
  * criadas pelos testes e as ligações com o plano são apagadas, o seed da manutenção é reaplicado e o
  * km dos ônibus volta ao do início (o histórico, imutável, só cresce; os testes conferem as entradas
@@ -63,7 +63,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class AberturaDaOsComOSeedTest {
 
 	static final String BANCO = "movia_abrir_os_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	/** Amanhã (07/10) às 18:00 em São Paulo. */
@@ -275,7 +275,7 @@ class AberturaDaOsComOSeedTest {
 			.containsEntry("ocorrencia", "Informe o número da ocorrência")
 			.containsEntry("descricao", "Use até 1.000 caracteres");
 
-		String desativado = criarOnibusDesativadoNaIml();
+		String desativado = criarOnibusDesativadoNaHml();
 		MockHttpServletResponse r = abrir(edson, corretivaDo(desativado));
 		assertThat(r.getStatus()).isEqualTo(422);
 		assertThat(erros(r)).containsExactly(Map.entry("onibus", "Escolha um ônibus ativo da empresa"));
@@ -453,7 +453,7 @@ class AberturaDaOsComOSeedTest {
 		String os0241 = id(edson, "OS-0241");
 		String os0235 = id(edson, "OS-0235");
 		String corpo = corretivaDo(onibus(edson, "1017"));
-		String motorista = criarUsuarioNaIml("motorista");
+		String motorista = criarUsuarioNaHml("motorista");
 
 		for (String email : List.of("patricia.moura@exemplo.com.br", "julio.ramos@exemplo.com.br",
 				"renata.duarte@exemplo.com.br", motorista)) {
@@ -597,8 +597,8 @@ class AberturaDaOsComOSeedTest {
 			.orElseThrow();
 	}
 
-	/** Um ônibus desativado da IML, criado no teste (CA-5). */
-	private String criarOnibusDesativadoNaIml() throws SQLException {
+	/** Um ônibus desativado da HML, criado no teste (CA-5). */
+	private String criarOnibusDesativadoNaHml() throws SQLException {
 		UUID id = UUID.randomUUID();
 		String sufixo = id.toString().substring(0, 4).toUpperCase();
 		try (Connection c = conectar()) {
@@ -609,7 +609,7 @@ class AberturaDaOsComOSeedTest {
 					    ar_condicionado, acessibilidade, ativo, desativado_em, motivo_desativacao)
 					values (?, ?, ?, ?, 'onibus', 'Modelo', 2015, 44, 1000, true, false, false, now(), 'vendido')""")) {
 				st.setObject(1, id);
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setString(3, "D" + sufixo);
 				st.setString(4, "DES" + (int) (Math.random() * 10) + "A" + (10 + (int) (Math.random() * 89)));
 				st.executeUpdate();
@@ -619,8 +619,8 @@ class AberturaDaOsComOSeedTest {
 		return id.toString();
 	}
 
-	/** Um usuário da IML criado no teste, com o perfil dado; devolve o e-mail. */
-	private String criarUsuarioNaIml(String perfil) throws SQLException {
+	/** Um usuário da HML criado no teste, com o perfil dado; devolve o e-mail. */
+	private String criarUsuarioNaHml(String perfil) throws SQLException {
 		String email = perfil + "." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
 		UUID usuario = UUID.randomUUID();
 		try (Connection c = conectar()) {
@@ -638,7 +638,7 @@ class AberturaDaOsComOSeedTest {
 			try (PreparedStatement st = c.prepareStatement(
 					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, true)")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, usuario);
 				st.setString(4, perfil);
 				st.executeUpdate();
@@ -650,7 +650,7 @@ class AberturaDaOsComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 

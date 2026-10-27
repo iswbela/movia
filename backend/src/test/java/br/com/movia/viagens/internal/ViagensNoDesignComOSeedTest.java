@@ -41,7 +41,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 032b com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
+ * Demanda 032b com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
  * às 06:40 em São Paulo: o complemento do detalhe (RN-21), os km da linha e o tipo, os lugares, o ano e a CNH
  * nas sugestões (RN-22) e a saída de hoje que já passou (RN-13). Antes de cada teste, o seed das viagens é
  * reaplicado: as viagens da massa voltam ao original e as criadas à mão somem.
@@ -55,7 +55,7 @@ class ViagensNoDesignComOSeedTest {
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	static final LocalDate D = BancoComOSeed.DIA_DA_MASSA;
 	static final LocalDate D1 = D.plusDays(1);
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String DEPOIS_DAS_0640 = "Para hoje, a saída precisa ser depois das 06:40.";
 
 	@TestConfiguration
@@ -137,7 +137,7 @@ class ViagensNoDesignComOSeedTest {
 		try (Connection c = dono()) {
 			c.setAutoCommit(false);
 			try (PreparedStatement ctx = c.prepareStatement("select set_config('app.empresa_id', ?, true)")) {
-				ctx.setString(1, IML);
+				ctx.setString(1, HML);
 				ctx.execute();
 			}
 			try (PreparedStatement up = c.prepareStatement("""

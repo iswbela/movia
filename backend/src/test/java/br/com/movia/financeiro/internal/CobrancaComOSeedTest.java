@@ -44,9 +44,9 @@ import br.com.movia.teste.PostgresDeTeste;
 import br.com.movia.teste.RelogioDeTeste;
 
 /**
- * Demanda 030d com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
+ * Demanda 030d com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o relógio
  * às 06:41 em São Paulo. Antes de cada teste, o seed das contas é reaplicado com o papel dono, no contexto da
- * IML: ele apaga as cobranças e as linhas delas no histórico (RN-14).
+ * HML: ele apaga as cobranças e as linhas delas no histórico (RN-14).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -54,14 +54,14 @@ import br.com.movia.teste.RelogioDeTeste;
 class CobrancaComOSeedTest {
 
 	static final Instant DEMO = RelogioDeTeste.brasilia(2026, 10, 6, 6, 41, 0);
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
 	static final String CORDIAL = """
 			Bom dia, Diego! Tudo bem?
 			A NF 1.282, da medição de agosto (R$ 24.200,00), venceu em 30/09 e ainda não consta como paga aqui. \
 			Consegue me passar a previsão de pagamento? Se já foi paga, me envie o comprovante, por favor.
 			Obrigado!
-			Sr. Lessa — Irmãos Lessa""";
+			Sr. Lessa — Homologação""";
 	static final Relogio RELOGIO = new Relogio(new AtomicReference<>(DEMO), ZoneId.of("America/Sao_Paulo"));
 
 	/** Relógio que o teste ajusta e que aceita {@code withZone} (os contratos pedem o relógio em São Paulo). */
@@ -230,7 +230,7 @@ class CobrancaComOSeedTest {
 			.containsEntry("conta", "CR-1282")
 			.containsEntry("contato", "Diego Furtado")
 			.containsEntry("tom", "cordial");
-		assertThat(historico.get("detalhe")).doesNotContain("Bom dia", "previsão", "Irmãos Lessa");
+		assertThat(historico.get("detalhe")).doesNotContain("Bom dia", "previsão", "Homologação");
 	}
 
 	@Test
@@ -317,11 +317,11 @@ class CobrancaComOSeedTest {
 		return DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
 	}
 
-	/** Uma linha de uma consulta no contexto da IML, como o dono vê. */
+	/** Uma linha de uma consulta no contexto da HML, como o dono vê. */
 	private Map<String, String> umaLinha(String sql) throws Exception {
 		try (Connection c = dono(); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			Map<String, String> linha = new LinkedHashMap<>();
 			try (ResultSet rs = st.executeQuery(sql)) {
 				assertThat(rs.next()).as(sql).isTrue();
@@ -338,7 +338,7 @@ class CobrancaComOSeedTest {
 	private long contar(String sql) throws Exception {
 		try (Connection c = dono(); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery(sql)) {
 				rs.next();
 				long n = rs.getLong(1);

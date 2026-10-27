@@ -51,7 +51,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 047c com a massa da IML (seed do perfil local, isolamento ligado, D = 06/10/2026, relógio às 06:40) e o AFD
+ * Demanda 047c com a massa da HML (seed do perfil local, isolamento ligado, D = 06/10/2026, relógio às 06:40) e o AFD
  * fictício de setembro ({@code scripts/gerar_afd_ficticio.py}), com os casos das infrações: descanso curto de 9:50
  * (Paulo Barbosa, 30/09, nos últimos 7 dias), intervalo curto (Márcio Costa, 07/09) e extra de 2:30 (Ronaldo
  * Cavalcante, 07/09). A direção contínua sai das viagens, que o AFD não cria: o teste acrescenta três viagens
@@ -65,7 +65,7 @@ import br.com.movia.teste.PostgresDeTeste;
 @TestMethodOrder(MethodOrderer.MethodName.class)
 class InfracoesDoPontoComOSeedTest {
 
-	static final String IML = PontoComOSeedTest.IML;
+	static final String HML = PontoComOSeedTest.HML;
 	static final String EVS = PontoComOSeedTest.EVS;
 	static final String SETEMBRO = PontoComOSeedTest.SETEMBRO;
 	/** 06/10/2026, 06:40 em São Paulo: os últimos 7 dias vão de 30/09 a 06/10. */
@@ -327,7 +327,7 @@ class InfracoesDoPontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			st.execute(sql);
 			try (ResultSet rs = st.executeQuery("select count(*) from movia.viagem where numero > 900 and data = date '2026-09-12'")) {
 				rs.next();

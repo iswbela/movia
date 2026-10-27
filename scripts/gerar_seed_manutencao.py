@@ -1,5 +1,5 @@
 """
-Gera o seed local da manutenção da Irmãos Lessa (ordens de serviço e plano preventivo) a partir de
+Gera o seed local da manutenção da Homologação (ordens de serviço e plano preventivo) a partir de
 docs/design/dados-ficticios.json, a massa oficial (demanda 024). Rode de novo sempre que o JSON mudar:
 
   python scripts/gerar_seed_manutencao.py
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "docs/design/dados-ficticios.json"
 SAIDA = ROOT / "backend/src/main/resources/db/seed-local/R__veiculos_ficticios_manutencao.sql"
 
-EMPRESA_IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
+EMPRESA_HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001"
 DIA_DA_MASSA = date(2026, 10, 6)
 NAMESPACE_VEICULOS = uuid.UUID("3b8f6c1e-0d2a-4f5b-9a7c-5e1d2c3b4a59")  # gerar_seed_veiculos.py
 NAMESPACE_MANUTENCAO = uuid.UUID("5f0b7d3a-2c4e-4a1b-8d6f-9e3c1a7b2d48")
@@ -182,13 +182,13 @@ def main():
     nomes_ligacao = ", ".join(c for c, _ in COLUNAS_LIGACAO)
     sql = (
         "-- Gerado por scripts/gerar_seed_manutencao.py a partir de docs/design/dados-ficticios.json. Não edite à mão.\n"
-        "-- OS e plano preventivo fictícios da Irmãos Lessa, só no perfil \"local\" (024), com as datas relativas ao dia de hoje.\n"
+        "-- OS e plano preventivo fictícios da Homologação, só no perfil \"local\" (024), com as datas relativas ao dia de hoje.\n"
         "-- Reaplicado só quando o conteúdo ou o dia (D) muda: ${diaDaMassa}\n\n"
-        f"SELECT set_config('app.empresa_id', '{EMPRESA_IML}', true);\n\n"
+        f"SELECT set_config('app.empresa_id', '{EMPRESA_HML}', true);\n\n"
         "INSERT INTO movia.ordem_servico (id, empresa_id, numero, veiculo_id, tipo, status, origem, descricao, oficina_tipo,\n"
         "                                 oficina_nome, responsavel, abertura, previsao, conclusao, impede_rodar,\n"
         "                                 retrabalho, observacao, motivo_cancelamento, custo_pecas, custo_mao_obra)\n"
-        f"SELECT v.id, '{EMPRESA_IML}', v.numero, v.veiculo_id, v.tipo, v.status, v.origem, v.descricao, v.oficina_tipo,\n"
+        f"SELECT v.id, '{EMPRESA_HML}', v.numero, v.veiculo_id, v.tipo, v.status, v.origem, v.descricao, v.oficina_tipo,\n"
         f"       v.oficina_nome, v.responsavel, {instante('abertura')},\n"
         f"       {instante('previsao')}, {instante('conclusao')},\n"
         "       v.impede_rodar, v.retrabalho, v.observacao, v.motivo_cancelamento, v.custo_pecas, v.custo_mao_obra\n"
@@ -206,7 +206,7 @@ def main():
         "    custo_mao_obra = EXCLUDED.custo_mao_obra, km_conclusao = NULL, reaberta_em = NULL, parado_desde = NULL;\n\n"
         "INSERT INTO movia.plano_preventivo (id, empresa_id, veiculo_id, item, intervalo_km, intervalo_dias, ultimo_km,\n"
         "                                    ultima_data)\n"
-        f"SELECT v.id, '{EMPRESA_IML}', v.veiculo_id, v.item, v.intervalo_km, v.intervalo_dias, v.ultimo_km,\n"
+        f"SELECT v.id, '{EMPRESA_HML}', v.veiculo_id, v.item, v.intervalo_km, v.intervalo_dias, v.ultimo_km,\n"
         "       dia.d + v.ultima_data\n"
         f"  FROM (SELECT {dia_d} AS d) dia\n"
         "  CROSS JOIN (VALUES\n"
@@ -216,7 +216,7 @@ def main():
         "    veiculo_id = EXCLUDED.veiculo_id, item = EXCLUDED.item, intervalo_km = EXCLUDED.intervalo_km,\n"
         "    intervalo_dias = EXCLUDED.intervalo_dias, ultimo_km = EXCLUDED.ultimo_km, ultima_data = EXCLUDED.ultima_data;\n\n"
         f"INSERT INTO movia.ordem_servico_plano (empresa_id, {nomes_ligacao})\n"
-        f"SELECT '{EMPRESA_IML}', {', '.join('v.' + c for c, _ in COLUNAS_LIGACAO)}\n"
+        f"SELECT '{EMPRESA_HML}', {', '.join('v.' + c for c, _ in COLUNAS_LIGACAO)}\n"
         "  FROM (VALUES\n"
         + ",\n".join(linha_sql(COLUNAS_LIGACAO, r) for r in ligacoes)
         + f"\n  ) AS v ({nomes_ligacao})\n"

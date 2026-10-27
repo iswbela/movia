@@ -47,7 +47,7 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 047b com a massa da IML e o AFD fictício de setembro da 047a (ver {@link PontoComOSeedTest}): o dia
+ * Demanda 047b com a massa da HML e o AFD fictício de setembro da 047a (ver {@link PontoComOSeedTest}): o dia
  * incompleto do Caio Barros (05/09), a dupla pegada do Cícero Valadares (01/09) e a jornada noturna do Bruno Carvalho
  * (05/09). Os testes rodam pelo nome: a importação (a00) vem antes do resto.
  */
@@ -57,7 +57,7 @@ import br.com.movia.teste.PostgresDeTeste;
 @TestMethodOrder(MethodOrderer.MethodName.class)
 class AjustesDoPontoComOSeedTest {
 
-	static final String IML = PontoComOSeedTest.IML;
+	static final String HML = PontoComOSeedTest.HML;
 	static final String EVS = PontoComOSeedTest.EVS;
 	static final String SETEMBRO = PontoComOSeedTest.SETEMBRO;
 
@@ -293,7 +293,7 @@ class AjustesDoPontoComOSeedTest {
 				assertThat(rs.getInt(1)).isZero();
 			}
 			assertThatThrownBy(() -> st.execute("insert into movia.ponto_ajuste (id, empresa_id, motorista_id, dia, tipo,"
-					+ " batida_id, motivo, feito_por, feito_por_nome) values (gen_random_uuid(), '" + IML + "', '" + caio
+					+ " batida_id, motivo, feito_por, feito_por_nome) values (gen_random_uuid(), '" + HML + "', '" + caio
 					+ "', '2026-09-05', 'desconsideracao', '" + chave.substring(2) + "', 'Batida duplicada', gen_random_uuid(),"
 					+ " 'Intruso')")).isInstanceOf(SQLException.class);
 			c.rollback();
@@ -307,7 +307,7 @@ class AjustesDoPontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery("""
 					select autor_nome, motivo, alteracoes::text, detalhe->>'tipo'
 					  from movia.historico where entidade = 'ponto_ajuste' and detalhe->>'tipo' = 'correcao'""")) {
@@ -351,7 +351,7 @@ class AjustesDoPontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_APP,
 				PostgresDeTeste.SENHA_APP); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			assertThatThrownBy(() -> st.execute("delete from movia.ponto_ajuste")).isInstanceOf(SQLException.class);
 			c.rollback();
 		}
@@ -394,7 +394,7 @@ class AjustesDoPontoComOSeedTest {
 		try (Connection c = DriverManager.getConnection(urlDoBanco, PostgresDeTeste.PAPEL_DONO,
 				PostgresDeTeste.SENHA_DONO); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 			try (ResultSet rs = st.executeQuery(sql)) {
 				rs.next();
 				return rs.getLong(1);

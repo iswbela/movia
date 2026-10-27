@@ -42,9 +42,9 @@ import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 016b com a massa da IML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
+ * Demanda 016b com a massa da HML (seed do perfil local, com o isolamento ligado), D = 06/10/2026 e o
  * relógio às 06:40 em São Paulo. Cada teste parte do seed sem pendências (o seed não tem nenhuma): antes
- * de cada um, as pendências da IML são apagadas pelo dono do banco. O histórico, imutável, só cresce; os
+ * de cada um, as pendências da HML são apagadas pelo dono do banco. O histórico, imutável, só cresce; os
  * ids das pendências mudam a cada teste.
  */
 @SpringBootTest
@@ -53,7 +53,7 @@ import br.com.movia.teste.PostgresDeTeste;
 class PendenciasComOSeedTest {
 
 	static final String BANCO = "movia_pendencias_seed";
-	static final String IML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
+	static final String HML = "6f1c2a40-1e55-4a7a-9c1d-000000000001";
 	/** 06/10/2026, 06:40 em São Paulo. */
 	static final Instant DEMO = Instant.parse("2026-10-06T09:40:00Z");
 	static final String DIRETOR = "diretor.lessa@exemplo.com.br";
@@ -456,7 +456,7 @@ class PendenciasComOSeedTest {
 		}
 
 		String id = avisarPneuFuradoNo1014();
-		String motorista = criarUsuarioNaIml("motorista");
+		String motorista = criarUsuarioNaHml("motorista");
 		for (String email : List.of(RENATA, motorista)) {
 			assertThat(avisar(email, pneuFuradoNo1014()).getStatus()).as(email).isEqualTo(403);
 			assertThat(chamar(email, "/api/pendencias/" + id).getStatus()).as(email).isEqualTo(403);
@@ -469,7 +469,7 @@ class PendenciasComOSeedTest {
 			assertThat(troca.getContentType()).startsWith("application/problem+json");
 		}
 
-		String administrador = criarUsuarioNaIml("administrador");
+		String administrador = criarUsuarioNaHml("administrador");
 		assertThat(avisar(administrador, pneuFuradoNo1014()).getStatus()).isEqualTo(201);
 	}
 
@@ -595,14 +595,14 @@ class PendenciasComOSeedTest {
 		return umValor("select id from movia.motorista where nome = '" + nome + "'");
 	}
 
-	/** Um ônibus desativado da IML, criado para o teste e apagado no fim dele (o seed não tem). */
+	/** Um ônibus desativado da HML, criado para o teste e apagado no fim dele (o seed não tem). */
 	private static String onibusDesativado() throws SQLException {
 		UUID id = UUID.randomUUID();
 		executar("""
 				insert into movia.veiculo (id, empresa_id, prefixo, placa, tipo, modelo, ano, lugares, ar_condicionado,
 				    acessibilidade, ativo, desativado_em, motivo_desativacao)
 				values ('%s', '%s', '9099', 'DES9A99', 'onibus', 'Modelo', 2010, 40, false, false, false, now(), 'vendido')"""
-			.formatted(id, IML));
+			.formatted(id, HML));
 		return id.toString();
 	}
 
@@ -664,8 +664,8 @@ class PendenciasComOSeedTest {
 		}
 	}
 
-	/** Um usuário da IML criado no teste, com o perfil dado; devolve o e-mail. */
-	private static String criarUsuarioNaIml(String perfil) throws SQLException {
+	/** Um usuário da HML criado no teste, com o perfil dado; devolve o e-mail. */
+	private static String criarUsuarioNaHml(String perfil) throws SQLException {
 		String email = perfil + "." + UUID.randomUUID().toString().substring(0, 8) + "@exemplo.com.br";
 		UUID usuario = UUID.randomUUID();
 		try (Connection c = conectar()) {
@@ -684,7 +684,7 @@ class PendenciasComOSeedTest {
 			try (PreparedStatement st = c.prepareStatement(
 					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, true)")) {
 				st.setObject(1, UUID.randomUUID());
-				st.setObject(2, UUID.fromString(IML));
+				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, usuario);
 				st.setString(4, perfil);
 				st.executeUpdate();
@@ -696,7 +696,7 @@ class PendenciasComOSeedTest {
 
 	private static void contexto(Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
-			st.execute("select set_config('app.empresa_id', '" + IML + "', true)");
+			st.execute("select set_config('app.empresa_id', '" + HML + "', true)");
 		}
 	}
 
