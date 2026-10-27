@@ -97,7 +97,11 @@ class ContratosApiTest extends TesteIntegrado {
 		assertThat((Double) JsonPath.read(json, "$.cobranca.valorMensalPorVeiculo")).isEqualTo(58500.0);
 		assertThat((Double) JsonPath.read(json, "$.cobranca.glosaAtraso")).isEqualTo(150.0);
 		assertThat((String) JsonPath.read(json, "$.reajuste.indice")).isEqualTo("IPCA");
-		assertThat((String) JsonPath.read(json, "$.reajuste.proximo")).isEqualTo("2027-03-01");
+		// 014c RN-13: o próximo reajuste é calculado na leitura (a primeira data-base 01/03 depois de hoje).
+		assertThat((String) JsonPath.read(json, "$.reajuste.proximo")).isEqualTo(Formatos
+			.proximoReajuste("01/03", java.time.LocalDate.of(2024, 3, 1),
+					java.time.LocalDate.now(ServicoDeContratos.FUSO))
+			.toString());
 		assertThat((Integer) JsonPath.read(json, "$.exigencias.idadeMaximaVeiculoAnos")).isEqualTo(8);
 		assertThat(JsonPath.<List<String>>read(json, "$.exigencias.outras")).containsExactly(
 				"Cinto de segurança em todos os assentos", "Relatório mensal de pontualidade e ocupação");
