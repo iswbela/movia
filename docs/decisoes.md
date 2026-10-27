@@ -532,3 +532,16 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - revê a ADR-021 ("só direto no banco") e a ADR-032 (o admin da empresa não muda mais nome, telefone e logo);
   - o admin do sistema precisa entrar numa empresa para abrir a Plataforma (a casca exige empresa); com nenhuma empresa ativa, a primeira continua sendo criada no banco;
   - desativar um cliente ainda não tem tela.
+
+## ADR-038 — Implantação portátil: Dockerfiles e variáveis, o Render só como atalho
+- **Contexto:** a Isabela quer o Movia no ar para demonstração. O Railway, a primeira opção, está fora do ar; o Render entra agora, com a volta para o Railway quando ele voltar (demanda 048). O projeto só rodava pelo `docker compose`.
+- **Decisão (27/10/2026, demanda 048):**
+  - **Sem amarra à hospedagem:** banco, backend e frontend sobem pelos Dockerfiles do repositório e por variáveis de ambiente, com as mesmas chaves em qualquer lugar. O `render.yaml` é só um atalho do Render; o passo a passo fica em `docs/implantacao.md`.
+  - **Frontend:** `frontend/Dockerfile.producao`, com o build de produção servido pelo nginx, que encaminha `/api` para `MOVIA_BACKEND_ENDERECO`. O navegador só fala com o frontend, e os cookies da sessão e do CSRF continuam na mesma origem, como no local. Não usamos o site estático do Render, porque o encaminhamento dele só existe lá.
+  - **Banco:** os papéis `movia_owner` e `movia_app` saem do `infra/postgres/papeis.sql`, rodado uma vez com o usuário administrador (idempotente). O backend aceita o endereço inteiro (`MOVIA_DB_URL`) ou em partes (`MOVIA_DB_HOST`, `MOVIA_DB_PORTA`, `MOVIA_DB_NOME`) e a porta por `PORT`, a variável que as hospedagens definem.
+  - **Arquivos:** qualquer storage compatível com S3, pelas `MOVIA_ARQUIVOS_*` da ADR-024; o código não muda.
+  - **Demonstração:** perfil `local`, com o seed fictício, e o resumo diário desligado (`MOVIA_RESUMO_VERIFICACAO=-`) enquanto não houver servidor de e-mail. Planos gratuitos: a Isabela não quer pagar pelo projeto por enquanto.
+- **Consequências:**
+  - o banco gratuito do Render expira em 30 dias; até lá a demonstração precisa ir para o Railway ou para um banco pago;
+  - um perfil de produção sem o seed, com a criação do primeiro admin do sistema, fica para uma demanda própria;
+  - levar dados de verdade entre bancos exige um usuário com `BYPASSRLS` (as tabelas têm `FORCE ROW LEVEL SECURITY`).

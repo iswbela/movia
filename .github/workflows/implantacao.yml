@@ -1,0 +1,105 @@
+name: Implantação
+
+# Só manual (Actions > Implantação > Run workflow, ou `gh workflow run implantacao.yml --ref <branch>`), como
+# o CI. Sobe o que a hospedagem sobe (048, docs/implantacao.md): o banco preparado pelo papeis.sql com um
+# administrador sem superusuário, o backend pela imagem com as variáveis da hospedagem e o frontend pelo
+# Dockerfile.producao, e entra no sistema pelo nginx.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  implantacao:
+    name: Banco, backend e frontend como na hospedagem
+    runs-on: ubuntu-latest
+    env:
+      OWNER_PW: senha-do-owner-de-teste
+      APP_PW: senha-do-app-de-teste
+      SEED_PW: senha-do-seed-de-teste
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Banco como o gerenciado (Postgres 17 com PostGIS, administrador sem superusuário)
+        run: |
+          docker network create movia
+          docker run -d --name banco --network movia -e POSTGRES_PASSWORD=admin -e POSTGRES_DB=movia \
+            postgis/postgis:17-3.5
+          for i in $(seq 60); do docker exec banco pg_isready -h 127.0.0.1 -U postgres -d movia && break; sleep 2; done
+          # Como no Render: dono do banco, pode criar papéis, não é superusuário.
+          docker exec banco psql -U postgres -d movia -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE administrador LOGIN PASSWORD 'admin' CREATEROLE" \
+            -c "ALTER DATABASE movia OWNER TO administrador"
+
+      - name: papeis.sql duas vezes (a segunda só troca as senhas)
+        run: |
+          for vez in 1 2; do
+            docker exec -i banco psql "postgresql://administrador:admin@127.0.0.1/movia" \
+              -v owner_pw="$OWNER_PW" -v app_pw="$APP_PW" -f - < infra/postgres/papeis.sql
+          done
+
+      - name: papeis.sql recusa quem não pode criar papéis
+        run: |
+          if docker exec -i banco psql "postgresql://movia_app:$APP_PW@127.0.0.1/movia" \
+              -v owner_pw=x -v app_pw=y -f - < infra/postgres/papeis.sql; then
+            echo "::error::O papeis.sql rodou com o movia_app, que não pode criar papéis."
+            exit 1
+          fi
+
+      - name: Imagens
+        run: |
+          docker build -t movia-backend backend
+          docker build -t movia-frontend -f frontend/Dockerfile.producao frontend
+
+      - name: Backend com as variáveis da hospedagem (banco em partes, porta em PORT)
+        run: |
+          docker run -d --name backend --network movia -p 10000:10000 \
+            -e PORT=10000 -e SPRING_PROFILES_ACTIVE=local -e TZ=America/Sao_Paulo \
+            -e MOVIA_DB_HOST=banco -e MOVIA_DB_PORTA=5432 -e MOVIA_DB_NOME=movia \
+            -e MOVIA_DB_OWNER_PASSWORD="$OWNER_PW" -e MOVIA_DB_APP_PASSWORD="$APP_PW" \
+            -e MOVIA_SEED_SENHA="$SEED_PW" \
+            -e MOVIA_LOGIN_SEGREDO="$(openssl rand -base64 48)" -e MOVIA_RESUMO_SEGREDO="$(openssl rand -base64 48)" \
+            -e MOVIA_FRONT_ORIGEM=http://localhost:8080 -e MOVIA_FRONT_ENDERECO=http://localhost:8080 \
+            -e MOVIA_RESUMO_VERIFICACAO=- \
+            -e MOVIA_ARQUIVOS_ENDERECO=http://armazenamento:9000 -e MOVIA_ARQUIVOS_USUARIO=x -e MOVIA_ARQUIVOS_SENHA=y \
+            movia-backend
+          for i in $(seq 90); do curl -fsS http://localhost:10000/actuator/health | grep -q UP && break; sleep 2; done
+          curl -fsS http://localhost:10000/actuator/health || { docker logs backend; exit 1; }
+
+      - name: Frontend com nginx, encaminhando /api ao backend
+        run: |
+          docker run -d --name frontend --network movia -p 8080:8080 \
+            -e MOVIA_BACKEND_ENDERECO=http://backend:10000 movia-frontend
+          for i in $(seq 30); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          docker logs frontend
+
+      - name: Site, rotas do Angular, login pelo nginx e limite de envio
+        run: |
+          set -x
+          curl -fsS http://localhost:8080/ | grep -q '<base href="/">'
+          curl -fsS http://localhost:8080/viagens | grep -q '<base href="/">'
+
+          # Sem sessão, a API responde 401 pelo nginx e entrega o cookie do CSRF.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -c cookies http://localhost:8080/api/sessao)" = 401
+          xsrf=$(awk '$6 == "XSRF-TOKEN" {print $7}' cookies)
+          test -n "$xsrf"
+
+          # Entrar e ler a sessão, com a origem do site, como o navegador faz.
+          curl -fsS -b cookies -c cookies -H "Origin: http://localhost:8080" -H "X-XSRF-TOKEN: $xsrf" \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"diretor.lessa@exemplo.com.br\",\"senha\":\"$SEED_PW\",\"lembrar\":false}" \
+            http://localhost:8080/api/sessao/entrar
+          curl -fsS -b cookies http://localhost:8080/api/sessao | grep -q 'Sr. Lessa'
+
+          # Um corpo de 11 MB passa pelo nginx (sem 413); quem responde é o backend.
+          head -c 11000000 /dev/zero > grande.bin
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' -b cookies -H "X-XSRF-TOKEN: $xsrf" \
+            -H 'Content-Type: application/octet-stream' --data-binary @grande.bin http://localhost:8080/api/sessao/sair)
+          test "$codigo" != 413
+
+      - name: Logs
+        if: always()
+        run: |
+          docker logs backend 2>&1 | tail -80 || true
+          docker logs frontend 2>&1 | tail -40 || true

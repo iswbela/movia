@@ -7,9 +7,10 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
 
-  # A aplicação conecta com o papel sem BYPASSRLS e que não é dono das tabelas.
+  # A aplicação conecta com o papel sem BYPASSRLS e que não é dono das tabelas. Na hospedagem (048), o
+  # endereço vem inteiro em MOVIA_DB_URL ou em partes (MOVIA_DB_HOST, MOVIA_DB_PORTA e MOVIA_DB_NOME).
   datasource:
-    url: ${MOVIA_DB_URL:jdbc:postgresql://localhost:5432/movia}
+    url: ${MOVIA_DB_URL:jdbc:postgresql://${MOVIA_DB_HOST:localhost}:${MOVIA_DB_PORTA:5432}/${MOVIA_DB_NOME:movia}}
     username: ${MOVIA_DB_APP_USER:movia_app}
     password: ${MOVIA_DB_APP_PASSWORD}
 
@@ -115,7 +116,8 @@ movia:
       preventiva: ${MOVIA_PRAZOS_RESPONSAVEL_PREVENTIVA:manutencao}
 
 server:
-  port: ${MOVIA_BACKEND_PORT:8090}
+  # PORT é a variável que Render e Railway definem; MOVIA_BACKEND_PORT vence quando as duas existem.
+  port: ${MOVIA_BACKEND_PORT:${PORT:8090}}
 
 management:
   endpoints:

@@ -1,4 +1,5 @@
-# Backend do Movia para o ambiente local (docker compose). Testes ficam para o `./mvnw verify`.
+# Backend do Movia para o docker compose e para a hospedagem (048, configurada só por variáveis de ambiente).
+# Testes ficam para o `./mvnw verify`.
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /app
 COPY .mvn .mvn
