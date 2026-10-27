@@ -30,7 +30,7 @@ Na hora de escolher um motorista (troca na escala, sugestão de substituto, cria
 - **RN-6** O administrador vê as chaves de integração da empresa, cria uma (o valor aparece uma vez só) e desativa as outras, com histórico. Hoje a equipe Movia faz isso no banco (ADR-036).
 
 ## Perguntas em aberto
-- [ ] (bloqueante? sim) Bloquear ou só avisar? A HANDOFF diz bloqueante, mas o dono pode precisar escalar alguém com descanso curto numa emergência. Ver se o bloqueio aceita "Escalar mesmo assim" com motivo (auditoria). Quem responde: Isabela.
+- [x] (bloqueante? sim) Bloquear ou só avisar? A HANDOFF diz bloqueante, mas o dono pode precisar escalar alguém com descanso curto numa emergência. Ver se o bloqueio aceita "Escalar mesmo assim" com motivo (auditoria). Quem responde: Isabela. **Respondido pela Isabela em 26/10/2026: bloqueia sempre**, sem "Escalar mesmo assim". O motorista com descanso curto não pode ser escalado em nenhuma tela (troca, sugestão, criar ou editar viagem), como os outros conflitos bloqueantes da HANDOFF §6.
 - [ ] (bloqueante? não) A segunda pergunta da 045, sobre a dupla pegada em acordo coletivo.
 
 ## Notas do analista
