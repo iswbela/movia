@@ -16,6 +16,7 @@ import {
   donoOnibus,
 } from '../documentos/documento';
 import { DadosDoModal, ModalDoDocumento } from '../documentos/modal-do-documento';
+import { podeTrocarEscala } from '../escala/escala-api';
 import { AcoesDaOs } from '../manutencao/acoes-da-os';
 import { podeMexerNaOs } from '../manutencao/manutencao';
 import { SessaoService } from '../nucleo/sessao';
@@ -35,6 +36,14 @@ import {
   infracaoDoAlerta,
   rotaDoDono,
 } from './alertas-api';
+import {
+  AfastamentoFeito,
+  AfastarService,
+  NAO_DA_PARA_DESFAZER,
+  SituacaoNoAlerta,
+  linhasDeAfastar,
+} from './afastar-api';
+import { DadosDoAfastamento, ModalDoAfastamento } from './modal-do-afastamento';
 
 const ROTULOS: Record<SeveridadeDoAlerta, string> = {
   vencido: 'Vencido',
@@ -75,6 +84,12 @@ const SITUACAO_DO_GRUPO: Record<SeveridadeDoAlerta, SituacaoDoDocumento> = {
  * administrador tem "Anexar", que abre o modal da 011a (033a, RN-8). Na linha de infração da jornada (047c), sem
  * tratativa, "Ver espelho" abre o espelho do motorista no dia.
  *
+ * 044: na linha de documento obrigatório vencido de motorista, a situação de hoje dele vem da Escala numa segunda
+ * chamada (o módulo de documentos não depende da Escala): o contexto ("Dirigindo agora na linha 103, chega às 06:50
+ * · escalado de novo às 21:05"), o selo "Afastado após a chegada" e, para quem troca a escala, "Afastar" no lugar
+ * de "Anexar", que abre o modal e, confirmado, mostra o aviso do rodapé com "Desfazer". Se a situação demora ou
+ * falha, a linha fica como na 033a.
+ *
  * 017b: a linha com pendência de prazo aberta ganha o chip "aberta · Escritório" ou "em andamento · <pessoa>",
  * que abre o painel. A situação da conferência de prazos de hoje vem à parte: com "falhou" ou "atrasada", um
  * aviso amarelo no alto (com "Conferir agora" para o administrador e o diretor); "em dia", uma linha no quadro
@@ -84,7 +99,7 @@ const SITUACAO_DO_GRUPO: Record<SeveridadeDoAlerta, SituacaoDoDocumento> = {
   selector: 'mv-alertas',
   imports: [RouterLink, SemPermissao],
   templateUrl: './alertas.html',
-  styleUrls: ['../frota/lista-de-onibus.scss', './alertas.scss'],
+  styleUrls: ['../frota/lista-de-onibus.scss', './alertas.scss', './alertas-afastar.scss'],
 })
 export class Alertas implements OnInit {
   private readonly servico = inject(AlertasService);
@@ -96,6 +111,7 @@ export class Alertas implements OnInit {
   private readonly dialogo = inject(Dialog);
   private readonly avisos = inject(AvisosService);
   private readonly relogio = inject(Relogio);
+  private readonly afastamentos = inject(AfastarService);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>('carregando');
   protected readonly painel = signal<PainelDeAlertas | null>(null);
@@ -109,6 +125,12 @@ export class Alertas implements OnInit {
   protected readonly documentoDoAlerta = documentoDoAlerta;
   /** Só o administrador renova documentos (011a RN-28; 011b): "Anexar" (033a, RN-8). */
   protected readonly podeAnexar = this.sessaoService.podeAdministrar;
+  /** Administrador, diretor e tráfego afastam pelo alerta (044, RN-3 e RN-12; 015b RN-13). */
+  protected readonly podeAfastar = computed(() =>
+    podeTrocarEscala(this.sessaoService.sessao()?.perfil?.codigo),
+  );
+  /** A situação de hoje dos motoristas das linhas de documento vencido (044), pelo id do motorista. */
+  protected readonly situacoes = signal<ReadonlyMap<string, SituacaoNoAlerta>>(new Map());
   /** "Configurar avisos" no cabeçalho: só o administrador, que muda os prazos (035, RN-8). */
   protected readonly podeConfigurar = computed(() => this.sessaoService.podeAdministrar());
   /** Administrador, diretor e manutenção abrem OS: "Gerar OS" na preventiva sem OS (024c RN-11). */
@@ -145,6 +167,8 @@ export class Alertas implements OnInit {
   });
 
   private readonly alertas = computed(() => this.painel()?.alertas ?? []);
+  /** RN-1: a primeira linha de documento obrigatório vencido de cada motorista. */
+  private readonly linhasDeAfastar = computed(() => linhasDeAfastar(this.alertas()));
 
   protected readonly resumo = computed(() => {
     const p = this.painel();
@@ -228,9 +252,86 @@ export class Alertas implements OnInit {
       next: (p) => {
         this.painel.set(p);
         this.estado.set('pronto');
+        this.carregarSituacoes();
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 403 ? 'sem-permissao' : 'erro'),
     });
+  }
+
+  /** 044: a segunda chamada, só com os motoristas das linhas de documento vencido; na falha, nada muda na linha. */
+  private carregarSituacoes(): void {
+    const motoristas = [...this.linhasDeAfastar().keys()];
+    if (motoristas.length === 0) {
+      this.situacoes.set(new Map());
+      return;
+    }
+    this.afastamentos.situacoes(motoristas).subscribe({
+      next: (lista) => this.situacoes.set(new Map(lista.map((s) => [s.motoristaId, s]))),
+      error: () => this.situacoes.set(new Map()),
+    });
+  }
+
+  /** A situação da linha (044): só na primeira linha de documento vencido do motorista (RN-1). */
+  protected situacaoDe(a: Alerta): SituacaoNoAlerta | null {
+    if (this.linhasDeAfastar().get(a.donoId) !== a) {
+      return null;
+    }
+    return this.situacoes().get(a.donoId) ?? null;
+  }
+
+  /** A linha mostra "Afastar" no lugar de "Anexar" (044, RN-3). */
+  protected mostraAfastar(a: Alerta): boolean {
+    return this.podeAfastar() && !!this.situacaoDe(a)?.afastar;
+  }
+
+  /**
+   * "Afastar" (044, RN-4 a RN-9): o modal e, confirmado, a linha muda sem recarregar e o aviso do rodapé traz o
+   * "Desfazer" por 10 segundos. Cancelar, "×" e Esc não gravam, e o foco volta ao botão da linha.
+   */
+  protected async afastar(a: Alerta): Promise<void> {
+    const nome = documentoDoAlerta(a)?.dono ?? '';
+    const ref = this.dialogo.open<AfastamentoFeito, DadosDoAfastamento>(ModalDoAfastamento, {
+      data: { motorista: a.donoId, nome },
+      ariaLabelledBy: 'mv-titulo-afastar',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    const feito = await firstValueFrom(ref.closed);
+    if (!feito) {
+      return;
+    }
+    this.mudarSituacao(feito.situacao);
+    this.avisos.mostrar({
+      texto: feito.aviso,
+      acao: { rotulo: 'Desfazer', forte: true, executar: () => this.desfazer(a.donoId, feito.acoes) },
+    });
+  }
+
+  /** RN-10: tudo volta numa transação só; se uma parte não pode voltar, nada volta. */
+  private desfazer(motorista: string, acoes: string[]): void {
+    this.afastamentos.desfazer(motorista, acoes).subscribe({
+      next: (s) => {
+        this.mudarSituacao(s);
+        this.avisos.mostrar({ texto: 'Desfeito.', duracaoMs: 3_000 });
+      },
+      error: (e: HttpErrorResponse) => {
+        if (e.status === 409) {
+          this.avisos.mostrar({
+            texto: NAO_DA_PARA_DESFAZER,
+            acao: { rotulo: 'Abrir a Escala', rota: ['/escala'] },
+          });
+          this.carregarSituacoes();
+        } else {
+          this.avisos.mostrar({
+            texto: 'Não foi possível desfazer agora. Verifique sua conexão e tente de novo.',
+            acao: { rotulo: 'Tentar de novo', executar: () => this.desfazer(motorista, acoes) },
+          });
+        }
+      },
+    });
+  }
+
+  private mudarSituacao(s: SituacaoNoAlerta): void {
+    this.situacoes.update((atual) => new Map(atual).set(s.motoristaId, s));
   }
 
   /** Clicar no cartão filtra a severidade; clicar de novo tira o filtro. O filtro vai para o endereço. */
@@ -312,6 +413,7 @@ export class Alertas implements OnInit {
     this.servico.listar().subscribe({
       next: (p) => {
         this.painel.set(p);
+        this.carregarSituacoes();
         this.servico.totalNoTopo.set(p.alertas.length);
         const continua = p.alertas.some(
           (x) => x.donoId === a.donoId && documentoDoAlerta(x)?.tipoId === doc.tipoId,

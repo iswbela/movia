@@ -1,7 +1,7 @@
 ---
 id: 044
 titulo: Afastar o motorista com documento vencido direto do alerta, trocando as viagens de hoje dele
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [015b, 015c, 016c, 033a, 034]
 telas: ["Afastar-alertas.dc.html (canvas do revamp, aprovado pela Isabela): linha 'Exame toxicológico — Rogério Campos' em Alertas com o contexto 'Dirigindo agora na linha 103, chega às 06:52 · escalado de novo às 21:05' e a ação 'Afastar'; modal 'Afastar Rogério Campos'; aviso do rodapé com 'Desfazer'; selo 'Afastado após a chegada'"]
@@ -157,8 +157,66 @@ Nenhuma bloqueante. Decididas pela recomendação (autorização da Isabela para
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Onde fica (decisão pedida nas Notas do analista):** tudo no módulo `escala`, e o `documentos` (dono de Alertas) continua sem depender dela. A tela de Alertas pede a situação de hoje dos motoristas das linhas de documento vencido numa **segunda chamada**, à API nova da Escala, e só para essas linhas. Contribuir para o alerta (como no Início, ADR-027) exigiria uma interface nova no `documentos` e o cálculo da escala do dia a cada abertura do sino e do Início; a segunda chamada só roda na tela de Alertas, e a linha aparece normalmente se ela demorar ou falhar. O `ModulosTest` continua verde.
+- **Sem migração.** O afastamento e as trocas gravam em `escala_alteracao` (015b), o desfazer usa as colunas da 015c (V42). Cada parte da confirmação é uma ação da 015b (uma por substituto e uma do afastamento): a confirmação devolve os ids, e o "Desfazer" manda todos de volta. Nenhuma coluna nova (V69 não foi usada).
+- **Backend (`escala.internal`):**
+  - `AfastarPeloAlerta` (serviço) e `AfastarPeloAlertaController` em `/api/escala/afastar-pelo-alerta`:
+    - `GET ?motoristas=…` (administrador, diretor, administrativo, tráfego): a situação de hoje de cada motorista com documento obrigatório vencido (`DocumentosDosDonos.situacoes`), pela leitura do dia (`LeituraDoDia`): o contexto da RN-2, `afastar` (RN-1 e o perfil, RN-3) e `afastado` (o selo, RN-9). Os outros ficam de fora.
+    - `GET /{motorista}` (administrador, diretor, tráfego): o modal. As viagens programadas depois de agora, o substituto pela conta da 016c (`SolucaoSugerida.substitutos`, extraída do cálculo da solução sem mudar o resultado dela), o texto do documento com o artigo da 041 (`comArtigo`), a faixa da viagem em andamento e a mensagem da 015c para o afastado (`CalculoDoEnvio` com o afastamento e as trocas simulados como pendentes, como na prévia da 016c).
+    - `POST /{motorista}` (idem): numa transação, confere que o modal mostrava o estado atual (a mesma viagem em andamento, as mesmas viagens programadas e o documento ainda vencido), faz as trocas da 015b (`TrocasNaEscala.trocar`, motivo "Alerta: documento vencido") e o afastamento após a chegada (`ServicoDeTrocas.afastar`, que passa a devolver o id da ação). Qualquer recusa de 409/422 vira 409 "A escala mudou enquanto você decidia. As trocas foram atualizadas."; nada é gravado.
+    - `POST /{motorista}/desfazer` (idem): numa transação, só ações do motorista (o afastamento dele e as trocas que tiraram as viagens dele), da mais nova para a mais antiga, pelo desfazer da 015c (`EnvioDasAlteracoes.desfazer(acao, motivo)`, novo, com o motivo "Desfeito em Alertas antes do envio"). Qualquer recusa 409 vira "Não dá mais para desfazer: as alterações já foram enviadas ou mudaram. Ajuste na Escala."; nada volta.
+  - Isolamento: tudo na empresa do contexto (RLS); motorista, viagem, substituto ou ação de outra empresa = 404.
+- **Frontend (`alertas`):** `afastar-api.ts` (tipos, serviço e as regras da linha), `ModalDoAfastamento` (CDK Dialog, como o "Anexar" da 033a), a linha com o contexto, o selo e "Afastar" no lugar de "Anexar", e o aviso do rodapé com "Desfazer" (`AvisosService`). Tokens novos `--mv-afastar-*` em `styles.scss`.
+- **Riscos:** a situação é calculada na leitura (a escala do dia inteira) a cada abertura da tela de Alertas com motorista vencido; o e2e usa o relógio de verdade (a 042 das 21:05 só entra antes das 21:05).
+
 ## Notas do dev
 Branch: `demanda/044-afastar-a-partir-do-alerta`.
+
+**Como testar à mão** (perfil local com o seed, antes das 21:05):
+1. Entre como `julio.ramos@exemplo.com.br` e abra Alertas. Em Vencido, a linha "Exame toxicológico — Rogério Campos" mostra "Dirigindo agora na linha 103, chega às 06:50 · escalado de novo às 21:05", "Ver motorista" e o botão vermelho "Afastar".
+2. "Afastar" abre o modal: o texto do documento, a faixa laranja, "Viagens de hoje · 1" com "Hoje 21:05", "Linha 103 · ida · turno C" e a pílula "Adriano Gomes", a mensagem para o Rogério e "Afastar e trocar a viagem". Esc fecha sem gravar.
+3. Confirme: o aviso do rodapé "Rogério Campos sai da escala às 06:50. 1 viagem foi trocada, …" com "Desfazer"; a linha ganha o selo "Afastado após a chegada" e "Sai da escala às 06:50 · 1 viagem passou para Adriano Gomes". Na Escala, o conflito do Rogério some e há 2 alterações não enviadas.
+4. Volte a Alertas e confirme de novo, depois clique em "Desfazer" no aviso (10 s): tudo volta. Com "Marcar como enviadas" na Escala antes, o desfazer pela rota recusa.
+5. `patricia.moura@…` (administrativo) vê o contexto sem "Afastar"; `marcela.bastos@…` (admin) tem "Afastar" no lugar de "Anexar" na linha do Rogério e volta a ter "Anexar" depois de afastar.
+
+**Decisões tomadas**
+- **Módulo e segunda chamada:** ver o Plano técnico. A Escala decide se a linha tem "Afastar" (motorista ativo, documento obrigatório vencido de verdade, viagem em andamento sem afastamento ou programada depois de agora); a tela decide qual linha (RN-1: documento obrigatório de motorista, no grupo Vencido, a primeira dele na ordem da tela) e esconde "Anexar" quando a linha tem "Afastar" (RN-3).
+- **RN-11 (afastamento não vira ausência):** mantido como a demanda decidiu: nada muda na 034; o teste do CA-5 confere que a aba "Ausências" do Rogério fica vazia depois de afastar e renovar.
+- **Ordem na transação:** as trocas primeiro e o afastamento depois (a ordem não muda nada para quem vê; assim a falha forçada no histórico do motorista do CA-9 também prova que a troca, já feita na mesma transação, é desfeita).
+- **Conferência do que o modal mostrava:** a confirmação manda a viagem em andamento da faixa e, de cada viagem, o veículo e o motorista que o modal mostrava e o substituto. Se o servidor vê outra coisa (outra viagem em andamento, viagens programadas diferentes, documento renovado) ou se a troca da 015b recusa (409/422: já começou, outra pessoa trocou, o substituto ficou ocupado), responde 409 e o modal recalcula (RN-8, CA-9). Dois cliques: o botão fica desabilitado enquanto grava, e um segundo pedido igual recebe 409 (as viagens já não são dele).
+- **Desfazer:** só ações do motorista (outra ação recebe 422); da mais nova para a mais antiga; tudo ou nada pela transação de quem chama (o `TransactionTemplate` da 015c participa da transação aberta).
+- **[HIPÓTESE] textos que a demanda deixou abertos:** com dois ou mais documentos vencidos, "Os documentos exame toxicológico e CNH venceram. Volta para a escala quando os documentos novos forem anexados." (o fim no plural); no caso (b) com mais de 3 viagens, "Escalado em 4 viagens hoje, a próxima às 14:10"; o aviso só com o afastamento (CA-7), "Rogério Campos sai da escala às 06:50, e a mensagem está pronta para enviar na Escala."; sem chegada prevista, "sai da escala após a chegada da viagem 012"; o aviso do desfazer, "Desfeito." por 3 s (como na 032b); na falha de rede do desfazer, "Não foi possível desfazer agora. Verifique sua conexão e tente de novo." com "Tentar de novo"; a nota das mensagens com mais de um substituto, "X e Y recebem as viagens novas na mensagem da Escala."; sem substituto, o modal não mostra "Mensagens prontas" (não há o que confirmar).
+- **"Passaram para":** as trocas de motorista de hoje que saíram dele e não foram desfeitas, com o nome de quem está na viagem agora (se outra pessoa trocou de novo, vale o atual).
+- **Cinza do contexto:** `--mv-lista-apoio` (#6b6966) em vez do cinza mais claro do design de Alertas, para o texto de 13 px ter contraste AA.
+
+**Testes que mudaram de propósito (033a):**
+- `alertas.spec.ts` (componente): "CA-1 e CA-7" passa a esperar também a segunda chamada; "CA-3" e "CA-4" do exame do Rogério recebem a situação dele (sem escala: 7 "Anexar"; depois do afastamento, "Anexar" de volta); novos "CA-3 (mudado pela 044)" (6 "Anexar", "Afastar" no Rogério) e "CA-5 (mudado pela 044)" (o tráfego vê "Afastar").
+- `e2e/alertas.spec.ts`, "033a CA-3 e CA-4": o número de "Anexar" passa a ser o de linhas de documento menos as que têm "Afastar" (com o seed, o Rogério está dirigindo a 012).
+
+**Testes por critério**
+
+| CA | Testes |
+|---|---|
+| CA-1 | `AfastarPeloAlertaComOSeedTest.ca1_…` (contexto e `afastar` para tráfego, admin e diretor; administrativo sem; só quem está vencido); `alertas-afastar.spec.ts` "CA-1" (4 testes: linha do tráfego, admin sem "Anexar", administrativo, falha da situação); e2e `alertas-044.spec.ts` (os dois testes) |
+| CA-2 | `AfastarPeloAlertaComOSeedTest.ca2_…`; `alertas-afastar.spec.ts` "CA-2" (conteúdo; Esc e foco; "×" e "Cancelar"); e2e `alertas-044.spec.ts` |
+| CA-3 | `AfastarPeloAlertaComOSeedTest.ca3_…` (012 sem mudar, 042 com Adriano, históricos com autor e motivo, Escala sem o conflito e com 2 não enviadas, prévia do envio com as duas mensagens, segunda confirmação 409); `alertas-afastar.spec.ts` "CA-3" (2 testes); e2e |
+| CA-4 | `AfastarPeloAlertaComOSeedTest.ca4_…` (desfazer volta tudo com "Desfeito em Alertas antes do envio"; depois de "Marcar como enviadas", 409 com a mensagem e nada muda); `alertas-afastar.spec.ts` "CA-4" (2 testes); e2e |
+| CA-5 | `AfastarPeloAlertaComOSeedTest.ca5_…` (a admin afasta e renova pela API da 011b: a linha sai, Rogério volta a ser apto para a 042, nenhuma ausência) |
+| CA-6 | `AfastarPeloAlertaComOSeedTest.ca6_…`; `alertas-afastar.spec.ts` "CA-6" |
+| CA-7 | `AfastarPeloAlertaComOSeedTest.ca7_…` (feito pelo diretor); `alertas-afastar.spec.ts` "CA-7" |
+| CA-8 | `AfastarPeloAlertaComOSeedTest.ca8_…`; `alertas-afastar.spec.ts` "CA-8" |
+| CA-9 | `AfastarPeloAlertaComOSeedTest.ca9_…` (o diretor troca a 042 com o modal aberto: 409, nada gravado, a prévia nova é a da CA-7); `AfastarComFalhaNoHistoricoTest` (falha forçada no histórico do motorista: nem a troca nem o afastamento ficam); `alertas-afastar.spec.ts` "CA-9" |
+| CA-10 | `AfastarPeloAlertaComOSeedTest.ca10_…` (administrativo, manutenção e cliente: 403 na prévia, na confirmação e no desfazer; manutenção e cliente 403 também na situação; a manutenção não vê a linha); diretor no `ca7_…` e admin no `ca5_…` afastam; e2e "044 CA-1 e CA-10" |
+| CA-11 | `AfastarPeloAlertaApiTest.ca11_…` (empresas A e B criadas no teste: situação vazia, prévia, confirmação com motorista, viagem ou substituto de A e desfazer com as ações de A recebem 404; nada muda em A; Alertas de B sem A) |
+| CA-12 | `alertas-afastar.spec.ts` "CA-12" (esqueleto e "Tentar de novo"; rede caindo ao confirmar; dois cliques, uma confirmação); a 390 px no e2e `alertas-044.spec.ts` |
+| CA-13 | **Não feito:** o arquivo `Afastar-alertas.dc.html` não está no repositório (nem em `docs/design/`), então não houve comparação lado a lado. As medidas e cores seguem o texto da demanda (cartão de 640 px e cantos de 20 px, botão de 40 px com cantos de 10 px, faixa `#fff5ea`/`#7a3a08`, pílula `#eaf6ee`/`#1f6b3a`, mensagem `#eef7ec`/`#1f3a24`, selo `#24221f`). Fica para o QA com o arquivo do design. |
+
+**Verificação:** ver o PR (resultado exato de cada comando).
+
+**Débitos técnicos**
+- CA-13 (comparação visual) depende do arquivo do design, que não está no repositório.
+- A situação lê a escala do dia inteira a cada abertura de Alertas com motorista vencido; se pesar, dá para filtrar as viagens pelos motoristas pedidos.
+- O "Desfazer" só existe no aviso do rodapé (10 s); depois disso, cada ação ainda se desfaz pela Escala (015c), uma a uma, com o motivo da Escala.
 
 <!-- ===== Seções do QA ===== -->
 
