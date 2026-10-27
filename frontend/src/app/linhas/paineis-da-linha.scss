@@ -1,0 +1,125 @@
+/* Painéis da linha e do turno (014d): o que muda sobre os estilos do painel do ônibus. */
+.campo select,
+.campo textarea {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--mv-lista-borda-chip);
+  border-radius: 12px;
+  background: var(--mv-casca-fundo);
+  font: 600 15px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-texto);
+  outline: none;
+
+  &:focus {
+    border-color: var(--mv-cor-marca);
+    box-shadow: 0 0 0 4px var(--mv-cor-marca-halo);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--mv-aviso-campo);
+  }
+}
+
+.campo textarea {
+  resize: vertical;
+  min-height: 88px;
+}
+
+.so-leitura-texto {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mv-lista-divisor);
+  font: 600 15px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}
+
+.horario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--mv-lista-divisor);
+  border-radius: 14px;
+
+  h3 {
+    margin: 0;
+    font: 700 15px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+  }
+}
+
+.cabecalho-do-horario {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chegada {
+  font: 600 14px/1.3 var(--mv-fonte);
+  color: var(--mv-lista-secundario);
+}
+
+.dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 0;
+    font: 700 14px/1.3 var(--mv-fonte);
+    color: var(--mv-lista-secundario);
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--mv-lista-borda-chip);
+    font: 600 14px/1.2 var(--mv-fonte);
+    color: var(--mv-lista-texto);
+    cursor: pointer;
+  }
+
+  label.marcado {
+    background: var(--mv-lista-grafite);
+    box-shadow: none;
+    color: var(--mv-cor-branco);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  label:focus-within {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.link-acao {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mv-lista-secundario);
+  font: 600 14px/1.3 var(--mv-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.texto-de-ajuda {
+  margin: 0;
+  font: 500 14px/1.45 var(--mv-fonte);
+  color: var(--mv-lista-apoio);
+}

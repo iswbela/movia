@@ -160,7 +160,12 @@ export class PainelDeEdicao {
   protected readonly contrato = computed(
     () => this.contratos().find((c) => c.id === this.v().contratoId) ?? null,
   );
-  protected readonly linhas = computed(() => this.contrato()?.linhas ?? []);
+  /** 014d, RN-15: a linha desativada sai da escolha, menos a da própria viagem na edição. */
+  protected readonly linhas = computed(() =>
+    (this.contrato()?.linhas ?? []).filter(
+      (l) => l.ativa !== false || l.id === this.resumo?.linhaId,
+    ),
+  );
   protected readonly turnos = computed(() => this.contrato()?.turnos ?? []);
   protected readonly linha = computed(
     () => this.linhas().find((l) => l.id === this.v().linhaId) ?? null,

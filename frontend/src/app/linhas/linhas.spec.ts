@@ -77,6 +77,15 @@ const LINHA_101: Linha = {
       veiculo: '1001',
       motoristaId: 'm1',
       motorista: 'Carlos Pereira',
+      horarios: [
+        {
+          sentido: 'ida',
+          saida: '04:35',
+          chegada: '05:50',
+          chegaNoDiaSeguinte: false,
+          dias: [1, 2, 3, 4, 5, 6, 7],
+        },
+      ],
     },
     {
       turnoId: 'tc',
@@ -150,6 +159,8 @@ describe('Lista de linhas (demanda 014b)', () => {
       '4',
       '62 km',
       '75 min',
+      // 014d, RN-17: a coluna Situação (sem o campo na resposta, "Ativa").
+      'Ativa',
     ]);
     expect(texto(tela.querySelector('.abas .aba.atual')!)).toBe('Linhas');
 
@@ -202,9 +213,14 @@ describe('Ficha da linha (demanda 014b)', () => {
     return { ...ctx, fixture, tela: fixture.nativeElement as HTMLElement };
   }
 
+  // 014d: o administrativo só vê (sem os botões de edição); a ficha também pede o histórico.
   it('CA-2: pontos na ordem com a antecedência e a escala padrão de cada turno', async () => {
-    const { tela, http, fixture, router } = await montar('diretor');
+    const { tela, http, fixture, router } = await montar('administrativo');
     http.expectOne('/api/linhas/l101').flush(LINHA_101);
+    await atualizar(fixture);
+    http
+      .expectOne((r) => r.url === '/api/linhas/l101/historico')
+      .flush({ itens: [], pagina: 0, total: 0, temMais: false });
     await atualizar(fixture);
 
     expect(texto(tela.querySelector('h1')!)).toBe('Linha 101');
@@ -214,8 +230,8 @@ describe('Ficha da linha (demanda 014b)', () => {
       '3Portaria da minaChegada',
     ]);
     expect(Array.from(tela.querySelectorAll('.escala > div')).map(texto)).toEqual([
-      'Turno A · 06:00–14:00 Ônibus 1001 Carlos Pereira',
-      'Turno C · 22:00–06:00 Sem ônibus definido Sem motorista definido',
+      'Turno A · 06:00–14:00 Ônibus 1001 Carlos Pereira Ida 04:35 → 05:50 · todos os dias',
+      'Turno C · 22:00–06:00 Sem horários: não gera viagens Sem ônibus definido Sem motorista definido',
     ]);
 
     (
