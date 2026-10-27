@@ -544,3 +544,16 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o seed local passa a ter 8 empresas; a equipe Movia vê a `Irmãos Lessa` logo depois da `Homologação` na seleção de empresa;
   - o seed continua só no perfil `local`: em produção não entra nenhum dado fictício, nem a HML. Ter a HML com a massa num ambiente publicado pede uma decisão à parte;
   - as demandas e os relatórios de QA antigos continuam falando em "IML" para a massa: valem como registro da época.
+
+## ADR-039 — Implantação portátil: Dockerfiles e variáveis, o Render só como atalho
+- **Contexto:** a Isabela quer o Movia no ar para demonstração. O Railway, a primeira opção, está fora do ar; o Render entra agora, com a volta para o Railway quando ele voltar (demanda 048). O projeto só rodava pelo `docker compose`.
+- **Decisão (27/10/2026, demanda 048):**
+  - **Sem amarra à hospedagem:** banco, backend e frontend sobem pelos Dockerfiles do repositório e por variáveis de ambiente, com as mesmas chaves em qualquer lugar. O `render.yaml` é só um atalho do Render; o passo a passo fica em `docs/implantacao.md`.
+  - **Frontend:** `frontend/Dockerfile.producao`, com o build de produção servido pelo nginx, que encaminha `/api` para `MOVIA_BACKEND_ENDERECO`. O navegador só fala com o frontend, e os cookies da sessão e do CSRF continuam na mesma origem, como no local. Não usamos o site estático do Render, porque o encaminhamento dele só existe lá.
+  - **Banco:** os papéis `movia_owner` e `movia_app` saem do `infra/postgres/papeis.sql`, rodado uma vez com o usuário administrador (idempotente). O backend aceita o endereço inteiro (`MOVIA_DB_URL`) ou em partes (`MOVIA_DB_HOST`, `MOVIA_DB_PORTA`, `MOVIA_DB_NOME`) e a porta por `PORT`, a variável que as hospedagens definem.
+  - **Arquivos:** qualquer storage compatível com S3, pelas `MOVIA_ARQUIVOS_*` da ADR-024; o código não muda.
+  - **Demonstração:** perfil `local`, com o seed fictício (a massa fica na `HML · Homologação` e a `IML · Irmãos Lessa` vem vazia, ADR-038; esta é a decisão à parte que a ADR-038 pede para publicar a massa), e o resumo diário desligado (`MOVIA_RESUMO_VERIFICACAO=-`) enquanto não houver servidor de e-mail. Planos gratuitos: a Isabela não quer pagar pelo projeto por enquanto.
+- **Consequências:**
+  - o banco gratuito do Render expira em 30 dias; até lá a demonstração precisa ir para o Railway ou para um banco pago;
+  - um perfil de produção sem o seed, com a criação do primeiro admin do sistema, fica para uma demanda própria;
+  - levar dados de verdade entre bancos exige um usuário com `BYPASSRLS` (as tabelas têm `FORCE ROW LEVEL SECURITY`).

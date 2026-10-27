@@ -20,6 +20,7 @@ Plataforma de gestão (SaaS multiempresa) para empresas de **fretamento contínu
 | `docs/decisoes.md` | Decisões tomadas e pendentes |
 | `docs/regras.md` | Regras e fluxo de trabalho |
 | `docs/suporte.md` | Procedimentos do suporte da plataforma (bloqueio de login: consultar, encerrar, trocar o segredo e casos comuns) |
+| `docs/implantacao.md` | Como subir o Movia numa hospedagem (Render agora, Railway depois): variáveis, papéis do banco e storage |
 
 ## Ambiente local
 

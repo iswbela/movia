@@ -1,0 +1,31 @@
+# Site do Movia em produção (048). O entrypoint do nginx troca ${PORT}, ${MOVIA_BACKEND_ENDERECO} e
+# ${NGINX_LOCAL_RESOLVERS}; as variáveis do próprio nginx ($uri, $backend…) ficam como estão.
+server {
+    listen ${PORT};
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # O navegador só fala com este endereço: os cookies da sessão e do CSRF ficam no domínio do site.
+    # Pela variável, o nome do backend é resolvido de novo a cada 30 s, e não só na subida. O endereço vai
+    # sem barra no fim: com caminho, o nginx trocaria o caminho de toda requisição por ele.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=30s;
+    set $backend ${MOVIA_BACKEND_ENDERECO};
+
+    location /api/ {
+        proxy_pass $backend;
+        proxy_set_header Host $proxy_host;
+        proxy_ssl_server_name on;
+        # Arquivos de até 10 MB (ADR-024); o backend aceita até 12 MB.
+        client_max_body_size 12m;
+        proxy_read_timeout 120s;
+    }
+
+    # Rotas do Angular (/viagens, /escala…) caem no index.html, que sempre é conferido de novo.
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /index.html;
+    }
+}
