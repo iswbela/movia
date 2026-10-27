@@ -1,0 +1,113 @@
+<div class="veu" aria-hidden="true" (click)="fechar.emit()"></div>
+<div
+  class="modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-do-mes"
+  tabindex="-1"
+  (keydown.escape)="fechar.emit()"
+>
+  @switch (acao()) {
+    @case ('fechar') {
+      @if (pendente(); as aviso) {
+        <header>
+          <h2 id="titulo-do-mes" #titulo tabindex="-1">
+            Ainda não dá para fechar {{ nomeDoMes() }}
+          </h2>
+        </header>
+        <div class="corpo">
+          <p class="aviso-box aviso" role="alert">{{ aviso }}</p>
+          <p class="apoio">Infrações não impedem o fechamento: elas aparecem na planilha.</p>
+        </div>
+        <footer>
+          <button type="button" class="botao principal" (click)="fechar.emit()">Voltar</button>
+        </footer>
+      } @else {
+        <header>
+          <h2 id="titulo-do-mes" #titulo tabindex="-1">Fechar {{ tituloDoMes() }}?</h2>
+        </header>
+        <div class="corpo">
+          <p>
+            Depois de fechado, ninguém importa nem ajusta batidas deste mês. Só o administrador
+            reabre, com motivo.
+          </p>
+          @if (infracoes() > 0) {
+            <p class="aviso-box grave">
+              O mês tem {{ textoDasInfracoes(infracoes()) }}. Elas vão para a planilha.
+            </p>
+          }
+          @if (erro(); as e) {
+            <p class="aviso-box grave" role="alert">{{ e }}</p>
+          }
+        </div>
+        <footer>
+          <button type="button" class="botao" (click)="fechar.emit()">Cancelar</button>
+          <button
+            type="button"
+            class="botao principal"
+            [disabled]="enviando()"
+            (click)="confirmarFechamento()"
+          >
+            {{ enviando() ? 'Fechando…' : 'Fechar o mês' }}
+          </button>
+        </footer>
+      }
+    }
+    @case ('reabrir') {
+      <header>
+        <h2 id="titulo-do-mes" #titulo tabindex="-1">Reabrir {{ tituloDoMes() }}</h2>
+      </header>
+      <div class="corpo">
+        <div class="campo">
+          <label for="motivo-da-reabertura">Motivo</label>
+          <textarea
+            id="motivo-da-reabertura"
+            [attr.maxlength]="limite"
+            placeholder="Ex.: a contabilidade pediu a correção de um dia"
+            [value]="motivo()"
+            (input)="motivo.set($any($event.target).value)"
+          ></textarea>
+        </div>
+        <span class="apoio pequeno">Só o administrador reabre. Fica no histórico.</span>
+        @if (erro(); as e) {
+          <p class="aviso-box grave" role="alert">{{ e }}</p>
+        }
+      </div>
+      <footer>
+        <button type="button" class="botao" (click)="fechar.emit()">Cancelar</button>
+        <button
+          type="button"
+          class="botao principal"
+          [disabled]="!motivoValido() || enviando()"
+          (click)="confirmarReabertura()"
+        >
+          {{ enviando() ? 'Reabrindo…' : 'Reabrir' }}
+        </button>
+      </footer>
+    }
+    @case ('exportar') {
+      <header>
+        <h2 id="titulo-do-mes" #titulo tabindex="-1">Exportar planilha</h2>
+      </header>
+      <div class="corpo">
+        <p>
+          Vai baixar <b>{{ arquivo() }}</b
+          >, com uma linha por motorista (dias, trabalhado, extras, noturno, incompletos e
+          infrações) e uma segunda aba com o espelho dia a dia.
+        </p>
+        @if (!fechado()) {
+          <p class="aviso-box aviso">O mês ainda está aberto, então o arquivo sai como prévia.</p>
+        }
+        @if (erro(); as e) {
+          <p class="aviso-box grave" role="alert">{{ e }}</p>
+        }
+      </div>
+      <footer>
+        <button type="button" class="botao" (click)="fechar.emit()">Cancelar</button>
+        <button type="button" class="botao principal" [disabled]="enviando()" (click)="baixar()">
+          {{ enviando() ? 'Gerando…' : 'Baixar planilha' }}
+        </button>
+      </footer>
+    }
+  }
+</div>
