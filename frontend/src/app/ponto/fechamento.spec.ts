@@ -336,8 +336,9 @@ describe('Fechar o mês, reabrir e exportar (demanda 047d)', () => {
     };
     http.expectOne('/api/ponto/importacoes/previa').flush(previa);
     await atualizar();
-    const contas = Array.from(document.querySelectorAll('.contas > div')).map(texto);
-    expect(contas[3]).toBe('48 em mês fechado');
+    const contas = Array.from(document.querySelectorAll('.contas > div'));
+    expect(texto(contas[3].querySelector('strong'))).toBe('48');
+    expect(texto(contas[3].querySelector('span'))).toBe('em mês fechado');
     expect(texto(document.querySelector('.modal .corpo'))).toContain(
       'As batidas de mês fechado também não',
     );
