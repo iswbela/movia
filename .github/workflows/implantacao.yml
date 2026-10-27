@@ -6,9 +6,6 @@ name: Implantação
 # Dockerfile.producao, e entra no sistema pelo nginx.
 on:
   workflow_dispatch:
-  # Temporário: o workflow novo ainda não está na main, e só assim roda nesta branch.
-  push:
-    branches: [demanda/048-implantacao-portatil]
 
 permissions:
   contents: read
