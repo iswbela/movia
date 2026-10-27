@@ -262,7 +262,7 @@ const VALOR = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximum
 
 /** 58500 vira "R$ 58.500,00". */
 export function reais(valor: number): string {
-  return REAIS.format(valor).replace(/ /g, ' ');
+  return REAIS.format(valor).replaceAll(String.fromCharCode(160), ' ');
 }
 
 /** 58500 vira "58.500,00", para o campo de valor. */

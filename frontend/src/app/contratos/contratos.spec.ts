@@ -198,8 +198,10 @@ describe('Lista de contratos (demanda 014a)', () => {
     const fixture = TestBed.createComponent(ListaDeContratos);
     const tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    // A 014c carrega contratos e clientes juntos: a falha de um cancela o outro.
+    const clientes = http.expectOne('/api/contratos/clientes');
     http.expectOne('/api/contratos').flush({}, { status: 500, statusText: 'erro' });
-    http.expectOne('/api/contratos/clientes').flush([]);
+    expect(clientes.cancelled).toBe(true);
     await atualizar(fixture);
     expect(texto(tela)).toContain('Não foi possível carregar os contratos.');
     (
