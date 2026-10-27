@@ -24,6 +24,7 @@ import {
   podeImportarPonto,
   podeVerPonto,
   regua,
+  seloDoFechamento,
   tituloDoMes,
 } from './ponto-api';
 
@@ -78,6 +79,7 @@ export class EspelhoDoPonto {
   protected readonly iniciais = iniciaisDe;
   protected readonly diaDaSemana = diaDaSemana;
   protected readonly diaEMes = diaEMes;
+  protected readonly seloDoFechamento = seloDoFechamento;
   protected readonly domingo = domingo;
   protected readonly regua = regua;
   protected readonly marcas = [6, 12, 18].map((h) => (h / 24) * 100);

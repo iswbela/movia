@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -16,6 +16,16 @@ export interface ResultadoDaImportacao {
   repetidas: number;
   naoReconhecidas: number;
   naoReconhecidos: NaoReconhecido[];
+  /** Batidas novas de um mês fechado, recusadas (047d, RN-2). */
+  emMesFechado?: number;
+}
+
+/** A situação do mês (047d): aberto para ajustes ou fechado, com quem e quando fechou. */
+export interface SituacaoDoMes {
+  fechado: boolean;
+  /** ISO, em UTC; nulo no mês aberto. */
+  fechadoEm: string | null;
+  fechadoPor: string | null;
 }
 
 export interface UltimaImportacao {
@@ -74,6 +84,8 @@ export interface MesDoPonto {
   ultimaImportacao: UltimaImportacao | null;
   regras: RegrasNaTela;
   motoristas: TotaisDoMotorista[];
+  /** Aberto ou fechado (047d). */
+  situacao?: SituacaoDoMes;
 }
 
 /** `minuto`: desde a meia-noite do dia (passa de 1440 depois da meia-noite). */
@@ -208,6 +220,8 @@ export interface Espelho {
   regras: RegrasNaTela;
   totais: TotaisDoMotorista;
   dias: DiaDoEspelho[];
+  /** Aberto ou fechado (047d). */
+  situacao?: SituacaoDoMes;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -244,6 +258,29 @@ export class PontoService {
   importar(arquivo: File): Observable<ResultadoDaImportacao> {
     return this.http.post<ResultadoDaImportacao>('/api/ponto/importacoes', formulario(arquivo));
   }
+
+  /** Fecha o mês (047d, RN-1): 422 com o número de dias incompletos. */
+  fechar(mes: string): Observable<SituacaoDoMes> {
+    return this.http.post<SituacaoDoMes>(
+      `/api/ponto/meses/${encodeURIComponent(mes)}/fechamento`,
+      null,
+    );
+  }
+
+  /** Reabre o mês com motivo (047d, RN-3): só o administrador. */
+  reabrir(mes: string, motivo: string): Observable<SituacaoDoMes> {
+    return this.http.post<SituacaoDoMes>(`/api/ponto/meses/${encodeURIComponent(mes)}/reabertura`, {
+      motivo,
+    });
+  }
+
+  /** A planilha .xlsx do mês (047d, RN-4), com o nome do arquivo no cabeçalho da resposta. */
+  planilha(mes: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`/api/ponto/meses/${encodeURIComponent(mes)}/planilha`, {
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
 }
 
 function formulario(arquivo: File): FormData {
@@ -263,6 +300,59 @@ export function podeVerPonto(perfil: string | undefined): boolean {
 /** Quem importa e ajusta batidas (RN-8 da 047a, RN-4 da 047b): o diretor só vê. */
 export function podeImportarPonto(perfil: string | undefined): boolean {
   return !!perfil && IMPORTAM.includes(perfil);
+}
+
+/** Quem fecha o mês (047d, RN-1 e RN-5): os mesmos que importam; o diretor só exporta. */
+export function podeFecharPonto(perfil: string | undefined): boolean {
+  return podeImportarPonto(perfil);
+}
+
+/** Quem reabre o mês (047d, RN-3): só o administrador. */
+export function podeReabrirPonto(perfil: string | undefined): boolean {
+  return perfil === 'administrador';
+}
+
+/** "Fechado em 05/10 por Patrícia Moura" (047d, RN-2). */
+export function seloDoFechamento(situacao: SituacaoDoMes): string {
+  const quando = situacao.fechadoEm
+    ? ` em ${new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit',
+        month: '2-digit',
+      }).format(new Date(situacao.fechadoEm))}`
+    : '';
+  return `Fechado${quando}${situacao.fechadoPor ? ` por ${situacao.fechadoPor}` : ''}`;
+}
+
+/** "ponto-2026-09.xlsx", ou "ponto-2026-09-PREVIA.xlsx" no mês aberto (047d, CA-5). */
+export function nomeDaPlanilha(mes: string, fechado: boolean): string {
+  return `ponto-${mes}${fechado ? '' : '-PREVIA'}.xlsx`;
+}
+
+/** O nome do arquivo de `attachment; filename="ponto-2026-09.xlsx"`, ou null. */
+export function nomeDoAnexo(cabecalho: string | null): string | null {
+  const achado = cabecalho?.match(/filename="?([^";]+)"?/i);
+  return achado ? achado[1] : null;
+}
+
+/** "Ainda há 3 dias incompletos. Complete ou desconsidere antes de fechar." (047d, RN-1). */
+export function incompletosNaFrase(n: number): string {
+  return `Ainda há ${n} ${n === 1 ? 'dia incompleto' : 'dias incompletos'}. Complete ou desconsidere antes de fechar.`;
+}
+
+/** Salva o arquivo baixado com o nome dado, por um link temporário. */
+export function salvarArquivo(conteudo: Blob, nome: string): void {
+  if (typeof URL.createObjectURL !== 'function') {
+    return;
+  }
+  const url = URL.createObjectURL(conteudo);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nome;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** 400 vira "6:40"; 0 vira "0:00". */

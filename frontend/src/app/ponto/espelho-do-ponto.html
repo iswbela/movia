@@ -35,6 +35,14 @@
                 <small>CPF {{ e.totais.cpf }}</small>
               </div>
             </div>
+            @if (e.situacao; as s) {
+              @if (s.fechado) {
+                <span class="selo ok situacao-do-mes">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                  {{ seloDoFechamento(s) }}
+                </span>
+              }
+            }
           </div>
 
           <div class="totais">

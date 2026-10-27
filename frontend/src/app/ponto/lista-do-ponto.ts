@@ -8,6 +8,7 @@ import { SemPermissao } from '../casca/sem-permissao';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { ModalDeImportacaoDoPonto } from './modal-de-importacao';
+import { AcaoDoMes, ModalDoMes } from './modal-do-mes';
 import {
   MesDoPonto,
   NaoReconhecido,
@@ -21,9 +22,12 @@ import {
   milhar,
   nomeDoMes,
   outroMes,
+  podeFecharPonto,
   podeImportarPonto,
+  podeReabrirPonto,
   podeVerPonto,
   quandoCurto,
+  seloDoFechamento,
   tituloDoMes,
 } from './ponto-api';
 
@@ -34,10 +38,13 @@ type Filtro = 'todos' | 'pendencia' | 'infracao';
  * importação e os CPFs não reconhecidos, a busca por nome, o filtro "Só com pendência" e uma linha por motorista.
  * O mês fica no endereço (`?mes=2026-09`). Ver: administrador, administrativo e diretor; importar: os dois primeiros.
  * 047c: o cartão "Infrações" (que filtra), o filtro "Só com infração" e o selo "N infrações" na linha.
+ * 047d: o selo "Aberto para ajustes" ou "Fechado em 05/10 por …" na barra do mês, "Fechar o mês" (administrador e
+ * administrativo), "Reabrir mês" (só o administrador), "Exportar planilha" (os três) e a importação desligada no
+ * mês fechado.
  */
 @Component({
   selector: 'mv-lista-do-ponto',
-  imports: [SemPermissao, RouterLink, ModalDeImportacaoDoPonto],
+  imports: [SemPermissao, RouterLink, ModalDeImportacaoDoPonto, ModalDoMes],
   templateUrl: './lista-do-ponto.html',
   styleUrl: './ponto.scss',
 })
@@ -51,11 +58,19 @@ export class ListaDoPonto {
   private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
   protected readonly permitido = computed(() => podeVerPonto(this.perfil()));
   protected readonly podeImportar = computed(() => podeImportarPonto(this.perfil()));
+  protected readonly podeFechar = computed(() => podeFecharPonto(this.perfil()));
+  protected readonly podeReabrir = computed(() => podeReabrirPonto(this.perfil()));
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>('carregando');
   protected readonly dados = signal<MesDoPonto | null>(null);
   protected readonly busca = signal('');
   protected readonly filtro = signal<Filtro>('todos');
-  protected readonly modal = signal<'importar' | 'nao-reconhecidos' | null>(null);
+  protected readonly modal = signal<'importar' | 'nao-reconhecidos' | AcaoDoMes | null>(null);
+  /** O mês fechado (047d): sem importar nem ajustar, e o selo no topo. */
+  protected readonly fechado = computed(() => this.dados()?.situacao?.fechado ?? false);
+  protected readonly selo = computed(() => {
+    const s = this.dados()?.situacao;
+    return s?.fechado ? seloDoFechamento(s) : 'Aberto para ajustes';
+  });
 
   private readonly parametros = toSignal(this.rota.queryParamMap, {
     initialValue: this.rota.snapshot.queryParamMap,
@@ -149,6 +164,15 @@ export class ListaDoPonto {
 
   protected importou(): void {
     this.carregar();
+  }
+
+  /** Fechou ou reabriu (047d): a barra, os botões e a importação seguem a situação nova. */
+  protected mudouASituacao(): void {
+    this.carregar();
+  }
+
+  protected abrirModal(acao: AcaoDoMes): void {
+    this.modal.set(acao);
   }
 
   protected textoDosNaoReconhecidos(lista: NaoReconhecido[]): string {

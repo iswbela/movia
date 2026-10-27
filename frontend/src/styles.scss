@@ -200,6 +200,9 @@
   /* Batida de ajuste (047b): o azul de "--info" do design. */
   --mv-ponto-ajuste: #2f5bb7;
   --mv-ponto-ajuste-fundo: #e8eefb;
+  /* Selo "Aberto para ajustes" na barra do mês (047d): o mesmo azul de "--info". */
+  --mv-ponto-aberto: var(--mv-ponto-ajuste);
+  --mv-ponto-aberto-fundo: var(--mv-ponto-ajuste-fundo);
 
   /* Início (design Home v2, 031): topo, ícones dos cartões, quadros de "Agora na operação" e selo "Em breve" */
   --mv-inicio-hero-fundo: #dfe3e8;

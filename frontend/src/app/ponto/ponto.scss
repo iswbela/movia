@@ -412,6 +412,12 @@ td.nenhum {
     background: var(--mv-erro-fundo);
     color: var(--mv-erro-texto);
   }
+
+  // Mês aberto para ajustes (047d); o fechado usa o verde de "ok".
+  &.aberto {
+    background: var(--mv-ponto-aberto-fundo);
+    color: var(--mv-ponto-aberto);
+  }
 }
 
 .vazio-cel {
