@@ -39,7 +39,8 @@ class SeedDoDiaTest {
 	static final String V052 = "f61804ad-b542-5b79-b835-5ddfe71943c7";
 	static final String V001_AMANHA = "43045a48-97d4-5103-95a1-2faf0b306785";
 	static final List<String> SEEDS_DO_DIA = List.of("empresas ficticias contratos contas",
-			"motoristas ficticios ausencias", "veiculos ficticios manutencao", "viagens ficticias",
+			"motoristas ficticios ausencias", "motoristas ficticios documentos", "veiculos ficticios documentos",
+			"veiculos ficticios manutencao", "viagens ficticias",
 			"viagens ficticias fadiga", "viagens ficticias medicoes", "viagens ficticias ocorrencias", "viagens ficticias pendencias",
 			"viagens ficticias rentabilidade");
 
@@ -82,7 +83,7 @@ class SeedDoDiaTest {
 				+ "' and excluida_em is not null")).isEqualTo(1);
 		assertThat(contar(url, HML, "select count(*) from movia.historico where entidade = 'viagem'")).isEqualTo(2);
 
-		// CA-18: D = 07/10, os 8 seeds do dia (com o aviso do 1009, 016c) são reaplicados e a demonstração recomeça.
+		// CA-18: D = 07/10, os seeds do dia (com o aviso do 1009, 016c, e os documentos) são reaplicados e a demonstração recomeça.
 		MigrateResult diaNovo = migrar(url, "2026-10-07", "classpath:db/seed-local");
 		assertThat(diaNovo.migrations).extracting(m -> m.description)
 			.containsExactlyInAnyOrderElementsOf(SEEDS_DO_DIA);
