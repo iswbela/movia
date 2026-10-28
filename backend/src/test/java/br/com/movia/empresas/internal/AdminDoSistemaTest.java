@@ -264,7 +264,7 @@ class AdminDoSistemaTest extends TesteIntegrado {
 		assertThat(chamar(api, post("/api/onibus"), comMarca).getStatus()).isEqualTo(201);
 		ClienteDaApi deNovo = new ClienteDaApi(mvc);
 		MockHttpServletResponse entrada = deNovo.entrar(email("marcela"), SENHA, false);
-		assertThat(json(entrada, "$.perfil.rotulo")).isEqualTo("Admin da empresa");
+		assertThat(json(entrada, "$.perfil.rotulo")).isEqualTo("Administrador");
 		assertThat(BancoComoDono.ehAdminDoSistema(marcela)).isFalse();
 	}
 
@@ -276,7 +276,7 @@ class AdminDoSistemaTest extends TesteIntegrado {
 		adminDoSistema("Equipe Movia");
 
 		assertThat(json(entrarComVinculo(empresa, "administrador", "Marcela Bastos").sessao(), "$.perfil.rotulo"))
-			.isEqualTo("Admin da empresa");
+			.isEqualTo("Administrador");
 		assertThat(json(entrarComVinculo(empresa, "diretor", "Sr. Lessa").sessao(), "$.perfil.rotulo"))
 			.isEqualTo("Diretor");
 		assertThat(json(entrarNa(empresa, "Equipe Movia").sessao(), "$.perfil.rotulo")).isEqualTo("Admin do sistema");
@@ -285,7 +285,7 @@ class AdminDoSistemaTest extends TesteIntegrado {
 	@Test
 	void ca11_adminDoSistemaNuncaApareceComoContato() throws Exception {
 		UUID semDiretor = BancoComoDono.criarEmpresa(true);
-		entrarComVinculo(semDiretor, "administrador", "Admin da empresa");
+		entrarComVinculo(semDiretor, "administrador", "Administrador");
 		adminDoSistema("Equipe Movia");
 		entrarNa(semDiretor, "Equipe Movia");
 

@@ -290,7 +290,7 @@ class PrimeiroAcessoENovaSenhaTest extends TesteIntegrado {
 		List<String> opcoes = JsonPath.read(r.getContentAsString(), "$.empresas[*].nome");
 		assertThat(opcoes).containsExactly("Expresso Vale Sereno " + sufixo, "Irmãos Lessa " + sufixo,
 				"Viação Ipê Dourado " + sufixo);
-		assertThat(json(bruna.escolher(vale), "$.perfil.rotulo")).isEqualTo("Admin da empresa");
+		assertThat(json(bruna.escolher(vale), "$.perfil.rotulo")).isEqualTo("Administrador");
 
 		// RN-12: "criou a própria senha" em cada empresa, com a Bruna como autora.
 		UUID id = BancoComoDono.idDoUsuario(email("bruna"));

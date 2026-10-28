@@ -95,7 +95,7 @@ public final class BancoComoDono {
 
 	public static void vincular(UUID empresa, UUID usuario, String perfil, boolean ativo) {
 		executarNoContexto(empresa,
-				"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, ?)",
+				"with d (id, empresa_id, usuario_id, perfil, ativo) as (values (?::uuid, ?::uuid, ?::uuid, ?::text, ?::boolean)), v as (insert into movia.vinculo (id, empresa_id, usuario_id, ativo) select id, empresa_id, usuario_id, ativo from d returning id, empresa_id) insert into movia.vinculo_perfil (empresa_id, vinculo_id, perfil_id) select v.empresa_id, v.id, p.id from v join d on true join movia.perfil p on p.empresa_id = v.empresa_id and p.codigo = d.perfil",
 				UUID.randomUUID(), empresa, usuario, perfil, ativo);
 	}
 
@@ -138,10 +138,17 @@ public final class BancoComoDono {
 		}
 	}
 
-	/** Vínculos da conta, lidos pelo dono, que tem a leitura sem filtro (V2): {@code empresa:perfil:ativo}. */
+	/**
+	 * Vínculos da conta, lidos pelo dono, que tem a leitura sem filtro (V2 e V72): {@code empresa:perfis:ativo}, com
+	 * os códigos dos perfis separados por vírgula (050a).
+	 */
 	public static java.util.List<String> vinculosDe(UUID usuario) {
 		try (Connection c = conectar(); PreparedStatement st = c.prepareStatement(
-				"select empresa_id, perfil, ativo from movia.vinculo where usuario_id = ? order by perfil")) {
+				"""
+				select v.empresa_id, (select string_agg(p.codigo, ',' order by p.ordem) from movia.vinculo_perfil vp
+				                        join movia.perfil p on p.id = vp.perfil_id where vp.vinculo_id = v.id) as perfil,
+				       v.ativo
+				  from movia.vinculo v where v.usuario_id = ? order by 2""")) {
 			st.setObject(1, usuario);
 			var rs = st.executeQuery();
 			java.util.List<String> vinculos = new java.util.ArrayList<>();

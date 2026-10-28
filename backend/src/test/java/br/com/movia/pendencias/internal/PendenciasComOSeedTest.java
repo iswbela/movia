@@ -682,7 +682,7 @@ class PendenciasComOSeedTest {
 			}
 			contexto(c);
 			try (PreparedStatement st = c.prepareStatement(
-					"insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, true)")) {
+					"with d (id, empresa_id, usuario_id, perfil, ativo) as (values (?::uuid, ?::uuid, ?::uuid, ?::text, true)), v as (insert into movia.vinculo (id, empresa_id, usuario_id, ativo) select id, empresa_id, usuario_id, ativo from d returning id, empresa_id) insert into movia.vinculo_perfil (empresa_id, vinculo_id, perfil_id) select v.empresa_id, v.id, p.id from v join d on true join movia.perfil p on p.empresa_id = v.empresa_id and p.codigo = d.perfil")) {
 				st.setObject(1, UUID.randomUUID());
 				st.setObject(2, UUID.fromString(HML));
 				st.setObject(3, usuario);

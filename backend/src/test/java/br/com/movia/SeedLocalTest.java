@@ -462,8 +462,10 @@ class SeedLocalTest {
 			// Como o seed da 002 deixava: vínculo administrador ativo em cada empresa.
 			for (String empresa : List.of("6f1c2a40-1e55-4a7a-9c1d-000000000001", "6f1c2a40-1e55-4a7a-9c1d-000000000003")) {
 				st.execute("select set_config('app.empresa_id', '" + empresa + "', true)");
-				st.execute("insert into movia.vinculo (id, empresa_id, usuario_id, perfil) values (gen_random_uuid(), '"
-						+ empresa + "', '" + EQUIPE + "', 'administrador')");
+				st.execute("with v as (insert into movia.vinculo (id, empresa_id, usuario_id) values (gen_random_uuid(), '"
+						+ empresa + "', '" + EQUIPE + "') returning id, empresa_id) "
+						+ "insert into movia.vinculo_perfil (empresa_id, vinculo_id, perfil_id) select v.empresa_id, v.id, p.id "
+						+ "from v join movia.perfil p on p.empresa_id = v.empresa_id and p.codigo = 'administrador'");
 			}
 			st.execute("delete from movia.flyway_schema_history where script = 'R__usuarios_ficticios.sql'");
 			dono.commit();
@@ -493,9 +495,10 @@ class SeedLocalTest {
 		}
 		try (Connection app = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_APP, PostgresDeTeste.SENHA_APP);
 				Statement st = app.createStatement();
-				ResultSet rs = st.executeQuery("select codigo, perfil from movia.empresas_do_usuario('" + EQUIPE + "')")) {
+				ResultSet rs = st.executeQuery("select codigo from movia.empresas_do_usuario('" + EQUIPE + "')")) {
 			assertThat(rs.next()).isTrue();
-			assertThat(rs.getString(1) + ":" + rs.getString(2)).isEqualTo("UNI:administrador");
+			// Os perfis vêm à parte, já na empresa escolhida (050a); o admin do sistema tem as permissões do Administrador.
+			assertThat(rs.getString(1)).isEqualTo("UNI");
 			assertThat(rs.next()).isFalse();
 		}
 	}
@@ -505,7 +508,9 @@ class SeedLocalTest {
 		try (Connection dono = DriverManager.getConnection(url, PostgresDeTeste.PAPEL_DONO, PostgresDeTeste.SENHA_DONO);
 				Statement st = dono.createStatement();
 				ResultSet rs = st.executeQuery("""
-						select e.codigo, v.perfil from movia.vinculo v join movia.listar_empresas() e on e.id = v.empresa_id
+						select e.codigo, (select string_agg(p.codigo, ',') from movia.vinculo_perfil vp
+						                   join movia.perfil p on p.id = vp.perfil_id where vp.vinculo_id = v.id)
+						  from movia.vinculo v join movia.listar_empresas() e on e.id = v.empresa_id
 						 where v.usuario_id = '%s' and v.ativo order by e.codigo""".formatted(usuario))) {
 			while (rs.next()) {
 				vinculos.add(rs.getString(1) + ":" + rs.getString(2));

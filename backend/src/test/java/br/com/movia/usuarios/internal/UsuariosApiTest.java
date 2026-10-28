@@ -331,7 +331,7 @@ class UsuariosApiTest extends TesteIntegrado {
 		MockHttpServletResponse entrada = criarSenha(bruna, "frota2026");
 		List<String> opcoes = JsonPath.read(entrada.getContentAsString(), "$.empresas[*].id");
 		assertThat(opcoes).containsExactlyInAnyOrder(lessa.toString(), vale.toString(), ipe.toString());
-		assertThat(json(bruna.escolher(vale), "$.perfil.rotulo")).isEqualTo("Admin da empresa");
+		assertThat(json(bruna.escolher(vale), "$.perfil.rotulo")).isEqualTo("Administrador");
 
 		// CA-22: uma entrada em cada empresa marcada, com o autor e a indicação gravada; nada na outra.
 		UUID id = BancoComoDono.idDoUsuario(email("bruna"));

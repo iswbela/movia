@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 import com.jayway.jsonpath.JsonPath;
 
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.teste.AcessosDeTeste;
 import br.com.movia.teste.BancoComoDono;
 import br.com.movia.teste.ClienteDaApi;
 import br.com.movia.teste.DocumentosDeTeste;
@@ -79,7 +79,7 @@ class AlertasIsolamentoTest extends TesteIntegrado {
 
 		// No contexto de B, a aplicação monta os alertas só com as linhas de B (RLS).
 		EmpresaContexto.executarComo(b, () -> {
-			assertThat(painel.montar(Perfil.DIRETOR, HOJE).alertas()).extracting(PainelDeAlertas.AlertaDoDono::donoId)
+			assertThat(painel.montar(AcessosDeTeste.doPerfil("diretor"), HOJE).alertas()).extracting(PainelDeAlertas.AlertaDoDono::donoId)
 				.containsExactly(onibusB);
 			return null;
 		});
