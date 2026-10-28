@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 public record Acesso(List<PerfilDoAcesso> perfis, Set<String> permissoes, boolean administrador, boolean adminMovia,
 		boolean gestao) implements Serializable {
 
-	/** Rótulo do topo para o admin Movia (007, RN-9; a 050c troca o termo). */
+	/** Rótulo do topo para o admin Movia (007, RN-9; o termo da 050c, RN-2). */
 	public static final String ROTULO_ADMIN_MOVIA = "Admin Movia";
 
 	/** Sem vínculo ativo: nada liberado. */

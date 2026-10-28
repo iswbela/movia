@@ -174,9 +174,13 @@ class UsuariosApiTest extends TesteIntegrado {
 		assertThat(perfis).containsExactly("manutencao", "administrador", "diretor", "trafego");
 		List<Map<String, Object>> itens = JsonPath.read(r.getContentAsString(), "$");
 		// Nada das outras empresas: só o selo, a situação nesta empresa e o que o menu "⋯" oferece
-		// (009, RN-6 e RN-8; 010, RN-2 e RN-4).
+		// (009, RN-6 e RN-8; 010, RN-2 e RN-4). O cliente da linha é sempre o da sessão, sem as ações de admin
+		// Movia (050c, CA-2).
 		assertThat(itens).allSatisfy(item -> assertThat(item.keySet()).containsOnly("id", "nome", "email", "perfil", "voce",
-				"aguardandoPrimeiroAcesso", "gerarSenha", "ativo", "desativadoEm", "podeDesativar", "perfis"));
+				"aguardandoPrimeiroAcesso", "gerarSenha", "ativo", "desativadoEm", "podeDesativar", "perfis", "tipo",
+				"cliente", "tornarAdminMovia", "retirarAdminMovia"));
+		assertThat(JsonPath.<List<String>>read(r.getContentAsString(), "$[*].cliente.id")).containsOnly(lessa.toString());
+		assertThat(r.getContentAsString()).doesNotContain(outra.toString());
 	}
 
 	private void desativarVinculo(UUID empresa, UUID usuario) throws Exception {
@@ -206,11 +210,13 @@ class UsuariosApiTest extends TesteIntegrado {
 	}
 
 	@Test
-	void ca5_empresaSemNinguemDevolveListaVaziaParaOAdminDoSistema() throws Exception {
+	void ca5_empresaSemNinguemNaoTemLinhasNaListaDoAdminDoSistema() throws Exception {
 		UUID vazia = BancoComoDono.criarEmpresa(true);
 		ClienteDaApi equipe = adminDoSistemaNa(vazia);
 
-		assertThat(chamar(equipe, get("/api/usuarios"), null).getContentAsString()).isEqualTo("[]");
+		// 050c: o admin Movia vê todos os clientes; o cliente sem ninguém não tem nenhuma linha.
+		String lista = chamar(equipe, get("/api/usuarios"), null).getContentAsString();
+		assertThat(JsonPath.<List<String>>read(lista, "$[?(@.cliente.id == '" + vazia + "')].nome")).isEmpty();
 	}
 
 	// --- Cadastro pelo admin da empresa ---
@@ -398,7 +404,8 @@ class UsuariosApiTest extends TesteIntegrado {
 		assertThat(json(r, "$.senhaProvisoria")).isNull();
 		assertThat(json(r, "$.nome")).isEqualTo("Patrícia Moura");
 		assertThat(r.getContentAsString()).doesNotContain("Irmãos Lessa");
-		List<String> nomes = JsonPath.read(chamar(equipe, get("/api/usuarios"), null).getContentAsString(), "$[*].nome");
+		List<String> nomes = JsonPath.read(chamar(equipe, get("/api/usuarios"), null).getContentAsString(),
+				"$[?(@.cliente.id == '" + vale + "')].nome");
 		assertThat(nomes).containsExactly("Patrícia Moura");
 		assertThat(BancoComoDono.temSenhaProvisoria(patricia)).isFalse();
 		assertThat(historicoDe(vale, patricia).getFirst().detalhe()).containsEntry("conta", "existente")

@@ -137,6 +137,14 @@ class PrimeiroAcessoENovaSenhaTest extends TesteIntegrado {
 		return v == null ? null : v.toString();
 	}
 
+	/** A linha da pessoa num cliente: o admin Movia vê todos os clientes (050c). */
+	Map<String, Object> linhaDe(ClienteDaApi api, String nome, UUID empresa) throws Exception {
+		List<Map<String, Object>> linhas = JsonPath.read(chamar(api, get("/api/usuarios"), null).getContentAsString(),
+				"$[?(@.nome == '" + nome + "' && @.cliente.id == '" + empresa + "')]");
+		assertThat(linhas).hasSize(1);
+		return linhas.getFirst();
+	}
+
 	Map<String, Object> linhaDe(ClienteDaApi api, String nome) throws Exception {
 		List<Map<String, Object>> linhas = JsonPath.read(chamar(api, get("/api/usuarios"), null).getContentAsString(),
 				"$[?(@.nome == '" + nome + "')]");
@@ -388,7 +396,7 @@ class PrimeiroAcessoENovaSenhaTest extends TesteIntegrado {
 
 		// A equipe Movia, na Irmãos Lessa, gera; a entrada guarda a indicação "admin do sistema" (CA-15).
 		ClienteDaApi equipe = equipeMoviaNa(lessa);
-		assertThat(linhaDe(equipe, "Patrícia Moura")).containsEntry("gerarSenha", "liberado");
+		assertThat(linhaDe(equipe, "Patrícia Moura", lessa)).containsEntry("gerarSenha", "liberado");
 		MockHttpServletResponse gerada = gerar(equipe, patricia);
 		assertThat(gerada.getStatus()).isEqualTo(200);
 		assertThat(BancoComoDono.hashDaSenha(patricia)).isNotEqualTo(hashAntes);
