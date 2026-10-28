@@ -148,6 +148,8 @@ O admin Movia cria, edita e exclui perfis do conjunto padrão, escolhendo as per
 
 <!-- ===== Seções do QA ===== -->
 
+**Verificação (28/10/2026):** `scripts/verificar.sh` completo: backend `./mvnw verify` e frontend (lint, 1.348 testes e build) verdes; ponta a ponta com 156 de 157, e a única falha (`reportar-058` CA-8, cor de fundo de um botão da gaveta, da trilha 3) passou ao rodar de novo junto com os e2e das telas tocadas depois de trazer a `main` (32 de 32: Perfis, Usuários, Plataforma, casca, 058 e 052). A migração foi renumerada para V76 (a V75 é da 052).
+
 ## Resultado do QA
 
 Sem QA, por decisão da Isabela.
