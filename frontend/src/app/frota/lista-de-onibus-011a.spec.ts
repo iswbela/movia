@@ -10,6 +10,7 @@ import { EstadoDaListaDeOnibus } from './estado-da-lista';
 import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
 import { Onibus } from './onibus';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -69,7 +70,7 @@ describe('Lista de ônibus com "Parado (documento)" (demanda 011a)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
       empresas: [],
       contato: null,
     });

@@ -10,7 +10,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 /**
- * Acesso de um usuário a uma empresa, com o perfil que vale nela (002 RN-2). Tabela de negócio,
+ * Acesso de um usuário a uma empresa (002 RN-2). Os perfis que valem nela ficam em {@code vinculo_perfil}
+ * ({@link PerfisDosVinculos}, 050a): um ou mais. Tabela de negócio,
  * isolada por empresa (RLS). O histórico é registrado explicitamente pelo serviço, com os dados da
  * pessoa (RN-19 da 008; RN-17 da 010). Tirar o acesso é desativar, nunca apagar (ADR-010).
  */
@@ -26,9 +27,6 @@ class Vinculo {
 
 	@Column(name = "usuario_id", nullable = false)
 	private UUID usuarioId;
-
-	@Column(nullable = false)
-	private String perfil;
 
 	@Column(nullable = false)
 	private boolean ativo;
@@ -47,11 +45,10 @@ class Vinculo {
 	protected Vinculo() {
 	}
 
-	Vinculo(UUID empresaId, UUID usuarioId, String perfil) {
+	Vinculo(UUID empresaId, UUID usuarioId) {
 		this.id = UUID.randomUUID();
 		this.empresaId = empresaId;
 		this.usuarioId = usuarioId;
-		this.perfil = perfil;
 		this.ativo = true;
 	}
 
@@ -65,10 +62,6 @@ class Vinculo {
 
 	UUID getUsuarioId() {
 		return usuarioId;
-	}
-
-	String getPerfil() {
-		return perfil;
 	}
 
 	boolean isAtivo() {
@@ -87,11 +80,7 @@ class Vinculo {
 		return versao;
 	}
 
-	void trocarPerfil(String novo) {
-		this.perfil = novo;
-	}
-
-	/** O perfil continua o mesmo, para a reativação (RN-15 da 010). */
+	/** Os perfis continuam os mesmos, para a reativação (RN-15 da 010; 050a, RN-8). */
 	void desativar(String motivo, Instant quando) {
 		this.ativo = false;
 		this.motivoDesativacao = motivo;

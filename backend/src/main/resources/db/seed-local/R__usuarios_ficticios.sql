@@ -12,17 +12,28 @@ INSERT INTO movia.usuario (id, nome, email, senha_hash) VALUES
     ('7b3e9d10-5a1c-4c2e-8f00-000000000007', 'Marcela Bastos', 'marcela.bastos@exemplo.com.br', '{bcrypt}' || public.crypt('${senhaSeed}', public.gen_salt('bf', 10)))
 ON CONFLICT (id) DO NOTHING;
 
--- Vínculos, cada um inserido no contexto da própria empresa (respeita o RLS).
+-- Vínculos, cada um inserido no contexto da própria empresa (respeita o RLS), com o perfil padrão de cada pessoa
+-- (050a): o vínculo e os perfis dele entram na mesma transação, porque o banco recusa vínculo sem perfil.
 SELECT set_config('app.empresa_id', '6f1c2a40-1e55-4a7a-9c1d-000000000001', true);
-INSERT INTO movia.vinculo (id, empresa_id, usuario_id, perfil) VALUES
-    ('9c5a2f00-0000-4000-8000-000000000101', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000001', 'diretor'),
-    ('9c5a2f00-0000-4000-8000-000000000102', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000002', 'administrativo'),
-    ('9c5a2f00-0000-4000-8000-000000000103', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000003', 'trafego'),
-    ('9c5a2f00-0000-4000-8000-000000000104', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000004', 'manutencao'),
-    ('9c5a2f00-0000-4000-8000-000000000105', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000005', 'cliente'),
-    -- Admin da empresa (demanda 006, RN-32): administrador só na Homologação.
-    ('9c5a2f00-0000-4000-8000-000000000107', '6f1c2a40-1e55-4a7a-9c1d-000000000001', '7b3e9d10-5a1c-4c2e-8f00-000000000007', 'administrador')
-ON CONFLICT (empresa_id, usuario_id) DO NOTHING;
+WITH novo (id, usuario_id, perfil) AS (VALUES
+    ('9c5a2f00-0000-4000-8000-000000000101'::uuid, '7b3e9d10-5a1c-4c2e-8f00-000000000001'::uuid, 'diretor'),
+    ('9c5a2f00-0000-4000-8000-000000000102'::uuid, '7b3e9d10-5a1c-4c2e-8f00-000000000002'::uuid, 'administrativo'),
+    ('9c5a2f00-0000-4000-8000-000000000103'::uuid, '7b3e9d10-5a1c-4c2e-8f00-000000000003'::uuid, 'trafego'),
+    ('9c5a2f00-0000-4000-8000-000000000104'::uuid, '7b3e9d10-5a1c-4c2e-8f00-000000000004'::uuid, 'manutencao'),
+    ('9c5a2f00-0000-4000-8000-000000000105'::uuid, '7b3e9d10-5a1c-4c2e-8f00-000000000005'::uuid, 'cliente'),
+    -- Administrador (demanda 006, RN-32): só na Homologação.
+    ('9c5a2f00-0000-4000-8000-000000000107'::uuid, '7b3e9d10-5a1c-4c2e-8f00-000000000007'::uuid, 'administrador')
+), vinculos AS (
+    INSERT INTO movia.vinculo (id, empresa_id, usuario_id)
+    SELECT n.id, '6f1c2a40-1e55-4a7a-9c1d-000000000001', n.usuario_id FROM novo n
+    ON CONFLICT (empresa_id, usuario_id) DO NOTHING
+    RETURNING id
+)
+INSERT INTO movia.vinculo_perfil (empresa_id, vinculo_id, perfil_id)
+SELECT p.empresa_id, v.id, p.id
+  FROM vinculos v
+  JOIN novo n ON n.id = v.id
+  JOIN movia.perfil p ON p.empresa_id = '6f1c2a40-1e55-4a7a-9c1d-000000000001' AND p.codigo = n.perfil;
 
 -- Equipe Movia: admin do sistema (demanda 007, RN-14). O acesso vem da marca, não de vínculo.
 UPDATE movia.usuario SET admin_sistema = true WHERE id = '7b3e9d10-5a1c-4c2e-8f00-000000000006';

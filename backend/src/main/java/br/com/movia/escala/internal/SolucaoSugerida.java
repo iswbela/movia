@@ -24,7 +24,8 @@ import br.com.movia.contratos.ContratosDaEmpresa;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.TextosDosDocumentos;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.escala.TrocasNaEscala;
 import br.com.movia.escala.TrocasNaEscala.Campo;
@@ -66,9 +67,9 @@ class SolucaoSugerida {
 
 	static final String ESCALA_MUDOU = "A escala mudou. A solução foi atualizada.";
 	static final String NENHUMA_AFETADA = "Nenhuma viagem de hoje é afetada.";
-	private static final Set<Perfil> TROCAM = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.TRAFEGO);
+	private static final Permissao TROCAM = Permissao.ALTERAR_ESCALA;
 	/** Quem abre OS (024c, RN-11). */
-	private static final Set<Perfil> ABREM_OS = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.MANUTENCAO);
+	private static final Permissao ABREM_OS = Permissao.GERAR_OS;
 
 	/**
 	 * O aviso ainda não gravado (o fechamento do "Avisar um problema") ou o gravado (o painel).
@@ -252,11 +253,11 @@ class SolucaoSugerida {
 
 	/** A solução do aviso ainda não gravado (fechamento do "Avisar um problema"). */
 	Solucao doRascunho(String categoria, UUID veiculoId, UUID motoristaId, Boolean impedeRodar) {
-		Perfil perfil = perfil();
+		Acesso perfil = perfil();
 		if ((veiculoId == null) == (motoristaId == null)) {
 			throw new RecusaNaViagem(422, "Escolha só um ônibus ou um motorista.");
 		}
-		if (motoristaId != null && perfil == Perfil.MANUTENCAO) {
+		if (motoristaId != null && !perfil.pode(Permissao.ACESSAR_OPERADORES)) {
 			throw new RecusaNaViagem(404, "Ônibus ou motorista não encontrado.");
 		}
 		boolean impede = "motorista_faltou".equals(categoria) || !Boolean.FALSE.equals(impedeRodar);
@@ -280,7 +281,7 @@ class SolucaoSugerida {
 
 	/** A solução do aviso gravado ("Ver solução sugerida" no painel). 409 no aviso encerrado. */
 	Solucao doAviso(UUID pendencia) {
-		Perfil perfil = perfil();
+		Acesso perfil = perfil();
 		return leitura.execute(s -> {
 			AvisosDeProblema.Aviso aviso = avisos.aviso(pendencia);
 			recusarEncerrado(aviso);
@@ -288,7 +289,7 @@ class SolucaoSugerida {
 		});
 	}
 
-	private Solucao calcular(LeituraDoDia.Lido lido, Alvo alvo, Perfil perfil) {
+	private Solucao calcular(LeituraDoDia.Lido lido, Alvo alvo, Acesso perfil) {
 		Quadro q = lido.quadro();
 		LocalDate hoje = q.dia();
 		int agora = minutosDeAgora();
@@ -365,7 +366,7 @@ class SolucaoSugerida {
 			.toList();
 
 		// RN-5: as opções, cada uma só para quem pode (RN-17).
-		boolean trocam = TROCAM.contains(perfil);
+		boolean trocam = perfil.pode(TROCAM);
 		boolean temSubstituto = !afetadas.isEmpty() && semSubstituto == null;
 		Opcao trocar = !trocam || afetadas.isEmpty() ? Opcao.ESCONDIDA
 				: new Opcao(true, temSubstituto, temSubstituto && consertoRapido == null);
@@ -382,7 +383,7 @@ class SolucaoSugerida {
 					"Conserto já aberto: " + alvo.conserto().numero() + " ("
 							+ nomeDoStatusDaOs(alvo.conserto().status()) + ").");
 		}
-		else if (alvo.veiculo() && ABREM_OS.contains(perfil) && !afetadas.isEmpty()) {
+		else if (alvo.veiculo() && perfil.pode(ABREM_OS) && !afetadas.isEmpty()) {
 			abrirConserto = new Opcao(true, true, "quebrou".equals(alvo.categoria()));
 		}
 		// 041: o topo, as notas dos documentos e os aptos do "Ou usar", cada um com as suas prévias.
@@ -545,15 +546,15 @@ class SolucaoSugerida {
 	// --- Resolver agora (RN-6 e RN-7) ---
 
 	Aplicada aplicar(Pedido pedido) {
-		Perfil perfil = perfil();
+		Acesso perfil = perfil();
 		boolean trocar = pedido.querTrocar();
 		boolean avisarMotoristas = trocar && pedido.querAvisarMotoristas();
 		boolean avisarCliente = trocar && pedido.querAvisarCliente();
 		// RN-17: pedir uma opção sem permissão recusa o pedido inteiro, antes de gravar qualquer coisa.
-		if ((pedido.querTrocar() || pedido.querAvisarMotoristas() || pedido.querAvisarCliente()) && !TROCAM.contains(perfil)) {
+		if ((pedido.querTrocar() || pedido.querAvisarMotoristas() || pedido.querAvisarCliente()) && !perfil.pode(TROCAM)) {
 			throw new RecusaNaViagem(403, "Seu perfil não troca a escala.");
 		}
-		if (pedido.querConserto() && !ABREM_OS.contains(perfil)) {
+		if (pedido.querConserto() && !perfil.pode(ABREM_OS)) {
 			throw new RecusaNaViagem(403, "Seu perfil não abre OS.");
 		}
 		if ((pedido.pendenciaId() == null) == (pedido.aviso() == null)) {
@@ -891,8 +892,8 @@ class SolucaoSugerida {
 		}
 	}
 
-	private static Perfil perfil() {
-		return UsuarioLogado.atual().map(UsuarioLogado::perfil).orElseThrow(() -> new RecusaNaViagem(403, "Sem sessão."));
+	private static Acesso perfil() {
+		return UsuarioLogado.atual().map(UsuarioLogado::acesso).orElseThrow(() -> new RecusaNaViagem(403, "Sem sessão."));
 	}
 
 	private LocalDate hoje() {

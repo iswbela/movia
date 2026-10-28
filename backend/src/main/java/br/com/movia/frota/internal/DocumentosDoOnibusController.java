@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
 
@@ -30,6 +31,7 @@ import br.com.movia.documentos.DonoTipo;
  */
 @RestController
 @RequestMapping("/api/onibus/{id}/documentos")
+@PreAuthorize(Pode.ACESSAR_ONIBUS)
 class DocumentosDoOnibusController {
 
 	static final String ENTIDADE_DO_HISTORICO = "onibus";

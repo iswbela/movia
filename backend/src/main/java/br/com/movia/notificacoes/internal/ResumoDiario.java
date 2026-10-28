@@ -24,7 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.ExecutorPorEmpresa;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.inicio.FotografiaDoInicio;
 import br.com.movia.usuarios.PessoasDaEmpresa;
 import br.com.movia.usuarios.PessoasDaEmpresa.Pessoa;
@@ -129,20 +129,21 @@ class ResumoDiario {
 		Map<UUID, Boolean> escolhidas = escolhas.todas();
 		List<Pessoa> recebem = pessoas.ativas()
 			.stream()
-			.filter(p -> p.perfil().acessaGestao())
-			.filter(p -> escolhidas.getOrDefault(p.id(), EscolhasDoResumo.padrao(p.perfil())))
+			.filter(p -> p.acesso().gestao() && p.acesso().pode(Permissao.RECEBER_RESUMO_DIARIO))
+			.filter(p -> escolhidas.getOrDefault(p.id(), EscolhasDoResumo.padrao(p.acesso())))
 			.filter(p -> !jaTem.contains(p.id()))
 			.toList();
 		if (recebem.isEmpty()) {
 			return;
 		}
 		Instant expiraEm = dia.plusDays(1).atStartOfDay(FUSO).toInstant();
-		Map<Perfil, FotografiasDoResumo.Gravada> porPerfil = new HashMap<>();
+		// Quem tem as mesmas permissões vê o mesmo Início e divide a fotografia (050a, RN-10).
+		Map<String, FotografiasDoResumo.Gravada> porChave = new HashMap<>();
 		for (Pessoa p : recebem) {
-			FotografiasDoResumo.Gravada f = porPerfil.computeIfAbsent(p.perfil(),
-					perfil -> fotografias.doDia(dia, perfil)
-						.orElseGet(() -> fotografias.gravar(dia, perfil, agora, expiraEm,
-								inicio.fotografar(perfil, agora))));
+			FotografiasDoResumo.Gravada f = porChave.computeIfAbsent(p.acesso().chave(),
+					chave -> fotografias.doDia(dia, chave)
+						.orElseGet(() -> fotografias.gravar(dia, chave, agora, expiraEm,
+								inicio.fotografar(p.acesso(), agora))));
 			envios.criar(p.id(), dia, f.id(), agora, tentarAte);
 		}
 	}
@@ -162,7 +163,7 @@ class ResumoDiario {
 		long enviados = 0;
 		for (EnviosDoResumo.Pendente envio : prontos) {
 			Pessoa pessoa = porId.get(envio.usuario());
-			if (pessoa == null || !pessoa.perfil().acessaGestao()) {
+			if (pessoa == null || !pessoa.acesso().gestao() || !pessoa.acesso().pode(Permissao.RECEBER_RESUMO_DIARIO)) {
 				// Perdeu o acesso depois da preparação: não recebe.
 				emTransacaoPropria(() -> envios.marcarFalhou(envio.id()));
 				log.warn("Resumo diário não enviado: a pessoa do envio {} não tem mais acesso à empresa {}.", envio.id(),

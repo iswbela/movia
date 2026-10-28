@@ -8,6 +8,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { EstadoDaListaDeOnibus } from './estado-da-lista';
 import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -39,7 +40,7 @@ describe('Lista de ônibus aberta pelo Início (demanda 019a, RN-7)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Sr. Lessa' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
       empresas: [],
       contato: null,
     });

@@ -16,7 +16,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.ocorrencias.OcorrenciasDaEmpresa;
 import br.com.movia.pendencias.AvisosDasOcorrencias;
 import br.com.movia.pendencias.AvisosDasOcorrencias.AvisoDaOcorrencia;
@@ -123,8 +124,8 @@ class ServicoDeOcorrencias implements OcorrenciasDaEmpresa {
 	 * As do dia (horário de Brasília) que o perfil vê, da mais recente para a mais antiga, com o status do aviso
 	 * ligado (016c), para o "Diário de hoje" (031b).
 	 */
-	List<Resumo> doDia(Perfil perfil, LocalDate dia) {
-		boolean manutencao = perfil == Perfil.MANUTENCAO;
+	List<Resumo> doDia(Acesso acesso, LocalDate dia) {
+		boolean manutencao = !acesso.pode(Permissao.ACESSAR_OPERADORES);
 		return transacao.execute(s -> {
 			Map<UUID, AvisoDaOcorrencia> ligados = avisos.porOcorrencia();
 			return jdbc
@@ -137,15 +138,15 @@ class ServicoDeOcorrencias implements OcorrenciasDaEmpresa {
 	}
 
 	/** A lista do perfil, da mais recente para a mais antiga; com {@code viagem}, só as dela. */
-	List<Resumo> listar(Perfil perfil, UUID viagem) {
-		boolean manutencao = perfil == Perfil.MANUTENCAO;
+	List<Resumo> listar(Acesso acesso, UUID viagem) {
+		boolean manutencao = !acesso.pode(Permissao.ACESSAR_OPERADORES);
 		return viagem == null ? consultar("where true", null, manutencao)
 				: consultar("where o.viagem_id = ?", viagem, manutencao);
 	}
 
 	/** O detalhe com o histórico; vazio se não existe na empresa ou se o perfil não a vê. */
-	Optional<Ocorrencia> buscar(UUID id, Perfil perfil) {
-		boolean manutencao = perfil == Perfil.MANUTENCAO;
+	Optional<Ocorrencia> buscar(UUID id, Acesso acesso) {
+		boolean manutencao = !acesso.pode(Permissao.ACESSAR_OPERADORES);
 		return transacao.execute(s -> {
 			Map<UUID, AvisoDaOcorrencia> ligados = avisos.porOcorrencia();
 			return jdbc.sql(CONSULTA + "where o.id = ?" + (manutencao ? SO_DE_VEICULO : ""))

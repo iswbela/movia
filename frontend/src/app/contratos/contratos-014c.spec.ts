@@ -25,6 +25,7 @@ import { ListaDeContratos } from './lista-de-contratos';
 import { AVISO_DO_ENCERRAMENTO, ModalDeMotivo } from './modal-de-motivo';
 import { PainelDoCliente } from './painel-do-cliente';
 import { PainelDoContrato } from './painel-do-contrato';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** Relógio dos critérios: 14/10/2026, 10:00 em São Paulo. */
 class RelogioDos14 extends Relogio {
@@ -121,7 +122,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { menuDoPerfil } from '../casca/menu';
+import { menuDoAcesso } from '../casca/menu';
 import { SessaoService } from '../nucleo/sessao';
 import { Escala } from './escala';
 import {
@@ -19,6 +19,7 @@ import {
   textoDoDia,
   viagensPorHorario,
 } from './escala-api';
+import { acessoDeTeste, acessoDoMenu, permissoesDoPerfil } from '../nucleo/permissoes-de-teste';
 
 function bloco(
   numero: string,
@@ -240,7 +241,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' },
+    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -249,10 +250,10 @@ function sessao(codigo: string) {
 describe('Textos e posições da escala (015a)', () => {
   it('"Hoje · ter 06/10" e só os 4 perfis veem', () => {
     expect(textoDoDia('2026-10-06')).toBe('Hoje · ter 06/10');
-    expect(['administrador', 'diretor', 'administrativo', 'trafego'].every(podeVerEscala)).toBe(
+    expect(['administrador', 'diretor', 'administrativo', 'trafego'].every((p) => podeVerEscala(permissoesDoPerfil(p)))).toBe(
       true,
     );
-    expect(['manutencao', 'motorista', 'cliente', undefined].some(podeVerEscala)).toBe(false);
+    expect(['manutencao', 'motorista', 'cliente', undefined].some((p) => podeVerEscala(permissoesDoPerfil(p)))).toBe(false);
   });
 
   it('o bloco vai da saída à chegada, e a chegada depois da meia-noite continua à direita', () => {
@@ -522,11 +523,11 @@ describe('Escala do dia (demanda 015a)', () => {
     expect(texto(tela.querySelector('h1'))).toBe('Acesso não autorizado');
     http.expectNone('/api/escala');
     for (const perfil of ['manutencao', 'motorista', 'cliente']) {
-      const operacao = menuDoPerfil(perfil).find((i) => i.rotulo === 'Operação');
+      const operacao = menuDoAcesso(acessoDoMenu(perfil)).find((i) => i.rotulo === 'Operação');
       expect((operacao?.filhos ?? []).map((f) => f.rotulo)).not.toContain('Escala do dia');
     }
     for (const perfil of ['administrador', 'diretor', 'administrativo', 'trafego']) {
-      const operacao = menuDoPerfil(perfil).find((i) => i.rotulo === 'Operação')!;
+      const operacao = menuDoAcesso(acessoDoMenu(perfil)).find((i) => i.rotulo === 'Operação')!;
       expect(operacao.filhos!.map((f) => [f.rotulo, f.rota])).toEqual([
         ['Escala do dia', '/escala'],
         ['Fadiga', '/fadiga'],

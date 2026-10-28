@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
 
@@ -38,10 +38,10 @@ class EscalaNoInicio implements ContribuicaoDoInicio {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		if (!LugaresDoInicio.SEM_MANUTENCAO.contains(pedido.perfil())) {
+		if (!pedido.acesso().pode(Permissao.ACESSAR_ESCALA)) {
 			return Contribuicao.VAZIA;
 		}
-		String acao = pedido.perfil() == Perfil.ADMINISTRATIVO ? "Ver na escala" : "Resolver na escala";
+		String acao = pedido.acesso().pode(Permissao.ALTERAR_ESCALA) ? "Resolver na escala" : "Ver na escala";
 		ServicoDaEscala.NoInicio doDia = servico.noInicio(pedido.hoje());
 		List<Item> itens = doDia.conflitos()
 			.stream()

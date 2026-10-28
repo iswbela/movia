@@ -34,8 +34,8 @@ test('006 CA-32: a admin da empresa entra, vê "Novo ônibus" com o prefixo suge
   await entrar(page, 'marcela.bastos@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.locator('.avatar')).toHaveText('MB');
-  // 007 CA-10: o perfil administrador por vínculo aparece como "Admin da empresa".
-  await expect(page.locator('header')).toContainText('Admin da empresa');
+  // 007 CA-10 e 050a RN-11: o perfil Administrador aparece como "Administrador".
+  await expect(page.locator('header')).toContainText('Administrador');
   await abrirOnibus(page);
 
   await page.getByRole('button', { name: 'Novo ônibus' }).click();

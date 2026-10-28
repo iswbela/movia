@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.linhas.LinhasDaEmpresa;
 
@@ -30,10 +31,10 @@ import br.com.movia.linhas.LinhasDaEmpresa;
  */
 @RestController
 @RequestMapping("/api/linhas")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+@PreAuthorize(Pode.ACESSAR_CLIENTES)
 class LinhasController {
 
-	private static final String QUEM_ALTERA = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')";
+	private static final String QUEM_ALTERA = Pode.EDITAR_LINHAS;
 
 	private final LinhasDaEmpresa linhas;
 	private final EdicaoDeLinhas edicao;

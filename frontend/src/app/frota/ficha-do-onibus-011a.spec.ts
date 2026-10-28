@@ -10,6 +10,7 @@ import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE, SITUACAO_DO_1011 } from './frota-de-teste';
 import { Onibus } from './onibus';
 import { responderProblemas } from './problemas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -87,7 +88,7 @@ describe('Ficha do ônibus com documentos (demanda 011a)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: opcoes.perfil ?? 'administrador', rotulo: 'Admin', acessaGestao: true },
+      perfil: { codigo: opcoes.perfil ?? 'administrador', rotulo: 'Admin', acessaGestao: true }, ...acessoDeTeste(opcoes.perfil ?? 'administrador'),
       empresas: [],
       contato: null,
     });

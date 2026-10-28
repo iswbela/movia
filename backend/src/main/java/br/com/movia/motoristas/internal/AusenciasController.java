@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import br.com.movia.empresas.Pode;
 
 /**
  * Aba Ausências da ficha do motorista (demanda 034, RN-15): veem administrador, diretor, administrativo e
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize(MotoristasController.VEEM)
 class AusenciasController {
 
-	static final String ALTERAM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')";
+	static final String ALTERAM = Pode.REGISTRAR_AUSENCIAS;
 
 	/** Editar: o painel manda a versão que abriu (RN-8) e os campos. Datas aaaa-mm-dd. */
 	record Edicao(Integer versao, String tipo, String inicio, String fim, String observacao) {

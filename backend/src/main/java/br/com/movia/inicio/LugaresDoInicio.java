@@ -2,11 +2,12 @@ package br.com.movia.inicio;
 
 import java.util.Set;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 
 /**
  * Chaves dos 6 lugares do Início (design Home v2, demanda 031) e dos blocos de cada um, na ordem da
- * tela, e os grupos de perfis mais usados (ADR-027). Para acender um bloco, a contribuição usa estas
+ * tela, e as exigências de permissão mais usadas (ADR-027; 050a). Para acender um bloco, a contribuição usa estas
  * chaves.
  */
 public final class LugaresDoInicio {
@@ -39,12 +40,18 @@ public final class LugaresDoInicio {
 	public static final String BLOCO_RESERVA = "reserva";
 	public static final String BLOCO_DIARIO = "diario";
 
-	/** Os 5 perfis da gestão. */
-	public static final Set<Perfil> GESTAO = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.ADMINISTRATIVO,
-			Perfil.TRAFEGO, Perfil.MANUTENCAO);
-	/** Quem vê os motoristas: a gestão sem a manutenção (013a, RN-11). */
-	public static final Set<Perfil> SEM_MANUTENCAO = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR,
-			Perfil.ADMINISTRATIVO, Perfil.TRAFEGO);
+	/** Toda a gestão: não exige permissão (o Início não tem permissão, 050a RN-3). */
+	public static final Set<Permissao> GESTAO = Set.of();
+	/**
+	 * Quem vê os motoristas: antes, a gestão sem a manutenção (013a, RN-11); desde a 050a, quem tem
+	 * {@code acessar_operadores} (RN-10).
+	 */
+	public static final Set<Permissao> SEM_MANUTENCAO = Set.of(Permissao.ACESSAR_OPERADORES);
+
+	/** Se quem tem este acesso vê o que exige estas permissões: precisa entrar na gestão e ter todas. */
+	public static boolean ve(Set<Permissao> exige, Acesso acesso) {
+		return acesso.gestao() && exige.stream().allMatch(acesso::pode);
+	}
 
 	private LugaresDoInicio() {
 	}

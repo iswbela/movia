@@ -12,7 +12,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.ocorrencias.OcorrenciasDaEmpresa.Resumo;
 import br.com.movia.ocorrencias.OcorrenciasDoOnibus;
 import br.com.movia.pendencias.AvisosDasOcorrencias;
@@ -38,8 +39,8 @@ class ConsultaDasOcorrenciasDoOnibus implements OcorrenciasDoOnibus {
 	}
 
 	@Override
-	public List<ComDescricao> doOnibus(UUID veiculoId, LocalDate desde, Perfil perfil) {
-		boolean manutencao = perfil == Perfil.MANUTENCAO;
+	public List<ComDescricao> doOnibus(UUID veiculoId, LocalDate desde, Acesso acesso) {
+		boolean manutencao = !acesso.pode(Permissao.ACESSAR_OPERADORES);
 		return transacao.execute(s -> {
 			Map<UUID, AvisoDaOcorrencia> ligados = avisos.porOcorrencia();
 			return jdbc.sql("""

@@ -66,14 +66,16 @@ export class FichaDoMotorista implements OnInit {
   readonly aba = input<string | undefined>();
 
   protected readonly sessao = this.sessaoService.sessao;
-  protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
-  protected readonly podeAdministrar = this.sessaoService.podeAdministrar;
+  protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.permissoes));
+  /** Editar, "⋯" e os documentos: quem tem `editar_operadores` (050a; antes, só o administrador). */
+  protected readonly podeAdministrar = computed(() => this.sessaoService.pode('editar_operadores'));
   private readonly avisarUmProblema = inject(AvisarUmProblema);
-  /** "Reportar um problema" (016b, RN-18; 058), fora da manutenção. */
-  protected readonly podeAvisar = computed(() => {
-    const perfil = this.sessaoService.sessao()?.perfil?.codigo;
-    return podeAvisar(perfil) && perfil !== 'manutencao';
-  });
+  /** "Reportar um problema" (016b, RN-18; 058): quem reporta e vê operadores (050a; antes, fora da manutenção). */
+  protected readonly podeAvisar = computed(
+    () =>
+      podeAvisar(this.sessaoService.sessao()?.permissoes) &&
+      this.sessaoService.pode('acessar_operadores'),
+  );
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>(
     'carregando',
@@ -93,7 +95,7 @@ export class FichaDoMotorista implements OnInit {
   );
   /** Registrar, editar e cancelar ausências (034, RN-15): administrador, diretor e tráfego. */
   protected readonly podeAlterarAusencias = computed(() =>
-    podeAlterarAusencias(this.sessaoService.sessao()?.perfil?.codigo),
+    podeAlterarAusencias(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly donoDosDocumentos = computed(() => {
     const m = this.motorista();

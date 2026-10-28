@@ -70,7 +70,7 @@ export class DetalheDaMedicao {
   private readonly dialogo = inject(Dialog);
 
   protected readonly permitido = computed(() =>
-    podeVerMedicoes(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerMedicoes(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>(
     'carregando',

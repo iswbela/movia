@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import br.com.movia.empresas.Pode;
 
 /**
  * A Rentabilidade no Financeiro (demanda 030c, sobre os custos da 028): a seção "Os contratos parecem
@@ -20,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/rentabilidade")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO')")
+@PreAuthorize(Pode.ACESSAR_RENTABILIDADE)
 class RentabilidadeController {
 
 	private final ServicoDeRentabilidade servico;

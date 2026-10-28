@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.FonteDeAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 
 /**
  * As infrações da jornada dos últimos 7 dias na tela de Alertas, no sino e no cartão do Início (demanda 047c, RN-6),
@@ -28,7 +29,7 @@ class InfracoesNosAlertas implements FonteDeAlertas {
 	/** Hoje e os 6 dias antes. */
 	static final int DIAS = 7;
 	static final String PRAZO = "Infração de jornada";
-	private static final Set<Perfil> VEEM = Set.of(Perfil.ADMINISTRADOR, Perfil.ADMINISTRATIVO, Perfil.DIRETOR);
+	private static final Permissao VEEM = Permissao.ACESSAR_PONTO;
 	private static final DateTimeFormatter DIA_MES = DateTimeFormatter.ofPattern("dd/MM");
 
 	/**
@@ -52,12 +53,12 @@ class InfracoesNosAlertas implements FonteDeAlertas {
 	/** Sem o perfil, as que a gestão que vê o Ponto vê. */
 	@Override
 	public List<Alerta> alertas(LocalDate hoje) {
-		return alertas(Perfil.DIRETOR, hoje);
+		return alertas(Acesso.completo(), hoje);
 	}
 
 	@Override
-	public List<Alerta> alertas(Perfil perfil, LocalDate hoje) {
-		if (!VEEM.contains(perfil)) {
+	public List<Alerta> alertas(Acesso acesso, LocalDate hoje) {
+		if (!acesso.pode(VEEM)) {
 			return List.of();
 		}
 		return servico.infracoes(hoje.minusDays(DIAS - 1L), hoje).stream().map(InfracoesNosAlertas::alerta).toList();

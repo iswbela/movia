@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
@@ -27,6 +29,7 @@ import br.com.movia.empresas.UsuarioLogado;
  * Só a gestão chega aqui (configuração de segurança).
  */
 @RestController
+@PreAuthorize(Pode.RECEBER_RESUMO_DIARIO)
 class EscolhaDoResumoController {
 
 	static final String ENTIDADE = "resumo_diario";
@@ -85,7 +88,7 @@ class EscolhaDoResumoController {
 	}
 
 	private boolean ligado(UsuarioLogado u) {
-		return escolhas.gravada(u.usuarioId()).orElseGet(() -> EscolhasDoResumo.padrao(u.perfil()));
+		return escolhas.gravada(u.usuarioId()).orElseGet(() -> EscolhasDoResumo.padrao(u.acesso()));
 	}
 
 	private static String texto(boolean ligado) {

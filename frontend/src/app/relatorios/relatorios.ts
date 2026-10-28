@@ -106,7 +106,7 @@ export class Relatorios implements OnInit {
   private readonly rota = inject(ActivatedRoute);
   private readonly sessaoService = inject(SessaoService);
 
-  private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
+  private readonly perfil = computed(() => this.sessaoService.sessao()?.permissoes);
   protected readonly permitido = computed(() => podeVerRelatorios(this.perfil()));
   /** RN-8: o tráfego vê a tela sem dinheiro. */
   protected readonly comDinheiro = computed(() => podeVerMedicoes(this.perfil()));

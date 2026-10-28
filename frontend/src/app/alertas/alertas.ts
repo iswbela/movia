@@ -123,11 +123,16 @@ export class Alertas implements OnInit {
   protected readonly idDoAviso = idDoAviso;
   protected readonly infracaoDoAlerta = infracaoDoAlerta;
   protected readonly documentoDoAlerta = documentoDoAlerta;
-  /** Só o administrador renova documentos (011a RN-28; 011b): "Anexar" (033a, RN-8). */
-  protected readonly podeAnexar = this.sessaoService.podeAdministrar;
+  /**
+   * "Anexar" (033a, RN-8): quem edita o dono do documento renova (011a RN-28; 011b): `editar_onibus` ou
+   * `editar_operadores` (050a; antes, só o administrador).
+   */
+  protected podeAnexar(a: Alerta): boolean {
+    return this.sessaoService.pode(a.donoTipo === 'veiculo' ? 'editar_onibus' : 'editar_operadores');
+  }
   /** Administrador, diretor e tráfego afastam pelo alerta (044, RN-3 e RN-12; 015b RN-13). */
   protected readonly podeAfastar = computed(() =>
-    podeTrocarEscala(this.sessaoService.sessao()?.perfil?.codigo),
+    podeTrocarEscala(this.sessaoService.sessao()?.permissoes),
   );
   /** A situação de hoje dos motoristas das linhas de documento vencido (044), pelo id do motorista. */
   protected readonly situacoes = signal<ReadonlyMap<string, SituacaoNoAlerta>>(new Map());
@@ -135,7 +140,7 @@ export class Alertas implements OnInit {
   protected readonly podeConfigurar = computed(() => this.sessaoService.podeAdministrar());
   /** Administrador, diretor e manutenção abrem OS: "Gerar OS" na preventiva sem OS (024c RN-11). */
   protected readonly podeAbrirOs = computed(() =>
-    podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),
+    podeMexerNaOs(this.sessaoService.sessao()?.permissoes),
   );
 
   /** A conferência de prazos de hoje (017b); nula enquanto carrega ou se a consulta falhar. */

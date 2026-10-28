@@ -10,6 +10,7 @@ import { AcoesDoMotorista } from './acoes-do-motorista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { EntradaDoHistorico, MotoristaDaLista, linhasDaEntrada } from './motorista';
 import { CARGOS_DE_TESTE, CARGO_MECANICO, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** Rui Teixeira, o mecânico dos dados de teste da 051a, sem CNH. */
 const RUI: MotoristaDaLista = {
@@ -43,7 +44,7 @@ describe('Operadores com cargos na lista (demanda 051a)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'HML', nome: 'Homologação' },
-      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true },
+      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true }, ...acessoDeTeste(perfil),
       empresas: [],
       contato: null,
     });

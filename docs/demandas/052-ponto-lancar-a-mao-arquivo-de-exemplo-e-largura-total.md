@@ -90,8 +90,8 @@ Relógio dos testes como na 047a; AFD fictício de setembro importado na HML.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
-- **Migração V74:** `ponto_ajuste.lancamento_manual` (o histórico separa o lançamento do ajuste da gaveta, RN-9).
-- **Backend `ponto`:** `POST /api/ponto/lancamentos` (constante `IMPORTAM`): valida motorista, dia (não futuro), de 1 a 8 horários (sem repetir) e motivo, com as mensagens por campo (422); na transação, a trava do mês (409 no mês fechado), o cargo Motorista (051b), as batidas válidas do dia (horário igual: 422 na linha) e cada horário como uma inclusão da 047b, tudo ou nada. `GET /api/ponto/lancamentos/motoristas?busca=` para o campo Motorista (nome ou números do CPF, CPF mascarado). `ProblemaDoPonto` ganha os erros por campo.
+- **Migração V75** (renumerada depois da 050a): `ponto_ajuste.lancamento_manual` (o histórico separa o lançamento do ajuste da gaveta, RN-9).
+- **Backend `ponto`:** `POST /api/ponto/lancamentos` (permissão `ajustar_ponto`, 050a): valida motorista, dia (não futuro), de 1 a 8 horários (sem repetir) e motivo, com as mensagens por campo (422); na transação, a trava do mês (409 no mês fechado), o cargo Motorista (051b), as batidas válidas do dia (horário igual: 422 na linha) e cada horário como uma inclusão da 047b, tudo ou nada. `GET /api/ponto/lancamentos/motoristas?busca=` para o campo Motorista (nome ou números do CPF, CPF mascarado). `ProblemaDoPonto` ganha os erros por campo.
 - **Arquivo de exemplo:** `scripts/gerar_exemplo_do_relogio.py` gera `frontend/public/exemplo-arquivo-do-relogio.txt` (layout do AFD da 047a, dois CPFs fictícios fora da massa); o modal de importação tem o link "Baixar arquivo de exemplo".
 - **Frontend `ponto`:** painel "Lançar ponto" no padrão da gaveta do dia; botão no cabeçalho e no estado vazio; aviso com "Ver espelho"; `.pagina` sem largura máxima nem margem própria.
 - **Riscos:** a regra de "batida válida do dia" precisa ser a mesma da gaveta (jornada que passa da meia-noite): reaproveita `validasDoDia`.
@@ -119,7 +119,7 @@ Relógio dos testes como na 047a; AFD fictício de setembro importado na HML.
 
 **Decisões**
 - [DECISÃO] O campo Motorista busca no servidor (`GET /api/ponto/lancamentos/motoristas?busca=`), pelo nome ou pelos números do CPF (a partir de 3), e o CPF volta mascarado: a lista de operadores não tem CPF, e o CPF inteiro não sai do servidor.
-- [DECISÃO] O lançamento grava cada horário como uma inclusão da 047b, com `lancamento_manual` (V74) para o histórico da gaveta dizer "lançamento manual", e o registro do histórico tem o detalhe `lancamento: manual`.
+- [DECISÃO] O lançamento grava cada horário como uma inclusão da 047b, com `lancamento_manual` (V75) para o histórico da gaveta dizer "lançamento manual", e o registro do histórico tem o detalhe `lancamento: manual`.
 - [DECISÃO] Horário repetido no próprio painel: "Este horário já está no lançamento."; dia em formato errado: "Informe uma data válida (dd/mm/aaaa).". O "batida igual" compara com as batidas válidas do dia como a gaveta as mostra (a jornada que passa da meia-noite entra).
 - [DECISÃO] O arquivo de exemplo é estático (`frontend/public/exemplo-arquivo-do-relogio.txt`), gerado por `scripts/gerar_exemplo_do_relogio.py` com o mesmo layout do gerador da 047a, outro nº de série de relógio e os CPFs 700.000.001-59 e 700.000.002-30, fora da massa.
 - [DECISÃO] Largura: a página do Ponto ficou sem largura máxima e sem margem própria, com as margens da casca, como a lista de Ônibus.

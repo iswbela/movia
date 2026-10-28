@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import br.com.movia.empresas.Pode;
 
 /**
  * A tela do Financeiro (demandas 030a a 030d): as contas numa chamada e o caixa projetado noutra, a gaveta da
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/financeiro")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO')")
+@PreAuthorize(Pode.ACESSAR_FINANCEIRO)
 class FinanceiroController {
 
 	private final ServicoDoFinanceiro servico;
@@ -57,6 +58,7 @@ class FinanceiroController {
 
 	/** Registra a cobrança da nota vencida pelo WhatsApp (030d, RN-7 e RN-8). */
 	@PostMapping("/contas/{id}/cobrancas")
+	@PreAuthorize(Pode.LANCAR_CONTAS)
 	CobrancasDasContas.Cobranca cobrar(@PathVariable UUID id, @RequestBody CobrancasDasContas.Pedido pedido) {
 		return cobrancas.cobrar(id, pedido);
 	}

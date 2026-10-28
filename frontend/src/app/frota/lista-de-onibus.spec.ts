@@ -7,6 +7,8 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Relogio } from '../compartilhado/relogio';
+import { SessaoService } from '../nucleo/sessao';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
@@ -35,6 +37,16 @@ describe('Lista de ônibus (demanda 005)', () => {
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
+    // A sessão do diretor, que vê as linhas e as viagens (050a: pela permissão `acessar_viagens`).
+    TestBed.inject(SessaoService).carregar().subscribe();
+    http.expectOne('/api/sessao').flush({
+      usuario: { nome: 'Teste' },
+      empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      ...acessoDeTeste('diretor'),
+      empresas: [],
+      contato: null,
+    });
     fixture = TestBed.createComponent(ListaDeOnibus);
     tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();

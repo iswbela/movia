@@ -16,6 +16,7 @@ import {
   linhasDaEntradaDaViagem,
   podeCriarViagem,
 } from './viagem';
+import { acessoDeTeste, permissoesDoPerfil } from '../nucleo/permissoes-de-teste';
 
 /** O relógio da demo: terça, 06/10/2026, 06:40 em Brasília. */
 const RELOGIO_DA_DEMO = { agora: () => new Date('2026-10-06T09:40:00Z') };
@@ -75,7 +76,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -83,19 +84,19 @@ function sessao(codigo: string) {
 
 describe('Criar, editar e corrigir: regras e textos (demanda 018d)', () => {
   it('RN-6, RN-8, RN-11 e RN-15: "Editar" na marcada, "Corrigir" na concluída, nada nas outras', () => {
-    expect(edicaoDaViagem(V037, HOJE, 'trafego')).toBe('editar');
-    expect(edicaoDaViagem(viagem('053', HOJE, 'programada'), HOJE, 'diretor')).toBe('editar');
-    expect(edicaoDaViagem(V004, HOJE, 'administrador')).toBe('corrigir');
+    expect(edicaoDaViagem(V037, HOJE, permissoesDoPerfil('trafego'))).toBe('editar');
+    expect(edicaoDaViagem(viagem('053', HOJE, 'programada'), HOJE, permissoesDoPerfil('diretor'))).toBe('editar');
+    expect(edicaoDaViagem(V004, HOJE, permissoesDoPerfil('administrador'))).toBe('corrigir');
     // CA-11: em andamento, não realizada, cancelada e programada de ontem.
-    expect(edicaoDaViagem(viagem('010', HOJE, 'em_andamento'), HOJE, 'diretor')).toBeNull();
-    expect(edicaoDaViagem(viagem('015', HOJE, 'nao_realizada'), HOJE, 'diretor')).toBeNull();
-    expect(edicaoDaViagem(viagem('053', HOJE, 'cancelada'), HOJE, 'diretor')).toBeNull();
-    expect(edicaoDaViagem(viagem('020', '2026-10-05', 'programada'), HOJE, 'diretor')).toBeNull();
+    expect(edicaoDaViagem(viagem('010', HOJE, 'em_andamento'), HOJE, permissoesDoPerfil('diretor'))).toBeNull();
+    expect(edicaoDaViagem(viagem('015', HOJE, 'nao_realizada'), HOJE, permissoesDoPerfil('diretor'))).toBeNull();
+    expect(edicaoDaViagem(viagem('053', HOJE, 'cancelada'), HOJE, permissoesDoPerfil('diretor'))).toBeNull();
+    expect(edicaoDaViagem(viagem('020', '2026-10-05', 'programada'), HOJE, permissoesDoPerfil('diretor'))).toBeNull();
     // CA-12: o administrativo só vê.
-    expect(edicaoDaViagem(V037, HOJE, 'administrativo')).toBeNull();
-    expect(podeCriarViagem('administrativo')).toBe(false);
-    expect(podeCriarViagem('manutencao')).toBe(false);
-    expect(['administrador', 'diretor', 'trafego'].every((p) => podeCriarViagem(p))).toBe(true);
+    expect(edicaoDaViagem(V037, HOJE, permissoesDoPerfil('administrativo'))).toBeNull();
+    expect(podeCriarViagem(permissoesDoPerfil('administrativo'))).toBe(false);
+    expect(podeCriarViagem(permissoesDoPerfil('manutencao'))).toBe(false);
+    expect(['administrador', 'diretor', 'trafego'].every((p) => podeCriarViagem(permissoesDoPerfil(p)))).toBe(true);
   });
 
   it('RN-12: "Criou a viagem", "Alterou a viagem" com Motorista e "Corrigiu a viagem (motivo)"', () => {

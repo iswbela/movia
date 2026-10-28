@@ -53,7 +53,7 @@ type Erros = Record<string, string | undefined>;
               </label>
             </div>
             <p class="ajuda">
-              O admin do sistema entra em todos os clientes como admin da empresa, cadastra clientes e outros admins.
+              O admin do sistema entra em todos os clientes como Administrador, cadastra clientes e outros admins.
               E-mail que já tem conta no Movia mantém o nome e a senha.
             </p>
             @if (mensagem(); as m) {

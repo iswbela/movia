@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.configuracoes.internal.ServicoDeConfiguracoes.Configuracoes;
 import br.com.movia.configuracoes.internal.ServicoDeConfiguracoes.PaginaDoHistorico;
 
@@ -27,7 +28,7 @@ import br.com.movia.configuracoes.internal.ServicoDeConfiguracoes.PaginaDoHistor
 @RequestMapping("/api/configuracoes")
 class ConfiguracoesController {
 
-	static final String SO_ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
+	static final String SO_ADMINISTRADOR = Pode.ADMINISTRAR;
 
 	record PedidoDosPrazos(Integer criticoDias, Integer atencaoDias, int versao) {
 	}

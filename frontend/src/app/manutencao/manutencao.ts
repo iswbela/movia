@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { dataEHora } from '../frota/onibus';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 export type StatusDaOs =
   'aberta' | 'em_diagnostico' | 'aguardando_peca' | 'em_execucao' | 'concluida' | 'cancelada';
@@ -250,27 +251,17 @@ export class ManutencaoService {
   }
 }
 
-/** Os 5 perfis da gestão veem a manutenção (CA-6); cliente e motorista nem entram na gestão. */
-export const VEEM_MANUTENCAO: readonly string[] = [
-  'administrador',
-  'diretor',
-  'administrativo',
-  'trafego',
-  'manutencao',
-];
-
-export function podeVerManutencao(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_MANUTENCAO.includes(perfil);
+/** Quem vê a manutenção (CA-6): quem tem `acessar_manutencao` (050a). */
+export function podeVerManutencao(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_manutencao');
 }
 
 /**
- * Movem, concluem, cancelam e reabrem a OS (024b RN-15); a 024c usa os mesmos para abrir e editar.
- * Administrativo e tráfego só veem. O admin do sistema entra como administrador.
+ * Movem, concluem, cancelam e reabrem a OS (024b RN-15); a 024c usa os mesmos para abrir e editar: quem tem
+ * `gerar_os` (050a). Administrativo e tráfego só veem.
  */
-export const MEXEM_NA_OS: readonly string[] = ['administrador', 'diretor', 'manutencao'];
-
-export function podeMexerNaOs(perfil: string | undefined): boolean {
-  return !!perfil && MEXEM_NA_OS.includes(perfil);
+export function podeMexerNaOs(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'gerar_os');
 }
 
 /** As colunas do kanban, na ordem do design (A8). Canceladas ficam no filtro à parte. */

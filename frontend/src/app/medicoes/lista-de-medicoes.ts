@@ -47,7 +47,7 @@ export class ListaDeMedicoes implements OnInit {
   private readonly sessaoService = inject(SessaoService);
 
   protected readonly permitido = computed(() =>
-    podeVerMedicoes(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerMedicoes(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly resposta = signal<RespostaDaLista | null>(null);

@@ -34,7 +34,7 @@ import br.com.movia.auditoria.HistoricoDeRegistros.Entrada;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.ExecutorPorEmpresa;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.teste.AcessosDeTeste;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.teste.BancoComoDono;
 import br.com.movia.teste.ClienteDaApi;
@@ -82,7 +82,7 @@ class HistoricoTest extends TesteIntegrado {
 	static void comoUsuario(UUID usuario, String nome, UUID empresa) {
 		var contexto = SecurityContextHolder.createEmptyContext();
 		var logado = new UsuarioLogado(usuario, nome, new UsuarioLogado.EmpresaDaSessao(empresa, "TST", "Teste"),
-				Perfil.DIRETOR);
+				AcessosDeTeste.doPerfil("diretor"));
 		contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(logado, null, List.of()));
 		SecurityContextHolder.setContext(contexto);
 	}

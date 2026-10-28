@@ -88,14 +88,18 @@ export class FichaDoOnibus implements OnInit {
   private readonly relogio = inject(Relogio);
   private readonly anoAtual = this.relogio.anoAtual();
   private readonly sessao = inject(SessaoService);
-  protected readonly podeAdministrar = this.sessao.podeAdministrar;
+  /** Editar, "⋯" e os documentos do ônibus: quem tem `editar_onibus` (050a; antes, só o administrador). */
+  protected readonly podeAdministrar = computed(() => this.sessao.pode('editar_onibus'));
   private readonly avisarUmProblema = inject(AvisarUmProblema);
   private readonly manutencaoService = inject(ManutencaoService);
   private readonly acoesDaOs = inject(AcoesDaOs);
 
-  private readonly perfil = computed(() => this.sessao.sessao()?.perfil?.codigo);
-  /** A manutenção não vê linhas, contratos nem viagens (014b RN-3; 018a RN-6; 037a RN-18). */
-  protected readonly veLinhas = computed(() => this.perfil() !== 'manutencao');
+  private readonly perfil = computed(() => this.sessao.sessao()?.permissoes);
+  /**
+   * Quem não vê viagens (a manutenção) não vê linhas, contratos nem viagens (014b RN-3; 018a RN-6; 037a RN-18;
+   * 050a).
+   */
+  protected readonly veLinhas = computed(() => this.sessao.pode('acessar_viagens'));
   /** "Abrir conserto" e "Gerar OS" só para quem abre OS (024c RN-11; 042 RN-9 e RN-18). */
   protected readonly podeMexerNaOs = computed(() => podeMexerNaOs(this.perfil()));
 

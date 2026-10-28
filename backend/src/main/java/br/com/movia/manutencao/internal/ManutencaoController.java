@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.manutencao.AberturaDeOs;
 
@@ -28,11 +29,11 @@ import br.com.movia.manutencao.AberturaDeOs;
  */
 @RestController
 @RequestMapping("/api/manutencao")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO', 'MANUTENCAO')")
+@PreAuthorize(Pode.ACESSAR_MANUTENCAO)
 class ManutencaoController {
 
 	/** Quem mexe na OS (024b, RN-15). O admin do sistema entra como administrador. */
-	private static final String MEXEM_NA_OS = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'MANUTENCAO')";
+	private static final String MEXEM_NA_OS = Pode.GERAR_OS;
 
 	/** @param de status que a tela conhece (RN-5); nulo não confere */
 	record Mudanca(String de, String para) {

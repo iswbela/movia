@@ -24,7 +24,7 @@ import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.empresas.DadosDaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.escala.internal.CalculoDoEnvio.Afetado;
 import br.com.movia.escala.internal.LeituraDoDia.Alteracao;
@@ -50,7 +50,7 @@ class EnvioDasAlteracoes {
 	static final String NADA_A_ENVIAR = "Nenhuma alteração para enviar.";
 	static final String PREVIA_MUDOU = "As alterações mudaram enquanto a prévia estava aberta. Abra a prévia de novo.";
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
-	private static final Set<Perfil> ENVIAM = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.TRAFEGO);
+	private static final Permissao ENVIAM = Permissao.ALTERAR_ESCALA;
 
 	/**
 	 * A prévia (RN-5).
@@ -349,8 +349,7 @@ class EnvioDasAlteracoes {
 
 	/** RN-9: o administrativo vê a situação, mas não vê a prévia nem envia nem desfaz. */
 	private static void exigirPerfil() {
-		Perfil perfil = UsuarioLogado.atual().map(UsuarioLogado::perfil).orElse(null);
-		if (perfil == null || !ENVIAM.contains(perfil)) {
+		if (!UsuarioLogado.atualPode(ENVIAM)) {
 			throw new RecusaNaViagem(403, "Seu perfil não envia alterações da escala.");
 		}
 	}

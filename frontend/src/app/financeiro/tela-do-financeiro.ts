@@ -107,7 +107,7 @@ export class TelaDoFinanceiro implements OnInit, OnDestroy {
   private rolagemPendente: 'fin-caixa' | 'fin-rent' | null = null;
 
   protected readonly permitido = computed(() =>
-    podeVerOFinanceiro(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerOFinanceiro(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly painel = signal<PainelDoFinanceiro | null>(null);

@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.teste.AcessosDeTeste;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.usuarios.internal.QuemGeraSenhaProvisoria.Resposta;
 
@@ -16,10 +16,10 @@ class QuemGeraSenhaProvisoriaTest {
 	static final UsuarioLogado.EmpresaDaSessao LESSA = new UsuarioLogado.EmpresaDaSessao(UUID.randomUUID(), "IML",
 			"Irmãos Lessa");
 
-	final UsuarioLogado marcela = new UsuarioLogado(UUID.randomUUID(), "Marcela Bastos", LESSA, Perfil.ADMINISTRADOR,
-			false);
-	final UsuarioLogado equipe = new UsuarioLogado(UUID.randomUUID(), "Equipe Movia", LESSA, Perfil.ADMINISTRADOR,
-			true);
+	final UsuarioLogado marcela = new UsuarioLogado(UUID.randomUUID(), "Marcela Bastos", LESSA, false,
+			AcessosDeTeste.doPerfil("administrador"));
+	final UsuarioLogado equipe = new UsuarioLogado(UUID.randomUUID(), "Equipe Movia", LESSA, true,
+			AcessosDeTeste.adminMovia());
 
 	@Test
 	void ca9_oAdminDaEmpresaGeraParaQuemSoTemAcessoAEla() {

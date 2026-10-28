@@ -5,7 +5,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { menuDoPerfil } from '../casca/menu';
+import { menuDoAcesso } from '../casca/menu';
 import { AvisosService } from '../compartilhado/avisos';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
@@ -24,6 +24,7 @@ import {
   regua,
   tituloDoMes,
 } from './ponto-api';
+import { acessoDeTeste, acessoDoMenu } from '../nucleo/permissoes-de-teste';
 
 /** 23/10/2026 em São Paulo. */
 const AGORA = new Date('2026-10-23T12:00:00Z');
@@ -32,7 +33,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' },
+    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -209,7 +210,7 @@ describe('Contas do Ponto (demanda 047a)', () => {
   });
 
   it('CA-8: o item "Ponto" fica logo abaixo de Operadores (051a), e o tráfego não o vê', () => {
-    const rotulos = (perfil: string) => menuDoPerfil(perfil).map((i) => i.rotulo);
+    const rotulos = (perfil: string) => menuDoAcesso(acessoDoMenu(perfil)).map((i) => i.rotulo);
     for (const perfil of ['administrador', 'administrativo', 'diretor']) {
       const r = rotulos(perfil);
       expect(r[r.indexOf('Operadores') + 1]).toBe('Ponto');

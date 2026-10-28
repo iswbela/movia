@@ -266,7 +266,8 @@ class ResumoDiarioComOSeedTest {
 		ClienteDaApi julio = entrar(TRAFEGO);
 		assertThat(corpo(mvc.perform(julio.comSessao(get("/api/resumo-diario/escolha"))).andReturn().getResponse()))
 			.isEqualTo("{\"ligado\":false,\"disponivel\":true}");
-		String idDoDiretor = umValor(HML, "select usuario_id from movia.vinculo where perfil = 'diretor'");
+		String idDoDiretor = umValor(HML, "select v.usuario_id from movia.vinculo v join movia.vinculo_perfil vp on vp.vinculo_id = v.id "
+				+ "join movia.perfil p on p.id = vp.perfil_id where p.codigo = 'diretor'");
 
 		// Um id de outra pessoa no corpo é ignorado: só a escolha da sessão muda.
 		MockHttpServletResponse ligou = escolha(julio, "{\"ligado\": true, \"usuarioId\": \"" + idDoDiretor + "\"}");
@@ -445,7 +446,8 @@ class ResumoDiarioComOSeedTest {
 		CodigoDoLink outroSegredo = new CodigoDoLink(new ConfiguracaoDoResumo("05:00", Duration.ofHours(2),
 				Duration.ofMinutes(15), "outro-segredo-ficticio-com-32-caracteres-ou-mais", "http://movia.teste", false));
 		String deOutroSegredo = outroSegredo.gerar(UUID.fromString(HML), UUID.fromString(umValor(HML,
-				"select id from movia.resumo_fotografia where perfil = 'diretor'")),
+				"select id from movia.resumo_fotografia where chave like '%excluir_viagens_realizadas%' "
+						+ "and chave not like '%importar_planilhas%'")),
 				LocalDate.of(2026, 10, 7).atStartOfDay(ResumoDiario.FUSO).toInstant());
 
 		List<String> invalidos = new ArrayList<>(List.of(inexistente, deOutroSegredo, "nao-e-um-codigo", codigo + "A"));
@@ -713,7 +715,7 @@ class ResumoDiarioComOSeedTest {
 	}
 
 	private void vincular(String empresa, UUID usuario, String perfil, boolean ativo) {
-		executar(empresa, "insert into movia.vinculo (id, empresa_id, usuario_id, perfil, ativo) values (?, ?, ?, ?, ?)",
+		executar(empresa, "with d (id, empresa_id, usuario_id, perfil, ativo) as (values (?::uuid, ?::uuid, ?::uuid, ?::text, ?::boolean)), v as (insert into movia.vinculo (id, empresa_id, usuario_id, ativo) select id, empresa_id, usuario_id, ativo from d returning id, empresa_id) insert into movia.vinculo_perfil (empresa_id, vinculo_id, perfil_id) select v.empresa_id, v.id, p.id from v join d on true join movia.perfil p on p.empresa_id = v.empresa_id and p.codigo = d.perfil",
 				UUID.randomUUID(), UUID.fromString(empresa), usuario, perfil, ativo);
 	}
 

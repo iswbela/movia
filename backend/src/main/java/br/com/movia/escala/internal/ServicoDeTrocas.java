@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.escala.TrocasNaEscala;
 import br.com.movia.escala.internal.CalculoDosCandidatos.Quadro;
@@ -47,7 +47,7 @@ class ServicoDeTrocas implements TrocasNaEscala {
 	static final String ACAO_DO_AFASTAMENTO = "afastado_apos_a_chegada";
 	private static final int MOTIVO_MAXIMO = 300;
 	/** Quem troca, aplica a sugestão e afasta (RN-13). */
-	private static final Set<Perfil> TROCAM = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.TRAFEGO);
+	private static final Permissao TROCAM = Permissao.ALTERAR_ESCALA;
 
 	/** O operador escolhido não tem o cargo Motorista (051b, RN-8). */
 	static final String ESCOLHA_UM_MOTORISTA = "Escolha um motorista.";
@@ -333,8 +333,7 @@ class ServicoDeTrocas implements TrocasNaEscala {
 
 	/** RN-13: o administrativo vê, mas não troca; manutenção, motorista e cliente nem veem. */
 	private static void exigirPerfil() {
-		Perfil perfil = UsuarioLogado.atual().map(UsuarioLogado::perfil).orElse(null);
-		if (perfil == null || !TROCAM.contains(perfil)) {
+		if (!UsuarioLogado.atualPode(TROCAM)) {
 			throw new RecusaNaViagem(403, "Seu perfil não troca a escala.");
 		}
 	}

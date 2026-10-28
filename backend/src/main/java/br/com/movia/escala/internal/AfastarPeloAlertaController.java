@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import br.com.movia.empresas.Pode;
 
 /**
  * "Afastar" a partir da linha de Alertas (demanda 044): a situação de hoje dos motoristas das linhas de documento
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/escala/afastar-pelo-alerta")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+@PreAuthorize(Pode.ACESSAR_OPERADORES)
 class AfastarPeloAlertaController {
 
 	private final AfastarPeloAlerta afastar;
@@ -37,14 +38,14 @@ class AfastarPeloAlertaController {
 
 	/** O modal "Afastar Rogério Campos" (RN-4 a RN-8). */
 	@GetMapping("/{motorista}")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.REGISTRAR_AUSENCIAS)
 	AfastarPeloAlerta.Previa previa(@PathVariable UUID motorista) {
 		return afastar.previa(motorista);
 	}
 
 	/** A confirmação (RN-8), numa transação só. */
 	@PostMapping("/{motorista}")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.REGISTRAR_AUSENCIAS)
 	AfastarPeloAlerta.Feito confirmar(@PathVariable UUID motorista, @RequestBody AfastarPeloAlerta.Pedido pedido) {
 		return afastar.confirmar(motorista, pedido);
 	}
@@ -55,7 +56,7 @@ class AfastarPeloAlertaController {
 
 	/** "Desfazer" (RN-10), numa transação só. */
 	@PostMapping("/{motorista}/desfazer")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.REGISTRAR_AUSENCIAS)
 	AfastarPeloAlerta.Situacao desfazer(@PathVariable UUID motorista, @RequestBody PedidoDeDesfazer pedido) {
 		return afastar.desfazer(motorista, pedido == null ? null : pedido.acoes());
 	}

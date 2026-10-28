@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { Casca } from './casca';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 @Component({ template: '<h1>Tela</h1>' })
 class TelaFalsa {}
@@ -15,6 +16,7 @@ function sessao(nome: string, codigo: string, rotulo: string, adminDoSistema = f
     usuario: { nome },
     empresa: { id: 'e1', codigo: 'HML', nome: 'Homologação' },
     perfil: { codigo, rotulo, acessaGestao: true },
+    ...acessoDeTeste(codigo, adminDoSistema),
     empresas: [],
     contato: null,
     adminDoSistema,
@@ -22,7 +24,7 @@ function sessao(nome: string, codigo: string, rotulo: string, adminDoSistema = f
 }
 
 const DIRETOR = sessao('Sr. Lessa', 'diretor', 'Diretor');
-const EQUIPE_MOVIA = sessao('Equipe Movia', 'administrador', 'Admin da empresa', true);
+const EQUIPE_MOVIA = sessao('Equipe Movia', 'administrador', 'Admin do sistema', true);
 
 /** Demanda 057: submenus em painel flutuante e respiro do logo. */
 describe('Casca 057: painel flutuante do grupo', () => {

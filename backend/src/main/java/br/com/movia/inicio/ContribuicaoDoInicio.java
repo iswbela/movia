@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 
 /**
  * O que um módulo mostra no Início (ADR-027). O módulo implementa esta interface num bean (por
@@ -16,9 +17,9 @@ import br.com.movia.empresas.Perfil;
  * <ul>
  * <li>roda na empresa da sessão: o isolamento vem do banco (RLS), como em qualquer consulta;</li>
  * <li>cada bloco tem um dono só: {@code lugar} e {@code chave} vêm de {@link LugaresDoInicio};</li>
- * <li>os perfis de cada bloco e de cada item dizem quem os vê; o {@code inicio} filtra pelo perfil
- * da sessão. Se o conteúdo muda com o perfil (ex.: alertas sem os motoristas para a manutenção),
- * use {@link PedidoDoInicio#perfil()};</li>
+ * <li>as permissões exigidas por cada bloco e cada item dizem quem os vê ({@link LugaresDoInicio#ve}); o
+ * {@code inicio} filtra pelo acesso da sessão (050a). Se o conteúdo muda com as permissões (ex.: alertas sem os
+ * motoristas para quem não vê operadores), use {@link PedidoDoInicio#acesso()};</li>
  * <li>nada de número inventado: o que o módulo ainda não sabe, ele não devolve. Bloco sem dono
  * aparece "em breve", sem número.</li>
  * </ul>
@@ -28,16 +29,16 @@ public interface ContribuicaoDoInicio {
 	Contribuicao contribuir(PedidoDoInicio pedido);
 
 	/**
-	 * @param perfil perfil da sessão na empresa
+	 * @param acesso perfis e permissões da sessão na empresa (050a)
 	 * @param hoje dia de hoje em {@code America/Sao_Paulo}, pelo relógio do sistema
 	 * @param foraDoSistema o Início vai sair do sistema (o resumo diário por e-mail e o link público, 020): o
 	 *        texto não cita dado sensível, como o tipo de documento com abertura registrada (RN-6)
 	 */
-	record PedidoDoInicio(Perfil perfil, LocalDate hoje, boolean foraDoSistema) {
+	record PedidoDoInicio(Acesso acesso, LocalDate hoje, boolean foraDoSistema) {
 
 		/** O Início da tela, o caso comum. */
-		public PedidoDoInicio(Perfil perfil, LocalDate hoje) {
-			this(perfil, hoje, false);
+		public PedidoDoInicio(Acesso acesso, LocalDate hoje) {
+			this(acesso, hoje, false);
 		}
 
 	}
@@ -92,12 +93,12 @@ public interface ContribuicaoDoInicio {
 	 * @param selo "Atraso", "Em andamento", "Resolvido", …
 	 * @param corDoSelo laranja ({@code CRITICO}), azul ({@code INFORMATIVO}), verde ({@code POSITIVO}),
 	 *        vermelho ({@code BLOQUEANTE}) ou cinza ({@code NEUTRO})
-	 * @param perfis perfis que veem o fato
+	 * @param exige permissões que quem vê o fato precisa ter; vazio: toda a gestão
 	 * @param assunto o mesmo fato visto por dois módulos ({@code viagem-<id>}, {@code ocorrencia-<id>}): fica só
 	 *        o do tipo que vem antes em {@link TipoDoFato}. Nulo quando o fato não se repete
 	 */
 	record Fato(TipoDoFato tipo, LocalDateTime quando, String destaque, String texto, String selo,
-			Severidade corDoSelo, Set<Perfil> perfis, String assunto) {
+			Severidade corDoSelo, Set<Permissao> exige, String assunto) {
 
 		/** O atraso da viagem e a ocorrência de atraso ligada a ela. */
 		public static String daViagem(UUID viagem) {
@@ -120,31 +121,31 @@ public interface ContribuicaoDoInicio {
 	 * @param detalhes números menores, na ordem da tela; a tela os junta com " · " na descrição do cartão
 	 *        ("4 em andamento · 2 chegaram atrasadas")
 	 * @param lista linhas de texto (ex.: os 3 alertas mais urgentes)
-	 * @param perfis perfis que veem o bloco
+	 * @param exige permissões que quem vê o bloco precisa ter; vazio: toda a gestão
 	 * @param linhaDoTempo marcas de uma faixa do dia (ex.: as viagens de hoje pela saída prevista); nulo
 	 *        quando o bloco não tem faixa, lista vazia quando tem a faixa sem marcas (018a)
 	 * @param mapa mini mapa com marcadores (025); nulo quando o bloco não tem. Sem uso desde a 031
 	 * @param faixa faixa de segmentos (polimento do Início); nula quando o bloco não tem. Sem uso desde a 031
 	 */
 	record Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes, List<Linha> lista,
-			Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa, Faixa faixa) {
+			Set<Permissao> exige, List<Marca> linhaDoTempo, MiniMapa mapa, Faixa faixa) {
 
 		/** Bloco com linha do tempo e mapa, sem faixa (025). */
 		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
-				List<Linha> lista, Set<Perfil> perfis, List<Marca> linhaDoTempo, MiniMapa mapa) {
-			this(lugar, chave, titulo, principal, detalhes, lista, perfis, linhaDoTempo, mapa, null);
+				List<Linha> lista, Set<Permissao> exige, List<Marca> linhaDoTempo, MiniMapa mapa) {
+			this(lugar, chave, titulo, principal, detalhes, lista, exige, linhaDoTempo, mapa, null);
 		}
 
 		/** Bloco sem linha do tempo nem mapa, o caso comum. */
 		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
-				List<Linha> lista, Set<Perfil> perfis) {
-			this(lugar, chave, titulo, principal, detalhes, lista, perfis, null, null, null);
+				List<Linha> lista, Set<Permissao> exige) {
+			this(lugar, chave, titulo, principal, detalhes, lista, exige, null, null, null);
 		}
 
 		/** Bloco com linha do tempo, sem mapa (018a). */
 		public Bloco(String lugar, String chave, String titulo, Numero principal, List<Numero> detalhes,
-				List<Linha> lista, Set<Perfil> perfis, List<Marca> linhaDoTempo) {
-			this(lugar, chave, titulo, principal, detalhes, lista, perfis, linhaDoTempo, null, null);
+				List<Linha> lista, Set<Permissao> exige, List<Marca> linhaDoTempo) {
+			this(lugar, chave, titulo, principal, detalhes, lista, exige, linhaDoTempo, null, null);
 		}
 
 	}
@@ -235,7 +236,7 @@ public interface ContribuicaoDoInicio {
 	 * @param rota rota da ação ({@code /onibus/<id>?aba=documentos})
 	 * @param desde quando começou (ex.: o dia em que o documento venceu, ou a saída da primeira viagem do
 	 *        conflito); ordena os itens da mesma severidade, do mais antigo para o mais novo
-	 * @param perfis perfis que veem o item
+	 * @param exige permissões que quem vê o item precisa ter; vazio: toda a gestão
 	 * @param destaques trechos do texto que a tela escreve em negrito (nomes, prefixos), na ordem em que
 	 *        aparecem; lista vazia quando não há
 	 * @param assunto de quem o item fala ({@code veiculo-<id>}, {@code motorista-<id>}); itens com o
@@ -247,7 +248,7 @@ public interface ContribuicaoDoInicio {
 	 *        das Notificações (031, RN-6). No item juntado, vale o do primeiro
 	 */
 	record Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDateTime desde,
-			Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao, String resumo) {
+			Set<Permissao> exige, List<String> destaques, String assunto, String continuacao, String resumo) {
 
 		public Item {
 			destaques = destaques == null ? List.of() : List.copyOf(destaques);
@@ -255,28 +256,28 @@ public interface ContribuicaoDoInicio {
 
 		/** Item sem resumo (antes da 031). */
 		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDateTime desde,
-				Set<Perfil> perfis, List<String> destaques, String assunto, String continuacao) {
-			this(rotulo, texto, severidade, acao, rota, desde, perfis, destaques, assunto, continuacao, null);
+				Set<Permissao> exige, List<String> destaques, String assunto, String continuacao) {
+			this(rotulo, texto, severidade, acao, rota, desde, exige, destaques, assunto, continuacao, null);
 		}
 
 		/** Item que começou num dia, sem destaques nem assunto, o caso de antes. */
 		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
-				Set<Perfil> perfis) {
-			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, List.of(),
+				Set<Permissao> exige) {
+			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), exige, List.of(),
 					null, null);
 		}
 
 		/** Item que começou num dia, com destaques e assunto. */
 		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
-				Set<Perfil> perfis, List<String> destaques, String assunto) {
-			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, destaques,
+				Set<Permissao> exige, List<String> destaques, String assunto) {
+			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), exige, destaques,
 					assunto, null, null);
 		}
 
 		/** Item que começou num dia, com destaques, assunto e resumo (031). */
 		public Item(String rotulo, String texto, Severidade severidade, String acao, String rota, LocalDate desde,
-				Set<Perfil> perfis, List<String> destaques, String assunto, String resumo) {
-			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), perfis, destaques,
+				Set<Permissao> exige, List<String> destaques, String assunto, String resumo) {
+			this(rotulo, texto, severidade, acao, rota, desde == null ? null : desde.atStartOfDay(), exige, destaques,
 					assunto, null, resumo);
 		}
 

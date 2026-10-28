@@ -280,7 +280,7 @@ export class DetalheDoDescanso {
   private readonly relogio = inject(Relogio);
 
   protected readonly permitido = computed(() =>
-    podeVerFadiga(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerFadiga(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly descanso = signal<Descanso | null>(null);

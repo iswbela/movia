@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 /** "O que aconteceu?" (016b, RN-3). */
 export type CodigoDaCategoria =
@@ -48,7 +49,7 @@ export const ROTULO_DO_PAPEL: Record<CodigoDoPapel, string> = {
   trafego: 'Tráfego',
   administrativo: 'Escritório',
   diretor: 'Diretor',
-  administrador: 'Admin da empresa',
+  administrador: 'Administrador',
 };
 
 /** Os papéis de "Outra pessoa" (RN-6). */
@@ -77,17 +78,12 @@ export function responsavelPadrao(c: CodigoDaCategoria): 'eu' | CodigoDoPapel {
   }
 }
 
-/** Os perfis que avisam e veem as pendências (RN-15); a manutenção, só as de ônibus. */
-const AVISAM: readonly string[] = [
-  'administrador',
-  'diretor',
-  'administrativo',
-  'trafego',
-  'manutencao',
-];
-
-export function podeAvisar(perfil: string | undefined): boolean {
-  return !!perfil && AVISAM.includes(perfil);
+/**
+ * Quem avisa um problema (RN-15): quem tem `reportar_problema` (050a). Quem não tem `acessar_operadores` (a
+ * manutenção) só avisa os de ônibus.
+ */
+export function podeAvisar(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'reportar_problema');
 }
 
 /** O ônibus ou o motorista escolhido (passo 2) ou que já vem da ficha. */

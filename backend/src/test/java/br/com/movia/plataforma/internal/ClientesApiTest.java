@@ -62,6 +62,9 @@ class ClientesApiTest extends TesteIntegrado {
 	@Autowired
 	HistoricoDeRegistros historico;
 
+	@Autowired
+	br.com.movia.empresas.AcessosDaEmpresa acessos;
+
 	String sufixo;
 
 	/** Empresa em que a equipe entra; os clientes cadastrados no teste são outros. */
@@ -81,6 +84,32 @@ class ClientesApiTest extends TesteIntegrado {
 	}
 
 	// --- Cadastro ---
+
+	/** 050a, CA-9: o cliente novo nasce com os 7 perfis padrão, e o Administrador tem todas as permissões. */
+	@Test
+	void ca9_050a_clienteNovoNasceComOsPerfisPadrao() throws Exception {
+		MockHttpServletResponse r = cadastrar(equipe, "Viação Serra Azul", siglaLivre(), "", null);
+		assertThat(r.getStatus()).isEqualTo(201);
+		UUID id = UUID.fromString(json(r, "$.id"));
+
+		List<String> perfis = br.com.movia.empresas.EmpresaContexto.executarComo(id,
+				() -> transacao.execute(s -> jdbc.sql("""
+						select p.codigo || ':' || p.administrador || ':' || p.acessa_gestao || ':'
+						       || (select count(*) from movia.perfil_permissao pp where pp.perfil_id = p.id)
+						  from movia.perfil p order by p.ordem""").query(String.class).list()));
+		assertThat(perfis).containsExactly("administrador:true:true:0", "diretor:false:true:30",
+				"administrativo:false:true:24", "trafego:false:true:20", "manutencao:false:true:9",
+				"motorista:false:false:0", "cliente:false:false:0");
+
+		// Uma pessoa com o Administrador neste cliente tem o catálogo inteiro, sem lista própria (RN-6).
+		UUID pessoa = BancoComoDono.criarUsuario("Admin Serra", email("admin-serra"), SENHA, true);
+		BancoComoDono.vincular(id, pessoa, "administrador", true);
+		br.com.movia.empresas.Acesso acesso = br.com.movia.empresas.EmpresaContexto.executarComo(id,
+				() -> acessos.daPessoa(pessoa, false));
+		assertThat(acesso.administrador()).isTrue();
+		assertThat(acesso.permissoes()).containsExactlyInAnyOrderElementsOf(br.com.movia.empresas.Permissao.catalogo());
+	}
+
 
 	@Test
 	void cadastra_comNomeSiglaTelefoneELogo_eAEmpresaNasceAtivaComOCatalogoPadrao() throws Exception {

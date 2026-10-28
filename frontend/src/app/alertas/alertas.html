@@ -197,7 +197,7 @@
                           >
                             Afastar
                           </button>
-                        } @else if (podeAnexar() && documentoDoAlerta(a)) {
+                        } @else if (podeAnexar(a) && documentoDoAlerta(a)) {
                           <button type="button" class="anexar" [attr.aria-label]="'Anexar: ' + a.texto" (click)="anexar(a)">Anexar</button>
                         }
                       </div>

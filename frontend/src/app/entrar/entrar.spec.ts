@@ -5,11 +5,12 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { Entrar } from './entrar';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const DIRETOR: Sessao = {
   usuario: { nome: 'Sr. Lessa' },
   empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-  perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+  perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
   empresas: [],
   contato: null,
 };

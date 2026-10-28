@@ -7,14 +7,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.documentos.AcompanhamentoDosPrazos;
 import br.com.movia.documentos.AcompanhamentoDosPrazos.Acompanhamento;
 import br.com.movia.documentos.FonteDeAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 import br.com.movia.empresas.UsuarioLogado;
 
 /**
@@ -26,6 +28,7 @@ import br.com.movia.empresas.UsuarioLogado;
  * estado ({@code acompanhamento}); os números não mudam.
  */
 @RestController
+@PreAuthorize(Pode.ACESSAR_ALERTAS)
 class AlertasController {
 
 	/**
@@ -69,9 +72,9 @@ class AlertasController {
 	@GetMapping("/api/alertas")
 	Alertas alertas() {
 		PainelDeAlertas.Painel p = montar();
-		Perfil perfil = UsuarioLogado.atual().orElseThrow().perfil();
+		Acesso acesso = UsuarioLogado.atual().orElseThrow().acesso();
 		Map<UUID, Acompanhamento> abertos = new HashMap<>();
-		acompanhamentos.forEach(a -> abertos.putAll(a.abertos(perfil)));
+		acompanhamentos.forEach(a -> abertos.putAll(a.abertos(acesso)));
 		List<String> comPrazo = painel.fontes().stream().filter(FonteDeAlertas::geraPrazo).map(FonteDeAlertas::categoria)
 			.toList();
 		List<AlertaNaTela> naTela = new ArrayList<>();
@@ -95,8 +98,7 @@ class AlertasController {
 	}
 
 	private PainelDeAlertas.Painel montar() {
-		Perfil perfil = UsuarioLogado.atual().orElseThrow().perfil();
-		return painel.montar(perfil, documentos.hoje());
+		return painel.montar(UsuarioLogado.atual().orElseThrow().acesso(), documentos.hoje());
 	}
 
 	private static AlertaNaTela naTela(PainelDeAlertas.AlertaDoDono a, Acompanhamento acompanhamento) {

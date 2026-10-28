@@ -24,7 +24,8 @@ import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DocumentosDosDonos.LinhaDoCadastro;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.TextosDosDocumentos;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.importacao.Celula;
 import br.com.movia.importacao.ImportadorDePlanilha;
 import br.com.movia.importacao.ValoresDaPlanilha;
@@ -95,10 +96,10 @@ class ImportacaoDeOnibus implements ImportadorDePlanilha {
 		return "onibus";
 	}
 
-	/** Como cadastrar ônibus: só o administrador (o admin do sistema entra com esse perfil), RN-2. */
+	/** Quem tem {@code importar_planilhas} (050a; antes, só o administrador, RN-2). */
 	@Override
-	public boolean podeImportar(Perfil perfil) {
-		return perfil == Perfil.ADMINISTRADOR;
+	public boolean podeImportar(Acesso acesso) {
+		return acesso.pode(Permissao.IMPORTAR_PLANILHAS);
 	}
 
 	@Override

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import br.com.movia.empresas.Pode;
 
 /**
  * Usuários de um cliente, no cadastro do cliente (demanda 046): o admin do sistema vê quem acessa aquela empresa
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/plataforma/clientes/{empresa}/usuarios")
-@PreAuthorize("hasRole('ADMIN_DO_SISTEMA')")
+@PreAuthorize(Pode.ADMIN_MOVIA)
 class UsuariosDoClienteController {
 
 	/**

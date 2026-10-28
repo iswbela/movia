@@ -12,12 +12,13 @@ import { Sessao, SessaoService } from '../nucleo/sessao';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { MotoristaDaLista } from './motorista';
 import { CARGOS_DE_TESTE, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 function sessao(codigo: string): Sessao {
   return {
     usuario: { nome: 'Usuário' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

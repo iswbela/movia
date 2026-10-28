@@ -7,6 +7,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { EstadoDaListaDeMotoristas } from './estado-da-lista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { CARGOS_DE_TESTE, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 describe('Lista de motoristas aberta pelo Início (demanda 019a, RN-7)', () => {
   async function montar(situacao: string, antes: () => void = () => undefined) {
@@ -29,7 +30,7 @@ describe('Lista de motoristas aberta pelo Início (demanda 019a, RN-7)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Sr. Lessa' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
       empresas: [],
       contato: null,
     });

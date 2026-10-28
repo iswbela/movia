@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import br.com.movia.empresas.Pode;
 
 /**
  * Relatório do mês por cliente, só para ver (demanda 029). Administrador, diretor, administrativo e tráfego
@@ -20,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/relatorios")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+@PreAuthorize(Pode.ACESSAR_RELATORIOS)
 class RelatoriosController {
 
 	private final ServicoDeRelatorios servico;

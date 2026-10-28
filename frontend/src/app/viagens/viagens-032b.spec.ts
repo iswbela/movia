@@ -43,6 +43,7 @@ import {
   situacaoDoPainel,
 } from './painel-no-design';
 import { ContratoDaNova, OpcaoDeEscolha, ResumoDaViagem, Viagem } from './viagem';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** A rota da lista, sem a tela, para conferir o endereço depois de criar. */
 @Component({ template: '' })
@@ -295,7 +296,7 @@ function sessao(codigo: string, nome = 'Sr. Lessa') {
   return {
     usuario: { nome },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

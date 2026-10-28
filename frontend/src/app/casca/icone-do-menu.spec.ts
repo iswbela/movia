@@ -2,7 +2,8 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { IconeDoMenu } from './icone-do-menu';
-import { MENU, maisDoPerfil, menuDoPerfil } from './menu';
+import { acessoDoMenu } from '../nucleo/permissoes-de-teste';
+import { MENU, maisDoAcesso, menuDoAcesso } from './menu';
 
 @Component({
   imports: [IconeDoMenu],
@@ -23,9 +24,9 @@ describe('Ícone do menu (056)', () => {
   });
 
   it('CA-9: o item Configurações do menu lateral e da gaveta "Mais" usa o ícone configuracoes', () => {
-    const lateral = menuDoPerfil('administrador', MENU).find((i) => i.rotulo === 'Configurações')!;
+    const lateral = menuDoAcesso(acessoDoMenu('administrador'), MENU).find((i) => i.rotulo === 'Configurações')!;
     expect(lateral.icone).toBe('configuracoes');
-    const mais = maisDoPerfil('administrador', MENU).find((i) => i.rotulo === 'Configurações')!;
+    const mais = maisDoAcesso(acessoDoMenu('administrador'), MENU).find((i) => i.rotulo === 'Configurações')!;
     expect(mais.icone).toBe('configuracoes');
   });
 });

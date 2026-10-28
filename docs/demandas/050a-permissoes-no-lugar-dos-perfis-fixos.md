@@ -1,7 +1,7 @@
 ---
 id: 050a
 titulo: Trocar os perfis fixos por permissões, com perfis padrão em cada cliente, sem ninguém perder acesso
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [008, 010, 046]
 telas: ["Sem tela nova. Muda o rótulo 'Admin da empresa' para 'Administrador' em Usuários, no topo e no 'Para' dos avisos"]
@@ -149,8 +149,66 @@ Dados: seed local (HML com a massa, IML vazia, as outras 6 empresas fictícias; 
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Matriz antes de mexer (CA-1):** `MatrizDeAcessoTest` percorre todas as rotas `/api/**` da gestão e avalia, para cada perfil do seed e para o admin Movia, a regra da URL (cadeia de filtros) e o `@PreAuthorize` do método. A matriz foi gerada com o código de antes da 050a e gravada em `backend/src/test/resources/permissoes/matriz-de-acesso.txt`; depois da troca, o teste exige o mesmo resultado.
+- **Banco (migração nova):** tabelas `perfil` (por empresa: código, nome, ordem, `administrador`, `acessa_gestao`), `perfil_permissao` e `vinculo_perfil`, todas com `empresa_id`, RLS com FORCE e leitura sem filtro só para o dono (como o `vinculo`). Função `criar_perfis_padrao(empresa)` e gatilho na criação da empresa (cliente novo nasce com os 7 perfis). Migração dos vínculos: cada um recebe o perfil padrão do mesmo código, com histórico "Sistema · migração 050a". Gatilho adiado recusa vínculo sem perfil. A coluna `vinculo.perfil` sai; as funções que a devolviam passam a devolver os perfis. As sessões abertas são encerradas (o retrato da sessão mudou).
+- **Backend `empresas`:** `Permissao` e `Funcionalidade` (catálogo no código), `Acesso` (perfis, permissões efetivas, Administrador, admin Movia), `AcessosDaEmpresa` (leitura do acesso de uma pessoa na empresa do contexto), constantes `Pode.*` para os `@PreAuthorize`. As permissões são lidas do banco **a cada requisição** (filtro antes da autorização), não ficam presas ao retrato do login: isso já atende a RN-7 da 050b. `Perfil` (enum fixo) sai.
+- **Controladores e serviços:** as constantes e os `@PreAuthorize` passam a `hasAuthority('<permissão>')`; Usuários e Configurações ficam com `hasRole('ADMINISTRADOR')`; Plataforma com `hasRole('ADMIN_DO_SISTEMA')`. As regras por perfil dentro dos serviços (Início, alertas, solução sugerida, afastar, importação, ocorrências e pendências sem motorista, resumo diário) passam a perguntar a permissão.
+- **Resumo diário:** a fotografia passa a ser por conjunto de permissões (chave), não por perfil.
+- **Frontend:** `sessao.ts` expõe `pode(permissao)`, `administrador` e os perfis; `menu.ts` filtra por permissão; o topo mostra os perfis separados por " · "; os `pode*` de cada módulo e o `podeAdministrar` passam a permissões. Rótulo "Admin da empresa" vira "Administrador".
+- **Riscos:** troca larga (≈30 controladores, ≈30 serviços, ≈60 arquivos do front); a matriz do CA-1 e os testes existentes seguram a regressão. Conflito com as trilhas 2 e 3 nas constantes: os nomes das constantes ficam os mesmos.
+
 ## Notas do dev
+**Como testar à mão (seed local):**
+1. Entre como Júlio (`julio.ramos@exemplo.com.br`): o topo mostra "Tráfego"; o menu é o mesmo de antes; na ficha do 1005 não há "Editar" nem "⋯", há "Avisar um problema"; na Escala, as trocas aparecem.
+2. Entre como Edson: na ficha do 1005 aparece "Abrir conserto"; em Ocorrências não aparece nome de motorista.
+3. Entre como Patrícia: em Ponto aparecem "Importar arquivo do relógio" e "Fechar o mês"; num mês fechado não aparece "Reabrir mês".
+4. Entre como Marcela: o topo mostra "Administrador"; Usuários e Configurações aparecem; na lista de Usuários a linha dela diz "Administrador".
+5. Entre como Equipe Movia, na HML ou na IML: o topo mostra "Admin do sistema" e o grupo Plataforma aparece.
+6. Vários perfis: no banco, com o contexto da HML, acrescente o perfil `manutencao` ao vínculo do Júlio (`insert into movia.vinculo_perfil ...`); ao entrar, o topo mostra "Tráfego · Manutenção" e ele abre OS.
+
+**Testes por CA:**
+- CA-1: `MatrizDeAcessoTest` (backend) com a matriz `backend/src/test/resources/permissoes/matriz-de-acesso.txt`, gerada com o código de antes da 050a (185 rotas × 7 colunas). As 4 rotas de cargos da 051a, que chegaram pela `main` depois, entraram na matriz com as regras das constantes do módulo de antes (`VEEM` e `SO_ADMINISTRADOR`).
+- CA-2: `casca/menu-050a.spec.ts` ("CA-2: … vê no menu exatamente os itens de antes" e a barra do celular); os specs de casca e de cada tela seguem passando com as sessões montadas pelas permissões.
+- CA-3: `casca/menu-050a.spec.ts` (Júlio, Edson e Patrícia) e `PermissoesComOSeedTest.ca4_…` (o lado da API); os specs das fichas (`ficha-do-onibus-*.spec.ts`, `ponto/*.spec.ts`, `ocorrencias.spec.ts`) seguem passando pelos perfis.
+- CA-4: `PermissoesComOSeedTest.ca4_julioRecebe403AoAbrirOsImportarOnibusEAjustarPonto`.
+- CA-5: `PermissoesComOSeedTest.ca5_julioComTrafegoEManutencao_…` e `AcessoTest.rn5_…`; no front, `menu-050a.spec.ts` "CA-5".
+- CA-6: `PermissoesComOSeedTest.ca6_vinculoSemPerfilRecusadoPelaApiEPeloBanco` (422 na API; o banco recusa o vínculo sem perfil e tirar o último perfil).
+- CA-7: `PermissoesComOSeedTest.ca7_marcelaAdministradora_…`, `PermissoesComOSeedTest.ca7_umaPermissaoNovaNoCatalogoChegaAoAdministradorSemMaisNada` e `AcessoTest.ca7_…`; no front, `menu-050a.spec.ts` "CA-7".
+- CA-8: `PermissoesComOSeedTest.ca8_equipeMovia_naHmlENaIml_…`, `AcessoTest.ca8_…`, `menu-050a.spec.ts` "CA-8".
+- CA-9: `ClientesApiTest.ca9_050a_clienteNovoNasceComOsPerfisPadrao`.
+- CA-10: `PerfisIsolamentoTest` (leitura e gravação entre A e B, e sem contexto) e `CatalogoRlsTest` com `perfil`, `perfil_permissao` e `vinculo_perfil`.
+- CA-11: `MigracaoDosPerfisTest.ca11_ca14_…` (banco até a V73, migrado depois) e `PermissoesComOSeedTest.ca11_renataClienteContinuaSemPermissao`.
+- CA-12: `ResumoDiarioComOSeedTest` (o resumo de cada pessoa continua o mesmo; a fotografia passou a ser por conjunto de permissões).
+- CA-13: `menu-050a.spec.ts` "CA-13", `lista-de-usuarios.spec.ts` (CA-3 da 008) e o e2e `usuarios.spec.ts`.
+- CA-14: `MigracaoDosPerfisTest.ca11_ca14_…` (histórico "Sistema · migração 050a") e a ADR-040 em `docs/decisoes.md`, que revê a ADR-021.
+
+**Decisões:**
+- [DECISÃO] As permissões são lidas do banco **a cada requisição** (um filtro antes da autorização monta as autoridades), e não guardadas no retrato do login. Já atende a RN-7 da 050b. Custo: uma consulta por requisição.
+- [DECISÃO] A migração apaga as sessões abertas (`spring_session`): o objeto da sessão mudou de forma. Todo mundo entra de novo uma vez.
+- [DECISÃO] Perfis padrão criados por gatilho na criação da empresa (`criar_perfis_padrao`), para valer pela Plataforma, pelo seed, pelo `primeiro-acesso.sql` e direto no banco. A criação entra no histórico com o autor "Sistema" (tarefa "migração 050a" nas empresas que já existiam e "perfis padrão do cliente novo" nas novas).
+- [DECISÃO] A migração de cada vínculo entra no histórico da empresa na entidade `usuario` (a mesma da 010), com o evento "migrou o perfil para as permissões" e o perfil.
+- [DECISÃO] A sessão continua devolvendo `perfil` (código do primeiro perfil, rótulo do topo e `acessaGestao`) e passa a devolver `perfis`, `permissoes` e `administrador`; o front usa as permissões.
+- [DECISÃO] A tela de Usuários (008, 010) continua com um perfil por cliente (RN-12): grava-o como o único perfil do vínculo; trocar o perfil sobe a versão do vínculo (edição simultânea) e continua encerrando as sessões.
+- [DECISÃO] "Eu" no aviso (papel da sessão): Administrador para quem tem o perfil Administrador ou é admin do sistema; senão, o primeiro perfil que é um papel. Na "Outra pessoa", a pessoa aparece no papel do primeiro perfil dela.
+
+**Correções da matriz da RN-1 (RN-2, vale o código):**
+- Nova permissão `excluir_viagens_realizadas` (Viagens), só do Diretor (e do Administrador): o código só deixava o diretor e o administrador excluírem a viagem que já aconteceu, e o Tráfego tem `alterar_viagens`.
+- `mostrar_dados_sensiveis` ficou com Diretor, Administrativo, Tráfego e Manutenção (a manutenção mostra RENAVAM e chassi do ônibus); o "Mostrar" do motorista pede também `acessar_operadores`.
+- Ver o histórico e os turnos em uso do contrato pede `editar_contratos` (era só de quem altera).
+- Os valores de cobrança, glosa e reajuste do contrato (que o tráfego não via, 014a RN-3) aparecem para quem tem `acessar_financeiro`.
+- Rotas de apoio das ações pedem a permissão da ação: prévia da Escala (`alterar_escala`), opções e programadas da linha (`editar_linhas`), opções da nova viagem, sugestões e aviso de medição (`alterar_viagens`), tipos de documento do motorista e do ônibus (`editar_operadores`, `editar_onibus`), viagens da ausência (`registrar_ausencias`).
+- A importação de planilha continua aberta à gestão na rota; o serviço confere `importar_planilhas` e devolve 403 (como antes com o perfil).
+- O logo da empresa (`GET /api/configuracoes/logo`) e o Início continuam para toda a gestão, sem permissão.
+- Alvos, equipe e "repetido" do aviso pedem `reportar_problema` ou `acessar_alertas`.
+
+**Débitos técnicos:**
+- Os botões "Importar planilha" das listas de ônibus e de motoristas aparecem com a permissão de editar (`editar_onibus`, `editar_operadores`), não com `importar_planilhas`; no padrão, só o Administrador tem as duas. Separar quando a 050b permitir perfis sob medida (o servidor já confere `importar_planilhas`).
+- Um perfil criado pela 050b sem nenhum dos papéis do aviso (Oficina, Tráfego, Escritório, Diretor) não consegue "Eu" no aviso (404, como antes para um perfil desconhecido).
 
 <!-- ===== Seções do QA ===== -->
 
+**Verificação (28/10/2026):** backend `./mvnw verify` (1.097 testes; os 6 que falharam na primeira rodada foram corrigidos e passaram de novo), frontend lint, testes (1.260) e build, e o ponta a ponta inteiro (`scripts/verificar.sh --so-e2e`, 145 testes) verdes.
+
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela.

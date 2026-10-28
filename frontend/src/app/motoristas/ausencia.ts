@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { textoDaData } from './motorista';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 /** Folga, férias ou afastamento (034, RN-1). */
 export type TipoDeAusencia = 'folga' | 'ferias' | 'afastamento';
@@ -56,11 +57,9 @@ export const TIPOS_DE_AUSENCIA: { valor: TipoDeAusencia; rotulo: string }[] = [
   { valor: 'afastamento', rotulo: 'Afastamento' },
 ];
 
-/** Registram, editam e cancelam (RN-15); o administrativo só consulta. */
-const ALTERAM = ['administrador', 'diretor', 'trafego'];
-
-export function podeAlterarAusencias(perfil: string | undefined): boolean {
-  return !!perfil && ALTERAM.includes(perfil);
+/** Registram, editam e cancelam (RN-15): quem tem `registrar_ausencias` (050a); o administrativo só consulta. */
+export function podeAlterarAusencias(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'registrar_ausencias');
 }
 
 /** "21/09/2026 a 20/10/2026 · 30 dias"; um dia só, "06/10/2026" (RN-13). */

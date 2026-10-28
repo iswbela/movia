@@ -8,6 +8,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FichaDoMotorista } from './ficha-do-motorista';
 import { DadosDaFicha } from './motorista';
 import { CARGO_MECANICO, CARGO_MOTORISTA } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const ID = 'rui';
 
@@ -59,7 +60,7 @@ describe('Ficha de um operador que não é Motorista (demanda 051b)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'HML', nome: 'Homologação' },
-      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
       empresas: [],
       contato: null,
     });

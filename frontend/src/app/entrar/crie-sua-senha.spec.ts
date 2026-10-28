@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { Entrar, recusaDaSenha } from './entrar';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** A resposta de `POST /api/sessao/entrar` com a senha provisória (009, RN-1). */
 const RESTRITA: Sessao = {
@@ -19,7 +20,7 @@ const RESTRITA: Sessao = {
 const RAFAEL_NA_LESSA: Sessao = {
   usuario: { nome: 'Rafael Toledo' },
   empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-  perfil: { codigo: 'trafego', rotulo: 'Tráfego', acessaGestao: true },
+  perfil: { codigo: 'trafego', rotulo: 'Tráfego', acessaGestao: true }, ...acessoDeTeste('trafego'),
   empresas: [],
   contato: null,
   criarSenha: false,

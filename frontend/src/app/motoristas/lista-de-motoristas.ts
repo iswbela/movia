@@ -55,10 +55,11 @@ export class ListaDeMotoristas implements OnInit {
   private readonly sessaoService = inject(SessaoService);
   private readonly lista = inject(EstadoDaListaDeMotoristas);
   private readonly acoes = inject(AcoesDoMotorista);
-  protected readonly podeAdministrar = this.sessaoService.podeAdministrar;
+  /** Novo, editar, desativar e importar: quem tem `editar_operadores` (050a; antes, só o administrador). */
+  protected readonly podeAdministrar = computed(() => this.sessaoService.pode('editar_operadores'));
 
   protected readonly sessao = this.sessaoService.sessao;
-  protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
+  protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.permissoes));
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly motoristas = signal<MotoristaDaLista[]>([]);
   /** Os cargos do cliente (051a), para o chip Cargo: os padrão primeiro, depois os do cliente. */

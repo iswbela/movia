@@ -168,7 +168,7 @@ export class ListaDeViagens implements OnInit {
   protected readonly colunas = COLUNAS;
   protected readonly horasDoDia = HORAS_DO_DIA;
   protected readonly permitido = computed(() =>
-    podeVerViagens(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerViagens(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly viagens = signal<ResumoDaViagem[]>([]);
@@ -187,7 +187,7 @@ export class ListaDeViagens implements OnInit {
   protected readonly vazioDaAba = computed(() => VAZIO_DA_ABA[this.aba()]);
   protected readonly tituloDaAba = computed(() => TITULO_DA_ABA[this.aba()]);
   protected readonly hoje = computed(() => diaEmSaoPaulo(this.relogio.agora()));
-  private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
+  private readonly perfil = computed(() => this.sessaoService.sessao()?.permissoes);
 
   /** "Hoje", "Ontem", "Últimos 7 dias", "Setembro/2026" e "Personalizado"; em Marcadas, os do futuro. */
   protected readonly atalhos = computed<Atalho[]>(() =>

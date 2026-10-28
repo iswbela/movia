@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.empresas.UsuarioLogado;
 
 /**
@@ -22,7 +23,7 @@ import br.com.movia.empresas.UsuarioLogado;
  */
 @RestController
 @RequestMapping("/api/plataforma/admins")
-@PreAuthorize("hasRole('ADMIN_DO_SISTEMA')")
+@PreAuthorize(Pode.ADMIN_MOVIA)
 class AdminsDoSistemaController {
 
 	/**
