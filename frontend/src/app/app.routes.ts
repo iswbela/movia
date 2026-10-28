@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 
+import { sairDasConfiguracoes } from './configuracoes/sair-das-configuracoes';
 import { deContasParaFinanceiro } from './financeiro/contas-antigas';
 import { exigeEmpresa } from './nucleo/guardas';
 
@@ -235,10 +236,13 @@ export const routes: Routes = [
       },
       {
         // Prazos dos documentos e da preventiva (035); só para administradores. Os dados da empresa foram para
-        // o cadastro do cliente (046). Cada seção tem endereço próprio: /configuracoes?secao=prazos|preventiva.
+        // o cadastro do cliente (046). Uma seção por vez, no endereço (056): /configuracoes?secao=prazos|
+        // preventiva|jornada|historico. Sair com mudança não salva pergunta antes, também ao trocar de seção.
         path: 'configuracoes',
         title: 'Configurações · Movia',
         loadComponent: () => import('./configuracoes/configuracoes').then((m) => m.Configuracoes),
+        canDeactivate: [sairDasConfiguracoes],
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
       },
       {
         path: 'onibus',

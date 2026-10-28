@@ -19,6 +19,7 @@ Cópia das telas do projeto do sistema no editor de design, baixada em 10/10/202
 | Motoristas, Clientes e linhas | `Cadastros-Motoristas.dc.html`, `Cadastros-Clientes.dc.html` (ainda só um aviso: sem desenho) |
 | Financeiro | `Financeiro.dc.html` (tela única "Como está o dinheiro") |
 | Relatórios | `Relatorios.dc.html` |
+| Configurações (056) | `Configuracoes.html`: proposta **feita pelo dev**, não veio do editor de design (computador e celular, seção sem mudança, com mudança não salva, com erro de campo, salva, o 409, a pergunta ao sair, a Jornada em grupos e o Histórico). Página estática, abre sem o sistema |
 | Fadiga (045c) | `Fadiga.dc.html` (lista), `Fadiga-freada.dc.html`, `Fadiga-cochilo.dc.html` e `Fadiga-descanso.dc.html` (detalhes), `Fadiga-celular.dc.html` e `Fadiga-celular-freada.dc.html` (celular). Baixadas em 21/10/2026, já em Poppins e na paleta Movia. O logo vem de um endereço do editor e não aparece fora dele; os vídeos e o mapa são desenhos de exemplo |
 | Medições (fluxo 4), Fluxo 2, área do motorista | `Fluxo4.dc.html`, `Fluxo2.dc.html`, `Motorista.dc.html` (estilo antigo, só como referência de comportamento) |
 | Guia visual antigo | `Trajeto.dc.html` (estilo antigo) |
