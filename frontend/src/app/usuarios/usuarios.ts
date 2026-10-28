@@ -31,6 +31,37 @@ export const PERFIS_DO_CADASTRO: readonly CodigoDoPerfil[] = [
   'manutencao',
 ];
 
+/** Um perfil que os painéis oferecem (050b, RN-9): os da gestão do conjunto, na ordem da lista de perfis. */
+export interface PerfilDoCadastro {
+  codigo: string;
+  nome: string;
+  administrador: boolean;
+}
+
+/** Os perfis padrão, enquanto a resposta da API não traz a lista (ou sem ela, nos testes antigos). */
+export const PERFIS_PADRAO_DO_CADASTRO: readonly PerfilDoCadastro[] = PERFIS_DO_CADASTRO.map((codigo) => ({
+  codigo,
+  nome: ROTULO_DO_PERFIL[codigo],
+  administrador: codigo === 'administrador',
+}));
+
+/** Os perfis marcados numa empresa vão juntos, separados por vírgula ('' = nenhum). */
+export function temPerfil(marcados: string, codigo: string): boolean {
+  return marcados.split(',').includes(codigo);
+}
+
+/**
+ * Marca ou desmarca um perfil (050b, RN-10): marcar o Administrador deixa só ele; desmarcá-lo deixa os outros
+ * vazios.
+ */
+export function marcarPerfil(marcados: string, codigo: string, marcar: boolean): string {
+  if (codigo === 'administrador') {
+    return marcar ? 'administrador' : '';
+  }
+  const atuais = marcados.split(',').filter((c) => c && c !== 'administrador' && c !== codigo);
+  return (marcar ? [...atuais, codigo] : atuais).join(',');
+}
+
 /**
  * O item "Gerar nova senha provisória" na linha (009): liberado; `suporte`, desabilitado com a dica
  * (RN-8, sem dizer por quê); ou `nao`, na linha de quem está logado (RN-7).
@@ -46,6 +77,8 @@ export interface PessoaDaEmpresa {
   nome: string;
   email: string;
   perfil: CodigoDoPerfil;
+  /** Os perfis na empresa da sessão (050b, RN-12); ausente nas respostas de antes. */
+  perfis?: string[];
   voce: boolean;
   /** A senha ainda é provisória: selo "Aguardando primeiro acesso" (009, RN-6). */
   aguardandoPrimeiroAcesso: boolean;
@@ -72,6 +105,8 @@ export interface AcessoDoPainel {
   situacao: 'ativo' | 'desativado' | 'sem_acesso';
   perfil: CodigoDoPerfil | null;
   versao: number | null;
+  /** Os perfis do vínculo (050b). */
+  perfis?: string[];
 }
 
 /**
@@ -87,12 +122,14 @@ export interface PainelDeEdicao {
   perfilEditavel: boolean;
   escolhe: boolean;
   acessos: AcessoDoPainel[];
+  /** Os perfis que o painel oferece (050b, RN-9). */
+  perfis?: PerfilDoCadastro[];
 }
 
 export interface PedidoDeEdicao {
   versao: number;
   nome: string;
-  acessos: { empresaId: string; perfil: string; versao: number | null }[];
+  acessos: { empresaId: string; perfil: string; perfis?: string[]; versao: number | null }[];
 }
 
 export interface ResultadoDaEdicao {
@@ -140,12 +177,14 @@ export interface EmpresaParaCadastro {
 export interface EmpresasParaCadastro {
   escolhe: boolean;
   empresas: EmpresaParaCadastro[];
+  /** Os perfis que o painel oferece (050b, RN-9). */
+  perfis?: PerfilDoCadastro[];
 }
 
 export interface PedidoDeCadastro {
   nome: string;
   email: string;
-  acessos: { empresaId: string; perfil: string }[];
+  acessos: { empresaId: string; perfil: string; perfis?: string[] }[];
 }
 
 export interface ResultadoDoCadastro {
@@ -211,8 +250,19 @@ const EVENTOS: Record<string, string> = {
   'gerou nova senha provisória': 'Gerou nova senha provisória',
 };
 
+/** "Tráfego" ou, com vários, "Tráfego · Manutenção" (050b, RN-12); os códigos vêm separados por vírgula. */
+export function rotuloDosPerfis(codigos: string | null | undefined, perfis?: readonly PerfilDoCadastro[]): string {
+  if (!codigos) {
+    return '—';
+  }
+  return codigos
+    .split(',')
+    .map((c) => perfis?.find((p) => p.codigo === c)?.nome ?? ROTULO_DO_PERFIL[c as CodigoDoPerfil] ?? c)
+    .join(' · ');
+}
+
 function rotuloDoPerfil(codigo: string | null | undefined): string {
-  return codigo ? (ROTULO_DO_PERFIL[codigo as CodigoDoPerfil] ?? codigo) : '—';
+  return rotuloDosPerfis(codigo);
 }
 
 /**
@@ -239,7 +289,7 @@ export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
         .map((a) =>
           a.campo === 'nome'
             ? `Nome: ${a.antes ?? '—'} → ${a.depois ?? '—'}`
-            : `Perfil: ${rotuloDoPerfil(a.antes)} → ${rotuloDoPerfil(a.depois)}`,
+            : `${(a.antes ?? '').includes(',') || (a.depois ?? '').includes(',') ? 'Perfis' : 'Perfil'}: ${rotuloDoPerfil(a.antes)} → ${rotuloDoPerfil(a.depois)}`,
         );
     }
   }

@@ -88,6 +88,22 @@ public enum Permissao {
 		return Arrays.stream(values()).filter(p -> p.codigo().equals(codigo)).findFirst();
 	}
 
+	/** É a permissão de acesso da funcionalidade ({@code acessar_*}), da qual as outras dela dependem (050b, RN-5). */
+	public boolean acesso() {
+		return codigo().startsWith("acessar_");
+	}
+
+	/**
+	 * A permissão de acesso que esta exige (050b, RN-5): a {@code acessar_*} da mesma funcionalidade; vazia para a
+	 * própria permissão de acesso e nas funcionalidades sem uma (o resumo diário, a importação).
+	 */
+	public Optional<Permissao> exige() {
+		if (acesso()) {
+			return Optional.empty();
+		}
+		return Arrays.stream(values()).filter(p -> p.funcionalidade == funcionalidade && p.acesso()).findFirst();
+	}
+
 	/** Os códigos de todo o catálogo, na ordem dele: o que o perfil Administrador tem (RN-6). */
 	public static List<String> catalogo() {
 		return Arrays.stream(values()).map(Permissao::codigo).toList();

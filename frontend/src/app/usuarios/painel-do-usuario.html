@@ -77,21 +77,27 @@
                 <span class="nome-da-empresa">{{ empresa.nome }}</span>
               </label>
               @if (estaMarcada(empresa.id)) {
-                <span class="perfil">
-                  <select
-                    [attr.aria-label]="'Perfil em ' + empresa.nome"
-                    [attr.aria-invalid]="!!erroDe('acesso.' + empresa.id)"
-                    (change)="escolherPerfil(empresa.id, $event)"
-                  >
-                    <option value="" [selected]="perfilDe(empresa.id) === ''" disabled>
-                      Escolha o perfil
-                    </option>
-                    @for (p of perfis; track p.valor) {
-                      <option [value]="p.valor" [selected]="perfilDe(empresa.id) === p.valor">
-                        {{ p.rotulo }}
-                      </option>
-                    }
-                  </select>
+                <span
+                  class="perfil perfis"
+                  role="group"
+                  [attr.aria-label]="'Perfis em ' + empresa.nome"
+                  [attr.aria-invalid]="!!erroDe('acesso.' + empresa.id)"
+                >
+                  @for (p of perfis(); track p.codigo) {
+                    <label class="opcao-de-perfil" [class.desabilitada]="bloqueado(perfilDe(empresa.id), p)">
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="p.nome + ' em ' + empresa.nome"
+                        [checked]="temPerfil(perfilDe(empresa.id), p.codigo)"
+                        [disabled]="bloqueado(perfilDe(empresa.id), p)"
+                        (change)="escolherPerfil(empresa.id, p.codigo, $any($event.target).checked)"
+                      />
+                      {{ p.nome }}
+                    </label>
+                  }
+                  @if (temPerfil(perfilDe(empresa.id), 'administrador')) {
+                    <span class="dica-do-perfil">O Administrador já tem acesso a tudo.</span>
+                  }
                   @if (erroDe('acesso.' + empresa.id); as erro) {
                     <span class="erro" role="alert">{{ erro }}</span>
                   }

@@ -17,6 +17,8 @@ import {
   PainelDeEdicao,
   PessoaDaEmpresa,
   linhasDaEntrada,
+  ROTULO_DO_PERFIL,
+  CodigoDoPerfil,
 } from './usuarios';
 import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
@@ -480,13 +482,11 @@ describe('Usuários: painel "Editar" (demanda 010)', () => {
     Array.from(tela.querySelectorAll('.campo')).find(
       (c) => c.querySelector('label')!.textContent!.trim() === rotulo,
     )!;
-  const select = (empresa: string) =>
-    tela.querySelector<HTMLSelectElement>(`select[aria-label="Perfil em ${empresa}"]`)!;
+  const grupo = (empresa: string) => tela.querySelector(`[aria-label="Perfis em ${empresa}"]`)!;
+  const select = (empresa: string) => ({ value: marcadosNasCaixas(grupo(empresa)) });
 
   function escolher(empresa: string, perfil: string) {
-    const s = select(empresa);
-    s.value = perfil;
-    s.dispatchEvent(new Event('change'));
+    escolherNasCaixas(grupo(empresa), perfil);
     fixture.detectChanges();
   }
 
@@ -509,7 +509,9 @@ describe('Usuários: painel "Editar" (demanda 010)', () => {
   it('CA-9: para a Marcela, só a linha da Irmãos Lessa, sem caixa nem busca', async () => {
     await montar(PAINEL_DA_MARCELA);
     expect(tela.querySelectorAll('li.empresa')).toHaveLength(1);
-    expect(tela.querySelector('input[type=checkbox]')).toBeNull();
+    expect(
+      Array.from(tela.querySelectorAll('input[type=checkbox]')).filter((c) => !c.closest('.perfis')),
+    ).toHaveLength(0);
     expect(tela.querySelector('input[type=search]')).toBeNull();
   });
 
@@ -523,7 +525,7 @@ describe('Usuários: painel "Editar" (demanda 010)', () => {
     expect(req.request.body).toEqual({
       versao: 4,
       nome: 'Júlio Ramos',
-      acessos: [{ empresaId: 'e1', perfil: 'manutencao', versao: 2 }],
+      acessos: [{ empresaId: 'e1', perfil: 'manutencao', perfis: ['manutencao'], versao: 2 }],
     });
     expect(botao(tela, 'Salvando…')!.disabled).toBe(true);
     botao(tela, 'Salvando…')!.click();
@@ -567,7 +569,7 @@ describe('Usuários: painel "Editar" (demanda 010)', () => {
 
   it('CA-7: no próprio painel, o perfil aparece sem a troca', async () => {
     await montar({ ...PAINEL_DA_MARCELA, perfilEditavel: false });
-    expect(tela.querySelector('select')).toBeNull();
+    expect(tela.querySelector('.perfis')).toBeNull();
     expect(texto(tela.querySelector('.perfil-fixo')!)).toBe('Tráfego');
   });
 
@@ -593,13 +595,13 @@ describe('Usuários: painel "Editar" (demanda 010)', () => {
     fixture.detectChanges();
     salvar();
     http.expectNone('/api/usuarios/u3');
-    expect(texto(tela)).toContain('Escolha o perfil');
+    expect(texto(tela)).toContain('Escolha pelo menos um perfil');
     escolher('Translago Fretamento', 'diretor');
     salvar();
     const req = http.expectOne('/api/usuarios/u3');
     expect(req.request.body.acessos).toEqual([
-      { empresaId: 'e1', perfil: 'trafego', versao: 2 },
-      { empresaId: 'e3', perfil: 'diretor', versao: null },
+      { empresaId: 'e1', perfil: 'trafego', perfis: ['trafego'], versao: 2 },
+      { empresaId: 'e3', perfil: 'diretor', perfis: ['diretor'], versao: null },
     ]);
     req.flush({ mudancas: 1, nome: 'Júlio Ramos' });
   });
@@ -753,3 +755,26 @@ describe('Usuários: textos do histórico (demanda 010, RN-17)', () => {
     ]);
   });
 });
+
+/** Escolhe um perfil só nas caixas da empresa (050b): desmarca os outros e marca este, como o seletor de antes. */
+function escolherNasCaixas(grupo: Element, perfil: string): void {
+  const caixas = Array.from(grupo.querySelectorAll<HTMLInputElement>('input[type=checkbox]'));
+  for (const caixa of caixas) {
+    const deste = caixa.getAttribute('aria-label')!.startsWith(`${ROTULO_DO_PERFIL[perfil as CodigoDoPerfil]} em `);
+    if (caixa.checked !== deste && !caixa.disabled) {
+      caixa.checked = deste;
+      caixa.dispatchEvent(new Event('change'));
+    }
+  }
+}
+
+/** Os códigos marcados nas caixas da empresa, separados por vírgula ('' = nenhum). */
+function marcadosNasCaixas(grupo: Element): string {
+  return Array.from(grupo.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))
+    .filter((c) => c.checked)
+    .map((c) => {
+      const rotulo = c.getAttribute('aria-label')!.split(' em ')[0];
+      return Object.entries(ROTULO_DO_PERFIL).find(([, r]) => r === rotulo)![0];
+    })
+    .join(',');
+}

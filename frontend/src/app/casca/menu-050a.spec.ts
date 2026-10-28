@@ -102,7 +102,7 @@ describe('050a: menu e botões pelas permissões', () => {
   it('CA-8: o admin do sistema vê o menu do Administrador e o grupo Plataforma', () => {
     expect(rotulos(menuDoAcesso(acessoDoMenu('administrador', true)))).toEqual([
       ...ANTES['administrador'],
-      'Plataforma: Clientes, Admins do sistema',
+      'Plataforma: Clientes, Perfis, Admins do sistema',
     ]);
   });
 

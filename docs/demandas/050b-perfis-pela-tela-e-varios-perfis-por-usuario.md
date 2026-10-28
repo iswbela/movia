@@ -1,7 +1,7 @@
 ---
 id: 050b
 titulo: Montar os perfis e as permissões pela tela (só o admin Movia) e dar vários perfis a cada usuário
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [050a]
 telas: ["Sem design: Plataforma › Perfis (lista no padrão de Plataforma › Clientes, 046; painel lateral no padrão do painel do usuário, 008)", "Usuários: painel 'Novo usuário' e 'Editar' (008, 010) com vários perfis por cliente"]
@@ -102,8 +102,52 @@ O admin Movia cria, edita e exclui perfis do conjunto padrão, escolhendo as per
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (migração nova):** `movia.uso_dos_perfis()` (quantos vínculos ativos e no total têm cada perfil, somando os clientes, só os números) e o gatilho do cliente novo passa a copiar o conjunto vigente de um cliente que já tem perfis (RN-2).
+- **Backend `empresas`:** `PerfisDaEmpresa` (ler, criar, alterar, excluir os perfis na empresa do contexto) e, em `Permissao`, a dependência da ação ao acesso da funcionalidade (RN-5).
+- **Backend `plataforma`:** `PerfisController` (`/api/plataforma/perfis`, só admin Movia) e `ServicoDePerfis`, que grava em todos os clientes numa transação só, cada um no próprio contexto, com o histórico de cada um.
+- **Backend `usuarios`:** o vínculo aceita vários perfis (`perfis` no corpo; `perfil` continua aceito); o Administrador fica sozinho; a lista, os painéis e `GET /api/usuarios/perfis` trazem os perfis do conjunto.
+- **Frontend:** Plataforma › Perfis (lista e painel lateral), item no menu depois de Clientes; nos painéis de Usuários, caixas de perfis no lugar do seletor; na lista, a coluna "Perfis".
+- **Riscos:** o conjunto precisa ficar igual em todos os clientes; a gravação é tudo ou nada (CA-14).
+
 ## Notas do dev
+**Como testar à mão (seed local):**
+1. Entre como Equipe Movia na HML e abra Plataforma › Perfis: Administrador ("Todas"), Diretor, Administrativo, Tráfego e Manutenção, "Padrão", 1 usuário cada.
+2. "Novo perfil": marque "Gerar OS" (o acesso à Manutenção é marcado junto), dê o nome e salve; o perfil aparece em todos os clientes e nos painéis de Usuários.
+3. Abra o Tráfego, tire "Alterar escala" e salve: o Júlio, já logado, recebe 403 na próxima troca e os botões somem na próxima tela.
+4. Como Marcela, em Usuários › Editar do Júlio, marque Tráfego e Manutenção: a lista mostra "Tráfego · Manutenção" e as sessões dele na HML terminam. Marcar Administrador desmarca e desabilita os outros, com a dica.
+
+**Testes por CA:**
+- CA-1: `PerfisPelaTelaComOSeedTest.ca1_soOAdminMoviaUsaPerfis`, `perfis-050b.spec.ts` ("CA-1") e o e2e `perfis-050b.spec.ts` ("050b CA-1"); a matriz do `MatrizDeAcessoTest` ganhou as rotas novas, só para o admin Movia.
+- CA-2: `PerfisPelaTelaComOSeedTest.ca2_…`, `perfis-050b.spec.ts` ("CA-2 e CA-5") e o e2e.
+- CA-3: `PerfisPelaTelaComOSeedTest.ca3_ca15_…` (8 clientes, oferecido nos painéis, quem só tem ele vê Ônibus e Manutenção e recebe 403 na Escala e em Viagens) e o e2e.
+- CA-4: `PerfisPelaTelaComOSeedTest.ca4_validacoes`, `perfis-050b.spec.ts` ("RN-5 e CA-4") e o e2e.
+- CA-5: `PerfisPelaTelaComOSeedTest.ca5_…` e `perfis-050b.spec.ts` ("CA-2 e CA-5").
+- CA-6: `PerfisPelaTelaComOSeedTest.ca6_ca13_…`.
+- CA-7: `PerfisPelaTelaComOSeedTest.ca3_ca15_…` (com vínculo: "1 usuário tem este perfil…"; sem vínculo: sai de todos) e o e2e.
+- CA-8: `PerfisPelaTelaComOSeedTest.ca8_ca9_ca11_…` e `perfis-050b.spec.ts` ("CA-8 e RN-12").
+- CA-9: `PerfisPelaTelaComOSeedTest.ca8_ca9_ca11_…` e `perfis-050b.spec.ts` ("CA-9 e RN-10").
+- CA-10: `PerfisPelaTelaComOSeedTest.ca10_…` e `painel-do-usuario.spec.ts` (mensagem "Escolha pelo menos um perfil").
+- CA-11: `PerfisPelaTelaComOSeedTest.ca8_ca9_ca11_…`.
+- CA-12: `lista-de-usuarios.spec.ts` (filtro e ordenação pelos perfis) e `PerfisPelaTelaComOSeedTest.ca8_…` (`perfis` na lista).
+- CA-13: `PerfisPelaTelaComOSeedTest.ca6_ca13_…`.
+- CA-14: `PerfisPelaTelaComOSeedTest.ca14_…` (falha simulada num cliente) e `PerfisIsolamentoTest` (050a).
+- CA-15: `PerfisPelaTelaComOSeedTest.ca3_ca15_…` (8 entradas "Equipe Movia") e `ca8_…` (vínculo "trafego" → "trafego,manutencao").
+
+**Decisões:**
+- [DECISÃO] O conjunto é lido no cliente da sessão do admin Movia (é igual em todos) e gravado em todos os clientes, ativos e inativos, numa transação só, trocando o contexto da transação cliente a cliente, como a `TrocaDeEmpresa` da 008.
+- [DECISÃO] Cliente novo copia o conjunto vigente de um cliente que já tem perfis (gatilho da criação da empresa); sem nenhum, os padrão da 050a.
+- [DECISÃO] Código do perfil criado: o nome sem acento, em `snake_case`, com número se repetir; os perfis criados ficam depois dos padrão, por nome.
+- [DECISÃO] No histórico do vínculo, o campo continua "perfil", com os códigos separados por vírgula; a tela mostra "Perfis: Tráfego → Tráfego · Manutenção" quando um dos lados tem mais de um.
+- [DECISÃO] A API de usuários aceita `perfis` (lista) e continua aceitando `perfil` (um só), para a ficha do cliente da Plataforma (046), que segue com um perfil.
+- [DECISÃO] A RN-7 já vinha da 050a: as permissões são lidas do banco a cada requisição.
+
+**Débitos técnicos:**
+- A ficha do cliente na Plataforma (046, seção Usuários) continua com um perfil só no seletor.
+- O painel de Perfis não tem design próprio (a demanda pede o padrão da 046 e do painel do usuário); vale revisar com o editor de design.
+
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela.

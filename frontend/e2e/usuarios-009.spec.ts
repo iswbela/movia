@@ -38,7 +38,7 @@ async function cadastrar(page: Page, nome: string, email: string, perfil: string
   const painel = page.getByRole('dialog');
   await painel.getByLabel('Nome').fill(nome);
   await painel.getByLabel('E-mail').fill(email);
-  await painel.getByLabel('Perfil em Homologação').selectOption({ label: perfil });
+  await painel.getByLabel(`${perfil} em Homologação`, { exact: true }).check();
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
   const modal = page.getByRole('dialog', { name: 'Usuário cadastrado' });
   const senha = (await modal.locator('code').textContent())!.trim();
@@ -241,8 +241,8 @@ test('009 CA-11: conta de mais de uma empresa, item desabilitado com a dica', as
   await painel.getByLabel('Nome', { exact: true }).fill(nome);
   await painel.getByLabel('E-mail', { exact: true }).fill(email);
   for (const empresa of ['Homologação', 'Expresso Vale Sereno']) {
-    await painel.locator('li.empresa', { hasText: empresa }).getByRole('checkbox').check();
-    await painel.getByLabel(`Perfil em ${empresa}`).selectOption({ label: 'Administrativo' });
+    await painel.locator('li.empresa', { hasText: empresa }).locator('input[id^=empresa-]').check();
+    await painel.getByLabel(`Administrativo em ${empresa}`, { exact: true }).check();
   }
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
   await page

@@ -148,6 +148,12 @@ POST    /api/plataforma/clientes/{empresa}/usuarios                            N
 GET     /api/plataforma/clientes/{id}                                          N N N N N N S
 POST    /api/plataforma/clientes/{id}                                          N N N N N N S
 GET     /api/plataforma/clientes/{id}/logo                                     N N N N N N S
+GET     /api/plataforma/perfis                                                 N N N N N N S
+POST    /api/plataforma/perfis                                                 N N N N N N S
+GET     /api/plataforma/perfis/catalogo                                        N N N N N N S
+DELETE  /api/plataforma/perfis/{codigo}                                        N N N N N N S
+GET     /api/plataforma/perfis/{codigo}                                        N N N N N N S
+PUT     /api/plataforma/perfis/{codigo}                                        N N N N N N S
 GET     /api/ponto                                                             S S S N N N S
 POST    /api/ponto/importacoes                                                 S N S N N N S
 POST    /api/ponto/importacoes/previa                                          S N S N N N S
@@ -171,6 +177,7 @@ PUT     /api/teste/amostras-auditaveis/{id}                                    S
 GET     /api/usuarios                                                          S N N N N N S
 POST    /api/usuarios                                                          S N N N N N S
 GET     /api/usuarios/empresas                                                 S N N N N N S
+GET     /api/usuarios/perfis                                                   S N N N N N S
 GET     /api/usuarios/{id}                                                     S N N N N N S
 PUT     /api/usuarios/{id}                                                     S N N N N N S
 POST    /api/usuarios/{id}/desativar                                           S N N N N N S

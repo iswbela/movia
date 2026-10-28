@@ -31,7 +31,7 @@ async function cadastrar(page: Page, nome: string, email: string, perfil: string
   const painel = page.getByRole('dialog');
   await painel.getByLabel('Nome').fill(nome);
   await painel.getByLabel('E-mail').fill(email);
-  await painel.getByLabel('Perfil em Homologação').selectOption({ label: perfil });
+  await painel.getByLabel(`${perfil} em Homologação`, { exact: true }).check();
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
   const modal = page.getByRole('dialog', { name: 'Usuário cadastrado' });
   const senha = (await modal.locator('code').textContent())!.trim();
@@ -98,7 +98,9 @@ test('010 CA-2, CA-3, CA-11, CA-12 e CA-14: trocar o perfil, desativar e reativa
   await expect(painel.locator('.historico')).toContainText(
     'Cadastrou o usuário com o perfil Tráfego',
   );
-  await painel.getByLabel('Perfil em Homologação').selectOption({ label: 'Manutenção' });
+  // 050b: os perfis são caixas; trocar é desmarcar um e marcar o outro.
+  await painel.getByLabel('Tráfego em Homologação', { exact: true }).uncheck();
+  await painel.getByLabel('Manutenção em Homologação', { exact: true }).check();
   await painel.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(
     page.getByText(`Alterações de ${nome} salvas e registradas no histórico (1 mudança).`),

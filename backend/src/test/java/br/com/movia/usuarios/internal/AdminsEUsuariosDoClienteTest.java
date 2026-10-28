@@ -166,7 +166,7 @@ class AdminsEUsuariosDoClienteTest extends TesteIntegrado {
 				"{\"nome\": \"Outra\", \"email\": \"%s\", \"perfil\": \"motorista\"}".formatted(email("outra")));
 		assertThat(semPerfil.getStatus()).isEqualTo(422);
 		assertThat(JsonPath.<String>read(semPerfil.getContentAsString(StandardCharsets.UTF_8),
-				"$.erros['acesso." + cliente + "']")).isEqualTo("Escolha o perfil");
+				"$.erros['acesso." + cliente + "']")).isEqualTo("Escolha pelo menos um perfil");
 	}
 
 	@Test

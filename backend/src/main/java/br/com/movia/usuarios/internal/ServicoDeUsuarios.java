@@ -33,8 +33,26 @@ import br.com.movia.empresas.UsuarioLogado;
 class ServicoDeUsuarios {
 
 	static final String ENTIDADE = "usuario";
-	/** Perfis que o cadastro aceita (RN-10): Motorista e Cliente entram com os cadastros deles. */
-	static final Set<String> PERFIS = Set.of("administrador", "diretor", "administrativo", "trafego", "manutencao");
+	/** Os perfis da gestão do cliente da sessão, na ordem da lista (050b, RN-9): o conjunto é o mesmo em todos. */
+	List<UsuariosController.PerfilDoCadastro> perfisDoCadastro() {
+		return transacao.execute(s -> perfisDaEmpresa.listar()
+			.stream()
+			.filter(br.com.movia.empresas.PerfisDaEmpresa.PerfilDaEmpresa::acessaGestao)
+			.map(p -> new UsuariosController.PerfilDoCadastro(p.codigo(), p.nome(), p.administrador()))
+			.toList());
+	}
+
+	/** Os códigos dos perfis que os painéis oferecem: o conjunto, igual em todos os clientes (050b, RN-2). */
+	Set<String> codigosDoConjunto() {
+		return perfisDoCadastro().stream()
+			.map(UsuariosController.PerfilDoCadastro::codigo)
+			.collect(java.util.stream.Collectors.toSet());
+	}
+
+	/** Perfis que o cadastro não oferece (RN-10): Motorista e Cliente entram com os cadastros deles. */
+	static final Set<String> FORA_DO_CADASTRO = Set.of("motorista", "cliente");
+	/** Cada cliente marcado precisa de pelo menos um perfil (050b, RN-9). */
+	static final String ESCOLHA_UM_PERFIL = "Escolha pelo menos um perfil";
 	/** A mesma regra da tela e do login (002): algo@algo.algo, sem espaços. */
 	private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
@@ -43,7 +61,39 @@ class ServicoDeUsuarios {
 	static final String CRIOU_A_PROPRIA_SENHA = "criou a própria senha";
 	static final String GEROU_NOVA_SENHA = "gerou nova senha provisória";
 
-	record Acesso(UUID empresaId, String perfil) {
+	/**
+	 * Um cliente e os perfis nele (050b, RN-9). {@code perfil} é o de um perfil só, de antes da 050b; com
+	 * {@code perfis}, vale a lista.
+	 */
+	record Acesso(UUID empresaId, String perfil, List<String> perfis) {
+
+		Acesso(UUID empresaId, String perfil) {
+			this(empresaId, perfil, null);
+		}
+
+		List<String> codigos() {
+			return perfisPedidos(perfil, perfis);
+		}
+
+	}
+
+	/**
+	 * Os perfis pedidos, sem repetição; com o Administrador, só ele (050b, RN-10: ele já tem acesso a tudo).
+	 */
+	static List<String> perfisPedidos(String perfil, List<String> perfis) {
+		List<String> pedidos = perfis != null && !perfis.isEmpty() ? perfis : perfil == null ? List.of() : List.of(perfil);
+		List<String> limpos = pedidos.stream()
+			.filter(java.util.Objects::nonNull)
+			.map(String::strip)
+			.filter(c -> !c.isEmpty())
+			.distinct()
+			.toList();
+		return limpos.contains("administrador") ? List.of("administrador") : limpos;
+	}
+
+	/** Pelo menos um perfil, e nenhum de fora do cadastro (os que não existem no cliente, o banco recusa). */
+	static boolean perfisValidos(List<String> codigos) {
+		return !codigos.isEmpty() && codigos.stream().noneMatch(FORA_DO_CADASTRO::contains);
 	}
 
 	/** Dados digitados no painel "Novo usuário". Outros campos do corpo são ignorados (007, RN-8). */
@@ -68,6 +118,7 @@ class ServicoDeUsuarios {
 	private final ContasJdbc contas;
 	private final Vinculos vinculos;
 	private final PerfisDosVinculos perfisDosVinculos;
+	private final br.com.movia.empresas.PerfisDaEmpresa perfisDaEmpresa;
 	private final TrocaDeEmpresa outraEmpresa;
 	private final ListagemPrivilegiadaDeEmpresas empresas;
 	private final RegistroDeHistorico historico;
@@ -77,7 +128,9 @@ class ServicoDeUsuarios {
 
 	ServicoDeUsuarios(ContasJdbc contas, Vinculos vinculos, TrocaDeEmpresa outraEmpresa,
 			ListagemPrivilegiadaDeEmpresas empresas, RegistroDeHistorico historico, PasswordEncoder senhas,
-			TransactionTemplate transacao, AcessoDasContas acessoDasContas, PerfisDosVinculos perfisDosVinculos) {
+			TransactionTemplate transacao, AcessoDasContas acessoDasContas, PerfisDosVinculos perfisDosVinculos,
+			br.com.movia.empresas.PerfisDaEmpresa perfisDaEmpresa) {
+		this.perfisDaEmpresa = perfisDaEmpresa;
 		this.perfisDosVinculos = perfisDosVinculos;
 		this.acessoDasContas = acessoDasContas;
 		this.contas = contas;
@@ -163,6 +216,12 @@ class ServicoDeUsuarios {
 		String nome = pedido.nome() == null ? "" : pedido.nome().strip();
 		String email = pedido.email() == null ? "" : pedido.email().strip().toLowerCase(Locale.ROOT);
 		Map<String, String> erros = validar(nome, email, acessos);
+		Set<String> doConjunto = codigosDoConjunto();
+		for (Acesso acesso : acessos) {
+			if (!doConjunto.containsAll(acesso.codigos())) {
+				erros.put(chave(acesso), ESCOLHA_UM_PERFIL);
+			}
+		}
 		if (!erros.isEmpty()) {
 			throw ProblemaDeUsuarios.camposInvalidos(erros);
 		}
@@ -214,17 +273,18 @@ class ServicoDeUsuarios {
 		for (Acesso acesso : acessos) {
 			outraEmpresa.executarNa(acesso.empresaId(), () -> {
 				Vinculo vinculo = vinculos.saveAndFlush(new Vinculo(acesso.empresaId(), usuarioId));
-				perfisDosVinculos.definir(vinculo, List.of(acesso.perfil()));
+				perfisDosVinculos.definir(vinculo, acesso.codigos());
 				// RN-19: no histórico da própria empresa, sem a senha.
 				historico.registrar(ENTIDADE, usuarioId, Operacao.CRIACAO,
 						List.of(new Alteracao("nome", null, nome, false), new Alteracao("email", null, email, false),
-								new Alteracao("perfil", null, acesso.perfil(), false)),
+								new Alteracao("perfil", null, String.join(",", acesso.codigos()), false)),
 						Map.of("conta", contaNova ? "nova" : "existente", "evento", contaNova ? CADASTROU : DEU_ACESSO,
-								"perfil", acesso.perfil()));
+								"perfil", String.join(",", acesso.codigos())));
 				return null;
 			});
 			EmpresaResumo empresa = permitidas.get(acesso.empresaId());
-			cadastrados.add(new AcessoCadastrado(empresa.id(), empresa.codigo(), empresa.nome(), acesso.perfil()));
+			cadastrados.add(new AcessoCadastrado(empresa.id(), empresa.codigo(), empresa.nome(),
+					String.join(",", acesso.codigos())));
 		}
 		cadastrados.sort(Comparator.comparing(AcessoCadastrado::nome));
 		return new Resultado(contaNova, nome, email, List.copyOf(cadastrados), senha);
@@ -250,8 +310,8 @@ class ServicoDeUsuarios {
 			erros.put("acessos", "Escolha pelo menos uma empresa");
 		}
 		for (Acesso acesso : acessos) {
-			if (acesso.perfil() == null || !PERFIS.contains(acesso.perfil())) {
-				erros.put(chave(acesso), "Escolha o perfil");
+			if (!perfisValidos(acesso.codigos())) {
+				erros.put(chave(acesso), ESCOLHA_UM_PERFIL);
 			}
 		}
 		return erros;

@@ -126,7 +126,7 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
   await expect(painel.getByRole('heading', { name: 'Novo usuário' })).toBeVisible();
   await expect(painel.locator('li.empresa')).toHaveCount(1);
   await expect(painel.locator('li.empresa')).toContainText('HML');
-  await expect(painel.getByRole('checkbox')).toHaveCount(0);
+  await expect(painel.locator('input[id^=empresa-]')).toHaveCount(0);
 
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
   await expect(painel.getByText('Informe o nome')).toBeVisible();
@@ -134,7 +134,7 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
 
   await painel.getByLabel('Nome').fill('Rafael Toledo');
   await painel.getByLabel('E-mail').fill(`  ${email.replace('rafael', 'Rafael')}  `);
-  await painel.getByLabel('Perfil em Homologação').selectOption({ label: 'Tráfego' });
+  await painel.getByLabel('Tráfego em Homologação', { exact: true }).check();
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
 
   const modal = page.getByRole('dialog', { name: 'Usuário cadastrado' });

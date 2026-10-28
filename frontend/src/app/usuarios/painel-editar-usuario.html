@@ -92,25 +92,25 @@
                   } @else if (marcada(acesso)) {
                     <span class="perfil">
                       @if (acesso.situacao === 'ativo' && !d.perfilEditavel) {
-                        <span class="perfil-fixo">{{ rotuloDoPerfil[acesso.perfil!] }}</span>
+                        <span class="perfil-fixo">{{ rotuloDosPerfis(perfilDe(acesso.empresaId), perfis()) }}</span>
                       } @else {
-                        <select
-                          [attr.aria-label]="'Perfil em ' + acesso.nome"
-                          [attr.aria-invalid]="!!erroDe('acesso.' + acesso.empresaId)"
-                          (change)="escolherPerfil(acesso.empresaId, $event)"
-                        >
-                          <option value="" [selected]="perfilDe(acesso.empresaId) === ''" disabled>
-                            Escolha o perfil
-                          </option>
-                          @for (p of perfis; track p.valor) {
-                            <option
-                              [value]="p.valor"
-                              [selected]="perfilDe(acesso.empresaId) === p.valor"
-                            >
-                              {{ p.rotulo }}
-                            </option>
+                        <span class="perfis" role="group" [attr.aria-label]="'Perfis em ' + acesso.nome">
+                          @for (p of perfis(); track p.codigo) {
+                            <label class="opcao-de-perfil" [class.desabilitada]="bloqueado(perfilDe(acesso.empresaId), p)">
+                              <input
+                                type="checkbox"
+                                [attr.aria-label]="p.nome + ' em ' + acesso.nome"
+                                [checked]="temPerfil(perfilDe(acesso.empresaId), p.codigo)"
+                                [disabled]="bloqueado(perfilDe(acesso.empresaId), p)"
+                                (change)="escolherPerfil(acesso.empresaId, p.codigo, $any($event.target).checked)"
+                              />
+                              {{ p.nome }}
+                            </label>
                           }
-                        </select>
+                          @if (temPerfil(perfilDe(acesso.empresaId), 'administrador')) {
+                            <span class="dica-do-perfil">O Administrador já tem acesso a tudo.</span>
+                          }
+                        </span>
                       }
                       @if (erroDe('acesso.' + acesso.empresaId); as erro) {
                         <span class="erro" role="alert">{{ erro }}</span>

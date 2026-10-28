@@ -249,6 +249,7 @@ describe('Casca do sistema', () => {
     const plataforma = menuDoAcesso(acessoDoMenu('administrador', true)).find((i) => i.rotulo === 'Plataforma')!;
     expect(plataforma.filhos!.map((f) => [f.rotulo, f.rota])).toEqual([
       ['Clientes', '/plataforma/clientes'],
+      ['Perfis', '/plataforma/perfis'],
       ['Admins do sistema', '/plataforma/admins'],
     ]);
     // O admin da empresa continua sem o grupo, mesmo com Configurações.

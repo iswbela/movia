@@ -51,6 +51,22 @@ class ProblemaDosClientes extends RuntimeException {
 		return new ProblemaDosClientes(HttpStatus.NOT_FOUND, "O cliente não tem logo.", Map.of());
 	}
 
+	/** 422 sem campo: a recusa de uma regra (ex.: editar o Administrador, 050b RN-6). */
+	static ProblemaDosClientes recusado(String mensagem) {
+		return new ProblemaDosClientes(HttpStatus.UNPROCESSABLE_CONTENT, mensagem, Map.of());
+	}
+
+	/** 409 do perfil (050b, RN-8). */
+	static ProblemaDosClientes perfilMudou() {
+		return new ProblemaDosClientes(HttpStatus.CONFLICT,
+				"Este perfil mudou enquanto você editava. Abra de novo para ver a versão atual.", Map.of());
+	}
+
+	/** 404: nenhum perfil com este código (050b). */
+	static ProblemaDosClientes perfilNaoEncontrado() {
+		return new ProblemaDosClientes(HttpStatus.NOT_FOUND, "Perfil não encontrado.", Map.of());
+	}
+
 	HttpStatus status() {
 		return status;
 	}

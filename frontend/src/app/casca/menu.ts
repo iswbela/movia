@@ -120,6 +120,8 @@ export const MENU: readonly ItemDoMenu[] = [
     separadorAntes: true,
     filhos: [
       { rotulo: 'Clientes', rota: '/plataforma/clientes' },
+      // Perfis e permissões do conjunto padrão (050b, RN-1): depois de Clientes.
+      { rotulo: 'Perfis', rota: '/plataforma/perfis' },
       { rotulo: 'Admins do sistema', rota: '/plataforma/admins' },
     ],
   },

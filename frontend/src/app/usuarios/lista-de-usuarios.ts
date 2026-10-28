@@ -25,6 +25,7 @@ import {
   PessoaDaEmpresa,
   ROTULO_DO_PERFIL,
   UsuariosService,
+  rotuloDosPerfis,
 } from './usuarios';
 
 const POR_PAGINA = 12;
@@ -62,11 +63,15 @@ export class ListaDeUsuarios implements OnInit {
   private readonly indiceDaPagina = signal(0);
 
   protected readonly rotuloDoPerfil = ROTULO_DO_PERFIL;
+  /** "Tráfego · Manutenção" (050b, RN-12). */
+  protected rotulosDe(p: PessoaDaEmpresa): string {
+    return rotuloDosPerfis(perfisDe(p).join(','));
+  }
   protected readonly dicaSoPeloSuporte = DICA_SO_PELO_SUPORTE;
   protected readonly colunas: { chave: Coluna; rotulo: string }[] = [
     { chave: 'nome', rotulo: 'Nome' },
     { chave: 'email', rotulo: 'E-mail' },
-    { chave: 'perfil', rotulo: 'Perfil' },
+    { chave: 'perfil', rotulo: 'Perfis' },
     { chave: 'situacao', rotulo: 'Situação' },
   ];
 
@@ -78,7 +83,8 @@ export class ListaDeUsuarios implements OnInit {
         valor,
         rotulo: ROTULO_DO_PERFIL[valor],
       })),
-      valoresDo: (p) => [p.perfil],
+      // A pessoa aparece em cada perfil que tem (050b, RN-12).
+      valoresDo: (p) => perfisDe(p),
     },
     {
       chave: 'situacao',
@@ -281,9 +287,15 @@ function valorDaColuna(p: PessoaDaEmpresa, coluna: Coluna): string {
     case 'email':
       return p.email;
     case 'perfil':
-      return ROTULO_DO_PERFIL[p.perfil];
+      // Ordena pelo primeiro rótulo (050b, RN-12).
+      return ROTULO_DO_PERFIL[perfisDe(p)[0] as CodigoDoPerfil] ?? perfisDe(p)[0];
     case 'situacao':
       // Ativo antes de Desativado (010, RN-2).
       return p.ativo ? '0' : '1';
   }
+}
+
+/** Os perfis da pessoa na empresa da sessão (050b); as respostas de antes só traziam um. */
+function perfisDe(p: PessoaDaEmpresa): string[] {
+  return p.perfis?.length ? p.perfis : [p.perfil];
 }

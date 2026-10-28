@@ -6,7 +6,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SessaoService } from '../nucleo/sessao';
 import { ModalUsuarioCadastrado } from './modal-usuario-cadastrado';
 import { PainelDoUsuario } from './painel-do-usuario';
-import { EmpresaParaCadastro, ResultadoDoCadastro } from './usuarios';
+import {
+  CodigoDoPerfil,
+  EmpresaParaCadastro,
+  ROTULO_DO_PERFIL,
+  ResultadoDoCadastro,
+} from './usuarios';
 import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const IML: EmpresaParaCadastro = { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' };
@@ -78,9 +83,7 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
   }
 
   async function escolherPerfil(nome: string, perfil: string) {
-    const select = linha(nome).querySelector('select')!;
-    select.value = perfil;
-    select.dispatchEvent(new Event('change'));
+    escolherNasCaixas(linha(nome).querySelector('.perfis')!, perfil);
     await atualizar();
   }
 
@@ -103,20 +106,21 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     expect(tela.querySelector('h2')!.textContent).toBe('Novo usuário');
     expect(tela.querySelectorAll('li.empresa')).toHaveLength(1);
     expect(linha('Irmãos Lessa').textContent).toContain('IML');
-    expect(tela.querySelector('input[type=checkbox]')).toBeNull();
+    expect(
+      Array.from(tela.querySelectorAll('input[type=checkbox]')).filter((c) => !c.closest('.perfis')),
+    ).toHaveLength(0);
     expect(tela.querySelector('input[type=search]')).toBeNull();
-    const opcoes = Array.from(linha('Irmãos Lessa').querySelectorAll('option')).map((o) =>
+    const opcoes = Array.from(linha('Irmãos Lessa').querySelectorAll('.opcao-de-perfil')).map((o) =>
       o.textContent!.trim(),
     );
     expect(opcoes).toEqual([
-      'Escolha o perfil',
       'Administrador',
       'Diretor',
       'Administrativo',
       'Tráfego',
       'Manutenção',
     ]);
-    expect(linha('Irmãos Lessa').querySelector('select')!.value).toBe('');
+    expect(marcadosNasCaixas(linha('Irmãos Lessa').querySelector('.perfis')!)).toBe('');
   });
 
   it('CA-8: salva nome e e-mail normalizados e fecha com o resultado', async () => {
@@ -129,7 +133,7 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     expect(req.request.body).toEqual({
       nome: 'Rafael Toledo',
       email: 'rafael.toledo@exemplo.com.br',
-      acessos: [{ empresaId: 'e1', perfil: 'trafego' }],
+      acessos: [{ empresaId: 'e1', perfil: 'trafego', perfis: ['trafego'] }],
     });
     const resultado: ResultadoDoCadastro = {
       contaNova: true,
@@ -147,7 +151,7 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     await salvar();
     expect(erro('Nome')).toBe('Informe o nome');
     expect(erro('E-mail')).toBe('Informe o e-mail');
-    expect(linha('Irmãos Lessa').querySelector('.erro')!.textContent).toBe('Escolha o perfil');
+    expect(linha('Irmãos Lessa').querySelector('.erro')!.textContent).toBe('Escolha pelo menos um perfil');
     expect(texto()).toContain('Corrija os campos marcados para continuar.');
     await digitar('E-mail', 'rafael@');
     expect(erro('E-mail')).toBe('Informe um e-mail válido.');
@@ -163,7 +167,7 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     expect(
       linha('Irmãos Lessa').querySelector<HTMLInputElement>('input[type=checkbox]')!.checked,
     ).toBe(true);
-    expect(linha('Expresso Vale Sereno').querySelector('select')).toBeNull();
+    expect(linha('Expresso Vale Sereno').querySelector('.perfis')).toBeNull();
 
     const busca = tela.querySelector<HTMLInputElement>('input[type=search]')!;
     busca.value = 'pedra';
@@ -188,9 +192,9 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     await escolherPerfil('Viação Ipê Dourado', 'trafego');
     await salvar();
     expect(http.expectOne('/api/usuarios').request.body.acessos).toEqual([
-      { empresaId: 'e1', perfil: 'manutencao' },
-      { empresaId: 'e3', perfil: 'administrador' },
-      { empresaId: 'e2', perfil: 'trafego' },
+      { empresaId: 'e1', perfil: 'manutencao', perfis: ['manutencao'] },
+      { empresaId: 'e3', perfil: 'administrador', perfis: ['administrador'] },
+      { empresaId: 'e2', perfil: 'trafego', perfis: ['trafego'] },
     ]);
   });
 
@@ -203,7 +207,7 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     expect(texto()).toContain('Escolha pelo menos uma empresa');
     await marcar('Rota Quaresmeira', true);
     await salvar();
-    expect(linha('Rota Quaresmeira').querySelector('.erro')!.textContent).toBe('Escolha o perfil');
+    expect(linha('Rota Quaresmeira').querySelector('.erro')!.textContent).toBe('Escolha pelo menos um perfil');
     http.expectNone('/api/usuarios');
   });
 
@@ -278,3 +282,26 @@ describe('Modal "Usuário cadastrado" (demanda 008)', () => {
     expect(tela.querySelector('.copiar')!.textContent!.trim()).toBe('Copiada');
   });
 });
+
+/** Escolhe um perfil só nas caixas da empresa (050b): desmarca os outros e marca este, como o seletor de antes. */
+function escolherNasCaixas(grupo: Element, perfil: string): void {
+  const caixas = Array.from(grupo.querySelectorAll<HTMLInputElement>('input[type=checkbox]'));
+  for (const caixa of caixas) {
+    const deste = caixa.getAttribute('aria-label')!.startsWith(`${ROTULO_DO_PERFIL[perfil as CodigoDoPerfil]} em `);
+    if (caixa.checked !== deste && !caixa.disabled) {
+      caixa.checked = deste;
+      caixa.dispatchEvent(new Event('change'));
+    }
+  }
+}
+
+/** Os códigos marcados nas caixas da empresa, separados por vírgula ('' = nenhum). */
+function marcadosNasCaixas(grupo: Element): string {
+  return Array.from(grupo.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))
+    .filter((c) => c.checked)
+    .map((c) => {
+      const rotulo = c.getAttribute('aria-label')!.split(' em ')[0];
+      return Object.entries(ROTULO_DO_PERFIL).find(([, r]) => r === rotulo)![0];
+    })
+    .join(',');
+}

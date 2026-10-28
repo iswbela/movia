@@ -43,7 +43,11 @@ class UsuariosController {
 	 */
 	record PessoaDaEmpresa(UUID id, String nome, String email, String perfil, boolean voce,
 			boolean aguardandoPrimeiroAcesso, String gerarSenha, boolean ativo, Instant desativadoEm,
-			boolean podeDesativar) {
+			boolean podeDesativar, List<String> perfis) {
+	}
+
+	/** Um perfil que os painéis oferecem (050b, RN-9): os da gestão, na ordem da lista de perfis. */
+	record PerfilDoCadastro(String codigo, String nome, boolean administrador) {
 	}
 
 	/** @param motivo texto livre, obrigatório, até 200 caracteres (RN-12 e RN-13 da 010) */
@@ -67,8 +71,11 @@ class UsuariosController {
 	record EmpresaParaCadastro(UUID id, String codigo, String nome) {
 	}
 
-	/** @param escolhe admin do sistema: caixa de seleção em cada empresa e a busca (RN-9) */
-	record EmpresasParaCadastro(boolean escolhe, List<EmpresaParaCadastro> empresas) {
+	/**
+	 * @param escolhe admin do sistema: caixa de seleção em cada empresa e a busca (RN-9)
+	 * @param perfis os perfis que o painel oferece em cada empresa (050b, RN-9)
+	 */
+	record EmpresasParaCadastro(boolean escolhe, List<EmpresaParaCadastro> empresas, List<PerfilDoCadastro> perfis) {
 	}
 
 	private final ServicoDeUsuarios servico;
@@ -89,14 +96,14 @@ class UsuariosController {
 						case PODE -> "liberado";
 						case SO_PELO_SUPORTE -> "suporte";
 						case PROPRIA_CONTA -> "nao";
-					}, p.vinculoAtivo(), p.desativadoEm(), QuemEditaUsuario.mudaOPerfilEDesativa(eu, p.id())))
+					}, p.vinculoAtivo(), p.desativadoEm(), QuemEditaUsuario.mudaOPerfilEDesativa(eu, p.id()), p.perfis()))
 			.toList();
 	}
 
 	/** Dados do painel "Editar" (demanda 010, RN-5 a RN-8). */
 	@GetMapping("/{id}")
 	EdicaoDeUsuarios.Painel painel(@PathVariable UUID id) {
-		return edicao.painel(id);
+		return edicao.painel(id).comPerfis(servico.perfisDoCadastro());
 	}
 
 	/** Salva o nome e os acessos (demanda 010, RN-11): devolve quantas mudanças entraram no histórico. */
@@ -136,13 +143,19 @@ class UsuariosController {
 		return servico.gerarSenhaProvisoria(id);
 	}
 
+	/** Os perfis que os painéis oferecem: o conjunto é o mesmo em todos os clientes (050b, RN-2 e RN-9). */
+	@GetMapping("/perfis")
+	List<PerfilDoCadastro> perfis() {
+		return servico.perfisDoCadastro();
+	}
+
 	@GetMapping("/empresas")
 	EmpresasParaCadastro empresas() {
 		return new EmpresasParaCadastro(servico.escolheEmpresas(),
 				servico.empresasParaCadastro()
 					.stream()
 					.map(e -> new EmpresaParaCadastro(e.id(), e.codigo(), e.nome()))
-					.toList());
+					.toList(), servico.perfisDoCadastro());
 	}
 
 	@PostMapping

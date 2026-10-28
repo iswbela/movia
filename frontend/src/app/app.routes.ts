@@ -232,6 +232,13 @@ export const routes: Routes = [
         loadComponent: () => import('./plataforma/ficha-do-cliente').then((m) => m.FichaDoCliente),
       },
       {
+        // Perfis e permissões do conjunto padrão (050b); só para o admin do sistema.
+        path: 'plataforma/perfis',
+        title: 'Perfis · Movia',
+        loadComponent: () =>
+          import('./plataforma/perfis-da-plataforma').then((m) => m.PerfisDaPlataforma),
+      },
+      {
         path: 'plataforma/admins',
         title: 'Admins do sistema · Movia',
         loadComponent: () => import('./plataforma/admins-do-sistema').then((m) => m.AdminsDoSistema),

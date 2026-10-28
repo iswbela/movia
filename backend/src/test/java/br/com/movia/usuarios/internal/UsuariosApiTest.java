@@ -176,7 +176,7 @@ class UsuariosApiTest extends TesteIntegrado {
 		// Nada das outras empresas: só o selo, a situação nesta empresa e o que o menu "⋯" oferece
 		// (009, RN-6 e RN-8; 010, RN-2 e RN-4).
 		assertThat(itens).allSatisfy(item -> assertThat(item.keySet()).containsOnly("id", "nome", "email", "perfil", "voce",
-				"aguardandoPrimeiroAcesso", "gerarSenha", "ativo", "desativadoEm", "podeDesativar"));
+				"aguardandoPrimeiroAcesso", "gerarSenha", "ativo", "desativadoEm", "podeDesativar", "perfis"));
 	}
 
 	private void desativarVinculo(UUID empresa, UUID usuario) throws Exception {
@@ -279,7 +279,7 @@ class UsuariosApiTest extends TesteIntegrado {
 		for (String perfil : List.of("motorista", "cliente", "chefe", "")) {
 			MockHttpServletResponse r = cadastrar(marcela, "Rafael", email("rafael"), lessa.toString(), perfil);
 			assertThat(r.getStatus()).as(perfil).isEqualTo(422);
-			assertThat(json(r, "$.erros['acesso." + lessa + "']")).isEqualTo("Escolha o perfil");
+			assertThat(json(r, "$.erros['acesso." + lessa + "']")).isEqualTo("Escolha pelo menos um perfil");
 		}
 		assertThat(BancoComoDono.idDoUsuario(email("rafael"))).isNull();
 
@@ -364,7 +364,7 @@ class UsuariosApiTest extends TesteIntegrado {
 			.isEqualTo("Escolha pelo menos uma empresa");
 		MockHttpServletResponse semPerfil = chamar(equipe, post("/api/usuarios"), """
 				{"nome": "Bruna", "email": "%s", "acessos": [{"empresaId": "%s"}]}""".formatted(email("bruna"), rota));
-		assertThat(json(semPerfil, "$.erros['acesso." + rota + "']")).isEqualTo("Escolha o perfil");
+		assertThat(json(semPerfil, "$.erros['acesso." + rota + "']")).isEqualTo("Escolha pelo menos um perfil");
 	}
 
 	@Test

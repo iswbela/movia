@@ -188,7 +188,7 @@ describe('Lista de usuários (demanda 008)', () => {
     (fixture.componentInstance as unknown as { limparTudo(): void }).limparTudo();
     await atualizar();
     Array.from(tela.querySelectorAll<HTMLButtonElement>('th button'))
-      .find((b) => b.textContent!.includes('Perfil'))!
+      .find((b) => b.textContent!.includes('Perfis'))!
       .click();
     await atualizar();
     expect(nomes()[0]).toBe('Marcela Bastos');

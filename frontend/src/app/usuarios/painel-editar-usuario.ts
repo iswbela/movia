@@ -9,13 +9,17 @@ import {
   DICA_DO_EMAIL,
   DICA_NOME_SO_PELO_SUPORTE,
   EntradaDoHistorico,
-  PERFIS_DO_CADASTRO,
+  PERFIS_PADRAO_DO_CADASTRO,
   PainelDeEdicao,
+  PerfilDoCadastro,
   PessoaDaEmpresa,
   ROTULO_DO_PERFIL,
   ResultadoDaEdicao,
   UsuariosService,
   linhasDaEntrada,
+  marcarPerfil,
+  rotuloDosPerfis,
+  temPerfil,
 } from './usuarios';
 
 export const FALHA_AO_SALVAR =
@@ -44,10 +48,15 @@ export class PainelEditarUsuario implements OnInit {
 
   protected readonly dicaDoEmail = DICA_DO_EMAIL;
   protected readonly dicaDoNome = DICA_NOME_SO_PELO_SUPORTE;
-  protected readonly perfis = PERFIS_DO_CADASTRO.map((valor) => ({
-    valor,
-    rotulo: ROTULO_DO_PERFIL[valor],
-  }));
+  /** Os perfis oferecidos em cada empresa (050b, RN-9): os da API; sem eles, os padrão. */
+  protected readonly perfis = signal<readonly PerfilDoCadastro[]>(PERFIS_PADRAO_DO_CADASTRO);
+  protected readonly temPerfil = temPerfil;
+  protected readonly rotuloDosPerfis = rotuloDosPerfis;
+
+  /** Com o Administrador marcado, os outros ficam desmarcados e desabilitados (050b, RN-10). */
+  protected bloqueado(marcados: string, p: PerfilDoCadastro): boolean {
+    return !p.administrador && temPerfil(marcados, 'administrador');
+  }
   protected readonly rotuloDoPerfil = ROTULO_DO_PERFIL;
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
@@ -86,7 +95,7 @@ export class PainelEditarUsuario implements OnInit {
     }
     for (const [empresaId, perfil] of this.escolhas()) {
       if (!perfil) {
-        erros[`acesso.${empresaId}`] = 'Escolha o perfil';
+        erros[`acesso.${empresaId}`] = 'Escolha pelo menos um perfil';
       }
     }
     return erros;
@@ -102,13 +111,16 @@ export class PainelEditarUsuario implements OnInit {
     this.estado.set('carregando');
     this.servico.painel(this.pessoa.id).subscribe({
       next: (dados) => {
+        if (dados.perfis?.length) {
+          this.perfis.set(dados.perfis);
+        }
         this.dados.set(dados);
         this.nome.set(dados.nome);
         this.escolhas.set(
           new Map(
             dados.acessos
               .filter((a) => a.situacao === 'ativo')
-              .map((a) => [a.empresaId, a.perfil ?? ''] as const),
+              .map((a) => [a.empresaId, (a.perfis?.length ? a.perfis : a.perfil ? [a.perfil] : []).join(',')] as const),
           ),
         );
         this.estado.set('pronto');
@@ -155,8 +167,8 @@ export class PainelEditarUsuario implements OnInit {
     this.falha.set(null);
   }
 
-  protected escolherPerfil(empresaId: string, evento: Event): void {
-    const perfil = (evento.target as HTMLSelectElement).value;
+  protected escolherPerfil(empresaId: string, codigo: string, marcar: boolean): void {
+    const perfil = marcarPerfil(this.escolhas().get(empresaId) ?? '', codigo, marcar);
     this.escolhas.set(new Map([...this.escolhas(), [empresaId, perfil]]));
     this.limparErrosDoServidor((chave) => chave === `acesso.${empresaId}`);
     this.falha.set(null);
@@ -188,7 +200,8 @@ export class PainelEditarUsuario implements OnInit {
         nome: this.nome().trim(),
         acessos: [...this.escolhas()].map(([empresaId, perfil]) => ({
           empresaId,
-          perfil,
+          perfil: perfil.split(',')[0],
+          perfis: perfil.split(','),
           versao: versoes.get(empresaId) ?? null,
         })),
       })

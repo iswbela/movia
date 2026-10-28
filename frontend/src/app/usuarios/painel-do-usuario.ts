@@ -9,10 +9,13 @@ import { SessaoService } from '../nucleo/sessao';
 import {
   EMAIL,
   EmpresaParaCadastro,
-  PERFIS_DO_CADASTRO,
-  ROTULO_DO_PERFIL,
+  PERFIS_PADRAO_DO_CADASTRO,
+  PerfilDoCadastro,
   ResultadoDoCadastro,
   UsuariosService,
+  marcarPerfil,
+  rotuloDosPerfis,
+  temPerfil,
 } from './usuarios';
 
 type Campo = 'nome' | 'email';
@@ -36,10 +39,15 @@ export class PainelDoUsuario implements OnInit {
   private readonly servico = inject(UsuariosService);
   private readonly empresaDaSessao = inject(SessaoService).sessao()?.empresa?.id;
 
-  protected readonly perfis = PERFIS_DO_CADASTRO.map((valor) => ({
-    valor,
-    rotulo: ROTULO_DO_PERFIL[valor],
-  }));
+  /** Os perfis oferecidos em cada empresa (050b, RN-9): os da API; sem eles, os padrão. */
+  protected readonly perfis = signal<readonly PerfilDoCadastro[]>(PERFIS_PADRAO_DO_CADASTRO);
+  protected readonly temPerfil = temPerfil;
+  protected readonly rotuloDosPerfis = rotuloDosPerfis;
+
+  /** Com o Administrador marcado, os outros ficam desmarcados e desabilitados (050b, RN-10). */
+  protected bloqueado(marcados: string, p: PerfilDoCadastro): boolean {
+    return !p.administrador && temPerfil(marcados, 'administrador');
+  }
 
   protected readonly form = inject(NonNullableFormBuilder).group({ nome: '', email: '' });
   private readonly valores = toSignal(this.form.valueChanges, {
@@ -89,7 +97,7 @@ export class PainelDoUsuario implements OnInit {
     }
     for (const [empresaId, perfil] of this.marcadas()) {
       if (!perfil) {
-        erros[`acesso.${empresaId}`] = 'Escolha o perfil';
+        erros[`acesso.${empresaId}`] = 'Escolha pelo menos um perfil';
       }
     }
     return erros;
@@ -108,8 +116,11 @@ export class PainelDoUsuario implements OnInit {
     this.carregando.set(true);
     this.falhaAoCarregar.set(false);
     this.servico.empresas().subscribe({
-      next: ({ escolhe, empresas }) => {
+      next: ({ escolhe, empresas, perfis }) => {
         this.empresas.set(empresas);
+        if (perfis?.length) {
+          this.perfis.set(perfis);
+        }
         this.escolheEmpresas.set(escolhe);
         // A empresa da sessão vem marcada; para o admin da empresa, é a única (RN-9).
         const daSessao =
@@ -171,8 +182,8 @@ export class PainelDoUsuario implements OnInit {
     this.alternar(empresaId, (evento.target as HTMLInputElement).checked);
   }
 
-  protected escolherPerfil(empresaId: string, evento: Event): void {
-    const perfil = (evento.target as HTMLSelectElement).value;
+  protected escolherPerfil(empresaId: string, codigo: string, marcar: boolean): void {
+    const perfil = marcarPerfil(this.marcadas().get(empresaId) ?? '', codigo, marcar);
     this.marcadas.set(new Map([...this.marcadas(), [empresaId, perfil]]));
     this.limparErrosDoServidor((chave) => chave === `acesso.${empresaId}`);
     this.falha.set(null);
@@ -201,7 +212,11 @@ export class PainelDoUsuario implements OnInit {
       .cadastrar({
         nome: nome.trim(),
         email: email.trim().toLowerCase(),
-        acessos: [...this.marcadas()].map(([empresaId, perfil]) => ({ empresaId, perfil })),
+        acessos: [...this.marcadas()].map(([empresaId, perfil]) => ({
+          empresaId,
+          perfil: perfil.split(',')[0],
+          perfis: perfil.split(','),
+        })),
       })
       .subscribe({
         next: (resultado) => this.dialogo.close(resultado),
