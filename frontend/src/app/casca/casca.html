@@ -3,7 +3,7 @@
     <mv-sem-permissao (sair)="sair()" />
   } @else {
     <div class="casca">
-      <aside class="lateral" (scroll)="fecharGrupo()">
+      <aside class="lateral" (scroll)="acompanharRolagem()">
         @if (s.empresa; as empresa) {
           @if (s.logo && s.logo !== logoQueFalhou()) {
             <!-- Com logo (035, RN-6): só o logo, com 36 px de altura; sem ele, o selo com o código e o nome. -->

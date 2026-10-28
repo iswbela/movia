@@ -1,7 +1,7 @@
 ---
 id: 057
 titulo: Abrir os submenus como painel flutuante animado, dar respiro ao logo do Movia e abrir as notificações no sino
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [038, 033a]
 telas: ["Casca: menu lateral e topo (038; design do sistema, ADR-011)", "Sem design: painel flutuante do grupo e menu do sino, no padrão do menu do nome (038)"]
@@ -98,7 +98,40 @@ Massa da HML (alertas de documento, preventiva e avisos do seed); Sr. Lessa (Dir
 - **Testes:** unitários na casca e no menu do sino (cada CA citado) e e2e `casca-057.spec.ts` (CA-1 a CA-14 com o seed); ajuste dos testes que esperavam o grupo dentro do menu e o sino como link.
 - **Riscos:** conflito em `casca.*` com a trilha 1 (só mexo no menu lateral e no sino); e2e de outras telas que clicavam em `a.sino` ou `aside a.subitem`.
 ## Notas do dev
+**Como testar à mão** (seed local, 1440 px): entrar como `diretor.lessa@exemplo.com.br` e clicar em "Operação": o painel abre à direita, com "Operação" no título; "Viagens" não sai do lugar. Esc fecha e devolve o foco; clicar fora fecha; Enter no grupo leva o foco ao primeiro subitem, setas andam, Tab fecha. Em `/fadiga`, "Operação" fica em destaque e o painel marca "Fadiga". Como `equipe.movia@exemplo.com.br` (HML), "Operação" e "Plataforma" se alternam; numa janela baixa, o logo fica a 32 px do último item. O sino abre "Notificações" sem sair da tela; a linha e "Acessar notificações" levam ao destino e fecham o menu.
+
+**Testes por CA**
+- CA-1: `casca-057.spec.ts` (unitário) "CA-1/RN-1 …" (2 testes); e2e `casca-057.spec.ts` "CA-1, CA-2, CA-3, CA-5 e CA-6 …".
+- CA-2: e2e "CA-1, CA-2, …" (duração entre 150 e 200 ms no estilo calculado) e "CA-2: com reduzir movimento …".
+- CA-3: unitários "CA-3/RN-3 …" (3 testes); e2e "CA-1, CA-2, CA-3, …".
+- CA-4: unitário "CA-4/RN-3 …"; e2e "CA-4: com Operação aberto, Plataforma …".
+- CA-5: unitários "CA-5/RN-4 …" (2 testes); e2e "CA-1, …, CA-5 …".
+- CA-6: unitário "CA-6/RN-5 …"; e2e "CA-1, …, CA-6".
+- CA-7: e2e "057 CA-7: celular (390 px)"; `barra-inferior.spec.ts` continua passando.
+- CA-8: e2e "057 CA-8: respiro do logo".
+- CA-9: `menu-do-sino.spec.ts` "CA-9/RN-8 …" e "CA-9: com mais de 10 …"; e2e "CA-9, CA-11 e CA-14 …".
+- CA-10: unitário "CA-10/RN-9 …"; e2e "CA-10: numa janela de 600 px …".
+- CA-11: unitários "CA-11/RN-10 …" e "CA-11: Acessar notificações …"; e2e "CA-9, CA-11 e CA-14 …".
+- CA-12: unitários "CA-12/RN-11 …" (2 testes); e2e "CA-12: com a API falhando …".
+- CA-13: unitário "CA-13/RN-13 …" (a mesma consulta `GET /api/alertas`); e2e "CA-13: a manutenção não vê linha de documento de motorista".
+- CA-14: unitários "CA-14/RN-12 …" e "CA-14: Esc com o foco ainda no sino …"; e2e "CA-9, CA-11 e CA-14 …".
+
+**Decisões**
+- [DECISÃO] O painel do grupo é branco, no padrão do menu do nome (038), como diz a linha "Sem design" da demanda; o subitem atual fica em vermelho-claro.
+- [DECISÃO] O painel fica no DOM o tempo todo e abre e fecha por classe (180 ms ao abrir, 120 ms ao fechar), para a animação valer nos dois sentidos; fechado, fica `inert` e `aria-hidden`.
+- [DECISÃO] O grupo fica em destaque sempre que a página é de um subitem dele (com o painel fechado), e não só "aberto com a página dentro" (038 RN-3), porque o painel agora fecha ao navegar.
+- [DECISÃO] Tab no painel fecha e vai ao item do menu depois do grupo; Shift+Tab volta ao grupo. Home e End vão ao primeiro e ao último subitem.
+- [DECISÃO] O selo do prazo no menu do sino é traduzido do texto da tela Alertas ("venceu há 6 dias" → "Venceu há 6 dias", "9 dias" → "Vence em 9 dias", "faltam 420 km" → "Vence em 420 km", "sem data — completar" → "Sem data"); no aviso, a situação como vem.
+- [DECISÃO] O total do cabeçalho do menu é o tamanho da lista lida ao abrir, e atualiza o número do sino, para os dois baterem (CA-9).
+- [DECISÃO] Na linha de preventiva sem OS, o destino é o plano na ficha do ônibus ("Ver plano" da tela Alertas), porque "Gerar OS" é uma ação, não um destino.
+- [DECISÃO] O e2e do CA-12 simula a empresa sem alertas com a resposta vazia da API (a mesma que o servidor dá a uma empresa sem alertas); o estado vazio também tem teste unitário.
+- O sino virou componente próprio (`casca/menu-do-sino.*`), para não mexer no menu do nome, que a trilha 1 muda na 050f.
+
+**Débitos**
+- Nenhum.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Lint, testes unitários (1.270), build e os e2e das telas tocadas (`casca-057`, `casca-038`, `alertas`, `escala`, `plataforma`, `entrar`, `fadiga`) verdes na branch.

@@ -196,6 +196,13 @@ export class Casca implements OnInit {
     );
   }
 
+  /** Com o menu lateral rolando, o painel acompanha o grupo (057 RN-1). */
+  protected acompanharRolagem(): void {
+    if (this.grupoAberto() !== null && this.botaoDoGrupo) {
+      this.posicionarPainel(this.botaoDoGrupo, this.painelDoGrupo()?.nativeElement.offsetHeight ?? null);
+    }
+  }
+
   protected fecharGrupo(): void {
     this.grupoAberto.set(null);
   }

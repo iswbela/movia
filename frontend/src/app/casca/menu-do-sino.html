@@ -47,7 +47,7 @@
           <div class="estado-do-sino" role="alert">
             <p>Não foi possível carregar as notificações.</p>
             <!-- Botão comum, não item do menu: tentar de novo não fecha o menu. -->
-            <button #tentar type="button" class="tentar" (click)="carregar()">
+            <button #tentar type="button" class="tentar" (click)="tentarDeNovo()">
               Tentar de novo
             </button>
           </div>
@@ -91,7 +91,7 @@
     </div>
 
     <div class="rodape-do-sino">
-      <a class="acessar" cdkMenuItem routerLink="/alertas">Acessar notificações</a>
+      <a #acessar class="acessar" cdkMenuItem routerLink="/alertas">Acessar notificações</a>
     </div>
   </div>
 </ng-template>

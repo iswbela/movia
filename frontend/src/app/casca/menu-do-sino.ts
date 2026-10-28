@@ -132,6 +132,7 @@ export class MenuDoSino {
 
   private readonly botao = viewChild.required<ElementRef<HTMLButtonElement>>('botao');
   private readonly tentar = viewChild<ElementRef<HTMLButtonElement>>('tentar');
+  private readonly acessar = viewChild<ElementRef<HTMLAnchorElement>>('acessar');
   private readonly menu = viewChild(CdkMenu);
   private readonly gatilho = viewChild.required(CdkMenuTrigger);
   /** Cada abertura descarta a resposta de uma leitura anterior. */
@@ -185,6 +186,17 @@ export class MenuDoSino {
         }
       },
     });
+  }
+
+  /**
+   * "Tentar de novo" some enquanto lê: antes, o foco passa ao rodapé, porque o menu do CDK fecha quando o foco sai
+   * dele (RN-11).
+   */
+  protected tentarDeNovo(): void {
+    if (this.documento.activeElement === this.tentar()?.nativeElement) {
+      this.acessar()?.nativeElement.focus();
+    }
+    this.carregar();
   }
 
   /** Esc com o foco ainda no sino (antes de a lista chegar) também fecha (RN-12). */
