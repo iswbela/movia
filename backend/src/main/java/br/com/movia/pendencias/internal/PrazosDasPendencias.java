@@ -17,7 +17,8 @@ import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.documentos.AcompanhamentoDosPrazos;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.PrazosDosAlertas;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 
 /**
  * As pendências de prazo gravadas (017b): as abertas de cada fonte, abrir e encerrar, na transação de quem
@@ -123,7 +124,7 @@ class PrazosDasPendencias implements AcompanhamentoDosPrazos {
 	 * Patrícia Moura". A manutenção não recebe as de motorista (016b, RN-15).
 	 */
 	@Override
-	public Map<UUID, Acompanhamento> abertos(Perfil perfil) {
+	public Map<UUID, Acompanhamento> abertos(Acesso acesso) {
 		return transacao.execute(s -> {
 			Map<UUID, Acompanhamento> chips = new LinkedHashMap<>();
 			jdbc.sql("""
@@ -131,7 +132,7 @@ class PrazosDasPendencias implements AcompanhamentoDosPrazos {
 					       p.responsavel_papel, p.responsavel_nome
 					  from movia.pendencia p
 					 where p.tipo = 'prazo' and p.status in ('aberta', 'em_andamento')"""
-					+ (perfil == Perfil.MANUTENCAO ? " and p.motorista_id is null" : ""))
+					+ (acesso.pode(Permissao.ACESSAR_OPERADORES) ? "" : " and p.motorista_id is null"))
 				.query((rs, i) -> {
 					String status = rs.getString("status");
 					String pessoa = rs.getString("responsavel_nome");

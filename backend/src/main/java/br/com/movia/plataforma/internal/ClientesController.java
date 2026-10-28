@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.plataforma.internal.ServicoDeClientes.AcaoDoLogo;
 import br.com.movia.plataforma.internal.ServicoDeClientes.Cliente;
 
@@ -30,7 +31,7 @@ import br.com.movia.plataforma.internal.ServicoDeClientes.Cliente;
  */
 @RestController
 @RequestMapping("/api/plataforma/clientes")
-@PreAuthorize("hasRole('ADMIN_DO_SISTEMA')")
+@PreAuthorize(Pode.ADMIN_MOVIA)
 class ClientesController {
 
 	/**

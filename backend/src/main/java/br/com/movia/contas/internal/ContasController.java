@@ -8,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import br.com.movia.empresas.Pode;
 
 /**
  * Contas a pagar e a receber só para ver (demanda 027): o resumo e as contas dos próximos 30 dias, das duas
@@ -16,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/contas")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO')")
+@PreAuthorize(Pode.ACESSAR_FINANCEIRO)
 class ContasController {
 
 	private final ServicoDeContas servico;

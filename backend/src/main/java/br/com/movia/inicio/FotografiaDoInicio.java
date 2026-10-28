@@ -3,11 +3,11 @@ package br.com.movia.inicio;
 import java.time.Instant;
 import java.util.List;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 import br.com.movia.inicio.ContribuicaoDoInicio.Severidade;
 
 /**
- * O Início de um perfil num instante, sem sessão, para o resumo diário (020, RN-4; ampliação da ADR-027). Usa as
+ * O Início de um acesso (perfis e permissões, 050a) num instante, sem sessão, para o resumo diário (020, RN-4; ampliação da ADR-027). Usa as
  * mesmas contribuições do {@code GET /api/inicio}: um número só em todas as telas. Roda na empresa do contexto
  * (precisa de transação com empresa, como num job) e já sai sem dado sensível (RN-6).
  */
@@ -18,7 +18,7 @@ public interface FotografiaDoInicio {
 	 * (Viagens de hoje, Frota e Vencimentos) que o perfil vê e que já tem dono. Ficam fora os cartões "em breve",
 	 * "Agora na operação" (às 05:00 não diz nada) e o "Diário de hoje".
 	 */
-	Fotografia fotografar(Perfil perfil, Instant agora);
+	Fotografia fotografar(Acesso acesso, Instant agora);
 
 	/**
 	 * @param empresa nome da empresa no instante da fotografia

@@ -9,12 +9,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.passageiros.PassageirosDaEmpresa;
 
 /** Passageiros (demanda 022), só leitura, para os mesmos perfis de Clientes e contratos (RN-3). */
 @RestController
 @RequestMapping("/api/passageiros")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+@PreAuthorize(Pode.ACESSAR_CLIENTES)
 class PassageirosController {
 
 	private final PassageirosDaEmpresa passageiros;

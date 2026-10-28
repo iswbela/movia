@@ -14,7 +14,7 @@ import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.DonosComDocumentos;
 import br.com.movia.documentos.FonteDeAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 
 /**
  * Os alertas que um perfil vê numa data, calculados na leitura: os de documento (016a, RN-1 a RN-5),
@@ -87,12 +87,12 @@ class PainelDeAlertas {
 	 * mais nova (os "sem data" por último, que estão no grupo próprio), e os das outras fontes, que a
 	 * gestão inteira vê (017a, RN-9).
 	 */
-	Painel montar(Perfil perfil, LocalDate hoje) {
+	Painel montar(Acesso acesso, LocalDate hoje) {
 		List<AlertaDoDono> todos = new ArrayList<>();
 		int critico = FaixasDeSeveridade.PADRAO.getCriticoDias();
 		int atencao = FaixasDeSeveridade.PADRAO.getAtencaoDias();
 		for (DonosComDocumentos d : donos) {
-			if (!d.perfis().contains(perfil)) {
+			if (!acesso.gestao() || !d.exige().stream().allMatch(acesso::pode)) {
 				continue;
 			}
 			Map<UUID, String> ativos = d.ativos();
@@ -108,7 +108,7 @@ class PainelDeAlertas {
 			.thenComparing(AlertaDoDono::texto));
 		List<AlertaDeFonte> outros = new ArrayList<>();
 		for (FonteDeAlertas f : fontes) {
-			f.alertas(perfil, hoje).forEach(a -> outros.add(new AlertaDeFonte(f.categoria(), a)));
+			f.alertas(acesso, hoje).forEach(a -> outros.add(new AlertaDeFonte(f.categoria(), a)));
 		}
 		return new Painel(List.copyOf(todos), List.copyOf(outros), critico, atencao);
 	}

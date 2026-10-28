@@ -24,7 +24,7 @@ class ManutencaoNoInicio implements ContribuicaoDoInicio {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		if (!LugaresDoInicio.GESTAO.contains(pedido.perfil())) {
+		if (!LugaresDoInicio.ve(LugaresDoInicio.GESTAO, pedido.acesso())) {
 			return Contribuicao.VAZIA;
 		}
 		List<Fato> diario = servico.abertasNoDia(pedido.hoje()).stream().map(ManutencaoNoInicio::fato).toList();

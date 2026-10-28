@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.escala.TrocasNaEscala;
 import br.com.movia.viagens.RecusaNaViagem;
 
@@ -28,7 +29,7 @@ import br.com.movia.viagens.RecusaNaViagem;
  */
 @RestController
 @RequestMapping("/api/escala")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+@PreAuthorize(Pode.ACESSAR_ESCALA)
 class EscalaController {
 
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
@@ -72,7 +73,7 @@ class EscalaController {
 	}
 
 	@PostMapping("/trocas")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.ALTERAR_ESCALA)
 	Acao trocar(@RequestBody PedidoDeTroca pedido) {
 		String motivo = pedido.conflito() == null ? pedido.motivo() : motivoDoConflito(pedido.conflito());
 		return new Acao(trocas
@@ -83,14 +84,14 @@ class EscalaController {
 	}
 
 	@PostMapping("/afastamentos")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.ALTERAR_ESCALA)
 	void afastar(@RequestBody PedidoDeAfastamento pedido) {
 		trocas.afastar(pedido.motorista(), pedido.viagem());
 	}
 
 	/** A prévia da mensagem aos motoristas afetados (015c, RN-5). */
 	@GetMapping("/previa")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.ALTERAR_ESCALA)
 	EnvioDasAlteracoes.Previa previa() {
 		return envio.previa();
 	}
@@ -101,14 +102,14 @@ class EscalaController {
 
 	/** "Marcar como enviadas" (015c, RN-6): só as alterações da prévia. */
 	@PostMapping("/envios")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.ALTERAR_ESCALA)
 	EnvioDasAlteracoes.Enviado marcar(@RequestBody PedidoDeEnvio pedido) {
 		return envio.marcar(pedido == null ? null : pedido.alteracoes());
 	}
 
 	/** "Desfazer" uma ação ainda não enviada (015c, RN-7). */
 	@PostMapping("/acoes/{acao}/desfazer")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.ALTERAR_ESCALA)
 	void desfazer(@PathVariable UUID acao) {
 		envio.desfazer(acao);
 	}

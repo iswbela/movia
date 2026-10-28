@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
 import br.com.movia.viagens.ViagensDaEmpresa.Resumo;
@@ -39,7 +39,7 @@ class ViagensNoInicio implements ContribuicaoDoInicio {
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
 		List<Resumo> hoje = servico.doDia(pedido.hoje());
-		String link = pedido.perfil() == Perfil.MANUTENCAO ? null : LISTA;
+		String link = pedido.acesso().pode(Permissao.ACESSAR_VIAGENS) ? LISTA : null;
 		// Como no design (vTotal), a cancelada não conta no total do dia.
 		long total = hoje.stream().filter(v -> !"cancelada".equals(v.status())).count();
 		long concluidas = hoje.stream().filter(v -> "concluida".equals(v.status())).count();

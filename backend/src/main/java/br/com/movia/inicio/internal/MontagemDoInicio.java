@@ -19,7 +19,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 
 import br.com.movia.empresas.EmpresaAtual;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.ContribuicaoDoInicio.Bloco;
 import br.com.movia.inicio.ContribuicaoDoInicio.Faixa;
@@ -122,8 +122,8 @@ class MontagemDoInicio {
 		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
-	Inicio montar(Perfil perfil) {
-		return montar(perfil, Instant.now(relogio), false);
+	Inicio montar(Acesso acesso) {
+		return montar(acesso, Instant.now(relogio), false);
 	}
 
 	/**
@@ -131,9 +131,9 @@ class MontagemDoInicio {
 	 * 020).
 	 * @param foraDoSistema o Início vai sair do sistema: sem dado sensível nos textos (020, RN-6)
 	 */
-	Inicio montar(Perfil perfil, Instant agora, boolean foraDoSistema) {
+	Inicio montar(Acesso acesso, Instant agora, boolean foraDoSistema) {
 		LocalDate hoje = LocalDate.ofInstant(agora, FUSO);
-		PedidoDoInicio pedido = new PedidoDoInicio(perfil, hoje, foraDoSistema);
+		PedidoDoInicio pedido = new PedidoDoInicio(acesso, hoje, foraDoSistema);
 
 		Map<String, Bloco> blocos = new HashMap<>();
 		List<Item> itens = new ArrayList<>();
@@ -145,32 +145,32 @@ class MontagemDoInicio {
 					throw new IllegalStateException("Dois donos para o bloco " + b.lugar() + "/" + b.chave());
 				}
 			}
-			parte.precisaDeVoce().stream().filter(i -> i.perfis().contains(perfil)).forEach(itens::add);
+			parte.precisaDeVoce().stream().filter(i -> LugaresDoInicio.ve(i.exige(), acesso)).forEach(itens::add);
 			fatos.addAll(parte.diario());
 		}
 		itens.sort(ORDEM_DOS_ITENS);
 		List<Item> juntos = juntarPorAssunto(itens);
 
 		List<Cartao> cartoes = new ArrayList<>();
-		for (CatalogoDosLugares.Lugar lugar : CatalogoDosLugares.lugares(perfil)) {
-			if (!lugar.perfis().contains(perfil)) {
+		for (CatalogoDosLugares.Lugar lugar : CatalogoDosLugares.lugares(acesso)) {
+			if (!LugaresDoInicio.ve(lugar.exige(), acesso)) {
 				continue;
 			}
 			List<BlocoDoCartao> doLugar = new ArrayList<>();
 			for (CatalogoDosLugares.BlocoEsperado esperado : lugar.blocos()) {
-				if (!esperado.perfis().contains(perfil)) {
+				if (!LugaresDoInicio.ve(esperado.exige(), acesso)) {
 					continue;
 				}
 				if (LugaresDoInicio.DIARIO_DE_HOJE.equals(lugar.chave())
 						&& LugaresDoInicio.BLOCO_DIARIO.equals(esperado.chave())) {
-					doLugar.add(BlocoDoCartao.doDiario(esperado, diario(fatos, perfil, hoje)));
+					doLugar.add(BlocoDoCartao.doDiario(esperado, diario(fatos, acesso, hoje)));
 					continue;
 				}
 				Bloco b = blocos.get(lugar.chave() + "/" + esperado.chave());
 				if (b == null) {
 					doLugar.add(BlocoDoCartao.emBreve(esperado));
 				}
-				else if (b.perfis().contains(perfil)) {
+				else if (LugaresDoInicio.ve(b.exige(), acesso)) {
 					doLugar.add(BlocoDoCartao.de(b, esperado));
 				}
 			}
@@ -188,9 +188,9 @@ class MontagemDoInicio {
 	 * ocorrência de atraso; a quebra, e não o aviso ligado a ela); do mais recente para o mais antigo e, na
 	 * mesma hora, na ordem dos tipos.
 	 */
-	static List<LinhaDoDiario> diario(List<Fato> fatos, Perfil perfil, LocalDate hoje) {
+	static List<LinhaDoDiario> diario(List<Fato> fatos, Acesso acesso, LocalDate hoje) {
 		List<Fato> deHoje = fatos.stream()
-			.filter(f -> f.perfis().contains(perfil))
+			.filter(f -> LugaresDoInicio.ve(f.exige(), acesso))
 			.filter(f -> f.quando() != null && f.quando().toLocalDate().equals(hoje))
 			.sorted(Comparator.comparing(Fato::tipo))
 			.toList();
@@ -257,7 +257,7 @@ class MontagemDoInicio {
 			}
 		}
 		return new Item(primeiro.rotulo(), texto.toString(), primeiro.severidade(), maisRecente.acao(),
-				maisRecente.rota(), primeiro.desde(), primeiro.perfis(), List.copyOf(destaques), primeiro.assunto(),
+				maisRecente.rota(), primeiro.desde(), primeiro.exige(), List.copyOf(destaques), primeiro.assunto(),
 				null, primeiro.resumo());
 	}
 

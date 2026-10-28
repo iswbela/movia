@@ -27,9 +27,14 @@ class ContasJdbc {
 	 * @param contaAtiva a conta inteira está ativa (010, RN-15)
 	 * @param versaoDaConta para a edição simultânea do nome (010, RN-11)
 	 */
-	record Pessoa(UUID id, String nome, String email, String perfil, boolean senhaProvisoria,
+	record Pessoa(UUID id, String nome, String email, List<String> perfis, boolean senhaProvisoria,
 			boolean soPeloSuporte, boolean vinculoAtivo, Instant desativadoEm, boolean contaAtiva,
 			int versaoDaConta) {
+
+		/** O primeiro perfil do vínculo: o da lista e do seletor de um perfil (050a, RN-12); nulo sem perfil. */
+		String perfil() {
+			return perfis.isEmpty() ? null : perfis.getFirst();
+		}
 
 		/** Aparece na lista e pode ser editada: acesso ativo e conta ativa. */
 		boolean ativa() {
@@ -71,10 +76,10 @@ class ContasJdbc {
 	 */
 	List<Pessoa> daEmpresa() {
 		return jdbc.sql("""
-				select id, nome, email, perfil, senha_provisoria, so_pelo_suporte, vinculo_ativo, desativado_em,
+				select id, nome, email, perfis, senha_provisoria, so_pelo_suporte, vinculo_ativo, desativado_em,
 				       conta_ativa, versao_da_conta
 				  from movia.pessoas_da_empresa()""").query((rs, linha) -> new Pessoa(rs.getObject("id", UUID.class),
-				rs.getString("nome"), rs.getString("email"), rs.getString("perfil"), rs.getBoolean("senha_provisoria"),
+				rs.getString("nome"), rs.getString("email"), codigos(rs.getString("perfis")), rs.getBoolean("senha_provisoria"),
 				rs.getBoolean("so_pelo_suporte"), rs.getBoolean("vinculo_ativo"), instante(rs.getObject("desativado_em",
 						OffsetDateTime.class)), rs.getBoolean("conta_ativa"), rs.getInt("versao_da_conta"))).list();
 	}
@@ -119,6 +124,11 @@ class ContasJdbc {
 			.params(id, marca, autor)
 			.query(Boolean.class)
 			.single();
+	}
+
+	/** "trafego,manutencao" (V72) vira a lista dos códigos. */
+	private static List<String> codigos(String perfis) {
+		return perfis == null || perfis.isBlank() ? List.of() : List.of(perfis.split(","));
 	}
 
 	private static Instant instante(OffsetDateTime quando) {

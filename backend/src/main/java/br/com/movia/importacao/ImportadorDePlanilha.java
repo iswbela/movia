@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 
 /**
  * O que um módulo implementa para receber uma planilha (demanda 012: os ônibus; 012b: os motoristas).
@@ -19,7 +19,7 @@ public interface ImportadorDePlanilha {
 	String oQue();
 
 	/** Quem pode ler, conferir, importar e consultar as importações; os outros recebem 403. */
-	boolean podeImportar(Perfil perfil);
+	boolean podeImportar(Acesso acesso);
 
 	/** Textos que mudam com o que se importa. */
 	Textos textos();

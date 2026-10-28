@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 
 /**
  * Quem tem documentos (frota, motoristas) e se apresenta ao módulo {@code documentos}, que não
@@ -21,7 +21,10 @@ public interface DonosComDocumentos {
 	 */
 	Map<UUID, String> ativos();
 
-	/** Perfis que veem os documentos desses donos (a manutenção não vê os motoristas). */
-	Set<Perfil> perfis();
+	/**
+	 * Permissões que quem vê os documentos desses donos precisa ter (050a): vazio, toda a gestão; os motoristas
+	 * pedem {@code acessar_operadores} (antes, a manutenção não os via).
+	 */
+	Set<Permissao> exige();
 
 }

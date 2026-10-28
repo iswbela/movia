@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
@@ -42,8 +43,8 @@ import br.com.movia.documentos.DonoTipo;
 @PreAuthorize(MotoristasController.VEEM)
 class MotoristasController {
 
-	static final String VEEM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')";
-	static final String SO_ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
+	static final String VEEM = Pode.ACESSAR_OPERADORES;
+	static final String SO_ADMINISTRADOR = Pode.EDITAR_OPERADORES;
 
 	/**
 	 * Linha da lista: sem CPF nem CNH, nem mascarados (013a, RN-6).
@@ -151,6 +152,7 @@ class MotoristasController {
 
 	/** {@code campo}: {@code cpf} ou {@code cnh}. A resposta nunca vai para cache (013a, RN-10). */
 	@PostMapping("/{id}/mostrar/{campo}")
+	@PreAuthorize(Pode.ACESSAR_OPERADORES + " and " + Pode.MOSTRAR_DADOS_SENSIVEIS)
 	ResponseEntity<Valor> mostrar(@PathVariable UUID id, @PathVariable String campo) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Valor(servico.mostrar(id, campo)));
 	}

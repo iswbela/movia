@@ -21,7 +21,7 @@ class InicioController {
 
 	@GetMapping("/api/inicio")
 	MontagemDoInicio.Inicio inicio() {
-		return montagem.montar(UsuarioLogado.atual().orElseThrow().perfil());
+		return montagem.montar(UsuarioLogado.atual().orElseThrow().acesso());
 	}
 
 }

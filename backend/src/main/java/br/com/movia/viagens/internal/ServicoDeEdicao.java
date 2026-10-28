@@ -23,7 +23,7 @@ import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.contratos.ContratosDaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.linhas.LinhasDaEmpresa;
 import br.com.movia.viagens.DisponibilidadeParaViagens;
@@ -50,7 +50,7 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 	static final String ALTERADA_POR_OUTRA_PESSOA = "Esta viagem foi alterada por outra pessoa enquanto você editava."
 			+ " Feche e abra de novo para ver a versão atual.";
 	static final String TRECHOS = "Esta viagem trocou de ônibus no meio. Os trechos não são corrigidos aqui.";
-	private static final Set<Perfil> ALTERAM = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.TRAFEGO);
+	private static final Permissao ALTERAM = Permissao.ALTERAR_VIAGENS;
 	private static final int OBSERVACAO_MAXIMA = 500;
 	private static final int DIA_INTEIRO = 24 * 60;
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -678,8 +678,7 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 
 	/** RN-15: o administrativo só vê; manutenção, motorista e cliente nem veem. */
 	private static void exigirPerfil() {
-		Perfil perfil = UsuarioLogado.atual().map(UsuarioLogado::perfil).orElse(null);
-		if (perfil == null || !ALTERAM.contains(perfil)) {
+		if (!UsuarioLogado.atualPode(ALTERAM)) {
 			throw new RecusaNaViagem(403, "Seu perfil não cria nem altera viagens.");
 		}
 	}

@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 
 /**
  * As ocorrências de um ônibus com a descrição, para a aba Problemas da ficha (demanda 037c, RN-1 e RN-20).
@@ -22,6 +22,6 @@ public interface OcorrenciasDoOnibus {
 	}
 
 	/** As do ônibus de {@code desde} em diante (o dia no horário de Brasília), da mais recente para a mais antiga. */
-	List<ComDescricao> doOnibus(UUID veiculoId, LocalDate desde, Perfil perfil);
+	List<ComDescricao> doOnibus(UUID veiculoId, LocalDate desde, Acesso acesso);
 
 }

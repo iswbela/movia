@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 import br.com.movia.ocorrencias.OcorrenciasDoOnibus;
 import br.com.movia.pendencias.AvisosDoOnibus;
 
@@ -71,7 +71,7 @@ class ProblemasDoOnibus {
 		this.relogio = relogio.orElse(Clock.system(ServicoDeOnibus.FUSO));
 	}
 
-	List<Problema> doOnibus(UUID veiculo, Perfil perfil) {
+	List<Problema> doOnibus(UUID veiculo, Acesso perfil) {
 		LocalDate desde = LocalDate.now(relogio.withZone(ServicoDeOnibus.FUSO)).minusDays(JANELA_EM_DIAS);
 		Instant inicio = desde.atStartOfDay(ServicoDeOnibus.FUSO).toInstant();
 		List<Problema> itens = new ArrayList<>();

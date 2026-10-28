@@ -32,7 +32,7 @@ import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.linhas.AvisosDaEscalaPadrao;
 import br.com.movia.linhas.ViagensMarcadasDasLinhas;
@@ -55,7 +55,7 @@ class EdicaoDeLinhas {
 	static final String ALTERADA_POR_OUTRA_PESSOA = "Esta linha foi alterada por outra pessoa. Recarregue para ver a versão atual.";
 	static final String DESATIVADA = "Linha desativada não pode ser editada. Reative antes.";
 	static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
-	private static final Set<Perfil> ALTERAM = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.TRAFEGO);
+	private static final Permissao ALTERAM = Permissao.EDITAR_LINHAS;
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 	private static final BigDecimal KM_MINIMO = new BigDecimal("0.1");
@@ -918,8 +918,7 @@ class EdicaoDeLinhas {
 
 	/** RN-19: o administrativo só vê; manutenção, motorista e cliente nem veem. */
 	private static void exigirPerfil() {
-		Perfil perfil = UsuarioLogado.atual().map(UsuarioLogado::perfil).orElse(null);
-		if (perfil == null || !ALTERAM.contains(perfil)) {
+		if (!UsuarioLogado.atualPode(ALTERAM)) {
 			throw new RecusaNaLinha(403, "Seu perfil não cria nem altera linhas.");
 		}
 	}

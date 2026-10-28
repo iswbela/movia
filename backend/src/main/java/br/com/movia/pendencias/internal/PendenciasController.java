@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.pendencias.internal.AlvosDoAviso.OpcaoDeAlvo;
 import br.com.movia.pendencias.internal.ServicoDePendencias.Aviso;
@@ -31,7 +32,7 @@ import br.com.movia.pendencias.internal.ServicoDePendencias.Troca;
  */
 @RestController
 @RequestMapping("/api/pendencias")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO', 'MANUTENCAO')")
+@PreAuthorize(Pode.ACESSAR_ALERTAS)
 class PendenciasController {
 
 	/** A versão que a tela mostrava (RN-9). */
@@ -66,6 +67,7 @@ class PendenciasController {
 	}
 
 	@PostMapping
+	@PreAuthorize(Pode.REPORTAR_PROBLEMA)
 	@ResponseStatus(HttpStatus.CREATED)
 	Pendencia avisar(@RequestBody Aviso aviso) {
 		return servico.avisar(aviso);
@@ -77,23 +79,27 @@ class PendenciasController {
 	}
 
 	@PostMapping("/{id}/assumir")
+	@PreAuthorize(Pode.TRATAR_AVISOS)
 	Pendencia assumir(@PathVariable UUID id, @RequestBody Versao versao) {
 		return servico.assumir(id, versao.versao());
 	}
 
 	@PostMapping("/{id}/responsavel")
+	@PreAuthorize(Pode.TRATAR_AVISOS)
 	Pendencia trocar(@PathVariable UUID id, @RequestBody Troca troca) {
 		return servico.trocar(id, troca);
 	}
 
 	/** "Dar como resolvido" (016c, RN-8). */
 	@PostMapping("/{id}/resolver")
+	@PreAuthorize(Pode.TRATAR_AVISOS)
 	ServicoDePendencias.Resolvida resolver(@PathVariable UUID id, @RequestBody Resolucao resolucao) {
 		return servico.resolver(id, resolucao.texto());
 	}
 
 	/** "Cancelar aviso" (016c, RN-9). */
 	@PostMapping("/{id}/cancelar")
+	@PreAuthorize(Pode.TRATAR_AVISOS)
 	Pendencia cancelar(@PathVariable UUID id, @RequestBody Cancelamento cancelamento) {
 		return servico.cancelar(id, cancelamento.motivo());
 	}
@@ -112,18 +118,21 @@ class PendenciasController {
 
 	/** Passo 2 do modal (RN-4; 041, RN-3). */
 	@GetMapping("/alvos")
+	@PreAuthorize(Pode.REPORTAR_PROBLEMA + " or " + Pode.ACESSAR_ALERTAS)
 	List<OpcaoDeAlvo> alvos() {
 		return alvos.listar();
 	}
 
 	/** "Outra pessoa" (RN-6). */
 	@GetMapping("/equipe")
+	@PreAuthorize(Pode.REPORTAR_PROBLEMA + " or " + Pode.ACESSAR_ALERTAS)
 	List<PessoaDaEquipe> equipe() {
 		return servico.equipe();
 	}
 
 	/** Aviso aberto igual (RN-8); 204 quando não há. */
 	@GetMapping("/repetido")
+	@PreAuthorize(Pode.REPORTAR_PROBLEMA + " or " + Pode.ACESSAR_ALERTAS)
 	ResponseEntity<Repetido> repetido(@RequestParam String categoria, @RequestParam(required = false) UUID veiculoId,
 			@RequestParam(required = false) UUID motoristaId) {
 		return servico.repetido(categoria, veiculoId, motoristaId)

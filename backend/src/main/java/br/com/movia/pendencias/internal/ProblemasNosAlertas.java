@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.FonteDeAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 import br.com.movia.pendencias.internal.ServicoDePendencias.Pendencia;
 
 /**
@@ -45,12 +45,12 @@ class ProblemasNosAlertas implements FonteDeAlertas {
 	/** Sem o perfil, os avisos que a gestão inteira vê (os de ônibus e os de motorista). */
 	@Override
 	public List<Alerta> alertas(LocalDate hoje) {
-		return alertas(Perfil.DIRETOR, hoje);
+		return alertas(Acesso.completo(), hoje);
 	}
 
 	@Override
-	public List<Alerta> alertas(Perfil perfil, LocalDate hoje) {
-		return servico.abertas(perfil).stream().map(p -> alerta(p, hoje)).toList();
+	public List<Alerta> alertas(Acesso acesso, LocalDate hoje) {
+		return servico.abertas(acesso).stream().map(p -> alerta(p, hoje)).toList();
 	}
 
 	/**

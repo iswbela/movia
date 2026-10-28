@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.contratos.ContratosDaEmpresa;
 
@@ -35,8 +36,8 @@ import br.com.movia.contratos.ContratosDaEmpresa;
 @PreAuthorize(ContratosController.VEEM)
 class ContratosController {
 
-	static final String VEEM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')";
-	static final String ALTERAM = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO')";
+	static final String VEEM = Pode.ACESSAR_CLIENTES;
+	static final String ALTERAM = Pode.EDITAR_CONTRATOS;
 	/** O histórico do contrato, 10 por vez (RN-24). */
 	static final int ENTRADAS_POR_PAGINA = 10;
 

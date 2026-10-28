@@ -20,7 +20,8 @@ import static br.com.movia.inicio.LugaresDoInicio.VIAGENS_DE_HOJE;
 import java.util.List;
 import java.util.Set;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 
 /**
  * Os 6 lugares do Início, na ordem do design Home v2 (demanda 031), com os blocos que cada um espera e
@@ -32,24 +33,24 @@ final class CatalogoDosLugares {
 	 * @param separado cada bloco é desenhado como um quadro próprio (Agora na operação)
 	 * @param link para onde o cartão inteiro leva; nulo quando o destino vem do bloco
 	 */
-	record Lugar(String chave, int ordem, String titulo, boolean separado, Set<Perfil> perfis,
+	record Lugar(String chave, int ordem, String titulo, boolean separado, Set<Permissao> exige,
 			List<BlocoEsperado> blocos, LinkDoTitulo link) {
 
-		Lugar(String chave, int ordem, String titulo, boolean separado, Set<Perfil> perfis,
+		Lugar(String chave, int ordem, String titulo, boolean separado, Set<Permissao> exige,
 				List<BlocoEsperado> blocos) {
-			this(chave, ordem, titulo, separado, perfis, blocos, null);
+			this(chave, ordem, titulo, separado, exige, blocos, null);
 		}
 
 	}
 
 	/**
-	 * Para onde o cartão leva: "Precisa de atenção" → {@code /escala}, como no design; para a manutenção,
-	 * que não abre a Escala, a âncora das Notificações ({@code #notificacoes}).
+	 * Para onde o cartão leva: "Precisa de atenção" → {@code /escala}, como no design; para quem não abre a
+	 * Escala (a manutenção), a âncora das Notificações ({@code #notificacoes}).
 	 */
 	record LinkDoTitulo(String texto, String rota) {
 	}
 
-	record BlocoEsperado(String chave, String titulo, Set<Perfil> perfis) {
+	record BlocoEsperado(String chave, String titulo, Set<Permissao> exige) {
 	}
 
 	/** "Escala do dia", para quem abre a Escala (015a, RN-8). */
@@ -60,10 +61,10 @@ final class CatalogoDosLugares {
 	private CatalogoDosLugares() {
 	}
 
-	static List<Lugar> lugares(Perfil perfil) {
+	static List<Lugar> lugares(Acesso acesso) {
 		return List.of(
 				new Lugar(PRECISA_DE_VOCE, 0, "Precisa de atenção", false, GESTAO, List.of(),
-						SEM_MANUTENCAO.contains(perfil) ? ESCALA : NOTIFICACOES),
+						acesso.pode(Permissao.ACESSAR_ESCALA) ? ESCALA : NOTIFICACOES),
 				new Lugar(VIAGENS_DE_HOJE, 1, "Viagens de hoje", false, GESTAO,
 						List.of(new BlocoEsperado(BLOCO_VIAGENS, null, GESTAO))),
 				new Lugar(FROTA, 2, "Frota", false, GESTAO, List.of(new BlocoEsperado(BLOCO_FROTA, null, GESTAO))),

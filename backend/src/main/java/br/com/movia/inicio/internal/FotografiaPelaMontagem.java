@@ -9,7 +9,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 import br.com.movia.inicio.ContribuicaoDoInicio.Numero;
 import br.com.movia.inicio.FotografiaDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
@@ -33,8 +33,8 @@ class FotografiaPelaMontagem implements FotografiaDoInicio {
 	}
 
 	@Override
-	public Fotografia fotografar(Perfil perfil, Instant agora) {
-		MontagemDoInicio.Inicio inicio = montagem.montar(perfil, agora, true);
+	public Fotografia fotografar(Acesso acesso, Instant agora) {
+		MontagemDoInicio.Inicio inicio = montagem.montar(acesso, agora, true);
 		List<ItemDaFotografia> itens = new ArrayList<>();
 		List<LinhaDaFotografia> hoje = new ArrayList<>();
 		for (MontagemDoInicio.Cartao cartao : inicio.cartoes()) {

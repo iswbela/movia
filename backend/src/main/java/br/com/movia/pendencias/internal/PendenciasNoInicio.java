@@ -48,11 +48,11 @@ class PendenciasNoInicio implements ContribuicaoDoInicio {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		if (!LugaresDoInicio.GESTAO.contains(pedido.perfil())) {
+		if (!LugaresDoInicio.ve(LugaresDoInicio.GESTAO, pedido.acesso())) {
 			return Contribuicao.VAZIA;
 		}
-		List<Item> itens = servico.abertas(pedido.perfil()).stream().map(p -> item(p, pedido.hoje())).toList();
-		List<Fato> diario = servico.avisadasNoDia(pedido.perfil(), pedido.hoje())
+		List<Item> itens = servico.abertas(pedido.acesso()).stream().map(p -> item(p, pedido.hoje())).toList();
+		List<Fato> diario = servico.avisadasNoDia(pedido.acesso(), pedido.hoje())
 			.stream()
 			.map(PendenciasNoInicio::fato)
 			.toList();

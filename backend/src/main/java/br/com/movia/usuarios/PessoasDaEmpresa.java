@@ -3,7 +3,7 @@ package br.com.movia.usuarios;
 import java.util.List;
 import java.util.UUID;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 
 /**
  * Quem tem acesso ativo à empresa do contexto, com o nome e o e-mail da conta (o mesmo do login), pela função
@@ -15,7 +15,8 @@ public interface PessoasDaEmpresa {
 	/** Vínculo ativo e conta ativa na empresa do contexto, em ordem de nome. */
 	List<Pessoa> ativas();
 
-	record Pessoa(UUID id, String nome, String email, Perfil perfil) {
+	/** @param acesso os perfis e as permissões da pessoa na empresa (050a) */
+	record Pessoa(UUID id, String nome, String email, Acesso acesso) {
 	}
 
 }

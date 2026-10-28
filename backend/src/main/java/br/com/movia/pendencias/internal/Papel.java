@@ -13,7 +13,7 @@ enum Papel {
 	TRAFEGO("trafego", "Tráfego", "o", "tráfego"),
 	ADMINISTRATIVO("administrativo", "Escritório", "o", "administrativo"),
 	DIRETOR("diretor", "Diretor", "o", "diretor"),
-	ADMINISTRADOR("administrador", "Admin da empresa", "o", "administrador");
+	ADMINISTRADOR("administrador", "Administrador", "o", "administrador");
 
 	final String codigo;
 	final String rotulo;

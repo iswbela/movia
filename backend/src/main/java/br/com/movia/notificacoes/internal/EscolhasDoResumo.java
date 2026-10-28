@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 
 /**
  * Quem ligou ou desligou o resumo na empresa do contexto (020, RN-2 e RN-3), na tabela {@code resumo_escolha}
@@ -27,9 +27,12 @@ class EscolhasDoResumo {
 		this.jdbc = jdbc;
 	}
 
-	/** Ligado por padrão para administrador e diretor; desligado para os outros perfis da gestão (RN-2). */
-	static boolean padrao(Perfil perfil) {
-		return perfil == Perfil.ADMINISTRADOR || perfil == Perfil.DIRETOR;
+	/**
+	 * Ligado por padrão para quem tem o perfil Administrador ou Diretor (e o admin do sistema); desligado para os
+	 * outros (RN-2; 050a, RN-10).
+	 */
+	static boolean padrao(Acesso acesso) {
+		return acesso.administrador() || acesso.temPerfil("diretor");
 	}
 
 	Optional<Boolean> gravada(UUID usuario) {
