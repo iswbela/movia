@@ -284,12 +284,14 @@ describe('Casca do sistema', () => {
     expect(item('Alertas').getAttribute('href')).toBe('/alertas');
   });
 
-  it('016a CA-5: o sino mostra o total do perfil e leva a /alertas', async () => {
+  it('016a CA-5 (057 RN-8: o sino abre o menu e não navega): o sino mostra o total do perfil', async () => {
     await montar(DIRETOR);
     http.expectOne('/api/alertas/total').flush({ total: 7 });
     await atualizar();
-    const sino = tela.querySelector<HTMLAnchorElement>('.sino')!;
-    expect(sino.getAttribute('href')).toBe('/alertas');
+    const sino = tela.querySelector<HTMLButtonElement>('.sino')!;
+    expect(sino.tagName).toBe('BUTTON');
+    expect(sino.getAttribute('href')).toBeNull();
+    expect(sino.getAttribute('aria-haspopup')).toBe('menu');
     expect(sino.getAttribute('aria-label')).toBe('Alertas: 7');
     expect(sino.querySelector('.selo-do-sino')!.textContent).toBe('7');
   });
@@ -411,7 +413,7 @@ describe('Casca do sistema', () => {
     const botao = topo.querySelector<HTMLButtonElement>('button.avisar')!;
     expect(botao.textContent).toContain('Avisar um problema');
     const filhos = Array.from(topo.children);
-    expect(filhos.indexOf(botao)).toBeLessThan(filhos.indexOf(topo.querySelector('.sino')!));
+    expect(filhos.indexOf(botao)).toBeLessThan(filhos.indexOf(topo.querySelector('mv-menu-do-sino')!));
   });
 
   it('016b RN-15: a manutenção também vê o botão', async () => {
@@ -531,8 +533,9 @@ describe('Casca do sistema', () => {
       const filhos = Array.from(topo().children).filter(
         (e) => !e.classList.contains('topo-empresa'),
       );
+      // O sino é o componente do menu das notificações (057).
       const tipo = (e: Element) =>
-        ['avisar', 'sino', 'usuario'].find((c) => e.classList.contains(c));
+        e.tagName === 'MV-MENU-DO-SINO' ? 'sino' : ['avisar', 'usuario'].find((c) => e.classList.contains(c));
       expect(filhos.map(tipo)).toEqual(['avisar', 'sino', 'usuario']);
       const avisar = topo().querySelector<HTMLButtonElement>('button.avisar')!;
       expect(avisar.textContent!.trim()).toBe('Avisar um problema');

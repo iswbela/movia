@@ -1,0 +1,97 @@
+<button
+  #botao
+  type="button"
+  class="sino"
+  [class.na-tela]="naTela()"
+  [class.aberto]="aberto()"
+  [cdkMenuTriggerFor]="menuDoSino"
+  [cdkMenuPosition]="posicoes()"
+  aria-haspopup="menu"
+  [attr.aria-label]="rotuloDoSino()"
+  (pointerdown)="prepararPosicao()"
+  (keydown.enter)="prepararPosicao()"
+  (keydown.space)="prepararPosicao()"
+  (keydown.escape)="escNoSino()"
+  (cdkMenuOpened)="aoAbrir()"
+  (cdkMenuClosed)="aoFechar()"
+>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+  </svg>
+  @if (total(); as numero) {
+    <span class="selo-do-sino" aria-hidden="true">{{ numero }}</span>
+  }
+</button>
+
+<ng-template #menuDoSino>
+  <div class="menu-do-sino" cdkMenu aria-label="Notificações">
+    <!-- RN-9: cabeçalho e rodapé fixos; só a lista rola. -->
+    <div class="cabecalho-do-sino">
+      <span class="titulo-do-sino">Notificações</span>
+      @if (estado() === 'pronto') {
+        <span class="total-do-sino">{{ totalDaLista() }}</span>
+      }
+    </div>
+
+    <div class="lista-do-sino">
+      @switch (estado()) {
+        @case ('carregando') {
+          <div class="carregando-do-sino" aria-busy="true" aria-label="Carregando as notificações">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="linha-esqueleto"><span class="bola"></span><span class="barras"><span></span><span></span></span></div>
+            }
+          </div>
+        }
+        @case ('erro') {
+          <div class="estado-do-sino" role="alert">
+            <p>Não foi possível carregar as notificações.</p>
+            <!-- Botão comum, não item do menu: tentar de novo não fecha o menu. -->
+            <button #tentar type="button" class="tentar" (click)="tentarDeNovo()">
+              Tentar de novo
+            </button>
+          </div>
+        }
+        @default {
+          @if (notificacoes().length === 0) {
+            <p class="estado-do-sino vazio" role="status">Nenhuma notificação agora.</p>
+          }
+          @for (n of notificacoes(); track $index) {
+            <a [class]="'notificacao ' + n.severidade" cdkMenuItem [routerLink]="n.rota" [queryParams]="n.parametros">
+              <span class="icone-da-severidade" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  @switch (n.severidade) {
+                    @case ('vencido') {
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v6M12 17h.01" />
+                    }
+                    @case ('critico') {
+                      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                      <path d="M12 9v4M12 17h.01" />
+                    }
+                    @case ('atencao') {
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    }
+                    @default {
+                      <rect x="4" y="5" width="16" height="16" rx="3" />
+                      <path d="M8 3v4M16 3v4M4 10h16" />
+                    }
+                  }
+                </svg>
+              </span>
+              <span class="corpo-da-notificacao">
+                <span class="texto-da-notificacao"><span class="mv-somente-leitor">{{ n.rotuloDaSeveridade }}: </span>{{ n.texto }}</span>
+                <span class="selo-da-notificacao">{{ n.selo }}</span>
+              </span>
+            </a>
+          }
+        }
+      }
+    </div>
+
+    <div class="rodape-do-sino">
+      <a #acessar class="acessar" cdkMenuItem routerLink="/alertas">Acessar notificações</a>
+    </div>
+  </div>
+</ng-template>

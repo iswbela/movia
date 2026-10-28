@@ -1,26 +1,23 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
-  DestroyRef,
-  Injector,
-  OnInit,
-  afterNextRender,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
+import { AvisosService } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
 import {
   Configuracoes as Dados,
   ConfiguracoesService,
+  DESCRICOES,
+  DescricaoDaSecao,
   EntradaDoHistorico,
-  SECOES,
-  Secao,
+  GRUPOS_DA_JORNADA,
+  SECOES_DA_TELA,
+  SecaoDaTela,
   CampoDaJornada,
   duracao,
   emHoras,
@@ -30,7 +27,10 @@ import {
   inteiro,
   milhar,
   quandoBrasileiro,
+  secaoDaEntrada,
 } from './configuracoes-api';
+import { ConfirmarDescarte, DadosDoDescarte } from './confirmar-descarte';
+import { TelaComMudancas } from './sair-das-configuracoes';
 
 type Erros = Record<string, string | undefined>;
 
@@ -38,32 +38,37 @@ type Erros = Record<string, string | undefined>;
 interface Gravacao {
   salvando: boolean;
   mensagem: string | null;
+  /** O 409 de versão (035): a mensagem vem com "Recarregar" (056 RN-5). */
+  conflito: boolean;
   erros: Erros;
 }
 
-const LIVRE: Gravacao = { salvando: false, mensagem: null, erros: {} };
+const LIVRE: Gravacao = { salvando: false, mensagem: null, conflito: false, erros: {} };
 const SEM_CONEXAO = 'Não foi possível salvar. Verifique sua conexão e tente de novo.';
 
 /**
- * Configurações da empresa da sessão (demanda 035): duas seções lado a lado, cada uma com o próprio "Salvar"
- * (habilitado só com mudança) e "Descartar" — Prazos dos documentos e Manutenção preventiva — mais a "Jornada dos motoristas" (047a), e o "Histórico de
- * alterações". Os dados da empresa (nome, sigla, telefone e logo) foram para o cadastro do cliente, do admin do
- * sistema (046). Só o administrador; os outros perfis veem "Acesso não autorizado". `?secao=` rola até a seção.
+ * Configurações da empresa da sessão (035, 046, 047a; redesenho da 056): à esquerda, a lista das seções (Prazos dos
+ * documentos, Manutenção preventiva, Jornada dos motoristas e Histórico de alterações), cada uma com o que afeta; à
+ * direita, só a seção escolhida, que fica no endereço (`?secao=`; sem ele, Prazos). Cada seção salva sozinha, com
+ * versão (409) e histórico; "Descartar" e "Salvar" no pé, habilitados só com mudança. Sair com mudança não salva
+ * pergunta antes (o guard da rota; ao fechar a aba, o aviso do navegador). No celular, a lista é a primeira tela e a
+ * seção abre com "Voltar". Só o administrador; os outros perfis veem "Acesso não autorizado".
  */
 @Component({
   selector: 'mv-configuracoes',
-  imports: [ReactiveFormsModule, SemPermissao],
+  imports: [ReactiveFormsModule, RouterLink, SemPermissao],
   templateUrl: './configuracoes.html',
   styleUrl: './configuracoes.scss',
+  host: { '(window:beforeunload)': 'antesDeFechar($event)' },
 })
-export class Configuracoes implements OnInit {
+export class Configuracoes implements OnInit, TelaComMudancas {
   private readonly servico = inject(ConfiguracoesService);
   private readonly sessaoService = inject(SessaoService);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly destruir = inject(DestroyRef);
-  private readonly injetor = inject(Injector);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly dialogo = inject(Dialog);
+  private readonly avisos = inject(AvisosService);
 
   protected readonly podeAdministrar = this.sessaoService.podeAdministrar;
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'sem-permissao'>('carregando');
@@ -71,6 +76,19 @@ export class Configuracoes implements OnInit {
   protected readonly nomeDaEmpresa = computed(
     () => this.dados()?.empresa.nome ?? this.sessaoService.sessao()?.empresa?.nome ?? '',
   );
+
+  protected readonly descricoes = DESCRICOES;
+  protected readonly gruposDaJornada = GRUPOS_DA_JORNADA;
+  protected readonly secaoDaEntrada = secaoDaEntrada;
+
+  private readonly consulta = toSignal(this.rota.queryParamMap, { initialValue: this.rota.snapshot.queryParamMap });
+  /** A seção do endereço; nula sem `?secao=` (no celular, a lista; no computador, Prazos). */
+  protected readonly secaoNoEndereco = computed<SecaoDaTela | null>(() => {
+    const s = this.consulta().get('secao');
+    return SECOES_DA_TELA.includes(s as SecaoDaTela) ? (s as SecaoDaTela) : null;
+  });
+  protected readonly secaoAtual = computed<SecaoDaTela>(() => this.secaoNoEndereco() ?? 'prazos');
+  protected readonly descricaoAtual = computed(() => descricaoDe(this.secaoAtual()));
 
   protected readonly prazos = this.fb.group({ critico: '', atencao: '' });
   protected readonly preventiva = this.fb.group({ km: '', dias: '' });
@@ -129,6 +147,17 @@ export class Configuracoes implements OnInit {
     return (Object.keys(v) as CampoDaJornada[]).some((c) => v[c] !== d[c]);
   });
 
+  /** A seção com mudança não salva (056 RN-6): sair dela pergunta antes. Só a aberta pode mudar. */
+  protected readonly secaoComMudanca = computed<DescricaoDaSecao | null>(() => {
+    if (this.prazosMudaram()) {
+      return descricaoDe('prazos');
+    }
+    if (this.preventivaMudou()) {
+      return descricaoDe('preventiva');
+    }
+    return this.jornadaMudou() ? descricaoDe('jornada') : null;
+  });
+
   /** A explicação das faixas com os valores digitados (RN-7). */
   protected readonly faixas = computed(() => {
     const v = this.valorDosPrazos();
@@ -156,8 +185,6 @@ export class Configuracoes implements OnInit {
     if (!this.podeAdministrar()) {
       return;
     }
-    const secao = this.rota.queryParamMap.subscribe((q) => this.rolarAte(q.get('secao')));
-    this.destruir.onDestroy(() => secao.unsubscribe());
     this.carregar();
   }
 
@@ -170,11 +197,69 @@ export class Configuracoes implements OnInit {
         this.descartarPreventiva();
         this.descartarJornada();
         this.estado.set('pronto');
-        this.rolarAte(this.rota.snapshot.queryParamMap.get('secao'));
-        this.carregarHistorico();
+        this.recarregarHistorico();
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 403 ? 'sem-permissao' : 'erro'),
     });
+  }
+
+  /** O texto do pé da seção (056 RN-5). */
+  protected textoDoEstado(mudou: boolean, g: Gravacao): string {
+    if (g.salvando) {
+      return 'Salvando…';
+    }
+    return mudou ? 'Alterações não salvas' : 'Nenhuma alteração';
+  }
+
+  /**
+   * O guard da rota (056 RN-6): sem mudança, ou ficando na mesma seção, sai direto; senão pergunta "Descartar as
+   * alterações de <Seção>?". "Descartar" volta aos valores salvos e segue; "Continuar editando" (ou Esc) fica.
+   */
+  async podeSair(destino: string): Promise<boolean> {
+    const suja = this.secaoComMudanca();
+    if (!suja) {
+      return true;
+    }
+    const url = this.router.parseUrl(destino);
+    const caminho = url.root.children['primary']?.segments.map((s) => s.path).join('/');
+    if (caminho === 'configuracoes' && url.queryParamMap.get('secao') === suja.id) {
+      return true;
+    }
+    const ref = this.dialogo.open<boolean, DadosDoDescarte>(ConfirmarDescarte, {
+      data: { secao: suja.titulo },
+      ariaLabelledBy: 'mv-titulo-descartar',
+      role: 'alertdialog',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    if (!(await firstValueFrom(ref.closed))) {
+      return false;
+    }
+    this.descartar(suja.id);
+    return true;
+  }
+
+  /** Fechar a aba com mudança não salva: o aviso do navegador (056 RN-6). */
+  protected antesDeFechar(evento: BeforeUnloadEvent): void {
+    if (this.secaoComMudanca()) {
+      evento.preventDefault();
+      // Navegadores antigos só mostram o aviso com o valor de retorno.
+      evento.returnValue = '';
+    }
+  }
+
+  private descartar(secao: SecaoDaTela): void {
+    if (secao === 'prazos') {
+      this.descartarPrazos();
+    } else if (secao === 'preventiva') {
+      this.descartarPreventiva();
+    } else if (secao === 'jornada') {
+      this.descartarJornada();
+    }
+  }
+
+  private salvou(secao: SecaoDaTela): void {
+    this.avisos.mostrar({ texto: `${descricaoDe(secao).titulo} salva.` });
+    this.recarregarHistorico();
   }
 
   // --- Prazos dos documentos ---
@@ -187,7 +272,7 @@ export class Configuracoes implements OnInit {
 
   protected salvarPrazos(): void {
     const d = this.dados();
-    if (!d || !this.prazosMudaram()) {
+    if (!d || !this.prazosMudaram() || this.gravacaoDosPrazos().salvando) {
       return;
     }
     const v = this.prazos.getRawValue();
@@ -195,7 +280,7 @@ export class Configuracoes implements OnInit {
     const atencao = inteiro(v.atencao);
     const erros = errosDosPrazos(critico, atencao);
     if (Object.keys(erros).length > 0) {
-      this.gravacaoDosPrazos.set({ salvando: false, mensagem: null, erros });
+      this.gravacaoDosPrazos.set({ ...LIVRE, erros });
       return;
     }
     this.gravacaoDosPrazos.set({ ...LIVRE, salvando: true });
@@ -203,7 +288,7 @@ export class Configuracoes implements OnInit {
       next: (novos) => {
         this.dados.update((atual) => (atual ? { ...atual, prazos: novos.prazos } : novos));
         this.descartarPrazos();
-        this.recarregarHistorico();
+        this.salvou('prazos');
       },
       error: (e: HttpErrorResponse) => this.gravacaoDosPrazos.set(falha(e)),
     });
@@ -219,7 +304,7 @@ export class Configuracoes implements OnInit {
 
   protected salvarPreventiva(): void {
     const d = this.dados();
-    if (!d || !this.preventivaMudou()) {
+    if (!d || !this.preventivaMudou() || this.gravacaoDaPreventiva().salvando) {
       return;
     }
     const v = this.preventiva.getRawValue();
@@ -227,7 +312,7 @@ export class Configuracoes implements OnInit {
     const dias = inteiro(v.dias);
     const erros = errosDaPreventiva(km, dias);
     if (Object.keys(erros).length > 0) {
-      this.gravacaoDaPreventiva.set({ salvando: false, mensagem: null, erros });
+      this.gravacaoDaPreventiva.set({ ...LIVRE, erros });
       return;
     }
     this.gravacaoDaPreventiva.set({ ...LIVRE, salvando: true });
@@ -235,7 +320,7 @@ export class Configuracoes implements OnInit {
       next: (novos) => {
         this.dados.update((atual) => (atual ? { ...atual, preventiva: novos.preventiva } : novos));
         this.descartarPreventiva();
-        this.recarregarHistorico();
+        this.salvou('preventiva');
       },
       error: (e: HttpErrorResponse) => this.gravacaoDaPreventiva.set(falha(e)),
     });
@@ -284,13 +369,13 @@ export class Configuracoes implements OnInit {
 
   protected salvarJornada(): void {
     const d = this.dados();
-    if (!d || !this.jornadaMudou()) {
+    if (!d || !this.jornadaMudou() || this.gravacaoDaJornada().salvando) {
       return;
     }
     const valores = this.lerJornada();
     const erros = errosDaJornada(valores);
     if (Object.keys(erros).length > 0) {
-      this.gravacaoDaJornada.set({ salvando: false, mensagem: null, erros });
+      this.gravacaoDaJornada.set({ ...LIVRE, erros });
       return;
     }
     this.gravacaoDaJornada.set({ ...LIVRE, salvando: true });
@@ -298,7 +383,7 @@ export class Configuracoes implements OnInit {
       next: (novos) => {
         this.dados.update((atual) => (atual ? { ...atual, jornada: novos.jornada } : novos));
         this.descartarJornada();
-        this.recarregarHistorico();
+        this.salvou('jornada');
       },
       error: (e: HttpErrorResponse) => this.gravacaoDaJornada.set(falha(e)),
     });
@@ -332,16 +417,10 @@ export class Configuracoes implements OnInit {
   protected sair(): void {
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
   }
+}
 
-  private rolarAte(secao: string | null): void {
-    if (!SECOES.includes(secao as Secao) || this.estado() !== 'pronto') {
-      return;
-    }
-    afterNextRender(
-      () => document.getElementById(`secao-${secao}`)?.scrollIntoView({ block: 'start' }),
-      { injector: this.injetor },
-    );
-  }
+function descricaoDe(secao: SecaoDaTela): DescricaoDaSecao {
+  return DESCRICOES.find((d) => d.id === secao)!;
 }
 
 function dias(n: number | null): string {
@@ -352,13 +431,16 @@ function dias(n: number | null): string {
 function falha(e: HttpErrorResponse): Gravacao {
   const corpo = (e.error ?? {}) as { title?: string; erros?: Erros };
   if (e.status === 422 && corpo.erros) {
-    return { salvando: false, mensagem: null, erros: corpo.erros };
+    return { ...LIVRE, erros: corpo.erros };
   }
-  if (e.status === 409 || e.status === 503) {
-    return { salvando: false, mensagem: corpo.title ?? SEM_CONEXAO, erros: {} };
+  if (e.status === 409) {
+    return { ...LIVRE, mensagem: corpo.title ?? SEM_CONEXAO, conflito: true };
+  }
+  if (e.status === 503) {
+    return { ...LIVRE, mensagem: corpo.title ?? SEM_CONEXAO };
   }
   if (e.status === 403) {
-    return { salvando: false, mensagem: 'Seu perfil não pode mudar as configurações.', erros: {} };
+    return { ...LIVRE, mensagem: 'Seu perfil não pode mudar as configurações.' };
   }
-  return { salvando: false, mensagem: SEM_CONEXAO, erros: {} };
+  return { ...LIVRE, mensagem: SEM_CONEXAO };
 }

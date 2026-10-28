@@ -48,6 +48,8 @@ test('035 CA-1 e CA-5: ?secao=prazos rola até os prazos, e as faixas 7 e 20 val
     await prazos.getByLabel('Atenção a partir de').fill('20');
     await expect(prazos.locator('.faixa.critico')).toHaveText('Crítico — vence em até 7 dias.');
     await salvar(page, 'Prazos dos documentos');
+    // 056: o histórico é uma seção da lista.
+    await page.getByRole('navigation', { name: 'Seções das configurações' }).getByRole('link', { name: /Histórico de alterações/ }).click();
     await expect(secao(page, 'Histórico de alterações').locator('.entrada').first()).toContainText(
       'Crítico a partir de: 15 → 7 dias',
     );
@@ -80,28 +82,31 @@ test('035 CA-7: o diretor não vê Configurações nem "Configurar avisos", e o 
   await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
 });
 
-test('046: sem os dados da empresa, Prazos e Preventiva ficam lado a lado, alinhados no topo e na base', async ({ page }) => {
+test('046 (056 RN-2): sem os dados da empresa; a lista das seções e a seção aberta lado a lado, alinhadas no topo e na base', async ({
+  page,
+}) => {
   await entrar(page, 'marcela.bastos@exemplo.com.br');
   await page.goto('/configuracoes');
   await expect(secao(page, 'Prazos dos documentos')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dados da empresa' })).toHaveCount(0);
-  const [prazos, preventiva] = await Promise.all(
-    ['Prazos dos documentos', 'Manutenção preventiva'].map((t) => secao(page, t).boundingBox()),
-  );
-  expect(Math.abs(prazos!.y - preventiva!.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(prazos!.y + prazos!.height - (preventiva!.y + preventiva!.height))).toBeLessThanOrEqual(1);
-  expect(prazos!.x + prazos!.width).toBeLessThanOrEqual(preventiva!.x);
+  const [lista, prazos] = await Promise.all([
+    page.getByRole('navigation', { name: 'Seções das configurações' }).boundingBox(),
+    secao(page, 'Prazos dos documentos').boundingBox(),
+  ]);
+  expect(Math.abs(lista!.y - prazos!.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(lista!.y + lista!.height - (prazos!.y + prazos!.height))).toBeLessThanOrEqual(1);
+  expect(lista!.x + lista!.width).toBeLessThanOrEqual(prazos!.x);
 });
 
 test.describe('035 CA-10: no celular', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('as seções ficam uma embaixo da outra', async ({ page }) => {
+  test('a lista das seções vem primeiro, uma embaixo da outra (056: a seção abre em seguida)', async ({ page }) => {
     await entrar(page, 'marcela.bastos@exemplo.com.br');
     await page.goto('/configuracoes');
-    const caixas = await Promise.all(
-      ['Prazos dos documentos', 'Manutenção preventiva'].map((t) => secao(page, t).boundingBox()),
-    );
+    const itens = page.locator('.lista-de-secoes .item-secao');
+    await expect(itens).toHaveCount(4);
+    const caixas = await Promise.all([0, 1].map((i) => itens.nth(i).boundingBox()));
     expect(caixas[0]!.y + caixas[0]!.height).toBeLessThanOrEqual(caixas[1]!.y);
     for (const c of caixas) {
       expect(c!.width).toBeLessThanOrEqual(390);

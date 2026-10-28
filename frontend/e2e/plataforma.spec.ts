@@ -47,7 +47,8 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
 }) => {
   await entrarComoEquipeNaHml(page);
   await page.locator('aside nav').getByRole('button', { name: 'Plataforma' }).click();
-  await page.locator('aside nav').getByRole('link', { name: 'Clientes', exact: true }).click();
+  // 057: os subitens ficam no painel flutuante do grupo.
+  await page.locator('#painel-do-grupo').getByRole('link', { name: 'Clientes', exact: true }).click();
   await expect(page).toHaveURL(/\/plataforma\/clientes$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clientes do Movia');
   await expect(page.locator('tbody tr')).toHaveCount(8);
@@ -81,7 +82,8 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
     await expect(page.locator('aside .empresa .selo')).toHaveText('HML');
 
     // A administradora da HML vê a mudança no histórico das Configurações, feita pela equipe Movia.
-    await page.goto('/configuracoes');
+    // 056: o histórico é uma seção, com endereço próprio.
+    await page.goto('/configuracoes?secao=historico');
     const historico = page.locator('section.secao', { has: page.getByRole('heading', { name: 'Histórico de alterações' }) });
     await expect(historico.locator('.entrada').first()).toContainText('Equipe Movia');
     await expect(historico.locator('.entrada').first()).toContainText('Logo: removido');

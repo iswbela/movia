@@ -60,15 +60,12 @@ test('015a CA-5: a manutenção não vê o item Escala do dia e a tela diz "Aces
     .getByRole('navigation', { name: 'Menu principal' })
     .getByRole('button', { name: /Operação/ })
     .click();
+  // 057: os subitens ficam no painel flutuante do grupo.
   await expect(
-    page
-      .getByRole('navigation', { name: 'Menu principal' })
-      .getByRole('link', { name: 'Ocorrências' }),
+    page.getByRole('navigation', { name: 'Operação' }).getByRole('link', { name: 'Ocorrências' }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole('navigation', { name: 'Menu principal' })
-      .getByRole('link', { name: 'Escala do dia' }),
+    page.getByRole('navigation', { name: 'Operação' }).getByRole('link', { name: 'Escala do dia' }),
   ).toHaveCount(0);
 
   await page.goto('/escala');
