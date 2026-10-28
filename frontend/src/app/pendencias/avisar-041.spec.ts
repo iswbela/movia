@@ -464,7 +464,7 @@ afterEach(() => {
 
 // --- Textos (RN-3, RN-7, RN-8 e RN-10) ---
 
-describe('Textos do "Avisar um problema" (041)', () => {
+describe('Textos do "Reportar um problema" (041)', () => {
   it('RN-3: a linha da lista e a ordem por horário, quem não sai mais no fim', () => {
     expect(linhaDoAlvo(ALVOS[8])).toEqual({
       nome: 'Micro 1014',
@@ -583,10 +583,10 @@ describe('Textos do "Avisar um problema" (041)', () => {
 
 // --- O modal ---
 
-describe('"Avisar um problema" igual ao design (041)', () => {
+describe('"Reportar um problema" igual ao design (041)', () => {
   it('CA-1: passo 1 com o topo, a barra, os 7 cartões com ícone e cor, e um toque avança', async () => {
     await montarModal();
-    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Avisar um problema · passo 1 de 3');
+    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Reportar um problema · passo 1 de 3');
     expect(tela.querySelectorAll('.barra span')).toHaveLength(3);
     expect(tela.querySelectorAll('.barra span.feito')).toHaveLength(1);
     expect(limpo(tela.querySelector('h2'))).toBe('O que aconteceu?');
@@ -614,7 +614,7 @@ describe('"Avisar um problema" igual ao design (041)', () => {
     expect(tela.textContent).not.toContain('Cenários da demo');
 
     await categoria('Pneu furado');
-    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Avisar um problema · passo 2 de 3');
+    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Reportar um problema · passo 2 de 3');
     http.expectOne('/api/pendencias/alvos').flush(ALVOS);
   });
 
@@ -630,7 +630,7 @@ describe('"Avisar um problema" igual ao design (041)', () => {
     http.expectOne('/api/pendencias/alvos').flush(ALVOS);
     await atualizar();
 
-    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Avisar um problema · passo 2 de 3');
+    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Reportar um problema · passo 2 de 3');
     expect(tela.querySelectorAll('.barra span.feito')).toHaveLength(2);
     expect(textos('.chip')).toEqual(['Pneu furado']);
     expect(limpo(tela.querySelector('h2'))).toBe('Com qual ônibus ou motorista?');
@@ -676,7 +676,7 @@ describe('"Avisar um problema" igual ao design (041)', () => {
 
     await digitar('#mv-busca-alvo', '');
     await alvo('Micro 1014');
-    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Avisar um problema · passo 3 de 3');
+    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Reportar um problema · passo 3 de 3');
     await clicar('Voltar');
     const selecionado = Array.from(tela.querySelectorAll('.alvo')).find(
       (a) => limpo(a.querySelector('.nome-do-alvo')) === 'Micro 1014',
@@ -706,7 +706,7 @@ describe('"Avisar um problema" igual ao design (041)', () => {
     await atualizar();
     await alvo('Micro 1014');
 
-    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Avisar um problema · passo 3 de 3');
+    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Reportar um problema · passo 3 de 3');
     expect(textos('.chip')).toEqual(['Pneu furado', 'Micro 1014']);
     expect(limpo(tela.querySelector('h2'))).toBe('Dá para rodar?');
     expect(textos('.resposta')).toEqual(['Sim dá para rodar', 'Não precisa parar']);
@@ -763,9 +763,9 @@ describe('"Avisar um problema" igual ao design (041)', () => {
 
   it('RN-1: da ficha, o passo 2 é pulado e o topo vai do passo 1 ao 3', async () => {
     await montarModal('diretor', { alvo: { tipo: 'veiculo', id: 'v1014', rotulo: 'micro 1014' } });
-    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Avisar um problema · passo 1 de 3');
+    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Reportar um problema · passo 1 de 3');
     await categoria('Pneu furado');
-    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Avisar um problema · passo 3 de 3');
+    expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe('Reportar um problema · passo 3 de 3');
     // O chip do alvo da ficha não volta ao passo 2.
     expect(tela.querySelector('span.chip')).toBeTruthy();
     await clicar('Voltar');
@@ -780,7 +780,7 @@ describe('"Avisar um problema" igual ao design (041)', () => {
     await verSolucao(SOLUCAO_B);
 
     expect(limpo(tela.querySelector('.rotulo-do-modal'))).toBe(
-      'Avisar um problema · cruzado com a escala de hoje às 06:40',
+      'Reportar um problema · cruzado com a escala de hoje às 06:40',
     );
     expect(limpo(tela.querySelector('h2'))).toBe('Solução sugerida');
     expect(limpo(tela.querySelector('.linha-do-alvo'))).toBe(

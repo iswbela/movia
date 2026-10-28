@@ -49,6 +49,9 @@ class ServicoDeTrocas implements TrocasNaEscala {
 	/** Quem troca, aplica a sugestão e afasta (RN-13). */
 	private static final Permissao TROCAM = Permissao.ALTERAR_ESCALA;
 
+	/** O operador escolhido não tem o cargo Motorista (051b, RN-8). */
+	static final String ESCOLHA_UM_MOTORISTA = "Escolha um motorista.";
+
 	private final JdbcClient jdbc;
 	private final TransactionTemplate transacao;
 	private final TransactionTemplate leitura;
@@ -147,6 +150,10 @@ class ServicoDeTrocas implements TrocasNaEscala {
 						ViagemDoDia::veiculo, q.veiculo(troca.veiculo()).isPresent(),
 						q.veiculo(troca.veiculo()).map(CalculoDosCandidatos.VeiculoDaFrota::ativo).orElse(false),
 						"Veículo não encontrado.");
+		if (troca.motorista() != null && q.motorista(troca.motorista()).isEmpty()
+				&& dados.operadorQueNaoDirige(troca.motorista())) {
+			throw new RecusaNaViagem(422, "motorista", ESCOLHA_UM_MOTORISTA);
+		}
 		Referencia motorista = troca.motorista() == null ? null
 				: escolhido(troca.motorista(), CalculoDosCandidatos.motoristas(q, alvo), alvo,
 						ViagemDoDia::motoristaId, ViagemDoDia::motorista, q.motorista(troca.motorista()).isPresent(),

@@ -177,7 +177,7 @@ Dados: seed local (HML com a massa, IML vazia, as outras 6 empresas fictícias; 
 - CA-8: `PermissoesComOSeedTest.ca8_equipeMovia_naHmlENaIml_…`, `AcessoTest.ca8_…`, `menu-050a.spec.ts` "CA-8".
 - CA-9: `ClientesApiTest.ca9_050a_clienteNovoNasceComOsPerfisPadrao`.
 - CA-10: `PerfisIsolamentoTest` (leitura e gravação entre A e B, e sem contexto) e `CatalogoRlsTest` com `perfil`, `perfil_permissao` e `vinculo_perfil`.
-- CA-11: `MigracaoDosPerfisTest.ca11_ca14_…` (banco até a V72, migrado depois) e `PermissoesComOSeedTest.ca11_renataClienteContinuaSemPermissao`.
+- CA-11: `MigracaoDosPerfisTest.ca11_ca14_…` (banco até a V73, migrado depois) e `PermissoesComOSeedTest.ca11_renataClienteContinuaSemPermissao`.
 - CA-12: `ResumoDiarioComOSeedTest` (o resumo de cada pessoa continua o mesmo; a fotografia passou a ser por conjunto de permissões).
 - CA-13: `menu-050a.spec.ts` "CA-13", `lista-de-usuarios.spec.ts` (CA-3 da 008) e o e2e `usuarios.spec.ts`.
 - CA-14: `MigracaoDosPerfisTest.ca11_ca14_…` (histórico "Sistema · migração 050a") e a ADR-040 em `docs/decisoes.md`, que revê a ADR-021.

@@ -262,7 +262,9 @@
                         <td class="categoria">{{ m.cnhCategoria ?? '—' }}</td>
                         <td class="admissao">{{ textoDaData(m.admissao) }}</td>
                         <td class="situacao-da-linha">
-                          @if (m.ativo && m.situacaoDocumental.indisponivel) {
+                          @if (m.ativo && !ehMotorista(m)) {
+                            <span class="situacao ativo"><span aria-hidden="true">●</span>Ativo</span>
+                          } @else if (m.ativo && m.situacaoDocumental.indisponivel) {
                             <span class="situacao parado"
                               ><span aria-hidden="true">■</span>Não pode dirigir</span
                             >

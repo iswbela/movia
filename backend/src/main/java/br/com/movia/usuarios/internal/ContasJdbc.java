@@ -126,7 +126,7 @@ class ContasJdbc {
 			.single();
 	}
 
-	/** "trafego,manutencao" (V73) vira a lista dos códigos. */
+	/** "trafego,manutencao" (V74) vira a lista dos códigos. */
 	private static List<String> codigos(String perfis) {
 		return perfis == null || perfis.isBlank() ? List.of() : List.of(perfis.split(","));
 	}

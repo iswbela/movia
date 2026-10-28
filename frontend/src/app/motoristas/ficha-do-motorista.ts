@@ -22,6 +22,7 @@ import { podeAlterarAusencias } from './ausencia';
 import {
   CampoSensivel,
   DadosDaFicha,
+  ehMotorista,
   EntradaDoHistorico,
   MotoristasService,
   linhasDaEntrada,
@@ -69,7 +70,7 @@ export class FichaDoMotorista implements OnInit {
   /** Editar, "⋯" e os documentos: quem tem `editar_operadores` (050a; antes, só o administrador). */
   protected readonly podeAdministrar = computed(() => this.sessaoService.pode('editar_operadores'));
   private readonly avisarUmProblema = inject(AvisarUmProblema);
-  /** "Avisar um problema" (016b, RN-18): quem reporta e vê operadores (050a; antes, fora da manutenção). */
+  /** "Reportar um problema" (016b, RN-18; 058): quem reporta e vê operadores (050a; antes, fora da manutenção). */
   protected readonly podeAvisar = computed(
     () =>
       podeAvisar(this.sessaoService.sessao()?.permissoes) &&
@@ -111,8 +112,14 @@ export class FichaDoMotorista implements OnInit {
   private readonly situacaoDocumental = computed(
     () => this.abaDeDocumentos()?.situacao ?? this.motorista()?.situacaoDocumental ?? null,
   );
+  /** O operador tem o cargo Motorista: só então há "pode dirigir" e aviso de problema (051b, RN-3). */
+  protected readonly dirige = computed(() => {
+    const m = this.motorista();
+    return !!m && ehMotorista(m);
+  });
   protected readonly naoPodeDirigir = computed(
-    () => !!this.motorista()?.ativo && !!this.situacaoDocumental()?.indisponivel,
+    () =>
+      this.dirige() && !!this.motorista()?.ativo && !!this.situacaoDocumental()?.indisponivel,
   );
   protected readonly iconeDoQuadro = { parado: '■', aviso: '!', neutro: '✓', desativado: '–' };
 
@@ -131,12 +138,14 @@ export class FichaDoMotorista implements OnInit {
       partes.push(`admissão em ${textoDaData(m.admissao)}`);
     }
     return {
-      quadro: m.ativo
-        ? quadroDoMotorista(this.situacaoDocumental() ?? m.situacaoDocumental)
-        : {
+      quadro: !m.ativo
+        ? {
             tom: 'desativado' as const,
             texto: `Desativado em ${m.desativadoEm ? data(m.desativadoEm) : '—'} — ${(m.motivoDesativacao ?? '').toLowerCase()}. Não entra na escala; a ficha e o histórico continuam aqui.`,
-          },
+          }
+        : ehMotorista(m)
+          ? quadroDoMotorista(this.situacaoDocumental() ?? m.situacaoDocumental)
+          : null,
       linha: partes.join(' · '),
       telefone: textoDoTelefone(m.telefone),
       admissao: textoDaData(m.admissao),
@@ -268,7 +277,7 @@ export class FichaDoMotorista implements OnInit {
     }
   }
 
-  /** "Avisar um problema" com o motorista já escolhido (016b, RN-6 e RN-18). */
+  /** "Reportar um problema" (058) com o motorista já escolhido (016b, RN-6 e RN-18). */
   protected async avisar(): Promise<void> {
     const m = this.motorista();
     if (m) {

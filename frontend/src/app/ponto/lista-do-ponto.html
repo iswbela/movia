@@ -288,8 +288,9 @@
         <div class="corpo">
           @for (n of naoReconhecidos(); track n.cpf) {
             <p>
-              O arquivo trouxe {{ plural(n.batidas, 'batida', 'batidas') }} do CPF <b>{{ n.cpf }}</b>, que não está no
-              cadastro de motoristas. {{ n.batidas === 1 ? 'Ela não foi gravada.' : 'Elas não foram gravadas.' }}
+              O arquivo trouxe {{ plural(n.batidas, 'batida', 'batidas') }} do CPF <b>{{ n.cpf }}</b>,
+              {{ n.outroCargo ? 'que não é de um motorista do cadastro.' : 'que não está no cadastro de motoristas.' }}
+              {{ n.batidas === 1 ? 'Ela não foi gravada.' : 'Elas não foram gravadas.' }}
             </p>
           }
           <p class="apoio">Se for um motorista novo, cadastre-o em Motoristas e importe o arquivo de novo.</p>

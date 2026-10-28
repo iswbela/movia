@@ -54,8 +54,10 @@
             </nav>
             @if (naoPodeDirigir()) {
               <span class="situacao parado"><span aria-hidden="true">■</span>Não pode dirigir</span>
-            } @else if (m.ativo) {
+            } @else if (m.ativo && dirige()) {
               <span class="situacao pode"><span aria-hidden="true">✓</span>Pode dirigir</span>
+            } @else if (m.ativo) {
+              <span class="situacao ativo"><span aria-hidden="true">●</span>Ativo</span>
             } @else {
               <span class="situacao desativado"><span aria-hidden="true">–</span>Desativado</span>
             }
@@ -102,8 +104,8 @@
             @if (podeAdministrar() && m.ativo) {
               <button type="button" class="editar" (click)="editar()">Editar</button>
             }
-            @if (podeAvisar() && m.ativo) {
-              <button type="button" class="avisar" (click)="avisar()">Avisar um problema</button>
+            @if (podeAvisar() && m.ativo && dirige()) {
+              <button type="button" class="avisar" (click)="avisar()">Reportar um problema</button>
             }
             @if (podeAdministrar()) {
               <button
@@ -156,10 +158,10 @@
               <span class="rotulo">{{ m.cargo?.nome ?? 'Motorista' }}</span>
               <h1>{{ m.nome }}</h1>
               <span class="linha">{{ resumo()?.linha }}</span>
-              @if (resumo(); as r) {
-                <div [class]="'quadro ' + r.quadro.tom">
-                  <span class="icone" aria-hidden="true">{{ iconeDoQuadro[r.quadro.tom] }}</span>
-                  <span>{{ r.quadro.texto }}</span>
+              @if (resumo()?.quadro; as quadro) {
+                <div [class]="'quadro ' + quadro.tom">
+                  <span class="icone" aria-hidden="true">{{ iconeDoQuadro[quadro.tom] }}</span>
+                  <span>{{ quadro.texto }}</span>
                 </div>
               }
             </div>

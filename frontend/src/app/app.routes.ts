@@ -4,6 +4,7 @@ import { Router, Routes } from '@angular/router';
 import { sairDasConfiguracoes } from './configuracoes/sair-das-configuracoes';
 import { deContasParaFinanceiro } from './financeiro/contas-antigas';
 import { exigeEmpresa } from './nucleo/guardas';
+import { abrirAvisoSobreATela } from './pendencias/gaveta-do-aviso';
 
 export const routes: Routes = [
   {
@@ -54,11 +55,12 @@ export const routes: Routes = [
         loadComponent: () => import('./mapa/mapa').then((m) => m.Mapa),
       },
       {
-        // O painel da pendência (016b): o problema avisado, quem cuida, o prazo e o histórico.
+        // O aviso (016b; 058): o endereço abre a gaveta sobre a tela de origem; aberto direto, sobre a ficha do
+        // dono (ou Alertas). A rota nunca se ativa: o guard abre a gaveta e devolve a tela de baixo.
         path: 'pendencias/:id',
         title: 'Aviso · Movia',
-        loadComponent: () =>
-          import('./pendencias/painel-da-pendencia').then((m) => m.PainelDaPendencia),
+        canActivate: [abrirAvisoSobreATela],
+        children: [],
       },
       {
         // Escala do dia só para ver (015a): quadro, conflitos calculados e livres.

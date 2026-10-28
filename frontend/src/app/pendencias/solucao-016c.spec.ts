@@ -387,7 +387,7 @@ describe('"Ver solução sugerida" (016c)', () => {
   });
 });
 
-describe('"Avisar um problema" com a solução (016c)', () => {
+describe('"Reportar um problema" com a solução (016c)', () => {
   let fixture: ComponentFixture<ModalAvisar>;
   let http: HttpTestingController;
   let tela: HTMLElement;

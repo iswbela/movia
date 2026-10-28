@@ -158,7 +158,7 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
       expect(tela.querySelector('.topo')!.textContent).not.toContain('dados de exemplo');
       // O selo de "Problemas e consertos" espera as duas rotas (teste próprio na 042).
       expect(abas()).toEqual(['Resumo', 'Documentos', 'Problemas e consertos', 'Viagens', 'Custos']);
-      expect(botoes()).toEqual(['Editar', 'Abrir conserto', 'Avisar um problema', '⋯']);
+      expect(botoes()).toEqual(['Editar', 'Abrir conserto', 'Reportar um problema', '⋯']);
       expect(tela.querySelector('.avisar svg')).not.toBeNull();
 
       (tela.querySelector('.mais') as HTMLButtonElement).click();
@@ -167,9 +167,9 @@ describe('Ficha do ônibus fiel ao design (demanda 037b)', () => {
       expect(itens).toEqual(['Editar', 'Desativar']);
     });
 
-    it('CA-1 (042 CA-7): o diretor não vê "Editar" nem "⋯", e vê "Abrir conserto" e "Avisar um problema"', async () => {
+    it('CA-1 (042 CA-7): o diretor não vê "Editar" nem "⋯", e vê "Abrir conserto" e "Reportar um problema"', async () => {
       await montar(ficha('1009'));
-      expect(botoes()).toEqual(['Abrir conserto', 'Avisar um problema']);
+      expect(botoes()).toEqual(['Abrir conserto', 'Reportar um problema']);
     });
 
     it('CA-2: a manutenção não tem a aba Viagens, e ?aba=viagens abre o Resumo', async () => {

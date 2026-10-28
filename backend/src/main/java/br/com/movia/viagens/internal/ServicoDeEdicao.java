@@ -50,6 +50,8 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 	static final String ALTERADA_POR_OUTRA_PESSOA = "Esta viagem foi alterada por outra pessoa enquanto você editava."
 			+ " Feche e abra de novo para ver a versão atual.";
 	static final String TRECHOS = "Esta viagem trocou de ônibus no meio. Os trechos não são corrigidos aqui.";
+	/** O operador escolhido não tem o cargo Motorista (051b, RN-8). */
+	static final String ESCOLHA_UM_MOTORISTA = "Escolha um motorista.";
 	private static final Permissao ALTERAM = Permissao.ALTERAR_VIAGENS;
 	private static final int OBSERVACAO_MAXIMA = 500;
 	private static final int DIA_INTEIRO = 24 * 60;
@@ -407,8 +409,7 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 					: cadastro(c.veiculoId(), "select prefixo from movia.veiculo where id = ?", "veiculo",
 							"Ônibus não encontrado.");
 			Referencia motorista = Objects.equals(c.motoristaId(), id(g.motorista())) ? g.motorista()
-					: cadastro(c.motoristaId(), "select nome from movia.motorista where id = ?", "motorista",
-							"Motorista não encontrado.");
+					: motoristaQueDirige(c.motoristaId());
 
 			// RN-9: com a chegada real corrigida, o atraso é recalculado; sem ela, ou sem mudar os horários reais,
 			// fica o gravado (as viagens de setembro da massa não têm chegada real).
@@ -537,8 +538,9 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 		Opcao o = opcoes.stream()
 			.filter(x -> x.id().equals(id))
 			.findFirst()
-			.orElseThrow(() -> new RecusaNaViagem(422, campo,
-					veiculo ? "Ônibus não encontrado." : "Motorista não encontrado."));
+			.orElseThrow(() -> !veiculo && operadorQueNaoDirige(id)
+					? new RecusaNaViagem(422, campo, ESCOLHA_UM_MOTORISTA)
+					: new RecusaNaViagem(422, campo, veiculo ? "Ônibus não encontrado." : "Motorista não encontrado."));
 		if (o.recusa() != null) {
 			throw new RecusaNaViagem(422, campo, o.recusa());
 		}
@@ -587,6 +589,25 @@ class ServicoDeEdicao implements EdicaoDeViagens {
 	}
 
 	/** Existe na empresa (RLS); de outra empresa ou inexistente, 422 com o campo. */
+	/**
+	 * Na correção, o motorista novo também precisa ter o cargo Motorista (051b, RN-8); o que já estava na viagem
+	 * continua, mesmo que tenha deixado de ser Motorista (RN-2).
+	 */
+	private Referencia motoristaQueDirige(UUID id) {
+		if (id != null && operadorQueNaoDirige(id)) {
+			throw new RecusaNaViagem(422, "motorista", ESCOLHA_UM_MOTORISTA);
+		}
+		return cadastro(id, "select nome from movia.motorista where id = ?", "motorista", "Motorista não encontrado.");
+	}
+
+	/** O id é de um operador do cadastro sem o cargo Motorista (051b, RN-8). */
+	private boolean operadorQueNaoDirige(UUID id) {
+		return jdbc.sql("select count(*) from movia.motorista where id = ? and not movia.dirige(cargo_id)")
+			.param(id)
+			.query(Integer.class)
+			.single() > 0;
+	}
+
 	private Referencia cadastro(UUID id, String sql, String campo, String naoEncontrado) {
 		if (id == null) {
 			return null;

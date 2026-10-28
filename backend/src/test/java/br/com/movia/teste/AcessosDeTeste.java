@@ -10,7 +10,7 @@ import br.com.movia.empresas.Permissao;
 
 /**
  * O acesso de cada perfil padrão (demanda 050a, RN-1 e RN-4), para os testes sem banco. É a mesma lista da função
- * {@code movia.criar_perfis_padrao} (V73); {@code PermissoesComOSeedTest} confere que as duas não se separam.
+ * {@code movia.criar_perfis_padrao} (V74); {@code PermissoesComOSeedTest} confere que as duas não se separam.
  */
 public final class AcessosDeTeste {
 

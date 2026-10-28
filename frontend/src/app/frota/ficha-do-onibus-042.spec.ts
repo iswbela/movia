@@ -197,7 +197,7 @@ describe('Ficha do ônibus: "Problemas e consertos" e Custos (demanda 042)', () 
         'Custos',
       ]);
       expect(aba('Problemas e consertos').querySelector('.selo')!.classList).not.toContain('vencido');
-      expect(acoes()).toEqual(['Abrir conserto', 'Avisar um problema']);
+      expect(acoes()).toEqual(['Abrir conserto', 'Reportar um problema']);
       expect(tela.querySelector('.acoes .abrir-conserto svg')).not.toBeNull();
     });
 

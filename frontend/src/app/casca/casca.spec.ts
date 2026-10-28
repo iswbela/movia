@@ -407,11 +407,11 @@ describe('Casca do sistema', () => {
     }
   });
 
-  it('016b RN-18 (a 004 CA-14 muda de lado): "Avisar um problema" no topo, à esquerda do sino', async () => {
+  it('016b RN-18 (a 004 CA-14 muda de lado): "Reportar um problema" no topo, à esquerda do sino', async () => {
     await montar(DIRETOR);
     const topo = tela.querySelector('.topo')!;
     const botao = topo.querySelector<HTMLButtonElement>('button.avisar')!;
-    expect(botao.textContent).toContain('Avisar um problema');
+    expect(botao.textContent).toContain('Reportar um problema');
     const filhos = Array.from(topo.children);
     expect(filhos.indexOf(botao)).toBeLessThan(filhos.indexOf(topo.querySelector('mv-menu-do-sino')!));
   });
@@ -528,7 +528,7 @@ describe('Casca do sistema', () => {
       await atualizar();
     }
 
-    it('CA-1: o topo tem "Avisar um problema" (com o ícone de alerta), o sino e o usuário, nesta ordem, sem a busca', async () => {
+    it('CA-1: o topo tem "Reportar um problema" (com o ícone de alerta), o sino e o usuário, nesta ordem, sem a busca', async () => {
       await montar(DIRETOR);
       const filhos = Array.from(topo().children).filter(
         (e) => !e.classList.contains('topo-empresa'),
@@ -538,13 +538,13 @@ describe('Casca do sistema', () => {
         e.tagName === 'MV-MENU-DO-SINO' ? 'sino' : ['avisar', 'usuario'].find((c) => e.classList.contains(c));
       expect(filhos.map(tipo)).toEqual(['avisar', 'sino', 'usuario']);
       const avisar = topo().querySelector<HTMLButtonElement>('button.avisar')!;
-      expect(avisar.textContent!.trim()).toBe('Avisar um problema');
+      expect(avisar.textContent!.trim()).toBe('Reportar um problema');
       expect(avisar.querySelector('svg')).not.toBeNull();
       expect(topo().textContent).not.toContain('Buscar no sistema');
       expect(topo().querySelector('input')).toBeNull();
     });
 
-    it('CA-1: clicar em "Avisar um problema" abre o "Avisar um problema" da 016b', async () => {
+    it('CA-1: clicar em "Reportar um problema" abre o "Reportar um problema" da 016b', async () => {
       await montar(DIRETOR);
       const abrir = vi.spyOn(TestBed.inject(AvisarUmProblema), 'abrir').mockResolvedValue(null);
       topo().querySelector<HTMLButtonElement>('button.avisar')!.click();
@@ -695,7 +695,7 @@ describe('Casca do sistema', () => {
       }
     });
 
-    it('CA-8: na ordem do documento (a do Tab), o menu vem antes de "Avisar um problema", do sino e do usuário', async () => {
+    it('CA-8: na ordem do documento (a do Tab), o menu vem antes de "Reportar um problema", do sino e do usuário', async () => {
       await montar(DIRETOR);
       const focaveis = Array.from(
         tela.querySelectorAll<HTMLElement>(

@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -94,11 +95,12 @@ class ServicoDeMotoristas {
 	private final Auditoria auditoria;
 	private final HistoricoDeRegistros historico;
 	private final DocumentosDosDonos documentos;
+	private final JdbcClient jdbc;
 	private final Clock relogio;
 
 	ServicoDeMotoristas(Motoristas motoristas, Cargos cargos, TransactionTemplate transacao,
 			LeiturasSensiveis leituras, Auditoria auditoria, HistoricoDeRegistros historico,
-			DocumentosDosDonos documentos, Optional<Clock> relogio) {
+			DocumentosDosDonos documentos, JdbcClient jdbc, Optional<Clock> relogio) {
 		this.motoristas = motoristas;
 		this.cargos = cargos;
 		this.transacao = transacao;
@@ -106,11 +108,26 @@ class ServicoDeMotoristas {
 		this.auditoria = auditoria;
 		this.historico = historico;
 		this.documentos = documentos;
+		this.jdbc = jdbc;
 		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
 	List<Motorista> listar() {
 		return transacao.execute(s -> motoristas.findAll(Sort.by("nome")));
+	}
+
+	/**
+	 * Os ativos com o cargo Motorista, por nome: os que dirigem, para os alertas de documento e o Início (051b,
+	 * RN-1 e RN-3).
+	 */
+	List<Motorista> listarQueDirigem() {
+		return transacao.execute(s -> {
+			UUID motorista = cargos.padrao(Cargo.MOTORISTA).map(Cargo::getId).orElse(null);
+			return motoristas.findAll(Sort.by("nome"))
+				.stream()
+				.filter(m -> m.isAtivo() && m.getCargoId() != null && m.getCargoId().equals(motorista))
+				.toList();
+		});
 	}
 
 	Motorista buscar(UUID id) {
@@ -225,6 +242,7 @@ class ServicoDeMotoristas {
 				if (!erros.isEmpty()) {
 					throw ProblemaDosMotoristas.camposInvalidos(erros);
 				}
+				exigirQueDeixeDeDirigirSemEscala(motorista, cargo);
 				int mudancas = motorista.atualizar(cargo.getId(), n.nome(),
 						n.cpf() != null ? n.cpf() : motorista.getCpf(), n.telefone(),
 						n.informouCnh() ? n.cnhNumero() : motorista.getCnhNumero(), n.cnhCategoria(), n.admissao());
@@ -264,6 +282,46 @@ class ServicoDeMotoristas {
 			return null;
 		}
 		return cargo.get();
+	}
+
+	/**
+	 * Deixar o cargo Motorista é recusado enquanto o operador estiver em viagem programada ou em andamento de hoje
+	 * em diante, ou for o motorista padrão de horário de linha vigente (051b, RN-6), para a escala não ficar com
+	 * quem não dirige.
+	 */
+	private void exigirQueDeixeDeDirigirSemEscala(Motorista motorista, Cargo novo) {
+		if (novo.isMotorista() || motorista.getCargoId() == null
+				|| !cargos.findById(motorista.getCargoId()).map(Cargo::isMotorista).orElse(false)) {
+			return;
+		}
+		LocalDate hoje = LocalDate.now(relogio.withZone(FUSO));
+		int viagens = jdbc.sql("""
+				select count(*) from movia.viagem
+				 where motorista_id = ? and data >= ? and excluida_em is null
+				   and status in ('programada', 'em_andamento')""")
+			.params(motorista.getId(), hoje)
+			.query(Integer.class)
+			.single();
+		if (viagens > 0) {
+			throw ProblemaDosMotoristas.invalido("cargoId", motorista.getNome() + " está em " + viagens
+					+ (viagens == 1 ? " viagem" : " viagens")
+					+ " a partir de hoje. Tire-o dessas viagens antes de mudar o cargo.");
+		}
+		// Cada horário da linha conta; a escala padrão de um turno sem horário cadastrado conta como um.
+		int horarios = jdbc.sql("""
+				select coalesce(sum(greatest(1, (select count(*) from movia.linha_horario h
+				                                  where h.linha_id = e.linha_id and h.turno_id = e.turno_id))), 0)
+				  from movia.escala_padrao e
+				  join movia.linha l on l.id = e.linha_id
+				 where e.motorista_id = ? and l.ativa and (l.vale_ate is null or l.vale_ate >= ?)""")
+			.params(motorista.getId(), hoje)
+			.query(Integer.class)
+			.single();
+		if (horarios > 0) {
+			throw ProblemaDosMotoristas.invalido("cargoId", motorista.getNome() + " é o motorista padrão de " + horarios
+					+ (horarios == 1 ? " horário" : " horários")
+					+ " de linha. Troque nas linhas antes de mudar o cargo.");
+		}
 	}
 
 	private static Normalizados comCargo(Normalizados n, Cargo cargo) {

@@ -24,6 +24,7 @@ import { ColunaDosMotoristas, EstadoDaListaDeMotoristas } from './estado-da-list
 import {
   CargoDaLista,
   CategoriaDaCnh,
+  ehMotorista,
   MotoristaDaLista,
   MotoristasService,
   podeVerMotoristas,
@@ -73,6 +74,7 @@ export class ListaDeMotoristas implements OnInit {
   protected readonly textoDaData = textoDaData;
   protected readonly diaEMes = diaEMes;
   protected readonly notaDoParado = notaDoParado;
+  protected readonly ehMotorista = ehMotorista;
   protected readonly colunas: { chave: ColunaDosMotoristas | null; rotulo: string }[] = [
     { chave: 'nome', rotulo: 'Nome' },
     { chave: 'cargo', rotulo: 'Cargo' },
@@ -99,9 +101,10 @@ export class ListaDeMotoristas implements OnInit {
       opcoes: [
         { valor: 'pode', rotulo: 'Pode dirigir' },
         { valor: 'nao-pode', rotulo: 'Não pode dirigir' },
+        { valor: 'outro-cargo', rotulo: 'Ativos de outros cargos' },
         { valor: 'desativado', rotulo: 'Desativados' },
       ],
-      valoresDo: (m) => [!m.ativo ? 'desativado' : naoPodeDirigir(m) ? 'nao-pode' : 'pode'],
+      valoresDo: (m) => [situacaoDoOperador(m)],
     },
     {
       chave: 'cargo',
@@ -114,7 +117,9 @@ export class ListaDeMotoristas implements OnInit {
   /** Sem o filtro Situação, os desativados ficam de fora (013b, RN-2; 011b, RN-4). */
   private readonly selecaoEfetiva = computed<Selecao>(() => {
     const s = this.selecao();
-    return (s['situacao'] ?? []).length ? s : { ...s, situacao: ['pode', 'nao-pode'] };
+    return (s['situacao'] ?? []).length
+      ? s
+      : { ...s, situacao: ['pode', 'nao-pode', 'outro-cargo'] };
   });
   private readonly ativos = computed(() => this.motoristas().filter((m) => m.ativo));
 
@@ -375,11 +380,22 @@ function valorDaColuna(m: MotoristaDaLista, coluna: ColunaDosMotoristas): string
     case 'admissao':
       return m.admissao;
     case 'situacao':
-      return !m.ativo ? 'c' : naoPodeDirigir(m) ? 'a' : 'b';
+      return { 'nao-pode': 'a', pode: 'b', 'outro-cargo': 'c', desativado: 'd' }[situacaoDoOperador(m)];
   }
 }
 
-/** Ativo com documento obrigatório vencido (011b, RN-2). */
+/** Ativo do cargo Motorista com documento obrigatório vencido (011b, RN-2; 051b, RN-3). */
 function naoPodeDirigir(m: MotoristaDaLista): boolean {
-  return m.ativo && !!m.situacaoDocumental?.indisponivel;
+  return m.ativo && ehMotorista(m) && !!m.situacaoDocumental?.indisponivel;
+}
+
+/** Fora do cargo Motorista não há "pode dirigir": o ativo fica "Ativo" (051b, RN-3). */
+function situacaoDoOperador(m: MotoristaDaLista): 'pode' | 'nao-pode' | 'outro-cargo' | 'desativado' {
+  if (!m.ativo) {
+    return 'desativado';
+  }
+  if (!ehMotorista(m)) {
+    return 'outro-cargo';
+  }
+  return naoPodeDirigir(m) ? 'nao-pode' : 'pode';
 }

@@ -1,7 +1,7 @@
 ---
 id: 058
 titulo: Trocar "Avisar um problema" por "Reportar um problema" e abrir o aviso numa gaveta formatada, sobre a tela de origem
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [016b, 016c, 041, 042]
 telas: ["AvisarProblema.dc.html (modal, 041)", "Viagens 1b.dc.html, linhas 249 a 293 (padrão da gaveta lateral, 032b)", "Topo da casca (038); fichas do ônibus (037b) e do operador (013a)"]
@@ -79,8 +79,39 @@ Massa da HML: ônibus 1005; avisos abertos do seed `R__viagens_ficticias_pendenc
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Texto (RN-1):** "Avisar um problema" → "Reportar um problema" no topo (`casca.html`), nas fichas do ônibus e do operador, no modal (`modal-avisar.html`) e na solução (`modal-da-solucao.ts`); "Problema avisado"/"Avisado por" → "Problema reportado"/"Reportado por" na gaveta, no histórico (`pendencia.ts`) e no fallback da aba Problemas (`problemas-e-consertos.ts`); nota na ADR-011. Testes acompanham.
+- **Gaveta sobre a tela (RN-2 a RN-5):** serviço novo `pendencias/gaveta-do-aviso.ts` abre o painel num diálogo do CDK (lateral, até 560 px, véu `mv-veu-painel`) por cima da tela atual, e empilha o endereço `/pendencias/:id` no histórico (`Location.go`); fechar (×, Esc, véu) volta um passo. "Voltar" do navegador e a navegação para outra tela fecham a gaveta. A rota `pendencias/:id` passa a ter só um `canActivate` (`abrirAvisoSobreATela`): dentro do Movia (`router.navigated`) abre a gaveta e cancela a navegação; aberto direto, lê o aviso (até 4 s) e redireciona à ficha do dono (ônibus na aba "Problemas e consertos" ou operador), ou a Alertas sem dono, não encontrado, sem permissão ou com falha, e abre a gaveta lá. Todos os links existentes (`['/pendencias', id]`, inclusive os do servidor) continuam iguais.
+- **Visual (RN-6 e RN-7):** `painel-da-pendencia.*` refeito no padrão da gaveta 1b: cabeçalho fixo (rótulo, "×" de 40 px, título, selos), corpo com rolagem e seções com título, `dl.fatos` em grade, histórico em linha do tempo e a faixa de ações no pé (canto de 10 px; "Dar como resolvido" em vermelho, o resto em contorno). Os estados ficam dentro da gaveta.
+- **Sem backend e sem migração.**
+- **Riscos:** o endereço trocado fora do roteador (`Location`) precisa casar com o cancelamento da navegação; coberto por testes do serviço com `SpyLocation`.
 ## Notas do dev
+**Como testar à mão** (seed local, `julio.ramos@exemplo.com.br`): na ficha do 1005, aba Documentos, "Reportar um problema" → "Outro" → "Sim" → "Ver solução sugerida" → "Só registrar"; na mensagem final, "Ver o aviso": a gaveta abre sobre a ficha (endereço `/pendencias/<id>`); "×", Esc, clique no véu ou "Voltar" do navegador fecham e deixam a ficha na aba Documentos, sem recarregar. Copiar o endereço numa aba nova abre a ficha do 1005 em "Problemas e consertos" com a gaveta. `/pendencias/00000000-0000-0000-0000-000000000000` abre Alertas com "Aviso não encontrado.".
+
+**Testes por CA**
+- CA-1: e2e `reportar-058.spec.ts` "CA-1, CA-2 e CA-5 …" (topo, ficha do 1005, modal "passo 1 de 3") e "CA-1, CA-5 e CA-10 …" (ficha do operador); unitários de casca, fichas e modal com o texto novo. Busca: `grep -rn "Avisar um problema"` nos `.ts`/`.html` do frontend e nos `.java` só encontra comentários que citam as demandas 016b/041.
+- CA-2: e2e "CA-1, CA-2 e CA-5 …"; unitário `gaveta-do-aviso.spec.ts` "CA-2/RN-2 e RN-4 …" e "CA-2/RN-2: fechar volta …".
+- CA-3: e2e "CA-3: pelo topo, em Viagens com um filtro …" (a busca continua e a página não recarrega).
+- CA-4: e2e "CA-4, CA-6 e CA-7 …" (Alertas e a OC-0405). Mapa: o "Ver o aviso" do painel do ônibus só aparece para ônibus parado por aviso sem conserto, que a massa não tem; o link é o mesmo `['/pendencias', id]`, coberto pelo guard (unitário "CA-2/RN-2 e RN-4").
+- CA-5: e2e "CA-1, CA-2 e CA-5 …" (aba nova, `/pendencias/<id>`, id que não existe) e "CA-1, CA-5 e CA-10 …" (aviso de motorista sobre a ficha do operador); unitários "CA-5/RN-3 …" (3 testes).
+- CA-6: e2e "CA-4, CA-6 e CA-7 …" (o primeiro item de "Últimos alertas" com o endereço do aviso, pela interceptação da resposta, porque na massa o aviso do 1009 leva à OS dele).
+- CA-7: e2e "CA-4, CA-6 e CA-7 …" (`goBack`); unitário "CA-7/RN-4 …".
+- CA-8: e2e "CA-8: a gaveta como as outras …" (1440 px) e "058 CA-8: celular (390 px)", com captura em `test-results`; unitário `painel-058.spec.ts` "CA-8/RN-6 …" e "CA-8/RN-7 …".
+- CA-9: e2e "CA-9: com a API lenta …"; unitário "CA-9/RN-5 …".
+- CA-10: e2e "CA-1, CA-5 e CA-10 …"; unitários "CA-10/RN-5 …" e "CA-5, CA-10/RN-5 …".
+- CA-11: os testes da 016b, 016c, 017b e 041 (unitários e e2e `avisar-041`, `alertas`, `ocorrencias`, `manutencao`, `inicio`, `onibus-037b`, `casca-038`, `entrar`) passam, ajustados só no texto e nos seletores (`.rotulo-da-gaveta`, `.entrada .texto`).
+
+**Decisões**
+- [DECISÃO] CA-10: a API responde 404 à manutenção que pede um aviso de motorista (016b RN-15, para não revelar que o aviso existe), e a RN-8 manda não mudar comportamento; por isso a gaveta mostra "Aviso não encontrado." (não "Acesso não autorizado"), dentro dela e sobre Alertas. O 403 de verdade continua mostrando "Acesso não autorizado" (teste unitário). Se a Isabela quiser o texto "Acesso não autorizado" nesse caso, é mudar o 404 da 016b.
+- [DECISÃO] A faixa de ações foi para o pé da gaveta, como o rodapé da gaveta da viagem 1b; a ordem dos botões não mudou.
+- [DECISÃO] "Aberto direto" é a primeira navegação da página (`router.navigated` falso); a espera pelo dono é de até 4 s, e depois disso a gaveta abre sobre Alertas e mostra o próprio carregamento.
+- [DECISÃO] O rótulo da gaveta enquanto carrega é "Aviso".
+- Nota na ADR-011 sobre o nome novo do botão.
+
+**Débitos**
+- O texto "avisado às 06:42" dos conflitos da Escala e do complemento de Alertas não mudou (fora da RN-1, que trata do botão, do modal e da gaveta).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Lint, testes unitários, build e os e2e das telas tocadas (`reportar-058`, `avisar-041`, `alertas`, `casca-038`, `entrar`, `onibus-037b`, `ocorrencias`, `inicio`, `manutencao`) verdes na branch.

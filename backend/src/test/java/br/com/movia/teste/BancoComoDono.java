@@ -139,7 +139,7 @@ public final class BancoComoDono {
 	}
 
 	/**
-	 * Vínculos da conta, lidos pelo dono, que tem a leitura sem filtro (V2 e V73): {@code empresa:perfis:ativo}, com
+	 * Vínculos da conta, lidos pelo dono, que tem a leitura sem filtro (V2 e V74): {@code empresa:perfis:ativo}, com
 	 * os códigos dos perfis separados por vírgula (050a).
 	 */
 	public static java.util.List<String> vinculosDe(UUID usuario) {

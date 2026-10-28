@@ -145,6 +145,8 @@ describe('Lista de motoristas com "Pode dirigir" (demanda 011b)', () => {
     expect(opcoesDaSituacao().map((o) => `${o.rotulo} ${o.quantidade}`)).toEqual([
       'Pode dirigir 30',
       'Não pode dirigir 1',
+      // 051b (RN-3): os ativos de outros cargos têm opção própria.
+      'Ativos de outros cargos 0',
       'Desativados 0',
     ]);
   });

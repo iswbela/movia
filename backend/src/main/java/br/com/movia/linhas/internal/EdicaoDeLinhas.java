@@ -152,7 +152,9 @@ class EdicaoDeLinhas {
 			List<Escolha> veiculos = jdbc.sql("select id, prefixo from movia.veiculo where ativo order by prefixo")
 				.query((rs, i) -> escolha(rs.getObject("id", UUID.class), rs.getString("prefixo"), deVeiculos))
 				.list();
-			List<Escolha> motoristas = jdbc.sql("select id, nome from movia.motorista where ativo order by nome")
+			// Só quem tem o cargo Motorista pode ser o motorista padrão (051b, RN-1).
+			List<Escolha> motoristas = jdbc
+				.sql("select id, nome from movia.motorista where ativo and movia.dirige(cargo_id) order by nome")
 				.query((rs, i) -> escolha(rs.getObject("id", UUID.class), rs.getString("nome"), deMotoristas))
 				.list();
 			return new Opcoes(contratos, veiculos, motoristas);
@@ -726,6 +728,13 @@ class EdicaoDeLinhas {
 		}
 		if (atual.isPresent() && motorista.equals(atual.get().motoristaId())) {
 			return atual.get().motorista();
+		}
+		if (jdbc.sql("select count(*) from movia.motorista where id = ? and not movia.dirige(cargo_id)")
+			.param(motorista)
+			.query(Integer.class)
+			.single() > 0) {
+			// Operador sem o cargo Motorista (051b, RN-8).
+			throw new RecusaNaLinha(422, "motorista", "Escolha um motorista.");
 		}
 		return jdbc.sql("select nome from movia.motorista where id = ? and ativo")
 			.param(motorista)

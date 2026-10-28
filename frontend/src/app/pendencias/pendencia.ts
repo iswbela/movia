@@ -418,7 +418,7 @@ export function textoDoPrazo(
 
 /**
  * As linhas de uma entrada do histórico (RN-16):
- * - aviso: "Problema avisado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15";
+ * - aviso: "Problema reportado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15";
  * - troca: "Responsável: Oficina → Tráfego · Júlio Ramos", "Prazo: …", "Status: Aberta → Em andamento";
  * - prazo (017b): "Prazo aberto pelo sistema: seguro APP/RC vence em 15/10/2026 · quem cuida: Escritório" e
  *   "Status: Aberta → Resolvida", "Encerramento: Documento renovado: nova validade 30/09/2027.".
@@ -433,7 +433,7 @@ export function linhasDoHistorico(e: EntradaDoHistorico, tipo: TipoDoAlvo, agora
   if (e.operacao === 'criacao') {
     const c = categoria(valor('categoria')?.depois ?? '');
     const partes = [
-      `Problema avisado: ${(c?.nome ?? '').toLowerCase()}`,
+      `Problema reportado: ${(c?.nome ?? '').toLowerCase()}`,
       textoDoRoda(tipo, valor('impedeRodar')?.depois === 'true').toLowerCase(),
       `quem cuida: ${valor('responsavel')?.depois ?? '—'}`,
     ];

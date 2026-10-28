@@ -122,7 +122,9 @@ class LeituraDoDia {
 					rs.getString("tipo"), rs.getInt("lugares"), rs.getInt("ano"), rs.getBoolean("ar_condicionado"),
 					rs.getBoolean("ativo")))
 			.list();
-		List<MotoristaDaEmpresa> motoristas = jdbc.sql("select id, nome, ativo from movia.motorista order by nome")
+		// Só quem tem o cargo Motorista entra nos livres, nas sugestões e na troca (051b, RN-1).
+		List<MotoristaDaEmpresa> motoristas = jdbc
+			.sql("select id, nome, ativo from movia.motorista where movia.dirige(cargo_id) order by nome")
 			.query((rs, i) -> new MotoristaDaEmpresa(rs.getObject("id", UUID.class), rs.getString("nome"),
 					rs.getBoolean("ativo")))
 			.list();
@@ -253,6 +255,17 @@ class LeituraDoDia {
 					rs.getObject("enviada_em") != null, String.format("%03d", rs.getInt("numero")),
 					rs.getString("codigo")))
 			.list();
+	}
+
+	/**
+	 * O id é de um operador do cadastro que não tem o cargo Motorista (051b, RN-8): escolhê-lo pela API é recusado
+	 * com "Escolha um motorista.", e não com "não encontrado".
+	 */
+	boolean operadorQueNaoDirige(UUID id) {
+		return jdbc.sql("select count(*) from movia.motorista where id = ? and not movia.dirige(cargo_id)")
+			.param(id)
+			.query(Integer.class)
+			.single() > 0;
 	}
 
 	/** Motorista → telefone com DDD, só os números (013a), para o link do WhatsApp (015c, RN-5). */

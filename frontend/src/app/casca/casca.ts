@@ -86,7 +86,7 @@ export class Casca implements OnInit {
   protected readonly enderecoDoLogo = enderecoDoLogo;
   /** O logo que não carregou (storage fora do ar): com ele, volta o selo com o código (035, RN-6). */
   protected readonly logoQueFalhou = signal<string | null>(null);
-  /** "Avisar um problema" no topo, à esquerda do sino (016b, RN-18). */
+  /** "Reportar um problema" no topo, à esquerda do sino (016b, RN-18; 058, RN-1). */
   protected readonly podeAvisar = computed(() => podeAvisar(this.sessao()?.permissoes));
   /** "Mais" fica marcado quando a página aberta não está na barra. */
   protected readonly maisAtual = signal(false);

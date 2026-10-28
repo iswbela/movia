@@ -54,7 +54,7 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     const usuario = topo.locator('button.usuario');
 
     // CA-1: pílula vermelho-clara, texto e ícone vermelhos, 700, 44 px; 16 px entre os itens.
-    await expect(avisar).toHaveText('Avisar um problema');
+    await expect(avisar).toHaveText('Reportar um problema');
     expect(await estilo(avisar, 'background-color')).toBe(VERMELHO_CLARO);
     expect(await estilo(avisar, 'color')).toBe(VERMELHO_DO_TEXTO);
     expect(await estilo(avisar, 'font-weight')).toBe('700');
@@ -136,7 +136,7 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     await expect(operacao).toHaveAttribute('aria-expanded', 'false');
     expect(await estilo(operacao, 'font-weight')).toBe('400');
 
-    // CA-1: o clique abre o "Avisar um problema" da 016b.
+    // CA-1: o clique abre o "Reportar um problema" da 016b.
     await avisar.click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.locator('#mv-titulo-avisar')).toBeVisible();
@@ -160,7 +160,7 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
 test.describe('038 CA-8: 1280×800 e teclado', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('sem rolagem de lado, menu fixo e foco visível em "Avisar um problema", sino e usuário', async ({
+  test('sem rolagem de lado, menu fixo e foco visível em "Reportar um problema", sino e usuário', async ({
     page,
   }) => {
     await entrar(page, 'diretor.lessa@exemplo.com.br');
@@ -174,7 +174,7 @@ test.describe('038 CA-8: 1280×800 e teclado', () => {
     // Menos de 1 px: o navegador arredonda a rolagem em meio pixel.
     expect(Math.abs((await page.locator('aside.lateral').boundingBox())!.y)).toBeLessThan(1);
 
-    // Depois do último item do menu, o Tab passa por "Avisar um problema", o sino e o usuário.
+    // Depois do último item do menu, o Tab passa por "Reportar um problema", o sino e o usuário.
     // O último item do diretor é Relatórios (Configurações é só do administrador, 035; 042).
     await page.locator('aside nav a.item', { hasText: 'Relatórios' }).focus();
     for (const seletor of ['header .avisar', 'header .sino', 'header .usuario']) {
@@ -189,7 +189,7 @@ test.describe('038 CA-8: 1280×800 e teclado', () => {
 test.describe('038 CA-9: celular', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
-  test('a barra inferior e o "Mais" continuam; "Avisar um problema" e o sino com as cores do topo', async ({
+  test('a barra inferior e o "Mais" continuam; "Reportar um problema" e o sino com as cores do topo', async ({
     page,
   }) => {
     await entrar(page, 'diretor.lessa@exemplo.com.br');
