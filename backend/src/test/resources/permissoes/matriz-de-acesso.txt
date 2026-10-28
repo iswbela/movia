@@ -120,6 +120,7 @@ POST    /api/onibus/{id}/desativar                                             S
 GET     /api/onibus/{id}/documentos                                            S S S S S N S
 POST    /api/onibus/{id}/documentos                                            S N N N N N S
 GET     /api/onibus/{id}/documentos/{documentoId}/arquivo                      S S S S S N S
+GET     /api/onibus/{id}/fotos/{foto}                                          S S S S S N S
 GET     /api/onibus/{id}/historico                                             S S S S S N S
 POST    /api/onibus/{id}/mostrar/{campo}                                       S S S S S N S
 GET     /api/onibus/{id}/problemas                                             S S S S S N S
