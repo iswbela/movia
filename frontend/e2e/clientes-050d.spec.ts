@@ -19,6 +19,8 @@ async function entrarComoEquipeNaHml(page: Page) {
 async function reativarSeInativa(page: Page, nome: string) {
   await page.goto('/plataforma/clientes');
   await page.getByRole('row', { name: `Abrir ${nome}` }).click();
+  // Espera o cadastro carregar: aparece "Inativar cliente" ou "Reativar cliente".
+  await expect(page.getByRole('button', { name: /^(Inativar|Reativar) cliente$/ })).toBeVisible();
   const reativar = page.getByRole('button', { name: 'Reativar cliente' });
   if (await reativar.isVisible().catch(() => false)) {
     await reativar.click();
@@ -28,6 +30,11 @@ async function reativarSeInativa(page: Page, nome: string) {
 }
 
 test.describe.configure({ timeout: 180_000 });
+
+// Se o teste parar no meio, a Translago volta a ficar ativa para os outros testes.
+test.afterEach(async ({ page }) => {
+  await reativarSeInativa(page, 'Translago Fretamento').catch(() => undefined);
+});
 
 test.beforeAll(() => {
   if (!SENHA) {
@@ -59,30 +66,29 @@ test('050d CA-2, CA-3, CA-5, CA-6 e CA-8: a Equipe Movia busca, filtra, inativa 
 
   await page.goto('/plataforma/clientes');
   await page.getByRole('row', { name: 'Abrir Translago Fretamento' }).click();
-  try {
-    // CA-6: "Inativar" só com o motivo.
-    await page.getByRole('button', { name: 'Inativar cliente' }).click();
-    const modal = page.getByRole('dialog', { name: 'Inativar Translago Fretamento?' });
-    await expect(modal.getByRole('button', { name: 'Inativar', exact: true })).toBeDisabled();
-    await modal.getByLabel('Motivo').fill('Contrato encerrado');
-    await modal.getByRole('button', { name: 'Inativar', exact: true }).click();
+  // CA-6: "Inativar" só com o motivo.
+  await page.getByRole('button', { name: 'Inativar cliente' }).click();
+  const modal = page.getByRole('dialog', { name: 'Inativar Translago Fretamento?' });
+  await expect(modal.getByRole('button', { name: 'Inativar', exact: true })).toBeDisabled();
+  await modal.getByLabel('Motivo').fill('Contrato encerrado');
+  await modal.getByRole('button', { name: 'Inativar', exact: true }).click();
 
-    // CA-8: só leitura, com o aviso.
-    await expect(page.locator('.aviso-do-inativo')).toContainText('por Equipe Movia: Contrato encerrado.');
-    await expect(page.getByLabel('Nome', { exact: true }).first()).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Salvar' })).toHaveCount(0);
+  // CA-8: só leitura, com o aviso.
+  await expect(page.locator('.aviso-do-inativo')).toContainText('por Equipe Movia: Contrato encerrado.');
+  await expect(page.getByLabel('Nome', { exact: true }).first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Salvar' })).toHaveCount(0);
 
-    // CA-2 e CA-3: na lista, "Inativo desde <hoje>" e o filtro Situação = Inativo.
-    await page.goto('/plataforma/clientes');
-    await page.locator('mv-chip-de-filtro').getByRole('button', { name: /Situação/ }).click();
-    await page.locator('.cdk-overlay-container label.opcao', { hasText: 'Inativo' }).locator('input').check();
-    await page.locator('.cdk-overlay-container').getByRole('button', { name: 'Pronto' }).click();
-    await expect(page.locator('tbody tr')).toHaveCount(1);
-    await expect(page.locator('.total')).toHaveText('1 cliente de 8');
-    const hoje = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-    await expect(page.locator('tbody tr')).toContainText(`Inativo desde ${hoje}`);
-  } finally {
-    await reativarSeInativa(page, 'Translago Fretamento');
-  }
+  // CA-2 e CA-3: na lista, "Inativo desde <hoje>" e o filtro Situação = Inativo.
+  await page.goto('/plataforma/clientes');
+  await page.locator('mv-chip-de-filtro').getByRole('button', { name: /Situação/ }).click();
+  await page.locator('.cdk-overlay-container label.opcao', { hasText: 'Inativo' }).locator('input').check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await expect(page.locator('.total')).toHaveText('1 cliente de 8');
+  const hoje = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  await expect(page.locator('tbody tr')).toContainText(`Inativo desde ${hoje}`);
+  // CA-8: "Reativar cliente" com confirmação; o cadastro volta a ser editável.
+  await reativarSeInativa(page, 'Translago Fretamento');
   await expect(page.locator('.aviso-do-inativo')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Salvar' })).toBeVisible();
 });

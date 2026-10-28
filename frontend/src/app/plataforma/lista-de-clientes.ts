@@ -75,16 +75,16 @@ type Coluna = 'nome' | 'sigla' | 'situacao';
                     (input)="buscar($event)"
                   />
                 </label>
-                <div class="chips">
-                  @for (chip of chips(); track chip.chave) {
-                    <mv-chip-de-filtro
-                      [rotulo]="chip.rotulo"
-                      [opcoes]="chip.opcoes"
-                      [selecionados]="chip.selecionados"
-                      (mudou)="marcar(chip.chave, $event)"
-                    />
-                  }
-                </div>
+              </div>
+              <div class="chips">
+                @for (chip of chips(); track chip.chave) {
+                  <mv-chip-de-filtro
+                    [rotulo]="chip.rotulo"
+                    [opcoes]="chip.opcoes"
+                    [selecionados]="chip.selecionados"
+                    (mudou)="marcar(chip.chave, $event)"
+                  />
+                }
               </div>
               @if (filtrosAtivos().length > 0) {
                 <div class="ativos">

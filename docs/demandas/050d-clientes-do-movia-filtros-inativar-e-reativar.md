@@ -1,7 +1,7 @@
 ---
 id: 050d
 titulo: Filtrar os clientes do Movia e inativar ou reativar um cliente, sem excluir
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [046, 050a]
 telas: ["Plataforma › Clientes (046): lista com busca, filtros e paginação; cadastro do cliente com 'Inativar cliente' e 'Reativar cliente'"]
@@ -84,8 +84,48 @@ O admin Movia encontra um cliente pela busca e pelos filtros, inativa um cliente
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (migração nova):** `empresa` ganha `inativa_desde`, `inativada_por` (nome de quem inativou) e `motivo_da_inativacao` (até 200). Função privilegiada `movia.definir_situacao_da_empresa(empresa, ativa, autor, motivo)`: só um admin do sistema ativo muda, no contexto da própria empresa (RLS), com trava para nunca deixar o Movia sem cliente ativo (RN-5). Nada mais muda: vínculos, perfis e dados ficam como estão (RN-6, CA-7).
+- **Backend `empresas`:** `CadastroDeEmpresas` ganha `situacao()`, `inativar` e `reativar`; `AcessoDasContas` ganha `encerrarSessoesDaEmpresa(empresa)`, que apaga as sessões abertas no cliente e publica a sessão expirada de cada uma (RN-10). A escolha do cliente no login (`empresas_do_usuario`), a chave da integração da fadiga e as tarefas automáticas (`listarAtivas`, `ExecutorPorEmpresa`) já leem só empresas ativas: o dev confere com testes (CA-4, CA-9).
+- **Backend `plataforma`:** `POST /api/plataforma/clientes/{id}/inativar` (motivo) e `/reativar`, com as recusas 422 da RN-5, do motivo e da edição do inativo (CA-8); o cliente lido traz a situação, o "inativo desde", o autor, o motivo e a recusa da inativação, se houver. Histórico na entidade `empresa`. Sem rota de exclusão.
+- **Frontend:** lista com busca, chip Situação, total, ordenação e paginação (12) nas peças do padrão de listas (005/008); cadastro com "Inativar cliente" (modal com motivo), aviso do inativo, campos só leitura e "Reativar cliente" (confirmação).
+- **Riscos:** sessão de outra aba no cliente inativado (o apagar das sessões resolve); a matriz de acesso ganha as duas rotas novas.
+
 ## Notas do dev
+**Como testar à mão (seed local):**
+1. Entre como Equipe Movia na HML e abra Plataforma › Clientes: "8 clientes"; busque "ipe" (fica a Viação Ipê Dourado) e "IML" (fica a Irmãos Lessa); ordene por Sigla e por Situação.
+2. Abra a Homologação: "Inativar cliente" está desabilitado, com "Entre em outro cliente para inativar este.".
+3. Abra a Translago Fretamento, clique em "Inativar cliente": "Inativar" só habilita com o motivo. Inative com "Contrato encerrado": o cadastro fica só leitura, com "Cliente inativo desde <hoje>, por Equipe Movia: Contrato encerrado." e "Reativar cliente"; a seção Usuários continua visível, sem "Vincular usuário".
+4. Na lista, o chip Situação = Inativo deixa só a Translago, com "1 cliente de 8" e "Inativo desde <hoje>". Ao sair e entrar de novo, a Translago não aparece na escolha.
+5. Com outra pessoa logada no cliente (ex.: vínculo da Patrícia na EVS, montado no banco), inative-o: a próxima ação dela recebe "Sua sessão terminou". Reative: ela volta a escolher o cliente, com o mesmo perfil.
+
+**Testes por CA:**
+- CA-1: `ClientesInativosComOSeedTest.ca1_soOAdminMoviaUsaAsRotas_eNaoHaExclusao` (403 para a Marcela; `DELETE` dá 403/404/405 e nada muda); `MatrizDeAcessoTest` com as rotas `inativar` e `reativar` só para o admin Movia; `clientes-050d.spec.ts` "CA-1".
+- CA-2: `clientes-050d.spec.ts` "CA-2" e "RN-2 e RN-3" (busca, chip com contagem, "1 cliente de 8", "Inativo desde", ordenação, 12 por página, sem resultado); e2e `clientes-050d.spec.ts`.
+- CA-3: `ClientesInativosComOSeedTest.ca3_ca4_ca7_ca8_ca11_…` (401 "Sua sessão terminou." na próxima ação da Patrícia; a EVS some da escolha dela e da Equipe Movia; "inativoDesde" de hoje); `clientes-050d.spec.ts` "CA-6 e CA-3"; e2e.
+- CA-4: `ClientesInativosComOSeedTest.ca3_ca4_…` (pessoa só da EVS: 403 "Sua conta não tem acesso a nenhuma empresa." e "Fale com o suporte Movia.").
+- CA-5: `ClientesInativosComOSeedTest.ca5_naoInativaOClienteDaSessaoNemOUltimoAtivo` (as duas mensagens, na leitura e em 422); `clientes-050d.spec.ts` "CA-5"; e2e.
+- CA-6: `ClientesInativosComOSeedTest.ca6_semMotivo422` ("Informe o motivo.", e motivo com mais de 200 caracteres); `clientes-050d.spec.ts` "CA-6 e CA-3"; e2e.
+- CA-7: `ClientesInativosComOSeedTest.ca3_ca4_ca7_…` (contagem de vínculos, perfis, permissões, ônibus, motoristas, linhas e documentos da EVS igual antes, durante e depois; a Patrícia volta com o perfil Administrativo).
+- CA-8: `ClientesInativosComOSeedTest.ca3_…_ca8_…` (cadastro abre; editar 422 "Reative o cliente para editar."; usuários visíveis e vincular recusado); `clientes-050d.spec.ts` "CA-8"; e2e.
+- CA-9: `ClientesInativosComOSeedTest.ca9_clienteInativoForaDasTarefasEDaIntegracaoDaFadiga` (chave da fadiga 401 com o cliente inativo e de volta depois; o executor do resumo diário e a lista das ativas não passam por ele) e `ConferenciaDePrazosTest.ca9_050d_clienteInativoFicaForaDaConferencia` (documento vencido e nada gerado).
+- CA-10: `ClientesInativosComOSeedTest.ca10_clienteNovoNasceAtivo_comOAdministradorTravado`.
+- CA-11: `ClientesInativosComOSeedTest.ca3_…_ca11_…` (no histórico da EVS: "inativou o cliente" com o autor "Equipe Movia", admin do sistema, e o motivo; "reativou o cliente"; a sessão expirada da Patrícia).
+
+**Decisões:**
+- [DECISÃO] A inativação grava, na própria linha da empresa, quando, por quem (o nome, como no histórico) e o motivo, para a lista e o aviso; o histórico continua sendo a fonte da auditoria. A reativação limpa os três.
+- [DECISÃO] A função `movia.definir_situacao_da_empresa` (V78) confere de novo que o autor é admin do sistema e trava a última empresa ativa com uma trava de transação, para duas inativações ao mesmo tempo não deixarem o Movia sem cliente.
+- [DECISÃO] As sessões do cliente são apagadas logo depois da gravação (fora da transação dela), e cada uma entra no histórico do cliente como sessão expirada (RN-10).
+- [DECISÃO] Sem o chip Situação, a lista mostra os ativos e os inativos (o total "1 cliente de 8" do CA-2 conta todos).
+- [DECISÃO] Inativar um cliente já inativo, ou reativar um ativo, não muda nada e não entra no histórico.
+- [DECISÃO] A seção Usuários do cliente inativo fica visível só para ver (RN-7): a leitura dos usuários do cliente passou a aceitar o inativo para o admin Movia (`TrocaDeEmpresa.lerNa`); vincular continua exigindo o cliente ativo.
+- As tarefas automáticas e a integração da fadiga já liam só as empresas ativas (`listarAtivas`, `ExecutorPorEmpresa`, `empresa_da_integracao_fadiga`); a 050d só confirma com testes. Não há tarefa automática de geração das viagens do dia (a Escala gera ao abrir).
+
+**Débitos técnicos:**
+- A ficha do cliente na Plataforma (046, seção Usuários) continua com um perfil só por pessoa no seletor e na coluna "Perfil" (débito da 050b): não entrou aqui, porque a 050d não mexe no vínculo.
+- O "último cliente ativo" (RN-5) só aparece numa corrida ou com o banco mexido à mão: pela tela, o admin sempre está em outro cliente ativo.
+
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Subida para a main a pedido dela em 28/10/2026, antes da rodada final de e2e do dev; validação completa pendente.

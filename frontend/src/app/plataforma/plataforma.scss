@@ -120,6 +120,13 @@ select {
   &[aria-invalid='true'] {
     border-color: var(--mv-erro-campo);
   }
+
+  /* Cliente inativo (050d, RN-7): só leitura. */
+  &:disabled {
+    background: var(--mv-casca-fundo);
+    color: var(--mv-lista-secundario);
+    cursor: default;
+  }
 }
 
 .sigla-campo {
@@ -498,13 +505,11 @@ tr.inativo td:not(:last-child) {
 .barra {
   padding: 12px 18px;
 
-  .linha-da-busca {
-    flex-wrap: wrap;
-  }
-
   .chips {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+    margin-top: 10px;
   }
 }
 
