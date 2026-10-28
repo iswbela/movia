@@ -21,7 +21,9 @@ server {
         # Arquivos de até 10 MB (ADR-024); o backend aceita até 12 MB.
         # 054: as fotos do ônibus vão junto com o cadastro (até três de 10 MB).
         client_max_body_size 45m;
-        proxy_read_timeout 120s;
+        # Na hospedagem gratuita, o backend dorme sem uso e leva uns 4 minutos para subir; a hospedagem segura a
+        # requisição até lá. Com 120 s, o login caía em 504 no meio da subida.
+        proxy_read_timeout 300s;
     }
 
     # Atrás do proxy da hospedagem, um redirecionamento absoluto levaria a porta interna (:10000) e o http.

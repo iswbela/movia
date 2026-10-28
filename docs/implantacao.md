@@ -56,7 +56,7 @@ O navegador só fala com o frontend: o nginx dele leva o `/api` até o backend, 
 
 6. Abra o endereço do frontend, entre com o e-mail e a senha provisória e crie a sua senha. Os outros usuários entram pelo cadastro de usuários, e outras empresas pela Plataforma do admin do sistema (ADR-037).
 
-Limites do plano gratuito: o banco expira em 30 dias, e cada serviço dorme depois de 15 minutos sem uso (a primeira visita depois disso leva perto de um minuto).
+Limites do plano gratuito: o banco expira em 30 dias, e cada serviço dorme depois de 15 minutos sem uso (a primeira visita depois disso espera o backend subir, uns 4 minutos; o nginx do frontend aguarda até 300 s, e a tela avisa que o Movia está iniciando).
 
 ## Outra hospedagem (Railway e afins)
 
