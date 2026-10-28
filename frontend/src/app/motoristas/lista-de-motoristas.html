@@ -4,10 +4,13 @@
   <div class="pagina">
     <header class="cabecalho">
       <div class="titulos">
-        <span class="subtitulo">Motoristas</span>
-        <h1>Motoristas</h1>
+        <span class="subtitulo">Cadastros · Operadores</span>
+        <h1>Operadores</h1>
       </div>
       @if (podeAdministrar() && estado() === 'pronto') {
+        <button type="button" class="botao-cargos" (click)="abrirCargos()">
+          Cargos
+        </button>
         <button type="button" class="botao-importar" (click)="importar()">
           <svg
             width="16"
@@ -38,7 +41,7 @@
           >
             <path d="M12 5v14M5 12h14" />
           </svg>
-          Novo motorista
+          Novo operador
         </button>
       }
     </header>
@@ -50,7 +53,7 @@
             <span class="contador esqueleto"></span>
           }
         </div>
-        <section class="cartao" aria-busy="true" aria-label="Carregando os motoristas">
+        <section class="cartao" aria-busy="true" aria-label="Carregando os operadores">
           @for (i of [1, 2, 3, 4, 5, 6]; track i) {
             <div class="linha-esqueleto"><span></span><span></span><span></span><span></span></div>
           }
@@ -60,7 +63,7 @@
       @case ('erro') {
         <section class="cartao estado" role="alert">
           <p class="estado-titulo">
-            Não foi possível carregar os motoristas. Verifique sua conexão e tente de novo.
+            Não foi possível carregar os operadores. Verifique sua conexão e tente de novo.
           </p>
           <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
         </section>
@@ -84,13 +87,13 @@
                 <path d="M4 21v-1a7 7 0 0 1 16 0v1" />
               </svg>
             </span>
-            <p class="estado-titulo">Nenhum motorista cadastrado ainda.</p>
+            <p class="estado-titulo">Nenhum operador cadastrado ainda.</p>
             @if (podeAdministrar()) {
               <div class="acoes-do-vazio">
                 <button type="button" class="botao secundario" (click)="importar()">
                   Importar planilha
                 </button>
-                <button type="button" class="botao" (click)="novo()">Novo motorista</button>
+                <button type="button" class="botao" (click)="novo()">Novo operador</button>
               </div>
             }
           </section>
@@ -209,13 +212,13 @@
 
           <section class="cartao tabela-cartao">
             <div class="titulo-da-tabela">
-              <h2>Motoristas cadastrados</h2>
+              <h2>Operadores cadastrados</h2>
               <span class="total">{{ rotuloDoTotal() }}</span>
             </div>
 
             @if (filtrados().length === 0) {
               <div class="sem-resultado" role="status">
-                <p>Nenhum motorista com esses filtros</p>
+                <p>Nenhum operador com esses filtros</p>
                 <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
               </div>
             } @else {
@@ -254,8 +257,9 @@
                         (keydown.enter)="abrir(m)"
                       >
                         <td class="nome">{{ m.nome }}</td>
+                        <td class="cargo">{{ m.cargo?.nome ?? '—' }}</td>
                         <td class="telefone">{{ textoDoTelefone(m.telefone) }}</td>
-                        <td class="categoria">{{ m.cnhCategoria }}</td>
+                        <td class="categoria">{{ m.cnhCategoria ?? '—' }}</td>
                         <td class="admissao">{{ textoDaData(m.admissao) }}</td>
                         <td class="situacao-da-linha">
                           @if (m.ativo && m.situacaoDocumental.indisponivel) {

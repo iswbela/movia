@@ -7,6 +7,7 @@ import { Relogio } from '../compartilhado/relogio';
 import { SITUACAO_VAZIA } from '../documentos/documento';
 import { TIPOS_DE_MOTORISTA, dadosDoEnvio } from '../documentos/documentos-de-teste';
 import { DadosDaFicha } from './motorista';
+import { CARGOS_DE_TESTE, CARGO_MOTORISTA } from './motoristas-de-teste';
 import { DadosDoPainel, PainelDoMotorista } from './painel-do-motorista';
 
 class RelogioDaDemo extends Relogio {
@@ -28,6 +29,7 @@ const LIVIA: DadosDaFicha = {
   motivoDesativacao: null,
   versao: 1,
   situacaoDocumental: SITUACAO_VAZIA,
+  cargo: CARGO_MOTORISTA,
 };
 
 describe('Painel do motorista com o passo Documentos (demanda 011c, RN-12)', () => {
@@ -52,6 +54,15 @@ describe('Painel do motorista com o passo Documentos (demanda 011c, RN-12)', () 
     fixture = TestBed.createComponent(PainelDoMotorista);
     tela = fixture.nativeElement as HTMLElement;
     await atualizar();
+    // 051a: os cargos do seletor; o novo cadastro escolhe o Motorista.
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
+    await atualizar();
+    if (!dados.motorista) {
+      const seletor = tela.querySelector<HTMLSelectElement>('#mv-campo-cargo')!;
+      seletor.value = 'cargo-motorista';
+      seletor.dispatchEvent(new Event('change'));
+      await atualizar();
+    }
   }
 
   async function atualizar() {
@@ -124,7 +135,7 @@ describe('Painel do motorista com o passo Documentos (demanda 011c, RN-12)', () 
     await digitarNoCampo(linha('Exame').querySelector('input[inputmode]')!, '01/09/2027');
     await escolher('Exame', new File(['%PDF-1.4'], 'laudo-livia.pdf', { type: 'application/pdf' }));
     expect(texto()).toContain('1 documento sem data — pode completar depois.');
-    botao('Salvar motorista').click();
+    botao('Salvar operador').click();
     await atualizar();
 
     const req = http.expectOne('/api/motoristas/cadastro');

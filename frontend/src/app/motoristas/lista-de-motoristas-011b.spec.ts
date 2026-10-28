@@ -8,7 +8,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { EstadoDaListaDeMotoristas } from './estado-da-lista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { MotoristaDaLista } from './motorista';
-import { MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { CARGOS_DE_TESTE, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
 import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** CA-8: Rogério Campos desativado com o motivo "Outros", ainda com o exame vencido. */
@@ -59,6 +59,7 @@ describe('Lista de motoristas com "Pode dirigir" (demanda 011b)', () => {
     tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     http.expectOne('/api/motoristas').flush(motoristas);
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
     await atualizar();
   }
 
@@ -97,7 +98,7 @@ describe('Lista de motoristas com "Pode dirigir" (demanda 011b)', () => {
   it('CA-7: contador vermelho, chip e nota de Rogério Campos; os demais "Pode dirigir"', async () => {
     await montar();
     expect(contadores()).toEqual([
-      '31 motoristas',
+      '31 operadores',
       '1 não pode dirigir',
       '23 com CNH D',
       '8 com CNH E',
@@ -181,7 +182,7 @@ describe('Lista de motoristas com "Pode dirigir" (demanda 011b)', () => {
 
   it('CA-8: desativado fica "Desativado", fora do contador, que fica cinza com "0 não podem dirigir"', async () => {
     await montar(COM_ROGERIO_DESATIVADO);
-    expect(contadores().slice(0, 2)).toEqual(['30 motoristas', '0 não podem dirigir']);
+    expect(contadores().slice(0, 2)).toEqual(['30 operadores', '0 não podem dirigir']);
     expect(contadorDeBloqueados().classList).not.toContain('com-parado');
 
     TestBed.inject(EstadoDaListaDeMotoristas).selecao.set({ situacao: ['desativado'] });

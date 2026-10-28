@@ -40,7 +40,7 @@ const TELAS = [
   '/financeiro',
   '/relatorios',
   '/onibus',
-  '/motoristas',
+  '/operadores',
   '/clientes',
   '/linhas',
   '/manutencao',

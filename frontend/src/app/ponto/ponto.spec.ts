@@ -206,11 +206,11 @@ describe('Contas do Ponto (demanda 047a)', () => {
     expect(regua(FORA).find((p) => p.tipo === 'viagem-fora')?.titulo).toContain('fora do ponto');
   });
 
-  it('CA-8: o item "Ponto" fica logo abaixo de Motoristas, e o tráfego não o vê', () => {
+  it('CA-8: o item "Ponto" fica logo abaixo de Operadores (051a), e o tráfego não o vê', () => {
     const rotulos = (perfil: string) => menuDoAcesso(acessoDoMenu(perfil)).map((i) => i.rotulo);
     for (const perfil of ['administrador', 'administrativo', 'diretor']) {
       const r = rotulos(perfil);
-      expect(r[r.indexOf('Motoristas') + 1]).toBe('Ponto');
+      expect(r[r.indexOf('Operadores') + 1]).toBe('Ponto');
     }
     expect(rotulos('trafego')).not.toContain('Ponto');
     expect(rotulos('manutencao')).not.toContain('Ponto');

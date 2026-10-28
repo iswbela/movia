@@ -30,11 +30,12 @@ import br.com.movia.documentos.DonoTipo;
 import br.com.movia.empresas.EmpresaContexto;
 
 /**
- * Regras do cadastro de motoristas (demandas 013a e 013b): leitura com máscaras e "mostrar",
+ * Regras do cadastro de operadores (demandas 013a, 013b e 051a): leitura com máscaras e "mostrar",
  * validação com as mesmas mensagens da tela, unicidade de CPF e CNH na empresa (contando os
- * desativados), edição simultânea, desativação com motivo e histórico. O isolamento entre empresas
- * vem do banco (RLS): as consultas não filtram por empresa, e o id de outra empresa simplesmente
- * não é encontrado. CPF e CNH digitados nunca vão para mensagem de erro nem para o log.
+ * desativados), o cargo de cada um (CNH obrigatória só para o cargo Motorista), edição simultânea,
+ * desativação com motivo e histórico. O isolamento entre empresas vem do banco (RLS): as consultas não
+ * filtram por empresa, e o id de outra empresa simplesmente não é encontrado. CPF e CNH digitados nunca
+ * vão para mensagem de erro nem para o log.
  */
 @Service
 class ServicoDeMotoristas {
@@ -63,17 +64,31 @@ class ServicoDeMotoristas {
 	}
 
 	/**
-	 * Dados digitados no painel "Novo motorista" / "Editar". Na edição, CPF e CNH nulos querem dizer
+	 * Dados digitados no painel "Novo operador" / "Editar". Na edição, CPF e CNH nulos querem dizer
 	 * "manter o atual" (013b, RN-13). Admissão no formato aaaa-mm-dd, ou vazia.
+	 * @param cargoId o cargo escolhido (051a, RN-5); nulo mantém o atual na edição e, no cadastro (importação
+	 *        e quem chama a API sem o campo), vale o cargo Motorista (RN-9)
 	 */
-	record Dados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria, String admissao) {
+	record Dados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria, String admissao,
+			String cargoId) {
+
+		Dados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria, String admissao) {
+			this(nome, cpf, telefone, cnhNumero, cnhCategoria, admissao, null);
+		}
+
 	}
 
+	/**
+	 * @param cnhNumero a CNH digitada, só os dígitos, ou nula (vazia ou não informada)
+	 * @param informouCnh a CNH veio no envio: na edição, {@code false} mantém a atual (013b, RN-13)
+	 * @param cargoId nulo vale o cargo Motorista no cadastro
+	 */
 	record Normalizados(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
-			LocalDate admissao) {
+			LocalDate admissao, UUID cargoId, boolean informouCnh) {
 	}
 
 	private final Motoristas motoristas;
+	private final Cargos cargos;
 	private final TransactionTemplate transacao;
 	private final LeiturasSensiveis leituras;
 	private final Auditoria auditoria;
@@ -81,10 +96,11 @@ class ServicoDeMotoristas {
 	private final DocumentosDosDonos documentos;
 	private final Clock relogio;
 
-	ServicoDeMotoristas(Motoristas motoristas, TransactionTemplate transacao, LeiturasSensiveis leituras,
-			Auditoria auditoria, HistoricoDeRegistros historico, DocumentosDosDonos documentos,
-			Optional<Clock> relogio) {
+	ServicoDeMotoristas(Motoristas motoristas, Cargos cargos, TransactionTemplate transacao,
+			LeiturasSensiveis leituras, Auditoria auditoria, HistoricoDeRegistros historico,
+			DocumentosDosDonos documentos, Optional<Clock> relogio) {
 		this.motoristas = motoristas;
+		this.cargos = cargos;
 		this.transacao = transacao;
 		this.leituras = leituras;
 		this.auditoria = auditoria;
@@ -99,6 +115,15 @@ class ServicoDeMotoristas {
 
 	Motorista buscar(UUID id) {
 		return transacao.execute(s -> carregar(id));
+	}
+
+	/** Todos os cargos pelo id, inclusive os excluídos, para dar o nome na lista e na ficha (051a). */
+	Map<UUID, Cargo> cargosPorId() {
+		return transacao.execute(s -> {
+			Map<UUID, Cargo> todos = new LinkedHashMap<>();
+			cargos.findAll().forEach(c -> todos.put(c.getId(), c));
+			return todos;
+		});
 	}
 
 	/** Para informar ou renovar documento: desativado não muda (011b, RN-5; 013b, RN-21). */
@@ -121,8 +146,13 @@ class ServicoDeMotoristas {
 		}
 		return transacao.execute(s -> {
 			Motorista motorista = carregar(id);
+			String valor = campo.valor().apply(motorista);
+			if (valor == null) {
+				// Operador sem CNH (051a, RN-6): não há o que mostrar nem leitura a registrar.
+				throw ProblemaDosMotoristas.campoDesconhecido();
+			}
 			leituras.registrar(ENTIDADE, motorista.getId(), campo.campo());
-			return campo.valor().apply(motorista);
+			return valor;
 		});
 	}
 
@@ -130,33 +160,38 @@ class ServicoDeMotoristas {
 		return cadastrar(dados, List.of());
 	}
 
-	/** Cadastro com o passo Documentos (011c, RN-12): motorista e documentos juntos, ou nada. */
+	/** Cadastro com o passo Documentos (011c, RN-12): operador e documentos juntos, ou nada. */
 	Motorista cadastrar(Dados dados, List<LinhaDoCadastro> linhas) {
-		Map<String, String> erros = new LinkedHashMap<>();
-		Normalizados n = validar(dados, erros, true);
+		String cpf = vazioComoNulo(digitos(dados.cpf()));
+		String cnh = vazioComoNulo(digitos(dados.cnhNumero()));
 		try {
 			return transacao.execute(s -> {
+				Map<String, String> erros = new LinkedHashMap<>();
+				Cargo cargo = cargoEscolhido(dados.cargoId(), null, erros);
+				Normalizados n = regras(dados, erros, true, cargo != null && cargo.isMotorista(), null);
 				erros.putAll(duplicidades(n.cpf(), n.cnhNumero(), null));
 				if (!erros.isEmpty()) {
 					throw ProblemaDosMotoristas.camposInvalidos(erros);
 				}
-				return gravarNovo(n, linhas);
+				return gravarNovo(comCargo(n, cargo), linhas);
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
 			// Dois cadastros ao mesmo tempo: o banco garante a unicidade e o segundo recebe a mensagem.
-			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(n.cpf(), n.cnhNumero(), null)));
+			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(cpf, cnh, null)));
 		}
 	}
 
 	/**
-	 * Grava um motorista novo já conferido (sem erro e sem CPF ou CNH repetidos), com os documentos, na
-	 * transação de quem chama: o painel (011c) e a importação da planilha (012b).
+	 * Grava um operador novo já conferido (sem erro e sem CPF ou CNH repetidos), com os documentos, na
+	 * transação de quem chama: o painel (011c) e a importação da planilha (012b), que cadastra com o cargo
+	 * Motorista (051a, RN-9).
 	 */
 	Motorista gravarNovo(Normalizados n, List<LinhaDoCadastro> linhas) {
 		UUID empresa = EmpresaContexto.atual().orElseThrow();
-		Motorista novo = motoristas.saveAndFlush(new Motorista(empresa, n.nome(), n.cpf(), n.telefone(), n.cnhNumero(),
-				n.cnhCategoria(), n.admissao()));
+		UUID cargo = n.cargoId() != null ? n.cargoId() : cargos.padrao(Cargo.MOTORISTA).orElseThrow().getId();
+		Motorista novo = motoristas.saveAndFlush(new Motorista(empresa, cargo, n.nome(), n.cpf(), n.telefone(),
+				n.cnhNumero(), n.cnhCategoria(), n.admissao()));
 		documentos.aplicarNoCadastro(DonoTipo.MOTORISTA, novo.getId(), ENTIDADE, linhas);
 		return novo;
 	}
@@ -171,10 +206,11 @@ class ServicoDeMotoristas {
 	 * histórico (campos do cadastro e cada mudança de documento).
 	 */
 	int editar(UUID id, int versao, Dados dados, List<LinhaDoCadastro> linhas) {
-		Map<String, String> erros = new LinkedHashMap<>();
-		Normalizados n = validar(dados, erros, false);
+		String cpf = vazioComoNulo(digitos(dados.cpf()));
+		String cnh = vazioComoNulo(digitos(dados.cnhNumero()));
 		try {
 			return transacao.execute(s -> {
+				Map<String, String> erros = new LinkedHashMap<>();
 				Motorista motorista = carregar(id);
 				if (!motorista.isAtivo()) {
 					throw ProblemaDosMotoristas.conflito(DESATIVADO_NAO_EDITA);
@@ -182,24 +218,57 @@ class ServicoDeMotoristas {
 				if (motorista.getVersao() != versao) {
 					throw ProblemaDosMotoristas.conflito(ALTERADO_POR_OUTRA_PESSOA);
 				}
+				Cargo cargo = cargoEscolhido(dados.cargoId(), motorista.getCargoId(), erros);
+				Normalizados n = regras(dados, erros, false, cargo != null && cargo.isMotorista(),
+						motorista.getCnhNumero());
 				erros.putAll(duplicidades(n.cpf(), n.cnhNumero(), motorista.getId()));
 				if (!erros.isEmpty()) {
 					throw ProblemaDosMotoristas.camposInvalidos(erros);
 				}
-				int mudancas = motorista.atualizar(n.nome(), n.cpf() != null ? n.cpf() : motorista.getCpf(),
-						n.telefone(), n.cnhNumero() != null ? n.cnhNumero() : motorista.getCnhNumero(),
-						n.cnhCategoria(), n.admissao());
+				int mudancas = motorista.atualizar(cargo.getId(), n.nome(),
+						n.cpf() != null ? n.cpf() : motorista.getCpf(), n.telefone(),
+						n.informouCnh() ? n.cnhNumero() : motorista.getCnhNumero(), n.cnhCategoria(), n.admissao());
 				motoristas.flush();
 				return mudancas + documentos.aplicarNoCadastro(DonoTipo.MOTORISTA, motorista.getId(), ENTIDADE, linhas);
 			});
 		}
 		catch (DataIntegrityViolationException corrida) {
-			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(n.cpf(), n.cnhNumero(), id)));
+			throw ProblemaDosMotoristas.camposInvalidos(transacao.execute(s -> duplicidades(cpf, cnh, id)));
 		}
 		catch (OptimisticLockingFailureException | DocumentosDosDonos.DocumentoAlteradoPorOutraPessoa corrida) {
 			// Outra edição confirmou entre a conferência da versão e a gravação (RN-18).
 			throw ProblemaDosMotoristas.conflito(ALTERADO_POR_OUTRA_PESSOA);
 		}
+	}
+
+	/**
+	 * O cargo do envio, do próprio cliente e não excluído, com trava compartilhada até o fim da transação
+	 * (a exclusão do mesmo cargo espera). Sem cargo no envio, o atual (edição) ou o Motorista (cadastro,
+	 * 051a RN-9). Cargo de outro cliente (RLS), excluído ou que não é um id: "Escolha o cargo" e nulo
+	 * (RN-10, CA-9).
+	 */
+	private Cargo cargoEscolhido(String informado, UUID atual, Map<String, String> erros) {
+		if (informado == null) {
+			return atual != null ? cargos.travarParaUsar(atual).orElseThrow()
+					: cargos.padrao(Cargo.MOTORISTA).orElseThrow();
+		}
+		Optional<Cargo> cargo = Optional.empty();
+		try {
+			cargo = cargos.travarParaUsar(UUID.fromString(informado.strip())).filter(c -> !c.isExcluido());
+		}
+		catch (IllegalArgumentException naoEhId) {
+			// Cai na mensagem do campo, como um cargo que não existe.
+		}
+		if (cargo.isEmpty()) {
+			erros.put("cargoId", "Escolha o cargo");
+			return null;
+		}
+		return cargo.get();
+	}
+
+	private static Normalizados comCargo(Normalizados n, Cargo cargo) {
+		return new Normalizados(n.nome(), n.cpf(), n.telefone(), n.cnhNumero(), n.cnhCategoria(), n.admissao(),
+				cargo.getId(), n.informouCnh());
 	}
 
 	/** Devolve o motivo como ele aparece na tela (ex.: "Saiu da empresa"). */
@@ -234,8 +303,38 @@ class ServicoDeMotoristas {
 	HistoricoDeRegistros.Pagina historico(UUID id, int pagina, int tamanho) {
 		return transacao.execute(s -> {
 			carregar(id);
-			return historico.consultarAlteracoes(ENTIDADE, id, pagina, tamanho);
+			HistoricoDeRegistros.Pagina p = historico.consultarAlteracoes(ENTIDADE, id, pagina, tamanho);
+			return new HistoricoDeRegistros.Pagina(p.itens().stream().map(this::comNomeDoCargo).toList(),
+					p.pagina(), p.tamanho(), p.total());
 		});
+	}
+
+	/** "Cargo: Mecânico → Manobrista" (051a, RN-11): o id do cargo vira o nome, mesmo do cargo excluído. */
+	private HistoricoDeRegistros.Entrada comNomeDoCargo(HistoricoDeRegistros.Entrada e) {
+		if (e.alteracoes().stream().noneMatch(a -> "cargoId".equals(a.campo()))) {
+			return e;
+		}
+		List<HistoricoDeRegistros.Alteracao> alteracoes = e.alteracoes()
+			.stream()
+			.map(a -> "cargoId".equals(a.campo())
+					? new HistoricoDeRegistros.Alteracao("cargo", nomeDoCargo(a.antes()), nomeDoCargo(a.depois()), false)
+					: a)
+			.toList();
+		return new HistoricoDeRegistros.Entrada(e.ocorridoEm(), e.autorTipo(), e.autorId(), e.autorNome(),
+				e.autorAdminDoSistema(), e.entidade(), e.registroId(), e.operacao(), alteracoes, e.detalhe(),
+				e.motivo());
+	}
+
+	private String nomeDoCargo(String id) {
+		if (id == null) {
+			return null;
+		}
+		try {
+			return cargos.findById(UUID.fromString(id)).map(Cargo::getNome).orElse(null);
+		}
+		catch (IllegalArgumentException naoEhId) {
+			return null;
+		}
 	}
 
 	static String rotuloDoMotivo(String motivo) {
@@ -246,22 +345,19 @@ class ServicoDeMotoristas {
 		return motoristas.findById(id).orElseThrow(ProblemaDosMotoristas::naoEncontrado);
 	}
 
-	/**
-	 * Valida e normaliza (013b, RN-14 e RN-15). Na edição, CPF e CNH ausentes ficam nulos ("manter").
-	 */
-	private Normalizados validar(Dados d, Map<String, String> erros, boolean novo) {
-		Normalizados n = regras(d, erros, novo);
-		if (!erros.isEmpty()) {
-			throw ProblemaDosMotoristas.camposInvalidos(erros);
-		}
-		return n;
+	/** As regras da importação da planilha (012b), que cadastra motoristas: a CNH é obrigatória (051a, RN-9). */
+	Normalizados regras(Dados d, Map<String, String> erros, boolean novo) {
+		return regras(d, erros, novo, true, null);
 	}
 
 	/**
 	 * As regras e mensagens do cadastro (013b, RN-14), sem lançar: os erros ficam em {@code erros}, pelo
-	 * nome do campo. Também para a importação da planilha (012b), que junta os erros de cada linha.
+	 * nome do campo. Na edição, CPF e CNH ausentes ficam nulos ("manter"). Número e categoria da CNH só são
+	 * obrigatórios para o cargo Motorista; nos outros cargos, se preenchidos, valem as mesmas regras (051a,
+	 * RN-6).
+	 * @param cnhAtual na edição, a CNH gravada, que vale quando o envio não traz outra
 	 */
-	Normalizados regras(Dados d, Map<String, String> erros, boolean novo) {
+	Normalizados regras(Dados d, Map<String, String> erros, boolean novo, boolean exigeCnh, String cnhAtual) {
 		String nome = d.nome() == null ? "" : d.nome().strip().replaceAll("\\s+", " ");
 		if (nome.isEmpty()) {
 			erros.put("nome", "Informe o nome");
@@ -286,17 +382,16 @@ class ServicoDeMotoristas {
 		else if (!TELEFONE.matcher(telefone).matches()) {
 			erros.put("telefone", "Telefone com DDD, ex.: (31) 91234-5678");
 		}
-		String cnh = null;
-		if (novo || d.cnhNumero() != null) {
-			cnh = digitos(d.cnhNumero());
-			if (cnh.isEmpty()) {
-				erros.put("cnhNumero", "Informe o número da CNH");
-			}
-			else if (!ONZE_DIGITOS.matcher(cnh).matches()) {
-				erros.put("cnhNumero", "A CNH tem 11 números");
-			}
+		boolean informouCnh = novo || d.cnhNumero() != null;
+		String cnh = informouCnh ? vazioComoNulo(digitos(d.cnhNumero())) : null;
+		if (cnh != null && !ONZE_DIGITOS.matcher(cnh).matches()) {
+			erros.put("cnhNumero", "A CNH tem 11 números");
 		}
-		if (d.cnhCategoria() == null || !CATEGORIAS.contains(d.cnhCategoria())) {
+		else if (exigeCnh && (informouCnh ? cnh : cnhAtual) == null) {
+			erros.put("cnhNumero", "Informe o número da CNH");
+		}
+		String categoria = d.cnhCategoria() == null || d.cnhCategoria().isBlank() ? null : d.cnhCategoria();
+		if (categoria == null ? exigeCnh : !CATEGORIAS.contains(categoria)) {
 			erros.put("cnhCategoria", "Escolha a categoria da CNH");
 		}
 		LocalDate admissao = null;
@@ -311,10 +406,10 @@ class ServicoDeMotoristas {
 				erros.put("admissao", "Informe uma data válida (dd/mm/aaaa)");
 			}
 		}
-		return new Normalizados(nome, cpf, telefone, cnh, d.cnhCategoria(), admissao);
+		return new Normalizados(nome, cpf, telefone, cnh, categoria, admissao, null, informouCnh);
 	}
 
-	/** Mensagens de CPF e CNH repetidos na empresa; só cita motoristas da própria empresa (RLS). */
+	/** Mensagens de CPF e CNH repetidos na empresa; só cita operadores da própria empresa (RLS). */
 	private Map<String, String> duplicidades(String cpf, String cnh, UUID ignorar) {
 		Map<String, String> erros = new LinkedHashMap<>();
 		if (cpf != null) {
@@ -336,6 +431,10 @@ class ServicoDeMotoristas {
 
 	private static String digitos(String texto) {
 		return texto == null ? "" : texto.replaceAll("\\D", "");
+	}
+
+	private static String vazioComoNulo(String texto) {
+		return texto == null || texto.isEmpty() ? null : texto;
 	}
 
 	/** 11 dígitos, não todos iguais, e os dois dígitos verificadores certos. */

@@ -23,13 +23,35 @@ export const ROTULO_DO_MOTIVO: Record<MotivoDeDesativacao, string> = {
   outros: 'Outros',
 };
 
+/** Os cargos que todo cliente tem (051a, RN-3): não são renomeados nem excluídos. */
+export type CargoPadrao = 'motorista' | 'mecanico';
+
+/** O cargo de um operador, na lista e na ficha (051a, RN-7). */
+export interface CargoDoOperador {
+  id: string;
+  nome: string;
+  /** "motorista", "mecanico" ou null (cargo criado pelo cliente). */
+  padrao: CargoPadrao | null;
+}
+
+/** Um cargo do modal "Cargos" e do seletor do painel (GET /api/motoristas/cargos, 051a RN-4). */
+export interface CargoDaLista {
+  id: string;
+  nome: string;
+  padrao: boolean;
+  codigoPadrao: CargoPadrao | null;
+  /** Quantos operadores ativos têm o cargo. */
+  ativos: number;
+}
+
 /** Linha da lista como a API devolve (GET /api/motoristas): sem CPF nem CNH (RN-6 da 013a). */
 export interface MotoristaDaLista {
   id: string;
   nome: string;
   /** Só os dígitos, com DDD. */
   telefone: string;
-  cnhCategoria: CategoriaDaCnh;
+  /** Null para quem não é Motorista e não informou a CNH (051a, RN-6). */
+  cnhCategoria: CategoriaDaCnh | null;
   /** aaaa-mm-dd, ou null quando não informada. */
   admissao: string | null;
   ativo: boolean;
@@ -38,6 +60,7 @@ export interface MotoristaDaLista {
   motivoDesativacao: string | null;
   /** Calculada na leitura: "Não pode dirigir" quando algum obrigatório venceu (011b, RN-2). */
   situacaoDocumental: SituacaoDocumental;
+  cargo?: CargoDoOperador | null;
 }
 
 /** Ficha como a API devolve (GET /api/motoristas/{id}): CPF e CNH só mascarados (RN-5). */
@@ -46,8 +69,9 @@ export interface DadosDaFicha {
   nome: string;
   cpfMascarado: string;
   telefone: string;
-  cnhNumeroMascarado: string;
-  cnhCategoria: CategoriaDaCnh;
+  /** Null sem CNH (051a, RN-6). */
+  cnhNumeroMascarado: string | null;
+  cnhCategoria: CategoriaDaCnh | null;
   admissao: string | null;
   ativo: boolean;
   desativadoEm: string | null;
@@ -56,6 +80,7 @@ export interface DadosDaFicha {
   situacaoDocumental: SituacaoDocumental;
   /** A folga, as férias ou o afastamento de hoje, para o chip do alto (034, RN-14); null sem ausência. */
   ausenciaHoje?: { tipo: string; fim: string; texto: string } | null;
+  cargo?: CargoDoOperador | null;
 }
 
 /**
@@ -63,6 +88,8 @@ export interface DadosDaFicha {
  * os valores completos (013b, RN-13).
  */
 export interface DadosDoMotorista {
+  /** O cargo escolhido (051a, RN-5). */
+  cargoId: string | null;
   nome: string;
   cpf: string | null;
   telefone: string;
@@ -105,6 +132,16 @@ export type CampoSensivel = 'cpf' | 'cnh';
  */
 export function podeVerMotoristas(permissoes: Permissoes): boolean {
   return tem(permissoes, 'acessar_operadores');
+}
+
+/** O operador é do cargo Motorista, o único que exige a CNH (051a, RN-6). */
+export function ehMotorista(operador: { cargo?: CargoDoOperador | null }): boolean {
+  return !operador.cargo || operador.cargo.padrao === 'motorista';
+}
+
+/** "1 operador", "12 operadores" (051a, RN-2). */
+export function quantosOperadores(n: number): string {
+  return `${n} ${n === 1 ? 'operador' : 'operadores'}`;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -175,6 +212,23 @@ export class MotoristasService {
 
   reativar(id: string): Observable<void> {
     return this.http.post<void>(`/api/motoristas/${id}/reativar`, {});
+  }
+
+  /** Os cargos do cliente: os padrão primeiro, depois os do cliente em ordem alfabética (051a, RN-4). */
+  cargos(): Observable<CargoDaLista[]> {
+    return this.http.get<CargoDaLista[]>('/api/motoristas/cargos');
+  }
+
+  criarCargo(nome: string): Observable<CargoDaLista> {
+    return this.http.post<CargoDaLista>('/api/motoristas/cargos', { nome });
+  }
+
+  renomearCargo(id: string, nome: string): Observable<void> {
+    return this.http.put<void>(`/api/motoristas/cargos/${id}`, { nome });
+  }
+
+  excluirCargo(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/motoristas/cargos/${id}`);
   }
 
   historico(id: string, pagina: number): Observable<PaginaDoHistorico> {
@@ -270,6 +324,8 @@ export function dataDigitada(texto: string): string | null {
 
 /** Rótulos e valores dos campos do motorista no histórico (013b, RN-9). */
 const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> = {
+  // O servidor já devolve o nome do cargo, mesmo do cargo excluído (051a, RN-11).
+  cargo: { rotulo: 'Cargo', valor: (v) => v },
   nome: { rotulo: 'Nome', valor: (v) => v },
   cpf: { rotulo: 'CPF', valor: (v) => v },
   telefone: { rotulo: 'Telefone', valor: (v) => textoDoTelefone(v) },

@@ -18,7 +18,7 @@ import br.com.movia.teste.BancoComOSeed;
 import br.com.movia.teste.PostgresDeTeste;
 
 /**
- * Demanda 050a, CA-11 e CA-14: a migração num banco já em uso (as migrações até a V71, com vínculos ativos, um
+ * Demanda 050a, CA-11 e CA-14: a migração num banco já em uso (as migrações até a V72, com vínculos ativos, um
  * desativado e um de cliente) dá a cada vínculo o perfil padrão do mesmo código, sem mexer em ativo e desativado, e
  * registra no histórico da empresa a criação dos perfis padrão e a migração de cada vínculo, com o autor "Sistema".
  */
@@ -32,7 +32,7 @@ class MigracaoDosPerfisTest {
 	@Test
 	void ca11_ca14_migraOsVinculosSemPerda_eRegistraNoHistorico() throws SQLException {
 		String url = BancoComOSeed.criar("movia_migracao_050a");
-		migrar(url, "71");
+		migrar(url, "72");
 		try (Connection c = dono(url); Statement st = c.createStatement()) {
 			c.setAutoCommit(false);
 			st.execute("select set_config('app.empresa_id', '" + EMPRESA + "', true)");

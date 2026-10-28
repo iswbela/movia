@@ -21,9 +21,9 @@ async function entrar(page: Page, email: string) {
 async function abrirMotoristas(page: Page) {
   await page
     .getByRole('navigation', { name: 'Menu principal' })
-    .getByRole('link', { name: 'Motoristas' })
+    .getByRole('link', { name: 'Operadores' })
     .click();
-  await expect(page).toHaveURL(/\/motoristas$/);
+  await expect(page).toHaveURL(/\/operadores$/);
 }
 
 /** CPF fictício válido, diferente a cada execução (o banco local guarda os cadastros anteriores). */
@@ -80,8 +80,10 @@ test('011b CA-5, CA-11 e CA-12: motorista novo sem documentos; informar com data
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirMotoristas(page);
 
-  await page.getByRole('button', { name: 'Novo motorista' }).first().click();
-  const painel = page.getByRole('dialog', { name: 'Novo motorista' });
+  await page.getByRole('button', { name: 'Novo operador' }).first().click();
+  const painel = page.getByRole('dialog', { name: 'Novo operador' });
+  // 051a: o cargo vem logo depois do nome.
+  await painel.getByLabel('Cargo').selectOption({ label: 'Motorista' });
   await painel.getByLabel('Nome completo').fill('Lívia Moreira');
   await painel.getByLabel('CPF').fill(cpfFicticio());
   await painel.getByLabel('Telefone').fill('31 98877-6655');
@@ -89,7 +91,7 @@ test('011b CA-5, CA-11 e CA-12: motorista novo sem documentos; informar com data
   await painel.getByRole('button', { name: 'D', exact: true }).click();
   // 011c: o painel tem dois passos; "Continuar" leva ao passo Documentos.
   await painel.getByRole('button', { name: 'Continuar' }).click();
-  await painel.getByRole('button', { name: 'Salvar motorista' }).click();
+  await painel.getByRole('button', { name: 'Salvar operador' }).click();
   await page.getByRole('button', { name: 'Ver ficha' }).click();
   await expect(page.getByRole('heading', { name: 'Lívia Moreira' })).toBeVisible();
 

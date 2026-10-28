@@ -1,12 +1,12 @@
 import { SITUACAO_VAZIA, SituacaoDocumental } from '../documentos/documento';
-import { MotoristaDaLista } from './motorista';
+import { CargoDaLista, CargoDoOperador, MotoristaDaLista } from './motorista';
 
 /**
  * Os 31 motoristas fictícios da Irmãos Lessa, como a API da lista devolve. Mesma origem e mesmos ids
  * do seed local (scripts/gerar_seed_motoristas.py, a partir de docs/design/dados-ficticios.json).
  * Só para testes.
  */
-const CADASTRO: Omit<MotoristaDaLista, 'situacaoDocumental'>[] = [
+const CADASTRO: Omit<MotoristaDaLista, 'situacaoDocumental' | 'cargo'>[] = [
   { id: 'd7f9f5b4-ee31-5708-b20b-6234960768ad', nome: 'Ademir Pereira', telefone: '31900001001', cnhCategoria: 'D', admissao: '2011-09-05', ativo: true, desativadoEm: null, motivoDesativacao: null },
   { id: '4c0d06c1-4817-55fc-b80e-2a14f068c26c', nome: 'Cícero Valadares', telefone: '31900001002', cnhCategoria: 'E', admissao: '2014-07-28', ativo: true, desativadoEm: null, motivoDesativacao: null },
   { id: '6a1ce99d-a1e1-5b70-add0-967a29c5ccc1', nome: 'Fernando Martins', telefone: '31900001003', cnhCategoria: 'D', admissao: '2025-07-19', ativo: true, desativadoEm: null, motivoDesativacao: null },
@@ -47,7 +47,23 @@ export const SITUACAO_DO_ROGERIO: SituacaoDocumental = {
   semData: [],
 };
 
+/** Os cargos padrão de todo cliente (051a, RN-3), como GET /api/motoristas/cargos devolve. */
+export const CARGOS_DE_TESTE: CargoDaLista[] = [
+  { id: 'cargo-motorista', nome: 'Motorista', padrao: true, codigoPadrao: 'motorista', ativos: 31 },
+  { id: 'cargo-mecanico', nome: 'Mecânico', padrao: true, codigoPadrao: 'mecanico', ativos: 0 },
+];
+
+export const CARGO_MOTORISTA: CargoDoOperador = {
+  id: 'cargo-motorista',
+  nome: 'Motorista',
+  padrao: 'motorista',
+};
+
+export const CARGO_MECANICO: CargoDoOperador = { id: 'cargo-mecanico', nome: 'Mecânico', padrao: 'mecanico' };
+
+/** Todos os motoristas da massa têm o cargo Motorista (051a, RN-9). */
 export const MOTORISTAS_DE_TESTE: MotoristaDaLista[] = CADASTRO.map((m) => ({
   ...m,
+  cargo: CARGO_MOTORISTA,
   situacaoDocumental: m.nome === 'Rogério Campos' ? SITUACAO_DO_ROGERIO : SITUACAO_VAZIA,
 }));

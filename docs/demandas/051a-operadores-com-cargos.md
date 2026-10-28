@@ -1,7 +1,7 @@
 ---
 id: 051a
 titulo: Transformar a tela Motoristas em Operadores, com cargos cadastráveis e os padrões Motorista e Mecânico
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [013a, 013b, 011b]
 telas: ["Cadastros-Motoristas.dc.html (lista e ficha), que passa a se chamar Operadores", "Painel Novo/Editar do motorista (013b)", "Sem design: modal 'Cargos' no padrão dos modais da 013b"]
@@ -85,8 +85,47 @@ O cliente cadastra mecânicos e outros cargos no mesmo cadastro dos motoristas, 
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V72** (`operadores_com_cargos`): tabela `movia.cargo` (empresa_id, nome, `padrao` = `motorista` | `mecanico` | nulo, `excluido_em`, versão), com RLS FORCE, índice único do nome sem maiúsculas nem acentos entre os não excluídos e um padrão de cada por empresa; `criar_cargos_padrao(empresa)` para as empresas que já existem e um gatilho depois de inserir empresa (cliente novo pela Plataforma, seed e testes), sem mexer em `criar_empresa`; `motorista.cargo_id` (FK composta com `empresa_id`, então só cargo do próprio cliente), preenchido com Motorista em toda empresa, e um gatilho que põe Motorista quando o insert não traz cargo (seed, importação e testes antigos); CNH (número e categoria) passa a aceitar nulo.
+- **Backend `motoristas`:** entidade `Cargo` auditável (`cargo`), `ServicoDeCargos` e `CargosController` em `/api/motoristas/cargos` (ver com `VEEM`, mexer com `SO_ADMINISTRADOR`); `Motorista.cargoId`; `ServicoDeMotoristas` resolve o cargo dentro da transação (com trava compartilhada, para não correr com a exclusão), CNH obrigatória só para Motorista, histórico troca o id do cargo pelo nome ("Cargo: Mecânico → Manobrista"); lista e ficha devolvem o cargo.
+- **Frontend `motoristas/*`:** rotas `/operadores` e `/operadores/:id`, `/motoristas…` redireciona; item do menu "Operadores"; textos da RN-2; coluna, chip e ordenação por Cargo; campo Cargo no painel com a marca de obrigatório da CNH; modal "Cargos" (novo, renomear, excluir com confirmação).
+- **Riscos:** testes e seed inserem motorista direto no banco (o gatilho cobre); redirecionamento em cadeia `/cadastros/motoristas` → `/motoristas` → `/operadores`; conflito de número de migração com as outras trilhas (renomear antes do push).
 ## Notas do dev
+**Como testar à mão** (perfil local, HML):
+1. Entrar como o Sr. Lessa: o menu mostra "Operadores" no lugar de "Motoristas". Abrir `/motoristas/d7f9f5b4-ee31-5708-b20b-6234960768ad?aba=documentos` cai em `/operadores/...?aba=documentos`, e o "Voltar" do navegador não passa por `/motoristas`.
+2. Na lista: coluna Cargo ("Motorista" em todos), chip Cargo com "Motorista (31)" e "Mecânico (0)", ordenação por Cargo.
+3. Entrar como a Marcela (Administrador): botão "Cargos" (contorno) no cabeçalho. No modal, Motorista e Mecânico com o selo "Padrão" e sem ações; "+ Novo cargo" cria "Manobrista"; "manobrista" ou "MECÂNICO" dão "Já existe um cargo com este nome."; "Renomear" e "Excluir" (com confirmação) nos cargos do cliente.
+4. "Novo operador": o Cargo vem logo depois do Nome. Com Mecânico, a CNH fica "(opcional)" e o Rui Teixeira (CPF 529.982.247-25) é salvo sem CNH; com Motorista, a marca vira "*" e a CNH vazia dá "Informe o número da CNH".
+5. Com o Rui no Manobrista, excluir o Manobrista dá "1 operador tem este cargo. Troque o cargo deles antes de excluir."; trocar o cargo dele aparece no histórico da ficha como "Cargo: Mecânico → Manobrista".
+6. Júlio (Tráfego): vê a lista, sem "Cargos". Edson (Manutenção): sem "Operadores" no menu.
+
+**Testes por CA**
+- CA-1: `enderecos-051a.spec.ts` (menu, rotas, redirecionamento com parâmetros, histórico sem `/motoristas`); e2e `motoristas.spec.ts` "051a CA-1".
+- CA-2: `lista-de-motoristas-051a.spec.ts` "CA-2"; `MotoristasApiTest.ca5` (cargo na lista); e2e "051a CA-2, CA-3, CA-4 e CA-6".
+- CA-3: `OperadoresComCargosTest.ca3_...` (422 da API); `modal-de-cargos.spec.ts` "CA-3".
+- CA-4: `OperadoresComCargosTest.ca4_...`; `modal-de-cargos.spec.ts` "CA-4"; e2e.
+- CA-5: `OperadoresComCargosTest.ca5_...`; `painel-do-motorista.spec.ts` "051a CA-5/RN-6" e "051a CA-5".
+- CA-6: `OperadoresComCargosTest.ca6_...`; `modal-de-cargos.spec.ts` "CA-6"; e2e.
+- CA-7: `lista-de-motoristas-051a.spec.ts` "CA-7" (e a ordenação, RN-7).
+- CA-8: `OperadoresComCargosTest.ca8_...` (403); `lista-de-motoristas-051a.spec.ts` "CA-8"; e2e "051a CA-8" e "013a CA-2 (051a CA-8)".
+- CA-9: `OperadoresComCargosTest.ca9_...` (consulta nativa no contexto de B, 422 "Escolha o cargo" sem gravar, FK composta no banco); `CatalogoRlsTest` (tabela `cargo` com RLS forçado); `painel-do-motorista.spec.ts` "051a CA-9".
+- CA-10: `OperadoresComCargosTest.ca10_...` (cliente criado por `criar_empresa` nasce com os dois; motorista gravado sem cargo vira Motorista); `SeedLocalTest` (os 31 da massa com o cargo Motorista).
+- CA-11: `OperadoresComCargosTest.ca11_...` (histórico do operador e do cargo); `lista-de-motoristas-051a.spec.ts` "Histórico do operador".
+
+**Decisões**
+- [DECISÃO] Cargos padrão como linhas da tabela `cargo` (com `padrao` = `motorista` | `mecanico`), criados para as empresas existentes pela migração e para as novas por um gatilho depois de inserir a empresa. Assim a criação de cliente da Plataforma (trilha 1) não precisa mudar.
+- [DECISÃO] Quem grava um operador sem informar o cargo grava um Motorista: um gatilho no banco cobre o seed, a importação da planilha (RN-9) e os testes antigos, e a API aceita o cadastro sem `cargoId` (vale o Motorista). A tela sempre exige a escolha (RN-5). Na edição, `cargoId` ausente mantém o atual.
+- [DECISÃO] Excluir cargo só o marca como excluído (`excluido_em`): o nome fica para o histórico dos operadores, e o mesmo nome pode ser usado de novo. O padrão nunca é excluído (restrição no banco).
+- [DECISÃO] Nome único sem maiúsculas nem acentos conferido na aplicação e garantido por índice único no banco (com `translate` + `lower`), sem depender da extensão `unaccent`.
+- [DECISÃO] Cabeçalho "Cadastros · Operadores", como pede a RN-2 (a 042 tinha tirado o "Cadastros · " de Motoristas; o Ponto já usa "Cadastros · Ponto"). O painel de edição passou a "Editar operador" (RN-2).
+- [DECISÃO] Fora do Motorista, a marca da CNH é "(opcional)"; sem cargo escolhido, nenhuma. Clicar de novo na categoria marcada a desmarca quando a CNH é opcional. No editar, operador sem CNH abre o campo vazio, sem "Trocar".
+- [DECISÃO] O chip Cargo é o último dos filtros, para não mudar a ordem dos chips de antes.
+- Trava compartilhada no cargo ao gravar o operador e exclusiva ao renomear ou excluir, para a exclusão não correr com um cadastro novo naquele cargo.
+
+**Débitos**
+- O histórico do cliente (entidade `cargo`) é gravado, mas não há tela que o mostre; fica para quando houver o histórico de Configurações.
+- Os links de outras telas (Início, Alertas, Escala, Viagens, avisos) ainda apontam para `/motoristas/...` e funcionam pelo redirecionamento; trocar quando essas telas forem mexidas.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Verificado pelo dev: `./mvnw verify` completo, lint, testes e build do front, e os e2e das telas tocadas (motoristas, documentos-motorista, casca-038, entrar, inicio, onibus-042, usuarios e celular) na branch atualizada com a `main`; `onibus-042` e `entrar` 004 CA-13 passaram na repetição (instáveis, como na `main`).

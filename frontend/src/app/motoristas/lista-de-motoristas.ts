@@ -1,6 +1,7 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
 import { ChipDeFiltro, OpcaoComContagem } from '../compartilhado/lista/chip-de-filtro';
@@ -21,10 +22,12 @@ import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoMotorista } from './acoes-do-motorista';
 import { ColunaDosMotoristas, EstadoDaListaDeMotoristas } from './estado-da-lista';
 import {
+  CargoDaLista,
   CategoriaDaCnh,
   MotoristaDaLista,
   MotoristasService,
   podeVerMotoristas,
+  quantosOperadores,
   textoDaData,
   textoDoTelefone,
 } from './motorista';
@@ -32,10 +35,10 @@ import {
 const POR_PAGINA = 12;
 
 /**
- * Cadastros › Motoristas: lista com busca, filtros de CNH e situação, ordenação e paginação, no
- * padrão da lista de ônibus (demandas 013a e 013b), com "Novo motorista" e o "⋯" de cada linha
- * conforme o perfil, e "Pode dirigir" / "Não pode dirigir" pelos documentos (011b). Sem CPF nem CNH
- * na lista; sem situação da escala, que entra com a escala.
+ * Operadores (antes Motoristas): lista com busca, filtros de cargo, CNH e situação, ordenação e
+ * paginação, no padrão da lista de ônibus (demandas 013a, 013b e 051a), com "Novo operador", "Cargos" e o
+ * "⋯" de cada linha conforme o perfil, e "Pode dirigir" / "Não pode dirigir" pelos documentos (011b). Sem
+ * CPF nem CNH na lista; sem situação da escala, que entra com a escala.
  */
 @Component({
   selector: 'mv-lista-de-motoristas',
@@ -58,6 +61,8 @@ export class ListaDeMotoristas implements OnInit {
   protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.permissoes));
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly motoristas = signal<MotoristaDaLista[]>([]);
+  /** Os cargos do cliente (051a), para o chip Cargo: os padrão primeiro, depois os do cliente. */
+  private readonly cargos = signal<CargoDaLista[]>([]);
   protected readonly busca = this.lista.busca;
   protected readonly filtrosAbertos = this.lista.filtrosAbertos;
   protected readonly selecao = this.lista.selecao;
@@ -70,13 +75,15 @@ export class ListaDeMotoristas implements OnInit {
   protected readonly notaDoParado = notaDoParado;
   protected readonly colunas: { chave: ColunaDosMotoristas | null; rotulo: string }[] = [
     { chave: 'nome', rotulo: 'Nome' },
+    { chave: 'cargo', rotulo: 'Cargo' },
     { chave: null, rotulo: 'Telefone' },
     { chave: 'cnh', rotulo: 'CNH' },
     { chave: 'admissao', rotulo: 'Admissão' },
     { chave: 'situacao', rotulo: 'Situação' },
   ];
 
-  protected readonly filtros: DefinicaoDeFiltro<MotoristaDaLista>[] = [
+  /** CNH e Situação têm as opções fixas; o chip Cargo, as dos cargos do cliente (051a, RN-7). */
+  protected readonly filtros = computed<DefinicaoDeFiltro<MotoristaDaLista>[]>(() => [
     {
       chave: 'cnh',
       rotulo: 'CNH',
@@ -84,7 +91,7 @@ export class ListaDeMotoristas implements OnInit {
         { valor: 'D', rotulo: 'D' },
         { valor: 'E', rotulo: 'E' },
       ],
-      valoresDo: (m) => [m.cnhCategoria],
+      valoresDo: (m) => (m.cnhCategoria ? [m.cnhCategoria] : []),
     },
     {
       chave: 'situacao',
@@ -96,7 +103,13 @@ export class ListaDeMotoristas implements OnInit {
       ],
       valoresDo: (m) => [!m.ativo ? 'desativado' : naoPodeDirigir(m) ? 'nao-pode' : 'pode'],
     },
-  ];
+    {
+      chave: 'cargo',
+      rotulo: 'Cargo',
+      opcoes: this.cargos().map((c) => ({ valor: c.id, rotulo: c.nome })),
+      valoresDo: (m) => (m.cargo ? [m.cargo.id] : []),
+    },
+  ]);
 
   /** Sem o filtro Situação, os desativados ficam de fora (013b, RN-2; 011b, RN-4). */
   private readonly selecaoEfetiva = computed<Selecao>(() => {
@@ -117,7 +130,7 @@ export class ListaDeMotoristas implements OnInit {
     );
   });
   protected readonly filtrados = computed(() =>
-    filtrar(this.buscados(), this.filtros, this.selecaoEfetiva()),
+    filtrar(this.buscados(), this.filtros(), this.selecaoEfetiva()),
   );
   protected readonly semMotoristas = computed(() => this.motoristas().length === 0);
 
@@ -143,19 +156,27 @@ export class ListaDeMotoristas implements OnInit {
   });
 
   protected readonly chips = computed(() =>
-    this.filtros.map((f) => ({
+    this.filtros().map((f) => ({
       chave: f.chave,
       rotulo: f.rotulo,
       selecionados: this.selecao()[f.chave] ?? [],
-      opcoes: f.opcoes.map((o): OpcaoComContagem => ({
-        ...o,
-        quantidade: contarOpcao(this.buscados(), this.filtros, this.selecaoEfetiva(), f.chave, o.valor),
-      })),
+      opcoes: f.opcoes.map(
+        (o): OpcaoComContagem => ({
+          ...o,
+          quantidade: contarOpcao(
+            this.buscados(),
+            this.filtros(),
+            this.selecaoEfetiva(),
+            f.chave,
+            o.valor,
+          ),
+        }),
+      ),
     })),
   );
 
   protected readonly filtrosAtivos = computed(() =>
-    this.filtros
+    this.filtros()
       .filter((f) => (this.selecao()[f.chave] ?? []).length > 0)
       .map((f) => ({
         chave: f.chave,
@@ -172,13 +193,15 @@ export class ListaDeMotoristas implements OnInit {
 
   protected readonly rotuloDoTotal = computed(() => {
     const n = this.filtrados().length;
-    const texto = quantos(n);
+    const texto = quantosOperadores(n);
     // "de T": os ativos; com "Desativados" no filtro, todos.
     const comDesativados = (this.selecao()['situacao'] ?? []).includes('desativado');
     const total = comDesativados ? this.motoristas().length : this.ativos().length;
     return this.temBuscaOuFiltro() ? `${texto} de ${total}` : texto;
   });
-  protected readonly rotuloDosMotoristas = computed(() => quantos(this.filtrados().length));
+  protected readonly rotuloDosMotoristas = computed(() =>
+    quantosOperadores(this.filtrados().length),
+  );
 
   protected readonly pagina = computed(() => {
     const { coluna, direcao } = this.ordem();
@@ -210,7 +233,7 @@ export class ListaDeMotoristas implements OnInit {
    */
   private aplicarSituacaoDaUrl(): void {
     const valor = this.rota?.snapshot.queryParamMap.get('situacao');
-    const opcoes = this.filtros.find((f) => f.chave === 'situacao')?.opcoes ?? [];
+    const opcoes = this.filtros().find((f) => f.chave === 'situacao')?.opcoes ?? [];
     if (valor && opcoes.some((o) => o.valor === valor)) {
       this.busca.set('');
       this.selecao.set({ situacao: [valor] });
@@ -218,11 +241,13 @@ export class ListaDeMotoristas implements OnInit {
     }
   }
 
+  /** Os operadores e os cargos juntos: sem os cargos, o chip Cargo não teria opções. */
   protected carregar(): void {
     this.estado.set('carregando');
-    this.servico.listar().subscribe({
-      next: (lista) => {
+    forkJoin([this.servico.listar(), this.servico.cargos()]).subscribe({
+      next: ([lista, cargos]) => {
         this.motoristas.set(lista);
+        this.cargos.set(cargos);
         this.estado.set('pronto');
       },
       error: () => this.estado.set('erro'),
@@ -239,12 +264,13 @@ export class ListaDeMotoristas implements OnInit {
     this.indiceDaPagina.set(0);
   }
 
-  /** Clicar numa categoria filtra só ela; clicar de novo, ou em "motoristas", tira o filtro. */
+  /** Clicar numa categoria filtra só ela; clicar de novo, ou em "operadores", tira o filtro. */
   protected clicarNoContador(categoria: CategoriaDaCnh | null): void {
     if (categoria === null && this.contadorDeBloqueados().ativo) {
       this.marcar('situacao', []);
     }
-    const ativo = categoria !== null && this.contadores().find((c) => c.categoria === categoria)?.ativo;
+    const ativo =
+      categoria !== null && this.contadores().find((c) => c.categoria === categoria)?.ativo;
     this.marcar('cnh', categoria === null || ativo ? [] : [categoria]);
   }
 
@@ -283,12 +309,19 @@ export class ListaDeMotoristas implements OnInit {
   }
 
   protected abrir(motorista: MotoristaDaLista): void {
-    void this.router.navigate(['/motoristas', motorista.id]);
+    void this.router.navigate(['/operadores', motorista.id]);
   }
 
   /** "Importar planilha" (demanda 012b): a lista recarrega depois de cada importação. */
   protected importar(): void {
     void this.acoes.importar(() => this.recarregar());
+  }
+
+  /** Modal "Cargos" (051a, RN-4): a lista e o chip recarregam se algum cargo mudou. */
+  protected async abrirCargos(): Promise<void> {
+    if (await this.acoes.cargos()) {
+      this.recarregar();
+    }
   }
 
   protected async novo(): Promise<void> {
@@ -315,10 +348,13 @@ export class ListaDeMotoristas implements OnInit {
     }
   }
 
-  /** Depois de uma ação: atualiza a lista sem voltar ao esqueleto. */
+  /** Depois de uma ação: atualiza a lista e os cargos sem voltar ao esqueleto. */
   private recarregar(): void {
-    this.servico.listar().subscribe({
-      next: (lista) => this.motoristas.set(lista),
+    forkJoin([this.servico.listar(), this.servico.cargos()]).subscribe({
+      next: ([lista, cargos]) => {
+        this.motoristas.set(lista);
+        this.cargos.set(cargos);
+      },
       error: () => this.estado.set('erro'),
     });
   }
@@ -328,14 +364,12 @@ export class ListaDeMotoristas implements OnInit {
   }
 }
 
-function quantos(n: number): string {
-  return `${n} ${n === 1 ? 'motorista' : 'motoristas'}`;
-}
-
 function valorDaColuna(m: MotoristaDaLista, coluna: ColunaDosMotoristas): string | null {
   switch (coluna) {
     case 'nome':
       return m.nome;
+    case 'cargo':
+      return m.cargo?.nome ?? null;
     case 'cnh':
       return m.cnhCategoria;
     case 'admissao':

@@ -55,7 +55,7 @@ describe('Ações do cadastro de motoristas e avisos (demanda 013b)', () => {
     expect(await TestBed.inject(AcoesDoMotorista).novo()).toBe(true);
     expect(avisos.atual()).toEqual({
       texto: 'O cadastro de Lívia Moreira foi salvo.',
-      acao: { rotulo: 'Ver ficha', rota: ['/motoristas', 'livia'] },
+      acao: { rotulo: 'Ver ficha', rota: ['/operadores', 'livia'] },
     });
   });
 
@@ -87,7 +87,7 @@ describe('Ações do cadastro de motoristas e avisos (demanda 013b)', () => {
     expect(await editou).toBe(false);
     expect(abrir).not.toHaveBeenCalled();
     expect(avisos.atual()!.texto).toBe(
-      'Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.',
+      'Não foi possível carregar o operador. Verifique sua conexão e tente de novo.',
     );
   });
 

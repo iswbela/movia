@@ -41,7 +41,7 @@ interface Revelado {
 const OCULTO: Revelado = { valor: null, carregando: false, erro: false };
 
 /**
- * Ficha do motorista (demandas 013a e 013b): dados com CPF e CNH mascarados e o "Mostrar", que
+ * Ficha do operador (demandas 013a, 013b e 051a, com o cargo no alto): dados com CPF e CNH mascarados e o "Mostrar", que
  * registra a leitura no servidor; situação, ações conforme o perfil e o "Histórico de alterações"
  * (as leituras ficam gravadas, mas não aparecem na ficha). A 011b traz as abas Resumo e Documentos
  * (cada uma com endereço próprio, `?aba=documentos`) e o estado "Pode dirigir" / "Não pode dirigir",
@@ -126,7 +126,7 @@ export class FichaDoMotorista implements OnInit {
     if (!m) {
       return null;
     }
-    const partes = [`CNH categoria ${m.cnhCategoria}`];
+    const partes = m.cnhCategoria ? [`CNH categoria ${m.cnhCategoria}`] : [];
     if (m.admissao) {
       partes.push(`admissão em ${textoDaData(m.admissao)}`);
     }
@@ -149,7 +149,7 @@ export class FichaDoMotorista implements OnInit {
       return [];
     }
     const r = this.revelados();
-    return [
+    const sensiveis = [
       {
         campo: 'cpf' as const,
         rotulo: 'CPF',
@@ -161,10 +161,12 @@ export class FichaDoMotorista implements OnInit {
         campo: 'cnh' as const,
         rotulo: 'Número da CNH',
         nomeAcessivel: 'número da CNH',
-        texto: r.cnh.valor ?? m.cnhNumeroMascarado,
+        texto: r.cnh.valor ?? m.cnhNumeroMascarado ?? '',
         ...r.cnh,
       },
     ];
+    // Sem CNH (cargo que não é Motorista, 051a RN-6), não há o que mostrar.
+    return m.cnhNumeroMascarado ? sensiveis : sensiveis.filter((c) => c.campo !== 'cnh');
   });
 
   ngOnInit(): void {
@@ -209,7 +211,7 @@ export class FichaDoMotorista implements OnInit {
   }
 
   protected irPara(aba: 'resumo' | 'documentos' | 'ausencias'): void {
-    void this.router.navigate(['/motoristas', this.id], {
+    void this.router.navigate(['/operadores', this.id], {
       queryParams: aba === 'resumo' ? {} : { aba },
     });
   }
@@ -289,7 +291,7 @@ export class FichaDoMotorista implements OnInit {
   }
 
   protected voltar(): void {
-    void this.router.navigate(['/motoristas']);
+    void this.router.navigate(['/operadores']);
   }
 
   protected sair(): void {

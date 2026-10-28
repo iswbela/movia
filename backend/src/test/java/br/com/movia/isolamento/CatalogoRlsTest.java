@@ -76,7 +76,7 @@ class CatalogoRlsTest extends TesteIntegrado {
 				"vinculo_perfil",
 				"resumo_envio", "fadiga_evento", "fadiga_video", "fadiga_integracao", "fadiga_limite", "ponto_regra",
 				"ponto_importacao", "ponto_batida", "ponto_ajuste", "ponto_fechamento", "contrato_veiculo",
-				"linha_horario");
+				"linha_horario", "cargo");
 		assertThat(problemas).as("tabelas que descumprem a RN-3").isEmpty();
 	}
 

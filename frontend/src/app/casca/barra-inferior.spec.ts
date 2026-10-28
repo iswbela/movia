@@ -33,13 +33,13 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
       'Mapa',
       'Ônibus',
       'Manutenção',
-      'Motoristas',
+      'Operadores',
       'Ponto',
       'Clientes e linhas',
       'Financeiro',
       'Relatórios',
     ]);
-    expect(mais.filter((i) => ['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas'].includes(i.rotulo)).every((i) => !i.filhos)).toBe(true);
+    expect(mais.filter((i) => ['Ônibus', 'Manutenção', 'Operadores', 'Clientes e linhas'].includes(i.rotulo)).every((i) => !i.filhos)).toBe(true);
     // A Escala já está na barra: no grupo Operação sobram a Fadiga (045) e as Ocorrências.
     expect(rotulos([...mais[0].filhos!])).toEqual(['Fadiga', 'Ocorrências']);
   });
@@ -150,7 +150,7 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
       expect(itens).toContain('Mapa');
       expect(itens).toContain('Ocorrências');
       // 042 CA-3: os quatro itens novos soltos, sem o grupo "Cadastros".
-      expect(itens).toEqual(expect.arrayContaining(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas']));
+      expect(itens).toEqual(expect.arrayContaining(['Ônibus', 'Manutenção', 'Operadores', 'Clientes e linhas']));
       expect(gaveta.textContent).not.toContain('Cadastros');
       // Configurações é só do administrador (035, RN-1).
       expect(itens.some((i) => i.includes('Configurações'))).toBe(false);

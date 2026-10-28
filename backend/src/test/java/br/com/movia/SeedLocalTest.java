@@ -421,6 +421,14 @@ class SeedLocalTest {
 				rogerio.next();
 				assertThat(rogerio.getString(1)).isEqualTo("00933990731");
 				assertThat(rogerio.getString(2)).isEqualTo("00000094535");
+				// 051a (CA-10): todo motorista da massa tem o cargo Motorista, e a HML tem os dois padrão.
+				ResultSet cargos = st.executeQuery("""
+						select (select count(*) from movia.motorista m join movia.cargo c on c.id = m.cargo_id
+						         where c.padrao = 'motorista'),
+						       (select string_agg(nome, ',' order by padrao desc) from movia.cargo)""");
+				cargos.next();
+				assertThat(cargos.getInt(1)).isEqualTo(31);
+				assertThat(cargos.getString(2)).isEqualTo("Motorista,Mecânico");
 				// RN-2: status, observação, validades e jornada não viram coluna.
 				ResultSet colunas = st.executeQuery("""
 						select string_agg(column_name, ',') from information_schema.columns

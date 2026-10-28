@@ -167,7 +167,7 @@ Dados: seed local (HML com a massa, IML vazia, as outras 6 empresas fictícias; 
 6. Vários perfis: no banco, com o contexto da HML, acrescente o perfil `manutencao` ao vínculo do Júlio (`insert into movia.vinculo_perfil ...`); ao entrar, o topo mostra "Tráfego · Manutenção" e ele abre OS.
 
 **Testes por CA:**
-- CA-1: `MatrizDeAcessoTest` (backend) com a matriz `backend/src/test/resources/permissoes/matriz-de-acesso.txt`, gerada com o código de antes da 050a (185 rotas × 7 colunas).
+- CA-1: `MatrizDeAcessoTest` (backend) com a matriz `backend/src/test/resources/permissoes/matriz-de-acesso.txt`, gerada com o código de antes da 050a (185 rotas × 7 colunas). As 4 rotas de cargos da 051a, que chegaram pela `main` depois, entraram na matriz com as regras das constantes do módulo de antes (`VEEM` e `SO_ADMINISTRADOR`).
 - CA-2: `casca/menu-050a.spec.ts` ("CA-2: … vê no menu exatamente os itens de antes" e a barra do celular); os specs de casca e de cada tela seguem passando com as sessões montadas pelas permissões.
 - CA-3: `casca/menu-050a.spec.ts` (Júlio, Edson e Patrícia) e `PermissoesComOSeedTest.ca4_…` (o lado da API); os specs das fichas (`ficha-do-onibus-*.spec.ts`, `ponto/*.spec.ts`, `ocorrencias.spec.ts`) seguem passando pelos perfis.
 - CA-4: `PermissoesComOSeedTest.ca4_julioRecebe403AoAbrirOsImportarOnibusEAjustarPonto`.

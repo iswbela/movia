@@ -87,6 +87,10 @@ POST    /api/medicoes/{id}/retomar-conferencia                                 S
 GET     /api/motoristas                                                        S S S S N N S
 POST    /api/motoristas                                                        S N N N N N S
 POST    /api/motoristas/cadastro                                               S N N N N N S
+GET     /api/motoristas/cargos                                                 S S S S N N S
+POST    /api/motoristas/cargos                                                 S N N N N N S
+DELETE  /api/motoristas/cargos/{id}                                            S N N N N N S
+PUT     /api/motoristas/cargos/{id}                                            S N N N N N S
 GET     /api/motoristas/tipos-de-documento                                     S N N N N N S
 GET     /api/motoristas/{id}                                                   S S S S N N S
 PUT     /api/motoristas/{id}                                                   S N N N N N S

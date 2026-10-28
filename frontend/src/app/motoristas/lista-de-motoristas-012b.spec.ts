@@ -9,7 +9,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoMotorista } from './acoes-do-motorista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { MotoristaDaLista, linhasDaEntrada } from './motorista';
-import { MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { CARGOS_DE_TESTE, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
 import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 describe('Lista de motoristas com "Importar planilha" (demanda 012b)', () => {
@@ -35,6 +35,7 @@ describe('Lista de motoristas com "Importar planilha" (demanda 012b)', () => {
     tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     http.expectOne('/api/motoristas').flush(motoristas);
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -47,8 +48,9 @@ describe('Lista de motoristas com "Importar planilha" (demanda 012b)', () => {
 
   it('CA-1: a admin vê "Importar planilha" (secundário) à esquerda de "Novo motorista"', async () => {
     await montar('administrador');
-    expect(botoesDoCabecalho()).toEqual(['Importar planilha', 'Novo motorista']);
-    expect(tela.querySelector('.cabecalho button')!.classList).toContain('botao-importar');
+    // 051a: "Cargos" (contorno) vem antes, e o botão principal virou "Novo operador".
+    expect(botoesDoCabecalho()).toEqual(['Cargos', 'Importar planilha', 'Novo operador']);
+    expect(tela.querySelectorAll('.cabecalho button')[1].classList).toContain('botao-importar');
   });
 
   for (const perfil of ['diretor', 'administrativo', 'trafego']) {
@@ -62,10 +64,10 @@ describe('Lista de motoristas com "Importar planilha" (demanda 012b)', () => {
   it('RN-2: sem motoristas, a admin vê "Importar planilha" e "Novo motorista" no estado vazio; o diretor não vê nenhum', async () => {
     await montar('administrador', []);
     const vazio = tela.querySelector('.estado')!;
-    expect(vazio.textContent).toContain('Nenhum motorista cadastrado ainda.');
+    expect(vazio.textContent).toContain('Nenhum operador cadastrado ainda.');
     expect(Array.from(vazio.querySelectorAll('button')).map((b) => b.textContent!.trim())).toEqual([
       'Importar planilha',
-      'Novo motorista',
+      'Novo operador',
     ]);
 
     TestBed.resetTestingModule();
@@ -86,6 +88,7 @@ describe('Lista de motoristas com "Importar planilha" (demanda 012b)', () => {
 
     expect(espiao).toHaveBeenCalled();
     http.expectOne('/api/motoristas').flush(MOTORISTAS_DE_TESTE);
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
   });
 
   it('CA-7: o aviso diz quantos foram cadastrados e quantas linhas ficaram de fora', async () => {

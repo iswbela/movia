@@ -152,16 +152,32 @@ export const routes: Routes = [
         loadComponent: () => import('./relatorios/relatorios').then((m) => m.Relatorios),
       },
       {
-        path: 'motoristas',
-        title: 'Motoristas · Movia',
+        // Operadores (051a, RN-1): o cadastro de motoristas, mecânicos e outros cargos.
+        path: 'operadores',
+        title: 'Operadores · Movia',
         loadComponent: () =>
           import('./motoristas/lista-de-motoristas').then((m) => m.ListaDeMotoristas),
       },
       {
-        path: 'motoristas/:id',
-        title: 'Ficha do motorista · Movia',
+        path: 'operadores/:id',
+        title: 'Ficha do operador · Movia',
         loadComponent: () =>
           import('./motoristas/ficha-do-motorista').then((m) => m.FichaDoMotorista),
+      },
+      {
+        // Os endereços antigos /motoristas e /motoristas/:id levam aos novos com os mesmos parâmetros, sem
+        // entrada a mais no "Voltar" (051a, RN-1; como a 042, RN-4).
+        path: 'motoristas',
+        children: [
+          {
+            path: '**',
+            redirectTo: ({ url, queryParams, fragment }) =>
+              inject(Router).createUrlTree(['/operadores', ...url.map((s) => s.path)], {
+                queryParams,
+                fragment: fragment ?? undefined,
+              }),
+          },
+        ],
       },
       {
         // Ponto dos motoristas (047a): a lista do mês e o espelho de cada motorista; o mês no endereço.
