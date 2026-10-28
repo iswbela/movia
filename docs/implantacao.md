@@ -2,7 +2,13 @@
 
 Como subir o Movia numa hospedagem com contêineres (demandas 048 e 049, ADR-039). Sem nenhum dado fictício do seed: o banco começa vazio, o primeiro acesso sai de um script, e o resto entra pela tela. Tudo é configurado por variável de ambiente, com as mesmas chaves em qualquer hospedagem. O `render.yaml` só adianta a criação no Render.
 
-Desde a 059 (ADR-041), o Movia roda no **Google Cloud Run**, com o banco no **Neon**: veja [Google Cloud Run e Neon](#google-cloud-run-e-neon). Para levar os dados de um banco para outro, veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
+Desde a 059 (ADR-041), o banco fica no **Neon**, e o backend e o frontend continuam no Render: veja [Render com o banco no Neon](#render-com-o-banco-no-neon). O caminho pelo Google Cloud Run também está pronto, mas parado, porque o Google pediu um pré-pagamento: veja [Google Cloud Run e Neon](#google-cloud-run-e-neon). Para levar os dados de um banco para outro, veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
+
+Sem `psql` na máquina, o `scripts\movia\rodar-sql.ps1` roda os scripts SQL com o `psql` de uma imagem do Postgres (precisa do Docker). Ele pede as senhas sem eco:
+
+```powershell
+scripts\movia\rodar-sql.ps1 -Conexao "host=<host> dbname=movia user=<usuário> sslmode=require" -Arquivo infra\postgres\papeis.sql -Senhas owner_pw,app_pw
+```
 
 ## O que sobe
 
@@ -70,14 +76,30 @@ O que muda são só os endereços nas variáveis:
 3. Copie as variáveis das tabelas acima. No Railway, o `MOVIA_DB_URL` pode ser montado com as referências do banco: `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}`.
 4. O storage pode continuar o mesmo, ou virar um MinIO com volume na própria hospedagem.
 
-Para levar os dados, veja a próxima seção.
+Para levar os dados, veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
+
+## Render com o banco no Neon
+
+A hospedagem atual (demanda 059). O banco do Neon não expira e não pede cartão; o backend e o frontend continuam no Render, como no passo a passo acima.
+
+1. **Banco no Neon:** crie a conta e um projeto na região *AWS US East 1 (N. Virginia)*, perto do Render (`virginia`), com Postgres 17. Em *Databases*, crie o banco `movia`. O *Connect* do painel mostra o host (`ep-….us-east-1.aws.neon.tech`) e o administrador (`neondb_owner`), que pode criar papéis.
+2. **Papéis:** rode o `papeis.sql` no Neon com o `neondb_owner` e as mesmas senhas do backend do Render (`MOVIA_DB_OWNER_PASSWORD` e `MOVIA_DB_APP_PASSWORD`, na aba *Environment*). Assim, nenhuma senha muda no Render.
+3. **Backend do Render:** na aba *Environment*, acrescente estas três variáveis:
+   - `MOVIA_DB_URL=jdbc:postgresql://<host do Neon>/movia?sslmode=require`. Ela vence as `MOVIA_DB_HOST`, `MOVIA_DB_PORTA` e `MOVIA_DB_NOME` do banco do Render.
+   - `MOVIA_DB_CONEXOES_OCIOSAS=0`
+   - `MOVIA_DB_OCIOSA_MS=60000`
+
+   Ao salvar, o Render sobe o backend de novo, e as migrações criam as tabelas vazias no Neon.
+4. **Dados:** suspenda o backend (*Suspend*), copie os dados do banco do Render para o Neon (veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro)) e retome o backend (*Resume*).
+
+Limites do Neon gratuito: 0,5 GB de dados e 100 CU-horas de processamento por mês. Ele dorme depois de 5 minutos sem uso e acorda em cerca de 1 segundo. Se a cota do mês acabar, o banco para até o mês seguinte. Por isso o backend não segura conexões paradas.
 
 ## Google Cloud Run e Neon
 
-A hospedagem atual (demanda 059). O banco fica no Neon, e o backend e o frontend no Cloud Run, cada um num serviço; tudo nos planos gratuitos. O Cloud Run dá 1 vCPU inteira na subida, então o backend acorda em segundos, e não em minutos como no Render. O banco do Neon não expira.
+Pronto, mas parado: ao ligar o faturamento, o Google pediu um pré-pagamento de R$ 200, devolvido só no fechamento da conta, e a Isabela não quis (28/10/2026). Fica aqui para quando valer a pena. O banco fica no Neon, e o backend e o frontend no Cloud Run, cada um num serviço; tudo nas cotas gratuitas. O Cloud Run dá 1 vCPU inteira na subida, então o backend acorda em segundos, e não em minutos como no Render. O banco do Neon não expira.
 
 1. **Banco no Neon:** crie a conta e um projeto na região *AWS US East 1 (N. Virginia)*, com Postgres 17. Em *Databases*, crie o banco `movia`. O *Connect* do painel mostra o host (`ep-….us-east-1.aws.neon.tech`) e o administrador (`neondb_owner`), que pode criar papéis. Rode o `papeis.sql` com ele, como no passo 3 do Render, com duas senhas novas, longas e aleatórias: o Neon recusa senha fraca em papel criado por SQL.
-2. **Projeto no Google Cloud:** crie o projeto e ligue uma conta de faturamento. O Google pede um cartão mesmo dentro da cota grátis; crie também um alerta de orçamento baixo, em *Faturamento → Orçamentos e alertas*. Instale o [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) e rode `gcloud auth login` e `gcloud config set project <id do projeto>`.
+2. **Projeto no Google Cloud:** crie o projeto e ligue uma conta de faturamento. O Google pede um cartão mesmo dentro da cota grátis e, no Brasil, pode pedir um pré-pagamento de R$ 200. Crie também um alerta de orçamento baixo, em *Faturamento → Orçamentos e alertas*. Instale o [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) e rode `gcloud auth login` e `gcloud config set project <id do projeto>`.
 3. **Variáveis:** copie `infra/cloud-run/backend.env.exemplo.yaml` para `infra/cloud-run/backend.env.yaml`, na mesma pasta. O arquivo fica fora do git. Preencha o banco (`MOVIA_DB_URL` com `?sslmode=require` no fim e as duas senhas do passo 1), os dois segredos e o storage. Vindo de outra hospedagem, copie os segredos e o storage de lá.
 4. **Subir:** rode `scripts\movia\implantar-cloud-run.ps1`. O script:
    - liga as APIs;
