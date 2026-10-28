@@ -23,9 +23,13 @@ server {
         proxy_read_timeout 120s;
     }
 
-    # Rotas do Angular (/viagens, /escala…) caem no index.html, que sempre é conferido de novo.
+    # Atrás do proxy da hospedagem, um redirecionamento absoluto levaria a porta interna (:10000) e o http.
+    absolute_redirect off;
+
+    # Rotas do Angular (/viagens, /escala…) caem no index.html, que sempre é conferido de novo. Só arquivos,
+    # nunca pastas: /inicio é rota e também a pasta das imagens do Início (public/inicio).
     location / {
         add_header Cache-Control "no-cache";
-        try_files $uri $uri/ /index.html;
+        try_files $uri /index.html;
     }
 }
