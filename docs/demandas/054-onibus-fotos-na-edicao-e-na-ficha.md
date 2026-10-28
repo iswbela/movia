@@ -66,7 +66,7 @@ Massa da HML: ônibus 1005; Marcela Bastos (Administrador), Júlio Ramos (Tráfe
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
-- **Migração `V73__fotos_do_onibus.sql`** (a V72 já é da 051a): `movia.veiculo_foto` com `empresa_id`, RLS com `FORCE`, uma foto atual por posição (índice único parcial em `retirada_em IS NULL`), registro imutável (`UPDATE` só de `retirada_em`, sem `DELETE`). Reversível pelo `DROP TABLE` indicado.
+- **Migração `V75__fotos_do_onibus.sql`** (V72 a V74 são da 051a, 051b e 050a): `movia.veiculo_foto` com `empresa_id`, RLS com `FORCE`, uma foto atual por posição (índice único parcial em `retirada_em IS NULL`), registro imutável (`UPDATE` só de `retirada_em`, sem `DELETE`). Reversível pelo `DROP TABLE` indicado.
 - **Backend `frota`:** `FotosDoOnibus` (confere JPG/PNG pelo conteúdo e até 10 MB, grava o arquivo pelo `ArquivosDaEmpresa` do módulo de documentos, marca a retirada da anterior e registra "Foto da frente enviada/trocada/excluída" no histórico do ônibus); `ServicoDeOnibus.editar` aplica as fotos na mesma transação do cadastro (tudo ou nada; storage fora do ar vira 503 com a mensagem da RN-4); `OnibusController`: `fotosExcluidas` nos dados e as partes `foto.<posição>` no `POST /api/onibus/{id}/cadastro` (constante `SO_ADMINISTRADOR` já existente), `GET /api/onibus/{id}/fotos/{foto}` (404 de outra empresa, cache privado e longo) e `ficha.fotos` na ficha.
 - **Limites de envio:** `max-request-size` do Spring e `client_max_body_size` do nginx sobem para 45 MB (três fotos de até 10 MB junto com o cadastro).
 - **Frontend `frota`:** passo "3. Fotos" no painel Editar (`passo-fotos.*`), galeria da ficha com a foto, esqueleto e volta a "Sem foto" na falha, modal `modal-da-foto.ts`, linha do histórico.
@@ -87,7 +87,7 @@ Massa da HML: ônibus 1005; Marcela Bastos (Administrador), Júlio Ramos (Tráfe
 - CA-10: backend `ca10_…` (desativado mostra a foto). "Editar" já não aparece no desativado (006).
 
 **Decisões**
-- [DECISÃO] Migração renumerada para V73 (a V72 entrou com a 051a).
+- [DECISÃO] Migração renumerada para V75 (V72 a V74 entraram com a 051a, a 051b e a 050a).
 - [DECISÃO] A foto da galeria é servida com cache privado de um ano: o endereço tem o id da foto, que muda quando ela é trocada (RN-8).
 - [DECISÃO] O passo Fotos aparece na barra de passos do Editar; "Salvar alterações" grava tudo em qualquer passo, como antes. Abrindo o painel pela lista (sem a ficha), o passo lê as fotos atuais ao entrar.
 - [DECISÃO] A legenda do modal usa a data do envio em São Paulo (dd/mm/aaaa).
