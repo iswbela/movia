@@ -1,329 +1,352 @@
 @if (!podeAdministrar() || estado() === 'sem-permissao') {
   <mv-sem-permissao (sair)="sair()" />
 } @else {
-  <div class="pagina">
+  <div class="pagina" [class.sem-secao]="secaoNoEndereco() === null" [class.com-secao]="secaoNoEndereco() !== null">
     <header class="cabecalho">
       <span class="subtitulo">{{ nomeDaEmpresa() }}</span>
       <h1>Configurações</h1>
+      <p class="apresentacao">O que vale para toda a empresa. Cada seção salva sozinha e fica no histórico.</p>
     </header>
 
     @switch (estado()) {
       @case ('carregando') {
-        <div class="secoes" aria-busy="true" aria-label="Carregando as configurações">
-          @for (i of [1, 2]; track i) {
-            <section class="cartao secao esqueleto">
-              <span class="barra larga"></span>
-              <span class="barra"></span>
-              <span class="barra curta"></span>
-            </section>
-          }
+        <div class="colunas" aria-busy="true" aria-label="Carregando as configurações">
+          <div class="cartao lista-de-secoes esqueleto">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <span class="item-esqueleto"><span class="barra"></span><span class="barra curta"></span></span>
+            }
+          </div>
+          <section class="cartao secao esqueleto">
+            <span class="barra larga"></span>
+            <span class="barra"></span>
+            <span class="barra curta"></span>
+          </section>
         </div>
       }
 
       @case ('erro') {
         <section class="cartao estado" role="alert">
           <p class="estado-titulo">Não foi possível carregar as configurações.</p>
-          <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
+          <button type="button" class="botao-vermelho" (click)="carregar()">Tentar de novo</button>
         </section>
       }
 
       @default {
-        <div class="secoes">
-          <!-- Prazos dos documentos (RN-7 e RN-8). Os dados da empresa foram para o cadastro do cliente (046). -->
-          <section id="secao-prazos" class="cartao secao" aria-labelledby="titulo-prazos">
-            <h2 id="titulo-prazos">Prazos dos documentos</h2>
-            <form [formGroup]="prazos" (ngSubmit)="salvarPrazos()" novalidate>
-              <div class="campos">
-                <label class="campo curto">
-                  <span class="rotulo">Crítico a partir de</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="numeric" formControlName="critico" [attr.aria-invalid]="!!gravacaoDosPrazos().erros['criticoDias']" />
-                    <span class="unidade">dias</span>
-                  </span>
-                  @if (gravacaoDosPrazos().erros['criticoDias']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
+        <div class="colunas">
+          <!-- 056 RN-3: a lista das seções, cada uma com o que afeta; a escolhida vai para o endereço. -->
+          <nav class="cartao lista-de-secoes" aria-label="Seções das configurações">
+            @for (d of descricoes; track d.id) {
+              <a
+                class="item-secao"
+                [class.atual]="secaoAtual() === d.id"
+                [attr.aria-current]="secaoAtual() === d.id ? 'page' : null"
+                [routerLink]="[]"
+                [queryParams]="{ secao: d.id }"
+              >
+                <span class="icone-da-secao" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    @switch (d.id) {
+                      @case ('prazos') {
+                        <rect x="5" y="3" width="14" height="18" rx="2" />
+                        <path d="M9 8h6M9 12h6M9 16h3" />
+                      }
+                      @case ('preventiva') {
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z" />
+                      }
+                      @case ('jornada') {
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      }
+                      @default {
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                        <path d="M3 3v5h5M12 7v5l4 2" />
+                      }
+                    }
+                  </svg>
+                </span>
+                <span class="titulo-do-item">
+                  {{ d.titulo }}
+                  @if (secaoComMudanca()?.id === d.id) {
+                    <span class="ponto-sujo" aria-hidden="true"></span>
+                    <span class="mv-somente-leitor"> (alterações não salvas)</span>
                   }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Atenção a partir de</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="numeric" formControlName="atencao" [attr.aria-invalid]="!!gravacaoDosPrazos().erros['atencaoDias']" />
-                    <span class="unidade">dias</span>
-                  </span>
-                  @if (gravacaoDosPrazos().erros['atencaoDias']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-              </div>
-              <ul class="faixas" aria-label="Como funciona">
-                @for (f of faixas(); track f.severidade) {
-                  <li [class]="'faixa ' + f.severidade">
-                    <span class="icone" aria-hidden="true">
-                      @switch (f.severidade) {
-                        @case ('vencido') {
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
+                </span>
+                <span class="frase-do-item">{{ d.frase }}</span>
+                <svg class="seta-do-item" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </a>
+            }
+          </nav>
+
+          <div class="area-da-secao">
+            <!-- Celular (056 RN-3): a seção abre por cima da lista, com "Voltar". -->
+            <a class="voltar" routerLink="/configuracoes">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 6-6 6 6 6" />
+              </svg>
+              Voltar
+            </a>
+
+            @switch (secaoAtual()) {
+              @case ('prazos') {
+                <!-- Prazos dos documentos (035 RN-7 e RN-8). -->
+                <section id="secao-prazos" class="cartao secao" aria-labelledby="titulo-prazos">
+                  <form [formGroup]="prazos" (ngSubmit)="salvarPrazos()" novalidate>
+                    <div class="corpo">
+                      <h2 id="titulo-prazos">{{ descricaoAtual().titulo }}</h2>
+                      <p class="explicacao">{{ descricaoAtual().explicacao }}</p>
+                      @if (gravacaoDosPrazos().mensagem; as mensagem) {
+                        <p class="falha" role="alert">
+                          <span>{{ mensagem }}</span>
+                          @if (gravacaoDosPrazos().conflito) {
+                            <button type="button" class="botao-contorno" (click)="carregar()">Recarregar</button>
+                          }
+                        </p>
+                      }
+                      <fieldset class="grupo">
+                        <legend>Faixas de aviso</legend>
+                        <p class="descricao-do-grupo">Contadas em dias antes da validade de cada documento.</p>
+                        <div class="campos">
+                          <div class="campo">
+                            <label class="rotulo" for="campo-critico">Crítico a partir de</label>
+                            <span class="com-unidade">
+                              <input id="campo-critico" type="text" inputmode="numeric" formControlName="critico" aria-describedby="ajuda-critico" [attr.aria-invalid]="!!gravacaoDosPrazos().erros['criticoDias']" />
+                              <span class="unidade">dias</span>
+                            </span>
+                            @if (gravacaoDosPrazos().erros['criticoDias']; as erro) {
+                              <span class="erro-do-campo" id="ajuda-critico">{{ erro }}</span>
+                            } @else {
+                              <span class="ajuda" id="ajuda-critico">Faltando até este número de dias, o documento fica Crítico.</span>
+                            }
+                          </div>
+                          <div class="campo">
+                            <label class="rotulo" for="campo-atencao">Atenção a partir de</label>
+                            <span class="com-unidade">
+                              <input id="campo-atencao" type="text" inputmode="numeric" formControlName="atencao" aria-describedby="ajuda-atencao" [attr.aria-invalid]="!!gravacaoDosPrazos().erros['atencaoDias']" />
+                              <span class="unidade">dias</span>
+                            </span>
+                            @if (gravacaoDosPrazos().erros['atencaoDias']; as erro) {
+                              <span class="erro-do-campo" id="ajuda-atencao">{{ erro }}</span>
+                            } @else {
+                              <span class="ajuda" id="ajuda-atencao">Faltando até este número de dias, fica em Atenção.</span>
+                            }
+                          </div>
+                        </div>
+                      </fieldset>
+                      <fieldset class="grupo">
+                        <legend>Como fica</legend>
+                        <p class="descricao-do-grupo">Prévia com os valores digitados.</p>
+                        <ul class="faixas" aria-label="Como funciona">
+                          @for (f of faixas(); track f.severidade) {
+                            <li [class]="'faixa ' + f.severidade">
+                              <span class="icone" aria-hidden="true">
+                                @switch (f.severidade) {
+                                  @case ('vencido') {
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
+                                  }
+                                  @case ('critico') {
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
+                                  }
+                                  @case ('atencao') {
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                                  }
+                                  @default {
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M16 3v4M8 3v4M4 11h16" /></svg>
+                                  }
+                                }
+                              </span>
+                              <b>{{ f.rotulo }}</b> — {{ f.texto }}
+                            </li>
+                          }
+                        </ul>
+                      </fieldset>
+                    </div>
+                    <div class="rodape-da-secao">
+                      <span class="estado-da-gravacao" [class.sujo]="prazosMudaram()" role="status">
+                        {{ textoDoEstado(prazosMudaram(), gravacaoDosPrazos()) }}
+                      </span>
+                      <button type="button" class="botao-contorno" [disabled]="!prazosMudaram() || gravacaoDosPrazos().salvando" (click)="descartarPrazos()">Descartar</button>
+                      <button type="submit" class="botao-vermelho" [disabled]="!prazosMudaram() || gravacaoDosPrazos().salvando">
+                        {{ gravacaoDosPrazos().salvando ? 'Salvando…' : 'Salvar' }}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              }
+
+              @case ('preventiva') {
+                <!-- Manutenção preventiva (035 RN-9). -->
+                <section id="secao-preventiva" class="cartao secao" aria-labelledby="titulo-preventiva">
+                  <form [formGroup]="preventiva" (ngSubmit)="salvarPreventiva()" novalidate>
+                    <div class="corpo">
+                      <h2 id="titulo-preventiva">{{ descricaoAtual().titulo }}</h2>
+                      <p class="explicacao">{{ descricaoAtual().explicacao }}</p>
+                      @if (gravacaoDaPreventiva().mensagem; as mensagem) {
+                        <p class="falha" role="alert">
+                          <span>{{ mensagem }}</span>
+                          @if (gravacaoDaPreventiva().conflito) {
+                            <button type="button" class="botao-contorno" (click)="carregar()">Recarregar</button>
+                          }
+                        </p>
+                      }
+                      <fieldset class="grupo">
+                        <legend>Próxima quando faltarem até</legend>
+                        <p class="descricao-do-grupo">O que vier primeiro: os quilômetros ou os dias até a próxima preventiva.</p>
+                        <div class="campos">
+                          <div class="campo">
+                            <label class="rotulo" for="campo-km">Quilômetros</label>
+                            <span class="com-unidade">
+                              <input id="campo-km" type="text" inputmode="numeric" formControlName="km" aria-describedby="ajuda-km" [attr.aria-invalid]="!!gravacaoDaPreventiva().erros['km']" />
+                              <span class="unidade">km</span>
+                            </span>
+                            @if (gravacaoDaPreventiva().erros['km']; as erro) {
+                              <span class="erro-do-campo" id="ajuda-km">{{ erro }}</span>
+                            } @else {
+                              <span class="ajuda" id="ajuda-km">De 100 a 20.000 km.</span>
+                            }
+                          </div>
+                          <div class="campo">
+                            <label class="rotulo" for="campo-dias">Dias</label>
+                            <span class="com-unidade">
+                              <input id="campo-dias" type="text" inputmode="numeric" formControlName="dias" aria-describedby="ajuda-dias" [attr.aria-invalid]="!!gravacaoDaPreventiva().erros['dias']" />
+                              <span class="unidade">dias</span>
+                            </span>
+                            @if (gravacaoDaPreventiva().erros['dias']; as erro) {
+                              <span class="erro-do-campo" id="ajuda-dias">{{ erro }}</span>
+                            } @else {
+                              <span class="ajuda" id="ajuda-dias">De 1 a 90 dias.</span>
+                            }
+                          </div>
+                        </div>
+                      </fieldset>
+                      <fieldset class="grupo">
+                        <legend>Como fica</legend>
+                        <p class="descricao-do-grupo">Prévia com os valores digitados.</p>
+                        <ul class="faixas" aria-label="Situação do plano preventivo">
+                          <li class="faixa vencido"><b>Vencida</b> — passou do km ou da data.</li>
+                          <li class="faixa atencao"><b>Próxima</b> — {{ regraDaPreventiva() }}</li>
+                          <li class="faixa em-dia"><b>Em dia</b> — o resto.</li>
+                        </ul>
+                      </fieldset>
+                    </div>
+                    <div class="rodape-da-secao">
+                      <span class="estado-da-gravacao" [class.sujo]="preventivaMudou()" role="status">
+                        {{ textoDoEstado(preventivaMudou(), gravacaoDaPreventiva()) }}
+                      </span>
+                      <button type="button" class="botao-contorno" [disabled]="!preventivaMudou() || gravacaoDaPreventiva().salvando" (click)="descartarPreventiva()">Descartar</button>
+                      <button type="submit" class="botao-vermelho" [disabled]="!preventivaMudou() || gravacaoDaPreventiva().salvando">
+                        {{ gravacaoDaPreventiva().salvando ? 'Salvando…' : 'Salvar' }}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              }
+
+              @case ('jornada') {
+                <!-- Jornada dos motoristas (047a, RN-5; os limites das infrações, 047c), em grupos (056 RN-4). -->
+                <section id="secao-jornada" class="cartao secao" aria-labelledby="titulo-jornada">
+                  <form [formGroup]="jornada" (ngSubmit)="salvarJornada()" novalidate>
+                    <div class="corpo">
+                      <h2 id="titulo-jornada">{{ descricaoAtual().titulo }}</h2>
+                      <p class="explicacao">{{ descricaoAtual().explicacao }}</p>
+                      @if (gravacaoDaJornada().mensagem; as mensagem) {
+                        <p class="falha" role="alert">
+                          <span>{{ mensagem }}</span>
+                          @if (gravacaoDaJornada().conflito) {
+                            <button type="button" class="botao-contorno" (click)="carregar()">Recarregar</button>
+                          }
+                        </p>
+                      }
+                      @for (g of gruposDaJornada; track g.titulo) {
+                        <fieldset class="grupo">
+                          <legend>{{ g.titulo }}</legend>
+                          <p class="descricao-do-grupo">{{ g.descricao }}</p>
+                          <div class="campos">
+                            @for (c of g.campos; track c.nome) {
+                              <div class="campo">
+                                <label class="rotulo" [for]="'campo-' + c.nome">{{ c.rotulo }}</label>
+                                <span class="com-unidade">
+                                  <input
+                                    [id]="'campo-' + c.nome"
+                                    type="text"
+                                    [attr.inputmode]="c.numerico ? 'numeric' : 'text'"
+                                    [formControlName]="c.nome"
+                                    [placeholder]="c.placeholder"
+                                    [attr.aria-describedby]="'ajuda-' + c.nome"
+                                    [attr.aria-invalid]="!!gravacaoDaJornada().erros[c.nome]"
+                                  />
+                                  @if (c.unidade) {
+                                    <span class="unidade">{{ c.unidade }}</span>
+                                  }
+                                </span>
+                                @if (gravacaoDaJornada().erros[c.nome]; as erro) {
+                                  <span class="erro-do-campo" [id]="'ajuda-' + c.nome">{{ erro }}</span>
+                                } @else {
+                                  <span class="ajuda" [id]="'ajuda-' + c.nome">{{ c.ajuda }}</span>
+                                }
+                              </div>
+                            }
+                          </div>
+                        </fieldset>
+                      }
+                    </div>
+                    <div class="rodape-da-secao">
+                      <span class="estado-da-gravacao" [class.sujo]="jornadaMudou()" role="status">
+                        {{ textoDoEstado(jornadaMudou(), gravacaoDaJornada()) }}
+                      </span>
+                      <button type="button" class="botao-contorno" [disabled]="!jornadaMudou() || gravacaoDaJornada().salvando" (click)="descartarJornada()">Descartar</button>
+                      <button type="submit" class="botao-vermelho" [disabled]="!jornadaMudou() || gravacaoDaJornada().salvando">
+                        {{ gravacaoDaJornada().salvando ? 'Salvando…' : 'Salvar' }}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              }
+
+              @default {
+                <!-- Histórico de alterações (035 RN-12; 056 RN-7): a seção, o autor, quando e o antes → depois. -->
+                <section id="secao-historico" class="cartao secao historico" aria-labelledby="titulo-historico">
+                  <div class="corpo">
+                    <h2 id="titulo-historico">{{ descricaoAtual().titulo }}</h2>
+                    <p class="explicacao">{{ descricaoAtual().explicacao }}</p>
+                    @for (entrada of historico(); track $index) {
+                      <div class="entrada">
+                        <span class="secao-da-entrada">{{ secaoDaEntrada(entrada.linhas) }}</span>
+                        <span class="quem">{{ entrada.autor }} · {{ quandoBrasileiro(entrada.quando) }}</span>
+                        <span class="linhas">
+                          @for (linha of entrada.linhas; track $index) {
+                            <b class="o-que">{{ linha }}</b>
+                          }
+                        </span>
+                      </div>
+                    }
+                    @switch (estadoDoHistorico()) {
+                      @case ('carregando') {
+                        <div class="entrada esqueleto" aria-busy="true">
+                          <span class="barra"></span><span class="barra curta"></span>
+                        </div>
+                      }
+                      @case ('erro') {
+                        <div class="entrada" role="alert">
+                          <span>Não foi possível carregar o histórico.</span>
+                          <button type="button" class="botao-contorno" (click)="recarregarHistorico()">Tentar de novo</button>
+                        </div>
+                      }
+                      @default {
+                        @if (historico().length === 0) {
+                          <p class="vazio">Nenhuma alteração registrada.</p>
                         }
-                        @case ('critico') {
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
-                        }
-                        @case ('atencao') {
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-                        }
-                        @default {
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M16 3v4M8 3v4M4 11h16" /></svg>
+                        @if (temMaisHistorico()) {
+                          <button type="button" class="botao-contorno ver-mais" (click)="verMaisAntigas()">Ver mais antigas</button>
                         }
                       }
-                    </span>
-                    <b>{{ f.rotulo }}</b> — {{ f.texto }}
-                  </li>
-                }
-              </ul>
-              @if (gravacaoDosPrazos().mensagem; as mensagem) {
-                <p class="falha" role="alert">{{ mensagem }}</p>
-              }
-              <div class="acoes">
-                <button type="button" class="botao secundario" [disabled]="!prazosMudaram()" (click)="descartarPrazos()">
-                  Descartar
-                </button>
-                <button type="submit" class="botao" [disabled]="!prazosMudaram() || gravacaoDosPrazos().salvando">
-                  {{ gravacaoDosPrazos().salvando ? 'Salvando…' : 'Salvar' }}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <!-- Manutenção preventiva (RN-9) -->
-          <section id="secao-preventiva" class="cartao secao" aria-labelledby="titulo-preventiva">
-            <h2 id="titulo-preventiva">Manutenção preventiva</h2>
-            <form [formGroup]="preventiva" (ngSubmit)="salvarPreventiva()" novalidate>
-              <p class="frase" id="frase-preventiva">Próxima quando faltarem até</p>
-              <div class="campos">
-                <label class="campo curto">
-                  <span class="mv-somente-leitor">Próxima quando faltarem até (km)</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="numeric" formControlName="km" [attr.aria-invalid]="!!gravacaoDaPreventiva().erros['km']" />
-                    <span class="unidade">km</span>
-                  </span>
-                  @if (gravacaoDaPreventiva().erros['km']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <span class="ou" aria-hidden="true">ou</span>
-                <label class="campo curto">
-                  <span class="mv-somente-leitor">Próxima quando faltarem até (dias)</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="numeric" formControlName="dias" [attr.aria-invalid]="!!gravacaoDaPreventiva().erros['dias']" />
-                    <span class="unidade">dias</span>
-                  </span>
-                  @if (gravacaoDaPreventiva().erros['dias']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-              </div>
-              <ul class="faixas" aria-label="Situação do plano preventivo">
-                <li class="faixa vencido"><b>Vencida</b> — passou do km ou da data.</li>
-                <li class="faixa atencao"><b>Próxima</b> — {{ regraDaPreventiva() }}</li>
-                <li class="faixa em-dia"><b>Em dia</b> — o resto.</li>
-              </ul>
-              @if (gravacaoDaPreventiva().mensagem; as mensagem) {
-                <p class="falha" role="alert">{{ mensagem }}</p>
-              }
-              <div class="acoes">
-                <button type="button" class="botao secundario" [disabled]="!preventivaMudou()" (click)="descartarPreventiva()">
-                  Descartar
-                </button>
-                <button type="submit" class="botao" [disabled]="!preventivaMudou() || gravacaoDaPreventiva().salvando">
-                  {{ gravacaoDaPreventiva().salvando ? 'Salvando…' : 'Salvar' }}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <!-- Jornada dos motoristas (047a, RN-5): as regras do Ponto. -->
-          <section id="secao-jornada" class="cartao secao" aria-labelledby="titulo-jornada">
-            <h2 id="titulo-jornada">Jornada dos motoristas</h2>
-            <form [formGroup]="jornada" (ngSubmit)="salvarJornada()" novalidate>
-              <p class="frase">Usadas no Ponto para as horas extras, as noturnas e as infrações. Valem na próxima vez que o espelho for aberto.</p>
-              <div class="campos">
-                <label class="campo curto">
-                  <span class="rotulo">Jornada diária</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="jornadaDiaria" placeholder="08:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['jornadaDiaria']" />
-                    <span class="unidade">h</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['jornadaDiaria']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Jornada semanal</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="jornadaSemanal" placeholder="44:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['jornadaSemanal']" />
-                    <span class="unidade">h</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['jornadaSemanal']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Extra no dia útil e no sábado</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="numeric" formControlName="extraUtil" placeholder="50" [attr.aria-invalid]="!!gravacaoDaJornada().erros['extraUtil']" />
-                    <span class="unidade">%</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['extraUtil']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Extra no domingo</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="numeric" formControlName="extraDomingo" placeholder="100" [attr.aria-invalid]="!!gravacaoDaJornada().erros['extraDomingo']" />
-                    <span class="unidade">%</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['extraDomingo']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Noturno começa às</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="noturnoInicio" placeholder="22:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['noturnoInicio']" />
-                  </span>
-                  @if (gravacaoDaJornada().erros['noturnoInicio']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Noturno termina às</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="noturnoFim" placeholder="05:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['noturnoFim']" />
-                  </span>
-                  @if (gravacaoDaJornada().erros['noturnoFim']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Hora noturna reduzida</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="horaNoturna" placeholder="52:30" [attr.aria-invalid]="!!gravacaoDaJornada().erros['horaNoturna']" />
-                    <span class="unidade">min</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['horaNoturna']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Adicional noturno</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="numeric" formControlName="adicionalNoturno" placeholder="20" [attr.aria-invalid]="!!gravacaoDaJornada().erros['adicionalNoturno']" />
-                    <span class="unidade">%</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['adicionalNoturno']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-              </div>
-              <p class="frase">Limites que viram infração no Ponto. O descanso entre jornadas é o mínimo da Fadiga.</p>
-              <div class="campos">
-                <label class="campo curto">
-                  <span class="rotulo">Direção contínua (máximo)</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="direcaoContinua" placeholder="04:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['direcaoContinua']" />
-                    <span class="unidade">h</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['direcaoContinua']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Pausa que zera a direção</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="pausaDaDirecao" placeholder="00:30" [attr.aria-invalid]="!!gravacaoDaJornada().erros['pausaDaDirecao']" />
-                    <span class="unidade">h</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['pausaDaDirecao']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Intervalo mínimo</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="intervaloMinimo" placeholder="01:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['intervaloMinimo']" />
-                    <span class="unidade">h</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['intervaloMinimo']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Intervalo obrigatório acima de</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="jornadaComIntervalo" placeholder="06:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['jornadaComIntervalo']" />
-                    <span class="unidade">h</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['jornadaComIntervalo']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-                <label class="campo curto">
-                  <span class="rotulo">Extra máxima no dia</span>
-                  <span class="com-unidade">
-                    <input type="text" inputmode="text" formControlName="extraMaxima" placeholder="02:00" [attr.aria-invalid]="!!gravacaoDaJornada().erros['extraMaxima']" />
-                    <span class="unidade">h</span>
-                  </span>
-                  @if (gravacaoDaJornada().erros['extraMaxima']; as erro) {
-                    <span class="erro-do-campo">{{ erro }}</span>
-                  }
-                </label>
-              </div>
-              @if (gravacaoDaJornada().mensagem; as mensagem) {
-                <p class="falha" role="alert">{{ mensagem }}</p>
-              }
-              <div class="acoes">
-                <button type="button" class="botao secundario" [disabled]="!jornadaMudou()" (click)="descartarJornada()">
-                  Descartar
-                </button>
-                <button type="submit" class="botao" [disabled]="!jornadaMudou() || gravacaoDaJornada().salvando">
-                  {{ gravacaoDaJornada().salvando ? 'Salvando…' : 'Salvar' }}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <!-- Histórico de alterações (RN-12) -->
-          <section class="cartao secao historico" aria-labelledby="titulo-historico">
-            <h2 id="titulo-historico">Histórico de alterações</h2>
-            @for (entrada of historico(); track $index) {
-              <div class="entrada">
-                <span class="quem">{{ entrada.autor }} · {{ quandoBrasileiro(entrada.quando) }}</span>
-                @for (linha of entrada.linhas; track $index) {
-                  <b class="o-que">{{ linha }}</b>
-                }
-              </div>
-            }
-            @switch (estadoDoHistorico()) {
-              @case ('carregando') {
-                <div class="entrada esqueleto" aria-busy="true">
-                  <span class="barra"></span><span class="barra curta"></span>
-                </div>
-              }
-              @case ('erro') {
-                <div class="entrada" role="alert">
-                  <span>Não foi possível carregar o histórico.</span>
-                  <button type="button" class="link" (click)="recarregarHistorico()">Tentar de novo</button>
-                </div>
-              }
-              @default {
-                @if (historico().length === 0) {
-                  <p class="vazio">Nenhuma alteração registrada.</p>
-                }
-                @if (temMaisHistorico()) {
-                  <button type="button" class="ver-mais" (click)="verMaisAntigas()">Ver mais antigas</button>
-                }
+                    }
+                  </div>
+                </section>
               }
             }
-          </section>
+          </div>
         </div>
       }
     }

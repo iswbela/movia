@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Configurações · proposta de design (056)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!--
+  Proposta de design da tela de Configurações (demanda 056). Feita pelo dev, não veio do editor de design.
+  Página estática: abre no navegador, sem o sistema. As cores e medidas são os tokens de frontend/src/styles.scss.
+-->
+<style>
+  :root {
+    --mv-fonte: 'Poppins', system-ui, sans-serif;
+    --mv-cor-marca: #e11d2e;
+    --mv-cor-marca-hover: #c8152a;
+    --mv-cor-marca-desabilitada: #f1a7ae;
+    --mv-cor-branco: #ffffff;
+    --mv-texto: #1a202b;
+    --mv-texto-rotulo: #252b36;
+    --mv-texto-apoio: #5b6472;
+    --mv-casca-fundo: #f5f6f8;
+    --mv-casca-borda: #eceef1;
+    --mv-lateral-fundo: #16181d;
+    --mv-lateral-texto: #c9ccd2;
+    --mv-lateral-ativo-fundo: #c8152a;
+    --mv-lista-texto: #24221f;
+    --mv-lista-apoio: #6b6966;
+    --mv-lista-secundario: #4b4a48;
+    --mv-lista-borda-caixa: #c9ccd1;
+    --mv-lista-divisor: #f0f1f3;
+    --mv-lista-esqueleto: #eef0f3;
+    --mv-menu-ativo-fundo: #fdecea;
+    --mv-menu-hover: #f5f6f8;
+    --mv-fundo-selo: #f1f2f4;
+    --mv-erro-fundo: #fef3f4;
+    --mv-erro-borda: #f6cdd2;
+    --mv-erro-texto: #8e1020;
+    --mv-erro-campo: #c8152a;
+    --mv-alerta-vencido-fundo: #fdecea; --mv-alerta-vencido-texto: #c6281a;
+    --mv-alerta-critico-fundo: #fff5ea; --mv-alerta-critico-texto: #a3470a;
+    --mv-alerta-atencao-fundo: #fff8e1; --mv-alerta-atencao-texto: #7a5600;
+    --mv-alerta-planejamento-fundo: #eceff3; --mv-alerta-planejamento-texto: #4a6274;
+    --mv-documento-em-dia-fundo: #eaf6ef; --mv-documento-em-dia-texto: #1b6b33;
+    --mv-raio: 10px;
+    --mv-raio-secao: 20px;
+    --mv-sombra-secao: 0 1px 2px rgba(20, 24, 40, 0.04);
+    --mv-sombra-modal: 0 1px 3px rgba(16, 24, 40, 0.08), 0 32px 64px -16px rgba(12, 16, 24, 0.35);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #e9ebef; font-family: var(--mv-fonte); color: var(--mv-texto); }
+  .doc { max-width: 1500px; margin: 0 auto 40px; }
+  .doc h1 { font: 700 26px/1.2 var(--mv-fonte); margin: 0 0 8px; }
+  .doc h2 { font: 600 20px/1.3 var(--mv-fonte); margin: 40px 0 6px; }
+  .doc p, .doc li { font: 400 15px/1.55 var(--mv-fonte); color: var(--mv-texto-apoio); max-width: 980px; }
+  .rotulo-do-quadro { font: 600 14px/1.3 var(--mv-fonte); color: var(--mv-lista-secundario); margin: 22px 0 8px; }
+  .quadros { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .rolagem { overflow-x: auto; padding-bottom: 8px; }
+
+  /* ===== Casca (computador) ===== */
+  .tela { width: 1440px; height: 900px; display: flex; background: var(--mv-casca-fundo); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.12); position: relative; }
+  .lateral { width: 224px; flex: none; background: var(--mv-lateral-fundo); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .lateral .emp { display: flex; gap: 10px; align-items: center; margin: 0 8px 28px; color: #fff; font: 600 14px/1.25 var(--mv-fonte); }
+  .lateral .emp b { width: 36px; height: 36px; border-radius: 8px; background: #2a2d34; display: grid; place-items: center; font-size: 12px; }
+  .lateral .it { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: var(--mv-lateral-texto); font: 400 15px/1.5 var(--mv-fonte); }
+  .lateral .it.atual { background: var(--mv-lateral-ativo-fundo); color: #fff; font-weight: 600; }
+  .lateral .it svg { flex: none; }
+  .lateral .sep { height: 1px; margin: 14px 10px; background: rgba(255,255,255,.1); }
+  .area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topo { height: 77px; flex: none; background: #fff; border-bottom: 1px solid var(--mv-casca-borda); display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 32px; }
+  .topo .reportar { height: 44px; padding: 0 16px; border-radius: 999px; background: var(--mv-menu-ativo-fundo); color: var(--mv-cor-marca-hover); font: 700 14px/44px var(--mv-fonte); }
+  .topo .sino { width: 44px; height: 44px; border-radius: 50%; background: #f5f6f8; }
+  .topo .avatar { width: 40px; height: 40px; border-radius: 50%; background: #24221f; color: #fff; display: grid; place-items: center; font: 700 14px var(--mv-fonte); }
+  .conteudo { flex: 1; padding: 20px 32px 32px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ===== A tela de Configurações ===== */
+  .cab .sub { font: 600 14px/1.3 var(--mv-fonte); color: var(--mv-lista-apoio); }
+  .cab h3 { margin: 2px 0 0; font: 600 22px/1.15 var(--mv-fonte); letter-spacing: -0.02em; color: var(--mv-lista-texto); }
+  .cab p { margin: 4px 0 0; font: 400 14px/1.45 var(--mv-fonte); color: var(--mv-lista-secundario); }
+  .colunas { flex: 1; min-height: 0; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .cartao { background: #fff; border-radius: var(--mv-raio-secao); box-shadow: var(--mv-sombra-secao); }
+  .lista { padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .item-secao { display: grid; grid-template-columns: 40px 1fr 16px; gap: 2px 12px; align-items: center; padding: 12px; border-radius: 14px; color: var(--mv-lista-texto); }
+  .item-secao .ic { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; background: var(--mv-fundo-selo); display: grid; place-items: center; color: var(--mv-lista-texto); }
+  .item-secao .t { font: 600 15px/1.3 var(--mv-fonte); }
+  .item-secao .f { grid-column: 2; font: 400 14px/1.35 var(--mv-fonte); color: var(--mv-lista-apoio); }
+  .item-secao .seta { grid-row: 1 / span 2; grid-column: 3; color: #8a8986; }
+  .item-secao.atual { background: var(--mv-menu-ativo-fundo); }
+  .item-secao.atual .t { color: var(--mv-cor-marca-hover); }
+  .item-secao.atual .ic { background: #fff; color: var(--mv-cor-marca-hover); }
+  .item-secao .ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mv-cor-marca); margin-left: 6px; vertical-align: middle; }
+  .secao { display: flex; flex-direction: column; min-height: 0; }
+  .secao .corpo { flex: 1; min-height: 0; overflow: auto; padding: 22px 26px 8px; }
+  .secao h4 { margin: 0; font: 600 18px/1.3 var(--mv-fonte); color: var(--mv-lista-texto); }
+  .secao .explica { margin: 4px 0 18px; font: 400 14px/1.5 var(--mv-fonte); color: var(--mv-lista-secundario); max-width: 760px; }
+  .grupo { border: 0; margin: 0 0 18px; padding: 16px 0 0; border-top: 1px solid var(--mv-lista-divisor); }
+  .grupo legend { padding: 0; font: 600 14px/1.3 var(--mv-fonte); color: var(--mv-texto-rotulo); }
+  .grupo .desc { margin: 2px 0 12px; font: 400 14px/1.4 var(--mv-fonte); color: var(--mv-lista-apoio); }
+  .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 20px; }
+  .campo { display: flex; flex-direction: column; gap: 6px; }
+  .campo label { font: 600 14px/1.3 var(--mv-fonte); color: var(--mv-texto-rotulo); }
+  .entrada-u { display: flex; align-items: center; gap: 8px; }
+  .entrada-u input { width: 96px; height: 40px; padding: 0 12px; border: 1px solid var(--mv-lista-borda-caixa); border-radius: var(--mv-raio); font: 400 14px var(--mv-fonte); text-align: right; color: var(--mv-lista-texto); }
+  .entrada-u input.invalido { border-color: var(--mv-erro-campo); }
+  .entrada-u input.mudou { border-color: #24221f; box-shadow: 0 0 0 3px #e8eefb; }
+  .entrada-u span { font: 400 14px var(--mv-fonte); color: var(--mv-lista-secundario); }
+  .ajuda { font: 400 13px/1.4 var(--mv-fonte); color: var(--mv-lista-apoio); }
+  .erro { font: 500 13px/1.4 var(--mv-fonte); color: var(--mv-erro-campo); }
+  .faixas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 620px; }
+  .faixa { padding: 6px 12px; border-radius: var(--mv-raio); font: 400 14px/1.4 var(--mv-fonte); }
+  .faixa b { font-weight: 600; }
+  .faixa.vencido { background: var(--mv-alerta-vencido-fundo); color: var(--mv-alerta-vencido-texto); }
+  .faixa.critico { background: var(--mv-alerta-critico-fundo); color: var(--mv-alerta-critico-texto); }
+  .faixa.atencao { background: var(--mv-alerta-atencao-fundo); color: var(--mv-alerta-atencao-texto); }
+  .faixa.planejamento { background: var(--mv-alerta-planejamento-fundo); color: var(--mv-alerta-planejamento-texto); }
+  .faixa.em-dia { background: var(--mv-documento-em-dia-fundo); color: var(--mv-documento-em-dia-texto); }
+  .rodape { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 26px; border-top: 1px solid var(--mv-lista-divisor); }
+  .rodape .estado-salvar { margin-right: auto; font: 500 14px/1.3 var(--mv-fonte); color: var(--mv-lista-apoio); }
+  .rodape .estado-salvar.sujo { color: var(--mv-alerta-critico-texto); font-weight: 600; }
+  .btn { height: 42px; padding: 0 20px; border-radius: 10px; font: 600 14px/40px var(--mv-fonte); border: 1px solid transparent; }
+  .btn.vermelho { background: var(--mv-cor-marca); color: #fff; }
+  .btn.vermelho.off { background: var(--mv-cor-marca-desabilitada); }
+  .btn.contorno { background: #fff; border-color: var(--mv-lista-borda-caixa); color: var(--mv-lista-texto); }
+  .btn.contorno.off { color: #b0afad; border-color: #e3e5e9; }
+  .falha { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--mv-erro-borda); border-radius: var(--mv-raio); background: var(--mv-erro-fundo); color: var(--mv-erro-texto); font: 500 14px/1.4 var(--mv-fonte); display: flex; align-items: center; gap: 12px; }
+  .aviso-rodape { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: #24221f; color: #fff; padding: 12px 18px; border-radius: 12px; font: 500 14px var(--mv-fonte); }
+  .entrada-h { display: grid; grid-template-columns: 220px 1fr; gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--mv-lista-divisor); }
+  .entrada-h .chip { justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--mv-fundo-selo); font: 600 13px/1.4 var(--mv-fonte); color: var(--mv-lista-secundario); }
+  .entrada-h .quem { grid-column: 1; font: 400 14px/1.4 var(--mv-fonte); color: var(--mv-lista-apoio); }
+  .entrada-h .oque { grid-column: 2; grid-row: 1 / span 2; font: 600 14px/1.5 var(--mv-fonte); color: var(--mv-lista-texto); }
+  .ver-mais { margin-top: 10px; }
+  .veu { position: absolute; inset: 0; background: rgba(36, 34, 31, 0.45); display: grid; place-items: center; }
+  .dialogo { width: 460px; padding: 26px 28px; background: #fff; border-radius: 22px; box-shadow: var(--mv-sombra-modal); }
+  .dialogo h5 { margin: 0; font: 700 20px/1.3 var(--mv-fonte); color: var(--mv-lista-texto); }
+  .dialogo p { margin: 8px 0 0; font: 400 15px/1.5 var(--mv-fonte); color: var(--mv-lista-secundario); }
+  .dialogo .acoes { margin-top: 22px; display: flex; justify-content: flex-end; gap: 10px; }
+  .esq { display: block; height: 14px; border-radius: 6px; background: var(--mv-lista-esqueleto); margin: 10px 0; }
+
+  /* ===== Celular ===== */
+  .cel { width: 390px; height: 844px; background: var(--mv-casca-fundo); border-radius: 28px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.14); display: flex; flex-direction: column; position: relative; }
+  .cel .topo-cel { height: 56px; flex: none; background: #fff; border-bottom: 1px solid var(--mv-casca-borda); display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+  .cel .topo-cel b { width: 32px; height: 32px; border-radius: 8px; background: var(--mv-fundo-selo); display: grid; place-items: center; font: 600 11px var(--mv-fonte); margin-right: auto; }
+  .cel .topo-cel i { width: 40px; height: 40px; border-radius: 50%; background: #f5f6f8; display: block; }
+  .cel .conteudo-cel { flex: 1; overflow: hidden; padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+  .cel .barra { height: 64px; flex: none; background: #fff; border-top: 1px solid var(--mv-casca-borda); display: flex; justify-content: space-around; align-items: center; font: 500 12px var(--mv-fonte); color: var(--mv-lista-apoio); }
+  .cel .lista { padding: 6px; }
+  .cel .voltar { align-self: flex-start; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--mv-lista-borda-caixa); background: #fff; font: 600 14px/38px var(--mv-fonte); }
+  .cel .secao { flex: 1; border-radius: 20px 20px 0 0; }
+  .cel .secao .corpo { padding: 18px 16px 8px; }
+  .cel .campos { grid-template-columns: 1fr; }
+  .cel .rodape { padding: 12px 16px; flex-wrap: wrap; box-shadow: 0 -6px 16px rgba(20,24,40,.06); }
+  .cel .rodape .estado-salvar { flex-basis: 100%; }
+  .cel .rodape .btn { flex: 1; }
+  .cel .entrada-h { grid-template-columns: 1fr; }
+  .cel .entrada-h .oque { grid-column: 1; grid-row: auto; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Configurações — proposta de design (demanda 056)</h1>
+  <p>Proposta feita pelo dev, <b>não veio do editor de design</b>. Segue o revamp: botões com canto de 10 px (vermelho para salvar, contorno para descartar e navegar), colunas lado a lado alinhadas no topo e na base, largura toda da área de conteúdo, Poppins e os tokens de <code>styles.scss</code>.</p>
+  <ul>
+    <li><b>Uma seção por vez.</b> À esquerda, a lista das seções com uma frase do que cada uma afeta; à direita, só a seção escolhida. O endereço guarda a seção (<code>?secao=prazos|preventiva|jornada|historico</code>); sem parâmetro, abre Prazos.</li>
+    <li><b>Cada seção</b> tem título, a explicação do que muda no sistema, os campos agrupados (rótulo, unidade e ajuda curta) e, onde existe, a prévia. O pé da seção é fixo: o estado ("Nenhuma alteração", "Alterações não salvas"), "Descartar" e "Salvar".</li>
+    <li><b>Sair com mudança não salva</b> (outra seção, outra tela, fechar a aba) pergunta antes de descartar.</li>
+    <li><b>Celular:</b> a lista das seções é a primeira tela; a seção abre com "Voltar", e o pé com os botões fica à vista.</li>
+  </ul>
+
+  <h2>Computador (1440 px)</h2>
+  <div id="computador"></div>
+
+  <h2>Celular (390 px)</h2>
+  <div class="quadros" id="celular"></div>
+</div>
+
+<script>
+  const ICONES = {
+    prazos: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    preventiva: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>',
+    jornada: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    historico: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+  };
+  const svg = (d, t = 20) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const SECOES = [
+    ['prazos', 'Prazos dos documentos', 'Quando um documento fica Crítico ou em Atenção.'],
+    ['preventiva', 'Manutenção preventiva', 'Quando a preventiva aparece como Próxima.'],
+    ['jornada', 'Jornada dos motoristas', 'Horas extras, noturno e limites do Ponto.'],
+    ['historico', 'Histórico de alterações', 'Quem mudou o quê, e quando.'],
+  ];
+  const MENU = ['Início', 'Operação', 'Viagens', 'Mapa', 'Alertas', 'Ônibus', 'Manutenção', 'Motoristas', 'Ponto', 'Clientes e linhas', 'Financeiro', '|', 'Relatórios', 'Usuários', 'Configurações'];
+  const ENGRENAGEM = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+
+  function lateral() {
+    return `<aside class="lateral"><div class="emp"><b>HML</b>Homologação</div>${MENU.map((m) =>
+      m === '|' ? '<div class="sep"></div>' :
+      `<div class="it ${m === 'Configurações' ? 'atual' : ''}">${m === 'Configurações' ? svg(ENGRENAGEM) : svg('<circle cx="12" cy="12" r="7"/>')}${m}</div>`).join('')}</aside>`;
+  }
+  function casca(conteudo, extra = '') {
+    return `<div class="tela">${lateral()}<div class="area"><div class="topo"><span class="reportar">Reportar um problema</span><span class="sino"></span><span class="avatar">MB</span></div><div class="conteudo">${conteudo}</div></div>${extra}</div>`;
+  }
+  function lista(atual, sujo) {
+    return `<nav class="cartao lista">${SECOES.map(([id, t, f]) => `<div class="item-secao ${id === atual ? 'atual' : ''}"><span class="ic">${svg(ICONES[id])}</span><span class="t">${t}${sujo && id === atual ? '<span class="ponto" title="Alterações não salvas"></span>' : ''}</span><span class="f">${f}</span><span class="seta">${svg('<path d="m9 6 6 6-6 6"/>', 16)}</span></div>`).join('')}</nav>`;
+  }
+  const cab = '<div class="cab"><div class="sub">Homologação</div><h3>Configurações</h3><p>O que vale para toda a empresa. Cada seção salva sozinha e fica no histórico.</p></div>';
+  function campo(rotulo, valor, unidade, ajuda, { erro, mudou } = {}) {
+    return `<div class="campo"><label>${rotulo}</label><div class="entrada-u"><input value="${valor}" class="${erro ? 'invalido' : ''} ${mudou ? 'mudou' : ''}"/>${unidade ? `<span>${unidade}</span>` : ''}</div>${erro ? `<span class="erro">${erro}</span>` : `<span class="ajuda">${ajuda}</span>`}</div>`;
+  }
+  function rodape(estado) {
+    const sujo = estado === 'sujo' || estado === 'erro';
+    const txt = estado === 'salvando' ? 'Salvando…' : sujo ? 'Alterações não salvas' : 'Nenhuma alteração';
+    return `<div class="rodape"><span class="estado-salvar ${sujo ? 'sujo' : ''}">${txt}</span><span class="btn contorno ${sujo ? '' : 'off'}">Descartar</span><span class="btn vermelho ${sujo ? '' : 'off'}">${estado === 'salvando' ? 'Salvando…' : 'Salvar'}</span></div>`;
+  }
+  function prazos(estado, critico = '15', atencao = '30') {
+    const erro = estado === 'erro' ? 'O prazo crítico precisa ser menor que o de atenção.' : null;
+    const conflito = estado === 'conflito' ? '<p class="falha">Estas configurações foram alteradas por outra pessoa. Atualize e tente de novo. <span class="btn contorno">Recarregar</span></p>' : '';
+    return `<section class="cartao secao"><div class="corpo"><h4>Prazos dos documentos</h4><p class="explica">Define quando um documento aparece como Crítico ou Atenção em Alertas, no Início e nas fichas. Vencido é sempre depois da validade.</p>${conflito}
+      <fieldset class="grupo"><legend>Faixas de aviso</legend><p class="desc">Contadas em dias antes da validade de cada documento.</p><div class="campos">
+      ${campo('Crítico a partir de', critico, 'dias', 'Faltando até este número de dias, o documento fica Crítico.', { erro, mudou: estado !== 'limpo' && estado !== 'salvo' && estado !== 'conflito' })}
+      ${campo('Atenção a partir de', atencao, 'dias', 'Faltando até este número de dias, fica em Atenção.')}</div></fieldset>
+      <fieldset class="grupo"><legend>Como fica</legend><p class="desc">Prévia com os valores digitados.</p><ul class="faixas">
+        <li class="faixa vencido"><b>Vencido</b> — depois da validade.</li>
+        <li class="faixa critico"><b>Crítico</b> — vence em até ${critico} dias.</li>
+        <li class="faixa atencao"><b>Atenção</b> — vence em até ${atencao} dias.</li>
+        <li class="faixa planejamento"><b>Planejamento</b> — mais de ${atencao} dias ou sem data.</li></ul></fieldset>
+      </div>${rodape(estado === 'erro' ? 'erro' : estado === 'sujo' ? 'sujo' : 'limpo')}</section>`;
+  }
+  function jornada() {
+    const g = (titulo, desc, campos) => `<fieldset class="grupo"><legend>${titulo}</legend><p class="desc">${desc}</p><div class="campos">${campos}</div></fieldset>`;
+    return `<section class="cartao secao"><div class="corpo"><h4>Jornada dos motoristas</h4><p class="explica">Usadas no Ponto para as horas extras, as noturnas e as infrações. Valem na próxima vez que o espelho for aberto.</p>
+      ${g('Limites da jornada', 'Acima disso, o tempo trabalhado vira hora extra.', campo('Jornada diária', '08:00', 'h', 'Por dia, em horas e minutos.') + campo('Jornada semanal', '44:00', 'h', 'Por semana.'))}
+      ${g('Horas extras', 'O adicional sobre a hora normal.', campo('Extra no dia útil e no sábado', '50', '%', 'De 0 a 200%.') + campo('Extra no domingo', '100', '%', 'De 0 a 200%.'))}
+      ${g('Horário noturno', 'O período noturno, a hora reduzida e o adicional.', campo('Noturno começa às', '22:00', '', 'Horário.') + campo('Noturno termina às', '05:00', '', 'Horário.') + campo('Hora noturna reduzida', '52:30', 'min', 'Quanto vale uma hora noturna.') + campo('Adicional noturno', '20', '%', 'De 0 a 200%.'))}
+      ${g('Limites que viram infração', 'Limites que viram infração no Ponto. O descanso entre jornadas é o mínimo da Fadiga.', campo('Direção contínua (máximo)', '04:00', 'h', 'Dirigindo sem a pausa.') + campo('Pausa que zera a direção', '00:30', 'h', 'Entre viagens.') + campo('Intervalo mínimo', '01:00', 'h', 'Na jornada longa.') + campo('Intervalo obrigatório acima de', '06:00', 'h', 'Trabalhado no dia.') + campo('Extra máxima no dia', '02:00', 'h', 'Mais que isso é infração.'))}
+      </div>${rodape('limpo')}</section>`;
+  }
+  function historico() {
+    const e = (secao, quem, oque) => `<div class="entrada-h"><span class="chip">${secao}</span><span class="quem">${quem}</span><span class="oque">${oque}</span></div>`;
+    return `<section class="cartao secao"><div class="corpo"><h4>Histórico de alterações</h4><p class="explica">Toda alteração salva nas configurações, da mais recente para a mais antiga.</p>
+      ${e('Prazos dos documentos', 'Marcela Bastos · 27/10/2026, 14:32', 'Crítico a partir de: 15 → 10 dias')}
+      ${e('Jornada dos motoristas', 'Marcela Bastos · 20/10/2026, 09:10', 'Extra no dia útil e no sábado: 50% → 60%<br/>Jornada diária: 08:00 → 07:20')}
+      ${e('Dados da empresa', 'Equipe Movia · 15/10/2026, 17:45', 'Logo: enviado')}
+      ${e('Manutenção preventiva', 'Marcela Bastos · 06/10/2026, 06:40', 'Preventiva próxima: 1.000 → 800 km')}
+      <span class="btn contorno ver-mais" style="display:inline-block">Ver mais antigas</span></div></section>`;
+  }
+  function quadro(rotulo, conteudo) {
+    return `<p class="rotulo-do-quadro">${rotulo}</p><div class="rolagem">${conteudo}</div>`;
+  }
+  const comp = document.getElementById('computador');
+  comp.innerHTML = [
+    quadro('1. Prazos aberta, sem mudança (o padrão de /configuracoes)', casca(cab + `<div class="colunas">${lista('prazos')}${prazos('limpo')}</div>`)),
+    quadro('2. Com mudança não salva: o campo marcado, o ponto na lista, "Alterações não salvas" e os botões habilitados', casca(cab + `<div class="colunas">${lista('prazos', true)}${prazos('sujo', '10')}</div>`)),
+    quadro('3. Erro de campo: a mensagem sob o campo, nada é gravado', casca(cab + `<div class="colunas">${lista('prazos', true)}${prazos('erro', '30')}</div>`)),
+    quadro('4. Salva: o aviso do rodapé "Prazos dos documentos salva." e os botões voltam a desabilitar', casca(cab + `<div class="colunas">${lista('prazos')}${prazos('salvo', '10')}</div>`, '<div class="aviso-rodape">Prazos dos documentos salva.</div>')),
+    quadro('5. Versão velha (409): a mensagem que já existe, com "Recarregar"', casca(cab + `<div class="colunas">${lista('prazos', true)}${prazos('conflito', '10')}</div>`)),
+    quadro('6. Sair com mudança não salva (outra seção, outra tela do menu)', casca(cab + `<div class="colunas">${lista('prazos', true)}${prazos('sujo', '10')}</div>`, '<div class="veu"><div class="dialogo"><h5>Descartar as alterações de Prazos dos documentos?</h5><p>O que você mudou nesta seção ainda não foi salvo.</p><div class="acoes"><span class="btn contorno">Continuar editando</span><span class="btn vermelho">Descartar</span></div></div></div>')),
+    quadro('7. Jornada dos motoristas: os mesmos campos, em grupos com subtítulo', casca(cab + `<div class="colunas">${lista('jornada')}${jornada()}</div>`)),
+    quadro('8. Histórico de alterações: a seção, o autor, quando e o antes → depois', casca(cab + `<div class="colunas">${lista('historico')}${historico()}</div>`)),
+    quadro('9. Carregando: esqueleto da lista e da seção', casca(cab + `<div class="colunas"><div class="cartao lista">${'<div style="padding:12px"><span class="esq" style="width:70%"></span><span class="esq" style="width:90%"></span></div>'.repeat(4)}</div><div class="cartao secao"><div class="corpo"><span class="esq" style="width:30%;height:20px"></span><span class="esq" style="width:60%"></span><span class="esq" style="width:45%"></span></div></div></div>`)),
+  ].join('');
+
+  function celular(conteudo) {
+    return `<div class="cel"><div class="topo-cel"><b>HML</b><i></i><i></i></div><div class="conteudo-cel">${conteudo}</div><div class="barra"><span>Início</span><span>Alertas</span><span>Ônibus</span><span>Mais</span></div></div>`;
+  }
+  const voltar = `<span class="voltar">${svg('<path d="m15 6-6 6 6 6"/>', 16)} Voltar</span>`;
+  document.getElementById('celular').innerHTML = [
+    `<div>${quadro('Lista das seções (primeira tela)', celular(cab + lista(null)))}</div>`,
+    `<div>${quadro('Seção aberta, com mudança não salva: "Voltar" e o pé à vista', celular(voltar + prazos('sujo', '10')))}</div>`,
+    `<div>${quadro('Histórico', celular(voltar + historico()))}</div>`,
+  ].join('');
+</script>
+</body>
+</html>

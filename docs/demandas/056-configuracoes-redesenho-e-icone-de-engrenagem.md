@@ -1,7 +1,7 @@
 ---
 id: 056
 titulo: Redesenhar a tela de Configurações, com proposta de design salva no repositório, e trocar o ícone do menu por uma engrenagem
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [035, 046, 047a]
 telas: ["Configurações (035, 046): sem design no editor; o dev desenha a proposta e salva em docs/design/atual/", "Menu lateral: ícone de Configurações (038)"]
@@ -72,6 +72,13 @@ Seed local: Marcela Bastos (Administrador da HML), Sr. Lessa (Diretor), Equipe M
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Proposta de design** em `docs/design/atual/Configuracoes.html` (página estática com os tokens de `styles.scss`) e a linha nova no `LEIA-ME.md` da pasta.
+- **Frontend, só `configuracoes/*`:** a tela vira duas colunas (lista das seções com a frase de cada uma, e só a seção escolhida), com a seção no endereço (`?secao=prazos|preventiva|jornada|historico`; sem ele, Prazos no computador e a lista no celular). Explicação por seção, campos com rótulo, unidade e ajuda curta, a Jornada em quatro grupos (dados em `GRUPOS_DA_JORNADA`, sem mudar campo). Pé da seção fixo com o estado ("Nenhuma alteração", "Alterações não salvas", "Salvando…"), "Descartar" (contorno) e "Salvar" (vermelho); aviso "<Seção> salva."; o 409 com "Recarregar". Histórico como seção, com o nome da seção de cada entrada tirado da primeira linha (o servidor não muda).
+- **Sair com mudança não salva:** `canDeactivate` na rota com `runGuardsAndResolvers: 'paramsOrQueryParamsChange'` (o guard roda também na troca do `?secao=`), num arquivo próprio para não carregar a tela antes da hora; a pergunta é um diálogo do CDK ("Continuar editando" / "Descartar"); `beforeunload` para fechar a aba.
+- **Ícone:** engrenagem no `case 'configuracoes'` de `casca/icone-do-menu.ts`.
+- **Sem backend e sem migração.** Regras, mensagens, versões e histórico continuam os da 035, 046 e 047.
+- **Testes:** `configuracoes.spec.ts` (unitário) refeito para a tela nova, com os testes da 035/047 mantidos; `icone-do-menu.spec.ts`; e2e `configuracoes.spec.ts` ajustado nos seletores e `configuracoes-056.spec.ts` novo; `plataforma.spec.ts` abre o histórico pela seção.
+- **Riscos:** a 050a troca o `podeAdministrar` desta tela (conflito pequeno no merge).
 ## Notas do dev
 
 <!-- ===== Seções do QA ===== -->

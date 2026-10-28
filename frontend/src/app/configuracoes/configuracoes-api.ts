@@ -74,10 +74,6 @@ export interface PaginaDoHistorico {
 /** O que fazer com o logo ao salvar o cliente (046; antes, nas Configurações da 035). */
 export type AcaoDoLogo = 'manter' | 'trocar' | 'remover';
 
-/** As seções da tela, cada uma com endereço próprio (`?secao=`). */
-export const SECOES = ['prazos', 'preventiva', 'jornada'] as const;
-export type Secao = (typeof SECOES)[number];
-
 export const MENSAGENS = {
   nomeVazio: 'Informe o nome da empresa.',
   nomeCurto: 'Use pelo menos 2 caracteres.',
@@ -283,4 +279,117 @@ export function errosDaJornada(
     erros.extraMaxima = MENSAGENS.extraMaximaFora;
   }
   return erros;
+}
+
+/** As seções da tela (056 RN-3), cada uma com endereço próprio (`?secao=`); a dos formulários e o Histórico. */
+export const SECOES_DA_TELA = ['prazos', 'preventiva', 'jornada', 'historico'] as const;
+export type SecaoDaTela = (typeof SECOES_DA_TELA)[number];
+
+/** O que a lista mostra e o que a seção explica (056 RN-3 e RN-4). */
+export interface DescricaoDaSecao {
+  id: SecaoDaTela;
+  titulo: string;
+  /** A frase da lista: o que a seção afeta. */
+  frase: string;
+  /** A explicação no alto da seção: o que muda no sistema. */
+  explicacao: string;
+}
+
+export const DESCRICOES: readonly DescricaoDaSecao[] = [
+  {
+    id: 'prazos',
+    titulo: 'Prazos dos documentos',
+    frase: 'Quando um documento fica Crítico ou em Atenção.',
+    explicacao:
+      'Define quando um documento aparece como Crítico ou Atenção em Alertas, no Início e nas fichas. Vencido é sempre depois da validade.',
+  },
+  {
+    id: 'preventiva',
+    titulo: 'Manutenção preventiva',
+    frase: 'Quando a preventiva aparece como Próxima.',
+    explicacao:
+      'Define quando um item do plano preventivo aparece como Próximo na ficha do ônibus, na Manutenção e em Alertas.',
+  },
+  {
+    id: 'jornada',
+    titulo: 'Jornada dos motoristas',
+    frase: 'Horas extras, noturno e limites do Ponto.',
+    explicacao:
+      'Usadas no Ponto para as horas extras, as noturnas e as infrações. Valem na próxima vez que o espelho for aberto.',
+  },
+  {
+    id: 'historico',
+    titulo: 'Histórico de alterações',
+    frase: 'Quem mudou o quê, e quando.',
+    explicacao: 'Toda alteração salva nas configurações, da mais recente para a mais antiga.',
+  },
+];
+
+/** Um campo da Jornada (047a, 047c), com o rótulo, a unidade e a ajuda curta (056 RN-4). */
+export interface CampoDoGrupo {
+  nome: CampoDaJornada;
+  rotulo: string;
+  unidade: string | null;
+  placeholder: string;
+  ajuda: string;
+  numerico?: boolean;
+}
+
+/** Os campos da Jornada em grupos com subtítulo (056 RN-4), na ordem de antes. Nenhum campo muda. */
+export const GRUPOS_DA_JORNADA: readonly { titulo: string; descricao: string; campos: readonly CampoDoGrupo[] }[] = [
+  {
+    titulo: 'Limites da jornada',
+    descricao: 'Acima disso, o tempo trabalhado vira hora extra.',
+    campos: [
+      { nome: 'jornadaDiaria', rotulo: 'Jornada diária', unidade: 'h', placeholder: '08:00', ajuda: 'Por dia, em horas e minutos.' },
+      { nome: 'jornadaSemanal', rotulo: 'Jornada semanal', unidade: 'h', placeholder: '44:00', ajuda: 'Por semana.' },
+    ],
+  },
+  {
+    titulo: 'Horas extras',
+    descricao: 'O adicional sobre a hora normal.',
+    campos: [
+      { nome: 'extraUtil', rotulo: 'Extra no dia útil e no sábado', unidade: '%', placeholder: '50', ajuda: 'De 0 a 200%.', numerico: true },
+      { nome: 'extraDomingo', rotulo: 'Extra no domingo', unidade: '%', placeholder: '100', ajuda: 'De 0 a 200%.', numerico: true },
+    ],
+  },
+  {
+    titulo: 'Horário noturno',
+    descricao: 'O período noturno, a hora reduzida e o adicional.',
+    campos: [
+      { nome: 'noturnoInicio', rotulo: 'Noturno começa às', unidade: null, placeholder: '22:00', ajuda: 'Horário, de 00:00 a 23:59.' },
+      { nome: 'noturnoFim', rotulo: 'Noturno termina às', unidade: null, placeholder: '05:00', ajuda: 'Horário, de 00:00 a 23:59.' },
+      { nome: 'horaNoturna', rotulo: 'Hora noturna reduzida', unidade: 'min', placeholder: '52:30', ajuda: 'Quanto vale uma hora noturna.' },
+      { nome: 'adicionalNoturno', rotulo: 'Adicional noturno', unidade: '%', placeholder: '20', ajuda: 'De 0 a 200%.', numerico: true },
+    ],
+  },
+  {
+    titulo: 'Limites que viram infração',
+    descricao: 'Limites que viram infração no Ponto. O descanso entre jornadas é o mínimo da Fadiga.',
+    campos: [
+      { nome: 'direcaoContinua', rotulo: 'Direção contínua (máximo)', unidade: 'h', placeholder: '04:00', ajuda: 'Dirigindo sem a pausa.' },
+      { nome: 'pausaDaDirecao', rotulo: 'Pausa que zera a direção', unidade: 'h', placeholder: '00:30', ajuda: 'Entre viagens.' },
+      { nome: 'intervaloMinimo', rotulo: 'Intervalo mínimo', unidade: 'h', placeholder: '01:00', ajuda: 'Na jornada longa.' },
+      { nome: 'jornadaComIntervalo', rotulo: 'Intervalo obrigatório acima de', unidade: 'h', placeholder: '06:00', ajuda: 'Trabalhado no dia.' },
+      { nome: 'extraMaxima', rotulo: 'Extra máxima no dia', unidade: 'h', placeholder: '02:00', ajuda: 'Mais que isso é infração.' },
+    ],
+  },
+];
+
+/**
+ * A seção de uma entrada do histórico (056 RN-7), pela primeira linha: cada gravação é de uma seção só. Os dados da
+ * empresa vêm do cadastro do cliente (046).
+ */
+export function secaoDaEntrada(linhas: readonly string[]): string {
+  const linha = linhas[0] ?? '';
+  if (/^(Crítico|Atenção) a partir de/.test(linha)) {
+    return 'Prazos dos documentos';
+  }
+  if (linha.startsWith('Preventiva próxima')) {
+    return 'Manutenção preventiva';
+  }
+  if (/^(Nome|Telefone|Sigla|Logo):/.test(linha)) {
+    return 'Dados da empresa';
+  }
+  return 'Jornada dos motoristas';
 }
