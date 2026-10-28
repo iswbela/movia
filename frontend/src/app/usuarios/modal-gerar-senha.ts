@@ -2,7 +2,8 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 
-import { NovaSenhaProvisoria, PessoaDaEmpresa, UsuariosService } from './usuarios';
+import { SessaoService } from '../nucleo/sessao';
+import { NovaSenhaProvisoria, PessoaDaEmpresa, UsuariosService, empresaDaLinha } from './usuarios';
 
 /**
  * Confirmação "Gerar nova senha provisória para Edson Pires?" (RN-9 da 009), com o resumo do
@@ -97,6 +98,11 @@ export class ModalGerarSenha {
   protected readonly pessoa = inject<PessoaDaEmpresa>(DIALOG_DATA);
   protected readonly dialogo = inject<DialogRef<NovaSenhaProvisoria>>(DialogRef);
   private readonly servico = inject(UsuariosService);
+  /** No cliente da linha (050c, RN-8). */
+  private readonly empresa = empresaDaLinha(
+    this.pessoa,
+    inject(SessaoService).sessao()?.empresa?.id,
+  );
 
   protected readonly enviando = signal(false);
   protected readonly falha = signal<string | null>(null);
@@ -107,7 +113,7 @@ export class ModalGerarSenha {
     }
     this.enviando.set(true);
     this.falha.set(null);
-    this.servico.gerarSenhaProvisoria(this.pessoa.id).subscribe({
+    this.servico.gerarSenhaProvisoria(this.pessoa.id, this.empresa).subscribe({
       next: (gerada) => this.dialogo.close(gerada),
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);

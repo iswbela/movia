@@ -127,10 +127,10 @@ describe('Usuários: lista com situação e menu "⋯" (demanda 010)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA-1: sem filtros, o Edson desativado não aparece e o total é "5 usuários"', async () => {
+  it('CA-1: sem filtros, o Edson desativado não aparece e o total é "5 acessos"', async () => {
     await montar();
     expect(nomes()).not.toContain('Edson Pires');
-    expect(tela.querySelector('.total')!.textContent).toBe('5 usuários');
+    expect(tela.querySelector('.total')!.textContent).toBe('5 acessos');
     expect(Array.from(tela.querySelectorAll('thead th')).map((th) => texto(th))).toContain(
       'Situação↕',
     );
@@ -287,7 +287,7 @@ describe('Usuários: avisos das ações (demanda 010)', () => {
     const edson = { ...JULIO, id: 'u4', nome: 'Edson Pires' };
     const promessa = TestBed.inject(AcoesDeUsuarios).desativar(edson);
     expect(abertos[0].componente).toBe(ModalDesativarAcesso);
-    expect(abertos[0].config?.data).toEqual({ pessoa: edson, empresa: 'esta empresa' });
+    expect(abertos[0].config?.data).toEqual({ pessoa: edson, empresa: 'esta empresa', empresaId: null });
     resultados[0].next('Edson Pires');
     resultados[0].complete();
     expect(await promessa).toBe(true);

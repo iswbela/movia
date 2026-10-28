@@ -54,6 +54,39 @@ class TrocaDeEmpresa {
 	}
 
 	/**
+	 * Roda a ação no cliente de uma linha da lista de Usuários (050c, RN-8): sem cliente, ou com o da sessão, na
+	 * própria sessão; com outro, só para o admin Movia e num cliente ativo, como {@link #executarNa}.
+	 */
+	<T> T naEmpresaDaLinha(UUID empresa, Supplier<T> acao) {
+		UsuarioLogado usuario = UsuarioLogado.atual()
+			.filter(UsuarioLogado::temEmpresa)
+			.orElseThrow(() -> new AccessDeniedException("Sem sessão numa empresa"));
+		if (empresa == null || empresa.equals(usuario.empresa().id())) {
+			return acao.get();
+		}
+		return executarNa(empresa, acao);
+	}
+
+	/**
+	 * Só leitura em qualquer cliente, ativo ou inativo, para o admin Movia (050c, RN-4): a lista de Usuários lê os
+	 * vínculos de cada cliente no contexto dele, com o RLS valendo. Os outros só leem a empresa da sessão.
+	 */
+	<T> T lerNa(UUID empresa, Supplier<T> leitura) {
+		Objects.requireNonNull(empresa, "empresa");
+		exigirTransacao();
+		UsuarioLogado usuario = UsuarioLogado.atual()
+			.filter(UsuarioLogado::temEmpresa)
+			.orElseThrow(() -> new AccessDeniedException("Sem sessão numa empresa"));
+		boolean daSessao = usuario.empresa().id().equals(empresa);
+		boolean existeParaOAdminDoSistema = usuario.adminDoSistema()
+				&& empresas.listarTodas().stream().anyMatch(e -> e.id().equals(empresa));
+		if (!daSessao && !existeParaOAdminDoSistema) {
+			throw new AccessDeniedException("Empresa fora do acesso da sessão");
+		}
+		return trocar(empresa, leitura);
+	}
+
+	/**
 	 * Roda a ação em cada empresa em que a conta logada tem vínculo ativo, com ou sem empresa na
 	 * sessão (009, RN-12).
 	 */
@@ -71,15 +104,17 @@ class TrocaDeEmpresa {
 
 	/**
 	 * Roda a ação em cada empresa em que a conta tem vínculo, ativo ou não (010, RN-17). A conta
-	 * precisa ter vínculo com a empresa da sessão.
+	 * precisa ter vínculo com a empresa do contexto: a da sessão ou, para o admin Movia, a da linha (050c).
 	 */
 	void executarEmCadaEmpresaDaConta(UUID conta, Consumer<UUID> acao) {
 		exigirTransacao();
-		UsuarioLogado usuario = UsuarioLogado.atual()
+		UsuarioLogado.atual()
 			.filter(UsuarioLogado::temEmpresa)
 			.orElseThrow(() -> new AccessDeniedException("Sem sessão numa empresa"));
+		UUID doContexto = EmpresaContexto.atual()
+			.orElseThrow(() -> new AccessDeniedException("Sem empresa no contexto"));
 		List<UUID> empresasDaConta = contas.empresasComVinculo(conta);
-		if (!empresasDaConta.contains(usuario.empresa().id())) {
+		if (!empresasDaConta.contains(doContexto)) {
 			throw new AccessDeniedException("Conta sem vínculo com a empresa da sessão");
 		}
 		for (UUID empresa : empresasDaConta) {

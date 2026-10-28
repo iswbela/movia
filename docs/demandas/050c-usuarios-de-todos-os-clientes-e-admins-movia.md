@@ -1,7 +1,7 @@
 ---
 id: 050c
 titulo: Gerenciar os admins Movia na tela Usuários e deixar o admin Movia ver os usuários de todos os clientes
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [050a, 050b]
 telas: ["Usuários (008, 010): lista e painéis, com a visão do admin Movia", "Plataforma: sai o item 'Admins do sistema' (046)"]
@@ -97,6 +97,12 @@ O admin Movia abre Usuários e vê, numa lista só, quem acessa cada cliente e q
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Sem migração.** A lista do admin Movia lê os vínculos de cada cliente no contexto dele, pela `TrocaDeEmpresa` (ADR-029): uma leitura nova (`lerNa`) aceita também cliente inativo, só para o admin Movia; gravar continua só em cliente ativo. As linhas de admin Movia vêm de `movia.admins_do_sistema()` (V64).
+- **Backend `usuarios`:** `GET /api/usuarios` devolve, para o admin Movia, uma linha por acesso de todos os clientes (com o cliente da linha) e uma por admin Movia; para o Administrador, o mesmo de antes, só do cliente da sessão, sem nada de outro cliente e sem as ações de marca. As rotas por pessoa (painel, editar, desativar, reativar, histórico, nova senha) aceitam `?empresa=` (o cliente da linha): fora do cliente da sessão, só o admin Movia, cada gravação no contexto daquele cliente (403 para os outros). `POST /api/usuarios` aceita `adminMovia` só do admin Movia (ignorado para os outros, 007 RN-8). `POST /api/plataforma/admins/{id}/tornar` é novo; retirar a própria marca passa a 422.
+- **Backend `empresas`:** o rótulo do topo passa a "Admin Movia".
+- **Frontend `usuarios`:** coluna e chip Cliente, chip rápido "Admins Movia", total "N acessos", ações no cliente da linha, "Tornar admin Movia" e "Retirar admin Movia" com confirmação, caixa "Admin Movia" no "Novo usuário". **`plataforma`:** sai a tela Admins do sistema; `/plataforma/admins` leva a `/usuarios?filtro=admins-movia`. **`casca/menu.ts`:** sai o item.
+- **Riscos:** o Administrador receber dado de outro cliente (CA-2, CA-11): a lista e as rotas do Administrador continuam presas ao cliente da sessão, e o `?empresa=` de outro cliente é recusado pela `TrocaDeEmpresa`.
+
 ## Notas do dev
 
 <!-- ===== Seções do QA ===== -->

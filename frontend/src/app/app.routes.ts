@@ -220,10 +220,11 @@ export const routes: Routes = [
         loadComponent: () => import('./usuarios/lista-de-usuarios').then((m) => m.ListaDeUsuarios),
       },
       {
-        // Clientes do Movia e admins do sistema (046); só para o admin do sistema.
+        // Clientes do Movia (046); só para o admin Movia.
         path: 'plataforma/clientes',
         title: 'Clientes · Movia',
-        loadComponent: () => import('./plataforma/lista-de-clientes').then((m) => m.ListaDeClientes),
+        loadComponent: () =>
+          import('./plataforma/lista-de-clientes').then((m) => m.ListaDeClientes),
       },
       {
         // `novo` cadastra; o id edita os dados e vincula os usuários.
@@ -239,9 +240,10 @@ export const routes: Routes = [
           import('./plataforma/perfis-da-plataforma').then((m) => m.PerfisDaPlataforma),
       },
       {
+        // Os admins Movia saíram da Plataforma (050c, RN-9): o endereço antigo abre Usuários com o chip ligado.
         path: 'plataforma/admins',
-        title: 'Admins do sistema · Movia',
-        loadComponent: () => import('./plataforma/admins-do-sistema').then((m) => m.AdminsDoSistema),
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/usuarios'], { queryParams: { filtro: 'admins-movia' } }),
       },
       {
         // Prazos dos documentos e da preventiva (035); só para administradores. Os dados da empresa foram para

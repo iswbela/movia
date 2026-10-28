@@ -142,6 +142,7 @@ GET     /api/pendencias/{id}/situacao                                          S
 GET     /api/plataforma/admins                                                 N N N N N N S
 POST    /api/plataforma/admins                                                 N N N N N N S
 POST    /api/plataforma/admins/{id}/retirar                                    N N N N N N S
+POST    /api/plataforma/admins/{id}/tornar                                     N N N N N N S
 GET     /api/plataforma/clientes                                               N N N N N N S
 POST    /api/plataforma/clientes                                               N N N N N N S
 GET     /api/plataforma/clientes/{empresa}/usuarios                            N N N N N N S

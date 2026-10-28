@@ -34,26 +34,6 @@ export interface PessoaDoCliente {
   aguardandoPrimeiroAcesso: boolean;
 }
 
-export interface AdminDoSistema {
-  id: string;
-  nome: string;
-  email: string;
-  /** A própria linha: sem "Retirar". */
-  voce: boolean;
-  ativo: boolean;
-  aguardandoPrimeiroAcesso: boolean;
-  /** Instante ISO em que recebeu a marca pela tela; null se recebeu direto no banco. */
-  desde: string | null;
-}
-
-export interface AdminCadastrado {
-  contaNova: boolean;
-  nome: string;
-  email: string;
-  /** Só para conta nova, e só nesta resposta. */
-  senhaProvisoria: string | null;
-}
-
 /** As mesmas mensagens do servidor. */
 export const MENSAGENS_DO_CLIENTE = {
   nomeVazio: 'Informe o nome do cliente.',
@@ -63,7 +43,7 @@ export const MENSAGENS_DO_CLIENTE = {
   telefone: 'Informe o telefone com DDD.',
 } as const;
 
-/** Clientes do Movia, usuários de cada cliente e admins do sistema: só para o admin do sistema (046). */
+/** Clientes do Movia e usuários de cada cliente: só para o admin Movia (046). Os admins Movia ficam em Usuários (050c). */
 @Injectable({ providedIn: 'root' })
 export class PlataformaService {
   private readonly http = inject(HttpClient);
@@ -99,19 +79,10 @@ export class PlataformaService {
     cliente: string,
     pessoa: { nome: string; email: string; perfil: string },
   ): Observable<ResultadoDoCadastro> {
-    return this.http.post<ResultadoDoCadastro>(`/api/plataforma/clientes/${cliente}/usuarios`, pessoa);
-  }
-
-  admins(): Observable<AdminDoSistema[]> {
-    return this.http.get<AdminDoSistema[]>('/api/plataforma/admins');
-  }
-
-  cadastrarAdmin(pessoa: { nome: string; email: string }): Observable<AdminCadastrado> {
-    return this.http.post<AdminCadastrado>('/api/plataforma/admins', pessoa);
-  }
-
-  retirarAdmin(id: string): Observable<{ nome: string }> {
-    return this.http.post<{ nome: string }>(`/api/plataforma/admins/${id}/retirar`, {});
+    return this.http.post<ResultadoDoCadastro>(
+      `/api/plataforma/clientes/${cliente}/usuarios`,
+      pessoa,
+    );
   }
 }
 
@@ -138,7 +109,9 @@ export function siglaDigitada(texto: string): string {
 }
 
 /** Erros dos dados do cliente, as mesmas mensagens do servidor. */
-export function errosDoCliente(dados: DadosDoCliente): Partial<Record<keyof DadosDoCliente, string>> {
+export function errosDoCliente(
+  dados: DadosDoCliente,
+): Partial<Record<keyof DadosDoCliente, string>> {
   const erros: Partial<Record<keyof DadosDoCliente, string>> = {};
   const nome = dados.nome.trim();
   if (!nome) {

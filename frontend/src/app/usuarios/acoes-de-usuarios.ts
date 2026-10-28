@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { AvisosService } from '../compartilhado/avisos';
 import { SessaoService } from '../nucleo/sessao';
+import { DadosDoModalAdminMovia, ModalAdminMovia } from './modal-admin-movia';
 import { DadosDoModalDesativar, ModalDesativarAcesso } from './modal-desativar-acesso';
 import { ModalGerarSenha } from './modal-gerar-senha';
 import { ModalNovaSenhaProvisoria } from './modal-nova-senha-provisoria';
@@ -18,10 +19,15 @@ import {
   ResultadoDaEdicao,
   ResultadoDoCadastro,
   UsuariosService,
+  empresaDaLinha,
 } from './usuarios';
 
 export const AVISO_DE_CONTA_EXISTENTE =
   'Este e-mail já tinha conta no Movia. O acesso foi adicionado, e a pessoa entra com a senha que já usa.';
+
+/** Conta que já existia e recebeu a marca pelo "Novo usuário" (050c, RN-6). [HIPÓTESE] texto. */
+export const AVISO_DE_ADMIN_MOVIA_EXISTENTE =
+  'Este e-mail já tinha conta no Movia. Agora é admin Movia, e a pessoa entra com a senha que já usa.';
 
 /**
  * Ações do cadastro de usuários (demanda 008): abre o painel e, ao salvar, o modal da senha
@@ -58,9 +64,42 @@ export class AcoesDeUsuarios {
         disableClose: true,
       });
       await firstValueFrom(modal.closed);
+    } else if (resultado.adminMovia) {
+      this.avisos.mostrar({ texto: AVISO_DE_ADMIN_MOVIA_EXISTENTE });
     } else {
       this.avisos.mostrar({ texto: textoDaContaExistente(resultado, this.sessao()?.empresa?.id) });
     }
+    return true;
+  }
+
+  /** "Tornar admin Movia" e "Retirar admin Movia", com confirmação (050c, RN-7). Devolve se mudou. */
+  async tornarAdminMovia(pessoa: PessoaDaEmpresa): Promise<boolean> {
+    return this.marcaDeAdminMovia(pessoa, 'tornar');
+  }
+
+  async retirarAdminMovia(pessoa: PessoaDaEmpresa): Promise<boolean> {
+    return this.marcaDeAdminMovia(pessoa, 'retirar');
+  }
+
+  private async marcaDeAdminMovia(
+    pessoa: PessoaDaEmpresa,
+    acao: 'tornar' | 'retirar',
+  ): Promise<boolean> {
+    const ref = this.dialogo.open<string, DadosDoModalAdminMovia>(ModalAdminMovia, {
+      data: { pessoa, acao },
+      ariaLabelledBy: 'mv-titulo-admin-movia',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    const nome = await firstValueFrom(ref.closed);
+    if (!nome) {
+      return false;
+    }
+    this.avisos.mostrar({
+      texto:
+        acao === 'tornar'
+          ? `${nome} agora é admin Movia. As sessões abertas terminaram.`
+          : `${nome} não é mais admin Movia. As sessões abertas terminaram.`,
+    });
     return true;
   }
 
@@ -91,7 +130,12 @@ export class AcoesDeUsuarios {
   /** Modal "Desativar acesso" com motivo (010, RN-12). Devolve se desativou. */
   async desativar(pessoa: PessoaDaEmpresa): Promise<boolean> {
     const ref = this.dialogo.open<string, DadosDoModalDesativar>(ModalDesativarAcesso, {
-      data: { pessoa, empresa: this.sessao()?.empresa?.nome ?? 'esta empresa' },
+      // No cliente da linha (050c, RN-8).
+      data: {
+        pessoa,
+        empresa: pessoa.cliente?.nome ?? this.sessao()?.empresa?.nome ?? 'esta empresa',
+        empresaId: empresaDaLinha(pessoa, this.sessao()?.empresa?.id),
+      },
       ariaLabelledBy: 'mv-titulo-desativar-acesso',
       backdropClass: 'mv-veu-modal-claro',
     });
@@ -106,7 +150,9 @@ export class AcoesDeUsuarios {
   /** "Reativar acesso", sem motivo, como o "Reativar" da 006 (010, RN-15). Devolve se reativou. */
   async reativar(pessoa: PessoaDaEmpresa): Promise<boolean> {
     try {
-      await firstValueFrom(this.servico.reativar(pessoa.id));
+      await firstValueFrom(
+        this.servico.reativar(pessoa.id, empresaDaLinha(pessoa, this.sessao()?.empresa?.id)),
+      );
       this.avisos.mostrar({ texto: `O acesso de ${pessoa.nome} foi reativado.` });
       return true;
     } catch (e) {

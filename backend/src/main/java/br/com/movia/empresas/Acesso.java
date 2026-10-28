@@ -24,7 +24,7 @@ public record Acesso(List<PerfilDoAcesso> perfis, Set<String> permissoes, boolea
 		boolean gestao) implements Serializable {
 
 	/** Rótulo do topo para o admin Movia (007, RN-9; a 050c troca o termo). */
-	public static final String ROTULO_ADMIN_MOVIA = "Admin do sistema";
+	public static final String ROTULO_ADMIN_MOVIA = "Admin Movia";
 
 	/** Sem vínculo ativo: nada liberado. */
 	public static final Acesso NENHUM = new Acesso(List.of(), Set.of(), false, false, false);
@@ -84,7 +84,7 @@ public record Acesso(List<PerfilDoAcesso> perfis, Set<String> permissoes, boolea
 		return perfis.stream().anyMatch(p -> p.codigo().equals(codigo));
 	}
 
-	/** Os perfis separados por " · " (RN-11); "Admin do sistema" para o admin Movia. */
+	/** Os perfis separados por " · " (RN-11); "Admin Movia" para o admin Movia (050c, RN-2). */
 	public String rotulo() {
 		if (adminMovia) {
 			return ROTULO_ADMIN_MOVIA;

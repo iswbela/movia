@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { normalizar } from '../compartilhado/texto';
+import { SessaoService } from '../nucleo/sessao';
 import { dataEHora } from '../frota/onibus';
 import {
   AcessoDoPainel,
@@ -19,6 +20,7 @@ import {
   linhasDaEntrada,
   marcarPerfil,
   rotuloDosPerfis,
+  empresaDaLinha,
   temPerfil,
 } from './usuarios';
 
@@ -45,6 +47,11 @@ export class PainelEditarUsuario implements OnInit {
   protected readonly pessoa = inject<PessoaDaEmpresa>(DIALOG_DATA);
   private readonly dialogo = inject<DialogRef<ResultadoDaEdicao>>(DialogRef);
   private readonly servico = inject(UsuariosService);
+  /** O painel abre a partir do cliente da linha (050c, RN-8). */
+  private readonly empresa = empresaDaLinha(
+    this.pessoa,
+    inject(SessaoService).sessao()?.empresa?.id,
+  );
 
   protected readonly dicaDoEmail = DICA_DO_EMAIL;
   protected readonly dicaDoNome = DICA_NOME_SO_PELO_SUPORTE;
@@ -109,7 +116,7 @@ export class PainelEditarUsuario implements OnInit {
 
   protected carregar(): void {
     this.estado.set('carregando');
-    this.servico.painel(this.pessoa.id).subscribe({
+    this.servico.painel(this.pessoa.id, this.empresa).subscribe({
       next: (dados) => {
         if (dados.perfis?.length) {
           this.perfis.set(dados.perfis);
@@ -120,7 +127,13 @@ export class PainelEditarUsuario implements OnInit {
           new Map(
             dados.acessos
               .filter((a) => a.situacao === 'ativo')
-              .map((a) => [a.empresaId, (a.perfis?.length ? a.perfis : a.perfil ? [a.perfil] : []).join(',')] as const),
+              .map(
+                (a) =>
+                  [
+                    a.empresaId,
+                    (a.perfis?.length ? a.perfis : a.perfil ? [a.perfil] : []).join(','),
+                  ] as const,
+              ),
           ),
         );
         this.estado.set('pronto');
@@ -195,16 +208,20 @@ export class PainelEditarUsuario implements OnInit {
     this.salvando.set(true);
     this.falha.set(null);
     this.servico
-      .editar(dados.id, {
-        versao: dados.versao,
-        nome: this.nome().trim(),
-        acessos: [...this.escolhas()].map(([empresaId, perfil]) => ({
-          empresaId,
-          perfil: perfil.split(',')[0],
-          perfis: perfil.split(','),
-          versao: versoes.get(empresaId) ?? null,
-        })),
-      })
+      .editar(
+        dados.id,
+        {
+          versao: dados.versao,
+          nome: this.nome().trim(),
+          acessos: [...this.escolhas()].map(([empresaId, perfil]) => ({
+            empresaId,
+            perfil: perfil.split(',')[0],
+            perfis: perfil.split(','),
+            versao: versoes.get(empresaId) ?? null,
+          })),
+        },
+        this.empresa,
+      )
       .subscribe({
         next: (resultado) => this.dialogo.close(resultado),
         error: (e: HttpErrorResponse) => this.recusado(e),
@@ -259,7 +276,7 @@ export class PainelEditarUsuario implements OnInit {
 
   private carregarHistorico(): void {
     this.estadoDoHistorico.set('carregando');
-    this.servico.historico(this.pessoa.id, this.paginaDoHistorico).subscribe({
+    this.servico.historico(this.pessoa.id, this.paginaDoHistorico, this.empresa).subscribe({
       next: (p) => {
         this.historico.set([...this.historico(), ...p.itens]);
         this.temMaisHistorico.set(p.temMais);

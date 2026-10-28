@@ -18,8 +18,10 @@ import br.com.movia.empresas.Pode;
 import br.com.movia.empresas.UsuarioLogado;
 
 /**
- * Admins do sistema (demanda 046): só quem tem a marca lista, dá e retira; os demais perfis, inclusive o admin
- * da empresa, recebem 403. Campos de marca no corpo de outras rotas continuam ignorados (007, RN-8).
+ * Admins do sistema (demanda 046), os admins Movia: só quem tem a marca lista, dá e retira; os demais perfis,
+ * inclusive o Administrador do cliente, recebem 403. Desde a 050c, a tela é a de Usuários (o item da Plataforma
+ * saiu); estas rotas continuam por trás dela. Campos de marca no corpo de outras rotas continuam ignorados, salvo o
+ * {@code adminMovia} do "Novo usuário" para o próprio admin Movia (050c, RN-6).
  */
 @RestController
 @RequestMapping("/api/plataforma/admins")
@@ -61,6 +63,12 @@ class AdminsDoSistemaController {
 	@ResponseStatus(HttpStatus.CREATED)
 	ServicoDeAdmins.Resultado cadastrar(@RequestBody Pedido pedido) {
 		return servico.cadastrar(pedido.nome(), pedido.email());
+	}
+
+	/** "Tornar admin Movia" na lista de Usuários (050c, RN-7). */
+	@PostMapping("/{id}/tornar")
+	Nome tornar(@PathVariable UUID id) {
+		return new Nome(servico.tornar(id));
 	}
 
 	@PostMapping("/{id}/retirar")

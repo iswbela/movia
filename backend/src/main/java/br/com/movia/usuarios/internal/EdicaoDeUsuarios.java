@@ -24,6 +24,7 @@ import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.empresas.AcessoDasContas;
+import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.EmpresaResumo;
 import br.com.movia.empresas.ListagemPrivilegiadaDeEmpresas;
 import br.com.movia.empresas.UsuarioLogado;
@@ -124,8 +125,13 @@ class EdicaoDeUsuarios {
 	// --- Painel "Editar" ---
 
 	Painel painel(UUID id) {
+		return painel(id, null);
+	}
+
+	/** O painel a partir do cliente da linha (050c, RN-8): sem cliente, o da sessão; outro, só o admin Movia. */
+	Painel painel(UUID id, UUID daLinha) {
 		UsuarioLogado quem = UsuarioLogado.atual().orElseThrow();
-		return transacao.execute(s -> {
+		return transacao.execute(s -> outraEmpresa.naEmpresaDaLinha(daLinha, () -> {
 			ContasJdbc.Pessoa pessoa = pessoaDaEmpresa(id);
 			List<AcessoDoPainel> acessos = new ArrayList<>();
 			if (QuemEditaUsuario.veOutrasEmpresas(quem)) {
@@ -143,7 +149,7 @@ class EdicaoDeUsuarios {
 					QuemEditaUsuario.mudaONome(quem, pessoa.soPeloSuporte()),
 					QuemEditaUsuario.mudaOPerfilEDesativa(quem, pessoa.id()), QuemEditaUsuario.veOutrasEmpresas(quem),
 					List.copyOf(acessos), List.of());
-		});
+		}));
 	}
 
 	private AcessoDoPainel acesso(EmpresaResumo empresa, Vinculo v) {
@@ -168,9 +174,14 @@ class EdicaoDeUsuarios {
 	}
 
 	ResultadoDaEdicao editar(UUID id, Edicao edicao) {
+		return editar(id, edicao, null);
+	}
+
+	/** Salva a partir do cliente da linha (050c, RN-8). */
+	ResultadoDaEdicao editar(UUID id, Edicao edicao, UUID empresa) {
 		UsuarioLogado quem = UsuarioLogado.atual().orElseThrow();
 		try {
-			return transacao.execute(s -> gravar(quem, id, edicao));
+			return transacao.execute(s -> outraEmpresa.naEmpresaDaLinha(empresa, () -> gravar(quem, id, edicao)));
 		}
 		catch (OptimisticLockingFailureException | OptimisticLockException | DataIntegrityViolationException corrida) {
 			// Outra pessoa salvou depois que o painel abriu: nada deste salvamento ficou (RN-11).
@@ -314,12 +325,20 @@ class EdicaoDeUsuarios {
 
 	/** Desativa o acesso à empresa da sessão (RN-12 a RN-14). Devolve o nome da pessoa. */
 	String desativar(UUID id, String motivoInformado) {
+		return desativar(id, motivoInformado, null);
+	}
+
+	/**
+	 * Desativa o acesso ao cliente da linha (050c, RN-8): sem cliente, o da sessão; outro, só o admin Movia, com o
+	 * histórico e o fim das sessões naquele cliente.
+	 */
+	String desativar(UUID id, String motivoInformado, UUID empresa) {
 		String motivo = Auditoria.exigirMotivo(motivoInformado);
 		if (motivo.length() > MAXIMO_DO_MOTIVO) {
 			throw ProblemaDeUsuarios.invalido(MOTIVO_LONGO);
 		}
 		UsuarioLogado quem = UsuarioLogado.atual().orElseThrow();
-		return transacao.execute(s -> {
+		return transacao.execute(s -> outraEmpresa.naEmpresaDaLinha(empresa, () -> {
 			ContasJdbc.Pessoa pessoa = pessoaDaEmpresa(id);
 			if (!QuemEditaUsuario.mudaOPerfilEDesativa(quem, id)) {
 				throw ProblemaDeUsuarios.invalido(QuemEditaUsuario.PROPRIA_CONTA);
@@ -332,14 +351,19 @@ class EdicaoDeUsuarios {
 			vinculos.flush();
 			registro.registrar(ServicoDeUsuarios.ENTIDADE, id, Operacao.DESATIVACAO, List.of(), Map.of(), motivo);
 			// RN-14: as sessões abertas nesta empresa terminam; as outras empresas e a conta seguem.
-			acessoDasContas.encerrarSessoesNaEmpresa(id, quem.empresa().id());
+			acessoDasContas.encerrarSessoesNaEmpresa(id, EmpresaContexto.atual().orElseThrow());
 			return pessoa.nome();
-		});
+		}));
 	}
 
 	/** Reativa o acesso à empresa da sessão, com o mesmo perfil de antes (RN-15). */
 	String reativar(UUID id) {
-		return transacao.execute(s -> {
+		return reativar(id, null);
+	}
+
+	/** Reativa o acesso ao cliente da linha (050c, RN-8). */
+	String reativar(UUID id, UUID empresa) {
+		return transacao.execute(s -> outraEmpresa.naEmpresaDaLinha(empresa, () -> {
 			ContasJdbc.Pessoa pessoa = contas.daEmpresa(id).orElseThrow(ProblemaDeUsuarios::usuarioNaoEncontrado);
 			if (!pessoa.contaAtiva()) {
 				throw ProblemaDeUsuarios.invalido(CONTA_DESATIVADA);
@@ -352,17 +376,22 @@ class EdicaoDeUsuarios {
 			vinculos.flush();
 			registro.registrar(ServicoDeUsuarios.ENTIDADE, id, Operacao.REATIVACAO, List.of(), Map.of());
 			return pessoa.nome();
-		});
+		}));
 	}
 
 	// --- Histórico ---
 
 	/** Entradas desta pessoa só na empresa da sessão (RN-18), sem leituras de dado sensível. */
 	HistoricoDeRegistros.Pagina historico(UUID id, int pagina, int tamanho) {
-		return transacao.execute(s -> {
+		return historico(id, pagina, tamanho, null);
+	}
+
+	/** O histórico no cliente da linha (050c, RN-8 e RN-11). */
+	HistoricoDeRegistros.Pagina historico(UUID id, int pagina, int tamanho, UUID empresa) {
+		return transacao.execute(s -> outraEmpresa.naEmpresaDaLinha(empresa, () -> {
 			pessoaDaEmpresa(id);
 			return historico.consultarAlteracoes(ServicoDeUsuarios.ENTIDADE, id, pagina, tamanho);
-		});
+		}));
 	}
 
 	// --- Apoio ---

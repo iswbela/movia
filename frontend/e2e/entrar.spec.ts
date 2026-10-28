@@ -103,7 +103,7 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.locator('aside .empresa')).toContainText('Expresso Vale Sereno');
   await expect(page.locator('header')).toContainText('Equipe Movia');
-  await expect(page.locator('header')).toContainText('Admin do sistema');
+  await expect(page.locator('header')).toContainText('Admin Movia');
   await expect(page.getByText('Homologação')).toHaveCount(0);
 
   await sair(page);

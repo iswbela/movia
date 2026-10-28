@@ -6,10 +6,9 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { sessao } from '../manutencao/os-de-teste';
 import { SessaoService } from '../nucleo/sessao';
-import { AdminsDoSistema } from './admins-do-sistema';
 import { FichaDoCliente } from './ficha-do-cliente';
 import { ListaDeClientes } from './lista-de-clientes';
-import { AdminDoSistema, Cliente, errosDoCliente, siglaDigitada } from './plataforma-api';
+import { Cliente, errosDoCliente, siglaDigitada } from './plataforma-api';
 
 const IML: Cliente = {
   id: 'e1',
@@ -35,7 +34,6 @@ describe('Plataforma (046)', () => {
         provideRouter([
           { path: 'plataforma/clientes', component: ListaDeClientes },
           { path: 'plataforma/clientes/:id', component: FichaDoCliente },
-          { path: 'plataforma/admins', component: AdminsDoSistema },
         ]),
       ],
     });
@@ -211,42 +209,6 @@ describe('Plataforma (046)', () => {
     await atualizar();
     expect(document.querySelector('mv-modal-usuario-cadastrado')!.textContent).toContain('Provisoria-123');
     expect(nome.value).toBe('');
-  });
-
-  it('admins do sistema: lista, a própria linha sem "Retirar", cadastra e retira com confirmação', async () => {
-    const admins: AdminDoSistema[] = [
-      { id: 'a1', nome: 'Equipe Movia', email: 'equipe@exemplo.com.br', voce: true, ativo: true, aguardandoPrimeiroAcesso: false, desde: null },
-      { id: 'a2', nome: 'Beatriz Nova', email: 'bia@exemplo.com.br', voce: false, ativo: true, aguardandoPrimeiroAcesso: true, desde: '2026-10-22T12:00:00Z' },
-    ];
-    await abrir('/plataforma/admins');
-    http.expectOne('/api/plataforma/admins').flush(admins);
-    await atualizar();
-    const linhas = Array.from(tela().querySelectorAll('tbody tr'));
-    expect(linhas[0].textContent).toContain('você');
-    expect(linhas[0].querySelector('button')).toBeNull();
-    expect(linhas[1].textContent).toContain('Aguardando primeiro acesso');
-    expect(linhas[1].textContent).toContain('22/10/2026, 09:00');
-
-    await digitar(campo('Nome') as HTMLInputElement, 'Carlos Lima');
-    await digitar(campo('E-mail') as HTMLInputElement, 'carlos@exemplo.com.br');
-    botao('Cadastrar admin').click();
-    await atualizar();
-    const cadastro = http.expectOne((r) => r.method === 'POST' && r.url === '/api/plataforma/admins');
-    expect(cadastro.request.body).toEqual({ nome: 'Carlos Lima', email: 'carlos@exemplo.com.br' });
-    cadastro.flush({ contaNova: false, nome: 'Carlos Lima', email: 'carlos@exemplo.com.br', senhaProvisoria: null });
-    await atualizar();
-    http.expectOne('/api/plataforma/admins').flush(admins);
-    await atualizar();
-
-    botao('Retirar marca').click();
-    await atualizar();
-    botao('Retirar').click();
-    await atualizar();
-    http.expectOne('/api/plataforma/admins/a2/retirar').flush({ nome: 'Beatriz Nova' });
-    await atualizar();
-    http.expectOne('/api/plataforma/admins').flush([admins[0]]);
-    await atualizar();
-    expect(tela().querySelectorAll('tbody tr')).toHaveLength(1);
   });
 
   it('a sigla digitada vira 3 letras maiúsculas; os erros usam as mensagens do servidor', () => {

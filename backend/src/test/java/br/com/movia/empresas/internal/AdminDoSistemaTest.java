@@ -135,7 +135,7 @@ class AdminDoSistemaTest extends TesteIntegrado {
 		assertThat(escolha.getStatus()).isEqualTo(200);
 		assertThat(json(escolha, "$.empresa.id")).isEqualTo(h.toString());
 		assertThat(json(escolha, "$.perfil.codigo")).isEqualTo("administrador");
-		assertThat(json(escolha, "$.perfil.rotulo")).isEqualTo("Admin do sistema");
+		assertThat(json(escolha, "$.perfil.rotulo")).isEqualTo("Admin Movia");
 
 		// RLS: o ônibus cadastrado em H é o único que a sessão vê.
 		assertThat(chamar(api, post("/api/onibus"), NOVO).getStatus()).isEqualTo(201);
@@ -169,7 +169,7 @@ class AdminDoSistemaTest extends TesteIntegrado {
 
 		MockHttpServletResponse sessao = api.sessao();
 		assertThat(json(sessao, "$.perfil.codigo")).isEqualTo("administrador");
-		assertThat(json(sessao, "$.perfil.rotulo")).isEqualTo("Admin do sistema");
+		assertThat(json(sessao, "$.perfil.rotulo")).isEqualTo("Admin Movia");
 	}
 
 	@Test
@@ -279,7 +279,7 @@ class AdminDoSistemaTest extends TesteIntegrado {
 			.isEqualTo("Administrador");
 		assertThat(json(entrarComVinculo(empresa, "diretor", "Sr. Lessa").sessao(), "$.perfil.rotulo"))
 			.isEqualTo("Diretor");
-		assertThat(json(entrarNa(empresa, "Equipe Movia").sessao(), "$.perfil.rotulo")).isEqualTo("Admin do sistema");
+		assertThat(json(entrarNa(empresa, "Equipe Movia").sessao(), "$.perfil.rotulo")).isEqualTo("Admin Movia");
 	}
 
 	@Test

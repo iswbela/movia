@@ -96,8 +96,17 @@ class ServicoDeUsuarios {
 		return !codigos.isEmpty() && codigos.stream().noneMatch(FORA_DO_CADASTRO::contains);
 	}
 
-	/** Dados digitados no painel "Novo usuário". Outros campos do corpo são ignorados (007, RN-8). */
-	record Pedido(String nome, String email, List<Acesso> acessos) {
+	/**
+	 * Dados digitados no painel "Novo usuário". Outros campos do corpo são ignorados (007, RN-8).
+	 *
+	 * @param adminMovia a caixa "Admin Movia" (050c, RN-6): vale só para o admin Movia; para os outros, é ignorada
+	 */
+	record Pedido(String nome, String email, List<Acesso> acessos, Boolean adminMovia) {
+
+		Pedido(String nome, String email, List<Acesso> acessos) {
+			this(nome, email, acessos, null);
+		}
+
 	}
 
 	record AcessoCadastrado(UUID empresaId, String codigo, String nome, String perfil) {
@@ -106,9 +115,23 @@ class ServicoDeUsuarios {
 	/**
 	 * @param acessos só as empresas marcadas no cadastro, que quem cadastra administra (RN-2)
 	 * @param senhaProvisoria só para conta nova, e só nesta resposta (RN-15)
+	 * @param adminMovia a pessoa recebeu a marca de admin Movia, sem vínculo (050c, RN-6)
 	 */
 	record Resultado(boolean contaNova, String nome, String email, List<AcessoCadastrado> acessos,
-			String senhaProvisoria) {
+			String senhaProvisoria, boolean adminMovia) {
+
+		Resultado(boolean contaNova, String nome, String email, List<AcessoCadastrado> acessos, String senhaProvisoria) {
+			this(contaNova, nome, email, acessos, senhaProvisoria, false);
+		}
+
+	}
+
+	/** Uma pessoa com acesso a um cliente, na lista do admin Movia (050c, RN-3). */
+	record PessoaNoCliente(EmpresaResumo cliente, ContasJdbc.Pessoa pessoa) {
+	}
+
+	/** O que o admin Movia vê na lista (050c, RN-4): os acessos de todos os clientes e os admins Movia. */
+	record ListaDeTodos(List<PessoaNoCliente> acessos, List<ContasJdbc.Admin> admins) {
 	}
 
 	/** @param senhaProvisoria só nesta resposta (RN-10 da 009, como a RN-16 da 008) */
@@ -125,11 +148,13 @@ class ServicoDeUsuarios {
 	private final PasswordEncoder senhas;
 	private final TransactionTemplate transacao;
 	private final AcessoDasContas acessoDasContas;
+	private final ServicoDeAdmins admins;
 
 	ServicoDeUsuarios(ContasJdbc contas, Vinculos vinculos, TrocaDeEmpresa outraEmpresa,
 			ListagemPrivilegiadaDeEmpresas empresas, RegistroDeHistorico historico, PasswordEncoder senhas,
 			TransactionTemplate transacao, AcessoDasContas acessoDasContas, PerfisDosVinculos perfisDosVinculos,
-			br.com.movia.empresas.PerfisDaEmpresa perfisDaEmpresa) {
+			br.com.movia.empresas.PerfisDaEmpresa perfisDaEmpresa, ServicoDeAdmins admins) {
+		this.admins = admins;
 		this.perfisDaEmpresa = perfisDaEmpresa;
 		this.perfisDosVinculos = perfisDosVinculos;
 		this.acessoDasContas = acessoDasContas;
@@ -151,14 +176,41 @@ class ServicoDeUsuarios {
 	}
 
 	/**
+	 * A lista do admin Movia (050c, RN-3 e RN-4): quem tem vínculo, ativo ou não, com cada cliente, ativo ou
+	 * inativo, lido no contexto daquele cliente (ADR-029), e os admins Movia de conta ativa. Contas desativadas
+	 * ficam de fora, como na 008. Só o admin Movia chama.
+	 */
+	ListaDeTodos listarTodos() {
+		if (!UsuarioLogado.atual().orElseThrow().adminDoSistema()) {
+			throw ProblemaDeUsuarios.empresaSemAcesso();
+		}
+		return transacao.execute(s -> {
+			List<PessoaNoCliente> acessos = new ArrayList<>();
+			for (EmpresaResumo cliente : empresas.listarTodas()) {
+				outraEmpresa.lerNa(cliente.id(), contas::daEmpresa)
+					.stream()
+					.filter(ContasJdbc.Pessoa::contaAtiva)
+					.forEach(p -> acessos.add(new PessoaNoCliente(cliente, p)));
+			}
+			List<ContasJdbc.Admin> ativos = contas.admins().stream().filter(ContasJdbc.Admin::ativo).toList();
+			return new ListaDeTodos(List.copyOf(acessos), ativos);
+		});
+	}
+
+	/**
 	 * Nova senha provisória para quem tem vínculo ativo na empresa da sessão (RN-7 a RN-10 da 009): a
 	 * senha anterior deixa de valer, todas as sessões da pessoa terminam, o bloqueio de login do
 	 * e-mail é encerrado (021-b, RN-13) e o histórico da empresa da sessão registra quem gerou. Tudo
 	 * numa transação só.
 	 */
 	NovaSenhaProvisoria gerarSenhaProvisoria(UUID id) {
+		return gerarSenhaProvisoria(id, null);
+	}
+
+	/** A nova senha no cliente da linha (050c, RN-8): sem cliente, o da sessão; outro, só para o admin Movia. */
+	NovaSenhaProvisoria gerarSenhaProvisoria(UUID id, UUID empresa) {
 		UsuarioLogado quem = UsuarioLogado.atual().orElseThrow();
-		return transacao.execute(s -> {
+		return transacao.execute(s -> outraEmpresa.naEmpresaDaLinha(empresa, () -> {
 			ContasJdbc.Pessoa pessoa = contas.daEmpresa(id)
 				.filter(ContasJdbc.Pessoa::ativa)
 				.orElseThrow(ProblemaDeUsuarios::usuarioNaoEncontrado);
@@ -178,7 +230,7 @@ class ServicoDeUsuarios {
 			historico.registrar(ENTIDADE, pessoa.id(), Operacao.ALTERACAO, List.of(),
 					Map.of("evento", GEROU_NOVA_SENHA));
 			return new NovaSenhaProvisoria(pessoa.nome(), senha);
-		});
+		}));
 	}
 
 	/** Se quem está logado pode gerar a nova senha desta pessoa da lista (RN-7 e RN-8 da 009). */
@@ -205,6 +257,11 @@ class ServicoDeUsuarios {
 	}
 
 	Resultado cadastrar(Pedido pedido) {
+		// 050c, RN-6: o admin Movia cadastra outro admin Movia, sem vínculo; para os outros, o campo é ignorado.
+		if (Boolean.TRUE.equals(pedido.adminMovia()) && UsuarioLogado.atual().orElseThrow().adminDoSistema()) {
+			ServicoDeAdmins.Resultado r = admins.cadastrar(pedido.nome(), pedido.email());
+			return new Resultado(r.contaNova(), r.nome(), r.email(), List.of(), r.senhaProvisoria(), true);
+		}
 		Map<UUID, EmpresaResumo> permitidas = new LinkedHashMap<>();
 		empresasParaCadastro().forEach(e -> permitidas.put(e.id(), e));
 		List<Acesso> acessos = acessosSemRepeticao(pedido.acessos());

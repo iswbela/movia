@@ -118,7 +118,7 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await abrirUsuarios(page);
   const total = page.locator('.titulo-da-tabela .total');
-  await expect(total).toHaveText(/^\d+ usuários$/);
+  await expect(total).toHaveText(/^\d+ acessos$/);
   const antes = Number((await total.textContent())!.split(' ')[0]);
 
   await page.getByRole('button', { name: 'Novo usuário' }).click();
@@ -145,7 +145,7 @@ test('008 CA-8: a Marcela cadastra o Rafael, que entra com a senha provisória e
   expect(senha).toMatch(/^[A-HJ-NP-Za-km-z2-9]{12}$/);
   await modal.getByRole('button', { name: 'Fechar' }).click();
   await expect(modal).toHaveCount(0);
-  await expect(total).toHaveText(`${antes + 1} usuários`);
+  await expect(total).toHaveText(`${antes + 1} acessos`);
   // Pelo e-mail: os testes da 009 também cadastram pessoas com o nome Rafael Toledo.
   await expect(page.locator('tbody tr', { hasText: email })).toContainText('Rafael Toledo');
   await expect(page.locator('tbody tr', { hasText: email })).toContainText('Tráfego');

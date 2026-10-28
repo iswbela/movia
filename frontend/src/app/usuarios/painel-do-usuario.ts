@@ -67,6 +67,12 @@ export class PainelDoUsuario implements OnInit {
       : this.empresas().filter((e) => normalizar(`${e.codigo} ${e.nome}`).includes(busca));
   });
 
+  /**
+   * A caixa "Admin Movia (acesso a todos os clientes)", só para o admin Movia (050c, RN-6): marcada, a seção de
+   * clientes e perfis fica desabilitada, e a pessoa recebe a marca sem vínculo.
+   */
+  protected readonly adminMovia = signal(false);
+
   /** Empresas marcadas, com o perfil escolhido em cada uma ('' = ainda sem perfil). */
   protected readonly marcadas = signal<ReadonlyMap<string, string>>(new Map());
 
@@ -91,6 +97,10 @@ export class PainelDoUsuario implements OnInit {
       erros['email'] = 'Informe o e-mail';
     } else if (email.length > 254 || !EMAIL.test(email)) {
       erros['email'] = 'Informe um e-mail válido.';
+    }
+    if (this.adminMovia()) {
+      // O admin Movia acessa todos os clientes, sem vínculo (050c, RN-6).
+      return erros;
     }
     if (this.marcadas().size === 0) {
       erros['acessos'] = 'Escolha pelo menos uma empresa';
@@ -189,6 +199,12 @@ export class PainelDoUsuario implements OnInit {
     this.falha.set(null);
   }
 
+  protected marcouAdminMovia(evento: Event): void {
+    this.adminMovia.set((evento.target as HTMLInputElement).checked);
+    this.limparErrosDoServidor((chave) => chave === 'acessos' || chave.startsWith('acesso.'));
+    this.falha.set(null);
+  }
+
   protected buscarEmpresa(evento: Event): void {
     this.buscaDeEmpresa.set((evento.target as HTMLInputElement).value);
   }
@@ -212,11 +228,14 @@ export class PainelDoUsuario implements OnInit {
       .cadastrar({
         nome: nome.trim(),
         email: email.trim().toLowerCase(),
-        acessos: [...this.marcadas()].map(([empresaId, perfil]) => ({
-          empresaId,
-          perfil: perfil.split(',')[0],
-          perfis: perfil.split(','),
-        })),
+        acessos: this.adminMovia()
+          ? []
+          : [...this.marcadas()].map(([empresaId, perfil]) => ({
+              empresaId,
+              perfil: perfil.split(',')[0],
+              perfis: perfil.split(','),
+            })),
+        ...(this.adminMovia() ? { adminMovia: true } : {}),
       })
       .subscribe({
         next: (resultado) => this.dialogo.close(resultado),

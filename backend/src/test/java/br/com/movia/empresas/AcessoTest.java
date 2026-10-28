@@ -43,7 +43,7 @@ class AcessoTest {
 		Acesso admin = AcessosDeTeste.adminMovia();
 		assertThat(admin.permissoes()).isEqualTo(AcessosDeTeste.doPerfil("administrador").permissoes());
 		assertThat(admin.administrador()).isTrue();
-		assertThat(admin.rotulo()).isEqualTo("Admin do sistema");
+		assertThat(admin.rotulo()).isEqualTo("Admin Movia");
 	}
 
 	@Test

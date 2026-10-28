@@ -79,7 +79,7 @@ class AdminsEUsuariosDoClienteTest extends TesteIntegrado {
 		// Já é admin: recusado sem mudar nada.
 		assertThat(erro(chamar(equipe, post("/api/plataforma/admins"),
 				"{\"nome\": \"Beatriz\", \"email\": \"%s\"}".formatted(email("beatriz"))), "email"))
-			.isEqualTo("Este e-mail já é admin do sistema.");
+			.isEqualTo("Este e-mail já é admin Movia.");
 
 		// Ela troca a senha provisória e vê as duas empresas, sem vínculo com nenhuma.
 		ClienteDaApi api = new ClienteDaApi(mvc);
@@ -111,12 +111,12 @@ class AdminsEUsuariosDoClienteTest extends TesteIntegrado {
 		// A sessão aberta antes da marca termina: a marca vale a partir da próxima entrada.
 		assertThat(sessaoDela.sessao().getStatus()).isEqualTo(401);
 		ClienteDaApi comMarca = entrarNa(empresa, "marcela", SENHA);
-		assertThat(json(comMarca.sessao(), "$.perfil.rotulo")).isEqualTo("Admin do sistema");
+		assertThat(json(comMarca.sessao(), "$.perfil.rotulo")).isEqualTo("Admin Movia");
 
 		// A própria marca não sai; a de outra pessoa sai, e a sessão dela termina.
 		MockHttpServletResponse propria = chamar(equipe, post("/api/plataforma/admins/" + equipeId + "/retirar"), null);
-		assertThat(propria.getStatus()).isEqualTo(403);
-		assertThat(json(propria, "$.title")).isEqualTo("Você não pode retirar a sua própria marca de admin do sistema.");
+		assertThat(propria.getStatus()).isEqualTo(422);
+		assertThat(json(propria, "$.title")).isEqualTo("Você não pode retirar a sua própria marca de admin Movia.");
 		MockHttpServletResponse retirada = chamar(equipe, post("/api/plataforma/admins/" + marcela + "/retirar"), null);
 		assertThat(retirada.getStatus()).isEqualTo(200);
 		assertThat(json(retirada, "$.nome")).isEqualTo("Marcela Bastos");

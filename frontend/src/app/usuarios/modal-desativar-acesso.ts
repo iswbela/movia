@@ -7,6 +7,8 @@ import { PessoaDaEmpresa, UsuariosService } from './usuarios';
 export interface DadosDoModalDesativar {
   pessoa: PessoaDaEmpresa;
   empresa: string;
+  /** O cliente da linha, quando não é o da sessão (050c, RN-8). */
+  empresaId?: string | null;
 }
 
 /** Limite do motivo (RN-13 da 010), o mesmo do servidor. */
@@ -165,7 +167,7 @@ export class ModalDesativarAcesso {
       return;
     }
     this.enviando.set(true);
-    this.servico.desativar(this.dados.pessoa.id, motivo).subscribe({
+    this.servico.desativar(this.dados.pessoa.id, motivo, this.dados.empresaId).subscribe({
       next: (r) => this.dialogo.close(r.nome),
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
