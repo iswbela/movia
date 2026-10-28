@@ -1,7 +1,7 @@
 ---
 id: 055
 titulo: Explicar os gastos do ônibus com gráficos na aba Custos da ficha
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [042, 024b]
 telas: ["Ficha do ônibus, aba Custos (042 RN-17)", "Sem design de gráfico: padrão dos gráficos de Relatórios (039) e do Financeiro (030b)"]
@@ -70,8 +70,38 @@ Relógio dos testes fixo (ex.: 15/10/2026, São Paulo).
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Só frontend, sem rota nova:** os dados já vêm de `GET /api/manutencao/onibus/{id}` (todas as OS do ônibus, com peças, mão de obra, tipo, oficina e conclusão), que a ficha carrega.
+- `frota/graficos-dos-custos.ts`: função pura com os 12 meses até o atual (parcial), total, média por mês fechado, OS sem custo, divisão corretiva/preventiva e própria/terceirizada (uma casa, soma 100,0%), os 5 mais caros e os resumos para leitor de tela. Mesma base dos quadros da 042 (só concluídas, pela conclusão em São Paulo).
+- `aba-custos-do-onibus.ts`: os gráficos abaixo dos quadros, no padrão de barras de Relatórios (039), sem biblioteca nova; o link de cada OS vai a `/onibus/:id/os/:os`; esqueleto do gráfico no carregando; frase do vazio.
+- **Isolamento (CA-11):** a rota já existente responde 404 para outra empresa, provado em `ProblemasDoOnibusIsolamentoTest`.
 ## Notas do dev
+**Como testar à mão** (seed local, `diretor.lessa@exemplo.com.br`): ficha do 1003 → aba Custos: os quadros de antes, o total e a média dos 12 meses, "Gasto por mês" (passar o mouse ou focar uma barra mostra o detalhe), "Para onde foi" e "Os consertos mais caros", com a OS-0233 (R$ 4.750,00, corretiva).
+
+**Testes por CA** (relógio fixo em 15/10/2026 nos unitários)
+- CA-1: `custos-055.spec.ts` "CA-1/RN-2 e RN-3 …" e "CA-1/RN-3: 12 colunas …".
+- CA-2: "CA-2/RN-2 …" (R$ 7.100,00 e R$ 572,73).
+- CA-3: "CA-3/RN-4 …" (88,7% e 11,3%; 78,2% e 21,8%).
+- CA-4: "CA-4/RN-1 …".
+- CA-5: "CA-5/RN-1 …".
+- CA-6: "CA-6/RN-5 …" e "CA-6/RN-5 e CA-9/RN-7 …"; e2e `onibus-055.spec.ts` "CA-6: a manutenção abre a OS mais cara sobre a ficha".
+- CA-7: "CA-7/RN-8 …" (função e tela).
+- CA-8: "CA-8/RN-8 …".
+- CA-9: "CA-9/RN-7 …" e "CA-6/RN-5 e CA-9/RN-7 …"; e2e "CA-10 e CA-9 …".
+- CA-10: e2e "CA-10 e CA-9 …" (OS-0233 da massa no mês da conclusão, corretiva e própria).
+- CA-11: backend `ProblemasDoOnibusIsolamentoTest` (já existente: `/api/manutencao/onibus/{id}` de outra empresa responde 404); a aba não chama outra rota.
+
+**Decisões**
+- [DECISÃO] Barras empilhadas para "Gasto por mês" e barra horizontal de 100% para "Para onde foi" (RN-4 permitia barra ou rosca); peças em grafite cheio e mão de obra em listras vermelhas, para a cor não ser a única diferença (RN-7).
+- [DECISÃO] Na arredondagem para uma casa, a última fatia com valor fica com o resto, para a soma dar 100,0%.
+- [DECISÃO] Empate de valor entre consertos caros: o mais recente primeiro.
+- [DECISÃO] Embaixo das barras, o mês curto ("set"), com o ano no primeiro mês e em janeiro, e "parcial" no mês atual; o rótulo inteiro ("set/2026") fica no detalhe e no nome acessível de cada barra.
+- Sem biblioteca de gráficos nova.
+
+**Débitos**
+- Nenhum.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Lint, testes unitários, build e os e2e das telas tocadas (`onibus-055`, `onibus-042`) verdes na branch.

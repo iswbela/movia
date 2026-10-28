@@ -1,7 +1,7 @@
 ---
 id: 054
 titulo: Enviar e excluir as fotos do ônibus na edição e mostrá-las na galeria da ficha
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [037b, 011c, 006]
 telas: ["Cadastros-Onibus.dc.html: galeria da ficha (Frente, Lateral, Interior; 037b)", "Painel Editar do ônibus (006, 011c), com um passo novo 'Fotos' no padrão do passo Documentos"]
@@ -66,8 +66,39 @@ Massa da HML: ônibus 1005; Marcela Bastos (Administrador), Júlio Ramos (Tráfe
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração `V76__fotos_do_onibus.sql`** (V72 a V75 são da 051a, 051b, 050a e 052): `movia.veiculo_foto` com `empresa_id`, RLS com `FORCE`, uma foto atual por posição (índice único parcial em `retirada_em IS NULL`), registro imutável (`UPDATE` só de `retirada_em`, sem `DELETE`). Reversível pelo `DROP TABLE` indicado.
+- **Backend `frota`:** `FotosDoOnibus` (confere JPG/PNG pelo conteúdo e até 10 MB, grava o arquivo pelo `ArquivosDaEmpresa` do módulo de documentos, marca a retirada da anterior e registra "Foto da frente enviada/trocada/excluída" no histórico do ônibus); `ServicoDeOnibus.editar` aplica as fotos na mesma transação do cadastro (tudo ou nada; storage fora do ar vira 503 com a mensagem da RN-4); `OnibusController`: `fotosExcluidas` nos dados e as partes `foto.<posição>` no `POST /api/onibus/{id}/cadastro` (constante `SO_ADMINISTRADOR` já existente), `GET /api/onibus/{id}/fotos/{foto}` (404 de outra empresa, cache privado e longo) e `ficha.fotos` na ficha.
+- **Limites de envio:** `max-request-size` do Spring e `client_max_body_size` do nginx sobem para 45 MB (três fotos de até 10 MB junto com o cadastro).
+- **Frontend `frota`:** passo "3. Fotos" no painel Editar (`passo-fotos.*`), galeria da ficha com a foto, esqueleto e volta a "Sem foto" na falha, modal `modal-da-foto.ts`, linha do histórico.
+- **Testes:** `FotosDoOnibusTest` e `FotosDoOnibusForaDoArTest` (Postgres e MinIO reais), `fotos-054.spec.ts` e e2e `onibus-054.spec.ts`.
 ## Notas do dev
+**Como testar à mão** (seed local): entrar como `marcela.bastos@exemplo.com.br`, abrir a ficha do 1005 → "Editar" → "3. Fotos" → "Enviar foto" na Frente → escolher um JPG ou PNG → "Salvar alterações": o quadro Frente mostra a foto, e o histórico do Resumo diz "Foto da frente enviada". Clicar na foto abre "Foto · Frente · ônibus 1005" com "Enviada por Marcela Bastos em …"; Esc fecha. Um PDF ou uma foto de mais de 10 MB é recusado na linha.
+
+**Testes por CA**
+- CA-1: backend `FotosDoOnibusTest.ca1_…`; unitário `fotos-054.spec.ts` "CA-1/RN-4 …" e "CA-1/RN-2 e RN-4 …"; e2e `onibus-054.spec.ts` "CA-6, CA-4, CA-3, CA-1 e CA-2 …".
+- CA-2: backend `ca2_ca5Rn5_…` (galeria, histórico com o autor e nada apagado); unitário "CA-2/RN-9 …"; e2e "CA-6, CA-4, CA-3, CA-1 e CA-2 …".
+- CA-3: unitário "CA-3/RN-4 …" ("Será excluída" e "Desfazer"); e2e (a foto nova não vale ao fechar o painel).
+- CA-4: backend `ca4_…` (422 nos dois casos, nada gravado); unitários "RN-3 …" e "CA-4/RN-3 …"; "CA-4: o 422 de uma foto leva ao passo Fotos …"; e2e.
+- CA-5: backend `FotosDoOnibusForaDoArTest.ca5_…` (503, placa e foto não mudam); unitário "CA-5/RN-4 …".
+- CA-6: unitário "CA-6 …"; e2e.
+- CA-7: backend `ca7_…` (o tráfego vê a foto e recebe 403 ao enviar); e2e "CA-7 e CA-8 …" (modal com "Enviada por", Esc, sem "Editar").
+- CA-8: e2e "CA-7 e CA-8 …" (foto indisponível → "Sem foto", resto da ficha de pé).
+- CA-9: backend `ca9_isolamento_…` (404 de outra empresa, também com o id de um ônibus dela); `CatalogoRlsTest` confere o RLS da tabela nova.
+- CA-10: backend `ca10_…` (desativado mostra a foto). "Editar" já não aparece no desativado (006).
+
+**Decisões**
+- [DECISÃO] Migração renumerada para V76 (V72 a V75 entraram com a 051a, a 051b, a 050a e a 052).
+- [DECISÃO] A foto da galeria é servida com cache privado de um ano: o endereço tem o id da foto, que muda quando ela é trocada (RN-8).
+- [DECISÃO] O passo Fotos aparece na barra de passos do Editar; "Salvar alterações" grava tudo em qualquer passo, como antes. Abrindo o painel pela lista (sem a ficha), o passo lê as fotos atuais ao entrar.
+- [DECISÃO] A legenda do modal usa a data do envio em São Paulo (dd/mm/aaaa).
+- [DECISÃO] Os limites de envio subiram para 45 MB (Spring e nginx), para três fotos de 10 MB irem junto com o cadastro (RN-4).
+- O histórico grava "foto.<posição>" como campo alterado, sem o arquivo (RN-9).
+
+**Débitos**
+- Miniatura na lista de ônibus (fora do escopo) e recuperar foto excluída (fora do escopo).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela. Backend (60 testes de frota, isolamento e módulos), lint, testes unitários, build e os e2e das telas tocadas (`onibus-054`, `cadastro-com-documentos`, `onibus-006`, `onibus-037b`, `documentos-onibus`, e, depois de trazer a 050a, a 051b e a 052, `reportar-058`, `casca-057`, `configuracoes-056` e `configuracoes`) verdes na branch.

@@ -2,10 +2,14 @@ package br.com.movia.frota.internal;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -124,7 +128,7 @@ class OnibusController {
 	 */
 	record Painel(Integer versao, String prefixo, String placa, String tipo, String modelo, String carroceria,
 			Integer ano, Integer lugares, Integer kmAtual, Boolean arCondicionado, Boolean acessibilidade,
-			String renavam, String chassi, List<LinhaDoPainel> documentos) {
+			String renavam, String chassi, List<LinhaDoPainel> documentos, List<String> fotosExcluidas) {
 
 		ServicoDeOnibus.Dados dados() {
 			return new ServicoDeOnibus.Dados(prefixo, placa, tipo, modelo, carroceria, ano, lugares, kmAtual,
@@ -178,13 +182,15 @@ class OnibusController {
 	private final DocumentosDosDonos documentos;
 	private final SituacaoDaLista lista;
 	private final ResumoDaFicha resumoDaFicha;
+	private final FotosDoOnibus fotos;
 
 	OnibusController(ServicoDeOnibus servico, DocumentosDosDonos documentos, SituacaoDaLista lista,
-			ResumoDaFicha resumoDaFicha) {
+			ResumoDaFicha resumoDaFicha, FotosDoOnibus fotos) {
 		this.servico = servico;
 		this.documentos = documentos;
 		this.lista = lista;
 		this.resumoDaFicha = resumoDaFicha;
+		this.fotos = fotos;
 	}
 
 	/**
@@ -242,8 +248,29 @@ class OnibusController {
 	ResultadoDaEdicao editarComDocumentos(@PathVariable UUID id, @RequestPart("dados") Painel painel,
 			MultipartHttpServletRequest envio) {
 		int mudancas = servico.editar(id, painel.versao() == null ? -1 : painel.versao(), painel.dados(),
-				painel.crlv(), linhas(painel, envio));
+				painel.crlv(), linhas(painel, envio), fotos(painel, envio));
 		return new ResultadoDaEdicao(mudancas, comSituacao(servico.buscar(id)));
+	}
+
+	/**
+	 * A foto do ônibus (054, RN-6 e RN-8): só da empresa da sessão e de quem vê o ônibus; de outra empresa, 404. O
+	 * endereço tem o id da foto, que muda quando ela muda: cache privado e longo.
+	 */
+	@GetMapping("/{id}/fotos/{foto}")
+	ResponseEntity<byte[]> foto(@PathVariable UUID id, @PathVariable UUID foto) {
+		servico.buscar(id);
+		FotosDoOnibus.Arquivo arquivo;
+		try {
+			arquivo = fotos.abrir(id, foto).orElseThrow(ProblemaDaFrota::naoEncontrado);
+		}
+		catch (FotosDoOnibus.Indisponivel foraDoAr) {
+			throw ProblemaDaFrota.indisponivel("Não foi possível abrir a foto agora. Tente de novo em alguns minutos.");
+		}
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(arquivo.tipo()))
+			.cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate())
+			.header("X-Content-Type-Options", "nosniff")
+			.body(arquivo.conteudo());
 	}
 
 	@PostMapping
@@ -294,7 +321,8 @@ class OnibusController {
 		boolean veLinhas = veLinhas();
 		SituacaoDaLista.Calculo c = lista.calcular(List.of(v), veLinhas);
 		Onibus daLista = daLista(v, c);
-		return Onibus.daFicha(daLista, v, resumoDaFicha.calcular(v, daLista.linhaPadrao(), veLinhas));
+		return Onibus.daFicha(daLista, v,
+				resumoDaFicha.calcular(v, daLista.linhaPadrao(), veLinhas).comFotos(fotos.lerAtuais(v.getId())));
 	}
 
 	private static Onibus daLista(Veiculo v, SituacaoDaLista.Calculo c) {
@@ -306,6 +334,28 @@ class OnibusController {
 	/** Quem não vê viagens (a manutenção) não vê linhas, contratos nem viagens (014b RN-3; 037a RN-18; 050a). */
 	private static boolean veLinhas() {
 		return UsuarioLogado.atualPode(Permissao.ACESSAR_VIAGENS);
+	}
+
+	/**
+	 * As fotos do passo Fotos (054, RN-2 e RN-4): o arquivo de cada posição na parte {@code foto.<posição>} e as
+	 * posições a excluir em {@code fotosExcluidas}.
+	 */
+	static FotosDoOnibus.Pedido fotos(Painel painel, MultipartHttpServletRequest envio) {
+		List<FotosDoOnibus.FotoEnviada> enviadas = new ArrayList<>();
+		for (String posicao : FotosDoOnibus.POSICOES) {
+			MultipartFile arquivo = envio.getFile("foto." + posicao);
+			if (arquivo != null && !arquivo.isEmpty()) {
+				try {
+					enviadas.add(new FotosDoOnibus.FotoEnviada(posicao, arquivo.getBytes()));
+				}
+				catch (IOException erro) {
+					throw new UncheckedIOException(erro);
+				}
+			}
+		}
+		Set<String> excluidas = painel.fotosExcluidas() == null ? Set.of()
+				: painel.fotosExcluidas().stream().filter(FotosDoOnibus.POSICOES::contains).collect(Collectors.toSet());
+		return new FotosDoOnibus.Pedido(enviadas, excluidas);
 	}
 
 	/** Junta cada linha ao arquivo enviado na parte {@code arquivo.<tipoId>}, se houver. */

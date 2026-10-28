@@ -48,7 +48,8 @@ spring:
   servlet:
     multipart:
       max-file-size: 12MB
-      max-request-size: 13MB
+      # 054: as três fotos (até 10 MB cada) vão junto com o cadastro, tudo ou nada.
+      max-request-size: 45MB
 
   # Sessões no banco (tabelas da migração V3); prazos por sessão em movia.sessao.
   session:

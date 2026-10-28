@@ -9,6 +9,8 @@ import { Relogio } from '../compartilhado/relogio';
 import { hojeEmSaoPaulo } from '../documentos/aba-documentos';
 import { DocumentosService, LinhaDeDocumento, donoOnibus } from '../documentos/documento';
 import { PassoDocumentos } from '../documentos/passo-documentos';
+import { FotosDoOnibus } from './fotos-do-onibus';
+import { PassoFotos } from './passo-fotos';
 import { CHASSI_INVALIDO, RENAVAM_INVALIDO, chassiNormalizado, renavamNormalizado } from './crlv';
 import { DadosDoOnibus, Onibus, OnibusService, TipoDeVeiculo } from './onibus';
 
@@ -52,11 +54,11 @@ export function sugerirPrefixo(frota: Onibus[]): string {
 /**
  * Painel lateral "Novo ônibus" / "Editar o ônibus N" (design Cadastros-Onibus), com os passos
  * "1. Dados" (006) e "2. Documentos" (011c): RENAVAM, chassi e os documentos, gravados junto com o
- * cadastro, tudo ou nada. Valida na tela com as mesmas mensagens do servidor, que valida tudo de novo.
+ * cadastro, tudo ou nada. No Editar, o passo "3. Fotos" (054): frente, lateral e interior, também gravados juntos. Valida na tela com as mesmas mensagens do servidor, que valida tudo de novo.
  */
 @Component({
   selector: 'mv-painel-do-onibus',
-  imports: [ReactiveFormsModule, PassoDocumentos],
+  imports: [ReactiveFormsModule, PassoDocumentos, PassoFotos],
   templateUrl: './painel-do-onibus.html',
   styleUrl: './painel-do-onibus.scss',
 })
@@ -92,8 +94,15 @@ export class PainelDoOnibus {
     chassi: '',
   });
 
-  /** Passo atual: "1. Dados" ou "2. Documentos" (011c, RN-7). */
-  protected readonly passo = signal<1 | 2>(1);
+  /** Passo atual: "1. Dados", "2. Documentos" (011c, RN-7) ou, no Editar, "3. Fotos" (054, RN-2). */
+  protected readonly passo = signal<1 | 2 | 3>(1);
+  /** As fotos atuais do ônibus, para o passo Fotos (054); lidas da ficha quando o painel abre da lista. */
+  protected readonly fotosAtuais = signal<FotosDoOnibus | null>(this.edicao?.ficha?.fotos ?? null);
+  protected readonly estadoDasFotos = signal<'carregando' | 'pronto' | 'erro'>(
+    this.edicao?.ficha ? 'pronto' : 'carregando',
+  );
+  protected readonly errosDasFotos = signal<Record<string, string>>({});
+  private readonly passoFotos = viewChild(PassoFotos);
   protected readonly linhasDosDocumentos = signal<LinhaDeDocumento[] | null>(null);
   protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly errosDosDocumentos = signal<Record<string, string>>({});
@@ -227,10 +236,13 @@ export class PainelDoOnibus {
     }
   }
 
-  /** O passo Documentos só abre com os dados válidos (011c, RN-7). */
-  protected irPara(passo: 1 | 2): void {
+  /** Os passos Documentos e Fotos só abrem com os dados válidos (011c, RN-7); Fotos só no Editar (054, RN-2). */
+  protected irPara(passo: 1 | 2 | 3): void {
     if (passo === 1) {
       this.passo.set(1);
+      return;
+    }
+    if (passo === 3 && !this.edicao) {
       return;
     }
     this.tentouSalvar.set(true);
@@ -238,10 +250,29 @@ export class PainelDoOnibus {
       return;
     }
     this.tentouSalvar.set(false);
-    this.passo.set(2);
-    if (!this.linhasDosDocumentos()) {
+    this.passo.set(passo);
+    if (passo === 2 && !this.linhasDosDocumentos()) {
       this.carregarDocumentos();
     }
+    if (passo === 3 && this.estadoDasFotos() !== 'pronto') {
+      this.carregarFotos();
+    }
+  }
+
+  /** As fotos atuais, pela ficha, quando o painel abriu sem ela (054). */
+  protected carregarFotos(): void {
+    const edicao = this.edicao;
+    if (!edicao) {
+      return;
+    }
+    this.estadoDasFotos.set('carregando');
+    this.servico.buscar(edicao.id).subscribe({
+      next: (o) => {
+        this.fotosAtuais.set(o.ficha?.fotos ?? null);
+        this.estadoDasFotos.set('pronto');
+      },
+      error: () => this.estadoDasFotos.set('erro'),
+    });
   }
 
   protected carregarDocumentos(): void {
@@ -294,12 +325,13 @@ export class PainelDoOnibus {
       chassi: v.chassi.trim() ? chassiNormalizado(v.chassi) : null,
     };
     const { linhas, arquivos } = passo ? passo.paraEnviar() : { linhas: [], arquivos: [] };
+    const fotos = this.passoFotos()?.paraEnviar() ?? { arquivos: [], excluidas: [] };
     this.salvando.set(true);
     this.falha.set(null);
     const edicao = this.edicao;
     if (edicao) {
       this.servico
-        .editarComDocumentos(edicao.id, edicao.versao ?? 0, dados, crlv, linhas, arquivos)
+        .editarComDocumentos(edicao.id, edicao.versao ?? 0, dados, crlv, linhas, arquivos, fotos)
         .subscribe({
           next: (r) => this.dialogo.close({ tipo: 'editado', mudancas: r.mudancas, onibus: r.onibus }),
           error: (e: HttpErrorResponse) => this.recusado(e),
@@ -319,17 +351,26 @@ export class PainelDoOnibus {
       const { kmAtual, ...resto } = corpo.erros;
       const doCadastro: Record<string, string> = {};
       const dosDocumentos: Record<string, string> = {};
+      const dasFotos: Record<string, string> = {};
       for (const [campo, mensagem] of Object.entries(resto)) {
-        (campo.startsWith('documentos.') ? dosDocumentos : doCadastro)[campo] = mensagem;
+        const destino = campo.startsWith('documentos.')
+          ? dosDocumentos
+          : campo.startsWith('fotos.')
+            ? dasFotos
+            : doCadastro;
+        destino[campo] = mensagem;
       }
       this.errosDoServidor.set({ ...doCadastro, ...(kmAtual ? { km: kmAtual } : {}) } as Partial<Record<Campo, string>>);
       this.errosDosDocumentos.set(dosDocumentos);
-      // O painel mostra o passo em que está o erro (011c, RN-11).
+      this.errosDasFotos.set(dasFotos);
+      // O painel mostra o passo em que está o erro (011c, RN-11; 054).
       const noPassoDados = kmAtual || Object.keys(doCadastro).some((c) => DO_PASSO_DADOS.includes(c));
-      this.passo.set(noPassoDados ? 1 : 2);
+      const soNasFotos = Object.keys(dosDocumentos).length === 0 && Object.keys(dasFotos).length > 0;
+      this.passo.set(noPassoDados ? 1 : soNasFotos ? 3 : 2);
       return;
     }
-    if (erro.status === 409 || erro.status === 403 || erro.status === 422) {
+    // 503: o storage fora do ar, com a mensagem do servidor (054, RN-4); nada foi gravado.
+    if (erro.status === 409 || erro.status === 403 || erro.status === 422 || erro.status === 503) {
       this.falha.set(corpo?.title ?? 'Não foi possível salvar.');
       return;
     }

@@ -128,6 +128,7 @@
                 <mv-aba-custos-do-onibus
                   [estado]="estadoDaManutencao()"
                   [manutencao]="manutencao()"
+                  [onibus]="o.id"
                   (tentarDeNovo)="carregarManutencao()"
                 />
               </section>
@@ -140,18 +141,39 @@
             @default {
               <section class="cartao bloco">
                 <div class="galeria" aria-label="Fotos">
-                  @for (f of ['Frente', 'Lateral', 'Interior']; track f) {
-                    <div class="foto" [class.frente]="f === 'Frente'">
-                      <span class="rotulo-da-foto">{{ f }}</span>
-                      <span class="sem-foto">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3" />
-                          <circle cx="7" cy="18" r="2" />
-                          <path d="M9 18h5" />
-                          <circle cx="16" cy="18" r="2" />
-                        </svg>
-                        Sem foto
-                      </span>
+                  @for (f of galeria(); track f.posicao) {
+                    <div class="foto" [class.frente]="f.posicao === 'frente'" [attr.data-posicao]="f.posicao">
+                      <span class="rotulo-da-foto">{{ f.rotulo }}</span>
+                      @if (f.url && f.foto; as foto) {
+                        <!-- 054, RN-6: a foto recortada para o quadro; o clique abre a foto inteira. -->
+                        <button
+                          type="button"
+                          class="ampliar"
+                          [attr.aria-label]="'Ampliar a foto: ' + f.rotulo"
+                          (click)="ampliar(f.posicao)"
+                        >
+                          @if (!f.carregada) {
+                            <span class="esqueleto-da-foto" aria-hidden="true"></span>
+                          }
+                          <img
+                            [src]="f.url"
+                            [alt]="'Foto ' + f.rotulo"
+                            [class.carregando]="!f.carregada"
+                            (load)="fotoCarregou(foto.id)"
+                            (error)="fotoFalhou(foto.id)"
+                          />
+                        </button>
+                      } @else {
+                        <span class="sem-foto">
+                          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3" />
+                            <circle cx="7" cy="18" r="2" />
+                            <path d="M9 18h5" />
+                            <circle cx="16" cy="18" r="2" />
+                          </svg>
+                          Sem foto
+                        </span>
+                      }
                     </div>
                   }
                 </div>
