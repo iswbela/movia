@@ -43,3 +43,32 @@
   background: var(--mv-documento-em-dia-fundo);
   color: var(--mv-documento-em-dia-texto);
 }
+
+/* Cargo do operador (051a, RN-7). */
+.cargo {
+  white-space: nowrap;
+}
+
+/* "Cargos" (051a, RN-4): botão de contorno no cabeçalho, ao lado de "Importar planilha". */
+.botao-cargos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mv-cor-branco);
+  box-shadow: inset 0 0 0 1px var(--mv-lista-borda-caixa);
+  color: var(--mv-lista-texto);
+  font: 600 14px/1.5 var(--mv-fonte);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mv-lista-botao-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mv-cor-marca);
+    outline-offset: 2px;
+  }
+}

@@ -19,8 +19,8 @@ describe('Endereços sem "Cadastros" (demanda 042)', () => {
     for (const novo of [
       'onibus',
       'onibus/:id',
-      'motoristas',
-      'motoristas/:id',
+      'operadores',
+      'operadores/:id',
       'clientes',
       'clientes/:id',
       'linhas',

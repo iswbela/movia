@@ -11,7 +11,7 @@ import { SITUACAO_VAZIA } from '../documentos/documento';
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { MotoristaDaLista } from './motorista';
-import { MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { CARGOS_DE_TESTE, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
 
 function sessao(codigo: string): Sessao {
   return {
@@ -47,10 +47,12 @@ describe('Lista de motoristas (demanda 013a)', () => {
     tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     pedido = http.expectOne('/api/motoristas');
+    const cargos = http.expectOne('/api/motoristas/cargos');
     if (motoristas === 'erro') {
       pedido.error(new ProgressEvent('error'), { status: 0 });
     } else if (motoristas !== 'pendente') {
       pedido.flush(motoristas);
+      cargos.flush(CARGOS_DE_TESTE);
     }
     await atualizar();
   }
@@ -116,15 +118,15 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('CA-4: contadores, total, primeira página em ordem de nome e rodapé', async () => {
     await montar();
-    // 042 (RN-6): o subtítulo sem "Cadastros · ".
-    expect(tela.querySelector('.subtitulo')!.textContent!.trim()).toBe('Motoristas');
-    expect(texto()).not.toContain('Cadastros');
-    expect(tela.querySelector('h1')!.textContent).toBe('Motoristas');
+    // 051a (RN-2): o cabeçalho volta a ser "Cadastros · Operadores", como o do Ponto (a 042 tirou o
+    // "Cadastros · " do subtítulo de Motoristas).
+    expect(tela.querySelector('.subtitulo')!.textContent!.trim()).toBe('Cadastros · Operadores');
+    expect(tela.querySelector('h1')!.textContent).toBe('Operadores');
     expect(texto()).not.toContain('dados de exemplo');
     // 011b: o contador "não podem dirigir" vem logo depois de "motoristas" (Rogério Campos).
-    expect(contadores()).toEqual(['31 motoristas', '1 não pode dirigir', '23 com CNH D', '8 com CNH E']);
-    expect(tela.querySelector('h2')!.textContent).toBe('Motoristas cadastrados');
-    expect(tela.querySelector('.total')!.textContent).toBe('31 motoristas');
+    expect(contadores()).toEqual(['31 operadores', '1 não pode dirigir', '23 com CNH D', '8 com CNH E']);
+    expect(tela.querySelector('h2')!.textContent).toBe('Operadores cadastrados');
+    expect(tela.querySelector('.total')!.textContent).toBe('31 operadores');
     expect(nomes()).toEqual([
       'Ademir Pereira',
       'Adriano Gomes',
@@ -149,12 +151,12 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const celulas = Array.from(tela.querySelectorAll('tbody tr td')).map((td) =>
       td.textContent!.trim(),
     );
-    expect(celulas).toEqual(['Rogério Campos', '(31) 90000-1009', 'D', '24/09/2012', '■Não pode dirigirexame toxicológico venceu em 05/10', '⋯']);
+    expect(celulas).toEqual(['Rogério Campos', 'Motorista', '(31) 90000-1009', 'D', '24/09/2012', '■Não pode dirigirexame toxicológico venceu em 05/10', '⋯']);
     expect(
       Array.from(tela.querySelectorAll('thead th')).map((th) =>
         th.textContent!.replace(/[↕↑↓]/g, '').trim(),
       ),
-    ).toEqual(['Nome', 'Telefone', 'CNH', 'Admissão', 'Situação', 'Ações']);
+    ).toEqual(['Nome', 'Cargo', 'Telefone', 'CNH', 'Admissão', 'Situação', 'Ações']);
     expect(texto()).not.toMatch(/CPF|\*\*\*/);
   });
 
@@ -165,8 +167,8 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const celulas = Array.from(tela.querySelectorAll('tbody tr td')).map((td) =>
       td.textContent!.trim(),
     );
-    expect(celulas.slice(0, 4)).toEqual(['Pessoa de Teste', '(31) 3333-4444', 'E', '—']);
-    expect(contadores()[0]).toBe('1 motorista');
+    expect(celulas.slice(0, 5)).toEqual(['Pessoa de Teste', '—', '(31) 3333-4444', 'E', '—']);
+    expect(contadores()[0]).toBe('1 operador');
   });
 
   it('CA-6: busca por nome sem acento e por telefone, com contadores atualizados', async () => {
@@ -175,17 +177,17 @@ describe('Lista de motoristas (demanda 013a)', () => {
     expect(nomes()).toEqual(['José Rezende']);
     await buscarPor('FERNAND');
     expect(nomes()).toEqual(['Fernando Martins', 'Leandro Fernandes']);
-    expect(contadores()).toEqual(['2 motoristas', '0 não podem dirigir', '2 com CNH D', '0 com CNH E']);
+    expect(contadores()).toEqual(['2 operadores', '0 não podem dirigir', '2 com CNH D', '0 com CNH E']);
     await buscarPor('1009');
     expect(nomes()).toEqual(['Rogério Campos']);
     await buscarPor('(31) 90000-1009');
     expect(nomes()).toEqual(['Rogério Campos']);
     await buscarPor('xyz');
-    expect(texto()).toContain('Nenhum motorista com esses filtros');
+    expect(texto()).toContain('Nenhum operador com esses filtros');
     botao('Limpar filtros', tela.querySelector('.sem-resultado')!).click();
     await atualizar();
     expect(tela.querySelector<HTMLInputElement>('input[type=search]')!.value).toBe('');
-    expect(tela.querySelector('.total')!.textContent).toBe('31 motoristas');
+    expect(tela.querySelector('.total')!.textContent).toBe('31 operadores');
   });
 
   it('CA-7: filtro CNH pelo chip e pelos contadores', async () => {
@@ -216,7 +218,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
       'Thiago Santos',
       'Valdir Machado',
     ]);
-    expect(tela.querySelector('.total')!.textContent).toBe('8 motoristas de 31');
+    expect(tela.querySelector('.total')!.textContent).toBe('8 operadores de 31');
     expect(tela.querySelector('.selo-filtros')!.textContent).toBe('1');
     expect(tela.querySelector('.filtro-ativo')!.textContent!.trim()).toBe('CNH: E×');
 
@@ -227,10 +229,10 @@ describe('Lista de motoristas (demanda 013a)', () => {
     expect(botao('23 com CNH D').classList).toContain('ativo');
     expect(botao('23 com CNH D').getAttribute('aria-pressed')).toBe('true');
     expect(nomes()).toHaveLength(12);
-    expect(tela.querySelector('.total')!.textContent).toBe('23 motoristas de 31');
-    botao('23 motoristas').click();
+    expect(tela.querySelector('.total')!.textContent).toBe('23 operadores de 31');
+    botao('23 operadores').click();
     await atualizar();
-    expect(tela.querySelector('.total')!.textContent).toBe('31 motoristas');
+    expect(tela.querySelector('.total')!.textContent).toBe('31 operadores');
   });
 
   it('CA-8: ordem com acento, por admissão (vazias no fim) e por CNH', async () => {
@@ -310,7 +312,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const helio = MOTORISTAS_DE_TESTE.find((m) => m.nome === 'Hélio Correia')!;
 
     tela.querySelector<HTMLElement>('tbody tr')!.click();
-    expect(router.navigate).toHaveBeenLastCalledWith(['/motoristas', helio.id]);
+    expect(router.navigate).toHaveBeenLastCalledWith(['/operadores', helio.id]);
 
     tela.querySelector<HTMLElement>('tbody tr')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(router.navigate).toHaveBeenCalledTimes(2);
@@ -322,7 +324,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
     const itens = Array.from(overlay().querySelectorAll<HTMLButtonElement>('[cdkmenuitem]'));
     expect(itens.map((b) => b.textContent!.trim())).toEqual(['Ver ficha']);
     itens[0].click();
-    expect(router.navigate).toHaveBeenLastCalledWith(['/motoristas', helio.id]);
+    expect(router.navigate).toHaveBeenLastCalledWith(['/operadores', helio.id]);
 
     // "Voltar": a lista é montada de novo e encontra a mesma busca, filtro, ordem e página.
     fixture.destroy();
@@ -335,13 +337,13 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('CA-11: empresa sem motoristas mostra o cartão vazio, sem contadores, busca nem botão', async () => {
     await montar([]);
-    expect(texto()).toContain('Nenhum motorista cadastrado ainda.');
+    expect(texto()).toContain('Nenhum operador cadastrado ainda.');
     expect(tela.querySelector('.icone-vazio svg')).not.toBeNull();
     expect(tela.querySelector('.contadores')).toBeNull();
     expect(tela.querySelector('input[type=search]')).toBeNull();
     expect(texto()).not.toContain('Vamos montar esta parte juntos');
     expect(texto()).not.toContain('Ver cadastro de ônibus');
-    expect(texto()).not.toContain('Novo motorista');
+    expect(texto()).not.toContain('Novo operador');
   });
 
   it('CA-12: esqueleto enquanto carrega; erro com "Tentar de novo", que repete a carga', async () => {
@@ -351,13 +353,14 @@ describe('Lista de motoristas (demanda 013a)', () => {
     pedido.error(new ProgressEvent('error'), { status: 0 });
     await atualizar();
     expect(texto()).toContain(
-      'Não foi possível carregar os motoristas. Verifique sua conexão e tente de novo.',
+      'Não foi possível carregar os operadores. Verifique sua conexão e tente de novo.',
     );
     botao('Tentar de novo').click();
     await atualizar();
     http.expectOne('/api/motoristas').flush(MOTORISTAS_DE_TESTE);
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
     await atualizar();
-    expect(contadores()[0]).toBe('31 motoristas');
+    expect(contadores()[0]).toBe('31 operadores');
   });
 
   it('CA-2: manutenção que chega por link direto vê "sem permissão" e a lista não é pedida', async () => {
@@ -373,7 +376,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
   it('RN-11: tráfego vê a lista', async () => {
     await configurar('trafego');
     await abrirTela();
-    expect(contadores()[0]).toBe('31 motoristas');
+    expect(contadores()[0]).toBe('31 operadores');
   });
 
   // ===== Demanda 013b =====
@@ -425,10 +428,10 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
   it('013b CA-1: desativado fica fora sem o filtro; com "Desativados", aparece esmaecido, com a nota', async () => {
     await montar(comLeandroDesativado());
-    expect(contadores()).toEqual(['30 motoristas', '1 não pode dirigir', '22 com CNH D', '8 com CNH E']);
-    expect(tela.querySelector('.total')!.textContent).toBe('30 motoristas');
+    expect(contadores()).toEqual(['30 operadores', '1 não pode dirigir', '22 com CNH D', '8 com CNH E']);
+    expect(tela.querySelector('.total')!.textContent).toBe('30 operadores');
     await buscarPor('leandro');
-    expect(texto()).toContain('Nenhum motorista com esses filtros');
+    expect(texto()).toContain('Nenhum operador com esses filtros');
     await buscarPor('');
     expect(tela.querySelector('tbody tr .situacao')!.textContent).toBe('✓Pode dirigir');
 
@@ -443,7 +446,7 @@ describe('Lista de motoristas (demanda 013a)', () => {
 
     // 011b: "Ativos" virou "Pode dirigir" e "Não pode dirigir".
     await marcarSituacao('Pode dirigir', 'Não pode dirigir');
-    expect(tela.querySelector('.total')!.textContent).toBe('31 motoristas de 31');
+    expect(tela.querySelector('.total')!.textContent).toBe('31 operadores de 31');
     expect(texto()).toContain('Mostrando 1–12 de 31');
   });
 
@@ -458,29 +461,30 @@ describe('Lista de motoristas (demanda 013a)', () => {
   it('013b CA-2/CA-26: diretor não vê "Novo motorista" e o "⋯" só tem "Ver ficha"', async () => {
     await configurar('diretor');
     await abrirTela(comLeandroDesativado());
-    expect(texto()).not.toContain('Novo motorista');
+    expect(texto()).not.toContain('Novo operador');
     expect(await itensDoMenu('Hélio Correia')).toEqual(['Ver ficha']);
   });
 
   it('013b CA-3: empresa sem motoristas mostra "Novo motorista" só para o administrador', async () => {
     await configurar('administrador');
     await abrirTela([]);
-    expect(texto()).toContain('Nenhum motorista cadastrado ainda.');
-    expect(botao('Novo motorista', tela.querySelector('.vazio')!)).toBeDefined();
+    expect(texto()).toContain('Nenhum operador cadastrado ainda.');
+    expect(botao('Novo operador', tela.querySelector('.vazio')!)).toBeDefined();
     fixture.destroy();
     TestBed.resetTestingModule();
     await configurar('diretor');
     await abrirTela([]);
-    expect(texto()).toContain('Nenhum motorista cadastrado ainda.');
-    expect(texto()).not.toContain('Novo motorista');
+    expect(texto()).toContain('Nenhum operador cadastrado ainda.');
+    expect(texto()).not.toContain('Novo operador');
   });
 
   it('013b CA-4: "Novo motorista" no cabeçalho abre o painel', async () => {
     await configurar('administrador');
     await abrirTela();
-    botao(/Novo motorista/, tela.querySelector('.cabecalho')!).click();
+    botao(/Novo operador/, tela.querySelector('.cabecalho')!).click();
     await atualizar();
-    expect(document.querySelector('#mv-titulo-painel')!.textContent).toBe('Novo motorista');
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
+    expect(document.querySelector('#mv-titulo-painel')!.textContent).toBe('Novo operador');
     (document.querySelector('mv-painel-do-motorista button.fechar') as HTMLButtonElement).click();
     await atualizar();
   });

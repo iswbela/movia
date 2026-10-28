@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { SessaoService } from '../nucleo/sessao';
 import { EstadoDaListaDeMotoristas } from './estado-da-lista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
-import { MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { CARGOS_DE_TESTE, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
 
 describe('Lista de motoristas aberta pelo Início (demanda 019a, RN-7)', () => {
   async function montar(situacao: string, antes: () => void = () => undefined) {
@@ -36,6 +36,7 @@ describe('Lista de motoristas aberta pelo Início (demanda 019a, RN-7)', () => {
     const fixture = TestBed.createComponent(ListaDeMotoristas);
     fixture.detectChanges();
     http.expectOne('/api/motoristas').flush(MOTORISTAS_DE_TESTE);
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

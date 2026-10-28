@@ -46,17 +46,32 @@ class MotoristasController {
 	static final String SO_ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
 
 	/**
+	 * O cargo do operador (051a, RN-7).
+	 * @param padrao {@code motorista}, {@code mecanico} ou nulo (cargo criado pelo cliente)
+	 */
+	record CargoDoOperador(UUID id, String nome, String padrao) {
+
+		static CargoDoOperador de(Cargo c) {
+			return c == null ? null : new CargoDoOperador(c.getId(), c.getNome(), c.getPadrao());
+		}
+
+	}
+
+	/**
 	 * Linha da lista: sem CPF nem CNH, nem mascarados (013a, RN-6).
 	 * @param situacaoDocumental calculada na leitura, nunca editada: "Não pode dirigir" quando algum
 	 * documento obrigatório venceu (011b, RN-2)
+	 * @param cnhCategoria nula para quem não é Motorista e não informou a CNH (051a, RN-6)
 	 */
 	record ItemDaLista(UUID id, String nome, String telefone, String cnhCategoria, LocalDate admissao, boolean ativo,
-			Instant desativadoEm, String motivoDesativacao, DocumentosDosDonos.SituacaoDocumental situacaoDocumental) {
+			Instant desativadoEm, String motivoDesativacao, DocumentosDosDonos.SituacaoDocumental situacaoDocumental,
+			CargoDoOperador cargo) {
 
-		static ItemDaLista de(Motorista m, DocumentosDosDonos.SituacaoDocumental situacao) {
+		static ItemDaLista de(Motorista m, DocumentosDosDonos.SituacaoDocumental situacao, Cargo cargo) {
 			return new ItemDaLista(m.getId(), m.getNome(), m.getTelefone(), m.getCnhCategoria(), m.getAdmissao(),
 					m.isAtivo(), m.getDesativadoEm(), ServicoDeMotoristas.rotuloDoMotivo(m.getMotivoDesativacao()),
-					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao);
+					situacao == null ? DocumentosDosDonos.SituacaoDocumental.VAZIA : situacao,
+					CargoDoOperador.de(cargo));
 		}
 
 	}
@@ -69,14 +84,14 @@ class MotoristasController {
 	record Ficha(UUID id, String nome, String cpfMascarado, String telefone, String cnhNumeroMascarado,
 			String cnhCategoria, LocalDate admissao, boolean ativo, Instant desativadoEm, String motivoDesativacao,
 			int versao, DocumentosDosDonos.SituacaoDocumental situacaoDocumental,
-			ServicoDeAusencias.DeHoje ausenciaHoje) {
+			ServicoDeAusencias.DeHoje ausenciaHoje, CargoDoOperador cargo) {
 
 		static Ficha de(Motorista m, DocumentosDosDonos.SituacaoDocumental situacao,
-				ServicoDeAusencias.DeHoje ausenciaHoje) {
+				ServicoDeAusencias.DeHoje ausenciaHoje, Cargo cargo) {
 			return new Ficha(m.getId(), m.getNome(), Motorista.mascararCpf(m.getCpf()), m.getTelefone(),
 					Motorista.mascararCnh(m.getCnhNumero()), m.getCnhCategoria(), m.getAdmissao(), m.isAtivo(),
 					m.getDesativadoEm(), ServicoDeMotoristas.rotuloDoMotivo(m.getMotivoDesativacao()), m.getVersao(),
-					situacao, ausenciaHoje);
+					situacao, ausenciaHoje, CargoDoOperador.de(cargo));
 		}
 
 	}
@@ -84,11 +99,12 @@ class MotoristasController {
 	record Valor(String valor) {
 	}
 
+	/** @param cargoId o cargo escolhido (051a, RN-5); ausente, mantém o atual */
 	record Edicao(int versao, String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
-			String admissao) {
+			String admissao, String cargoId) {
 
 		ServicoDeMotoristas.Dados dados() {
-			return new ServicoDeMotoristas.Dados(nome, cpf, telefone, cnhNumero, cnhCategoria, admissao);
+			return new ServicoDeMotoristas.Dados(nome, cpf, telefone, cnhNumero, cnhCategoria, admissao, cargoId);
 		}
 
 	}
@@ -102,10 +118,10 @@ class MotoristasController {
 	 * @param versao do cadastro que o painel abriu (só no editar)
 	 */
 	record Painel(Integer versao, String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
-			String admissao, List<LinhaDoPainel> documentos) {
+			String admissao, List<LinhaDoPainel> documentos, String cargoId) {
 
 		ServicoDeMotoristas.Dados dados() {
-			return new ServicoDeMotoristas.Dados(nome, cpf, telefone, cnhNumero, cnhCategoria, admissao);
+			return new ServicoDeMotoristas.Dados(nome, cpf, telefone, cnhNumero, cnhCategoria, admissao, cargoId);
 		}
 
 	}
@@ -141,7 +157,10 @@ class MotoristasController {
 		List<Motorista> todos = servico.listar();
 		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = documentos.situacoes(DonoTipo.MOTORISTA,
 				todos.stream().map(Motorista::getId).toList(), documentos.hoje());
-		return todos.stream().map(m -> ItemDaLista.de(m, situacoes.get(m.getId()))).toList();
+		Map<UUID, Cargo> cargos = servico.cargosPorId();
+		return todos.stream()
+			.map(m -> ItemDaLista.de(m, situacoes.get(m.getId()), cargos.get(m.getCargoId())))
+			.toList();
 	}
 
 	@GetMapping("/{id}")
@@ -222,8 +241,9 @@ class MotoristasController {
 
 	private Ficha comSituacao(Motorista m) {
 		return Ficha.de(m, documentos.situacao(DonoTipo.MOTORISTA, m.getId(), documentos.hoje()),
-				m.isAtivo() ? ausencias.deHoje(m.getId()) : null);
+				m.isAtivo() ? ausencias.deHoje(m.getId()) : null, servico.cargosPorId().get(m.getCargoId()));
 	}
+
 
 	/** Junta cada linha ao arquivo enviado na parte {@code arquivo.<tipoId>}, se houver. */
 	private static List<DocumentosDosDonos.LinhaDoCadastro> linhas(Painel painel, MultipartHttpServletRequest envio) {

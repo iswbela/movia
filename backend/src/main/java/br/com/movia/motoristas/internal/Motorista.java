@@ -42,12 +42,17 @@ class Motorista {
 	@Column(nullable = false)
 	private String telefone;
 
+	/** Só obrigatória para o cargo Motorista (051a, RN-6). */
 	@Sensivel
-	@Column(name = "cnh_numero", nullable = false)
+	@Column(name = "cnh_numero")
 	private String cnhNumero;
 
-	@Column(name = "cnh_categoria", nullable = false)
+	@Column(name = "cnh_categoria")
 	private String cnhCategoria;
+
+	/** O cargo (051a): do próprio cliente. Gravado sem cargo, o banco põe Motorista (V72). */
+	@Column(name = "cargo_id")
+	private UUID cargoId;
 
 	private LocalDate admissao;
 
@@ -66,8 +71,15 @@ class Motorista {
 	protected Motorista() {
 	}
 
+	/** Sem cargo: o banco grava o cargo Motorista (testes e importação antigos). */
 	Motorista(UUID empresaId, String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
 			LocalDate admissao) {
+		this(empresaId, null, nome, cpf, telefone, cnhNumero, cnhCategoria, admissao);
+	}
+
+	Motorista(UUID empresaId, UUID cargoId, String nome, String cpf, String telefone, String cnhNumero,
+			String cnhCategoria, LocalDate admissao) {
+		this.cargoId = cargoId;
 		this.id = UUID.randomUUID();
 		this.empresaId = empresaId;
 		this.nome = nome;
@@ -80,12 +92,13 @@ class Motorista {
 	}
 
 	/** Troca os dados editáveis e devolve quantos campos mudaram (CPF e CNH contam, sem valor). */
-	int atualizar(String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
+	int atualizar(UUID cargoId, String nome, String cpf, String telefone, String cnhNumero, String cnhCategoria,
 			LocalDate admissao) {
-		int mudancas = mudou(this.nome, nome) + mudou(this.cpf, cpf) + mudou(this.telefone, telefone)
-				+ mudou(this.cnhNumero, cnhNumero) + mudou(this.cnhCategoria, cnhCategoria)
-				+ mudou(this.admissao, admissao);
+		int mudancas = mudou(this.cargoId, cargoId) + mudou(this.nome, nome) + mudou(this.cpf, cpf)
+				+ mudou(this.telefone, telefone) + mudou(this.cnhNumero, cnhNumero)
+				+ mudou(this.cnhCategoria, cnhCategoria) + mudou(this.admissao, admissao);
 		if (mudancas > 0) {
+			this.cargoId = cargoId;
 			this.nome = nome;
 			this.cpf = cpf;
 			this.telefone = telefone;
@@ -117,8 +130,11 @@ class Motorista {
 		return "***." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-**";
 	}
 
-	/** Número da CNH com só os 4 últimos dígitos à vista: {@code *******4535}. */
+	/** Número da CNH com só os 4 últimos dígitos à vista: {@code *******4535}; sem CNH, nulo. */
 	static String mascararCnh(String cnh) {
+		if (cnh == null) {
+			return null;
+		}
 		return "*".repeat(cnh.length() - 4) + cnh.substring(cnh.length() - 4);
 	}
 
@@ -144,6 +160,10 @@ class Motorista {
 
 	String getCnhNumero() {
 		return cnhNumero;
+	}
+
+	UUID getCargoId() {
+		return cargoId;
 	}
 
 	String getCnhCategoria() {

@@ -84,7 +84,7 @@ describe('Casca do sistema', () => {
       'Alertas',
       'Ônibus',
       'Manutenção',
-      'Motoristas',
+      'Operadores',
       'Ponto',
       'Clientes e linhas',
       'Financeiro',
@@ -112,12 +112,12 @@ describe('Casca do sistema', () => {
 
   it('042 CA-1/RN-1: Ônibus, Manutenção, Motoristas e Clientes e linhas no primeiro nível, cada um com o seu ícone', async () => {
     await montar(DIRETOR);
-    const novos = ['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas'].map((r) => item(r));
+    const novos = ['Ônibus', 'Manutenção', 'Operadores', 'Clientes e linhas'].map((r) => item(r));
     expect(novos.map((e) => e.tagName)).toEqual(['A', 'A', 'A', 'A']);
     expect(novos.map((e) => e.getAttribute('href'))).toEqual([
       '/onibus',
       '/manutencao',
-      '/motoristas',
+      '/operadores',
       '/clientes',
     ]);
     for (const e of novos) {
@@ -232,7 +232,7 @@ describe('Casca do sistema', () => {
     expect(rotulosDe('manutencao')).toEqual(['Início', 'Operação', 'Alertas', 'Ônibus', 'Manutenção']);
     for (const perfil of ['diretor', 'administrativo', 'trafego']) {
       expect(rotulosDe(perfil)).toEqual(
-        expect.arrayContaining(['Ônibus', 'Manutenção', 'Motoristas', 'Clientes e linhas', 'Relatórios']),
+        expect.arrayContaining(['Ônibus', 'Manutenção', 'Operadores', 'Clientes e linhas', 'Relatórios']),
       );
       expect(rotulosDe(perfil)).not.toContain('Usuários');
       expect(rotulosDe(perfil)).not.toContain('Configurações');
@@ -658,7 +658,7 @@ describe('Casca do sistema', () => {
         'Alertas',
         'Ônibus',
         'Manutenção',
-        'Motoristas',
+        'Operadores',
         'Clientes e linhas',
         'Relatórios',
       ]);

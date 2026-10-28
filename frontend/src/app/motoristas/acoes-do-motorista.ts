@@ -7,12 +7,13 @@ import { AvisosService } from '../compartilhado/avisos';
 import { ConfiguracaoDaImportacao, linhasComErro } from '../importacao/importacao';
 import { ModalDeImportacao, ResultadoDaImportacao } from '../importacao/modal-de-importacao';
 import { TEXTOS_DA_IMPORTACAO_DE_MOTORISTAS } from './importacao-de-motoristas';
+import { ModalDeCargos } from './modal-de-cargos';
 import { ModalDesativarMotorista } from './modal-desativar-motorista';
 import { DadosDaFicha, MotoristaDaLista, MotoristasService } from './motorista';
 import { DadosDoPainel, PainelDoMotorista, ResultadoDoPainel } from './painel-do-motorista';
 
 /**
- * Ações do cadastro de motoristas, comuns à lista e à ficha (013b): abrem o painel ou o modal,
+ * Ações do cadastro de operadores, comuns à lista e à ficha (013b, 051a): abrem o painel ou o modal,
  * chamam a API e mostram o aviso. Cada uma devolve se algo mudou, para a tela recarregar.
  */
 @Injectable({ providedIn: 'root' })
@@ -29,7 +30,7 @@ export class AcoesDoMotorista {
     }
     this.avisos.mostrar({
       texto: `O cadastro de ${resultado.motorista.nome} foi salvo.`,
-      acao: { rotulo: 'Ver ficha', rota: ['/motoristas', resultado.motorista.id] },
+      acao: { rotulo: 'Ver ficha', rota: ['/operadores', resultado.motorista.id] },
     });
     return true;
   }
@@ -40,7 +41,7 @@ export class AcoesDoMotorista {
     try {
       ficha = 'versao' in motorista ? motorista : await firstValueFrom(this.servico.buscar(motorista.id));
     } catch {
-      this.avisos.mostrar({ texto: 'Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.' });
+      this.avisos.mostrar({ texto: 'Não foi possível carregar o operador. Verifique sua conexão e tente de novo.' });
       return false;
     }
     const resultado = await this.abrirPainel({ motorista: ficha });
@@ -120,6 +121,15 @@ export class AcoesDoMotorista {
     });
     aoImportar();
     return true;
+  }
+
+  /** Modal "Cargos" (051a, RN-4): devolve se algum cargo mudou, para a lista recarregar. */
+  async cargos(): Promise<boolean> {
+    const ref = this.dialogo.open<boolean>(ModalDeCargos, {
+      ariaLabelledBy: 'mv-titulo-cargos',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    return (await firstValueFrom(ref.closed)) === true;
   }
 
   private abrirPainel(dados: DadosDoPainel): Promise<ResultadoDoPainel | undefined> {

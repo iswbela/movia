@@ -45,6 +45,11 @@ class ProblemaDosMotoristas extends RuntimeException {
 		return new ProblemaDosMotoristas(HttpStatus.NOT_FOUND, "Ausência não encontrada.", Map.of());
 	}
 
+	/** O cargo excluído ou de outra empresa também cai aqui (051a, RN-10). */
+	static ProblemaDosMotoristas cargoNaoEncontrado() {
+		return new ProblemaDosMotoristas(HttpStatus.NOT_FOUND, "Cargo não encontrado.", Map.of());
+	}
+
 	static ProblemaDosMotoristas campoDesconhecido() {
 		return new ProblemaDosMotoristas(HttpStatus.NOT_FOUND, "Campo não encontrado.", Map.of());
 	}
