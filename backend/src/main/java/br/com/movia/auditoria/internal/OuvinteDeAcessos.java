@@ -40,7 +40,7 @@ class OuvinteDeAcessos {
 			case SAIDA -> Operacao.SAIDA;
 			case SESSAO_EXPIRADA -> Operacao.SESSAO_EXPIRADA;
 		};
-		Map<String, String> detalhe = acesso.perfil() == null ? Map.of() : Map.of("perfil", acesso.perfil().codigo());
+		Map<String, String> detalhe = acesso.perfis().isEmpty() ? Map.of() : Map.of("perfil", String.join(",", acesso.perfis()));
 		var registro = new GravadorDeHistorico.Registro(acesso.empresaId(), acesso.ocorridoEm(),
 				GravadorDeHistorico.Autor.usuario(acesso.usuarioId(), acesso.nomeDoUsuario(), acesso.adminDoSistema()), ENTIDADE,
 				acesso.usuarioId(), operacao, List.of(), detalhe, null);

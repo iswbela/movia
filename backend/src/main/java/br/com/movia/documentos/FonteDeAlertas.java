@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 
 /**
  * Outro módulo que põe alertas na tela de Alertas, no sino e no cartão do Início (017a: a manutenção,
@@ -35,10 +35,10 @@ public interface FonteDeAlertas {
 	List<Alerta> alertas(LocalDate hoje);
 
 	/**
-	 * Os alertas que o perfil vê (016c: a manutenção só vê os avisos de ônibus). Sem regra de perfil, os de
+	 * Os alertas que o acesso vê (016c: quem não vê operadores só vê os avisos de ônibus). Sem regra de acesso, os de
 	 * {@link #alertas(LocalDate)}, que a gestão inteira vê.
 	 */
-	default List<Alerta> alertas(Perfil perfil, LocalDate hoje) {
+	default List<Alerta> alertas(Acesso acesso, LocalDate hoje) {
 		return alertas(hoje);
 	}
 

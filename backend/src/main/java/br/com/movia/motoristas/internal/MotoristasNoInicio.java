@@ -13,7 +13,7 @@ import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.DonosComDocumentos;
 import br.com.movia.documentos.TextosDosDocumentos;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
 
@@ -37,10 +37,10 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		if (!perfis().contains(pedido.perfil())) {
+		if (!LugaresDoInicio.ve(exige(), pedido.acesso())) {
 			return Contribuicao.VAZIA;
 		}
-		List<Motorista> ativos = servico.listar().stream().filter(Motorista::isAtivo).toList();
+		List<Motorista> ativos = servico.listarQueDirigem();
 		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = documentos.situacoes(DonoTipo.MOTORISTA,
 				ativos.stream().map(Motorista::getId).toList(), pedido.hoje());
 		List<Item> itens = new ArrayList<>();
@@ -52,7 +52,7 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 								+ TextosDosDocumentos.vencidos(s.vencidos(), pedido.foraDoSistema()) + ".",
 						Severidade.BLOQUEANTE, "Ver documentos",
 						"/motoristas/" + m.getId() + "?aba=documentos", s.vencidos().getFirst().validade(),
-						perfis(), List.of(m.getNome()), "motorista-" + m.getId(), m.getNome() + " não pode dirigir"));
+						exige(), List.of(m.getNome()), "motorista-" + m.getId(), m.getNome() + " não pode dirigir"));
 			}
 		}
 		return new Contribuicao(List.of(), itens);
@@ -66,13 +66,14 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 	@Override
 	public Map<UUID, String> ativos() {
 		Map<UUID, String> ativos = new LinkedHashMap<>();
-		servico.listar().stream().filter(Motorista::isAtivo).forEach(m -> ativos.put(m.getId(), m.getNome()));
+		// Alertas de documento só de quem tem o cargo Motorista (051b, RN-3).
+		servico.listarQueDirigem().forEach(m -> ativos.put(m.getId(), m.getNome()));
 		return ativos;
 	}
 
-	/** Quem vê motoristas (o mesmo do {@code MotoristasController}): a gestão sem a manutenção. */
+	/** Quem vê motoristas (o mesmo do {@code MotoristasController}): quem tem {@code acessar_operadores}. */
 	@Override
-	public Set<Perfil> perfis() {
+	public Set<Permissao> exige() {
 		return LugaresDoInicio.SEM_MANUTENCAO;
 	}
 

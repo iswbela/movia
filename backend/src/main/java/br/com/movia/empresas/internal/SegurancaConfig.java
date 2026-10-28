@@ -26,11 +26,12 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.AcessosDaEmpresa;
 
 /**
  * Sessão no servidor com cookie HttpOnly (ADR-017), proteção CSRF para o frontend (cookie
- * XSRF-TOKEN lido pelo Angular), CORS só para a origem configurada e autorização por perfil.
+ * XSRF-TOKEN lido pelo Angular), CORS só para a origem configurada e autorização por permissão (demanda 050a): as
+ * permissões de quem está na sessão são lidas do banco a cada requisição, antes da autorização.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ConfiguracaoDeSessao.class)
@@ -46,7 +47,7 @@ class SegurancaConfig {
 
 	/**
 	 * Papel da sessão de um admin do sistema dentro de uma empresa (demanda 046): só ele abre os clientes e os
-	 * admins do sistema. Vem junto do perfil administrador, que ele recebe em toda empresa (007, RN-3).
+	 * admins do sistema. Vem junto das permissões do perfil Administrador, que ele tem em toda empresa (050a, RN-7).
 	 */
 	static final String PAPEL_ADMIN_DO_SISTEMA = "ROLE_ADMIN_DO_SISTEMA";
 
@@ -55,7 +56,7 @@ class SegurancaConfig {
 
 	@Bean
 	SecurityFilterChain seguranca(HttpSecurity http, RespostasDeSeguranca respostas,
-			SecurityContextRepository contextos) throws Exception {
+			SecurityContextRepository contextos, AcessosDaEmpresa acessos) throws Exception {
 		// O CORS usa o bean corsConfigurationSource abaixo.
 		http.cors(Customizer.withDefaults())
 			.csrf(c -> c.spa())
@@ -73,9 +74,12 @@ class SegurancaConfig {
 				.requestMatchers(HttpMethod.GET, "/api/publico/resumos/*").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/sessao/senha").hasRole("SENHA_PROVISORIA")
 				.requestMatchers("/api/sessao", "/api/sessao/**").hasRole("AUTENTICADO")
-				.requestMatchers("/api/**").hasAnyRole(Perfil.papeisDaGestao())
+				// A gestão: quem tem um perfil que entra nela (Motorista e Cliente, da fase 2, não entram). Cada rota
+				// pede, além disso, a permissão dela no @PreAuthorize (050a).
+				.requestMatchers("/api/**").hasAuthority(Autoridades.PAPEL_GESTAO)
 				.anyRequest().denyAll())
 			.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+			.addFilterBefore(new AcessoDaRequisicaoFilter(acessos), AuthorizationFilter.class)
 			.addFilterAfter(new ContextoDaEmpresaFilter(), AuthorizationFilter.class);
 		return http.build();
 	}

@@ -19,7 +19,6 @@ import {
 } from './textos-do-aviso';
 
 /** Quem troca a escala (016c RN-17): só para eles as linhas "Trocar" e "Avisar" aparecem, mesmo apagadas. */
-const TROCAM = ['administrador', 'diretor', 'trafego'];
 
 /**
  * A "Solução sugerida" como no design (041, RN-5 a RN-8): o aviso laranja, os cartões "Viagens afetadas hoje"
@@ -34,7 +33,6 @@ const TROCAM = ['administrador', 'diretor', 'trafego'];
   styleUrl: './solucao-sugerida.scss',
 })
 export class SolucaoSugerida {
-  private readonly perfil = inject(SessaoService).sessao()?.perfil?.codigo ?? '';
 
   readonly estado = input.required<'carregando' | 'pronto' | 'erro'>();
   readonly solucao = input<Solucao | null>(null);
@@ -50,7 +48,8 @@ export class SolucaoSugerida {
   readonly mudouOApto = output<number>();
   readonly tentarDeNovo = output<void>();
 
-  protected readonly trocam = TROCAM.includes(this.perfil);
+  /** Quem troca a escala (`alterar_escala`, 050a) marca "Trocar" e os avisos (RN-17). */
+  protected readonly trocam = inject(SessaoService).pode('alterar_escala');
   protected readonly noComeco = noComeco;
 
   /** Conserto rápido com "Trocar" desmarcada: o cartão mostra o ✓ verde no lugar da lista (RN-6). */

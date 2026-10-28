@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 /** Um ponto de embarque com as coordenadas da 014b (nulas quando a massa não tem). */
 export interface PontoNoMapa {
@@ -154,16 +155,9 @@ export class MapaService {
   }
 }
 
-/** Quem vê o Mapa (025, RN-5): a manutenção, o motorista e o cliente não veem. */
-export const VEEM_O_MAPA: readonly string[] = [
-  'administrador',
-  'diretor',
-  'administrativo',
-  'trafego',
-];
-
-export function podeVerOMapa(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_O_MAPA.includes(perfil);
+/** Quem vê o Mapa (025, RN-5): quem tem `acessar_mapa` (050a); a manutenção não. */
+export function podeVerOMapa(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_mapa');
 }
 
 /** "Praça do Eldorado · 75 min antes da chegada"; a portaria vira "… · Chegada". */

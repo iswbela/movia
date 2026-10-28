@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 /** As 3 abas da lista (018a, RN-4): antes de hoje, hoje e depois de hoje. */
 export type Aba = 'aconteceram' | 'hoje' | 'marcadas';
@@ -310,22 +311,10 @@ export class ViagensService {
   }
 }
 
-/** Quem vê Viagens (018a, RN-6): a manutenção, o motorista e o cliente não veem. */
-export const VEEM_VIAGENS: readonly string[] = [
-  'administrador',
-  'diretor',
-  'administrativo',
-  'trafego',
-];
-
-export function podeVerViagens(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_VIAGENS.includes(perfil);
+/** Quem vê Viagens (018a, RN-6): quem tem `acessar_viagens` (050a); a manutenção não. */
+export function podeVerViagens(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_viagens');
 }
-
-/** Quem cancela, desfaz, marca como não realizada e exclui a marcada (018b, RN-16). */
-const ALTERAM_VIAGENS: readonly string[] = ['administrador', 'diretor', 'trafego'];
-/** Quem exclui a viagem que já aconteceu (018b, RN-16). */
-const EXCLUEM_A_QUE_ACONTECEU: readonly string[] = ['administrador', 'diretor'];
 
 /** O que o "⋯" e o painel mostram para a viagem e o perfil (018b, RN-1, RN-2, RN-13 e RN-16). */
 export interface AcoesDaViagem {
@@ -344,9 +333,10 @@ export const SEM_ACOES: AcoesDaViagem = { cancelar: false, naoRealizada: false, 
 export function acoesDaViagem(
   v: Pick<ResumoDaViagem, 'status' | 'data'>,
   hoje: string,
-  perfil: string | undefined,
+  permissoes: Permissoes,
 ): AcoesDaViagem {
-  if (!perfil || !ALTERAM_VIAGENS.includes(perfil)) {
+  // Quem cancela, desfaz, marca como não realizada e exclui a marcada (018b, RN-16): `alterar_viagens` (050a).
+  if (!tem(permissoes, 'alterar_viagens')) {
     return SEM_ACOES;
   }
   const marcada = v.status === 'programada' && v.data >= hoje;
@@ -355,14 +345,15 @@ export function acoesDaViagem(
     v.status === 'programada' || v.status === 'concluida' || v.status === 'nao_realizada';
   let excluir: AcoesDaViagem['excluir'] = null;
   if (podeExcluir) {
-    excluir = marcada ? 'marcada' : EXCLUEM_A_QUE_ACONTECEU.includes(perfil) ? 'aconteceu' : null;
+    // A que já aconteceu (018b, RN-16): `excluir_viagens_realizadas` (050a; o diretor e o Administrador).
+    excluir = marcada ? 'marcada' : tem(permissoes, 'excluir_viagens_realizadas') ? 'aconteceu' : null;
   }
   return { cancelar: marcada, naoRealizada, excluir };
 }
 
-/** Quem cria a viagem, edita a marcada e corrige a concluída (018d, RN-15). */
-export function podeCriarViagem(perfil: string | undefined): boolean {
-  return !!perfil && ALTERAM_VIAGENS.includes(perfil);
+/** Quem cria a viagem, edita a marcada e corrige a concluída (018d, RN-15): `alterar_viagens` (050a). */
+export function podeCriarViagem(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'alterar_viagens');
 }
 
 /**
@@ -372,9 +363,9 @@ export function podeCriarViagem(perfil: string | undefined): boolean {
 export function edicaoDaViagem(
   v: Pick<ResumoDaViagem, 'status' | 'data'>,
   hoje: string,
-  perfil: string | undefined,
+  permissoes: Permissoes,
 ): 'editar' | 'corrigir' | null {
-  if (!podeCriarViagem(perfil)) {
+  if (!podeCriarViagem(permissoes)) {
     return null;
   }
   if (v.status === 'programada' && v.data >= hoje) {

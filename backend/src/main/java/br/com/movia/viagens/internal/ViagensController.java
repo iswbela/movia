@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.viagens.DisponibilidadeParaViagens;
 import br.com.movia.viagens.EdicaoDeViagens;
@@ -36,10 +37,10 @@ import br.com.movia.viagens.ViagensDaEmpresa;
  */
 @RestController
 @RequestMapping("/api/viagens")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+@PreAuthorize(Pode.ACESSAR_VIAGENS)
 class ViagensController {
 
-	private static final String QUEM_ALTERA = "hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')";
+	private static final String QUEM_ALTERA = Pode.ALTERAR_VIAGENS;
 
 	/** @param cienteDaMedicao marcou "Estou ciente" no aviso de medição já enviada (RN-15) */
 	record PedidoDaAcao(String motivo, Boolean cienteDaMedicao) {

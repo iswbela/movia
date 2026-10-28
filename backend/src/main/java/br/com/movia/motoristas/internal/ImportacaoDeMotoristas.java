@@ -24,7 +24,8 @@ import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DocumentosDosDonos.LinhaDoCadastro;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.TextosDosDocumentos;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.importacao.Celula;
 import br.com.movia.importacao.ImportadorDePlanilha;
 import br.com.movia.importacao.ValoresDaPlanilha;
@@ -88,10 +89,10 @@ class ImportacaoDeMotoristas implements ImportadorDePlanilha {
 		return "motoristas";
 	}
 
-	/** Como cadastrar motorista: só o administrador (013b, RN-23); o admin do sistema entra com esse perfil. */
+	/** Quem tem {@code importar_planilhas} (050a; antes, só o administrador, 013b RN-23). */
 	@Override
-	public boolean podeImportar(Perfil perfil) {
-		return perfil == Perfil.ADMINISTRADOR;
+	public boolean podeImportar(Acesso acesso) {
+		return acesso.pode(Permissao.IMPORTAR_PLANILHAS);
 	}
 
 	@Override

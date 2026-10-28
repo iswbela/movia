@@ -181,6 +181,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - retirar a marca vale a partir da próxima entrada; para cortar na hora, apagam-se as sessões do usuário (README);
   - um dia, com mais gente no suporte, a marca pode ganhar tela própria, com histórico (P-3 da 007).
 - **Revista pela ADR-037 (22/10/2026, demanda 046):** a marca passou a ser dada e retirada pela tela dos admins do sistema, só por quem já a tem, com registro de quem e quando.
+- **Revista pela ADR-040 (28/10/2026, demanda 050a):** na empresa, o admin do sistema não entra mais "com o perfil administrador": a marca dá as permissões do perfil Administrador (todo o catálogo) e a Plataforma, sem vínculo.
 
 ## ADR-022 — Tentativas de login em tabela global fechada
 > **Revista pela ADR-023 (021-b):** o resumo passou a ser HMAC-SHA256 com segredo, as funções mudaram de assinatura, entrou a janela de 24 horas e a liberação antes do prazo passou a ser pelo procedimento de `docs/suporte.md`. O que segue é o registro da 021.
@@ -558,3 +559,19 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - o banco gratuito do Render expira em 30 dias; até lá a demonstração precisa ir para o Railway ou para um banco pago;
   - levar dados de verdade entre bancos exige um usuário com `BYPASSRLS` (as tabelas têm `FORCE ROW LEVEL SECURITY`).
 - **Atualização (27/10/2026, demanda 049):** a Isabela não quer usuários do seed na hospedagem: as pessoas são cadastradas pela tela, como se fossem reais. A implantação sobe **sem perfil** (nenhum dado do seed, nem a HML da ADR-038) e o primeiro acesso sai do `infra/postgres/primeiro-acesso.sql`, rodado uma vez com o papel dono: o primeiro admin do sistema, com senha provisória (troca obrigatória no primeiro login), a marca registrada por ele mesmo em `admin_do_sistema_registro` e a primeira empresa (`HML · Homologação` por padrão) criada por `movia.criar_empresa`, como na Plataforma. Se já existe um admin do sistema, o script não muda nada. Revê o item **Demonstração** acima.
+
+## ADR-040 — Permissões no lugar dos perfis fixos: catálogo no código, perfis por empresa
+- **Contexto:** até a 050a, o perfil era um valor fixo do vínculo (`administrador`, `diretor`, `administrativo`, `trafego`, `manutencao`, `motorista`, `cliente`), um por empresa, e quem podia o quê estava escrito no código (cerca de 100 `hasAnyRole` e regras por perfil nos serviços e no frontend). A Isabela pediu permissões granulares, perfis montados com elas, vários perfis por pessoa e a migração sem ninguém perder acesso (pacote 050).
+- **Decisão (28/10/2026, demanda 050a):**
+  - **Catálogo no código:** as permissões são um enum (`br.com.movia.empresas.Permissao`, espelhado em `frontend/src/app/nucleo/permissoes.ts`), cada uma ligada a uma funcionalidade. Uma permissão só existe se o código a confere; a tela não cria permissão.
+  - **Perfis por empresa:** `movia.perfil`, `movia.perfil_permissao` e `movia.vinculo_perfil`, com `empresa_id` e RLS forçado como toda tabela de negócio. Toda empresa nasce com os 7 perfis padrão (gatilho na criação da empresa, função `criar_perfis_padrao`), com as permissões que reproduzem o acesso de antes. Os códigos dos perfis padrão não mudam: o "Para" dos avisos usa `manutencao` e `trafego`.
+  - **Vários perfis por vínculo, nunca zero:** as permissões efetivas são a **união** das permissões dos perfis. Um gatilho adiado recusa, no fim da transação, o vínculo sem perfil.
+  - **Administrador calculado:** o perfil Administrador não guarda lista; tem todo o catálogo, e uma permissão nova chega a ele sozinha. Usuários e Configurações não são permissões: só o Administrador e o admin do sistema os veem.
+  - **Admin do sistema:** revê a ADR-021 no ponto "entra com o perfil administrador": a marca dá, em qualquer empresa ativa, as permissões do Administrador mais a Plataforma, sem vínculo e sem perfil.
+  - **Lidas a cada requisição:** a sessão guarda só quem é e a empresa; um filtro antes da autorização lê do banco os perfis e as permissões e monta as autoridades do Spring Security (`ROLE_GESTAO`, uma autoridade por permissão, `ROLE_ADMINISTRADOR`, `ROLE_ADMIN_DO_SISTEMA`). Os controladores usam as constantes `Pode.*` (`hasAuthority('gerar_os')`). Assim, tirar uma permissão de um perfil vale na próxima requisição (050b, RN-7), sem sair e entrar.
+  - **Matriz de acesso:** `backend/src/test/resources/permissoes/matriz-de-acesso.txt`, gerada com o código de antes da 050a, guarda para cada rota da API e cada perfil padrão (e o admin do sistema) se a rota é liberada; o `MatrizDeAcessoTest` exige o mesmo resultado.
+- **Consequências:**
+  - uma consulta a mais por requisição autenticada (os perfis do vínculo e as permissões, no contexto da empresa);
+  - a migração encerrou as sessões abertas (o retrato da sessão mudou);
+  - a fotografia do resumo diário passou a ser por conjunto de permissões, não por perfil;
+  - a 050b monta perfis pela tela; a 050e limita as permissões pelo plano (plano ∩ perfis).

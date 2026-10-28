@@ -97,7 +97,7 @@ class ServicoDeImportacao {
 		if (importador == null) {
 			throw ProblemaDaImportacao.naoEncontrada();
 		}
-		boolean pode = UsuarioLogado.atual().map(u -> u.perfil() != null && importador.podeImportar(u.perfil()))
+		boolean pode = UsuarioLogado.atual().map(u -> importador.podeImportar(u.acesso()))
 			.orElse(false);
 		if (!pode) {
 			throw new AccessDeniedException("Perfil sem permissão para importar " + oQue);

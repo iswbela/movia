@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { menuDoPerfil } from '../casca/menu';
+import { menuDoAcesso } from '../casca/menu';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { EspelhoDoPonto } from './espelho-do-ponto';
@@ -21,6 +21,7 @@ import {
   regua,
   tituloDoMes,
 } from './ponto-api';
+import { acessoDeTeste, acessoDoMenu } from '../nucleo/permissoes-de-teste';
 
 /** 23/10/2026 em São Paulo. */
 const AGORA = new Date('2026-10-23T12:00:00Z');
@@ -29,7 +30,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' },
+    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -206,7 +207,7 @@ describe('Contas do Ponto (demanda 047a)', () => {
   });
 
   it('CA-8: o item "Ponto" fica logo abaixo de Operadores (051a), e o tráfego não o vê', () => {
-    const rotulos = (perfil: string) => menuDoPerfil(perfil).map((i) => i.rotulo);
+    const rotulos = (perfil: string) => menuDoAcesso(acessoDoMenu(perfil)).map((i) => i.rotulo);
     for (const perfil of ['administrador', 'administrativo', 'diretor']) {
       const r = rotulos(perfil);
       expect(r[r.indexOf('Operadores') + 1]).toBe('Ponto');
@@ -438,6 +439,28 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
     await atualizar();
     expect(texto(document.querySelector('.modal'))).toContain(
       'O arquivo trouxe 44 batidas do CPF ***.***.*89-00, que não está no cadastro de motoristas.',
+    );
+  });
+
+  it('051b RN-5: o CPF de um operador com outro cargo tem o aviso próprio', async () => {
+    await abrirSetembro('administrativo', {
+      ...SETEMBRO,
+      ultimaImportacao: {
+        ...SETEMBRO.ultimaImportacao!,
+        naoReconhecidos: [
+          { cpf: '***.***.*89-00', batidas: 44, outroCargo: false },
+          { cpf: '***.***.*47-25', batidas: 2, outroCargo: true },
+        ],
+      },
+    });
+    botao('2 CPFs não reconhecidos')!.click();
+    await atualizar();
+    const modal = texto(document.querySelector('.modal'));
+    expect(modal).toContain(
+      'O arquivo trouxe 44 batidas do CPF ***.***.*89-00, que não está no cadastro de motoristas.',
+    );
+    expect(modal).toContain(
+      'O arquivo trouxe 2 batidas do CPF ***.***.*47-25, que não é de um motorista do cadastro. Elas não foram gravadas.',
     );
   });
 

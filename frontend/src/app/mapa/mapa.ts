@@ -72,7 +72,7 @@ export class Mapa implements OnDestroy {
   protected readonly corDaSituacao = corDaSituacao;
 
   protected readonly permitido = computed(() =>
-    podeVerOMapa(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerOMapa(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly dados = signal<MapaDaEmpresa | null>(null);

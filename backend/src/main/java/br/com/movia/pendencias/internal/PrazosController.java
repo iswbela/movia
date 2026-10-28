@@ -11,8 +11,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.documentos.PrazosDosAlertas;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.pendencias.internal.ServicoDePendencias.Pendencia;
 
@@ -22,7 +23,7 @@ import br.com.movia.pendencias.internal.ServicoDePendencias.Pendencia;
  * prazo, para o painel (RN-13). Os 5 perfis da gestão leem; motorista e cliente recebem 403.
  */
 @RestController
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO', 'MANUTENCAO')")
+@PreAuthorize(Pode.ACESSAR_ALERTAS)
 class PrazosController {
 
 	static final String EM_DIA_AGORA = "Em dia agora. Este prazo será encerrado na próxima conferência.";
@@ -71,7 +72,7 @@ class PrazosController {
 	}
 
 	@PostMapping("/api/prazos/conferencia")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR')")
+	@PreAuthorize(Pode.CONFERIR_PRAZOS)
 	Conferida conferir() {
 		ConferenciaDePrazos.Resultado r = conferencia.pedir(sessao());
 		if (!r.concluida()) {
@@ -111,7 +112,7 @@ class PrazosController {
 	}
 
 	static boolean podeConferir(UsuarioLogado quem) {
-		return quem.perfil() == Perfil.ADMINISTRADOR || quem.perfil() == Perfil.DIRETOR;
+		return quem.pode(Permissao.CONFERIR_PRAZOS);
 	}
 
 	private static UsuarioLogado sessao() {

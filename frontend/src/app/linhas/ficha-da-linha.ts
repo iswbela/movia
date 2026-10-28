@@ -76,10 +76,10 @@ export class FichaDaLinha implements OnInit {
   private readonly avisos = inject(AvisosService);
 
   protected readonly permitido = computed(() =>
-    podeVerContratos(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerContratos(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly podeEditar = computed(() =>
-    podeEditarLinhas(this.sessaoService.sessao()?.perfil?.codigo),
+    podeEditarLinhas(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>(
     'carregando',

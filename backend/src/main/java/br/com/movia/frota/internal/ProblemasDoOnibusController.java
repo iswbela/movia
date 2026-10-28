@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.empresas.UsuarioLogado;
 
 /**
@@ -28,9 +29,9 @@ class ProblemasDoOnibusController {
 	}
 
 	@GetMapping("/{id}/problemas")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO', 'MANUTENCAO')")
+	@PreAuthorize(Pode.ACESSAR_ONIBUS)
 	List<ProblemasDoOnibus.Problema> problemas(@PathVariable UUID id) {
-		return problemas.doOnibus(servico.buscar(id).getId(), UsuarioLogado.atual().orElseThrow().perfil());
+		return problemas.doOnibus(servico.buscar(id).getId(), UsuarioLogado.atual().orElseThrow().acesso());
 	}
 
 }

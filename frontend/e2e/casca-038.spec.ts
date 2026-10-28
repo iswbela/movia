@@ -142,14 +142,14 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     await expect(page.locator('#mv-titulo-avisar')).toBeVisible();
   });
 
-  test('CA-4: a administradora vê "MB", "Marcela Bastos" e "Admin da empresa"', async ({
+  test('CA-4: a administradora vê "MB", "Marcela Bastos" e "Administrador"', async ({
     page,
   }) => {
     await entrar(page, 'marcela.bastos@exemplo.com.br');
     const usuario = page.locator('header button.usuario');
     await expect(usuario.locator('.avatar')).toHaveText('MB');
     await expect(usuario.locator('.usuario-nome')).toHaveText('Marcela Bastos');
-    await expect(usuario.locator('.usuario-perfil')).toHaveText('Admin da empresa');
+    await expect(usuario.locator('.usuario-perfil')).toHaveText('Administrador');
     await usuario.click();
     await expect(page.locator('.menu-empresa')).toContainText('HML · Homologação');
     await page.getByRole('menuitem', { name: 'Sair' }).click();

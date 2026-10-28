@@ -64,7 +64,7 @@ test('008 CA-1 e CA-3 (042 CA-2): a Marcela abre Usuários, depois do separador,
   for (const [nome, perfil] of [
     ['Edson Pires', 'Manutenção'],
     ['Júlio Ramos', 'Tráfego'],
-    ['Marcela Bastos', 'Admin da empresa'],
+    ['Marcela Bastos', 'Administrador'],
     ['Patrícia Moura', 'Administrativo'],
     ['Renata Duarte', 'Cliente'],
     ['Sr. Lessa', 'Diretor'],

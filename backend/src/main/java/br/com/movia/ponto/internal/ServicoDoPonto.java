@@ -50,7 +50,10 @@ class ServicoDoPonto {
 	/** Dias antes e depois do mês lidos para achar as jornadas que passam da meia-noite. */
 	private static final int MARGEM = 2;
 
-	record NaoReconhecido(String cpf, int batidas) {
+	/**
+	 * @param outroCargo o CPF é de um operador do cadastro com outro cargo, e não de um motorista (051b, RN-5)
+	 */
+	record NaoReconhecido(String cpf, int batidas, boolean outroCargo) {
 	}
 
 	/**
@@ -635,8 +638,18 @@ class ServicoDoPonto {
 	 */
 	private Conferencia conferir(LeitorDeAfd.Arquivo afd) {
 		Map<YearMonth, Boolean> fechado = new HashMap<>();
+		// Só as batidas de quem tem o cargo Motorista são gravadas; as do CPF de outro cargo entram como não
+		// reconhecidas, com o aviso próprio (051b, RN-5).
 		Map<String, UUID> porCpf = new HashMap<>();
-		motoristas(null).forEach(m -> porCpf.put(m.cpf(), m.id()));
+		Set<String> outrosCargos = new HashSet<>();
+		jdbc.sql("select id, cpf, movia.dirige(cargo_id) as dirige from movia.motorista").query(rs -> {
+			if (rs.getBoolean("dirige")) {
+				porCpf.put(rs.getString("cpf"), rs.getObject("id", UUID.class));
+			}
+			else {
+				outrosCargos.add(LeitorDeAfd.mascarar(rs.getString("cpf")));
+			}
+		});
 		Set<Long> gravados = new HashSet<>(jdbc.sql("select nsr from movia.ponto_batida where relogio_serie = ?")
 			.param(afd.serie())
 			.query(Long.class)
@@ -664,7 +677,7 @@ class ServicoDoPonto {
 		}
 		List<NaoReconhecido> lista = desconhecidos.entrySet()
 			.stream()
-			.map(e -> new NaoReconhecido(e.getKey(), e.getValue()))
+			.map(e -> new NaoReconhecido(e.getKey(), e.getValue(), outrosCargos.contains(e.getKey())))
 			.toList();
 		return new Conferencia(novas, repetidas, naoReconhecidas, lista, emMesFechado);
 	}
@@ -686,9 +699,17 @@ class ServicoDoPonto {
 
 	// --- Leituras ---
 
+	/**
+	 * Os motoristas do Ponto: quem tem o cargo Motorista e, para o passado não mudar (051b, RN-2), quem já tem batida
+	 * ou ajuste gravado, mesmo que tenha deixado de ser Motorista.
+	 */
 	private List<Motorista> motoristas(UUID id) {
-		String sql = "select id, nome, cpf from movia.motorista" + (id == null ? "" : " where id = :id")
-				+ " order by nome";
+		String sql = """
+				select m.id, m.nome, m.cpf from movia.motorista m
+				 where (movia.dirige(m.cargo_id)
+				        or exists (select 1 from movia.ponto_batida b where b.motorista_id = m.id)
+				        or exists (select 1 from movia.ponto_ajuste a where a.motorista_id = m.id))"""
+				+ (id == null ? "" : " and m.id = :id") + " order by m.nome";
 		JdbcClient.StatementSpec spec = jdbc.sql(sql);
 		if (id != null) {
 			spec = spec.param("id", id);
@@ -809,11 +830,12 @@ class ServicoDoPonto {
 
 	private List<NaoReconhecido> naoReconhecidos(UUID importacao) {
 		return jdbc.sql("""
-				select x->>'cpf' as cpf, (x->>'batidas')::int as batidas
+				select x->>'cpf' as cpf, (x->>'batidas')::int as batidas,
+				       coalesce((x->>'outroCargo')::boolean, false) as outro_cargo
 				  from movia.ponto_importacao i, jsonb_array_elements(i.nao_reconhecidos) x
 				 where i.id = ?""")
 			.param(importacao)
-			.query((rs, i) -> new NaoReconhecido(rs.getString("cpf"), rs.getInt("batidas")))
+			.query((rs, i) -> new NaoReconhecido(rs.getString("cpf"), rs.getInt("batidas"), rs.getBoolean("outro_cargo")))
 			.list();
 	}
 
@@ -918,7 +940,8 @@ class ServicoDoPonto {
 			if (i > 0) {
 				s.append(',');
 			}
-			s.append("{\"cpf\":\"").append(n.cpf()).append("\",\"batidas\":").append(n.batidas()).append('}');
+			s.append("{\"cpf\":\"").append(n.cpf()).append("\",\"batidas\":").append(n.batidas());
+			s.append(",\"outroCargo\":").append(n.outroCargo()).append('}');
 		}
 		return s.append(']').toString();
 	}

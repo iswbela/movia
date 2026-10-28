@@ -3,11 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { Sessao, SessaoService } from './sessao';
+import { acessoDeTeste } from './permissoes-de-teste';
 
 const DIRETOR: Sessao = {
   usuario: { nome: 'Sr. Lessa' },
   empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-  perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+  perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
   empresas: [],
   contato: null,
 };

@@ -2,6 +2,8 @@ import { HttpClient, HttpErrorResponse, HttpXsrfTokenExtractor } from '@angular/
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
 
+import { Permissao, tem } from './permissoes';
+
 export interface OpcaoDeEmpresa {
   id: string;
   codigo: string;
@@ -11,7 +13,18 @@ export interface OpcaoDeEmpresa {
 export interface Sessao {
   usuario: { nome: string };
   empresa: OpcaoDeEmpresa | null;
+  /**
+   * O perfil como antes da 050a: `codigo` é o do primeiro perfil (o do admin do sistema é "administrador"),
+   * `rotulo` é o do topo (os perfis separados por " · ", ou "Admin do sistema"), `acessaGestao` diz se entra na
+   * gestão (Motorista e Cliente não entram).
+   */
   perfil: { codigo: string; rotulo: string; acessaGestao: boolean } | null;
+  /** Os perfis da pessoa na empresa (050a, RN-9). */
+  perfis?: { codigo: string; rotulo: string }[];
+  /** As permissões efetivas na empresa (050a, RN-9): menu, botões e ações seguem elas. */
+  permissoes?: string[];
+  /** Tem o perfil Administrador, ou é admin do sistema: vê Usuários e Configurações (050a, RN-3). */
+  administrador?: boolean;
   empresas: OpcaoDeEmpresa[];
   contato: string | null;
   /** Id do logo atual da empresa (035, RN-6); null ou ausente sem logo: o menu mostra o selo com o código. */
@@ -67,13 +80,21 @@ export class SessaoService {
   readonly sessao = this.estado.asReadonly();
   readonly temEmpresa = computed(() => !!this.estado()?.empresa);
   /**
-   * Administradores (o da empresa e o do sistema, que entra com o perfil administrador) cadastram,
-   * editam, desativam e reativam (demanda 006). Os demais perfis da gestão só consultam.
+   * Tem o perfil Administrador na empresa, ou é admin do sistema (050a, RN-3, RN-6 e RN-7): só ele vê Usuários e
+   * Configurações. Para o resto, use a permissão ({@link pode}).
    */
-  readonly podeAdministrar = computed(() => this.estado()?.perfil?.codigo === 'administrador');
+  readonly podeAdministrar = computed(() => !!this.estado()?.administrador);
+
+  /** As permissões efetivas da sessão na empresa (050a, RN-9); vazio antes de escolher a empresa. */
+  readonly permissoes = computed(() => this.estado()?.permissoes ?? []);
 
   /** Admin do sistema (046): cadastra os clientes do Movia e os outros admins do sistema. */
   readonly adminDoSistema = computed(() => !!this.estado()?.adminDoSistema);
+
+  /** Se a sessão tem a permissão (050a). Lê o sinal da sessão: num `computed`, acompanha a troca. */
+  pode(permissao: Permissao): boolean {
+    return tem(this.permissoes(), permissao);
+  }
 
   /**
    * Lê a sessão atual. Devolve null se não houver sessão (401). A sessão aberta com a senha provisória

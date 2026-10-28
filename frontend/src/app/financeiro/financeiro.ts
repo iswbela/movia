@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 import { normalizar } from '../compartilhado/texto';
 import type { Caixa } from './caixa';
 import type { Gaveta, Rentabilidade } from './rentabilidade';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 // ---------------------------------------------------------------------------------------------------------
 // API (GET /api/financeiro)
@@ -161,11 +162,9 @@ export class FinanceiroService {
   }
 }
 
-/** Quem vê o Financeiro (RN-17). */
-export const VEEM_O_FINANCEIRO: readonly string[] = ['administrador', 'diretor', 'administrativo'];
-
-export function podeVerOFinanceiro(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_O_FINANCEIRO.includes(perfil);
+/** Quem vê o Financeiro (RN-17): quem tem `acessar_financeiro` (050a). */
+export function podeVerOFinanceiro(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_financeiro');
 }
 
 // ---------------------------------------------------------------------------------------------------------

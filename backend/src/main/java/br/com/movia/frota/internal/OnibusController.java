@@ -29,10 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
+import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.manutencao.ManutencaoDaFrota;
 import br.com.movia.manutencao.OnibusNaOficina;
@@ -47,9 +48,10 @@ import br.com.movia.pendencias.ProblemasQueImpedemRodar;
  */
 @RestController
 @RequestMapping("/api/onibus")
+@PreAuthorize(Pode.ACESSAR_ONIBUS)
 class OnibusController {
 
-	static final String SO_ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
+	static final String SO_ADMINISTRADOR = Pode.EDITAR_ONIBUS;
 
 	/**
 	 * @param situacaoDocumental calculada na leitura, nunca editada: "Parado (documento)" quando algum
@@ -213,7 +215,7 @@ class OnibusController {
 	 * outra empresa, o ônibus não existe (404).
 	 */
 	@GetMapping("/{id}/viagens")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+	@PreAuthorize(Pode.ACESSAR_VIAGENS)
 	ResumoDaFicha.ViagensDoOnibus viagens(@PathVariable UUID id) {
 		return resumoDaFicha.viagens(servico.buscar(id).getId());
 	}
@@ -227,6 +229,7 @@ class OnibusController {
 
 	/** {@code campo}: {@code renavam} ou {@code chassi}. Cada chamada é uma leitura nova (011c, RN-4). */
 	@PostMapping("/{id}/mostrar/{campo}")
+	@PreAuthorize(Pode.ACESSAR_ONIBUS + " and " + Pode.MOSTRAR_DADOS_SENSIVEIS)
 	ResponseEntity<Valor> mostrar(@PathVariable UUID id, @PathVariable String campo) {
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Valor(servico.mostrar(id, campo)));
 	}
@@ -328,9 +331,9 @@ class OnibusController {
 				c.extras().get(v.getId()));
 	}
 
-	/** A manutenção não vê linhas, contratos nem viagens (014b RN-3; 037a RN-18). */
+	/** Quem não vê viagens (a manutenção) não vê linhas, contratos nem viagens (014b RN-3; 037a RN-18; 050a). */
 	private static boolean veLinhas() {
-		return UsuarioLogado.atual().map(u -> u.perfil() != Perfil.MANUTENCAO).orElse(false);
+		return UsuarioLogado.atualPode(Permissao.ACESSAR_VIAGENS);
 	}
 
 	/**

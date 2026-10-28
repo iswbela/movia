@@ -28,7 +28,7 @@ class AlertasNoInicio implements ContribuicaoDoInicio {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		PainelDeAlertas.Painel p = painel.montar(pedido.perfil(), pedido.hoje());
+		PainelDeAlertas.Painel p = painel.montar(pedido.acesso(), pedido.hoje());
 		long vencidos = p.contar(SituacaoDoDocumento.VENCIDO);
 		long criticos = p.contar(SituacaoDoDocumento.CRITICO);
 		String vencem = (criticos == 1 ? "vence" : "vencem") + " em até " + p.criticoDias()

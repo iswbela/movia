@@ -24,6 +24,7 @@ import {
   rotuloDosPontos,
   saudacao,
 } from './inicio-api';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const numero = (
   valor: number,
@@ -328,7 +329,7 @@ describe('Início no layout de painel', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true },
+      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true }, ...acessoDeTeste(perfil),
       empresas: [],
       contato: null,
     });
@@ -604,7 +605,7 @@ describe('Início no layout de painel', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Sr. Lessa' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'trafego', rotulo: 'Tráfego', acessaGestao: true },
+      perfil: { codigo: 'trafego', rotulo: 'Tráfego', acessaGestao: true }, ...acessoDeTeste('trafego'),
       empresas: [],
       contato: null,
     });

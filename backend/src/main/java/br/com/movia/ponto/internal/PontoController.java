@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import br.com.movia.empresas.Pode;
 
 /**
  * O ponto dos motoristas (demanda 047a, RN-8). Ver: administrador, administrativo e diretor; importar: administrador
@@ -31,11 +32,13 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @RestController
 @RequestMapping("/api/ponto")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'ADMINISTRATIVO', 'DIRETOR')")
+@PreAuthorize(Pode.ACESSAR_PONTO)
 class PontoController {
 
-	static final String IMPORTAM = "hasAnyRole('ADMINISTRADOR', 'ADMINISTRATIVO')";
-	static final String REABREM = "hasRole('ADMINISTRADOR')";
+	static final String IMPORTAM = Pode.AJUSTAR_PONTO;
+	/** Fechar o mês (047d). */
+	static final String FECHAM = Pode.FECHAR_MES_DO_PONTO;
+	static final String REABREM = Pode.REABRIR_MES_DO_PONTO;
 
 	private final ServicoDoPonto servico;
 	private final FechamentoDoPonto fechamento;
@@ -53,7 +56,7 @@ class PontoController {
 
 	/** Fecha o mês (047d, RN-1): 422 com o número de dias incompletos; 409 se já estava fechado. */
 	@PostMapping("/meses/{mes}/fechamento")
-	@PreAuthorize(IMPORTAM)
+	@PreAuthorize(FECHAM)
 	TravaDoMes.Situacao fechar(@PathVariable String mes) {
 		return fechamento.fechar(mes(mes, relogio));
 	}

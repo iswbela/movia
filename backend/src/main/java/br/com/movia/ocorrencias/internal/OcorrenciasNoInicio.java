@@ -39,7 +39,7 @@ class OcorrenciasNoInicio implements ContribuicaoDoInicio {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		List<Resumo> abertas = servico.listar(pedido.perfil(), null)
+		List<Resumo> abertas = servico.listar(pedido.acesso(), null)
 			.stream()
 			.filter(o -> !"resolvida".equals(o.status()))
 			.toList();
@@ -53,7 +53,7 @@ class OcorrenciasNoInicio implements ContribuicaoDoInicio {
 						o.veiculo() == null ? List.of() : List.of(o.veiculo()), null, resumo(o.tipo(), o.veiculo())));
 			}
 		}
-		List<Fato> diario = servico.doDia(pedido.perfil(), pedido.hoje()).stream().map(OcorrenciasNoInicio::fato).toList();
+		List<Fato> diario = servico.doDia(pedido.acesso(), pedido.hoje()).stream().map(OcorrenciasNoInicio::fato).toList();
 		return new Contribuicao(List.of(), itens, diario);
 	}
 

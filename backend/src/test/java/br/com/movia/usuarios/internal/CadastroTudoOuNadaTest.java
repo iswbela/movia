@@ -17,7 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.teste.AcessosDeTeste;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.teste.BancoComoDono;
 import br.com.movia.teste.TesteIntegrado;
@@ -44,8 +44,8 @@ class CadastroTudoOuNadaTest extends TesteIntegrado {
 
 	static void entrarComo(UUID empresa, boolean adminDoSistema) {
 		UsuarioLogado usuario = new UsuarioLogado(UUID.randomUUID(), "Equipe Movia",
-				new UsuarioLogado.EmpresaDaSessao(empresa, "TST", "Empresa de teste"), Perfil.ADMINISTRADOR,
-				adminDoSistema);
+				new UsuarioLogado.EmpresaDaSessao(empresa, "TST", "Empresa de teste"), adminDoSistema,
+				adminDoSistema ? AcessosDeTeste.adminMovia() : AcessosDeTeste.doPerfil("administrador"));
 		SecurityContextHolder.getContext()
 			.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(usuario, null, List.of()));
 	}

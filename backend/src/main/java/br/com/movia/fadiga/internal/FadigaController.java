@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import br.com.movia.empresas.Pode;
 
 /**
  * A Fadiga da gestão (demanda 045). Ver: administrador, diretor, administrativo e tráfego, os perfis da Escala
@@ -25,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/fadiga")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO')")
+@PreAuthorize(Pode.ACESSAR_FADIGA)
 class FadigaController {
 
 	record PedidoDeSituacao(String situacao, String texto, int versao) {
@@ -58,7 +59,7 @@ class FadigaController {
 	}
 
 	@PostMapping("/eventos/{id}/situacao")
-	@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'TRAFEGO')")
+	@PreAuthorize(Pode.TRATAR_FADIGA)
 	ServicoDeEventos.Detalhe mudarSituacao(@PathVariable UUID id, @RequestBody PedidoDeSituacao pedido) {
 		return servico.mudarSituacao(id, pedido.situacao(), pedido.texto(), pedido.versao());
 	}

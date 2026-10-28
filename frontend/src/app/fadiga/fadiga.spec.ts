@@ -28,6 +28,7 @@ import {
 } from './fadiga-api';
 import { ListaDaFadiga } from './lista-da-fadiga';
 import { Coordenada, FABRICA_DO_MAPA_DO_TRECHO } from './mapa-do-trecho';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** 06/10/2026, 06:40 em São Paulo: o relógio da demo. */
 const AGORA = new Date('2026-10-06T09:40:00Z');
@@ -36,7 +37,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' },
+    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

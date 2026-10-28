@@ -18,6 +18,7 @@ import {
   linhasDoHistorico,
   textoDoPrazo,
 } from './pendencia';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** 06/10/2026, 06:40 em São Paulo, como na massa. */
 let agora = new Date('2026-10-06T06:40:00-03:00');
@@ -183,7 +184,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

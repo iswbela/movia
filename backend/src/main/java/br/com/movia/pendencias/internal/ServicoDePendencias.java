@@ -30,7 +30,8 @@ import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.pendencias.AvisosDasOcorrencias;
 import br.com.movia.pendencias.AvisosDeProblema;
@@ -237,6 +238,10 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 				}
 				else if (!alvo.ativo()) {
 					erros.put("alvo", motorista ? MOTORISTA_DESATIVADO : ONIBUS_DESATIVADO);
+				}
+				else if (motorista && !dirige(aviso.motoristaId())) {
+					// Só quem tem o cargo Motorista é escolhido no aviso (051b, RN-1 e RN-8).
+					erros.put("alvo", "Escolha um motorista.");
 				}
 			}
 
@@ -500,13 +505,29 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 
 	/** "Outra pessoa" (RN-6): usuários ativos da empresa com os papéis da escolha, sem a equipe Movia. */
 	List<PessoaDaEquipe> equipe() {
-		return transacao.execute(s -> jdbc.sql("select id, nome, perfil from movia.equipe_da_empresa()")
+		return transacao.execute(s -> jdbc.sql("select id, nome, perfis from movia.equipe_da_empresa()")
 			.query((rs, i) -> new PessoaDaEquipe(rs.getObject("id", UUID.class), rs.getString("nome"),
-					rs.getString("perfil")))
+					papelDaEquipe(rs.getString("perfis"))))
 			.list()
 			.stream()
-			.filter(p -> Papel.doCodigo(p.perfil()).filter(papel -> papel != Papel.ADMINISTRADOR).isPresent())
+			.filter(p -> p.perfil() != null)
 			.toList());
+	}
+
+	/**
+	 * O papel de uma pessoa da equipe na escolha "Outra pessoa": o do primeiro perfil que é um papel, sem o
+	 * Administrador (que só cuida pelo "Eu"); nulo se nenhum (050a: a pessoa pode ter vários perfis).
+	 */
+	static String papelDaEquipe(String perfis) {
+		if (perfis == null || perfis.contains("administrador")) {
+			return null;
+		}
+		return java.util.Arrays.stream(perfis.split(","))
+			.map(Papel::doCodigo)
+			.flatMap(java.util.Optional::stream)
+			.map(p -> p.codigo)
+			.findFirst()
+			.orElse(null);
 	}
 
 	/**
@@ -570,10 +591,10 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	 * 016c). Os prazos ficam de fora (017b, RN-22): a linha de Alertas e os itens de documento do Início já
 	 * contam o que vence.
 	 */
-	List<Pendencia> abertas(Perfil perfil) {
+	List<Pendencia> abertas(Acesso acesso) {
 		return transacao.execute(s -> jdbc.sql(CONSULTA
 				+ " where p.tipo = 'problema' and p.status in ('aberta', 'em_andamento')"
-				+ (perfil == Perfil.MANUTENCAO ? " and p.motorista_id is null" : "") + " order by p.avisada_em, p.id")
+				+ (acesso.pode(Permissao.ACESSAR_OPERADORES) ? "" : " and p.motorista_id is null") + " order by p.avisada_em, p.id")
 			.query((rs, i) -> lida(rs, null).pendencia())
 			.list());
 	}
@@ -582,10 +603,10 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	 * Os problemas avisados no dia (horário de Brasília) que o perfil vê, em qualquer status, para o "Diário de
 	 * hoje" (031b). A manutenção não vê os de motorista (RN-15).
 	 */
-	List<Pendencia> avisadasNoDia(Perfil perfil, LocalDate dia) {
+	List<Pendencia> avisadasNoDia(Acesso acesso, LocalDate dia) {
 		return transacao.execute(s -> jdbc.sql(CONSULTA
 				+ " where p.tipo = 'problema' and (p.avisada_em at time zone 'America/Sao_Paulo')::date = ?"
-				+ (perfil == Perfil.MANUTENCAO ? " and p.motorista_id is null" : "") + " order by p.avisada_em, p.id")
+				+ (acesso.pode(Permissao.ACESSAR_OPERADORES) ? "" : " and p.motorista_id is null") + " order by p.avisada_em, p.id")
 			.param(dia)
 			.query((rs, i) -> lida(rs, null).pendencia())
 			.list());
@@ -791,7 +812,7 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		if (pessoaId.equals(quem.usuarioId()) && codigo.equals(papelDaSessao(quem).codigo)) {
 			return new Responsavel(codigo, quem.usuarioId(), quem.nome(), Papel.rotulo(codigo, quem.nome()));
 		}
-		Optional<String> nome = jdbc.sql("select nome from movia.equipe_da_empresa() where id = ? and perfil = ?")
+		Optional<String> nome = jdbc.sql("select nome from movia.equipe_da_empresa() where id = ? and ? = any(string_to_array(perfis, ','))")
 			.param(pessoaId)
 			.param(codigo)
 			.query(String.class)
@@ -879,12 +900,24 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 	}
 
 	private static boolean manutencao(UsuarioLogado quem) {
-		return quem != null && quem.perfil() == Perfil.MANUTENCAO;
+		return quem != null && !quem.pode(Permissao.ACESSAR_OPERADORES);
 	}
 
-	/** O papel do perfil da sessão; o admin do sistema entra como administrador (007). */
+	/**
+	 * O papel de quem está na sessão: Administrador para o perfil Administrador e o admin do sistema (007); senão, o
+	 * do primeiro perfil que é um papel (050a: a pessoa pode ter vários perfis).
+	 */
 	private static Papel papelDaSessao(UsuarioLogado quem) {
-		return Papel.doCodigo(quem.perfil().codigo()).orElseThrow(ProblemaDasPendencias::naoEncontrada);
+		if (quem.administrador()) {
+			return Papel.ADMINISTRADOR;
+		}
+		return quem.acesso()
+			.perfis()
+			.stream()
+			.map(p -> Papel.doCodigo(p.codigo()))
+			.flatMap(java.util.Optional::stream)
+			.findFirst()
+			.orElseThrow(ProblemaDasPendencias::naoEncontrada);
 	}
 
 	private Optional<Alvo> veiculo(UUID id) {
@@ -893,6 +926,14 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 			.query((rs, i) -> new Alvo("veiculo", id, nomeDoTipo(rs.getString("tipo")) + " " + rs.getString("prefixo"),
 					rs.getString("tipo"), rs.getString("prefixo"), rs.getBoolean("ativo")))
 			.optional();
+	}
+
+	private boolean dirige(UUID motorista) {
+		return jdbc.sql("select movia.dirige(cargo_id) from movia.motorista where id = ?")
+			.param(motorista)
+			.query(Boolean.class)
+			.optional()
+			.orElse(false);
 	}
 
 	private Optional<Alvo> motorista(UUID id) {

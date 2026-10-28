@@ -67,6 +67,7 @@ class ServicoDeUsuarios {
 
 	private final ContasJdbc contas;
 	private final Vinculos vinculos;
+	private final PerfisDosVinculos perfisDosVinculos;
 	private final TrocaDeEmpresa outraEmpresa;
 	private final ListagemPrivilegiadaDeEmpresas empresas;
 	private final RegistroDeHistorico historico;
@@ -76,7 +77,8 @@ class ServicoDeUsuarios {
 
 	ServicoDeUsuarios(ContasJdbc contas, Vinculos vinculos, TrocaDeEmpresa outraEmpresa,
 			ListagemPrivilegiadaDeEmpresas empresas, RegistroDeHistorico historico, PasswordEncoder senhas,
-			TransactionTemplate transacao, AcessoDasContas acessoDasContas) {
+			TransactionTemplate transacao, AcessoDasContas acessoDasContas, PerfisDosVinculos perfisDosVinculos) {
+		this.perfisDosVinculos = perfisDosVinculos;
 		this.acessoDasContas = acessoDasContas;
 		this.contas = contas;
 		this.vinculos = vinculos;
@@ -211,7 +213,8 @@ class ServicoDeUsuarios {
 		List<AcessoCadastrado> cadastrados = new ArrayList<>();
 		for (Acesso acesso : acessos) {
 			outraEmpresa.executarNa(acesso.empresaId(), () -> {
-				vinculos.saveAndFlush(new Vinculo(acesso.empresaId(), usuarioId, acesso.perfil()));
+				Vinculo vinculo = vinculos.saveAndFlush(new Vinculo(acesso.empresaId(), usuarioId));
+				perfisDosVinculos.definir(vinculo, List.of(acesso.perfil()));
 				// RN-19: no histórico da própria empresa, sem a senha.
 				historico.registrar(ENTIDADE, usuarioId, Operacao.CRIACAO,
 						List.of(new Alteracao("nome", null, nome, false), new Alteracao("email", null, email, false),

@@ -254,7 +254,7 @@ const PAPEL_NA_FRASE: Record<string, string> = {
   trafego: 'tráfego',
   administrativo: 'escritório',
   diretor: 'diretor',
-  administrador: 'admin da empresa',
+  administrador: 'administrador',
 };
 
 const QUALQUER: Record<string, string> = {
@@ -262,7 +262,7 @@ const QUALQUER: Record<string, string> = {
   trafego: 'qualquer pessoa do Tráfego',
   administrativo: 'qualquer pessoa do Escritório',
   diretor: 'qualquer diretor',
-  administrador: 'qualquer admin da empresa',
+  administrador: 'qualquer administrador',
 };
 
 /** "Sr. Lessa (você)", "Júlio Ramos, tráfego" ou "qualquer pessoa da Oficina" (RN-7, item 5). */

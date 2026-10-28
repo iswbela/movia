@@ -14,6 +14,7 @@ import { EstadoDaListaDeOnibus } from './estado-da-lista';
 import { FROTA_DO_DIA } from './frota-do-dia-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
 import { Onibus } from './onibus';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** Relógio dos testes da 037a: 06/10/2026, 06:40. */
 class RelogioDaDemo extends Relogio {
@@ -84,7 +85,7 @@ describe('Lista de ônibus igual ao design (demanda 037a)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true },
+      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true }, ...acessoDeTeste(perfil),
       empresas: [],
       contato: null,
     });

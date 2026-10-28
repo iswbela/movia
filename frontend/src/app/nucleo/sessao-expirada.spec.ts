@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { SessaoService } from './sessao';
 import { sessaoExpirada } from './sessao-expirada';
+import { acessoDeTeste } from './permissoes-de-teste';
 
 describe('sessaoExpirada', () => {
   it('CA-24: um 401 depois de entrar leva ao login com o aviso de sessão terminada', () => {
@@ -23,7 +24,7 @@ describe('sessaoExpirada', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Sr. Lessa' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
       empresas: [],
       contato: null,
     });

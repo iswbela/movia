@@ -13,7 +13,7 @@ export type CodigoDoPerfil =
   | 'cliente';
 
 export const ROTULO_DO_PERFIL: Record<CodigoDoPerfil, string> = {
-  administrador: 'Admin da empresa',
+  administrador: 'Administrador',
   diretor: 'Diretor',
   administrativo: 'Administrativo',
   trafego: 'Tráfego',

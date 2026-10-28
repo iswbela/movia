@@ -146,7 +146,7 @@ export class ListaDeOcorrencias implements OnInit {
   private readonly relogio = inject(Relogio);
 
   protected readonly permitido = computed(() =>
-    podeVerOcorrencias(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerOcorrencias(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly ocorrencias = signal<ResumoDaOcorrencia[]>([]);

@@ -27,7 +27,7 @@ import br.com.movia.auditoria.Auditoria;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.viagens.GravacaoDeViagens;
 import br.com.movia.viagens.MedicoesDasViagens;
@@ -134,10 +134,9 @@ class GravacaoNoBanco implements GravacaoDeViagens {
 				texto = CRIADA_POR_ENGANO;
 			}
 			else {
-				Perfil perfil = UsuarioLogado.atual().map(UsuarioLogado::perfil).orElse(null);
-				if (perfil != Perfil.ADMINISTRADOR && perfil != Perfil.DIRETOR) {
+				if (!UsuarioLogado.atualPode(Permissao.EXCLUIR_VIAGENS_REALIZADAS)) {
 					throw new RecusaNaViagem(403,
-							"Só o diretor e o admin da empresa excluem viagem que já aconteceu.");
+							"Só o diretor e o administrador excluem viagem que já aconteceu.");
 				}
 				texto = motivo(motivo, MOTIVO_MINIMO);
 			}

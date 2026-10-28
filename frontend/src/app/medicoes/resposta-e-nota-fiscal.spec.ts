@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { SessaoService } from '../nucleo/sessao';
 import { DetalheDaMedicao } from './detalhe-da-medicao';
 import { EventoDaMedicao, Medicao } from './medicao';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 @Component({ template: 'contas' })
 class TelaDeContas {}
@@ -125,7 +126,7 @@ function sessao() {
   return {
     usuario: { nome: 'Patrícia Moura' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo: 'administrativo', rotulo: 'Administrativo', acessaGestao: true },
+    perfil: { codigo: 'administrativo', rotulo: 'Administrativo', acessaGestao: true }, ...acessoDeTeste('administrativo'),
     empresas: [],
     contato: null,
   };

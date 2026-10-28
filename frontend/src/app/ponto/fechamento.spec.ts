@@ -21,6 +21,7 @@ import {
   podeReabrirPonto,
   seloDoFechamento,
 } from './ponto-api';
+import { acessoDeTeste, permissoesDoPerfil } from '../nucleo/permissoes-de-teste';
 
 /** 26/10/2026 em São Paulo. */
 const AGORA = new Date('2026-10-26T12:00:00Z');
@@ -29,7 +30,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -104,11 +105,11 @@ describe('Contas do fechamento do ponto (demanda 047d)', () => {
     expect(incompletosNaFrase(1)).toBe(
       'Ainda há 1 dia incompleto. Complete ou desconsidere antes de fechar.',
     );
-    expect(['administrador', 'administrativo', 'diretor'].filter(podeFecharPonto)).toEqual([
+    expect(['administrador', 'administrativo', 'diretor'].filter((p) => podeFecharPonto(permissoesDoPerfil(p)))).toEqual([
       'administrador',
       'administrativo',
     ]);
-    expect(['administrador', 'administrativo', 'diretor'].filter(podeReabrirPonto)).toEqual([
+    expect(['administrador', 'administrativo', 'diretor'].filter((p) => podeReabrirPonto(permissoesDoPerfil(p)))).toEqual([
       'administrador',
     ]);
   });

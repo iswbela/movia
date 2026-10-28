@@ -12,7 +12,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Pode;
+import br.com.movia.empresas.Acesso;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.ocorrencias.OcorrenciasDaEmpresa;
 
@@ -23,7 +24,7 @@ import br.com.movia.ocorrencias.OcorrenciasDaEmpresa;
  */
 @RestController
 @RequestMapping("/api/ocorrencias")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR', 'DIRETOR', 'ADMINISTRATIVO', 'TRAFEGO', 'MANUTENCAO')")
+@PreAuthorize(Pode.ACESSAR_OCORRENCIAS)
 class OcorrenciasController {
 
 	private final ServicoDeOcorrencias servico;
@@ -43,8 +44,8 @@ class OcorrenciasController {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ocorrência não encontrada."));
 	}
 
-	private static Perfil perfil() {
-		return UsuarioLogado.atual().orElseThrow().perfil();
+	private static Acesso perfil() {
+		return UsuarioLogado.atual().orElseThrow().acesso();
 	}
 
 }

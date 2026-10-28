@@ -6,7 +6,8 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
+import br.com.movia.inicio.LugaresDoInicio;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 
 /**
@@ -21,7 +22,7 @@ class ConferenciaNoInicio implements ContribuicaoDoInicio {
 	static final String TEXTO = "A conferência de prazos de hoje não terminou. Os responsáveis podem estar desatualizados.";
 	/** A frase curta do cartão "Precisa de atenção" e das Notificações (031, RN-6). */
 	static final String RESUMO = "conferência de prazos não terminou";
-	static final Set<Perfil> PERFIS = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR);
+	static final Set<Permissao> PERFIS = Set.of(Permissao.CONFERIR_PRAZOS);
 
 	private final ConferenciaDePrazos conferencia;
 
@@ -31,7 +32,7 @@ class ConferenciaNoInicio implements ContribuicaoDoInicio {
 
 	@Override
 	public Contribuicao contribuir(PedidoDoInicio pedido) {
-		if (!PERFIS.contains(pedido.perfil())) {
+		if (!LugaresDoInicio.ve(PERFIS, pedido.acesso())) {
 			return Contribuicao.VAZIA;
 		}
 		ConferenciaDePrazos.Situacao s = conferencia.situacao();

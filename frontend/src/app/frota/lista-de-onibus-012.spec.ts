@@ -11,6 +11,7 @@ import { AcoesDoOnibus } from './acoes-do-onibus';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { ListaDeOnibus } from './lista-de-onibus';
 import { Onibus } from './onibus';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -38,7 +39,7 @@ describe('Lista de ônibus com "Importar planilha" (demanda 012)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true },
+      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true }, ...acessoDeTeste(perfil),
       empresas: [],
       contato: null,
     });

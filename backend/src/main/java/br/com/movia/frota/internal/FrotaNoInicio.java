@@ -14,7 +14,7 @@ import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.DonosComDocumentos;
 import br.com.movia.documentos.TextosDosDocumentos;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.inicio.ContribuicaoDoInicio;
 import br.com.movia.inicio.LugaresDoInicio;
 import br.com.movia.manutencao.OnibusNaOficina;
@@ -102,7 +102,7 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 						Severidade.BLOQUEANTE, null);
 		Bloco frota = new Bloco(LugaresDoInicio.FROTA, LugaresDoInicio.BLOCO_FROTA, null,
 				new Numero(prontos, "de " + ativos.size() + (ativos.size() == 1 ? " pronto" : " prontos"),
-						Severidade.NEUTRO, pedido.perfil() == Perfil.MANUTENCAO ? LISTA : ESCALA, null,
+						Severidade.NEUTRO, pedido.acesso().pode(Permissao.ACESSAR_ESCALA) ? ESCALA : LISTA, null,
 						new Numero(prontos, "de " + ativos.size() + " ônibus prontos",
 								Severidade.NEUTRO, null)),
 				List.of(descricao), List.of(), LugaresDoInicio.GESTAO);
@@ -133,7 +133,7 @@ class FrotaNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 	}
 
 	@Override
-	public Set<Perfil> perfis() {
+	public Set<Permissao> exige() {
 		return LugaresDoInicio.GESTAO;
 	}
 

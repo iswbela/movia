@@ -95,12 +95,15 @@ class RecebimentoDoFornecedor {
 				.optional()
 				.orElseThrow(() -> ProblemaDaFadiga.camposInvalidos(Map.of("prefixo", "Ônibus não encontrado.")));
 			// RN-2: a viagem do ônibus no horário, da saída à chegada previstas.
+			// 051b (RN-1): o evento só se liga a quem tem o cargo Motorista.
 			Map<String, Object> viagem = jdbc.sql("""
-					select id, motorista_id from movia.viagem
-					 where veiculo_id = ? and excluida_em is null
-					   and status in ('programada', 'em_andamento', 'concluida')
-					   and saida_prevista <= ? and coalesce(chegada_prevista, saida_prevista) >= ?
-					 order by saida_prevista desc limit 1""")
+					select v.id, case when movia.dirige(m.cargo_id) then v.motorista_id end as motorista_id
+					  from movia.viagem v
+					  left join movia.motorista m on m.id = v.motorista_id
+					 where v.veiculo_id = ? and v.excluida_em is null
+					   and v.status in ('programada', 'em_andamento', 'concluida')
+					   and v.saida_prevista <= ? and coalesce(v.chegada_prevista, v.saida_prevista) >= ?
+					 order by v.saida_prevista desc limit 1""")
 				.params(veiculo, e.ocorridoEm(), e.ocorridoEm())
 				.query()
 				.listOfRows()

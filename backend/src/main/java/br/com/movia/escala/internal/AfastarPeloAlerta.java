@@ -26,7 +26,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.TextosDosDocumentos;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.escala.TrocasNaEscala;
 import br.com.movia.escala.TrocasNaEscala.Campo;
@@ -68,7 +69,7 @@ class AfastarPeloAlerta {
 	private static final int MAXIMO_DE_MOTORISTAS = 200;
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	/** Quem afasta e troca (015b, RN-13; RN-12). */
-	private static final Set<Perfil> AFASTAM = Set.of(Perfil.ADMINISTRADOR, Perfil.DIRETOR, Perfil.TRAFEGO);
+	private static final Permissao AFASTAM = Permissao.REGISTRAR_AUSENCIAS;
 
 	/**
 	 * A situação de hoje do motorista na linha de Alertas (RN-1, RN-2 e RN-9).
@@ -166,7 +167,7 @@ class AfastarPeloAlerta {
 	 * não são da empresa) ficam de fora, e também os que não têm nada a mostrar.
 	 */
 	List<Situacao> situacoes(Collection<UUID> motoristas) {
-		boolean afasta = AFASTAM.contains(perfil());
+		boolean afasta = acesso().pode(AFASTAM);
 		Set<UUID> ids = motoristas == null ? Set.of()
 				: motoristas.stream().filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
 		if (ids.isEmpty()) {
@@ -599,13 +600,13 @@ class AfastarPeloAlerta {
 
 	/** RN-12: o administrativo vê a linha, sem "Afastar"; manutenção, motorista e cliente nem chegam (403). */
 	private static void exigirPerfil() {
-		if (!AFASTAM.contains(perfil())) {
+		if (!acesso().pode(AFASTAM)) {
 			throw new RecusaNaViagem(403, "Seu perfil não troca a escala.");
 		}
 	}
 
-	private static Perfil perfil() {
-		return UsuarioLogado.atual().map(UsuarioLogado::perfil).orElseThrow(() -> new RecusaNaViagem(403, "Sem sessão."));
+	private static Acesso acesso() {
+		return UsuarioLogado.atual().map(UsuarioLogado::acesso).orElseThrow(() -> new RecusaNaViagem(403, "Sem sessão."));
 	}
 
 	private LocalDate hoje() {

@@ -111,10 +111,10 @@ export class DetalheDoEvento {
   private readonly fabricaDoMapa = inject(FABRICA_DO_MAPA_DO_TRECHO);
 
   protected readonly permitido = computed(() =>
-    podeVerFadiga(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerFadiga(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly podeTratar = computed(() =>
-    podeTratarFadiga(this.sessaoService.sessao()?.perfil?.codigo),
+    podeTratarFadiga(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro' | 'nao_encontrado'>(
     'carregando',

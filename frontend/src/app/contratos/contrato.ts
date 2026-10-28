@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 export type Situacao = 'VIGENTE' | 'A_INICIAR' | 'ENCERRADO';
 export type ModeloDeCobranca = 'fixo_mensal_por_veiculo' | 'por_viagem' | 'por_km';
@@ -165,17 +166,14 @@ export interface PaginaDoHistorico {
   temMais: boolean;
 }
 
-/** Veem Clientes e linhas (014a, RN-3). Manutenção, motorista e cliente não. */
-const VEEM_CONTRATOS = ['administrador', 'diretor', 'administrativo', 'trafego'];
-/** Cadastram, editam, encerram, desativam e veem o histórico (014c RN-20). */
-const ALTERAM_CONTRATOS = ['administrador', 'diretor', 'administrativo'];
-
-export function podeVerContratos(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_CONTRATOS.includes(perfil);
+/** Veem Clientes e linhas (014a, RN-3): quem tem `acessar_clientes` (050a). */
+export function podeVerContratos(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_clientes');
 }
 
-export function podeAlterarContratos(perfil: string | undefined): boolean {
-  return !!perfil && ALTERAM_CONTRATOS.includes(perfil);
+/** Cadastram, editam, encerram, desativam e veem o histórico (014c RN-20): quem tem `editar_contratos` (050a). */
+export function podeAlterarContratos(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'editar_contratos');
 }
 
 @Injectable({ providedIn: 'root' })

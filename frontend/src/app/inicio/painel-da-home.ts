@@ -12,6 +12,7 @@ import {
 } from '../financeiro/financeiro';
 import { mesComAno } from '../financeiro/rentabilidade';
 import type { OrdemDeServico } from '../manutencao/manutencao';
+import { ehMotorista } from '../motoristas/motorista';
 import type { MotoristaDaLista } from '../motoristas/motorista';
 import type { ResumoDaViagem } from '../viagens/viagem';
 
@@ -141,7 +142,8 @@ export interface ResumoDosMotoristas {
 
 /** Apto é o motorista ativo sem documento obrigatório vencido (011b, RN-2). */
 export function resumoDosMotoristas(motoristas: readonly MotoristaDaLista[]): ResumoDosMotoristas {
-  const ativos = motoristas.filter((m) => m.ativo);
+  // Só o cargo Motorista conta (051b, RN-1): mecânicos e outros cargos ficam de fora.
+  const ativos = motoristas.filter((m) => m.ativo && ehMotorista(m));
   const aptos = ativos.filter((m) => !m.situacaoDocumental.indisponivel).length;
   return {
     ativos: ativos.length,

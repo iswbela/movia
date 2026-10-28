@@ -17,7 +17,7 @@ import br.com.movia.documentos.DocumentosDosDonos;
 import br.com.movia.documentos.DocumentosDosDonos.SituacaoDocumental;
 import br.com.movia.documentos.DonoTipo;
 import br.com.movia.documentos.TextosDosDocumentos;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.manutencao.OnibusNaOficina;
 
@@ -98,11 +98,11 @@ class AlvosDoAviso {
 					ServicoDePendencias.nomeDoTipo(v.tipo()) + " " + v.prefixo(), v.tipo(), v.hoje(), v.prefixo(),
 					v.proximaSaida(), v.linha(), v.cliente(),
 					v.linha() != null ? null : situacao(v, naOficina.get(v.id()), situacoes.get(v.id())))));
-			if (quem.perfil() != Perfil.MANUTENCAO) {
+			if (quem.pode(Permissao.ACESSAR_OPERADORES)) {
 				ler("motorista_id", """
 						select mo.id, null as tipo, null as prefixo, mo.nome, mo.cnh_categoria as cnh, mo.nome as ordem
 						  from movia.motorista mo
-						 where mo.ativo""", hoje, agora)
+						 where mo.ativo and movia.dirige(mo.cargo_id)""", hoje, agora)
 					.forEach(m -> opcoes.add(new OpcaoDeAlvo("motorista", m.id(), m.rotulo(), null, m.hoje(), null,
 							m.proximaSaida(), m.linha(), m.cliente(),
 							m.linha() != null ? null : "sem viagem hoje · CNH " + m.cnh())));

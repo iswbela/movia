@@ -77,6 +77,7 @@ class EdicaoDeUsuarios {
 
 	private final ContasJdbc contas;
 	private final Vinculos vinculos;
+	private final PerfisDosVinculos perfisDosVinculos;
 	private final TrocaDeEmpresa outraEmpresa;
 	private final ListagemPrivilegiadaDeEmpresas empresas;
 	private final RegistroDeHistorico registro;
@@ -87,7 +88,9 @@ class EdicaoDeUsuarios {
 
 	EdicaoDeUsuarios(ContasJdbc contas, Vinculos vinculos, TrocaDeEmpresa outraEmpresa,
 			ListagemPrivilegiadaDeEmpresas empresas, RegistroDeHistorico registro, HistoricoDeRegistros historico,
-			AcessoDasContas acessoDasContas, TransactionTemplate transacao, Optional<Clock> relogio) {
+			AcessoDasContas acessoDasContas, TransactionTemplate transacao, Optional<Clock> relogio,
+			PerfisDosVinculos perfisDosVinculos) {
+		this.perfisDosVinculos = perfisDosVinculos;
 		this.contas = contas;
 		this.vinculos = vinculos;
 		this.outraEmpresa = outraEmpresa;
@@ -124,12 +127,17 @@ class EdicaoDeUsuarios {
 		});
 	}
 
-	private static AcessoDoPainel acesso(EmpresaResumo empresa, Vinculo v) {
+	private AcessoDoPainel acesso(EmpresaResumo empresa, Vinculo v) {
 		if (v == null) {
 			return new AcessoDoPainel(empresa.id(), empresa.codigo(), empresa.nome(), "sem_acesso", null, null);
 		}
 		return new AcessoDoPainel(empresa.id(), empresa.codigo(), empresa.nome(),
-				v.isAtivo() ? "ativo" : "desativado", v.getPerfil(), v.getVersao());
+				v.isAtivo() ? "ativo" : "desativado", perfil(empresa.id(), v), v.getVersao());
+	}
+
+	/** O perfil do vínculo no seletor de um perfil (050a, RN-12), lido na empresa do vínculo. */
+	private String perfil(UUID empresa, Vinculo v) {
+		return outraEmpresa.executarNa(empresa, () -> perfisDosVinculos.principal(v.getId()));
 	}
 
 	// --- Salvar ---
@@ -208,7 +216,8 @@ class EdicaoDeUsuarios {
 			if (acesso.versao() == null || acesso.versao() != v.getVersao()) {
 				throw ProblemaDeUsuarios.conflito(ALTERADO_POR_OUTRA_PESSOA);
 			}
-			if (v.getPerfil().equals(acesso.perfil())) {
+			String perfilAntes = outraEmpresa.executarNa(acesso.empresaId(), () -> perfisDosVinculos.principal(v.getId()));
+			if (acesso.perfil().equals(perfilAntes)) {
 				continue;
 			}
 			// RN-7: o vínculo desativado não se edita; reativar é na lista da empresa.
@@ -218,7 +227,7 @@ class EdicaoDeUsuarios {
 			if (!QuemEditaUsuario.mudaOPerfilEDesativa(quem, id)) {
 				throw ProblemaDeUsuarios.invalido(QuemEditaUsuario.PROPRIA_CONTA);
 			}
-			mudancas.add(new Mudanca(acesso.empresaId(), v, v.getPerfil(), acesso.perfil()));
+			mudancas.add(new Mudanca(acesso.empresaId(), v, perfilAntes, acesso.perfil()));
 		}
 
 		if (!mudaONome && mudancas.isEmpty()) {
@@ -247,7 +256,8 @@ class EdicaoDeUsuarios {
 		for (Mudanca m : mudancas) {
 			outraEmpresa.executarNa(m.empresaId(), () -> {
 				if (m.novo()) {
-					vinculos.saveAndFlush(new Vinculo(m.empresaId(), id, m.perfilDepois()));
+					Vinculo novo = vinculos.saveAndFlush(new Vinculo(m.empresaId(), id));
+					perfisDosVinculos.definir(novo, List.of(m.perfilDepois()));
 					// RN-17: "Deu acesso com o perfil Diretor", só na empresa nova.
 					registro.registrar(ServicoDeUsuarios.ENTIDADE, id, Operacao.CRIACAO,
 							List.of(new Alteracao("perfil", null, m.perfilDepois(), false)),
@@ -255,8 +265,7 @@ class EdicaoDeUsuarios {
 									m.perfilDepois()));
 				}
 				else {
-					m.vinculo().trocarPerfil(m.perfilDepois());
-					vinculos.flush();
+					perfisDosVinculos.trocar(m.vinculo(), List.of(m.perfilDepois()));
 					if (!mudaONome) {
 						registro.registrar(ServicoDeUsuarios.ENTIDADE, id, Operacao.ALTERACAO,
 								porEmpresa.get(m.empresaId()), Map.of());

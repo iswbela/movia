@@ -8,6 +8,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FERIAS_DO_RAFAEL } from './ausencias-de-teste';
 import { FichaDoMotorista } from './ficha-do-motorista';
 import { DadosDaFicha, EntradaDoHistorico, linhasDaEntrada } from './motorista';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const ID = 'b97519ed-086e-5145-a213-c6f3c4898aad';
 
@@ -50,7 +51,7 @@ describe('Ficha do motorista com as ausências (demanda 034)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: opcoes.perfil ?? 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: opcoes.perfil ?? 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste(opcoes.perfil ?? 'diretor'),
       empresas: [],
       contato: null,
     });

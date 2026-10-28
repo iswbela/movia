@@ -72,7 +72,8 @@ class CatalogoRlsTest extends TesteIntegrado {
 				"medicao_evento", "conta_receber", "conta_pagar", "saldo_bancario", "rentabilidade_custo",
 				"rentabilidade_frota", "rentabilidade_premissa", "conta_cobranca", "garagem",
 				"escala_alteracao", "escala_envio", "pendencia", "importacao", "empresa_dados", "empresa_logo",
-				"preventiva_limite", "conferencia_de_prazos", "resumo_escolha", "resumo_fotografia",
+				"preventiva_limite", "conferencia_de_prazos", "resumo_escolha", "resumo_fotografia", "perfil", "perfil_permissao",
+				"vinculo_perfil",
 				"resumo_envio", "fadiga_evento", "fadiga_video", "fadiga_integracao", "fadiga_limite", "ponto_regra",
 				"ponto_importacao", "ponto_batida", "ponto_ajuste", "ponto_fechamento", "contrato_veiculo",
 				"linha_horario", "cargo");

@@ -110,7 +110,7 @@ export class Inicio implements OnInit {
   private readonly financeiro = signal<PainelDoFinanceiro | null>(null);
   private readonly caixa = signal<Caixa | null>(null);
 
-  private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo ?? '');
+  private readonly perfil = computed(() => this.sessaoService.sessao()?.permissoes ?? []);
   protected readonly veFinanceiro = computed(() => podeVerOFinanceiro(this.perfil()));
 
   /** "Bom dia, Sr. Lessa" ou, sem nome, "Bom dia". */

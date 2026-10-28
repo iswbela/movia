@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ModeloDeCobranca, ROTULO_DO_MODELO, reais } from '../contratos/contrato';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 export type StatusDaMedicao =
   'rascunho' | 'em_conferencia' | 'enviada_ao_cliente' | 'aprovada' | 'faturada' | 'contestada';
@@ -320,11 +321,9 @@ export function numeroDaNf(n: number | null): string {
 export const INFORME_O_NUMERO_DA_NF = 'Informe o número da NF.';
 export const INFORME_O_VENCIMENTO = 'Informe o vencimento.';
 
-/** Quem vê Medições (RN-6): só quem vê financeiro. */
-export const VEEM_MEDICOES: readonly string[] = ['administrador', 'diretor', 'administrativo'];
-
-export function podeVerMedicoes(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_MEDICOES.includes(perfil);
+/** Quem vê Medições (RN-6): quem tem `acessar_medicoes` (050a). */
+export function podeVerMedicoes(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_medicoes');
 }
 
 export const STATUS: { valor: StatusDaMedicao; rotulo: string }[] = [

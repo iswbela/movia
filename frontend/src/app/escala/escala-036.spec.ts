@@ -17,6 +17,7 @@ import {
   seloDoBloco,
   trechosDoAlerta,
 } from './escala-api';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** Demanda 036: a Escala do dia igual ao design atual (docs/design/atual/Escala.dc.html). */
 
@@ -206,7 +207,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

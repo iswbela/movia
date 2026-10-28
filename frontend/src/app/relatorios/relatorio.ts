@@ -5,6 +5,7 @@ import { Observable, forkJoin, map } from 'rxjs';
 import type { ContratoDaRentabilidade, Rentabilidade } from '../financeiro/rentabilidade';
 import type { RespostaDaLista, ResumoDaMedicao } from '../medicoes/medicao';
 import { StatusDaOcorrencia, TipoDaOcorrencia } from '../ocorrencias/ocorrencia';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 /** Contas do mês (RN-2): só as viagens regulares já terminadas. */
 export interface Totais {
@@ -126,16 +127,9 @@ export class RelatoriosService {
   }
 }
 
-/** Quem vê Relatórios (RN-4): operação, sem valores; a manutenção não. */
-export const VEEM_RELATORIOS: readonly string[] = [
-  'administrador',
-  'diretor',
-  'administrativo',
-  'trafego',
-];
-
-export function podeVerRelatorios(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_RELATORIOS.includes(perfil);
+/** Quem vê Relatórios (RN-4): quem tem `acessar_relatorios` (050a); a manutenção não. */
+export function podeVerRelatorios(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_relatorios');
 }
 
 /** O valor de `?cliente=` para a linha das ocorrências sem viagem. */

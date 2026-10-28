@@ -18,6 +18,7 @@ import {
   PessoaDaEmpresa,
   linhasDaEntrada,
 } from './usuarios';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** 08/10/2026, 15:00 em São Paulo, o relógio dos CAs. */
 const AS_15H = '2026-10-08T18:00:00Z';
@@ -91,7 +92,7 @@ describe('Usuários: lista com situação e menu "⋯" (demanda 010)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Marcela Bastos' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'administrador', rotulo: 'Admin da empresa', acessaGestao: true },
+      perfil: { codigo: 'administrador', rotulo: 'Administrador', acessaGestao: true }, ...acessoDeTeste('administrador'),
       empresas: [],
     });
     fixture = TestBed.createComponent(ListaDeUsuarios);

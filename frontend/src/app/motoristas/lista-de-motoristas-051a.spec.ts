@@ -4,11 +4,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { SITUACAO_VAZIA } from '../documentos/documento';
+import { resumoDosMotoristas } from '../inicio/painel-da-home';
 import { SessaoService } from '../nucleo/sessao';
 import { AcoesDoMotorista } from './acoes-do-motorista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { EntradaDoHistorico, MotoristaDaLista, linhasDaEntrada } from './motorista';
 import { CARGOS_DE_TESTE, CARGO_MECANICO, MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** Rui Teixeira, o mecânico dos dados de teste da 051a, sem CNH. */
 const RUI: MotoristaDaLista = {
@@ -42,7 +44,7 @@ describe('Operadores com cargos na lista (demanda 051a)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'HML', nome: 'Homologação' },
-      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true },
+      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true }, ...acessoDeTeste(perfil),
       empresas: [],
       contato: null,
     });
@@ -151,6 +153,25 @@ describe('Operadores com cargos na lista (demanda 051a)', () => {
     expect(opcoes()).toEqual(['Motorista (31)', 'Mecânico (0)', 'Manobrista (0)']);
   });
 
+  it('051b RN-3: o Rui aparece como "Ativo", fora do "não pode dirigir", e entra na lista sem filtro', async () => {
+    const vencida = {
+      indisponivel: true,
+      vencidos: [{ tipo: 'CNH', validade: '2026-09-01' }],
+      semData: [],
+    };
+    await montar('diretor', [...MOTORISTAS_DE_TESTE, { ...RUI, situacaoDocumental: vencida }], COM_O_RUI);
+    const contadores = Array.from(tela.querySelectorAll('.contadores .contador')).map((c) =>
+      c.textContent!.trim(),
+    );
+    expect(contadores.slice(0, 2)).toEqual(['32 operadores', '1 não pode dirigir']);
+    const busca = tela.querySelector<HTMLInputElement>('input[type=search]')!;
+    busca.value = 'rui';
+    busca.dispatchEvent(new Event('input'));
+    await atualizar();
+    expect(nomes()).toEqual(['Rui Teixeira']);
+    expect(tela.querySelector('tbody .situacao')!.textContent).toBe('●Ativo');
+  });
+
   it('RN-2: os textos falam de operadores', async () => {
     await montar('administrador', []);
     expect(tela.querySelector('h1')!.textContent).toBe('Operadores');
@@ -169,5 +190,14 @@ describe('Histórico do operador (demanda 051a, CA-11)', () => {
       motivo: null,
     };
     expect(linhasDaEntrada(entrada)).toEqual(['Cargo: Mecânico → Manobrista']);
+  });
+});
+
+describe('Início sem os outros cargos (demanda 051b, CA-6)', () => {
+  it('o número de motoristas é o mesmo de antes do cadastro do Rui', () => {
+    const antes = resumoDosMotoristas(MOTORISTAS_DE_TESTE);
+    const depois = resumoDosMotoristas([...MOTORISTAS_DE_TESTE, RUI]);
+    expect(depois).toEqual(antes);
+    expect(depois.ativos).toBe(31);
   });
 });

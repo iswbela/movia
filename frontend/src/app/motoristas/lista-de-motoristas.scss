@@ -72,3 +72,9 @@
     outline-offset: 2px;
   }
 }
+
+/* Fora do cargo Motorista não há "pode dirigir": o ativo fica "Ativo", neutro (051b, RN-3). */
+.situacao.ativo {
+  background: var(--mv-lista-chip-neutro);
+  color: var(--mv-lista-secundario);
+}

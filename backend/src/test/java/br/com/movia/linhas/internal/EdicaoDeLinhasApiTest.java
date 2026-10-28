@@ -730,4 +730,94 @@ class EdicaoDeLinhasApiTest extends TesteIntegrado {
 		}
 	}
 
+	// --- 051b: só o cargo Motorista é motorista padrão, e quem está na escala não deixa de ser Motorista ---
+
+	/** Rui Teixeira, mecânico (051a): no cadastro, mas sem o cargo Motorista. */
+	static UUID mecanico(UUID empresa) {
+		UUID rui = UUID.randomUUID();
+		sql(empresa, """
+				insert into movia.motorista (id, empresa_id, nome, cpf, telefone, cargo_id)
+				values (?, ?, 'Rui Teixeira', '52998224725', '31987654321',
+				        (select id from movia.cargo where padrao = 'mecanico'))""", rui, empresa);
+		return rui;
+	}
+
+	@Test
+	void ca2_051b_oMecanicoNaoAparecePara_motoristaPadrao_ePelaApiERecusado() throws Exception {
+		Empresa e = empresa();
+		UUID rui = mecanico(e.id());
+		ClienteDaApi trafego = entrarComo(e.id(), "trafego");
+		String opcoes = ler(trafego, "/api/linhas/opcoes");
+		assertThat(JsonPath.<List<String>>read(opcoes, "$.motoristas[*].rotulo")).contains("Cícero Valadares")
+			.doesNotContain("Rui Teixeira");
+		assertRecusa(enviar(trafego, put("/api/linhas/" + e.linha() + "/turnos/" + e.turnoB()),
+				turno(0, null, rui, horario("ida", "12:35", 1))), 422, "motorista", "Escolha um motorista.");
+		assertThat(contar(e.id(), "select count(*) from movia.escala_padrao where motorista_id = '" + rui + "'"))
+			.isZero();
+	}
+
+	/** Muda o cargo pela edição do cadastro, como o painel do operador (051a). */
+	MockHttpServletResponse mudarCargo(ClienteDaApi admin, UUID empresa, UUID motorista, String nome, String padrao)
+			throws Exception {
+		String cargo = texto(empresa, "select id from movia.cargo where padrao = '" + padrao + "'");
+		int versao = contar(empresa, "select versao from movia.motorista where id = '" + motorista + "'");
+		return enviar(admin, put("/api/motoristas/" + motorista), """
+				{"versao": %d, "nome": "%s", "telefone": "31900001001", "cnhCategoria": "D", "cargoId": "%s"}"""
+			.formatted(versao, nome, cargo));
+	}
+
+	/** A recusa do cadastro de operadores: a mensagem no título e no campo Cargo do painel. */
+	static void assertRecusaDoCargo(MockHttpServletResponse r, String mensagem) throws Exception {
+		assertThat(r.getStatus()).isEqualTo(422);
+		assertThat(JsonPath.<String>read(texto(r), "$.title")).isEqualTo(mensagem);
+		assertThat(JsonPath.<String>read(texto(r), "$.erros.cargoId")).isEqualTo(mensagem);
+	}
+
+	@Test
+	void ca7_051b_oAdemirNaEscalaNaoDeixaDeSerMotorista_nemComoMotoristaPadrao() throws Exception {
+		Empresa e = empresa();
+		ClienteDaApi marcela = entrarComo(e.id(), "administrador");
+
+		MockHttpServletResponse r = mudarCargo(marcela, e.id(), e.ademir(), "Ademir Pereira", "mecanico");
+		assertRecusaDoCargo(r,
+				"Ademir Pereira está em 3 viagens a partir de hoje. Tire-o dessas viagens antes de mudar o cargo.");
+
+		// Sem as viagens, vale o motorista padrão: os 4 horários dos turnos A e B da 101.
+		sql(e.id(), "update movia.viagem set motorista_id = null where motorista_id = ?", e.ademir());
+		assertRecusaDoCargo(mudarCargo(marcela, e.id(), e.ademir(), "Ademir Pereira", "mecanico"),
+				"Ademir Pereira é o motorista padrão de 4 horários de linha. Troque nas linhas antes de mudar o cargo.");
+		assertThat(texto(e.id(), "select c.padrao from movia.motorista m join movia.cargo c on c.id = m.cargo_id"
+				+ " where m.id = '" + e.ademir() + "'")).isEqualTo("motorista");
+
+		// Linha desativada não conta (só horário de linha vigente).
+		sql(e.id(), """
+				update movia.linha set ativa = false, desativada_em = now(), desativada_por = 'Teste',
+				       motivo_desativacao = 'Teste', ultima_viagem_em = current_date""");
+		assertThat(mudarCargo(marcela, e.id(), e.ademir(), "Ademir Pereira", "mecanico").getStatus()).isEqualTo(200);
+	}
+
+	@Test
+	void ca8_051b_semEscalaFutura_oCargoMuda_eAViagemConcluidaContinuaComONome() throws Exception {
+		Empresa e = empresa();
+		ClienteDaApi marcela = entrarComo(e.id(), "administrador");
+		LocalDate semanaPassada = hoje().minusDays(7);
+		UUID concluida = UUID.randomUUID();
+		sql(e.id(), """
+				insert into movia.viagem (id, empresa_id, data, numero, contrato_id, linha_id, turno_id, sentido, status,
+				    saida_prevista, chegada_prevista, veiculo_id, motorista_id, passageiros_previstos)
+				values (?, ?, ?, 7, ?, ?, ?, 'ida', 'concluida', (?::date + time '04:35') at time zone 'America/Sao_Paulo',
+				    (?::date + time '05:50') at time zone 'America/Sao_Paulo', ?, ?, 30)""", concluida, e.id(),
+				semanaPassada, e.contrato(), e.linha(), e.turnoA(), semanaPassada, semanaPassada, e.onibus1001(),
+				e.cicero());
+
+		MockHttpServletResponse r = mudarCargo(marcela, e.id(), e.cicero(), "Cícero Valadares", "mecanico");
+		assertThat(r.getStatus()).as(texto(r)).isEqualTo(200);
+		assertThat(JsonPath.<String>read(texto(r), "$.motorista.cargo.nome")).isEqualTo("Mecânico");
+
+		String viagem = ler(marcela, "/api/viagens/" + concluida);
+		assertThat(viagem).contains("Cícero Valadares");
+		assertThat(JsonPath.<List<String>>read(ler(marcela, "/api/linhas/opcoes"), "$.motoristas[*].rotulo"))
+			.doesNotContain("Cícero Valadares");
+	}
+
 }

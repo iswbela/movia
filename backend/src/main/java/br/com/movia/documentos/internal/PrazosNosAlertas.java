@@ -13,13 +13,13 @@ import org.springframework.stereotype.Component;
 import br.com.movia.documentos.FonteDeAlertas;
 import br.com.movia.documentos.PrazosDosAlertas;
 import br.com.movia.documentos.SituacaoDoDocumento;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
 
 /**
  * As linhas de Alertas que viram pendência de prazo (017b, RN-6), pelo mesmo {@link PainelDeAlertas} da
  * tela, do sino e do Início: o que a conferência abre é exatamente o que a tela mostra fora de
- * Planejamento. O perfil do cálculo é o diretor, que vê todos os donos (a conferência é da empresa, não de
- * um perfil). As fontes que não geram prazo (os avisos de problema) ficam de fora.
+ * Planejamento. O cálculo vê todos os donos ({@link Acesso#completo()}): a conferência é da empresa, não de
+ * uma pessoa. As fontes que não geram prazo (os avisos de problema) ficam de fora.
  */
 @Component
 class PrazosNosAlertas implements PrazosDosAlertas {
@@ -43,7 +43,7 @@ class PrazosNosAlertas implements PrazosDosAlertas {
 
 	@Override
 	public List<Prazo> prazos(LocalDate hoje) {
-		PainelDeAlertas.Painel p = painel.montar(Perfil.DIRETOR, hoje);
+		PainelDeAlertas.Painel p = painel.montar(Acesso.completo(), hoje);
 		List<Prazo> prazos = new ArrayList<>();
 		for (PainelDeAlertas.AlertaDoDono a : p.alertas()) {
 			ServicoDeDocumentos.Alerta alerta = a.alerta();
