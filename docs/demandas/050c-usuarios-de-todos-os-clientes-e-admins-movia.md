@@ -1,7 +1,7 @@
 ---
 id: 050c
 titulo: Gerenciar os admins Movia na tela Usuários e deixar o admin Movia ver os usuários de todos os clientes
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [050a, 050b]
 telas: ["Usuários (008, 010): lista e painéis, com a visão do admin Movia", "Plataforma: sai o item 'Admins do sistema' (046)"]
@@ -147,3 +147,4 @@ Sem QA, por decisão da Isabela.
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Subida para a main a pedido dela em 28/10/2026, antes da rodada final de e2e do dev; validação completa pendente.
