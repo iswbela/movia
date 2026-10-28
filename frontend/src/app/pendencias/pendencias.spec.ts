@@ -762,7 +762,8 @@ describe('Painel da pendência (016b)', () => {
     expect(limpo(tela.querySelector('.responsavel'))).toBe('Tráfego · Júlio Ramos');
     expect(limpo(tela.querySelector('.prazo'))).toBe('até hoje, 06:55');
     expect(texto()).toContain('Não vai dirigir');
-    expect(tela.querySelector('a[href="/motoristas/m-thiago"]')).not.toBeNull();
+    // 051a: a ficha do operador fica em /operadores/:id.
+    expect(tela.querySelector('a[href="/operadores/m-thiago"]')).not.toBeNull();
   });
 
   it('CA-9: alterado por outra pessoa, a mensagem e o painel recarregado', async () => {

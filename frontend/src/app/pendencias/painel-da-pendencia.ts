@@ -148,7 +148,7 @@ export class PainelDaPendencia implements OnInit {
     }
     return p.alvo.tipo === 'veiculo'
       ? { texto: 'Ver veículo', rota: ['/onibus', p.alvo.id], query: { aba: 'documentos' } }
-      : { texto: 'Ver motorista', rota: ['/motoristas', p.alvo.id], query: { aba: 'documentos' } };
+      : { texto: 'Ver motorista', rota: ['/operadores', p.alvo.id], query: { aba: 'documentos' } };
   });
 
   /** "vence em 9 dias · 15/10/2026" ou "vencida há 1.200 km · por km", como a linha de Alertas (RN-13). */
@@ -170,7 +170,7 @@ export class PainelDaPendencia implements OnInit {
     }
     return p.alvo.tipo === 'veiculo'
       ? ['/onibus', p.alvo.id]
-      : ['/motoristas', p.alvo.id];
+      : ['/operadores', p.alvo.id];
   });
 
   private id = '';

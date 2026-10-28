@@ -187,5 +187,5 @@ function fichaDoDono(router: Router, p: Pendencia): UrlTree | null {
   }
   return p.alvo.tipo === 'veiculo'
     ? router.createUrlTree(['/onibus', p.alvo.id], { queryParams: { aba: 'problemas' } })
-    : router.createUrlTree(['/motoristas', p.alvo.id]);
+    : router.createUrlTree(['/operadores', p.alvo.id]);
 }

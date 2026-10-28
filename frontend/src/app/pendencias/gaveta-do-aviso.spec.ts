@@ -46,7 +46,7 @@ describe('Gaveta do aviso (058)', () => {
           { path: 'inicio', component: TelaFalsa },
           { path: 'alertas', component: TelaFalsa },
           { path: 'onibus/:id', component: TelaFalsa },
-          { path: 'motoristas/:id', component: TelaFalsa },
+          { path: 'operadores/:id', component: TelaFalsa },
           { path: 'pendencias/:id', canActivate: [abrirAvisoSobreATela], children: [] },
         ]),
       ],
@@ -142,7 +142,7 @@ describe('Gaveta do aviso (058)', () => {
     const navegacao = router.navigateByUrl('/pendencias/p2');
     await vi.waitFor(() => http.expectOne('/api/pendencias/p2').flush(AVISO_DO_MOTORISTA));
     await navegacao;
-    expect(router.url).toBe('/motoristas/m7');
+    expect(router.url).toBe('/operadores/m7');
     await esperarAGaveta();
   });
 

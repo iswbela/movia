@@ -141,7 +141,7 @@ test.describe('058 (1440 px)', () => {
     const r = await page.request.get('/api/motoristas');
     expect(r.status()).toBe(200);
     const motorista = ((await r.json()) as { id: string }[])[0].id;
-    await page.goto(`/motoristas/${motorista}`);
+    await page.goto(`/operadores/${motorista}`);
     const naFicha = page.locator('main').getByRole('button', { name: 'Reportar um problema' });
     await expect(naFicha).toBeVisible({ timeout: ENTRADA });
     const mensagem = await reportar(page, naFicha, 'Motorista faltou');
@@ -154,7 +154,7 @@ test.describe('058 (1440 px)', () => {
     await page.goto(endereco);
     await expect(gaveta(page)).toBeVisible({ timeout: ENTRADA });
     await fechar(page);
-    await expect(page).toHaveURL(new RegExp(`/motoristas/${motorista}$`));
+    await expect(page).toHaveURL(new RegExp(`/operadores/${motorista}$`));
 
     // CA-10: a manutenção não lê o aviso de motorista: a gaveta diz, sobre Alertas. A API responde 404 para ela
     // (016b RN-15, sem revelar que o aviso existe), e a gaveta mostra o estado dessa resposta.
