@@ -6,6 +6,9 @@ name: Implantação
 # Dockerfile.producao, cria o primeiro acesso e entra no sistema pelo nginx.
 on:
   workflow_dispatch:
+  # Temporário: só assim a versão desta branch roda antes do merge.
+  push:
+    branches: [fix/nginx-rotas-com-pasta]
 
 permissions:
   contents: read
@@ -89,6 +92,10 @@ jobs:
           set -x
           curl -fsS http://localhost:8080/ | grep -q '<base href="/">'
           curl -fsS http://localhost:8080/viagens | grep -q '<base href="/">'
+          # /inicio é rota e também pasta de imagens (public/inicio): abre o app, sem redirecionar.
+          test "$(curl -s -o inicio.html -w '%{http_code}' http://localhost:8080/inicio)" = 200
+          grep -q '<base href="/">' inicio.html
+          curl -fsS -o /dev/null http://localhost:8080/inicio/onibus.webp
 
           # Sem sessão, a API responde 401 pelo nginx e entrega o cookie do CSRF.
           test "$(curl -s -o /dev/null -w '%{http_code}' -c cookies http://localhost:8080/api/sessao)" = 401
