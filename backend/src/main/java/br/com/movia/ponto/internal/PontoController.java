@@ -104,6 +104,26 @@ class PontoController {
 		return servico.ajustar(id, pedido);
 	}
 
+	/**
+	 * Lança as batidas de um motorista num dia à mão (052): quem ajusta o ponto (a constante {@code IMPORTAM}, que a
+	 * 050a troca por {@code ajustar_ponto}). Tudo ou nada; 409 no mês fechado.
+	 */
+	/** O campo Motorista do painel "Lançar ponto" (052, RN-2): por nome ou pelos números do CPF. */
+	@GetMapping("/lancamentos/motoristas")
+	@PreAuthorize(IMPORTAM)
+	java.util.List<ServicoDoPonto.MotoristaParaLancar> motoristasParaLancar(
+			@RequestParam(required = false) String busca) {
+		return servico.motoristasParaLancar(busca);
+	}
+
+	@PostMapping("/lancamentos")
+	@PreAuthorize(IMPORTAM)
+	@ResponseStatus(HttpStatus.CREATED)
+	ServicoDoPonto.Lancado lancar(
+			@org.springframework.web.bind.annotation.RequestBody(required = false) ServicoDoPonto.PedidoDeLancamento pedido) {
+		return servico.lancar(pedido);
+	}
+
 	private static java.time.LocalDate dia(String data) {
 		try {
 			return java.time.LocalDate.parse(data);

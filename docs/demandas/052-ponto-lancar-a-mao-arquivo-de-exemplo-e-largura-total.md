@@ -1,7 +1,7 @@
 ---
 id: 052
 titulo: Lançar o ponto de um dia à mão, baixar o arquivo de exemplo do relógio e usar a largura toda da tela no Ponto
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [047a, 047b, 047d, 051b]
 telas: ["Ponto.html (lista do mês e espelho, 047a)", "Sem design: painel 'Lançar ponto' no padrão da gaveta do dia (047b)"]
@@ -90,8 +90,44 @@ Relógio dos testes como na 047a; AFD fictício de setembro importado na HML.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V74:** `ponto_ajuste.lancamento_manual` (o histórico separa o lançamento do ajuste da gaveta, RN-9).
+- **Backend `ponto`:** `POST /api/ponto/lancamentos` (constante `IMPORTAM`): valida motorista, dia (não futuro), de 1 a 8 horários (sem repetir) e motivo, com as mensagens por campo (422); na transação, a trava do mês (409 no mês fechado), o cargo Motorista (051b), as batidas válidas do dia (horário igual: 422 na linha) e cada horário como uma inclusão da 047b, tudo ou nada. `GET /api/ponto/lancamentos/motoristas?busca=` para o campo Motorista (nome ou números do CPF, CPF mascarado). `ProblemaDoPonto` ganha os erros por campo.
+- **Arquivo de exemplo:** `scripts/gerar_exemplo_do_relogio.py` gera `frontend/public/exemplo-arquivo-do-relogio.txt` (layout do AFD da 047a, dois CPFs fictícios fora da massa); o modal de importação tem o link "Baixar arquivo de exemplo".
+- **Frontend `ponto`:** painel "Lançar ponto" no padrão da gaveta do dia; botão no cabeçalho e no estado vazio; aviso com "Ver espelho"; `.pagina` sem largura máxima nem margem própria.
+- **Riscos:** a regra de "batida válida do dia" precisa ser a mesma da gaveta (jornada que passa da meia-noite): reaproveita `validasDoDia`.
 ## Notas do dev
+**Como testar à mão** (perfil local, HML, com o AFD fictício de setembro importado):
+1. Patrícia, Ponto de setembro: "Lançar ponto" no cabeçalho, ao lado de "Importar arquivo do relógio". No painel, buscar "caio" (ou números do CPF), escolher o dia, preencher 07:00, 11:00, 12:00 e 16:00, motivo "Papeleta" e "Lançar 4 batidas": o aviso "Ponto lançado: 4 batidas de Caio Barros em dd/mm." com "Ver espelho"; na gaveta do dia, as batidas "Ajuste · Patrícia Moura · Papeleta" e o histórico "incluiu 07:00 · lançamento manual (Papeleta)".
+2. Caio, 05/09: o painel mostra as 3 batidas do relógio e "As batidas lançadas aqui se somam a estas."; um horário igual a uma delas dá "Já há uma batida às HH:MM neste dia." na linha.
+3. Mês sem batida: a frase "Nenhuma batida em <mês>. Importe o arquivo do relógio ou lance o ponto à mão." com os dois botões. Mês fechado: "Lançar ponto" desabilitado com a dica.
+4. "Importar arquivo do relógio": o link "Baixar arquivo de exemplo" baixa `exemplo-arquivo-do-relogio.txt`; importado, mostra 2 CPFs não reconhecidos e não grava nada.
+5. Em 1920 px, a lista do mês e o espelho vão até a mesma margem da lista de Ônibus.
+
+**Testes por CA**
+- CA-1: `LancamentoDoPontoComOSeedTest.ca01_...`; `painel-de-lancamento.spec.ts` "CA-1 e RN-5"; e2e `ponto-052.spec.ts` "052 CA-1 e RN-5".
+- CA-2: `LancamentoDoPontoComOSeedTest.ca02_...` (agosto, porque o AFD de setembro tem uma jornada noturna que termina em 01/10); `ponto.spec.ts` "052 CA-2" (frase, os dois botões e o dia de hoje no painel).
+- CA-3: `LancamentoDoPontoComOSeedTest.ca03_...`; `painel-de-lancamento.spec.ts` "CA-3".
+- CA-4: `LancamentoDoPontoComOSeedTest.ca04_...` (422 com cada campo); `painel-de-lancamento.spec.ts` "CA-4".
+- CA-5: `LancamentoDoPontoComOSeedTest.ca05_...` (nenhuma das três gravada).
+- CA-6: `LancamentoDoPontoComOSeedTest.ca06_...` (409); `ponto.spec.ts` "052 CA-6".
+- CA-7: `LancamentoDoPontoComOSeedTest.ca07_...` (403 do diretor; tráfego sem o Ponto); `ponto.spec.ts` "052 CA-7".
+- CA-8: `LancamentoDoPontoComOSeedTest.ca08_...` (a busca não traz o Rui, 422 "Escolha um motorista."); `painel-de-lancamento.spec.ts` "CA-8".
+- CA-9: `LancamentoDoPontoComOSeedTest.ca09_...` (o arquivo de `frontend/public` passa na leitura, 2 CPFs não reconhecidos, nada gravado); `ponto.spec.ts` "052 CA-9"; e2e "052 CA-9" (o download com o nome).
+- CA-10: e2e "052 CA-10" (a borda direita igual à da lista de Ônibus em 1920 px; sem rolagem lateral em 1280 e 390 px).
+- CA-11: `LancamentoDoPontoComOSeedTest.ca11_...` (404 e nada gravado).
+- CA-12: `LancamentoDoPontoComOSeedTest.ca01_...` (o histórico da gaveta e o registro com `lancamento = manual`).
+
+**Decisões**
+- [DECISÃO] O campo Motorista busca no servidor (`GET /api/ponto/lancamentos/motoristas?busca=`), pelo nome ou pelos números do CPF (a partir de 3), e o CPF volta mascarado: a lista de operadores não tem CPF, e o CPF inteiro não sai do servidor.
+- [DECISÃO] O lançamento grava cada horário como uma inclusão da 047b, com `lancamento_manual` (V74) para o histórico da gaveta dizer "lançamento manual", e o registro do histórico tem o detalhe `lancamento: manual`.
+- [DECISÃO] Horário repetido no próprio painel: "Este horário já está no lançamento."; dia em formato errado: "Informe uma data válida (dd/mm/aaaa).". O "batida igual" compara com as batidas válidas do dia como a gaveta as mostra (a jornada que passa da meia-noite entra).
+- [DECISÃO] O arquivo de exemplo é estático (`frontend/public/exemplo-arquivo-do-relogio.txt`), gerado por `scripts/gerar_exemplo_do_relogio.py` com o mesmo layout do gerador da 047a, outro nº de série de relógio e os CPFs 700.000.001-59 e 700.000.002-30, fora da massa.
+- [DECISÃO] Largura: a página do Ponto ficou sem largura máxima e sem margem própria, com as margens da casca, como a lista de Ônibus.
+
+**Débitos**
+- Uma batida lançada de manhã cedo pode fechar a jornada que ficou aberta na véspera (regra da 047a/047b): o painel mostra as batidas do dia escolhido, mas não avisa disso.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Verificado pelo dev: `./mvnw verify` completo, lint, testes e build do front e os e2e do Ponto na branch atualizada com a `main`.

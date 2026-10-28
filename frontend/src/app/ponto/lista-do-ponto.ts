@@ -5,11 +5,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
 
 import { SemPermissao } from '../casca/sem-permissao';
+import { AvisosService } from '../compartilhado/avisos';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { ModalDeImportacaoDoPonto } from './modal-de-importacao';
 import { AcaoDoMes, ModalDoMes } from './modal-do-mes';
+import { PainelDeLancamento } from './painel-de-lancamento';
 import {
+  Lancado,
   MesDoPonto,
   NaoReconhecido,
   PontoService,
@@ -27,6 +30,7 @@ import {
   podeReabrirPonto,
   podeVerPonto,
   quandoCurto,
+  diaEMes,
   seloDoFechamento,
   tituloDoMes,
 } from './ponto-api';
@@ -44,7 +48,7 @@ type Filtro = 'todos' | 'pendencia' | 'infracao';
  */
 @Component({
   selector: 'mv-lista-do-ponto',
-  imports: [SemPermissao, RouterLink, ModalDeImportacaoDoPonto, ModalDoMes],
+  imports: [SemPermissao, RouterLink, ModalDeImportacaoDoPonto, ModalDoMes, PainelDeLancamento],
   templateUrl: './lista-do-ponto.html',
   styleUrl: './ponto.scss',
 })
@@ -54,6 +58,7 @@ export class ListaDoPonto {
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly relogio = inject(Relogio);
+  private readonly avisos = inject(AvisosService);
 
   private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
   protected readonly permitido = computed(() => podeVerPonto(this.perfil()));
@@ -64,7 +69,11 @@ export class ListaDoPonto {
   protected readonly dados = signal<MesDoPonto | null>(null);
   protected readonly busca = signal('');
   protected readonly filtro = signal<Filtro>('todos');
-  protected readonly modal = signal<'importar' | 'nao-reconhecidos' | AcaoDoMes | null>(null);
+  protected readonly modal = signal<'importar' | 'lancar' | 'nao-reconhecidos' | AcaoDoMes | null>(null);
+  /** Hoje em São Paulo ("2026-10-06"): o dia padrão e o limite do "Lançar ponto" (052, RN-2). */
+  protected readonly hoje = computed(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(this.relogio.agora()),
+  );
   /** O mês fechado (047d): sem importar nem ajustar, e o selo no topo. */
   protected readonly fechado = computed(() => this.dados()?.situacao?.fechado ?? false);
   protected readonly selo = computed(() => {
@@ -164,6 +173,21 @@ export class ListaDoPonto {
 
   protected importou(): void {
     this.carregar();
+  }
+
+  /** "Ponto lançado: 4 batidas de Caio Barros em 05/09." com "Ver espelho" (052, RN-5). */
+  protected lancou(r: Lancado): void {
+    this.modal.set(null);
+    this.carregar();
+    const batidas = r.batidas === 1 ? '1 batida' : `${r.batidas} batidas`;
+    this.avisos.mostrar({
+      texto: `Ponto lançado: ${batidas} de ${r.nome} em ${diaEMes(r.dia)}.`,
+      acao: {
+        rotulo: 'Ver espelho',
+        rota: ['/ponto', r.motoristaId],
+        parametros: { mes: r.dia.slice(0, 7) },
+      },
+    });
   }
 
   /** Fechou ou reabriu (047d): a barra, os botões e a importação seguem a situação nova. */

@@ -4,12 +4,12 @@
   display: block;
 }
 
+// 052 (RN-8): a largura toda da área de conteúdo, com as mesmas margens da lista de Ônibus (as da casca).
 .pagina {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 24px 32px 64px;
-  max-width: 1400px;
+  padding: 0 0 64px;
   min-width: 0;
   box-sizing: border-box;
   font-variant-numeric: tabular-nums;
@@ -1074,10 +1074,116 @@ td.nenhum {
 
 @media (max-width: 860px) {
   .pagina {
-    padding: 20px 16px 48px;
+    padding: 0 0 48px;
   }
 
   .importacao {
     margin-left: 0;
   }
+}
+
+// Lançar ponto (052): o painel no padrão da gaveta do dia, com as linhas de horário e a busca do motorista.
+.gaveta.lancamento {
+  width: min(520px, 100%);
+}
+
+.form-lancamento {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .erro {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mv-aviso-campo);
+  }
+
+  input[aria-invalid='true'],
+  select[aria-invalid='true'],
+  textarea[aria-invalid='true'] {
+    border-color: var(--mv-aviso-campo);
+  }
+}
+
+.sugestoes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--mv-casca-borda);
+  border-radius: 10px;
+  background: var(--mv-cor-branco);
+
+  button {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--mv-texto);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--mv-lista-linha-hover);
+    }
+  }
+}
+
+.batidas-do-lancamento {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  > .botao {
+    align-self: flex-start;
+  }
+}
+
+.linha-de-batida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  input[type='time'] {
+    box-sizing: border-box;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--mv-borda);
+    border-radius: var(--mv-raio);
+    background: var(--mv-cor-branco);
+    color: var(--mv-texto);
+    font: inherit;
+  }
+
+  .erro {
+    flex-basis: 100%;
+  }
+}
+
+.acoes-do-vazio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.link-exemplo {
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--mv-lista-ativo-texto);
 }
