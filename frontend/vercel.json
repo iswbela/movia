@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npx ng build --configuration production",
+  "outputDirectory": "dist/frontend/browser",
+  "rewrites": [
+    {
+      "source": "/api/:caminho*",
+      "destination": "https://movia-backend-15vb.onrender.com/api/:caminho*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

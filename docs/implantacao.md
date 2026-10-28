@@ -2,7 +2,7 @@
 
 Como subir o Movia numa hospedagem com contêineres (demandas 048 e 049, ADR-039). Sem nenhum dado fictício do seed: o banco começa vazio, o primeiro acesso sai de um script, e o resto entra pela tela. Tudo é configurado por variável de ambiente, com as mesmas chaves em qualquer hospedagem. O `render.yaml` só adianta a criação no Render.
 
-Desde a 059 (ADR-041), o banco fica no **Neon**, e o backend e o frontend continuam no Render: veja [Render com o banco no Neon](#render-com-o-banco-no-neon). O caminho pelo Google Cloud Run também está pronto, mas parado, porque o Google pediu um pré-pagamento: veja [Google Cloud Run e Neon](#google-cloud-run-e-neon). Para levar os dados de um banco para outro, veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
+Desde a 059 (ADR-041), o banco fica no **Neon**, o backend continua no Render e o frontend está na **Vercel** (059b): veja [Render com o banco no Neon](#render-com-o-banco-no-neon) e [Frontend na Vercel](#frontend-na-vercel). O caminho pelo Google Cloud Run também está pronto, mas parado, porque o Google pediu um pré-pagamento: veja [Google Cloud Run e Neon](#google-cloud-run-e-neon). Para levar os dados de um banco para outro, veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
 
 Sem `psql` na máquina, o `scripts\movia\rodar-sql.ps1` roda os scripts SQL com o `psql` de uma imagem do Postgres (precisa do Docker). Ele pede as senhas sem eco:
 
@@ -93,6 +93,18 @@ A hospedagem atual (demanda 059). O banco do Neon não expira e não pede cartã
 4. **Dados:** suspenda o backend (*Suspend*), copie os dados do banco do Render para o Neon (veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro)) e retome o backend (*Resume*).
 
 Limites do Neon gratuito: 0,5 GB de dados e 100 CU-horas de processamento por mês. Ele dorme depois de 5 minutos sem uso e acorda em cerca de 1 segundo. Se a cota do mês acabar, o banco para até o mês seguinte. Por isso o backend não segura conexões paradas.
+
+## Frontend na Vercel
+
+Desde a 059b, o frontend está na Vercel. Ele nunca dorme, e as 750 horas mensais gratuitas do Render ficam só para o backend. O `frontend/vercel.json` faz o build de produção do Angular e manda o `/api` para o backend do Render pela própria Vercel. Assim, o navegador continua falando com um endereço só, e os cookies da sessão e do CSRF ficam no domínio do site, como com o nginx (RN-2 da 048). O `Dockerfile.producao` continua valendo para o compose e para outras hospedagens.
+
+1. **Projeto:** na Vercel, *Add New → Project*, importe o repositório e escolha a pasta raiz `frontend`, com Node 24 (o `.nvmrc`). O build e a pasta de saída vêm do `vercel.json`. A cada push na `main`, a Vercel publica de novo.
+2. **Endereço do backend:** fica no `vercel.json`, porque as regras de encaminhamento da Vercel não leem variáveis de ambiente. Se o backend mudar de endereço, troque lá.
+3. **Backend:** acrescente o endereço da Vercel ao `MOVIA_FRONT_ORIGEM`, com vírgula entre um endereço e outro (por exemplo, `https://movia-xxx.vercel.app,https://movia-frontend.onrender.com`), e troque o `MOVIA_FRONT_ENDERECO` por ele. As requisições que passam pela Vercel chegam ao backend com a origem do site, e o CORS só aceita as origens da lista.
+
+Limites e cuidados:
+- **30 segundos por requisição:** a Vercel espera no máximo 30 segundos pelo backend. Enquanto o backend acorda, a tela repete sozinha as leituras (`GET`) e mostra "O Movia está iniciando". Uma gravação que esgota esse tempo não é repetida, porque ela pode ter chegado ao backend.
+- **Uso comercial:** o plano gratuito da Vercel (Hobby) é para uso pessoal e não comercial. Serve para a demonstração; com cliente pagando, troque de plano ou de hospedagem.
 
 ## Google Cloud Run e Neon
 
