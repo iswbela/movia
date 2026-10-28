@@ -134,7 +134,7 @@ test.describe('058 (1440 px)', () => {
     await outra.close();
   });
 
-  test('CA-1, CA-5 e CA-10: na ficha do operador; o aviso de motorista abre sobre a ficha; a manutenção vê "Acesso não autorizado" sobre Alertas', async ({
+  test('CA-1, CA-5 e CA-10: na ficha do operador; o aviso de motorista abre sobre a ficha; a manutenção vê o estado dentro da gaveta, sobre Alertas', async ({
     page,
   }) => {
     await entrar(page, 'julio.ramos@exemplo.com.br');
