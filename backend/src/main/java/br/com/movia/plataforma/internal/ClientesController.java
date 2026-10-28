@@ -14,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -26,8 +27,8 @@ import br.com.movia.plataforma.internal.ServicoDeClientes.Cliente;
 
 /**
  * Clientes do Movia (demanda 046): só o admin do sistema lista, cadastra e edita; os demais perfis, inclusive o
- * admin da empresa, recebem 403. O id do cliente vem no endereço, mas cada leitura e gravação roda no contexto
- * daquela empresa, com o RLS.
+ * admin da empresa, recebem 403. Inativar e reativar são da demanda 050d; não há exclusão. O id do cliente vem no
+ * endereço, mas cada leitura e gravação roda no contexto daquela empresa, com o RLS.
  */
 @RestController
 @RequestMapping("/api/plataforma/clientes")
@@ -41,6 +42,10 @@ class ClientesController {
 	 * @param versao na edição, a versão lida; o cadastro não manda
 	 */
 	record PedidoDoCliente(String nome, String sigla, String telefone, String logo, Integer versao) {
+	}
+
+	/** Inativar um cliente (050d, RN-4): o motivo é obrigatório, até 200 caracteres. */
+	record PedidoDeInativacao(String motivo) {
 	}
 
 	private final ServicoDeClientes servico;
@@ -76,6 +81,18 @@ class ClientesController {
 		};
 		return servico.salvar(id, pedido.nome(), pedido.sigla(), pedido.telefone(), acao, bytes(arquivo),
 				pedido.versao() == null ? 0 : pedido.versao());
+	}
+
+	/** Inativa o cliente (050d). Não há rota de exclusão: o cliente só é inativado (RN-1). */
+	@PostMapping("/{id}/inativar")
+	Cliente inativar(@PathVariable UUID id, @RequestBody(required = false) PedidoDeInativacao pedido) {
+		return servico.inativar(id, pedido == null ? null : pedido.motivo());
+	}
+
+	/** Reativa o cliente como estava (050d, RN-8). */
+	@PostMapping("/{id}/reativar")
+	Cliente reativar(@PathVariable UUID id) {
+		return servico.reativar(id);
 	}
 
 	/** O logo atual do cliente; o endereço da tela leva o id do logo, então pode ficar em cache. */

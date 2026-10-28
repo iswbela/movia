@@ -27,6 +27,15 @@ public interface AcessoDasContas {
 	int encerrarSessoesNaEmpresa(UUID usuarioId, UUID empresaId);
 
 	/**
+	 * Encerra no servidor as sessões de todas as pessoas abertas na empresa dada, quando o cliente é inativado
+	 * (demanda 050d, RN-6). Cada sessão encerrada entra no histórico da empresa como sessão expirada (RN-10). Quem
+	 * chama já confirmou a inativação: chamar depois da transação dela.
+	 *
+	 * @return quantas sessões foram encerradas
+	 */
+	int encerrarSessoesDaEmpresa(UUID empresaId);
+
+	/**
 	 * Encerra o bloqueio e zera as falhas de login do e-mail (021-b, RN-11 e RN-13). Grava no log só o
 	 * e-mail mascarado.
 	 */

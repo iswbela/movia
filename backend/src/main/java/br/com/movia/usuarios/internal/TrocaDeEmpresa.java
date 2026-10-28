@@ -54,6 +54,24 @@ class TrocaDeEmpresa {
 	}
 
 	/**
+	 * Só leitura (050d, RN-7): como {@link #executarNa(UUID, Supplier)}, mas o admin do sistema também lê um cliente
+	 * inativo, que abre só para ver. Gravar continua exigindo um cliente ativo.
+	 */
+	<T> T lerNa(UUID empresa, Supplier<T> acao) {
+		Objects.requireNonNull(empresa, "empresa");
+		exigirTransacao();
+		UsuarioLogado usuario = UsuarioLogado.atual()
+			.filter(UsuarioLogado::temEmpresa)
+			.orElseThrow(() -> new AccessDeniedException("Sem sessão numa empresa"));
+		boolean existeParaOAdminDoSistema = usuario.adminDoSistema()
+				&& empresas.listarTodas().stream().anyMatch(e -> e.id().equals(empresa));
+		if (!usuario.empresa().id().equals(empresa) && !existeParaOAdminDoSistema) {
+			throw new AccessDeniedException("Empresa fora do acesso da sessão");
+		}
+		return trocar(empresa, acao);
+	}
+
+	/**
 	 * Roda a ação em cada empresa em que a conta logada tem vínculo ativo, com ou sem empresa na
 	 * sessão (009, RN-12).
 	 */

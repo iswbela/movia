@@ -51,12 +51,12 @@ class UsuariosDoClienteController {
 	}
 
 	/**
-	 * Quem tem vínculo, ativo ou não, com o cliente; contas desativadas ficam de fora, como na 008. Cliente
-	 * inativo ou inexistente: 403, como no cadastro (008, RN-12).
+	 * Quem tem vínculo, ativo ou não, com o cliente; contas desativadas ficam de fora, como na 008. O cliente
+	 * inativo abre só para ver (050d, RN-7); vincular continua só no ativo. Cliente inexistente: 403.
 	 */
 	@GetMapping
 	List<PessoaDoCliente> listar(@PathVariable UUID empresa) {
-		List<ContasJdbc.Pessoa> pessoas = transacao.execute(s -> outraEmpresa.executarNa(empresa, contas::daEmpresa));
+		List<ContasJdbc.Pessoa> pessoas = transacao.execute(s -> outraEmpresa.lerNa(empresa, contas::daEmpresa));
 		return pessoas.stream()
 			.filter(ContasJdbc.Pessoa::contaAtiva)
 			.map(p -> new PessoaDoCliente(p.id(), p.nome(), p.email(), p.perfil(), p.vinculoAtivo(), p.senhaProvisoria()))

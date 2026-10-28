@@ -148,7 +148,9 @@ GET     /api/plataforma/clientes/{empresa}/usuarios                            N
 POST    /api/plataforma/clientes/{empresa}/usuarios                            N N N N N N S
 GET     /api/plataforma/clientes/{id}                                          N N N N N N S
 POST    /api/plataforma/clientes/{id}                                          N N N N N N S
+POST    /api/plataforma/clientes/{id}/inativar                                 N N N N N N S
 GET     /api/plataforma/clientes/{id}/logo                                     N N N N N N S
+POST    /api/plataforma/clientes/{id}/reativar                                 N N N N N N S
 GET     /api/plataforma/perfis                                                 N N N N N N S
 POST    /api/plataforma/perfis                                                 N N N N N N S
 GET     /api/plataforma/perfis/catalogo                                        N N N N N N S

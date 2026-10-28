@@ -1,5 +1,6 @@
 package br.com.movia.plataforma.internal;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -17,6 +18,7 @@ import br.com.movia.auditoria.HistoricoDeRegistros.Alteracao;
 import br.com.movia.auditoria.Operacao;
 import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.documentos.ArquivosDaEmpresa;
+import br.com.movia.empresas.AcessoDasContas;
 import br.com.movia.empresas.CadastroDeEmpresas;
 import br.com.movia.empresas.DadosDaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
@@ -46,6 +48,14 @@ class ServicoDeClientes {
 	static final String SIGLA_INVALIDA = "Use 3 letras, sem acento.";
 	static final String SIGLA_EM_USO = "Esta sigla já é de outro cliente.";
 	static final String TELEFONE_INVALIDO = "Informe o telefone com DDD.";
+	static final String MOTIVO_VAZIO = "Informe o motivo.";
+	static final String MOTIVO_LONGO = "Use no máximo 200 caracteres.";
+	static final int MAXIMO_DO_MOTIVO = 200;
+	static final String CLIENTE_DA_SESSAO = "Entre em outro cliente para inativar este.";
+	static final String ULTIMO_ATIVO = "O Movia precisa de pelo menos um cliente ativo.";
+	static final String REATIVE_PARA_EDITAR = "Reative o cliente para editar.";
+	static final String INATIVOU = "inativou o cliente";
+	static final String REATIVOU = "reativou o cliente";
 
 	enum AcaoDoLogo {
 		MANTER, TROCAR, REMOVER
@@ -55,8 +65,13 @@ class ServicoDeClientes {
 	 * @param telefone só os dígitos, com DDD; nulo sem telefone
 	 * @param logo id do logo atual (entra no endereço da imagem); nulo sem logo
 	 * @param versao versão dos dados (0 enquanto nada foi gravado), para a edição simultânea
+	 * @param inativoDesde quando foi inativado (050d, RN-2 e RN-7); nulo no ativo
+	 * @param inativadoPor nome de quem inativou; nulo no ativo
+	 * @param motivo o motivo da inativação; nulo no ativo
+	 * @param recusaDaInativacao por que este cliente não pode ser inativado agora (050d, RN-5); nulo se pode
 	 */
-	record Cliente(UUID id, String sigla, String nome, String telefone, UUID logo, boolean ativo, int versao) {
+	record Cliente(UUID id, String sigla, String nome, String telefone, UUID logo, boolean ativo, int versao,
+			Instant inativoDesde, String inativadoPor, String motivo, String recusaDaInativacao) {
 	}
 
 	record ArquivoDoLogo(byte[] conteudo, String tipo) {
@@ -72,28 +87,88 @@ class ServicoDeClientes {
 	private final ArquivosDaEmpresa arquivos;
 	private final RegistroDeHistorico registro;
 	private final TransactionTemplate transacao;
+	private final AcessoDasContas acessoDasContas;
 
 	ServicoDeClientes(ListagemPrivilegiadaDeEmpresas empresas, CadastroDeEmpresas cadastro, DadosDaEmpresa dados,
-			ArquivosDaEmpresa arquivos, RegistroDeHistorico registro, TransactionTemplate transacao) {
+			ArquivosDaEmpresa arquivos, RegistroDeHistorico registro, TransactionTemplate transacao,
+			AcessoDasContas acessoDasContas) {
 		this.empresas = empresas;
 		this.cadastro = cadastro;
 		this.dados = dados;
 		this.arquivos = arquivos;
 		this.registro = registro;
 		this.transacao = transacao;
+		this.acessoDasContas = acessoDasContas;
 	}
 
 	/** Todos os clientes, ativos ou não, em ordem de nome. */
 	List<Cliente> listar() {
-		return empresas.listarTodas()
-			.stream()
+		List<EmpresaResumo> todas = empresas.listarTodas();
+		return todas.stream()
 			.sorted(Comparator.comparing(EmpresaResumo::nome, String.CASE_INSENSITIVE_ORDER))
-			.map(e -> lerNa(e))
+			.map(e -> lerNa(e, todas))
 			.toList();
 	}
 
 	Cliente ler(UUID id) {
-		return lerNa(resumo(id));
+		List<EmpresaResumo> todas = empresas.listarTodas();
+		return lerNa(resumo(id, todas), todas);
+	}
+
+	/**
+	 * Inativa o cliente com o motivo (050d, RN-4 a RN-6 e RN-10): só a situação muda, e as sessões abertas nele
+	 * terminam depois da gravação, cada uma no histórico dele. Nunca o cliente em que o admin está, nem o último
+	 * ativo. Já inativo: nada muda.
+	 */
+	Cliente inativar(UUID id, String motivoInformado) {
+		String motivo = motivoInformado == null ? "" : motivoInformado.strip();
+		if (motivo.isEmpty()) {
+			throw ProblemaDosClientes.recusado(MOTIVO_VAZIO);
+		}
+		if (motivo.length() > MAXIMO_DO_MOTIVO) {
+			throw ProblemaDosClientes.recusado(MOTIVO_LONGO);
+		}
+		List<EmpresaResumo> todas = empresas.listarTodas();
+		EmpresaResumo empresa = resumo(id, todas);
+		if (!empresa.ativa()) {
+			return lerNa(empresa, todas);
+		}
+		String recusa = recusaDaInativacao(empresa, todas);
+		if (recusa != null) {
+			throw ProblemaDosClientes.recusado(recusa);
+		}
+		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
+		Boolean mudou;
+		try {
+			mudou = EmpresaContexto.executarComo(id, () -> transacao.execute(s -> {
+				if (!cadastro.inativar(id, autor, motivo)) {
+					return false;
+				}
+				registro.registrar(ENTIDADE, id, Operacao.DESATIVACAO,
+						List.of(alteracao("situacao", "ativo", "inativo")), Map.of("evento", INATIVOU), motivo);
+				return true;
+			}));
+		}
+		catch (CadastroDeEmpresas.UltimaAtiva corrida) {
+			throw ProblemaDosClientes.recusado(ULTIMO_ATIVO);
+		}
+		if (Boolean.TRUE.equals(mudou)) {
+			acessoDasContas.encerrarSessoesDaEmpresa(id);
+		}
+		return ler(id);
+	}
+
+	/** Reativa o cliente como estava (050d, RN-8 e RN-10): os vínculos voltam a valer, com os mesmos perfis. */
+	Cliente reativar(UUID id) {
+		resumo(id, empresas.listarTodas());
+		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
+		EmpresaContexto.executarComo(id, () -> transacao.executeWithoutResult(s -> {
+			if (cadastro.reativar(id, autor)) {
+				registro.registrar(ENTIDADE, id, Operacao.REATIVACAO,
+						List.of(alteracao("situacao", "inativo", "ativo")), Map.of("evento", REATIVOU));
+			}
+		}));
+		return ler(id);
 	}
 
 	/**
@@ -136,7 +211,9 @@ class ServicoDeClientes {
 	 */
 	Cliente salvar(UUID id, String nome, String sigla, String telefone, AcaoDoLogo acao, byte[] arquivo,
 			int versao) {
-		resumo(id);
+		if (!resumo(id, empresas.listarTodas()).ativa()) {
+			throw ProblemaDosClientes.recusado(REATIVE_PARA_EDITAR);
+		}
 		AcaoDoLogo logo = acao == null ? AcaoDoLogo.MANTER : acao;
 		Campos campos = conferir(id, nome, sigla, telefone, logo, arquivo);
 		try {
@@ -183,7 +260,7 @@ class ServicoDeClientes {
 	}
 
 	ArquivoDoLogo logo(UUID id) {
-		resumo(id);
+		resumo(id, empresas.listarTodas());
 		return EmpresaContexto.executarComo(id, () -> {
 			DadosDaEmpresa.Logo logo = transacao.execute(s -> dados.ler().logo());
 			if (logo == null) {
@@ -198,18 +275,36 @@ class ServicoDeClientes {
 		});
 	}
 
-	private Cliente lerNa(EmpresaResumo empresa) {
-		DadosDaEmpresa.Dados d = EmpresaContexto.executarComo(empresa.id(), () -> transacao.execute(s -> dados.ler()));
-		return new Cliente(empresa.id(), d.codigo(), d.nome(), d.telefone(), d.logo() == null ? null : d.logo().id(),
-				empresa.ativa(), d.versao());
+	private record Leitura(DadosDaEmpresa.Dados dados, CadastroDeEmpresas.Situacao situacao) {
 	}
 
-	private EmpresaResumo resumo(UUID id) {
-		return empresas.listarTodas()
-			.stream()
-			.filter(e -> e.id().equals(id))
-			.findFirst()
-			.orElseThrow(ProblemaDosClientes::naoEncontrado);
+	private Cliente lerNa(EmpresaResumo empresa, List<EmpresaResumo> todas) {
+		Leitura l = EmpresaContexto.executarComo(empresa.id(),
+				() -> transacao.execute(s -> new Leitura(dados.ler(), cadastro.situacao())));
+		DadosDaEmpresa.Dados d = l.dados();
+		CadastroDeEmpresas.Situacao situacao = l.situacao();
+		return new Cliente(empresa.id(), d.codigo(), d.nome(), d.telefone(), d.logo() == null ? null : d.logo().id(),
+				situacao.ativa(), d.versao(), situacao.inativaDesde(), situacao.inativadaPor(), situacao.motivo(),
+				situacao.ativa() ? recusaDaInativacao(empresa, todas) : null);
+	}
+
+	/** RN-5: o cliente em que o admin está e o último cliente ativo não são inativados. */
+	private static String recusaDaInativacao(EmpresaResumo empresa, List<EmpresaResumo> todas) {
+		boolean daSessao = UsuarioLogado.atual()
+			.filter(UsuarioLogado::temEmpresa)
+			.filter(u -> u.empresa().id().equals(empresa.id()))
+			.isPresent();
+		if (daSessao) {
+			return CLIENTE_DA_SESSAO;
+		}
+		if (todas.stream().noneMatch(e -> e.ativa() && !e.id().equals(empresa.id()))) {
+			return ULTIMO_ATIVO;
+		}
+		return null;
+	}
+
+	private static EmpresaResumo resumo(UUID id, List<EmpresaResumo> todas) {
+		return todas.stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow(ProblemaDosClientes::naoEncontrado);
 	}
 
 	/** Confere os campos, com as mesmas mensagens da tela; {@code id} nulo no cadastro. */

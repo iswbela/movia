@@ -254,6 +254,24 @@ class ConferenciaDePrazosTest extends TesteIntegrado {
 		assertThat(abertas).anySatisfy(p -> assertThat(p.get("plano_preventivo_id")).isEqualTo(freios));
 	}
 
+	/**
+	 * 050d, CA-9: o cliente inativado (a mesma marca que a Plataforma grava) fica fora da conferência das empresas
+	 * ativas: nada é gerado para ele, mesmo com documento vencido; o ativo é conferido.
+	 */
+	@Test
+	void ca9_050d_clienteInativoFicaForaDaConferencia() throws Exception {
+		relogio.agora = brasilia(2026, 10, 6, 4, 30);
+		Empresa ativa = empresaComVencidos("7301");
+		Empresa inativa = empresaComVencidos("7302");
+		executarNoContexto(inativa, "update movia.empresa set ativa = false where id = '" + inativa.id() + "'");
+
+		conferencia.conferirTodas(ConferenciaDePrazos.Inicio.AGENDADA);
+
+		assertThat(registros(inativa)).isEmpty();
+		assertThat(contar(inativa, "select count(*) from movia.pendencia")).isZero();
+		assertThat(registros(ativa)).containsExactly("agendada concluida 2/0/0 null");
+	}
+
 	// --- Falha (CA-8, CA-14) e atrasada (CA-9) ---
 
 	@Test
