@@ -1,14 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { menuDoAcesso } from '../casca/menu';
+import { AvisosService } from '../compartilhado/avisos';
 import { Relogio } from '../compartilhado/relogio';
 import { SessaoService } from '../nucleo/sessao';
 import { EspelhoDoPonto } from './espelho-do-ponto';
 import { ListaDoPonto } from './lista-do-ponto';
+import { PainelDeLancamento } from './painel-de-lancamento';
 import {
   DiaDoEspelho,
   Espelho,
@@ -335,7 +338,7 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
   it('CA-1: o administrativo importa o AFD, vê o resumo e a lista é recarregada', async () => {
     await abrirSetembro('administrativo', VAZIO);
     expect(texto(tela.querySelector('.estado.vazio'))).toContain(
-      'Nenhuma batida em setembro. Importe o arquivo do relógio.',
+      'Nenhuma batida em setembro. Importe o arquivo do relógio ou lance o ponto à mão.',
     );
     botao('Importar arquivo do relógio')!.click();
     await atualizar();
@@ -516,6 +519,77 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
     expect(chips(noturna)).toEqual(['21:00', '05:30']);
     expect(texto(noturna.querySelector('.data small'))).toBe('dom · 100%');
     expect(texto(noturna.querySelector('.forte'))).toBe('8:30');
+  });
+
+  // --- Demanda 052 ---
+
+  it('052 CA-2: no mês sem batida, a frase nova e os dois botões; "Lançar ponto" também no cabeçalho', async () => {
+    await abrir('/ponto?mes=2026-10');
+    http.expectOne('/api/ponto?mes=2026-10').flush({ ...VAZIO, mes: '2026-10' });
+    await atualizar();
+    const vazio = tela.querySelector('.estado.vazio')!;
+    expect(texto(vazio)).toContain(
+      'Nenhuma batida em outubro. Importe o arquivo do relógio ou lance o ponto à mão.',
+    );
+    expect(Array.from(vazio.querySelectorAll('button')).map(texto)).toEqual([
+      'Lançar ponto',
+      'Importar arquivo do relógio',
+    ]);
+    expect(Array.from(tela.querySelectorAll('.cabecalho button')).map(texto)).toContain('Lançar ponto');
+    // O painel abre com o dia de hoje, porque o mês mostrado é o atual (RN-2).
+    vazio.querySelector<HTMLButtonElement>('button')!.click();
+    await atualizar();
+    expect(document.querySelector<HTMLInputElement>('#lc-dia')!.value).toBe('23/10/2026');
+  });
+
+  it('052 CA-6: no mês fechado, "Lançar ponto" fica desabilitado com a dica', async () => {
+    await abrirSetembro('administrativo', {
+      ...SETEMBRO,
+      situacao: { fechado: true, fechadoEm: '2026-10-05T12:00:00Z', fechadoPor: 'Patrícia Moura' },
+    });
+    const lancar = Array.from(tela.querySelectorAll<HTMLButtonElement>('.cabecalho button')).find(
+      (b) => texto(b) === 'Lançar ponto',
+    )!;
+    expect(lancar.disabled).toBe(true);
+    expect(lancar.title).toBe('O mês está fechado. Para lançar, o administrador precisa reabrir.');
+  });
+
+  it('052 CA-7: o diretor não vê "Lançar ponto"', async () => {
+    await abrirSetembro('diretor');
+    expect(botao('Lançar ponto')).toBeUndefined();
+  });
+
+  it('052 RN-5: depois de lançar, o painel fecha, a lista recarrega e o aviso tem "Ver espelho"', async () => {
+    await abrirSetembro();
+    botao('Lançar ponto')!.click();
+    await atualizar();
+    expect(document.querySelector('[aria-labelledby="titulo-do-lancamento"]')).not.toBeNull();
+    const painel = harness.routeDebugElement!.query(By.directive(PainelDeLancamento));
+    painel.componentInstance.lancou.emit({
+      motoristaId: 'm1',
+      nome: 'Caio Barros',
+      dia: '2026-09-05',
+      batidas: 4,
+    });
+    await atualizar();
+    expect(document.querySelector('[aria-labelledby="titulo-do-lancamento"]')).toBeNull();
+    http.expectOne('/api/ponto?mes=2026-09').flush(SETEMBRO);
+    const aviso = TestBed.inject(AvisosService).atual();
+    expect(aviso?.texto).toBe('Ponto lançado: 4 batidas de Caio Barros em 05/09.');
+    expect(aviso?.acao).toEqual({ rotulo: 'Ver espelho', rota: ['/ponto', 'm1'], parametros: { mes: '2026-09' } });
+  });
+
+  it('052 CA-9: o modal de importação tem "Baixar arquivo de exemplo", com o nome do arquivo', async () => {
+    await abrirSetembro();
+    botao('Importar arquivo do relógio')!.click();
+    await atualizar();
+    const link = document.querySelector<HTMLAnchorElement>('.modal a.link-exemplo')!;
+    expect(texto(link)).toBe('Baixar arquivo de exemplo');
+    expect(link.getAttribute('href')).toBe('/exemplo-arquivo-do-relogio.txt');
+    expect(link.getAttribute('download')).toBe('exemplo-arquivo-do-relogio.txt');
+    expect(texto(document.querySelector('.modal'))).toContain(
+      'O exemplo mostra o formato. Os CPFs são fictícios e não serão reconhecidos.',
+    );
   });
 
   it('o espelho de outra empresa (404) mostra "Motorista não encontrado."', async () => {
