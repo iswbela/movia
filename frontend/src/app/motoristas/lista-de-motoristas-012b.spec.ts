@@ -10,6 +10,7 @@ import { AcoesDoMotorista } from './acoes-do-motorista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { MotoristaDaLista, linhasDaEntrada } from './motorista';
 import { MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 describe('Lista de motoristas com "Importar planilha" (demanda 012b)', () => {
   let fixture: ComponentFixture<ListaDeMotoristas>;
@@ -26,7 +27,7 @@ describe('Lista de motoristas com "Importar planilha" (demanda 012b)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true },
+      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true }, ...acessoDeTeste(perfil),
       empresas: [],
       contato: null,
     });

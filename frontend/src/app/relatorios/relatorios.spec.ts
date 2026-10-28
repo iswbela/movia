@@ -30,6 +30,7 @@ import {
   umaCasa,
 } from './relatorio';
 import { Relatorios } from './relatorios';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 @Component({ template: 'outra tela' })
 class OutraTela {}
@@ -285,7 +286,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' },
+    perfil: { codigo, rotulo: codigo, acessaGestao: codigo !== 'cliente' }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

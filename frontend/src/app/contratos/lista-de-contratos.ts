@@ -61,8 +61,8 @@ export class ListaDeContratos implements OnInit {
   private readonly sessaoService = inject(SessaoService);
 
   protected readonly sessao = this.sessaoService.sessao;
-  protected readonly permitido = computed(() => podeVerContratos(this.sessao()?.perfil?.codigo));
-  protected readonly podeAlterar = computed(() => podeAlterarContratos(this.sessao()?.perfil?.codigo));
+  protected readonly permitido = computed(() => podeVerContratos(this.sessao()?.permissoes));
+  protected readonly podeAlterar = computed(() => podeAlterarContratos(this.sessao()?.permissoes));
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly contratos = signal<ResumoDoContrato[]>([]);
   private readonly clientes = signal<Cliente[]>([]);

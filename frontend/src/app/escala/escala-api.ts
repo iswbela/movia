@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 export type StatusDaViagemNaEscala =
   'programada' | 'em_andamento' | 'concluida' | 'cancelada' | 'nao_realizada';
@@ -278,25 +279,16 @@ export class EscalaService {
 }
 
 /**
- * Quem troca, aplica a sugestão e afasta (015b, RN-13) e quem envia as alterações e desfaz (015c, RN-9):
- * o administrativo só vê.
+ * Quem troca, aplica a sugestão e afasta (015b, RN-13) e quem envia as alterações e desfaz (015c, RN-9): quem
+ * tem `alterar_escala` (050a); o administrativo só vê.
  */
-const TROCAM_ESCALA: readonly string[] = ['administrador', 'diretor', 'trafego'];
-
-export function podeTrocarEscala(perfil: string | undefined): boolean {
-  return !!perfil && TROCAM_ESCALA.includes(perfil);
+export function podeTrocarEscala(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'alterar_escala');
 }
 
-/** Quem vê a Escala do dia (RN-8). */
-export const VEEM_ESCALA: readonly string[] = [
-  'administrador',
-  'diretor',
-  'administrativo',
-  'trafego',
-];
-
-export function podeVerEscala(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_ESCALA.includes(perfil);
+/** Quem vê a Escala do dia (RN-8): quem tem `acessar_escala` (050a). */
+export function podeVerEscala(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_escala');
 }
 
 /** O quadro vai das 04h de hoje à 01h de amanhã, 80 px por hora (design Escala). */

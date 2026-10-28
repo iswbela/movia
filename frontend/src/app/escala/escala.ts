@@ -79,11 +79,11 @@ export class Escala implements OnInit {
   private readonly avisos = inject(AvisosService);
 
   protected readonly permitido = computed(() =>
-    podeVerEscala(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerEscala(this.sessaoService.sessao()?.permissoes),
   );
   /** Trocar, aplicar a sugestão e afastar (015b, RN-13). */
   protected readonly podeTrocar = computed(() =>
-    podeTrocarEscala(this.sessaoService.sessao()?.perfil?.codigo),
+    podeTrocarEscala(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly escala = signal<EscalaDoDia | null>(null);

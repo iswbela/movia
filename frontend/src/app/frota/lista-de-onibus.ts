@@ -80,11 +80,10 @@ export class ListaDeOnibus implements OnInit {
   private readonly relogio = inject(Relogio);
   private readonly anoAtual = this.relogio.anoAtual();
   private readonly sessao = inject(SessaoService);
-  protected readonly podeAdministrar = this.sessao.podeAdministrar;
-  /** A manutenção não vê linhas nem contratos (014b RN-3; 037a RN-18). */
-  protected readonly veLinhas = computed(
-    () => this.sessao.sessao()?.perfil?.codigo !== 'manutencao',
-  );
+  /** Novo, editar, desativar e importar: quem tem `editar_onibus` (050a; antes, só o administrador). */
+  protected readonly podeAdministrar = computed(() => this.sessao.pode('editar_onibus'));
+  /** Quem não vê viagens (a manutenção) não vê linhas nem contratos (014b RN-3; 037a RN-18; 050a). */
+  protected readonly veLinhas = computed(() => this.sessao.pode('acessar_viagens'));
   private readonly lista = inject(EstadoDaListaDeOnibus);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 export type TipoDeEvento = 'cochilo' | 'celular' | 'bocejo' | 'freada' | 'descanso';
 export type Gravidade = 'grave' | 'media' | 'leve';
@@ -164,17 +165,14 @@ export function enderecoDoVideo(evento: string, video: string): string {
   return `/api/fadiga/eventos/${encodeURIComponent(evento)}/videos/${encodeURIComponent(video)}`;
 }
 
-const VEEM = ['administrador', 'diretor', 'administrativo', 'trafego'];
-const TRATAM = ['administrador', 'diretor', 'trafego'];
-
-/** Quem vê a Fadiga: os perfis da Escala (RN-5). */
-export function podeVerFadiga(perfil: string | undefined): boolean {
-  return !!perfil && VEEM.includes(perfil);
+/** Quem vê a Fadiga (RN-5): quem tem `acessar_fadiga` (050a). */
+export function podeVerFadiga(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_fadiga');
 }
 
-/** Quem muda a situação (RN-3): o administrativo só vê. */
-export function podeTratarFadiga(perfil: string | undefined): boolean {
-  return !!perfil && TRATAM.includes(perfil);
+/** Quem muda a situação (RN-3): quem tem `tratar_fadiga` (050a); o administrativo só vê. */
+export function podeTratarFadiga(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'tratar_fadiga');
 }
 
 export const TIPOS: { chave: TipoDeEvento; rotulo: string; curto: string; fonte: string }[] = [

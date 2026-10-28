@@ -21,6 +21,7 @@ import {
   quemCuida,
   textoDoTrocar,
 } from './textos-do-aviso';
+import { acessoDeTeste, permissoesDoPerfil } from '../nucleo/permissoes-de-teste';
 
 /** 06/10/2026, 06:40 em São Paulo, como na massa. */
 const AGORA = new Date('2026-10-06T06:40:00-03:00');
@@ -41,7 +42,7 @@ function sessao(codigo: string, nome = 'Sr. Lessa') {
   return {
     usuario: { nome },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -1045,8 +1046,8 @@ describe('"Ver solução sugerida" do aviso do 1009 igual ao design (041)', () =
   });
 
   it('CA-9: o cliente não tem o botão (016b)', () => {
-    expect(podeAvisar('cliente')).toBe(false);
-    expect(podeAvisar('diretor')).toBe(true);
+    expect(podeAvisar(permissoesDoPerfil('cliente'))).toBe(false);
+    expect(podeAvisar(permissoesDoPerfil('diretor'))).toBe(true);
   });
 
   it('RN-5: "Só registrar" no painel sem mudar quem cuida fecha com a mensagem, sem gravar', async () => {

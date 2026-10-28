@@ -6,6 +6,7 @@ import { SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
 import { LinhaDeDocumento } from '../documentos/documento';
 import { LinhaDoPainel } from '../documentos/passo-documentos';
 import { dataEHora, envio } from '../frota/onibus';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 export type CategoriaDaCnh = 'D' | 'E';
 export type MotivoDeDesativacao =
@@ -102,10 +103,8 @@ export type CampoSensivel = 'cpf' | 'cnh';
  * Veem a lista e a ficha e, por enquanto, podem "mostrar" CPF e CNH, sempre com a leitura
  * registrada (RN-11 da 013a, resposta da Isabela à P-3). Manutenção, motorista e cliente não.
  */
-const VEEM_MOTORISTAS = ['administrador', 'diretor', 'administrativo', 'trafego'];
-
-export function podeVerMotoristas(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_MOTORISTAS.includes(perfil);
+export function podeVerMotoristas(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_operadores');
 }
 
 @Injectable({ providedIn: 'root' })

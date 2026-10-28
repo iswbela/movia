@@ -15,6 +15,7 @@ import { DadosDoEncerramento, ModalEncerrar } from './modal-encerrar';
 import { PainelDaPendencia } from './painel-da-pendencia';
 import { EntradaDoHistorico, Pendencia, linhasDoHistorico } from './pendencia';
 import { Aplicada, Opcao, Solucao } from './solucao';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** 06/10/2026, 06:40 em São Paulo, como na massa. */
 const AGORA = new Date('2026-10-06T06:40:00-03:00');
@@ -135,7 +136,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

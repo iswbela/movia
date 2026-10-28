@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { SessaoService } from '../nucleo/sessao';
 import { DetalheDaMedicao } from './detalhe-da-medicao';
 import { FalhaDaMedicao, ItemDoCalculo, Medicao, mensagemAoCliente } from './medicao';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 @Component({ template: 'viagem' })
 class TelaDaViagem {}
@@ -191,7 +192,7 @@ function sessao(codigo: string, nome: string) {
   return {
     usuario: { nome },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

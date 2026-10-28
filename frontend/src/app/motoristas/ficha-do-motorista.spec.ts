@@ -11,6 +11,7 @@ import { SITUACAO_VAZIA } from '../documentos/documento';
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { FichaDoMotorista } from './ficha-do-motorista';
 import { EntradaDoHistorico, DadosDaFicha as Ficha, PaginaDoHistorico } from './motorista';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const ID = '9607d0b6-0e22-5623-97a7-b44a42f3c448';
 
@@ -37,7 +38,7 @@ function sessao(codigo: string): Sessao {
   return {
     usuario: { nome: 'Usuário' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

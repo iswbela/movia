@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 /** Situação da linha na lista (014d, RN-17). */
 export type SituacaoDaLinha = 'ativa' | 'sem_horarios' | 'desativada';
@@ -255,11 +256,9 @@ export function textoDaDuracao(minutos: number | null): string {
   return minutos == null ? '—' : `${minutos} min`;
 }
 
-/** Quem cria e edita linhas (014d, RN-19): o administrativo só vê. */
-const EDITAM_LINHAS = ['administrador', 'diretor', 'trafego'];
-
-export function podeEditarLinhas(perfil: string | undefined): boolean {
-  return !!perfil && EDITAM_LINHAS.includes(perfil);
+/** Quem cria e edita linhas (014d, RN-19): quem tem `editar_linhas` (050a); o administrativo só vê. */
+export function podeEditarLinhas(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'editar_linhas');
 }
 
 /** "2026-10-15" vira "15/10/2026"; sem valor, "—". */

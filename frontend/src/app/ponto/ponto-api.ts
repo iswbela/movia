@@ -1,6 +1,7 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 /** Um CPF fora do cadastro na importação: só mascarado (047a, RN-2 e RN-9). */
 export interface NaoReconhecido {
@@ -289,27 +290,24 @@ function formulario(arquivo: File): FormData {
   return dados;
 }
 
-const VEEM = ['administrador', 'diretor', 'administrativo'];
-const IMPORTAM = ['administrador', 'administrativo'];
-
-/** Quem vê o Ponto (RN-8): o tráfego não. */
-export function podeVerPonto(perfil: string | undefined): boolean {
-  return !!perfil && VEEM.includes(perfil);
+/** Quem vê o Ponto (RN-8): quem tem `acessar_ponto` (050a); o tráfego não. */
+export function podeVerPonto(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_ponto');
 }
 
-/** Quem importa e ajusta batidas (RN-8 da 047a, RN-4 da 047b): o diretor só vê. */
-export function podeImportarPonto(perfil: string | undefined): boolean {
-  return !!perfil && IMPORTAM.includes(perfil);
+/** Quem importa e ajusta batidas (RN-8 da 047a, RN-4 da 047b): quem tem `ajustar_ponto` (050a). */
+export function podeImportarPonto(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'ajustar_ponto');
 }
 
-/** Quem fecha o mês (047d, RN-1 e RN-5): os mesmos que importam; o diretor só exporta. */
-export function podeFecharPonto(perfil: string | undefined): boolean {
-  return podeImportarPonto(perfil);
+/** Quem fecha o mês (047d, RN-1 e RN-5): quem tem `fechar_mes_do_ponto` (050a); o diretor só exporta. */
+export function podeFecharPonto(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'fechar_mes_do_ponto');
 }
 
-/** Quem reabre o mês (047d, RN-3): só o administrador. */
-export function podeReabrirPonto(perfil: string | undefined): boolean {
-  return perfil === 'administrador';
+/** Quem reabre o mês (047d, RN-3): quem tem `reabrir_mes_do_ponto` (050a; só o Administrador no padrão). */
+export function podeReabrirPonto(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'reabrir_mes_do_ponto');
 }
 
 /** "Fechado em 05/10 por Patrícia Moura" (047d, RN-2). */

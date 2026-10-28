@@ -8,6 +8,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { FichaDoMotorista } from './ficha-do-motorista';
 import { DadosDaFicha } from './motorista';
 import { SITUACAO_DO_ROGERIO } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const ID = '9607d0b6-0e22-5623-97a7-b44a42f3c448';
 const TIPOS = ['CNH', 'Curso de transporte coletivo', 'Exame toxicológico'];
@@ -100,7 +101,7 @@ describe('Ficha do motorista com documentos (demanda 011b)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: opcoes.perfil ?? 'administrador', rotulo: 'Admin', acessaGestao: true },
+      perfil: { codigo: opcoes.perfil ?? 'administrador', rotulo: 'Admin', acessaGestao: true }, ...acessoDeTeste(opcoes.perfil ?? 'administrador'),
       empresas: [],
       contato: null,
     });

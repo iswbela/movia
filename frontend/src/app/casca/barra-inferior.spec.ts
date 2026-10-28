@@ -6,7 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 
 import { Sessao, SessaoService } from '../nucleo/sessao';
 import { Casca } from './casca';
-import { barraDoPerfil, maisDoPerfil } from './menu';
+import { barraDoAcesso, maisDoAcesso } from './menu';
+import { acessoDeTeste, acessoDoMenu } from '../nucleo/permissoes-de-teste';
 
 @Component({ template: '<h1>Tela</h1>' })
 class TelaFalsa {}
@@ -15,7 +16,7 @@ function sessao(codigo: string): Sessao {
   return {
     usuario: { nome: 'Sr. Lessa' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -25,8 +26,8 @@ const rotulos = (itens: { rotulo: string }[]) => itens.map((i) => i.rotulo);
 
 describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () => {
   it('o diretor vê Início · Escala · Alertas · Viagens, e "Mais" leva o resto do menu (042 CA-3: os quatro itens soltos)', () => {
-    expect(rotulos(barraDoPerfil('diretor'))).toEqual(['Início', 'Escala', 'Alertas', 'Viagens']);
-    const mais = maisDoPerfil('diretor');
+    expect(rotulos(barraDoAcesso(acessoDoMenu('diretor')))).toEqual(['Início', 'Escala', 'Alertas', 'Viagens']);
+    const mais = maisDoAcesso(acessoDoMenu('diretor'));
     expect(rotulos(mais)).toEqual([
       'Operação',
       'Mapa',
@@ -44,14 +45,14 @@ describe('Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2)', () =
   });
 
   it('respeita os perfis: a manutenção não vê Escala nem Viagens, nem na barra nem em "Mais"', () => {
-    expect(rotulos(barraDoPerfil('manutencao'))).toEqual(['Início', 'Alertas']);
-    const mais = maisDoPerfil('manutencao');
+    expect(rotulos(barraDoAcesso(acessoDoMenu('manutencao')))).toEqual(['Início', 'Alertas']);
+    const mais = maisDoAcesso(acessoDoMenu('manutencao'));
     expect(rotulos(mais)).toEqual(['Operação', 'Ônibus', 'Manutenção']);
   });
 
   it('o tráfego não vê o Financeiro em "Mais"', () => {
-    expect(rotulos(barraDoPerfil('trafego'))).toEqual(['Início', 'Escala', 'Alertas', 'Viagens']);
-    expect(rotulos(maisDoPerfil('trafego'))).not.toContain('Financeiro');
+    expect(rotulos(barraDoAcesso(acessoDoMenu('trafego')))).toEqual(['Início', 'Escala', 'Alertas', 'Viagens']);
+    expect(rotulos(maisDoAcesso(acessoDoMenu('trafego')))).not.toContain('Financeiro');
   });
 
   describe('na casca', () => {

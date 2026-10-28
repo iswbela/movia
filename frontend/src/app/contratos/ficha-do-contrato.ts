@@ -72,10 +72,10 @@ export class FichaDoContrato implements OnInit {
   private readonly hoje = hojeEmSaoPaulo(inject(Relogio).agora());
 
   protected readonly permitido = computed(() =>
-    podeVerContratos(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerContratos(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly podeAlterar = computed(() =>
-    podeAlterarContratos(this.sessaoService.sessao()?.perfil?.codigo),
+    podeAlterarContratos(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'nao-encontrado' | 'erro'>(
     'carregando',

@@ -18,6 +18,7 @@ import {
   textoDaSaida,
   textoDosPassageiros,
 } from './viagem';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** O relógio da demo: terça, 06/10/2026, 06:40 em Brasília. */
 const RELOGIO_DA_DEMO = { agora: () => new Date('2026-10-06T09:40:00Z') };
@@ -139,7 +140,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

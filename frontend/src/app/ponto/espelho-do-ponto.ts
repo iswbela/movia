@@ -49,7 +49,7 @@ export class EspelhoDoPonto {
   private readonly relogio = inject(Relogio);
 
   protected readonly permitido = computed(() =>
-    podeVerPonto(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerPonto(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<
     'carregando' | 'pronto' | 'erro' | 'sem-permissao' | 'nao-encontrado'
@@ -58,7 +58,7 @@ export class EspelhoDoPonto {
   /** O dia aberto na gaveta (047b). */
   protected readonly diaAberto = signal<string | null>(null);
   protected readonly podeAjustar = computed(() =>
-    podeImportarPonto(this.sessaoService.sessao()?.perfil?.codigo),
+    podeImportarPonto(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly motoristaId = computed(() => this.espelho()?.totais.id ?? '');
 

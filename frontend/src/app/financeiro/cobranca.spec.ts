@@ -26,6 +26,7 @@ import {
 import { CAIXA, PAINEL, cr } from './financeiro-de-teste';
 import { GAVETA_ATLAS, GAVETA_VIDA_PLENA, RENTABILIDADE } from './rentabilidade-de-teste';
 import { TelaDoFinanceiro } from './tela-do-financeiro';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 // Demanda 030d com a massa da IML (D = 06/10/2026), como a API devolve.
 
@@ -449,7 +450,7 @@ describe('Cobrança e gaveta da conta: a tela (030d)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Sr. Lessa' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true },
+      perfil: { codigo: 'diretor', rotulo: 'Diretor', acessaGestao: true }, ...acessoDeTeste('diretor'),
       empresas: [],
       contato: null,
     });

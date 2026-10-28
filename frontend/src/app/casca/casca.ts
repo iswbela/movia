@@ -23,7 +23,7 @@ import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
 import { EscolhaDoResumo, ResumoDiarioService, TEXTOS_DO_RESUMO } from '../resumo/resumo-api';
 import { IconeDoMenu } from './icone-do-menu';
-import { ItemDoMenu, MENU, barraDoPerfil, iniciais, itemAtual, maisDoPerfil, menuDoPerfil } from './menu';
+import { AcessoDoMenu, ItemDoMenu, MENU, barraDoAcesso, iniciais, itemAtual, maisDoAcesso, menuDoAcesso } from './menu';
 import { SemPermissao } from './sem-permissao';
 
 /**
@@ -62,25 +62,26 @@ export class Casca implements OnInit {
 
   protected readonly sessao = this.sessaoService.sessao;
   protected readonly semPermissao = computed(() => this.sessao()?.perfil?.acessaGestao === false);
-  /** O menu do perfil, com a Plataforma para o admin do sistema (046). */
-  private readonly adminDoSistema = computed(() => !!this.sessao()?.adminDoSistema);
-  protected readonly menu = computed(() =>
-    menuDoPerfil(this.sessao()?.perfil?.codigo ?? '', MENU, this.adminDoSistema()),
-  );
+  /**
+   * O que decide o menu (050a): as permissões da sessão, se é Administrador (Usuários e Configurações) e se é
+   * admin do sistema (a Plataforma, 046).
+   */
+  private readonly acessoDoMenu = computed<AcessoDoMenu>(() => ({
+    permissoes: this.sessao()?.permissoes ?? [],
+    administrador: !!this.sessao()?.administrador,
+    adminDoSistema: !!this.sessao()?.adminDoSistema,
+  }));
+  protected readonly menu = computed(() => menuDoAcesso(this.acessoDoMenu(), MENU));
   protected readonly iniciais = computed(() => iniciais(this.sessao()?.usuario.nome ?? ''));
-  /** Barra inferior do celular e o que vai em "Mais", pelos perfis. */
-  protected readonly barra = computed(() =>
-    barraDoPerfil(this.sessao()?.perfil?.codigo ?? '', MENU, this.adminDoSistema()),
-  );
-  protected readonly mais = computed(() =>
-    maisDoPerfil(this.sessao()?.perfil?.codigo ?? '', MENU, this.adminDoSistema()),
-  );
+  /** Barra inferior do celular e o que vai em "Mais", pelas permissões. */
+  protected readonly barra = computed(() => barraDoAcesso(this.acessoDoMenu(), MENU));
+  protected readonly mais = computed(() => maisDoAcesso(this.acessoDoMenu(), MENU));
   protected readonly maisAberto = signal(false);
   protected readonly enderecoDoLogo = enderecoDoLogo;
   /** O logo que não carregou (storage fora do ar): com ele, volta o selo com o código (035, RN-6). */
   protected readonly logoQueFalhou = signal<string | null>(null);
   /** "Avisar um problema" no topo, à esquerda do sino (016b, RN-18). */
-  protected readonly podeAvisar = computed(() => podeAvisar(this.sessao()?.perfil?.codigo));
+  protected readonly podeAvisar = computed(() => podeAvisar(this.sessao()?.permissoes));
   /** "Mais" fica marcado quando a página aberta não está na barra. */
   protected readonly maisAtual = signal(false);
   private readonly gavetaMais = viewChild<ElementRef<HTMLElement>>('gavetaMais');
@@ -190,6 +191,12 @@ export class Casca implements OnInit {
   /** Ao abrir o menu do usuário: a escolha do resumo diário da própria pessoa (020, RN-3). */
   protected carregarResumo(): void {
     if (this.salvandoResumo()) {
+      return;
+    }
+    // Sem a permissão de receber o resumo (050a), o menu do nome não mostra a escolha.
+    if (!this.sessaoService.pode('receber_resumo_diario')) {
+      this.escolhaDoResumo.set(null);
+      this.estadoDoResumo.set('pronto');
       return;
     }
     if (this.escolhaDoResumo() === null) {

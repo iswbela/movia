@@ -32,6 +32,7 @@ import {
   rotuloDoTipo,
   telefoneFormatado,
 } from './mapa-api';
+import { acessoDeTeste, permissoesDoPerfil } from '../nucleo/permissoes-de-teste';
 
 /** A garagem e os locais da massa às 06:40 de 06/10/2026 (040, CA-4). */
 const GARAGEM: LocalNoMapa = {
@@ -363,7 +364,7 @@ function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };
@@ -399,11 +400,11 @@ describe('Textos e regras puras do Mapa (040)', () => {
     expect(corDaSituacao('oficina', 'fundo')).toBe('var(--mv-mapa-oficina-fundo)');
     expect(dicaDoPonto(LINHA_101.pontos[0])).toBe('Praça do Eldorado · 75 min antes da chegada');
     expect(dicaDoPonto(LINHA_101.pontos[2])).toBe('Portaria — Mineração Pedra Alta · Chegada');
-    expect(podeVerOMapa('trafego')).toBe(true);
-    expect(podeVerOMapa('administrativo')).toBe(true);
-    expect(podeVerOMapa('manutencao')).toBe(false);
-    expect(podeVerOMapa('cliente')).toBe(false);
-    expect(podeVerOMapa('motorista')).toBe(false);
+    expect(podeVerOMapa(permissoesDoPerfil('trafego'))).toBe(true);
+    expect(podeVerOMapa(permissoesDoPerfil('administrativo'))).toBe(true);
+    expect(podeVerOMapa(permissoesDoPerfil('manutencao'))).toBe(false);
+    expect(podeVerOMapa(permissoesDoPerfil('cliente'))).toBe(false);
+    expect(podeVerOMapa(permissoesDoPerfil('motorista'))).toBe(false);
   });
 });
 

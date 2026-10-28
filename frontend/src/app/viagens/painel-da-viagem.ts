@@ -120,7 +120,7 @@ export class PainelDaViagem implements OnInit {
     if (!v || v.exclusao) {
       return SEM_ACOES;
     }
-    return acoesDaViagem(v.resumo, this.hoje(), this.sessaoService.sessao()?.perfil?.codigo);
+    return acoesDaViagem(v.resumo, this.hoje(), this.sessaoService.sessao()?.permissoes);
   });
   /** "Editar" abre a edição na marcada e a correção na concluída (RN-8). */
   protected readonly edicao = computed(() => {
@@ -128,7 +128,7 @@ export class PainelDaViagem implements OnInit {
     if (!v || v.exclusao) {
       return null;
     }
-    return edicaoDaViagem(v.resumo, this.hoje(), this.sessaoService.sessao()?.perfil?.codigo);
+    return edicaoDaViagem(v.resumo, this.hoje(), this.sessaoService.sessao()?.permissoes);
   });
   /** Sem nenhuma ação, o rodapé não aparece (RN-8). */
   protected readonly comRodape = computed(() => {

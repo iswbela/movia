@@ -9,6 +9,7 @@ import { EstadoDaListaDeMotoristas } from './estado-da-lista';
 import { ListaDeMotoristas } from './lista-de-motoristas';
 import { MotoristaDaLista } from './motorista';
 import { MOTORISTAS_DE_TESTE } from './motoristas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /** CA-8: Rogério Campos desativado com o motivo "Outros", ainda com o exame vencido. */
 const COM_ROGERIO_DESATIVADO: MotoristaDaLista[] = MOTORISTAS_DE_TESTE.map((m) =>
@@ -50,7 +51,7 @@ describe('Lista de motoristas com "Pode dirigir" (demanda 011b)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'trafego', rotulo: 'Tráfego', acessaGestao: true },
+      perfil: { codigo: 'trafego', rotulo: 'Tráfego', acessaGestao: true }, ...acessoDeTeste('trafego'),
       empresas: [],
       contato: null,
     });

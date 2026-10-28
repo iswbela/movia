@@ -63,7 +63,7 @@ export class ListaDaFadiga implements OnInit {
   private readonly relogio = inject(Relogio);
 
   protected readonly permitido = computed(() =>
-    podeVerFadiga(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerFadiga(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly lista = signal<ListaDeEventos | null>(null);

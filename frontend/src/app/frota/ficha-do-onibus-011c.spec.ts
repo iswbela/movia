@@ -10,6 +10,7 @@ import { FichaDoOnibus } from './ficha-do-onibus';
 import { FROTA_DE_TESTE } from './frota-de-teste';
 import { EntradaDoHistorico, Onibus, linhasDaEntrada } from './onibus';
 import { responderProblemas } from './problemas-de-teste';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 class RelogioDaDemo extends Relogio {
   override agora(): Date {
@@ -45,7 +46,7 @@ describe('Ficha do ônibus com RENAVAM e chassi (demanda 011c)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: 'manutencao', rotulo: 'Manutenção', acessaGestao: true },
+      perfil: { codigo: 'manutencao', rotulo: 'Manutenção', acessaGestao: true }, ...acessoDeTeste('manutencao'),
       empresas: [],
       contato: null,
     });

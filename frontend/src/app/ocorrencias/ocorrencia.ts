@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Permissoes, tem } from '../nucleo/permissoes';
 
 export type TipoDaOcorrencia =
   'atraso' | 'quebra' | 'acidente' | 'passageiro' | 'avaria' | 'objeto_esquecido';
@@ -77,17 +78,12 @@ export class OcorrenciasService {
   }
 }
 
-/** Quem vê Ocorrências (RN-4): os 5 perfis da gestão; a manutenção vê só as de veículo. */
-export const VEEM_OCORRENCIAS: readonly string[] = [
-  'administrador',
-  'diretor',
-  'administrativo',
-  'trafego',
-  'manutencao',
-];
-
-export function podeVerOcorrencias(perfil: string | undefined): boolean {
-  return !!perfil && VEEM_OCORRENCIAS.includes(perfil);
+/**
+ * Quem vê Ocorrências (RN-4): quem tem `acessar_ocorrencias` (050a); quem não tem `acessar_operadores` (a
+ * manutenção) vê só as de veículo.
+ */
+export function podeVerOcorrencias(permissoes: Permissoes): boolean {
+  return tem(permissoes, 'acessar_ocorrencias');
 }
 
 export const TIPOS: { valor: TipoDaOcorrencia; rotulo: string }[] = [

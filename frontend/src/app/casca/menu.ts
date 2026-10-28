@@ -1,3 +1,5 @@
+import { Permissao, tem } from '../nucleo/permissoes';
+
 /** Ícones do menu lateral (design Cadastros-Onibus; os de Ônibus a Usuários, do Ficha-nova, 042). */
 export type Icone =
   | 'inicio'
@@ -23,8 +25,10 @@ export interface ItemDoMenu {
   rota?: string;
   /** Outros começos de endereço que também marcam o item (042 RN-2: `/linhas` marca Clientes e linhas). */
   tambemEm?: readonly string[];
-  /** Perfis que veem o item. Sem lista, todos os perfis da gestão veem. */
-  perfis?: readonly string[];
+  /** A permissão que libera o item (050a). Sem permissão, toda a gestão vê (o Início). */
+  permissao?: Permissao;
+  /** Só o perfil Administrador e o admin do sistema veem o item: Usuários e Configurações (050a, RN-3). */
+  soAdministrador?: boolean;
   /** Só quem tem a marca de admin do sistema vê o item, em qualquer empresa (046). */
   soAdminDoSistema?: boolean;
   filhos?: readonly ItemDoMenu[];
@@ -34,7 +38,7 @@ export interface ItemDoMenu {
 
 /**
  * Itens do menu lateral, na ordem do design (RN-1 da demanda 004). Cada demanda de módulo
- * preenche a rota do seu item e revê os perfis.
+ * preenche a rota do seu item e a permissão que o libera (050a).
  */
 export const MENU: readonly ItemDoMenu[] = [
   { rotulo: 'Início', icone: 'inicio', rota: '/inicio' },
@@ -44,52 +48,34 @@ export const MENU: readonly ItemDoMenu[] = [
     icone: 'operacao',
     filhos: [
       // Manutenção, motorista e cliente não abrem a Escala (015a, RN-8).
-      {
-        rotulo: 'Escala do dia',
-        rota: '/escala',
-        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
-      },
+      { rotulo: 'Escala do dia', rota: '/escala', permissao: 'acessar_escala' },
       // Fadiga (045): os perfis da Escala.
-      {
-        rotulo: 'Fadiga',
-        rota: '/fadiga',
-        perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
-      },
-      { rotulo: 'Ocorrências', rota: '/ocorrencias' },
+      { rotulo: 'Fadiga', rota: '/fadiga', permissao: 'acessar_fadiga' },
+      { rotulo: 'Ocorrências', rota: '/ocorrencias', permissao: 'acessar_ocorrencias' },
     ],
   },
   // Manutenção não vê viagens (PROMPT-DESIGN §3; demanda 018a, RN-6).
-  {
-    rotulo: 'Viagens',
-    icone: 'viagens',
-    rota: '/viagens',
-    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
-  },
+  { rotulo: 'Viagens', icone: 'viagens', rota: '/viagens', permissao: 'acessar_viagens' },
   // Manutenção não vê o Mapa: as linhas são dados de contrato (025, RN-5).
-  {
-    rotulo: 'Mapa',
-    icone: 'mapa',
-    rota: '/mapa',
-    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
-  },
-  { rotulo: 'Alertas', icone: 'alertas', rota: '/alertas' },
+  { rotulo: 'Mapa', icone: 'mapa', rota: '/mapa', permissao: 'acessar_mapa' },
+  { rotulo: 'Alertas', icone: 'alertas', rota: '/alertas', permissao: 'acessar_alertas' },
   // 042 (RN-1): sem o grupo "Cadastros"; Ônibus, Manutenção, Motoristas e Clientes e linhas no primeiro
   // nível, com endereços próprios (os antigos /cadastros/... redirecionam, RN-4 e RN-5).
-  { rotulo: 'Ônibus', icone: 'onibus', rota: '/onibus' },
-  { rotulo: 'Manutenção', icone: 'manutencao', rota: '/manutencao' },
+  { rotulo: 'Ônibus', icone: 'onibus', rota: '/onibus', permissao: 'acessar_onibus' },
+  { rotulo: 'Manutenção', icone: 'manutencao', rota: '/manutencao', permissao: 'acessar_manutencao' },
   // Manutenção não vê motoristas (PROMPT-DESIGN §3; demanda 013a, RN-11).
   {
     rotulo: 'Motoristas',
     icone: 'motoristas',
     rota: '/motoristas',
-    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+    permissao: 'acessar_operadores',
   },
   // Ponto dos motoristas (047a, RN-8): logo abaixo de Motoristas; o tráfego e a manutenção não veem.
   {
     rotulo: 'Ponto',
     icone: 'ponto',
     rota: '/ponto',
-    perfis: ['administrador', 'diretor', 'administrativo'],
+    permissao: 'acessar_ponto',
   },
   // Manutenção não vê contratos (PROMPT-DESIGN §3; demanda 014a, RN-3). As linhas marcam o item (RN-2).
   {
@@ -97,7 +83,7 @@ export const MENU: readonly ItemDoMenu[] = [
     icone: 'clientes',
     rota: '/clientes',
     tambemEm: ['/linhas'],
-    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+    permissao: 'acessar_clientes',
   },
   // Financeiro numa tela só, sem submenu (030a, RN-1). Medições, Contas e Rentabilidade saem do menu e
   // continuam abertas por links; com elas abertas, o item fica marcado (mesmo começo de rota).
@@ -105,25 +91,25 @@ export const MENU: readonly ItemDoMenu[] = [
     rotulo: 'Financeiro',
     icone: 'financeiro',
     rota: '/financeiro',
-    perfis: ['administrador', 'diretor', 'administrativo'],
+    permissao: 'acessar_financeiro',
   },
   // Relatório do mês por cliente (029): operação, sem valores; a manutenção não vê (RN-4).
   {
     rotulo: 'Relatórios',
     icone: 'relatorios',
     rota: '/relatorios',
-    perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
+    permissao: 'acessar_relatorios',
     separadorAntes: true,
   },
   // Só os administradores (008, RN-1; 042, RN-1: depois do separador, com Relatórios e Configurações).
-  { rotulo: 'Usuários', icone: 'usuarios', rota: '/usuarios', perfis: ['administrador'] },
+  { rotulo: 'Usuários', icone: 'usuarios', rota: '/usuarios', soAdministrador: true },
   // Só os administradores (035, RN-1): prazos dos documentos e da preventiva. Os dados da empresa foram para o
   // cadastro do cliente (046).
   {
     rotulo: 'Configurações',
     icone: 'configuracoes',
     rota: '/configuracoes',
-    perfis: ['administrador'],
+    soAdministrador: true,
   },
   // Só o admin do sistema (046): os clientes do Movia e quem mais tem a marca.
   {
@@ -138,25 +124,38 @@ export const MENU: readonly ItemDoMenu[] = [
   },
 ];
 
+/** O que decide o menu (050a): as permissões da sessão, se é Administrador e se é admin do sistema. */
+export interface AcessoDoMenu {
+  permissoes: readonly string[];
+  administrador?: boolean;
+  adminDoSistema?: boolean;
+}
+
+function ve(item: ItemDoMenu, acesso: AcessoDoMenu): boolean {
+  if (item.soAdminDoSistema && !acesso.adminDoSistema) {
+    return false;
+  }
+  if (item.soAdministrador && !acesso.administrador) {
+    return false;
+  }
+  return !item.permissao || tem(acesso.permissoes, item.permissao);
+}
+
 /**
- * Itens que o perfil pode ver: o que ele não pode usar não aparece (RN-4). Se o item escondido tinha o
- * separador antes dele, o separador passa para o próximo item visível (ex.: Relatórios para a manutenção).
+ * Itens que a sessão pode ver: o que ela não pode usar não aparece (RN-4; 050a, pela permissão). Se o item
+ * escondido tinha o separador antes dele, o separador passa para o próximo item visível (ex.: Relatórios para a
+ * manutenção). Um grupo sem nenhum item visível some.
  */
-export function menuDoPerfil(
-  perfil: string,
-  menu: readonly ItemDoMenu[] = MENU,
-  adminDoSistema = false,
-): ItemDoMenu[] {
+export function menuDoAcesso(acesso: AcessoDoMenu, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
   const visiveis: ItemDoMenu[] = [];
   let separadorPendente = false;
   for (const item of menu) {
-    if ((item.perfis && !item.perfis.includes(perfil)) || (item.soAdminDoSistema && !adminDoSistema)) {
+    const filhos = item.filhos ? menuDoAcesso(acesso, item.filhos) : null;
+    if (!ve(item, acesso) || (filhos && filhos.length === 0)) {
       separadorPendente = separadorPendente || !!item.separadorAntes;
       continue;
     }
-    const visivel = item.filhos
-      ? { ...item, filhos: menuDoPerfil(perfil, item.filhos, adminDoSistema) }
-      : item;
+    const visivel = filhos ? { ...item, filhos } : item;
     visiveis.push(separadorPendente ? { ...visivel, separadorAntes: true } : visivel);
     separadorPendente = false;
   }
@@ -187,7 +186,7 @@ export function iniciais(nome: string): string {
 
 /**
  * Barra inferior do celular (PROMPT-DESIGN §6; demanda 004, P-2): Início · Escala · Alertas · Viagens,
- * e "Mais" com o resto do menu. Cada item só aparece se o perfil vê a tela no menu lateral.
+ * e "Mais" com o resto do menu. Cada item só aparece se a sessão vê a tela no menu lateral.
  */
 export const BARRA_INFERIOR: readonly ItemDoMenu[] = [
   { rotulo: 'Início', icone: 'inicio', rota: '/inicio' },
@@ -209,25 +208,17 @@ function rotasDoMenu(menu: readonly ItemDoMenu[]): Set<string> {
   return rotas;
 }
 
-/** Itens da barra inferior que o perfil vê (RN-4: o que ele não pode usar não aparece). */
-export function barraDoPerfil(
-  perfil: string,
-  menu: readonly ItemDoMenu[] = MENU,
-  adminDoSistema = false,
-): ItemDoMenu[] {
-  const rotas = rotasDoMenu(menuDoPerfil(perfil, menu, adminDoSistema));
+/** Itens da barra inferior que a sessão vê (RN-4: o que ela não pode usar não aparece). */
+export function barraDoAcesso(acesso: AcessoDoMenu, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
+  const rotas = rotasDoMenu(menuDoAcesso(acesso, menu));
   return BARRA_INFERIOR.filter((item) => item.rota && rotas.has(item.rota));
 }
 
-/** O que vai em "Mais": o menu do perfil sem as telas da barra; grupos vazios somem. */
-export function maisDoPerfil(
-  perfil: string,
-  menu: readonly ItemDoMenu[] = MENU,
-  adminDoSistema = false,
-): ItemDoMenu[] {
-  const naBarra = new Set(barraDoPerfil(perfil, menu, adminDoSistema).map((item) => item.rota));
+/** O que vai em "Mais": o menu da sessão sem as telas da barra; grupos vazios somem. */
+export function maisDoAcesso(acesso: AcessoDoMenu, menu: readonly ItemDoMenu[] = MENU): ItemDoMenu[] {
+  const naBarra = new Set(barraDoAcesso(acesso, menu).map((item) => item.rota));
   const resto: ItemDoMenu[] = [];
-  for (const item of menuDoPerfil(perfil, menu, adminDoSistema)) {
+  for (const item of menuDoAcesso(acesso, menu)) {
     if (item.filhos) {
       const filhos = item.filhos.filter((f) => !f.rota || !naBarra.has(f.rota));
       if (filhos.length > 0) {

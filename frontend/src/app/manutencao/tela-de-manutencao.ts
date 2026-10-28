@@ -105,11 +105,11 @@ export class TelaDeManutencao implements OnInit {
   private readonly acoes = inject(AcoesDaOs);
 
   protected readonly permitido = computed(() =>
-    podeVerManutencao(this.sessaoService.sessao()?.perfil?.codigo),
+    podeVerManutencao(this.sessaoService.sessao()?.permissoes),
   );
   /** Arrasta o cartão quem pode mover a OS (024b RN-15). */
   protected readonly podeMexer = computed(() =>
-    podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),
+    podeMexerNaOs(this.sessaoService.sessao()?.permissoes),
   );
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   /** OS sendo gravadas: o cartão fica esmaecido e não arrasta (RN-2). */

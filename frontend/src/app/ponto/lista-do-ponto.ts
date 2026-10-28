@@ -55,7 +55,7 @@ export class ListaDoPonto {
   private readonly rota = inject(ActivatedRoute);
   private readonly relogio = inject(Relogio);
 
-  private readonly perfil = computed(() => this.sessaoService.sessao()?.perfil?.codigo);
+  private readonly perfil = computed(() => this.sessaoService.sessao()?.permissoes);
   protected readonly permitido = computed(() => podeVerPonto(this.perfil()));
   protected readonly podeImportar = computed(() => podeImportarPonto(this.perfil()));
   protected readonly podeFechar = computed(() => podeFecharPonto(this.perfil()));

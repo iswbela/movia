@@ -7,6 +7,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { AcoesDeUsuarios } from './acoes-de-usuarios';
 import { ListaDeUsuarios } from './lista-de-usuarios';
 import { DICA_SO_PELO_SUPORTE, PessoaDaEmpresa } from './usuarios';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /**
  * As 6 pessoas da Irmãos Lessa no seed, vistas pela Marcela (CA-3 da 008). A Patrícia, com acesso a
@@ -102,7 +103,7 @@ describe('Lista de usuários (demanda 008)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true },
+      perfil: { codigo: perfil, rotulo: perfil, acessaGestao: true }, ...acessoDeTeste(perfil),
       empresas: [],
     });
     fixture = TestBed.createComponent(ListaDeUsuarios);
@@ -159,7 +160,7 @@ describe('Lista de usuários (demanda 008)', () => {
     ]);
     const marcela = Array.from(tela.querySelectorAll('tbody tr'))[2];
     expect(marcela.querySelector('.voce')!.textContent).toBe('você');
-    expect(marcela.textContent).toContain('Admin da empresa');
+    expect(marcela.textContent).toContain('Administrador');
     expect(texto()).toContain('Novo usuário');
   });
 

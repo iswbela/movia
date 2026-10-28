@@ -79,14 +79,14 @@ export class PainelDaOs implements OnInit {
   /** Os botões da seção "Mudar status" (RN-4): só as transições permitidas, para quem pode mexer. */
   protected readonly botoes = computed(() => {
     const os = this.os();
-    if (!os || !podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo)) {
+    if (!os || !podeMexerNaOs(this.sessaoService.sessao()?.permissoes)) {
       return [];
     }
     return TRANSICOES[os.status].map((para) => ({ para, rotulo: rotuloDaAcao(os.status, para) }));
   });
 
   private readonly podeMexer = computed(() =>
-    podeMexerNaOs(this.sessaoService.sessao()?.perfil?.codigo),
+    podeMexerNaOs(this.sessaoService.sessao()?.permissoes),
   );
   /** "Editar" só em OS aberta, em diagnóstico, aguardando peça ou em execução (024c RN-6). */
   protected readonly podeEditar = computed(() => {

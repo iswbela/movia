@@ -1,4 +1,5 @@
 import { ItemDoPlano, OrdemDeServico, StatusDaOs } from './manutencao';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 /**
  * As 9 OS e o plano preventivo no molde da massa (024 e 024b), como a API devolve: 06/10/2026, 06:40
@@ -160,7 +161,7 @@ export function sessao(codigo: string) {
   return {
     usuario: { nome: 'Teste' },
     empresa: { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' },
-    perfil: { codigo, rotulo: codigo, acessaGestao: true },
+    perfil: { codigo, rotulo: codigo, acessaGestao: true }, ...acessoDeTeste(codigo),
     empresas: [],
     contato: null,
   };

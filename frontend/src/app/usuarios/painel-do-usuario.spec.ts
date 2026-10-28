@@ -7,6 +7,7 @@ import { SessaoService } from '../nucleo/sessao';
 import { ModalUsuarioCadastrado } from './modal-usuario-cadastrado';
 import { PainelDoUsuario } from './painel-do-usuario';
 import { EmpresaParaCadastro, ResultadoDoCadastro } from './usuarios';
+import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const IML: EmpresaParaCadastro = { id: 'e1', codigo: 'IML', nome: 'Irmãos Lessa' };
 const SETE: EmpresaParaCadastro[] = [
@@ -40,7 +41,7 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     http.expectOne('/api/sessao').flush({
       usuario: { nome: 'Teste' },
       empresa: IML,
-      perfil: { codigo: 'administrador', rotulo: 'Admin da empresa', acessaGestao: true },
+      perfil: { codigo: 'administrador', rotulo: 'Administrador', acessaGestao: true }, ...acessoDeTeste('administrador'),
       empresas: [],
     });
     fixture = TestBed.createComponent(PainelDoUsuario);
@@ -109,7 +110,7 @@ describe('Painel "Novo usuário" (demanda 008)', () => {
     );
     expect(opcoes).toEqual([
       'Escolha o perfil',
-      'Admin da empresa',
+      'Administrador',
       'Diretor',
       'Administrativo',
       'Tráfego',

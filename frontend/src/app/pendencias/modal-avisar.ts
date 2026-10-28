@@ -96,7 +96,8 @@ export class ModalAvisar implements OnDestroy {
   private readonly solucoes = inject(SolucaoService);
   private readonly router = inject(Router);
   private readonly relogio = inject(Relogio);
-  private readonly perfil = inject(SessaoService).sessao()?.perfil?.codigo;
+  /** Quem não vê operadores (a manutenção) só avisa problema de ônibus (016b, RN-15; 050a). */
+  private readonly veOperadores = inject(SessaoService).pode('acessar_operadores');
 
   /** O alvo que já vem da ficha (016b RN-6: o passo 2 é pulado). */
   protected readonly alvoFixo = this.dados.alvo ?? null;
@@ -147,7 +148,7 @@ export class ModalAvisar implements OnDestroy {
       if (this.alvoFixo) {
         return aceita(c, this.alvoFixo.tipo);
       }
-      return this.perfil !== 'manutencao' || c.aceita !== 'motorista';
+      return this.veOperadores || c.aceita !== 'motorista';
     }),
   );
 
