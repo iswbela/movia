@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -17,6 +18,8 @@ import { AbaCustosDoOnibus } from './aba-custos-do-onibus';
 import { AbaProblemasEConsertos } from './aba-problemas-e-consertos';
 import { AbaViagensDoOnibus } from './aba-viagens-do-onibus';
 import { AcoesDoOnibus } from './acoes-do-onibus';
+import { POSICOES_DAS_FOTOS, PosicaoDaFoto, enderecoDaFoto, tituloDaFoto } from './fotos-do-onibus';
+import { DadosDaFoto, ModalDaFoto } from './modal-da-foto';
 import {
   ICONE_DO_QUADRO,
   exigenciasDaFicha,
@@ -56,7 +59,7 @@ type Aba = 'resumo' | 'documentos' | 'problemas' | 'viagens' | 'custos';
  * o perfil e o "Histórico de alterações". Abas com endereço próprio (`?aba=`): Resumo, Documentos (011a),
  * "Problemas e consertos" (042, que juntou a Manutenção e os Problemas da 037c), Viagens (037b, fora para
  * a manutenção) e Custos (042). A situação do dia vem da API, calculada no mesmo lugar da lista (037a).
- * Sem fotos nesta fase.
+ * A galeria mostra as fotos de frente, lateral e interior (054).
  */
 @Component({
   selector: 'mv-ficha-do-onibus',
@@ -92,6 +95,27 @@ export class FichaDoOnibus implements OnInit {
   private readonly avisarUmProblema = inject(AvisarUmProblema);
   private readonly manutencaoService = inject(ManutencaoService);
   private readonly acoesDaOs = inject(AcoesDaOs);
+  private readonly dialogo = inject(Dialog);
+
+  /**
+   * A galeria do Resumo (037b; 054 RN-6): a foto de cada posição, recortada para o quadro; sem foto, ou se ela não
+   * carrega, "Sem foto". Enquanto a imagem chega, o quadro mostra o esqueleto.
+   */
+  protected readonly galeria = computed(() => {
+    const o = this.onibus();
+    const fotos = o?.ficha?.fotos ?? null;
+    return POSICOES_DAS_FOTOS.map((p) => {
+      const foto = fotos?.[p.posicao] ?? null;
+      return {
+        ...p,
+        foto,
+        url: o && foto && !this.fotosQueFalharam().has(foto.id) ? enderecoDaFoto(o.id, foto) : null,
+        carregada: !!foto && this.fotosCarregadas().has(foto.id),
+      };
+    });
+  });
+  private readonly fotosQueFalharam = signal<ReadonlySet<string>>(new Set());
+  private readonly fotosCarregadas = signal<ReadonlySet<string>>(new Set());
 
   private readonly perfil = computed(() => this.sessao.sessao()?.perfil?.codigo);
   /** A manutenção não vê linhas, contratos nem viagens (014b RN-3; 018a RN-6; 037a RN-18). */
@@ -119,6 +143,34 @@ export class FichaDoOnibus implements OnInit {
       { campo: 'chassi' as const, rotulo: 'Chassi', mascarado: o.chassiMascarado ?? null, ...r.chassi },
     ];
   });
+
+  protected fotoCarregou(id: string): void {
+    this.fotosCarregadas.set(new Set([...this.fotosCarregadas(), id]));
+  }
+
+  /** A foto que não carrega volta a "Sem foto", sem quebrar a ficha (054, CA-8). */
+  protected fotoFalhou(id: string): void {
+    this.fotosQueFalharam.set(new Set([...this.fotosQueFalharam(), id]));
+  }
+
+  /** A foto inteira no modal "Foto · Frente · ônibus 1005", com quem enviou e quando (054, RN-6). */
+  protected ampliar(posicao: PosicaoDaFoto): void {
+    const o = this.onibus();
+    const foto = o?.ficha?.fotos?.[posicao];
+    if (!o || !foto) {
+      return;
+    }
+    const titulo = tituloDaFoto(posicao, o.prefixo);
+    this.dialogo.open<void, DadosDaFoto>(ModalDaFoto, {
+      data: {
+        titulo,
+        url: enderecoDaFoto(o.id, foto),
+        legenda: `Enviada por ${foto.enviadaPor} em ${diaEmSaoPaulo(new Date(foto.enviadaEm)).split('-').reverse().join('/')}`,
+      },
+      ariaLabelledBy: 'mv-titulo-da-foto',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+  }
 
   protected readonly abaDeDocumentos = signal<AbaDeDocumentos | null>(null);
   protected readonly estadoDosDocumentos = signal<'carregando' | 'pronto' | 'erro'>('carregando');

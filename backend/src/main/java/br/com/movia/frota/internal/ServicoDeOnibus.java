@@ -65,17 +65,19 @@ class ServicoDeOnibus {
 	private final HistoricoDeRegistros historico;
 	private final LeiturasSensiveis leituras;
 	private final DocumentosDosDonos documentos;
+	private final FotosDoOnibus fotos;
 	private final Clock relogio;
 
 	ServicoDeOnibus(Veiculos veiculos, TransactionTemplate transacao, Auditoria auditoria,
 			HistoricoDeRegistros historico, LeiturasSensiveis leituras, DocumentosDosDonos documentos,
-			Optional<Clock> relogio) {
+			FotosDoOnibus fotos, Optional<Clock> relogio) {
 		this.veiculos = veiculos;
 		this.transacao = transacao;
 		this.auditoria = auditoria;
 		this.historico = historico;
 		this.leituras = leituras;
 		this.documentos = documentos;
+		this.fotos = fotos;
 		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
@@ -155,8 +157,19 @@ class ServicoDeOnibus {
 	 * (campos do ônibus, RENAVAM, chassi e cada mudança de documento).
 	 */
 	int editar(UUID id, int versao, Dados dados, Crlv crlv, List<LinhaDoCadastro> linhas) {
+		return editar(id, versao, dados, crlv, linhas, FotosDoOnibus.Pedido.NADA);
+	}
+
+	/**
+	 * Edição com os passos Documentos (011c) e Fotos (054), tudo ou nada: as fotos são conferidas antes (422 no
+	 * campo {@code fotos.<posição>}) e gravadas na mesma transação; com o storage fora do ar, 503 e nada muda (054,
+	 * RN-4). Devolve quantas linhas entram no histórico.
+	 */
+	int editar(UUID id, int versao, Dados dados, Crlv crlv, List<LinhaDoCadastro> linhas,
+			FotosDoOnibus.Pedido pedidoDeFotos) {
 		String placa = normalizarPlaca(dados.placa());
 		Map<String, String> errosDoCrlv = new LinkedHashMap<>();
+		List<FotosDoOnibus.FotoConferida> fotosConferidas = FotosDoOnibus.conferir(pedidoDeFotos, errosDoCrlv);
 		String renavam = renavam(crlv, errosDoCrlv);
 		String chassi = chassi(crlv, errosDoCrlv);
 		try {
@@ -183,8 +196,12 @@ class ServicoDeOnibus {
 						dados.arCondicionado(), dados.acessibilidade());
 				mudancas += onibus.trocarCrlv(renavam, chassi);
 				veiculos.flush();
-				return mudancas + documentos.aplicarNoCadastro(DonoTipo.VEICULO, onibus.getId(), ENTIDADE, linhas);
+				mudancas += documentos.aplicarNoCadastro(DonoTipo.VEICULO, onibus.getId(), ENTIDADE, linhas);
+				return mudancas + fotos.aplicar(onibus.getId(), fotosConferidas, pedidoDeFotos.excluidas());
 			});
+		}
+		catch (FotosDoOnibus.Indisponivel foraDoAr) {
+			throw ProblemaDaFrota.indisponivel(FotosDoOnibus.STORAGE_FORA_DO_AR);
 		}
 		catch (DataIntegrityViolationException corrida) {
 			throw ProblemaDaFrota.camposInvalidos(transacao.execute(s -> {

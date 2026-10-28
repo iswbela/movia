@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import { LinhaDeDocumento, SituacaoDocumental, linhasDoDocumento } from '../documentos/documento';
 import { LinhaDoPainel } from '../documentos/passo-documentos';
+import { FotosDoOnibus, PosicaoDaFoto } from './fotos-do-onibus';
 
 export type TipoDeVeiculo = 'onibus' | 'micro' | 'van';
 export type MotivoDeDesativacao = 'vendido' | 'sucata' | 'devolvido';
@@ -93,6 +94,8 @@ export interface DadosDaFicha {
    * nula para a manutenção.
    */
   exigencias: { cliente: string; idadeMaxima: number | null }[] | null;
+  /** As fotos atuais da galeria (054, RN-6); ausente nas respostas antigas. */
+  fotos?: FotosDoOnibus | null;
 }
 
 /** Uma viagem da aba Viagens da ficha (037b, RN-11). */
@@ -309,11 +312,13 @@ export class OnibusService {
     crlv: CrlvDoPainel,
     documentos: LinhaDoPainel[],
     arquivos: [string, File][],
+    fotos: FotosParaEnviar = { arquivos: [], excluidas: [] },
   ): Observable<{ mudancas: number; onibus: Onibus }> {
-    return this.http.post<{ mudancas: number; onibus: Onibus }>(
-      `/api/onibus/${id}/cadastro`,
-      envio({ ...dados, ...crlv, versao, documentos }, arquivos),
-    );
+    const corpo = envio({ ...dados, ...crlv, versao, documentos, fotosExcluidas: fotos.excluidas }, arquivos);
+    for (const [posicao, foto] of fotos.arquivos) {
+      corpo.set(`foto.${posicao}`, foto, foto.name);
+    }
+    return this.http.post<{ mudancas: number; onibus: Onibus }>(`/api/onibus/${id}/cadastro`, corpo);
   }
 
   /** Cada chamada é uma leitura nova, registrada (011c, RN-4). */
@@ -336,6 +341,12 @@ export class OnibusService {
 }
 
 /** Envio multipart do painel: a parte "dados" em JSON e cada arquivo em "arquivo.<tipoId>". */
+/** As fotos do passo Fotos (054, RN-4): as novas, na parte `foto.<posição>`, e as posições a excluir. */
+export interface FotosParaEnviar {
+  arquivos: [PosicaoDaFoto, File][];
+  excluidas: PosicaoDaFoto[];
+}
+
 export function envio(dados: object, arquivos: [string, File][]): FormData {
   const corpo = new FormData();
   corpo.set('dados', new Blob([JSON.stringify(dados)], { type: 'application/json' }));
@@ -397,6 +408,17 @@ export function dataEHora(instante: string): string {
   return `${DATA.format(quando)}, ${HORA.format(quando)}`;
 }
 
+const FOTO_NO_HISTORICO: Record<string, string> = {
+  frente: 'Foto da frente',
+  lateral: 'Foto da lateral',
+  interior: 'Foto do interior',
+};
+const ACAO_DA_FOTO: Record<string, string> = { enviada: 'enviada', trocada: 'trocada', excluida: 'excluída' };
+
+function linhaDaFoto(posicao: string, acao: string): string {
+  return `${FOTO_NO_HISTORICO[posicao] ?? 'Foto'} ${ACAO_DA_FOTO[acao] ?? acao}`;
+}
+
 /** Rótulos e valores dos campos do ônibus no histórico (RN-13 da demanda 006). */
 const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> = {
   placa: { rotulo: 'Placa', valor: (v) => v },
@@ -417,6 +439,11 @@ const CAMPOS: Record<string, { rotulo: string; valor: (v: string) => string }> =
 
 /** O que aparece em cada entrada do "Histórico de alterações". */
 export function linhasDaEntrada(entrada: EntradaDoHistorico): string[] {
+  // 054, RN-9: "Foto da frente enviada", "Foto da lateral trocada", "Foto do interior excluída".
+  const foto = entrada.detalhe?.['foto'];
+  if (foto) {
+    return [linhaDaFoto(foto, entrada.detalhe?.['acao'] ?? '')];
+  }
   const documento = entrada.detalhe?.['documento'];
   if (documento) {
     return linhasDoDocumento(documento, entrada.alteracoes, entrada.detalhe);

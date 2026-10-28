@@ -23,6 +23,18 @@
     >
       <span class="barra" aria-hidden="true"></span>2. Documentos
     </button>
+    @if (edicao) {
+      <!-- 054, RN-2: as fotos entram só no Editar, depois de o ônibus existir. -->
+      <button
+        type="button"
+        class="passo"
+        [class.feito]="passo() >= 3"
+        [attr.aria-current]="passo() === 3 ? 'step' : null"
+        (click)="irPara(3)"
+      >
+        <span class="barra" aria-hidden="true"></span>3. Fotos
+      </button>
+    }
   </nav>
 
   <div class="corpo" [hidden]="passo() !== 1">
@@ -241,6 +253,25 @@
     }
   </div>
 
+  @if (edicao) {
+    <div class="corpo" [hidden]="passo() !== 3">
+      @switch (estadoDasFotos()) {
+        @case ('carregando') {
+          <p class="estado-dos-documentos" aria-busy="true">Carregando as fotos…</p>
+        }
+        @case ('erro') {
+          <p class="estado-dos-documentos" role="alert">
+            Não foi possível carregar as fotos. Verifique sua conexão e tente de novo.
+            <button type="button" class="link" (click)="carregarFotos()">Tentar de novo</button>
+          </p>
+        }
+        @default {
+          <mv-passo-fotos [onibus]="edicao.id" [fotos]="fotosAtuais()" [errosDoServidor]="errosDasFotos()" />
+        }
+      }
+    </div>
+  }
+
   <footer class="rodape">
     <span class="aviso" role="status">
       @if (falha(); as mensagem) {
@@ -255,7 +286,9 @@
       <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
       <button type="submit" class="principal" [class.com-erro]="temErroNosDados()">Continuar</button>
     } @else {
-      <button type="button" class="secundario" [disabled]="salvando()" (click)="irPara(1)">Voltar</button>
+      <button type="button" class="secundario" [disabled]="salvando()" (click)="irPara(passo() === 3 ? 2 : 1)">
+        Voltar
+      </button>
       <button type="submit" class="principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
         @if (salvando()) {
           Salvando…
