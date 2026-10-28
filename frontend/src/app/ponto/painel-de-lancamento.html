@@ -1,0 +1,192 @@
+<div class="veu" aria-hidden="true" (click)="fechar.emit()"></div>
+<aside
+  class="gaveta lancamento"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-do-lancamento"
+  tabindex="-1"
+  (keydown.escape)="fechar.emit()"
+>
+  <header>
+    <div>
+      <span class="olho">Ponto dos motoristas</span>
+      <h2 id="titulo-do-lancamento" #titulo tabindex="-1">Lançar ponto</h2>
+    </div>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar.emit()">✕</button>
+  </header>
+
+  <form class="corpo form-lancamento" novalidate (submit)="$event.preventDefault(); lancar()">
+    <div class="campo busca-motorista">
+      <label for="lc-motorista">Motorista</label>
+      <input
+        id="lc-motorista"
+        type="search"
+        autocomplete="off"
+        placeholder="Nome ou CPF"
+        [value]="busca()"
+        [attr.aria-invalid]="!!erroDe('motorista')"
+        (input)="buscar($event)"
+      />
+      @if (escolhido(); as m) {
+        <small class="apoio pequeno">CPF {{ m.cpf }}</small>
+      } @else {
+        @switch (estadoDaBusca()) {
+          @case ('carregando') {
+            <small class="apoio pequeno" aria-busy="true">Buscando…</small>
+          }
+          @case ('erro') {
+            <small class="apoio pequeno" role="alert">
+              Não foi possível buscar os motoristas.
+              <button type="button" class="link" (click)="buscarDeNovo()">Tentar de novo</button>
+            </small>
+          }
+          @case ('pronto') {
+            @if (sugestoes().length) {
+              <ul class="sugestoes" role="listbox" aria-label="Motoristas encontrados">
+                @for (s of sugestoes(); track s.id) {
+                  <li role="option" [attr.aria-selected]="false">
+                    <button type="button" (click)="escolher(s)">
+                      <b>{{ s.nome }}</b> <span class="apoio pequeno">{{ s.cpf }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <small class="apoio pequeno">Nenhum motorista com esse nome ou CPF.</small>
+            }
+          }
+        }
+      }
+      @if (erroDe('motorista'); as e) {
+        <span class="erro" role="alert">{{ e }}</span>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="lc-dia">Dia</label>
+      <input
+        id="lc-dia"
+        inputmode="numeric"
+        placeholder="dd/mm/aaaa"
+        [value]="dia()"
+        [attr.aria-invalid]="!!erroDe('dia')"
+        (input)="trocarDia($event)"
+      />
+      @if (erroDe('dia'); as e) {
+        <span class="erro" role="alert">{{ e }}</span>
+      }
+    </div>
+
+    @switch (estadoDoDia()) {
+      @case ('carregando') {
+        <p class="apoio pequeno" aria-busy="true">Carregando as batidas do dia…</p>
+      }
+      @case ('erro') {
+        <p class="apoio pequeno" role="alert">
+          Não foi possível carregar as batidas do dia.
+          <button type="button" class="link" (click)="carregarDia()">Tentar de novo</button>
+        </p>
+      }
+      @case ('pronto') {
+        @if (doDia()?.length) {
+          <section class="secao" aria-labelledby="titulo-ja-batidas">
+            <h3 id="titulo-ja-batidas">Batidas do dia</h3>
+            <ul class="lista-bt">
+              @for (b of doDia(); track b.chave) {
+                <li>
+                  <span class="hora">{{ horaComDiaSeguinte(b) }}</span>
+                  <span class="orig">{{ origem(b) }}</span>
+                </li>
+              }
+            </ul>
+            <span class="apoio pequeno">As batidas lançadas aqui se somam a estas.</span>
+          </section>
+        }
+      }
+    }
+
+    <fieldset class="batidas-do-lancamento">
+      <legend>Batidas</legend>
+      @for (l of linhas(); track l.chave; let i = $index) {
+        <div class="linha-de-batida">
+          <label class="mv-somente-leitor" [attr.for]="'lc-hora-' + i">Horário {{ i + 1 }}</label>
+          <input
+            [id]="'lc-hora-' + i"
+            type="time"
+            [value]="l.hora"
+            [attr.aria-invalid]="!!erroDaLinha(i)"
+            (input)="digitarHora(i, $event)"
+          />
+          <label class="marcar">
+            <input type="checkbox" [checked]="l.diaSeguinte" (change)="marcarDiaSeguinte(i, $event)" />
+            Na madrugada do dia seguinte
+          </label>
+          <button
+            type="button"
+            class="link"
+            [attr.aria-label]="'Remover o horário ' + (i + 1)"
+            [disabled]="linhas().length === 1"
+            (click)="removerLinha(i)"
+          >
+            Remover
+          </button>
+          @if (erroDaLinha(i); as e) {
+            <span class="erro" role="alert">{{ e }}</span>
+          }
+        </div>
+      }
+      @if (linhas().length < maximo) {
+        <button type="button" class="botao pq" (click)="incluirLinha()">+ Incluir horário</button>
+      }
+      @if (erroDe('batidas'); as e) {
+        <span class="erro" role="alert">{{ e }}</span>
+      }
+    </fieldset>
+
+    <div class="campo">
+      <label for="lc-motivo">Motivo</label>
+      <select
+        id="lc-motivo"
+        [value]="motivo()"
+        [attr.aria-invalid]="!!erroDe('motivo')"
+        (change)="escolherMotivo($event)"
+      >
+        <option value="">Escolha o motivo</option>
+        @for (m of motivos; track m) {
+          <option [value]="m">{{ m }}</option>
+        }
+      </select>
+      @if (erroDe('motivo'); as e) {
+        <span class="erro" role="alert">{{ e }}</span>
+      }
+    </div>
+    @if (motivo() === 'Outro') {
+      <div class="campo">
+        <label for="lc-texto">Descreva o motivo</label>
+        <textarea
+          id="lc-texto"
+          [attr.maxlength]="limite"
+          [value]="texto()"
+          [attr.aria-invalid]="!!erroDe('texto')"
+          (input)="digitarTexto($event)"
+        ></textarea>
+        <small class="apoio pequeno">{{ texto().length }} de {{ limite }} caracteres</small>
+        @if (erroDe('texto'); as e) {
+          <span class="erro" role="alert">{{ e }}</span>
+        }
+      </div>
+    }
+    <span class="apoio pequeno">
+      Cada horário entra como uma inclusão, com o motivo e o seu nome no histórico.
+    </span>
+    @if (falha(); as f) {
+      <p class="aviso-box grave" role="alert">{{ f }}</p>
+    }
+    <div class="acoes-form">
+      <button type="button" class="botao" (click)="fechar.emit()">Cancelar</button>
+      <button type="submit" class="botao principal" [disabled]="salvando()" [attr.aria-busy]="salvando()">
+        {{ salvando() ? 'Lançando…' : rotuloDoBotao() }}
+      </button>
+    </div>
+  </form>
+</aside>

@@ -1,5 +1,6 @@
 package br.com.movia.ponto.internal;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -13,6 +14,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -137,6 +139,26 @@ class ServicoDoPonto {
 			String motivo, String texto) {
 	}
 
+	/**
+	 * O painel "Lançar ponto" (052, RN-2): as batidas de um motorista num dia, de uma vez.
+	 * @param batidas de 1 a 8 horários HH:MM; os vazios são ignorados
+	 */
+	record PedidoDeLancamento(UUID motoristaId, LocalDate dia, List<HorarioLancado> batidas, String motivo,
+			String texto) {
+	}
+
+	/** @param diaSeguinte "Na madrugada do dia seguinte" (047b, RN-5) */
+	record HorarioLancado(String hora, Boolean diaSeguinte) {
+	}
+
+	/** Uma opção do campo Motorista do painel "Lançar ponto": o CPF só mascarado. */
+	record MotoristaParaLancar(UUID id, String nome, String cpf) {
+	}
+
+	/** O que foi lançado, para o aviso "Ponto lançado: 4 batidas de Caio Barros em 05/09." (RN-5). */
+	record Lancado(UUID motoristaId, String nome, LocalDate dia, int batidas) {
+	}
+
 	record ParNaTela(int entrada, int saida) {
 	}
 
@@ -191,15 +213,17 @@ class ServicoDoPonto {
 	private final RegistroDeHistorico registro;
 	private final TransactionTemplate transacao;
 	private final TravaDoMes trava;
+	private final Clock relogio;
 
 	ServicoDoPonto(JdbcClient jdbc, RegrasDaJornada regras, LimitesDaFadiga fadiga,
-			RegistroDeHistorico registro, TransactionTemplate transacao, TravaDoMes trava) {
+			RegistroDeHistorico registro, TransactionTemplate transacao, TravaDoMes trava, Optional<Clock> relogio) {
 		this.jdbc = jdbc;
 		this.regras = regras;
 		this.fadiga = fadiga;
 		this.registro = registro;
 		this.transacao = transacao;
 		this.trava = trava;
+		this.relogio = relogio.orElse(Clock.system(FUSO));
 	}
 
 	// --- Lista do mês (CA-3) ---
@@ -315,8 +339,13 @@ class ServicoDoPonto {
 		Map<String, Batida> porChave = new HashMap<>();
 		todas.forEach(b -> porChave.put(b.chave(), b));
 		List<LancamentoNaTela> lancamentos = doDia.stream().map(b -> lancamento(b, zero, porChave)).toList();
-		return new DiaDetalhado(m.id(), m.nome(), naTela(d, todas), lancamentos, historico(data, doDia, todas, carga.ajustes()),
-				trava.aberto(YearMonth.from(data)));
+		Set<UUID> manuais = new HashSet<>(jdbc
+			.sql("select id from movia.ponto_ajuste where motorista_id = ? and dia = ? and lancamento_manual")
+			.params(motoristaId, data)
+			.query(UUID.class)
+			.list());
+		return new DiaDetalhado(m.id(), m.nome(), naTela(d, todas), lancamentos,
+				historico(data, doDia, todas, carga.ajustes(), manuais), trava.aberto(YearMonth.from(data)));
 	}
 
 	/** Entidade dos ajustes no histórico (CA-8); o registro é o id do ajuste. */
@@ -466,6 +495,164 @@ class ServicoDoPonto {
 		});
 	}
 
+	/**
+	 * Lança as batidas de um motorista num dia, à mão (052): cada horário vira uma inclusão da 047b, com o motivo,
+	 * quem e quando, marcada como lançamento manual, tudo numa transação só: se um horário for recusado, nenhum fica
+	 * (RN-4, CA-5). Só para quem tem o cargo Motorista (051b); dia que não chegou, mês fechado e horário repetido
+	 * são recusados.
+	 */
+	Lancado lancar(PedidoDeLancamento pedido) {
+		UsuarioLogado usuario = UsuarioLogado.atual()
+			.orElseThrow(() -> new IllegalStateException("Lançamento do ponto sem usuário"));
+		UUID empresa = EmpresaContexto.atual()
+			.orElseThrow(() -> new IllegalStateException("Lançamento do ponto sem empresa"));
+		PedidoDeLancamento p = pedido == null ? new PedidoDeLancamento(null, null, null, null, null) : pedido;
+		Map<String, String> erros = new LinkedHashMap<>();
+		if (p.motoristaId() == null) {
+			erros.put("motorista", "Escolha o motorista.");
+		}
+		LocalDate hoje = LocalDate.now(relogio.withZone(FUSO));
+		if (p.dia() == null) {
+			erros.put("dia", "Informe o dia.");
+		}
+		else if (p.dia().isAfter(hoje)) {
+			erros.put("dia", "Não dá para lançar ponto de um dia que ainda não chegou.");
+		}
+		List<HorarioLancado> lidos = p.batidas() == null ? List.of() : p.batidas();
+		Map<Integer, Instant> horarios = new LinkedHashMap<>();
+		for (int i = 0; i < lidos.size(); i++) {
+			HorarioLancado h = lidos.get(i);
+			if (h == null || h.hora() == null || h.hora().isBlank()) {
+				continue;
+			}
+			if (p.dia() == null) {
+				continue;
+			}
+			try {
+				Instant quando = horario(p.dia(), h.hora().strip(), Boolean.TRUE.equals(h.diaSeguinte()));
+				if (horarios.containsValue(quando)) {
+					erros.put("batidas." + i, "Este horário já está no lançamento.");
+				}
+				else {
+					horarios.put(i, quando);
+				}
+			}
+			catch (ProblemaDoPonto invalido) {
+				erros.put("batidas." + i, invalido.getMessage());
+			}
+		}
+		long preenchidos = lidos.stream().filter(h -> h != null && h.hora() != null && !h.hora().isBlank()).count();
+		if (preenchidos == 0) {
+			erros.put("batidas", "Informe pelo menos um horário.");
+		}
+		else if (preenchidos > LIMITE_DE_BATIDAS) {
+			erros.put("batidas", "Lance no máximo " + LIMITE_DE_BATIDAS + " horários de uma vez.");
+		}
+		String motivo = p.motivo() == null ? "" : p.motivo().strip();
+		String texto = p.texto() == null || p.texto().isBlank() ? null : p.texto().strip();
+		if (!AjustesDoPonto.MOTIVOS.contains(motivo)) {
+			erros.put("motivo", "Escolha o motivo.");
+		}
+		else if (AjustesDoPonto.OUTRO.equals(motivo) && texto == null) {
+			erros.put("texto", "Descreva o motivo.");
+		}
+		else if (AjustesDoPonto.OUTRO.equals(motivo) && texto.length() > AjustesDoPonto.LIMITE_DO_TEXTO) {
+			erros.put("texto", "Descreva o motivo em até 200 caracteres.");
+		}
+		if (!erros.isEmpty()) {
+			throw ProblemaDoPonto.camposInvalidos(erros);
+		}
+		String textoFinal = AjustesDoPonto.OUTRO.equals(motivo) ? texto : null;
+		String autor = usuario.adminDoSistema() ? "Equipe Movia" : usuario.nome();
+		LocalDate dia = p.dia();
+		return transacao.execute(s -> {
+			// Espera um fechamento do mês em curso (047d) e um ajuste do mesmo motorista ao mesmo tempo (047b).
+			trava.compartilhar();
+			jdbc.sql("select pg_advisory_xact_lock(hashtextextended(?, 0))")
+				.param("ponto_ajuste:" + p.motoristaId())
+				.query((rs, i) -> 1)
+				.list();
+			// Outra empresa: não encontrado (RLS, CA-11); outro cargo: "Escolha um motorista." (051b, CA-8).
+			boolean dirige = jdbc.sql("select movia.dirige(cargo_id) from movia.motorista where id = ?")
+				.param(p.motoristaId())
+				.query(Boolean.class)
+				.optional()
+				.orElseThrow(ProblemaDoPonto::naoEncontrado);
+			if (!dirige) {
+				throw ProblemaDoPonto.camposInvalidos(Map.of("motorista", "Escolha um motorista."));
+			}
+			Motorista m = motoristas(p.motoristaId()).stream().findFirst().orElseThrow(ProblemaDoPonto::naoEncontrado);
+			if (!trava.aberto(YearMonth.from(dia))) {
+				throw ProblemaDoPonto.conflito("O mês está fechado. Para lançar, o administrador precisa reabrir.");
+			}
+			// RN-3: um horário igual (no mesmo minuto) a uma batida válida do dia é recusado na linha.
+			Carga carga = cargas(p.motoristaId(), dia, dia).getOrDefault(p.motoristaId(), new Carga(List.of(), List.of()));
+			List<Batida> todas = AjustesDoPonto.aplicar(carga.importadas(), carga.ajustes());
+			Dia d = CalculoDoPonto.espelho(dia, dia, AjustesDoPonto.validas(todas),
+					viagens(p.motoristaId(), dia, dia).getOrDefault(p.motoristaId(), List.of()), regras.ler(),
+					fadiga.ler().descanso())
+				.getFirst();
+			Set<Instant> doDia = new HashSet<>();
+			validasDoDia(d, todas).forEach(b -> doDia.add(b.quando().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)));
+			Map<String, String> repetidas = new LinkedHashMap<>();
+			horarios.forEach((i, quando) -> {
+				if (doDia.contains(quando)) {
+					repetidas.put("batidas." + i, "Já há uma batida às " + hora(quando) + " neste dia.");
+				}
+			});
+			if (!repetidas.isEmpty()) {
+				throw ProblemaDoPonto.camposInvalidos(repetidas);
+			}
+			for (Instant quando : horarios.values()) {
+				UUID id = UUID.randomUUID();
+				jdbc.sql("""
+						insert into movia.ponto_ajuste (id, empresa_id, motorista_id, dia, tipo, marcada_em, motivo,
+						    motivo_texto, feito_por, feito_por_nome, lancamento_manual)
+						values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true)""")
+					.params(id, empresa, p.motoristaId(), dia, AjustesDoPonto.INCLUSAO, quando.atOffset(ZoneOffset.UTC),
+							motivo, textoFinal, usuario.usuarioId(), autor)
+					.update();
+				Map<String, String> detalhe = new LinkedHashMap<>();
+				detalhe.put("tipo", AjustesDoPonto.INCLUSAO);
+				detalhe.put("motorista", m.nome());
+				detalhe.put("dia", dia.toString());
+				detalhe.put("lancamento", "manual");
+				registro.registrar(ENTIDADE_DO_AJUSTE, id, Operacao.CRIACAO,
+						List.of(new Alteracao("batida", null, DIA_E_HORA.format(quando), false)), detalhe,
+						textoFinal == null ? motivo : motivo + ": " + textoFinal);
+			}
+			return new Lancado(m.id(), m.nome(), dia, horarios.size());
+		});
+	}
+
+	/**
+	 * O campo Motorista do painel "Lançar ponto" (052, RN-2): os ativos com o cargo Motorista (051b), pelo nome (sem
+	 * acentos) ou pelos números do CPF (a partir de 3), até 20, por nome. O CPF sai mascarado.
+	 */
+	List<MotoristaParaLancar> motoristasParaLancar(String busca) {
+		String termo = busca == null ? "" : semAcentos(busca.strip());
+		String digitos = busca == null ? "" : busca.replaceAll("\\D", "");
+		return transacao.execute(s -> jdbc
+			.sql("select id, nome, cpf from movia.motorista where ativo and movia.dirige(cargo_id) order by nome")
+			.query((rs, i) -> new Motorista(rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("cpf")))
+			.list()
+			.stream()
+			.filter(m -> termo.isEmpty() || semAcentos(m.nome()).contains(termo)
+					|| (digitos.length() >= 3 && m.cpf().contains(digitos)))
+			.limit(20)
+			.map(m -> new MotoristaParaLancar(m.id(), m.nome(), LeitorDeAfd.mascarar(m.cpf())))
+			.toList());
+	}
+
+	private static String semAcentos(String texto) {
+		return java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+			.replaceAll("\\p{M}", "")
+			.toLowerCase(java.util.Locale.ROOT);
+	}
+
+	/** De 1 a 8 horários por lançamento (RN-2). */
+	static final int LIMITE_DE_BATIDAS = 8;
+
 	/** A batida apontada, que precisa estar valendo (não se corrige o que já foi corrigido). */
 	private static Batida alvo(String chave, Map<String, Batida> porChave) {
 		Batida alvo = chave == null ? null : porChave.get(chave);
@@ -520,8 +707,9 @@ class ServicoDoPonto {
 	}
 
 	/** Os ajustes feitos no dia e as importações das batidas dele, em ordem (CA-8). */
+	/** @param manuais os ajustes do painel "Lançar ponto" (052, RN-9): "incluiu 07:00 · lançamento manual" */
 	private List<EntradaDoHistorico> historico(LocalDate data, List<Batida> doDia, List<Batida> todas,
-			List<Ajuste> daJanela) {
+			List<Ajuste> daJanela, Set<UUID> manuais) {
 		Map<String, Batida> porChave = new HashMap<>();
 		todas.forEach(b -> porChave.put(b.chave(), b));
 		Map<UUID, Ajuste> ajustes = new HashMap<>();
@@ -531,7 +719,8 @@ class ServicoDoPonto {
 			.stream()
 			.filter(a -> a.dia().equals(data))
 			.forEach(a -> entradas.add(new EntradaDoHistorico(a.feitoEm(), a.autor(),
-					descrever(a, porChave, ajustes) + " (" + a.motivoNaTela() + ")")));
+					descrever(a, porChave, ajustes) + (manuais.contains(a.id()) ? " · lançamento manual" : "") + " ("
+							+ a.motivoNaTela() + ")")));
 		Set<UUID> importacoes = new HashSet<>();
 		doDia.stream().map(Batida::importacao).filter(java.util.Objects::nonNull).forEach(importacoes::add);
 		for (UUID i : importacoes) {

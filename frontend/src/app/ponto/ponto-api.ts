@@ -175,6 +175,31 @@ export interface DiaDetalhado {
   podeAjustar: boolean;
 }
 
+/** Uma opção do campo Motorista do painel "Lançar ponto" (052): o CPF só mascarado. */
+export interface MotoristaParaLancar {
+  id: string;
+  nome: string;
+  cpf: string;
+}
+
+/** O painel "Lançar ponto" (052, RN-2): as batidas de um motorista num dia, de uma vez. */
+export interface PedidoDeLancamento {
+  motoristaId: string;
+  /** "2026-09-05". */
+  dia: string;
+  batidas: { hora: string; diaSeguinte: boolean }[];
+  motivo: string;
+  texto: string | null;
+}
+
+/** O que foi lançado, para o aviso "Ponto lançado: 4 batidas de Caio Barros em 05/09." (RN-5). */
+export interface Lancado {
+  motoristaId: string;
+  nome: string;
+  dia: string;
+  batidas: number;
+}
+
 export type TipoDeAjuste = 'inclusao' | 'correcao' | 'desconsideracao' | 'desfazer';
 
 export interface PedidoDeAjuste {
@@ -245,6 +270,18 @@ export class PontoService {
     return this.http.get<DiaDetalhado>(
       `/api/ponto/motoristas/${encodeURIComponent(motorista)}/dias/${encodeURIComponent(data)}`,
     );
+  }
+
+  /** O campo Motorista do painel "Lançar ponto" (052): por nome ou pelos números do CPF. */
+  motoristasParaLancar(busca: string): Observable<MotoristaParaLancar[]> {
+    return this.http.get<MotoristaParaLancar[]>('/api/ponto/lancamentos/motoristas', {
+      params: { busca },
+    });
+  }
+
+  /** Lança as batidas de um dia à mão (052): tudo ou nada. */
+  lancar(pedido: PedidoDeLancamento): Observable<Lancado> {
+    return this.http.post<Lancado>('/api/ponto/lancamentos', pedido);
   }
 
   ajustar(motorista: string, pedido: PedidoDeAjuste): Observable<DiaDetalhado> {
