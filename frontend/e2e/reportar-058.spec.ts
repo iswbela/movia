@@ -313,6 +313,8 @@ async function conferirVisual(page: Page) {
     // Sem texto cortado.
     expect(await botao.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   }
+  // O ponteiro fora dos botões: o fundo do hover não conta como cor do botão.
+  await page.mouse.move(1, 1);
   for (const nome of ['Ver solução sugerida', 'Trocar responsável', 'Cancelar aviso']) {
     const botao = gaveta(page).getByRole('button', { name: nome });
     expect(await botao.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');

@@ -101,4 +101,4 @@ Massa da HML: ônibus 1005; Marcela Bastos (Administrador), Júlio Ramos (Tráfe
 
 ## Resultado do QA
 
-Sem QA, por decisão da Isabela. Backend (60 testes de frota, isolamento e módulos), lint, testes unitários, build e os e2e das telas tocadas (`onibus-054`, `cadastro-com-documentos`, `onibus-006`, `onibus-037b`, `documentos-onibus`) verdes na branch.
+Sem QA, por decisão da Isabela. Backend (60 testes de frota, isolamento e módulos), lint, testes unitários, build e os e2e das telas tocadas (`onibus-054`, `cadastro-com-documentos`, `onibus-006`, `onibus-037b`, `documentos-onibus`, e, depois de trazer a 050a, a 051b e a 052, `reportar-058`, `casca-057`, `configuracoes-056` e `configuracoes`) verdes na branch.
