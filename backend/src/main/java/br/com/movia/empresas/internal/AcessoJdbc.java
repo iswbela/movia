@@ -20,7 +20,7 @@ class AcessoJdbc {
 			boolean senhaProvisoria) {
 	}
 
-	record EmpresaDoUsuario(UUID id, String codigo, String nome, String perfil) {
+	record EmpresaDoUsuario(UUID id, String codigo, String nome) {
 	}
 
 	private final JdbcClient jdbc;
@@ -40,10 +40,10 @@ class AcessoJdbc {
 
 	/**
 	 * Empresas que o usuário pode escolher, em ordem alfabética: as de vínculo ativo (RN-8 da 002)
-	 * ou, para o admin do sistema, todas as ativas, como administrador (RN-5 da 007).
+	 * ou, para o admin do sistema, todas as ativas (RN-5 da 007). Os perfis vêm de {@link AcessosJdbc} (050a).
 	 */
 	List<EmpresaDoUsuario> empresasDoUsuario(UUID usuarioId) {
-		return jdbc.sql("select id, codigo, nome, perfil from movia.empresas_do_usuario(?)")
+		return jdbc.sql("select id, codigo, nome from movia.empresas_do_usuario(?)")
 			.param(usuarioId)
 			.query(EmpresaDoUsuario.class)
 			.list();

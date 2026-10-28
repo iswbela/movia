@@ -9,23 +9,30 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
- * Quem está usando o sistema nesta sessão e em qual empresa. Antes de escolher a empresa,
- * {@code empresa} e {@code perfil} são nulos. Fica guardado na sessão do servidor.
+ * Quem está usando o sistema nesta sessão e em qual empresa. Antes de escolher a empresa, {@code empresa} é nula e
+ * {@code acesso} é {@link Acesso#NENHUM}. O acesso (perfis e permissões) é lido do banco de novo a cada requisição
+ * (demanda 050a), para que a mudança de um perfil valha logo, sem sair e entrar.
  *
- * @param adminDoSistema marca global de admin do sistema (demanda 007, ADR-021). Na empresa, ele
- * entra com o perfil administrador; a marca só serve para o rótulo do topo e o histórico.
+ * @param adminDoSistema marca global de admin do sistema, o admin Movia (demanda 007, ADR-021): na empresa, tem as
+ * permissões do perfil Administrador (050a, RN-7)
  */
-public record UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa, Perfil perfil,
-		boolean adminDoSistema) implements Principal, Serializable {
+public record UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa, boolean adminDoSistema,
+		Acesso acesso) implements Principal, Serializable {
 
-	public static final String ROTULO_ADMIN_DO_SISTEMA = "Admin do sistema";
+	public static final String ROTULO_ADMIN_DO_SISTEMA = Acesso.ROTULO_ADMIN_MOVIA;
 
 	public record EmpresaDaSessao(UUID id, String codigo, String nome) implements Serializable {
 	}
 
+	public UsuarioLogado {
+		if (acesso == null) {
+			acesso = Acesso.NENHUM;
+		}
+	}
+
 	/** Usuário sem a marca de admin do sistema. */
-	public UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa, Perfil perfil) {
-		this(usuarioId, nome, empresa, perfil, false);
+	public UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa, Acesso acesso) {
+		this(usuarioId, nome, empresa, false, acesso);
 	}
 
 	/**
@@ -42,18 +49,41 @@ public record UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa
 		return empresa != null;
 	}
 
-	public UsuarioLogado naEmpresa(EmpresaDaSessao empresa, Perfil perfil) {
-		return new UsuarioLogado(usuarioId, nome, empresa, perfil, adminDoSistema);
+	public UsuarioLogado naEmpresa(EmpresaDaSessao empresa, Acesso acesso) {
+		return new UsuarioLogado(usuarioId, nome, empresa, adminDoSistema, acesso);
 	}
 
-	/** "Admin do sistema" para quem tem a marca; senão, o rótulo do perfil (RN-9 da 007). */
+	public UsuarioLogado comAcesso(Acesso acesso) {
+		return new UsuarioLogado(usuarioId, nome, empresa, adminDoSistema, acesso);
+	}
+
+	public boolean pode(Permissao permissao) {
+		return acesso.pode(permissao);
+	}
+
+	/** Tem o perfil Administrador na empresa, ou é admin Movia (RN-3, RN-6 e RN-7). */
+	public boolean administrador() {
+		return acesso.administrador();
+	}
+
+	/** "Admin do sistema" para quem tem a marca; senão, os perfis separados por " · " (050a, RN-11). */
 	public String rotuloDoPerfil() {
-		return adminDoSistema ? ROTULO_ADMIN_DO_SISTEMA : perfil.rotulo();
+		return adminDoSistema ? ROTULO_ADMIN_DO_SISTEMA : acesso.rotulo();
 	}
 
 	public static Optional<UsuarioLogado> atual() {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 		return auth != null && auth.getPrincipal() instanceof UsuarioLogado u ? Optional.of(u) : Optional.empty();
+	}
+
+	/** O acesso de quem está na requisição; {@link Acesso#NENHUM} fora de uma sessão com empresa. */
+	public static Acesso acessoAtual() {
+		return atual().map(UsuarioLogado::acesso).orElse(Acesso.NENHUM);
+	}
+
+	/** Se quem está na requisição tem a permissão. */
+	public static boolean atualPode(Permissao permissao) {
+		return acessoAtual().pode(permissao);
 	}
 
 }

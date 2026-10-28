@@ -1,7 +1,6 @@
 package br.com.movia.empresas.internal;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,7 +32,8 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.movia.empresas.AcessoNaEmpresa;
 import br.com.movia.empresas.DadosDaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
-import br.com.movia.empresas.Perfil;
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.AcessosDaEmpresa;
 import br.com.movia.empresas.SenhaPropriaCriada;
 import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.empresas.UsuarioLogado.EmpresaDaSessao;
@@ -64,7 +64,15 @@ class SessaoController {
 	record Opcao(UUID id, String codigo, String nome) {
 	}
 
+	/**
+	 * O perfil da sessão, como antes da 050a: o código do primeiro perfil (o do admin Movia é "administrador"), o
+	 * rótulo do topo (os perfis separados por " · ", RN-11) e se entra na gestão.
+	 */
 	record PerfilDaSessao(String codigo, String rotulo, boolean acessaGestao) {
+	}
+
+	/** Um dos perfis da pessoa na empresa (050a, RN-9). */
+	record PerfilDaPessoa(String codigo, String rotulo) {
 	}
 
 	record UsuarioDaSessao(String nome) {
@@ -77,13 +85,17 @@ class SessaoController {
 	 *
 	 * @param logo id do logo atual da empresa, para o menu (demanda 035, RN-6); nulo sem logo
 	 * @param adminDoSistema mostra no menu os clientes e os admins do sistema (demanda 046)
+	 * @param perfis os perfis da pessoa na empresa (050a, RN-9); vazio para o admin Movia sem vínculo
+	 * @param permissoes as permissões efetivas na empresa (050a, RN-9): o menu e os botões seguem elas
+	 * @param administrador tem o perfil Administrador, ou é admin Movia: vê Usuários e Configurações (050a, RN-3)
 	 */
 	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
-			boolean criarSenha, UUID logo, boolean adminDoSistema) {
+			boolean criarSenha, UUID logo, boolean adminDoSistema, List<PerfilDaPessoa> perfis, List<String> permissoes,
+			boolean administrador) {
 
 		Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 				boolean criarSenha) {
-			this(usuario, empresa, perfil, empresas, criarSenha, null, false);
+			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false);
 		}
 
 	}
@@ -97,11 +109,13 @@ class SessaoController {
 	private final TentativasDeLogin tentativas;
 	private final TransactionTemplate transacao;
 	private final DadosDaEmpresa dadosDaEmpresa;
+	private final AcessosDaEmpresa acessos;
 
 	SessaoController(AcessoJdbc acesso, PasswordEncoder senhas, SecurityContextRepository contextos,
 			ConfiguracaoDeSessao config, ApplicationEventPublisher eventos, TentativasDeLogin tentativas,
-			TransactionTemplate transacao, DadosDaEmpresa dadosDaEmpresa) {
+			TransactionTemplate transacao, DadosDaEmpresa dadosDaEmpresa, AcessosDaEmpresa acessos) {
 		this.dadosDaEmpresa = dadosDaEmpresa;
+		this.acessos = acessos;
 		this.eventos = eventos;
 		this.transacao = transacao;
 		this.tentativas = tentativas;
@@ -164,7 +178,8 @@ class SessaoController {
 			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
 		}
 
-		UsuarioLogado usuario = new UsuarioLogado(credencial.id(), credencial.nome(), null, null, credencial.adminSistema());
+		UsuarioLogado usuario = new UsuarioLogado(credencial.id(), credencial.nome(), null, credencial.adminSistema(),
+				Acesso.NENHUM);
 		if (credencial.senhaProvisoria()) {
 			// RN-1 e RN-4 da 009: antes da empresa, só criar a senha e sair.
 			guardar(usuario, List.of(new SimpleGrantedAuthority(SegurancaConfig.PAPEL_SENHA_PROVISORIA)), request,
@@ -224,8 +239,7 @@ class SessaoController {
 		UsuarioLogado naSessao = usuario;
 		if (empresas.size() == 1) {
 			AcessoJdbc.EmpresaDoUsuario unica = empresas.getFirst();
-			naSessao = usuario.naEmpresa(new EmpresaDaSessao(unica.id(), unica.codigo(), unica.nome()),
-					Perfil.doCodigo(unica.perfil()));
+			naSessao = naEmpresa(usuario, new EmpresaDaSessao(unica.id(), unica.codigo(), unica.nome()));
 		}
 		guardar(naSessao, request, response);
 		if (naSessao.temEmpresa()) {
@@ -257,8 +271,7 @@ class SessaoController {
 		if (sessao != null && sessao.getAttribute(SESSAO_LEMBRAR) != null) {
 			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
 		}
-		UsuarioLogado naEmpresa = usuario.naEmpresa(
-				new EmpresaDaSessao(empresa.id(), empresa.codigo(), empresa.nome()), Perfil.doCodigo(empresa.perfil()));
+		UsuarioLogado naEmpresa = naEmpresa(usuario, new EmpresaDaSessao(empresa.id(), empresa.codigo(), empresa.nome()));
 		guardar(naEmpresa, request, response);
 		publicar(AcessoNaEmpresa.Tipo.ESCOLHA_DE_EMPRESA, naEmpresa);
 		return descrever(naEmpresa);
@@ -280,9 +293,18 @@ class SessaoController {
 		return ResponseEntity.noContent().build();
 	}
 
+	/** A pessoa na empresa escolhida, com os perfis e as permissões dela ali (050a, RN-9). */
+	private UsuarioLogado naEmpresa(UsuarioLogado usuario, EmpresaDaSessao empresa) {
+		Acesso acesso = EmpresaContexto.executarComo(empresa.id(),
+				() -> acessos.daPessoa(usuario.usuarioId(), usuario.adminDoSistema()));
+		return usuario.naEmpresa(empresa, acesso);
+	}
+
 	private void publicar(AcessoNaEmpresa.Tipo tipo, UsuarioLogado usuario) {
+		List<String> perfis = usuario.adminDoSistema() ? List.of("administrador")
+				: usuario.acesso().perfis().stream().map(Acesso.PerfilDoAcesso::codigo).toList();
 		eventos.publishEvent(new AcessoNaEmpresa(tipo, usuario.empresa().id(), usuario.usuarioId(), usuario.nome(),
-				usuario.perfil(), usuario.adminDoSistema(), Instant.now()));
+				perfis, usuario.adminDoSistema(), Instant.now()));
 	}
 
 	/** "diretor.lessa@exemplo.com.br" vira "di***@exemplo.com.br": o log não guarda o e-mail inteiro. */
@@ -296,16 +318,7 @@ class SessaoController {
 	}
 
 	private void guardar(UsuarioLogado usuario, HttpServletRequest request, HttpServletResponse response) {
-		List<SimpleGrantedAuthority> papeis = new ArrayList<>(List.of(new SimpleGrantedAuthority("ROLE_AUTENTICADO")));
-		if (usuario.temEmpresa()) {
-			papeis.add(new SimpleGrantedAuthority(usuario.perfil().papel()));
-			// Clientes e admins do sistema (demanda 046): só com a marca, e dentro de uma empresa, como o resto da
-			// gestão.
-			if (usuario.adminDoSistema()) {
-				papeis.add(new SimpleGrantedAuthority(SegurancaConfig.PAPEL_ADMIN_DO_SISTEMA));
-			}
-		}
-		guardar(usuario, papeis, request, response);
+		guardar(usuario, Autoridades.de(usuario), request, response);
 	}
 
 	private void guardar(UsuarioLogado usuario, List<SimpleGrantedAuthority> papeis, HttpServletRequest request,
@@ -326,12 +339,16 @@ class SessaoController {
 			return new Sessao(quem, null, null, opcoes, false);
 		}
 		EmpresaDaSessao empresa = usuario.empresa();
-		Perfil perfil = usuario.perfil();
+		Acesso acesso = usuario.acesso();
 		// A sigla, o nome e o logo vigentes, lidos a cada vez: o admin do sistema pode mudá-los (demandas 035 e 046).
 		DadosDaEmpresa.Dados atuais = EmpresaContexto.executarComo(empresa.id(), dadosDaEmpresa::ler);
+		String codigo = usuario.adminDoSistema() ? "administrador"
+				: acesso.perfis().stream().map(Acesso.PerfilDoAcesso::codigo).findFirst().orElse(null);
+		List<PerfilDaPessoa> perfis = acesso.perfis().stream().map(p -> new PerfilDaPessoa(p.codigo(), p.nome())).toList();
 		return new Sessao(quem, new Opcao(empresa.id(), atuais.codigo(), atuais.nome()),
-				new PerfilDaSessao(perfil.codigo(), usuario.rotuloDoPerfil(), perfil.acessaGestao()), List.of(),
-				false, atuais.logo() == null ? null : atuais.logo().id(), usuario.adminDoSistema());
+				new PerfilDaSessao(codigo, usuario.rotuloDoPerfil(), acesso.gestao()), List.of(), false,
+				atuais.logo() == null ? null : atuais.logo().id(), usuario.adminDoSistema(), perfis,
+				acesso.permissoes().stream().sorted().toList(), acesso.administrador());
 	}
 
 }
