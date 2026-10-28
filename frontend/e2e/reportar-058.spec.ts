@@ -95,7 +95,7 @@ test.describe('058 (1440 px)', () => {
     // CA-2: a ficha do 1005 na aba Documentos.
     const id = await idDoOnibus(page, '1005');
     await page.goto(`/onibus/${id}?aba=documentos`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('1005');
+    await expect(page.locator('main .abas .aba.atual')).toContainText('Documentos');
     await marcar(page);
     const naFicha = page.locator('main').getByRole('button', { name: 'Reportar um problema' });
     await expect(naFicha).toBeVisible();
@@ -107,8 +107,8 @@ test.describe('058 (1440 px)', () => {
     await expect(titulo(page)).toContainText('1005');
     await expect(page).toHaveURL(/\/pendencias\/[0-9a-f-]+$/);
     const endereco = page.url();
-    // A ficha continua desenhada atrás do véu, na aba Documentos.
-    await expect(page.locator('main').getByRole('heading', { level: 1 })).toHaveText('1005');
+    // A ficha continua desenhada atrás do véu, na aba Documentos (o véu esconde dos leitores de tela o que está
+    // atrás: aqui, seletores de CSS).
     await expect(page.locator('main .abas .aba.atual')).toContainText('Documentos');
 
     await fechar(page);
@@ -125,12 +125,12 @@ test.describe('058 (1440 px)', () => {
     await expect(outra).toHaveURL(endereco);
     await fechar(outra);
     await expect(outra).toHaveURL(new RegExp(`/onibus/${id}\\?aba=problemas$`));
-    await expect(outra.locator('main').getByRole('heading', { level: 1 })).toHaveText('1005');
+    await expect(outra.locator('main .abas .aba.atual')).toContainText('Problemas e consertos');
 
     // CA-5: um id que não existe abre Alertas com "Aviso não encontrado.".
     await outra.goto('/pendencias/00000000-0000-0000-0000-000000000000');
     await expect(titulo(outra)).toHaveText('Aviso não encontrado.', { timeout: ENTRADA });
-    await expect(outra.getByRole('heading', { level: 1 })).toHaveText('O que vence e o que precisa de atenção');
+    await expect(outra.locator('main h1')).toHaveText('O que vence e o que precisa de atenção');
     await outra.close();
   });
 
@@ -156,13 +156,14 @@ test.describe('058 (1440 px)', () => {
     await fechar(page);
     await expect(page).toHaveURL(new RegExp(`/motoristas/${motorista}$`));
 
-    // CA-10: a manutenção não lê o aviso de motorista: a gaveta diz, sobre Alertas.
+    // CA-10: a manutenção não lê o aviso de motorista: a gaveta diz, sobre Alertas. A API responde 404 para ela
+    // (016b RN-15, sem revelar que o aviso existe), e a gaveta mostra o estado dessa resposta.
     await page.locator('header .usuario').click();
     await page.getByRole('menuitem', { name: 'Sair' }).click();
     await entrar(page, 'edson.pires@exemplo.com.br');
     await page.goto(endereco);
-    await expect(titulo(page)).toHaveText('Acesso não autorizado', { timeout: ENTRADA });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('O que vence e o que precisa de atenção');
+    await expect(titulo(page)).toHaveText('Aviso não encontrado.', { timeout: ENTRADA });
+    await expect(page.locator('main h1')).toHaveText('O que vence e o que precisa de atenção');
   });
 
   test('CA-3: pelo topo, em Viagens com um filtro, a gaveta abre sobre Viagens e o filtro continua', async ({ page }) => {
@@ -176,7 +177,7 @@ test.describe('058 (1440 px)', () => {
     const mensagem = await reportar(page, page.locator('header button.avisar'), 'Ar-condicionado', '1005');
     await mensagem.getByRole('button', { name: 'Ver o aviso' }).click();
     await expect(gaveta(page)).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await expect(page.locator('main h1').first()).toBeVisible();
     await fechar(page);
     expect(page.url()).toBe(filtrado);
     await expect(busca).toHaveValue('1005');
@@ -186,16 +187,25 @@ test.describe('058 (1440 px)', () => {
   test('CA-4, CA-6 e CA-7: o Início, Alertas, a ocorrência e o Mapa abrem a gaveta sobre si; "Voltar" do navegador fecha', async ({
     page,
   }) => {
+    // CA-6: o cartão do Início com um aviso. Na massa, o aviso do 1009 leva à OS dele; aqui o primeiro item de
+    // "Últimos alertas" passa a levar ao aviso, como o servidor faz com um aviso sem conserto.
+    await page.route('**/api/inicio', async (rota) => {
+      const resposta = await rota.fetch();
+      const painel = (await resposta.json()) as { cartoes: { chave: string; itens: { rota: string }[] }[] };
+      const precisa = painel.cartoes.find((c) => c.chave === 'precisa-de-voce');
+      if (precisa?.itens.length) {
+        precisa.itens[0].rota = `/pendencias/${AVISO_DO_1009}`;
+      }
+      await rota.fulfill({ response: resposta, json: painel });
+    });
     await entrar(page, 'diretor.lessa@exemplo.com.br');
-
-    // CA-6: o cartão do Início com um aviso (os reportados hoje, como os dos testes acima).
-    const cartao = page.locator('main a[href^="/pendencias/"]').first();
+    const cartao = page.locator(`main a[href="/pendencias/${AVISO_DO_1009}"]`).first();
     await expect(cartao).toBeVisible();
     await marcar(page);
     await cartao.click();
     await expect(gaveta(page)).toBeVisible();
     await expect(page).toHaveURL(/\/pendencias\/[0-9a-f-]+$/);
-    await expect(page.locator('main a[href^="/pendencias/"]').first()).toBeAttached();
+    await expect(page.locator('main .lista-de-alertas')).toBeVisible();
     await fechar(page);
     await expect(page).toHaveURL(/\/inicio$/);
     await semRecarregar(page);
@@ -204,11 +214,11 @@ test.describe('058 (1440 px)', () => {
     await page.goto('/alertas');
     await page.locator(`.alerta a.ver[href="/pendencias/${AVISO_DO_1009}"]`).click();
     await expect(titulo(page)).toContainText('1009');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('O que vence e o que precisa de atenção');
+    await expect(page.locator('main h1')).toHaveText('O que vence e o que precisa de atenção');
     await page.goBack();
     await expect(gaveta(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/alertas$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('O que vence e o que precisa de atenção');
+    await expect(page.locator('main h1')).toHaveText('O que vence e o que precisa de atenção');
 
     // CA-4: a OC-0405, ligada ao aviso do 1009.
     await page.goto(`/ocorrencias/${OCORRENCIA_DO_1009}`);
@@ -253,7 +263,7 @@ test.describe('058 (1440 px)', () => {
     await page.locator(`a[href="/pendencias/${AVISO_DO_1009}"]`).first().click();
     await expect(gaveta(page).locator('[aria-busy="true"]')).toBeVisible();
     await expect(gaveta(page).locator('.esqueleto').first()).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('O que vence e o que precisa de atenção');
+    await expect(page.locator('main h1')).toHaveText('O que vence e o que precisa de atenção');
     liberar();
     await expect(titulo(page)).toHaveText('Não foi possível carregar o aviso.');
     await expect(gaveta(page).getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
@@ -276,6 +286,9 @@ test.describe('058 CA-8: celular (390 px)', () => {
 async function conferirVisual(page: Page) {
   const painel = gaveta(page).locator('.painel');
   await expect(painel).toBeVisible();
+  await expect(gaveta(page).locator('.acoes-da-pendencia')).toBeVisible();
+  // A captura para comparar com a gaveta da viagem (CA-8).
+  await page.screenshot({ path: test.info().outputPath('gaveta.png') });
   const caixa = (await painel.boundingBox())!;
   const largura = page.viewportSize()!.width;
   expect(Math.round(caixa.width)).toBe(Math.min(560, largura));
