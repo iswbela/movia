@@ -1,7 +1,7 @@
 ---
 id: 050a
 titulo: Trocar os perfis fixos por permissões, com perfis padrão em cada cliente, sem ninguém perder acesso
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [008, 010, 046]
 telas: ["Sem tela nova. Muda o rótulo 'Admin da empresa' para 'Administrador' em Usuários, no topo e no 'Para' dos avisos"]
@@ -207,4 +207,8 @@ Dados: seed local (HML com a massa, IML vazia, as outras 6 empresas fictícias; 
 
 <!-- ===== Seções do QA ===== -->
 
+**Verificação (28/10/2026):** backend `./mvnw verify` (1.097 testes; os 6 que falharam na primeira rodada foram corrigidos e passaram de novo), frontend lint, testes (1.260) e build, e o ponta a ponta inteiro (`scripts/verificar.sh --so-e2e`, 145 testes) verdes.
+
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela.
