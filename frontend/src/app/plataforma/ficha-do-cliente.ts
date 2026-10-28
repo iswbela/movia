@@ -8,9 +8,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SemPermissao } from '../casca/sem-permissao';
 import { AvisosService } from '../compartilhado/avisos';
 import { AcaoDoLogo, MENSAGENS, tipoDoLogo } from '../configuracoes/configuracoes-api';
+import { data } from '../frota/onibus';
 import { mascararTelefone, textoDoTelefone } from '../motoristas/motorista';
 import { SessaoService } from '../nucleo/sessao';
 import { ModalUsuarioCadastrado } from '../usuarios/modal-usuario-cadastrado';
+import { ModalInativarCliente } from './modal-inativar-cliente';
 import { PERFIS_DO_CADASTRO, ROTULO_DO_PERFIL } from '../usuarios/usuarios';
 import {
   Cliente,
@@ -35,7 +37,8 @@ const SEM_CONEXAO = 'Não foi possível salvar. Verifique sua conexão e tente d
 /**
  * Cadastro de um cliente do Movia (046): nome, sigla, telefone para dúvidas e logo (os "Dados da empresa" que
  * eram das Configurações, 035) e, depois de cadastrado, os usuários do cliente, com o vínculo de uma pessoa a
- * ele. `/plataforma/clientes/novo` cadastra; `/plataforma/clientes/:id` edita. Só o admin do sistema.
+ * ele. `/plataforma/clientes/novo` cadastra; `/plataforma/clientes/:id` edita. Só o admin do sistema. "Inativar
+ * cliente" e "Reativar cliente" são da 050d: o cliente inativo abre só para ver.
  */
 @Component({
   selector: 'mv-ficha-do-cliente',
@@ -58,6 +61,10 @@ export class FichaDoCliente implements OnInit, OnDestroy {
   /** Null no cadastro de um cliente novo. */
   protected readonly cliente = signal<Cliente | null>(null);
   protected readonly novo = computed(() => this.cliente() === null);
+  /** Cliente inativo (050d, RN-7): campos e usuários só leitura, com o aviso e "Reativar cliente". */
+  protected readonly inativo = computed(() => this.cliente()?.ativo === false);
+  protected readonly confirmandoReativacao = signal(false);
+  protected readonly reativando = signal(false);
 
   protected readonly dados = this.fb.group({ nome: '', sigla: '', telefone: '' });
   private readonly valor = toSignal(this.dados.valueChanges, { initialValue: this.dados.value });
@@ -69,7 +76,7 @@ export class FichaDoCliente implements OnInit, OnDestroy {
   protected readonly confirmandoRemocao = signal(false);
 
   protected readonly pessoas = signal<PessoaDoCliente[]>([]);
-  protected readonly estadoDasPessoas = signal<'carregando' | 'pronto' | 'erro' | 'inativo'>('carregando');
+  protected readonly estadoDasPessoas = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly vinculo = this.fb.group({ nome: '', email: '', perfil: '' });
   protected readonly gravacaoDoVinculo = signal<Gravacao>(LIVRE);
   protected readonly perfis = PERFIS_DO_CADASTRO;
@@ -121,6 +128,18 @@ export class FichaDoCliente implements OnInit, OnDestroy {
     this.destruir.onDestroy(() => sub.unsubscribe());
   }
 
+  /** "Cliente inativo desde 28/10/2026, por Equipe Movia: Contrato encerrado." (050d, RN-7). */
+  protected readonly avisoDoInativo = computed(() => {
+    const c = this.cliente();
+    if (!c || c.ativo) {
+      return null;
+    }
+    const desde = c.inativoDesde ? ` desde ${data(c.inativoDesde)}` : '';
+    const por = c.inativadoPor ? `, por ${c.inativadoPor}` : '';
+    const motivo = c.motivo ? `: ${c.motivo}` : '';
+    return `Cliente inativo${desde}${por}${motivo}.`;
+  });
+
   ngOnDestroy(): void {
     this.trocarPrevia(null);
   }
@@ -135,6 +154,57 @@ export class FichaDoCliente implements OnInit, OnDestroy {
         this.carregarPessoas();
       },
       error: (e: HttpErrorResponse) => this.estado.set(e.status === 404 ? 'nao-encontrado' : 'erro'),
+    });
+  }
+
+  /** Modal com o motivo (050d, RN-4); ao inativar, o cadastro passa a só leitura. */
+  protected inativar(): void {
+    const c = this.cliente();
+    if (!c || !c.ativo || c.recusaDaInativacao) {
+      return;
+    }
+    const ref = this.dialogo.open<Cliente, Cliente>(ModalInativarCliente, {
+      data: c,
+      ariaLabelledBy: 'mv-titulo-inativar-cliente',
+      backdropClass: 'mv-veu-modal-claro',
+    });
+    ref.closed.subscribe((inativado) => {
+      if (!inativado) {
+        return;
+      }
+      this.cliente.set(inativado);
+      this.descartar();
+      this.carregarPessoas();
+      this.avisos.mostrar({ texto: `${inativado.nome} foi inativado.` });
+    });
+  }
+
+  /** Confirmação simples, sem motivo (050d, RN-8): os vínculos voltam a valer como estavam. */
+  protected reativar(): void {
+    const c = this.cliente();
+    if (!c || c.ativo || this.reativando()) {
+      return;
+    }
+    this.reativando.set(true);
+    this.servico.reativar(c.id).subscribe({
+      next: (reativado) => {
+        this.reativando.set(false);
+        this.confirmandoReativacao.set(false);
+        this.cliente.set(reativado);
+        this.descartar();
+        this.carregarPessoas();
+        this.avisos.mostrar({ texto: `${reativado.nome} foi reativado.` });
+      },
+      error: (e: HttpErrorResponse) => {
+        this.reativando.set(false);
+        const titulo = (e.error as { title?: string } | null)?.title;
+        this.avisos.mostrar({
+          texto:
+            titulo && e.status >= 400 && e.status < 500
+              ? titulo
+              : `Não foi possível reativar ${c.nome} agora. Tente de novo.`,
+        });
+      },
     });
   }
 
@@ -198,7 +268,7 @@ export class FichaDoCliente implements OnInit, OnDestroy {
   }
 
   protected salvar(): void {
-    if (!this.mudou() || this.gravacao().salvando) {
+    if (!this.mudou() || this.gravacao().salvando || this.inativo()) {
       return;
     }
     const v = this.dados.getRawValue();
@@ -239,10 +309,6 @@ export class FichaDoCliente implements OnInit, OnDestroy {
     if (!c) {
       return;
     }
-    if (!c.ativo) {
-      this.estadoDasPessoas.set('inativo');
-      return;
-    }
     this.estadoDasPessoas.set('carregando');
     this.servico.usuarios(c.id).subscribe({
       next: (lista) => {
@@ -259,7 +325,7 @@ export class FichaDoCliente implements OnInit, OnDestroy {
 
   protected vincular(): void {
     const c = this.cliente();
-    if (!c || this.gravacaoDoVinculo().salvando) {
+    if (!c || !c.ativo || this.gravacaoDoVinculo().salvando) {
       return;
     }
     const v = this.vinculo.getRawValue();

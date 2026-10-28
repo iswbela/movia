@@ -7,6 +7,27 @@
         <span class="subtitulo"><a routerLink="/plataforma/clientes">Plataforma · Clientes</a></span>
         <h1>{{ novo() ? 'Novo cliente' : cliente()?.nome }}</h1>
       </div>
+      <!-- Inativar e reativar (050d): só com o cadastro carregado. -->
+      @if (estado() === 'pronto' && cliente(); as c) {
+        <div class="acoes-do-cabecalho">
+          @if (c.ativo) {
+            <button
+              type="button"
+              class="botao secundario"
+              [disabled]="!!c.recusaDaInativacao"
+              [attr.aria-describedby]="c.recusaDaInativacao ? 'mv-dica-inativar' : null"
+              (click)="inativar()"
+            >
+              Inativar cliente
+            </button>
+            @if (c.recusaDaInativacao; as dica) {
+              <span id="mv-dica-inativar" class="dica-do-botao">{{ dica }}</span>
+            }
+          } @else {
+            <button type="button" class="botao" (click)="confirmandoReativacao.set(true)">Reativar cliente</button>
+          }
+        </div>
+      }
     </header>
 
     @switch (estado()) {
@@ -33,10 +54,30 @@
       }
 
       @default {
+        @if (avisoDoInativo(); as aviso) {
+          <section class="cartao aviso-do-inativo" role="status">
+            <p>{{ aviso }}</p>
+            @if (confirmandoReativacao()) {
+              <div class="confirmacao" role="alertdialog" aria-labelledby="pergunta-reativar">
+                <p id="pergunta-reativar">Reativar {{ cliente()?.nome }}? As pessoas com acesso voltam a entrar.</p>
+                <div class="acoes">
+                  <button type="button" class="botao secundario pequeno" (click)="confirmandoReativacao.set(false)">
+                    Cancelar
+                  </button>
+                  <button type="button" class="botao pequeno" [disabled]="reativando()" (click)="reativar()">
+                    {{ reativando() ? 'Reativando…' : 'Reativar' }}
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+
         <!-- Dados do cliente: os antigos "Dados da empresa" das Configurações (035), agora no cadastro (046). -->
         <section class="cartao secao" aria-labelledby="titulo-dados">
           <h2 id="titulo-dados">Dados do cliente</h2>
           <form [formGroup]="dados" (ngSubmit)="salvar()" novalidate>
+            <fieldset class="sem-borda" [disabled]="inativo()">
             <div class="campos">
               <label class="campo">
                 <span class="rotulo">Nome</span>
@@ -100,6 +141,7 @@
                     <span class="selo" aria-label="Sem logo: o menu mostra a sigla">{{ siglaNoSelo() }}</span>
                   }
                 </div>
+                @if (!inativo()) {
                 <div class="logo-acoes">
                   <label class="botao secundario pequeno arquivo">
                     {{ logoNaTela() ? 'Trocar logo' : 'Enviar logo' }}
@@ -111,6 +153,7 @@
                     </button>
                   }
                 </div>
+                }
               </div>
               <span class="ajuda">PNG ou JPG, até 1 MB. Aparece no alto do menu.</span>
               @if (gravacao().erros['logo']; as erro) {
@@ -129,9 +172,11 @@
               }
             </div>
 
+            </fieldset>
             @if (gravacao().mensagem; as mensagem) {
               <p class="falha" role="alert">{{ mensagem }}</p>
             }
+            @if (!inativo()) {
             <div class="acoes">
               @if (novo()) {
                 <a class="botao secundario" routerLink="/plataforma/clientes">Cancelar</a>
@@ -148,6 +193,7 @@
                 }
               </button>
             </div>
+            }
           </form>
         </section>
 
@@ -175,12 +221,11 @@
                   </button>
                 </p>
               }
-              @case ('inativo') {
-                <p class="vazio">Cliente inativo: os usuários não podem ser vistos nem vinculados.</p>
-              }
               @default {
                 @if (pessoas().length === 0) {
-                  <p class="vazio">Ninguém acessa este cliente ainda. Vincule a primeira pessoa abaixo.</p>
+                  <p class="vazio">
+                    {{ c.ativo ? 'Ninguém acessa este cliente ainda. Vincule a primeira pessoa abaixo.' : 'Ninguém acessa este cliente.' }}
+                  </p>
                 } @else {
                   <div class="rolagem">
                     <table>
@@ -215,6 +260,7 @@
                   </div>
                 }
 
+                @if (c.ativo) {
                 <form class="vincular" [formGroup]="vinculo" (ngSubmit)="vincular()" novalidate>
                   <h3>Vincular usuário a {{ c.nome }}</h3>
                   <div class="campos">
@@ -270,6 +316,7 @@
                     </button>
                   </div>
                 </form>
+                }
               }
             }
           </section>

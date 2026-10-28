@@ -16,7 +16,18 @@ export interface Cliente {
   logo: string | null;
   ativo: boolean;
   versao: number;
+  /** Instante ISO da inativação (050d); null no ativo. */
+  inativoDesde?: string | null;
+  /** Nome de quem inativou; null no ativo. */
+  inativadoPor?: string | null;
+  /** Motivo da inativação; null no ativo. */
+  motivo?: string | null;
+  /** Por que não pode ser inativado agora (050d, RN-5); null se pode. */
+  recusaDaInativacao?: string | null;
 }
+
+/** Limite do motivo da inativação (050d, RN-4), o mesmo do servidor. */
+export const MAXIMO_DO_MOTIVO_DA_INATIVACAO = 200;
 
 export interface DadosDoCliente {
   nome: string;
@@ -89,6 +100,16 @@ export class PlataformaService {
       `/api/plataforma/clientes/${id}`,
       corpo(dados, dados.logo === 'trocar' ? arquivo : null),
     );
+  }
+
+  /** Inativa o cliente com o motivo (050d, RN-4). */
+  inativar(id: string, motivo: string): Observable<Cliente> {
+    return this.http.post<Cliente>(`/api/plataforma/clientes/${id}/inativar`, { motivo });
+  }
+
+  /** Reativa o cliente como estava (050d, RN-8). */
+  reativar(id: string): Observable<Cliente> {
+    return this.http.post<Cliente>(`/api/plataforma/clientes/${id}/reativar`, {});
   }
 
   usuarios(cliente: string): Observable<PessoaDoCliente[]> {
