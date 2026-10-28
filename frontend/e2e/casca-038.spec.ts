@@ -49,7 +49,8 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     await entrar(page, 'diretor.lessa@exemplo.com.br');
     const topo = page.locator('header.topo');
     const avisar = topo.locator('button.avisar');
-    const sino = topo.locator('a.sino');
+    // 057: o sino virou botão, que abre o menu das notificações.
+    const sino = topo.locator('button.sino');
     const usuario = topo.locator('button.usuario');
 
     // CA-1: pílula vermelho-clara, texto e ícone vermelhos, 700, 44 px; 16 px entre os itens.
@@ -100,16 +101,19 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     await expect(operacao).toHaveAttribute('aria-expanded', 'true');
     expect(await estilo(operacao, 'font-weight')).toBe('400');
 
-    // Em Operação › Ocorrências: aberto, 600 e grafite, com "Ocorrências" atual.
-    await page.locator('aside a.subitem', { hasText: 'Ocorrências' }).click();
+    // Em Operação › Ocorrências (057: pelo painel flutuante, que fecha ao navegar): 600 e branco, com
+    // "Ocorrências" atual no painel.
+    await page.locator('#painel-do-grupo a.subitem', { hasText: 'Ocorrências' }).click();
     await expect(page).toHaveURL(/\/ocorrencias$/);
-    await expect(page.locator('aside a.subitem', { hasText: 'Ocorrências' })).toHaveAttribute(
+    await expect(operacao).toHaveAttribute('aria-expanded', 'false');
+    expect(await estilo(operacao, 'font-weight')).toBe('600');
+    expect(await estilo(operacao, 'color')).toBe(BRANCO);
+    await operacao.click();
+    await expect(page.locator('#painel-do-grupo a.subitem', { hasText: 'Ocorrências' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await expect(operacao).toHaveAttribute('aria-expanded', 'true');
-    expect(await estilo(operacao, 'font-weight')).toBe('600');
-    expect(await estilo(operacao, 'color')).toBe(BRANCO);
+    await page.keyboard.press('Escape');
     expect(await estilo(sino, 'background-color')).toBe(CINZA_DO_TOPO);
 
     // 042 CA-3: Ônibus no primeiro nível, marcado. Menu escuro (out/2026): fundo #C8152A e texto branco.

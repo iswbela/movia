@@ -1,7 +1,7 @@
 ---
 id: 057
 titulo: Abrir os submenus como painel flutuante animado, dar respiro ao logo do Movia e abrir as notificações no sino
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [038, 033a]
 telas: ["Casca: menu lateral e topo (038; design do sistema, ADR-011)", "Sem design: painel flutuante do grupo e menu do sino, no padrão do menu do nome (038)"]
@@ -90,6 +90,13 @@ Massa da HML (alertas de documento, preventiva e avisos do seed); Sr. Lessa (Dir
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Frontend, só a casca** (`casca/casca.html`, `casca.ts`, `casca.scss`, `casca-celular.scss`); o menu do nome não muda.
+- **Painel do grupo:** um painel só, `position: fixed`, irmão do menu lateral (fora da rolagem dele), com o topo no `getBoundingClientRect()` do grupo e corrigido para caber na janela. Fica sempre no DOM e abre e fecha por classe (opacidade + `translateX(-8px → 0)`, 180 ms ao abrir e 120 ms ao fechar, `visibility` no fim), para a animação valer nos dois sentidos. Com `prefers-reduced-motion`, sem deslocamento. Fecha ao navegar, no clique fora, no Esc (foco volta ao grupo), no clique no grupo e ao abrir outro. Teclado: Enter/Espaço (clique com `detail === 0`) leva o foco ao primeiro subitem; setas andam; Tab fecha e segue para o próximo item do menu (Shift+Tab volta ao grupo). O grupo fica destacado sempre que a página é de um subitem dele.
+- **Respiro do logo:** `margin-bottom: 32px` no `nav`, com o logo em `margin-top: auto`.
+- **Menu do sino:** componente novo `casca/menu-do-sino.ts` (botão + `cdkMenu`, como o menu do nome, que já resolve foco, setas, Esc e clique fora). Busca `GET /api/alertas` a cada abertura; ordena pela severidade, como a tela Alertas, e mostra até 10; o total do cabeçalho atualiza o número do sino. Destino de cada linha igual ao link da linha na tela Alertas. Selo do prazo traduzido do texto do servidor ("venceu há 6 dias" → "Venceu há 6 dias", "9 dias" → "Vence em 9 dias").
+- **Sem backend e sem migração:** a permissão (RN-13) é a mesma consulta de Alertas, filtrada no servidor.
+- **Testes:** unitários na casca e no menu do sino (cada CA citado) e e2e `casca-057.spec.ts` (CA-1 a CA-14 com o seed); ajuste dos testes que esperavam o grupo dentro do menu e o sino como link.
+- **Riscos:** conflito em `casca.*` com a trilha 1 (só mexo no menu lateral e no sino); e2e de outras telas que clicavam em `a.sino` ou `aside a.subitem`.
 ## Notas do dev
 
 <!-- ===== Seções do QA ===== -->

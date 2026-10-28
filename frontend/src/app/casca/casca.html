@@ -3,7 +3,7 @@
     <mv-sem-permissao (sair)="sair()" />
   } @else {
     <div class="casca">
-      <aside class="lateral">
+      <aside class="lateral" (scroll)="fecharGrupo()">
         @if (s.empresa; as empresa) {
           @if (s.logo && s.logo !== logoQueFalhou()) {
             <!-- Com logo (035, RN-6): só o logo, com 36 px de altura; sem ele, o selo com o código e o nome. -->
@@ -24,39 +24,24 @@
               <div class="separador" role="separator"></div>
             }
             @if (item.filhos) {
+              <!-- 057 RN-1: o grupo abre o painel flutuante à direita do menu, sem mexer nos itens. -->
               <button
                 type="button"
                 class="item grupo"
                 [class.com-atual]="comPaginaAtual(item)"
+                [class.aberto]="aberto(item)"
                 [attr.aria-expanded]="aberto(item)"
-                [attr.aria-controls]="'grupo-' + $index"
-                (click)="alternar(item)"
+                aria-controls="painel-do-grupo"
+                (click)="alternar(item, $event)"
               >
                 @if (item.icone) {
                   <mv-icone-do-menu [nome]="item.icone" />
                 }
                 <span class="rotulo">{{ item.rotulo }}</span>
-                <svg class="seta" [class.girada]="aberto(item)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="seta" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m9 6 6 6-6 6" />
                 </svg>
               </button>
-              @if (aberto(item)) {
-                <div class="filhos" [id]="'grupo-' + $index">
-                  @for (filho of item.filhos; track filho.rotulo; let ultimo = $last) {
-                    <div class="filho" [class.ultimo]="ultimo">
-                      <span class="ramo" aria-hidden="true"></span>
-                      @if (filho.rota) {
-                        <a class="subitem" [routerLink]="filho.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="conferirSessao()">{{ filho.rotulo }}</a>
-                      } @else {
-                        <a class="subitem indisponivel" role="link" aria-disabled="true" tabindex="0">
-                          <span>{{ filho.rotulo }}<span class="mv-somente-leitor"> (em breve)</span></span>
-                          <span class="dica" aria-hidden="true">Em breve</span>
-                        </a>
-                      }
-                    </div>
-                  }
-                </div>
-              }
             } @else if (item.rota) {
               <a class="item" [routerLink]="item.rota" [class.atual]="atual(item)" [attr.aria-current]="atual(item) ? 'page' : null" [attr.aria-label]="nomeDoItem(item)" (click)="conferirSessao()">
                 @if (item.icone) {
@@ -82,6 +67,36 @@
         <img class="marca" src="imagens/movia-logo-branco.png" alt="Movia" />
       </aside>
 
+      <!-- 057 RN-1 a RN-5: o painel do grupo, fora da rolagem do menu. Fica no DOM e abre por classe, para a
+           animação valer ao abrir e ao fechar. -->
+      <nav
+        #painelDoGrupo
+        id="painel-do-grupo"
+        class="painel-do-grupo"
+        [class.aberto]="grupoAberto() !== null"
+        [style.top.px]="topoDoPainel()"
+        [style.left.px]="esquerdaDoPainel()"
+        [attr.aria-label]="grupoNoPainel()?.rotulo ?? 'Submenu'"
+        [attr.aria-hidden]="grupoAberto() === null"
+        [attr.inert]="grupoAberto() === null ? '' : null"
+        tabindex="-1"
+        (keydown)="teclaNoPainel($event)"
+      >
+        @if (grupoNoPainel(); as grupo) {
+          <p class="titulo-do-painel">{{ grupo.rotulo }}</p>
+          @for (filho of grupo.filhos; track filho.rotulo) {
+            @if (filho.rota) {
+              <a class="subitem" [routerLink]="filho.rota" routerLinkActive="atual" ariaCurrentWhenActive="page" (click)="escolherSubitem()">{{ filho.rotulo }}</a>
+            } @else {
+              <a class="subitem indisponivel" role="link" aria-disabled="true" tabindex="0">
+                <span>{{ filho.rotulo }}<span class="mv-somente-leitor"> (em breve)</span></span>
+                <span class="dica" aria-hidden="true">Em breve</span>
+              </a>
+            }
+          }
+        }
+      </nav>
+
       <div class="area">
         <header class="topo">
           @if (s.empresa; as empresa) {
@@ -100,20 +115,8 @@
               <span class="avisar-texto">Avisar um problema</span>
             </button>
           }
-          <a
-            class="sino"
-            [class.na-tela]="naTelaDeAlertas()"
-            routerLink="/alertas"
-            [attr.aria-label]="totalDeAlertas() === null ? 'Alertas' : 'Alertas: ' + totalDeAlertas()"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-            </svg>
-            @if (totalDeAlertas(); as total) {
-              <span class="selo-do-sino" aria-hidden="true">{{ total }}</span>
-            }
-          </a>
+          <!-- 057 RN-8: o sino abre o menu das notificações, sem navegar. -->
+          <mv-menu-do-sino [naTela]="naTelaDeAlertas()" />
           <button type="button" class="usuario" [cdkMenuTriggerFor]="menuDoUsuario" aria-haspopup="menu" (cdkMenuOpened)="carregarResumo()">
             <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
             <span class="usuario-texto">
