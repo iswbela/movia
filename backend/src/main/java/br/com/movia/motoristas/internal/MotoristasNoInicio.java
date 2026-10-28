@@ -40,7 +40,7 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 		if (!perfis().contains(pedido.perfil())) {
 			return Contribuicao.VAZIA;
 		}
-		List<Motorista> ativos = servico.listar().stream().filter(Motorista::isAtivo).toList();
+		List<Motorista> ativos = servico.listarQueDirigem();
 		Map<UUID, DocumentosDosDonos.SituacaoDocumental> situacoes = documentos.situacoes(DonoTipo.MOTORISTA,
 				ativos.stream().map(Motorista::getId).toList(), pedido.hoje());
 		List<Item> itens = new ArrayList<>();
@@ -66,7 +66,8 @@ class MotoristasNoInicio implements ContribuicaoDoInicio, DonosComDocumentos {
 	@Override
 	public Map<UUID, String> ativos() {
 		Map<UUID, String> ativos = new LinkedHashMap<>();
-		servico.listar().stream().filter(Motorista::isAtivo).forEach(m -> ativos.put(m.getId(), m.getNome()));
+		// Alertas de documento só de quem tem o cargo Motorista (051b, RN-3).
+		servico.listarQueDirigem().forEach(m -> ativos.put(m.getId(), m.getNome()));
 		return ativos;
 	}
 

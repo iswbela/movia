@@ -6,6 +6,8 @@ import { Observable } from 'rxjs';
 export interface NaoReconhecido {
   cpf: string;
   batidas: number;
+  /** O CPF é de um operador com outro cargo, e não de um motorista (051b, RN-5). */
+  outroCargo?: boolean;
 }
 
 /** O resultado da prévia ou da importação de um AFD. */

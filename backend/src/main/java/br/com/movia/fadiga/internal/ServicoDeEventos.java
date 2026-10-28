@@ -13,11 +13,13 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -465,9 +467,13 @@ class ServicoDeEventos {
 				rs.getString("turno"), rs.getString("sentido"), rs.getString("tipo_da_viagem"));
 	}
 
+	/** O descanso curto é só de quem tem o cargo Motorista (051b, RN-1). */
 	private List<CalculoDoDescanso.Viagem> lerViagens(LocalDate de, LocalDate ate) {
+		Set<UUID> dirigem = new HashSet<>(
+				jdbc.sql("select id from movia.motorista where movia.dirige(cargo_id)").query(UUID.class).list());
 		return viagens.doPeriodo(de, ate)
 			.stream()
+			.filter(v -> v.motoristaId() == null || dirigem.contains(v.motoristaId()))
 			.map(v -> new CalculoDoDescanso.Viagem(v.id(), v.numero(), v.data(), v.saidaPrevista(), v.chegadaPrevista(),
 					v.status(), v.tipo(), v.sentido(), v.linha(), v.turno(), v.motoristaId(), v.motorista()))
 			.toList();

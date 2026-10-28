@@ -441,6 +441,28 @@ describe('Ponto dos motoristas (demanda 047a)', () => {
     );
   });
 
+  it('051b RN-5: o CPF de um operador com outro cargo tem o aviso próprio', async () => {
+    await abrirSetembro('administrativo', {
+      ...SETEMBRO,
+      ultimaImportacao: {
+        ...SETEMBRO.ultimaImportacao!,
+        naoReconhecidos: [
+          { cpf: '***.***.*89-00', batidas: 44, outroCargo: false },
+          { cpf: '***.***.*47-25', batidas: 2, outroCargo: true },
+        ],
+      },
+    });
+    botao('2 CPFs não reconhecidos')!.click();
+    await atualizar();
+    const modal = texto(document.querySelector('.modal'));
+    expect(modal).toContain(
+      'O arquivo trouxe 44 batidas do CPF ***.***.*89-00, que não está no cadastro de motoristas.',
+    );
+    expect(modal).toContain(
+      'O arquivo trouxe 2 batidas do CPF ***.***.*47-25, que não é de um motorista do cadastro. Elas não foram gravadas.',
+    );
+  });
+
   it('CA-8: o diretor vê sem o botão "Importar"; o tráfego vê "sem permissão" e nada é pedido', async () => {
     await abrirSetembro('diretor');
     expect(nomes()).toHaveLength(3);

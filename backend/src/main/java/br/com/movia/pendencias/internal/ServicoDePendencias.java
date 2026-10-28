@@ -238,6 +238,10 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 				else if (!alvo.ativo()) {
 					erros.put("alvo", motorista ? MOTORISTA_DESATIVADO : ONIBUS_DESATIVADO);
 				}
+				else if (motorista && !dirige(aviso.motoristaId())) {
+					// Só quem tem o cargo Motorista é escolhido no aviso (051b, RN-1 e RN-8).
+					erros.put("alvo", "Escolha um motorista.");
+				}
 			}
 
 			// "Motorista faltou" não pergunta: ele não dirige (RN-5).
@@ -893,6 +897,14 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 			.query((rs, i) -> new Alvo("veiculo", id, nomeDoTipo(rs.getString("tipo")) + " " + rs.getString("prefixo"),
 					rs.getString("tipo"), rs.getString("prefixo"), rs.getBoolean("ativo")))
 			.optional();
+	}
+
+	private boolean dirige(UUID motorista) {
+		return jdbc.sql("select movia.dirige(cargo_id) from movia.motorista where id = ?")
+			.param(motorista)
+			.query(Boolean.class)
+			.optional()
+			.orElse(false);
 	}
 
 	private Optional<Alvo> motorista(UUID id) {

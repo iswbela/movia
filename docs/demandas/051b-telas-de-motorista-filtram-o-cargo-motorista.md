@@ -1,7 +1,7 @@
 ---
 id: 051b
 titulo: Fazer escala, viagens, linhas, ponto, fadiga, alertas e avisos considerarem só os operadores com cargo Motorista
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [051a]
 telas: ["Escala do dia (036)", "Viagens: painel de criar e editar (018d)", "Linhas: escala padrão (014d)", "Ponto (047a)", "Alertas (033a)", "Reportar um problema (041)", "Ficha do operador (013a, 011b)"]
@@ -84,8 +84,44 @@ Dados: massa da HML, mais o mecânico "Rui Teixeira" (051a) criado no teste.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Migração V73:** função `movia.dirige(cargo_id)` (verdadeiro só para o cargo padrão Motorista), com o RLS de quem chama: o ponto único de "motoristas que dirigem" para as consultas dos vários módulos, sem criar dependência Java entre eles.
+- **Backend:** `escala` (`LeituraDoDia`: livres, sugestões, troca e "fora hoje"; a troca para outro cargo é 422), `viagens` (`ServicoDeEdicao`: escolha e correção), `linhas` (`EdicaoDeLinhas`: opções e motorista padrão), `ponto` (`ServicoDoPonto`: importação, lista do mês e espelho), `pendencias` (`AlvosDoAviso` e o aviso), `fadiga` (descanso curto e ligação do evento), `motoristas` (`MotoristasNoInicio`: Início e alertas de documento; `ServicoDeMotoristas`: RN-6 ao deixar de ser Motorista).
+- **Frontend:** ficha sem "pode dirigir" nem "Avisar um problema" fora do Motorista; lista com "Ativo" e a opção "Ativos de outros cargos" na Situação; Início contando só Motorista; aviso próprio do Ponto para o CPF de outro cargo.
+- **Riscos:** o passado não pode sumir (RN-2): as leituras de viagens, ocorrências, avisos e eventos continuam pelos `left join`, sem filtro; o Ponto mantém quem já tem batida ou ajuste gravado.
 ## Notas do dev
+**Como testar à mão** (perfil local, HML): cadastrar o "Rui Teixeira" como Mecânico (051a).
+1. Júlio, Escala do dia: o Rui não está nos livres, nas sugestões nem na troca de motorista de nenhuma viagem.
+2. Nova viagem e horário da linha: buscar "Rui" no campo Motorista não acha nada.
+3. Patrícia, Ponto: importar um AFD com batidas do CPF 529.982.247-25 junto com as de motoristas: as do Rui não são gravadas e o aviso diz "que não é de um motorista do cadastro".
+4. Sr. Lessa, Alertas: nenhuma linha do Rui; a ficha dele mostra "Ativo" (sem o quadro "pode dirigir" e sem "Avisar um problema"), e a aba Documentos aceita anexar.
+5. "Avisar um problema" pelo topo, alvo motorista, busca "Rui": nada.
+6. Marcela muda o cargo do Ademir Pereira para Mecânico: recusado com "Ademir Pereira está em N viagens a partir de hoje...". Um motorista padrão de horário: "... é o motorista padrão de N horários de linha...".
+
+**Testes por CA**
+- CA-1: `OperadoresQueNaoDirigemComOSeedTest.ca1_...` (livres, "fora hoje", candidatos e a troca pela API com 422 "Escolha um motorista.").
+- CA-2: `OperadoresQueNaoDirigemComOSeedTest.ca2_...` (sugestões da viagem e opções das linhas); `EdicaoDeLinhasApiTest.ca2_051b_...` (opções e 422 no motorista padrão).
+- CA-3: `OperadoresQueNaoDirigemComOSeedTest.ca3_...` (AFD com o CPF do Rui e de dois motoristas da massa; espelho do Rui 404); `PontoComOSeedTest.ca01` (campo novo); `ponto.spec.ts` "051b RN-5".
+- CA-4: `OperadoresQueNaoDirigemComOSeedTest.ca4_...` (Alertas); `ficha-do-motorista-051b.spec.ts` (sem o quadro, "Ativo", Documentos); `lista-de-motoristas-051a.spec.ts` "051b RN-3".
+- CA-5: `OperadoresQueNaoDirigemComOSeedTest.ca5_...` (alvos e 422 no aviso pela API).
+- CA-6: `OperadoresQueNaoDirigemComOSeedTest.ca6_...` (Início sem o Rui); `lista-de-motoristas-051a.spec.ts` "Início sem os outros cargos".
+- CA-7: `EdicaoDeLinhasApiTest.ca7_051b_...` (3 viagens, depois 4 horários de linha, e a linha desativada que não conta).
+- CA-8: `EdicaoDeLinhasApiTest.ca8_051b_...` (o cargo muda, a viagem concluída continua com o nome, e ele some das opções).
+- CA-9: `SoMotoristasNaEscalaIsolamentoTest.ca9_...` (`LeituraDoDia` no contexto de B, consulta nativa e `movia.dirige` com o cargo de A).
+
+**Decisões**
+- [DECISÃO] Um ponto único no banco, `movia.dirige(cargo_id)`, em vez de uma API Java do módulo `motoristas`: evita ciclos entre módulos (o Início depende da escala, que depende dos motoristas) e vale com o RLS de quem chama.
+- [DECISÃO] Escolher pela API um operador de outro cargo dá 422 "Escolha um motorista." (escala, viagens, linhas e aviso de problema); o id que não existe continua com a mensagem de antes ("Motorista não encontrado.").
+- [DECISÃO] Ponto: a lista do mês e o espelho mostram quem tem o cargo Motorista e também quem já tem batida ou ajuste gravado, para o passado não sumir (RN-2). A importação só grava batidas de quem tem o cargo Motorista; o resumo marca o CPF de outro cargo (`outroCargo`) e a tela usa o texto da RN-5.
+- [DECISÃO] Fadiga: o descanso curto só olha as viagens de quem tem hoje o cargo Motorista; o evento recebido só se liga ao motorista da viagem se ele tiver o cargo Motorista. Os eventos já gravados não mudam.
+- [DECISÃO] Lista de operadores: fora do Motorista, a situação é "Ativo" (neutro) e a Situação ganhou a opção "Ativos de outros cargos", que entra na lista sem filtro (sem ela, os mecânicos sumiriam da lista padrão). O contador "não pode dirigir" só conta Motoristas.
+- [DECISÃO] A ficha de quem não é Motorista não mostra "Avisar um problema", porque o aviso só aceita motoristas.
+- [DECISÃO] RN-6: o motorista padrão conta os horários da linha vigente (ativa e com "vale até" de hoje em diante); a escala padrão de um turno sem horário cadastrado conta como um.
+- Sem e2e novo: criar um mecânico no banco do ponta a ponta mudaria as contagens de outras telas; os CAs estão cobertos pelos testes de integração com a massa da HML.
+
+**Débitos**
+- A Escala de um dia passado lê os motoristas pelo cargo de hoje: alguém que deixou de ser Motorista some dos livres desse dia (as viagens continuam com o nome).
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Verificado pelo dev: `./mvnw verify` completo, lint, testes e build do front e os e2e das telas tocadas na branch atualizada com a `main`.

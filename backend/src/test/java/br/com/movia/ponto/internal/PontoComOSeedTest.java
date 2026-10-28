@@ -101,7 +101,7 @@ class PontoComOSeedTest {
 		assertThat(JsonPath.<Integer>read(r, "$.repetidas")).isZero();
 		assertThat(JsonPath.<Integer>read(r, "$.naoReconhecidas")).isEqualTo(DESCONHECIDAS);
 		assertThat(JsonPath.<List<Map<String, Object>>>read(r, "$.naoReconhecidos"))
-			.containsExactly(Map.of("cpf", "***.***.*89-00", "batidas", DESCONHECIDAS));
+			.containsExactly(Map.of("cpf", "***.***.*89-00", "batidas", DESCONHECIDAS, "outroCargo", false));
 
 		String mes = ler(patricia, SETEMBRO);
 		assertThat(JsonPath.<Boolean>read(mes, "$.temBatidas")).isTrue();

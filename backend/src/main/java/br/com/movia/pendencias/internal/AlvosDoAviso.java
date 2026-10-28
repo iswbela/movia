@@ -102,7 +102,7 @@ class AlvosDoAviso {
 				ler("motorista_id", """
 						select mo.id, null as tipo, null as prefixo, mo.nome, mo.cnh_categoria as cnh, mo.nome as ordem
 						  from movia.motorista mo
-						 where mo.ativo""", hoje, agora)
+						 where mo.ativo and movia.dirige(mo.cargo_id)""", hoje, agora)
 					.forEach(m -> opcoes.add(new OpcaoDeAlvo("motorista", m.id(), m.rotulo(), null, m.hoje(), null,
 							m.proximaSaida(), m.linha(), m.cliente(),
 							m.linha() != null ? null : "sem viagem hoje · CNH " + m.cnh())));
