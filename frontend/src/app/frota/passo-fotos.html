@@ -1,0 +1,80 @@
+<ul class="linhas-das-fotos">
+  @for (p of posicoes; track p.posicao) {
+    <li class="linha-da-foto" [class.excluida]="excluida(p.posicao)" [attr.data-posicao]="p.posicao">
+      <div class="miniatura">
+        @if (miniatura(p.posicao); as url) {
+          <img [src]="url" [alt]="'Foto ' + p.rotulo" />
+        } @else {
+          <span class="sem-foto">Sem foto</span>
+        }
+      </div>
+      <div class="nome-da-foto">
+        <b>{{ p.rotulo }}</b>
+        @if (nova(p.posicao)) {
+          <span class="selo-da-foto nova">Nova</span>
+        } @else if (excluida(p.posicao)) {
+          <span class="selo-da-foto sera-excluida">Será excluída</span>
+        }
+      </div>
+      <div class="acoes-da-foto">
+        @if (excluida(p.posicao)) {
+          <button type="button" class="botao-da-foto" (click)="desfazer(p.posicao)">Desfazer</button>
+        } @else if (miniatura(p.posicao)) {
+          <button
+            type="button"
+            class="botao-da-foto"
+            [attr.aria-expanded]="escolhendo() === p.posicao"
+            [attr.aria-label]="'Trocar a foto: ' + p.rotulo"
+            (click)="abrirEscolha(p.posicao)"
+          >
+            Trocar
+          </button>
+          <button
+            type="button"
+            class="botao-da-foto"
+            [attr.aria-label]="'Excluir a foto: ' + p.rotulo"
+            (click)="excluir(p.posicao)"
+          >
+            Excluir
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="botao-da-foto"
+            [attr.aria-expanded]="escolhendo() === p.posicao"
+            [attr.aria-label]="'Enviar foto: ' + p.rotulo"
+            (click)="abrirEscolha(p.posicao)"
+          >
+            Enviar foto
+          </button>
+        }
+      </div>
+      @if (escolhendo() === p.posicao) {
+        <div
+          class="area-da-foto"
+          [class.arrastando]="arrastando()"
+          (dragover)="arrastar($event, true)"
+          (dragleave)="arrastar($event, false)"
+          (drop)="soltar(p.posicao, $event)"
+        >
+          <span>
+            Arraste a foto aqui, ou
+            <button type="button" class="link" (click)="seletor.click()">escolha um arquivo</button>
+          </span>
+          <input
+            #seletor
+            type="file"
+            class="mv-somente-leitor"
+            tabindex="-1"
+            [attr.aria-label]="'Foto: ' + p.rotulo"
+            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+            (change)="escolher(p.posicao, $event)"
+          />
+        </div>
+      }
+      @if (erro(p.posicao); as mensagem) {
+        <span class="erro" role="alert">{{ mensagem }}</span>
+      }
+    </li>
+  }
+</ul>

@@ -30,6 +30,11 @@ class ProblemaDaFrota extends RuntimeException {
 		return new ProblemaDaFrota(HttpStatus.CONFLICT, mensagem, Map.of());
 	}
 
+	/** 503: o object storage não respondeu; nada foi gravado (054, RN-4). */
+	static ProblemaDaFrota indisponivel(String mensagem) {
+		return new ProblemaDaFrota(HttpStatus.SERVICE_UNAVAILABLE, mensagem, Map.of());
+	}
+
 	/** Também para o id de outra empresa, sem revelar que ele existe. */
 	static ProblemaDaFrota naoEncontrado() {
 		return new ProblemaDaFrota(HttpStatus.NOT_FOUND, "Ônibus não encontrado.", Map.of());

@@ -47,8 +47,16 @@ class ResumoDaFicha {
 	 * @param viagensProgramadasDeHoje quantas viagens programadas de hoje ainda estão com o ônibus (RN-5)
 	 * @param exigencias do contrato da linha padrão ou, na reserva, dos contratos vigentes com idade máxima;
 	 *        nula para a manutenção (RN-8)
+	 * @param fotos as fotos atuais da galeria (054, RN-6)
 	 */
-	record Ficha(ProximaViagem proximaViagem, int viagensProgramadasDeHoje, List<Exigencia> exigencias) {
+	record Ficha(ProximaViagem proximaViagem, int viagensProgramadasDeHoje, List<Exigencia> exigencias,
+			FotosDoOnibus.Fotos fotos) {
+
+		/** A ficha com as fotos da galeria (054, RN-6). */
+		Ficha comFotos(FotosDoOnibus.Fotos atuais) {
+			return new Ficha(proximaViagem, viagensProgramadasDeHoje, exigencias, atuais);
+		}
+
 	}
 
 	/**
@@ -91,13 +99,13 @@ class ResumoDaFicha {
 			.toList();
 		int deHoje = (int) programadas.stream().filter(t -> hoje.equals(t.data())).count();
 		if (!veLinhas) {
-			return new Ficha(null, deHoje, null);
+			return new Ficha(null, deHoje, null, FotosDoOnibus.Fotos.NENHUMA);
 		}
 		ProximaViagem proxima = v.isAtivo() ? programadas.stream()
 			.findFirst()
 			.map(t -> new ProximaViagem(t.id(), t.data(), t.saidaPrevista(), t.linha()))
 			.orElse(null) : null;
-		return new Ficha(proxima, deHoje, exigencias(linhaPadrao));
+		return new Ficha(proxima, deHoje, exigencias(linhaPadrao), FotosDoOnibus.Fotos.NENHUMA);
 	}
 
 	/** RN-8: o contrato da linha padrão; na reserva, os vigentes com idade máxima, na ordem das linhas. */

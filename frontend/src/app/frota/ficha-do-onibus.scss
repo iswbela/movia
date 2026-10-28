@@ -1,4 +1,4 @@
-/* Ficha do ônibus no desenho do design atual (Cadastros-Onibus, demanda 037b). Sem fotos nesta fase. */
+/* Ficha do ônibus no desenho do design atual (Cadastros-Onibus, demanda 037b). As fotos da galeria vêm da 054. */
 .pagina {
   display: flex;
   flex-direction: column;
@@ -301,6 +301,42 @@
   &.frente {
     grid-row: 1 / span 2;
   }
+}
+
+/* 054, RN-6: a foto preenche o quadro sem deformar; o rótulo fica por cima. */
+.ampliar {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+
+    &.carregando {
+      opacity: 0;
+    }
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--mv-cor-marca);
+    outline-offset: -3px;
+  }
+}
+
+.esqueleto-da-foto {
+  position: absolute;
+  inset: 0;
+  background: var(--mv-lista-esqueleto);
+}
+
+.foto .rotulo-da-foto {
+  z-index: 1;
 }
 
 .rotulo-da-foto {
