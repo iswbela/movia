@@ -1,7 +1,7 @@
 ---
 id: 053
 titulo: Dar respiro ao botão "Ver vídeo e mapa" e usar a largura toda nas telas de Fadiga
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [045c]
 telas: ["Fadiga.dc.html (lista, cartões 'Para tratar')", "Fadiga-freada.dc.html e Fadiga-cochilo.dc.html (evento)", "Fadiga-descanso.dc.html (descanso curto)"]
@@ -54,8 +54,26 @@ Nenhuma.
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Só estilos, em `fadiga/fadiga.scss`** (a lista, o evento e o descanso curto usam a mesma `.pagina`): a página sem largura máxima e sem margem própria, com as margens da casca, como a lista de Ônibus; no cartão "Para tratar", os botões lado a lado com 16 px de cada lado do texto, a mesma altura e o canto de 10 px do revamp (`--mv-raio`), sem a grade fixa de 280 px que apertava "Ver vídeo e mapa".
+- O detalhe já tem o player que cresce e a lateral de até 400 px, alinhados no topo e na base (`align-items: stretch`); vídeo e mapa já mantêm a proporção (`aspect-ratio`). Abaixo de 1.080 px, a coluna única da 045c continua.
+- **Testes:** ponta a ponta (`e2e/fadiga-053.spec.ts`), com os estilos calculados e as medidas na tela em 1280, 1920, 1024 e 390 px.
 ## Notas do dev
+**Como testar à mão** (perfil local, HML): Fadiga em 1280 px: nos cartões "Para tratar", "Ver vídeo e mapa" e "Tratar" lado a lado, numa linha, com a mesma altura e o respiro de 16 px. Em 1920 px, a lista, a freada do Paulo Barbosa, o cochilo do Reginaldo Tavares e o descanso curto vão até a mesma margem da lista de Ônibus; o player cresce e a lateral fica alinhada no topo e na base. Em 1024 e 390 px, nada rola de lado.
+
+**Testes por CA** (todos em `e2e/fadiga-053.spec.ts`, com os estilos calculados e as medidas na tela)
+- CA-1: "053 CA-1" (padding ≥ 16 px dos dois lados, canto de 10 px, uma linha, altura igual à de "Tratar").
+- CA-2, CA-3 e CA-4: "053 CA-2, CA-3 e CA-4" (borda direita igual à da lista de Ônibus na lista, nos dois eventos e no descanso; player e lateral alinhados no topo e na base; vídeo em 16:9).
+- CA-5: "053 CA-5" (1024 e 390 px sem rolagem lateral na lista e no evento, e a lateral embaixo do player); `e2e/fadiga.spec.ts` e `e2e/celular.spec.ts` continuam verdes.
+
+**Decisões**
+- [DECISÃO] A largura: a `.pagina` da Fadiga ficou sem largura máxima e sem margem própria (as margens são as da casca, como na lista de Ônibus). A lateral do evento continua com até 400 px e o player cresce: é o que ocupa a largura toda sem deformar vídeo e mapa.
+- [DECISÃO] Os botões do cartão saíram da grade fixa de 280 px (que apertava "Ver vídeo e mapa") e ficaram lado a lado no tamanho do texto, com 16 px de cada lado; no celular, dividem a largura.
+- Correção achada no teste do CA-5: em 1.024 px, os textos só para leitor de tela das linhas da grade "Todos os eventos" (posição absoluta) escapavam da área que rola de lado e alargavam a página; a `.rolagem` agora os contém (`position: relative`).
+
+**Débitos**
+- Nenhum.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Verificado pelo dev: lint, testes e build do front e os e2e da Fadiga e do celular na branch atualizada com a `main`.
