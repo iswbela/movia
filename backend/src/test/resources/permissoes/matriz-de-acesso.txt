@@ -157,6 +157,8 @@ PUT     /api/plataforma/perfis/{codigo}                                        N
 GET     /api/ponto                                                             S S S N N N S
 POST    /api/ponto/importacoes                                                 S N S N N N S
 POST    /api/ponto/importacoes/previa                                          S N S N N N S
+POST    /api/ponto/lancamentos                                                 S N S N N N S
+GET     /api/ponto/lancamentos/motoristas                                      S N S N N N S
 POST    /api/ponto/meses/{mes}/fechamento                                      S N S N N N S
 GET     /api/ponto/meses/{mes}/planilha                                        S S S N N N S
 POST    /api/ponto/meses/{mes}/reabertura                                      S N N N N N S
