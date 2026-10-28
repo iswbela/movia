@@ -1,14 +1,14 @@
-import { A11yModule } from '@angular/cdk/a11y';
-import { Dialog } from '@angular/cdk/dialog';
+import { DIALOG_DATA, Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AvisosService } from '../compartilhado/avisos';
 import { Relogio } from '../compartilhado/relogio';
 import { ROTULO_DO_STATUS as ROTULO_DO_STATUS_DA_OS, StatusDaOs } from '../manutencao/manutencao';
+import { GavetaDoAviso } from './gaveta-do-aviso';
 import { FimDaSolucao, ModalDaSolucao } from './modal-da-solucao';
 import { DadosDoEncerramento, FimDoEncerramento, ModalEncerrar } from './modal-encerrar';
 import { FimDaTroca, ModalTrocarResponsavel } from './modal-trocar-responsavel';
@@ -28,11 +28,17 @@ import {
 } from './pendencia';
 import { DURACAO_DA_MENSAGEM_FINAL } from './textos-do-aviso';
 
+/** O que a gaveta recebe (058): o id do aviso. */
+export interface DadosDaGaveta {
+  id: string;
+}
+
 /**
- * O painel da pendência (016b, RN-9), em `/pendencias/:id`, no padrão do painel lateral (Viagens,
- * 018a): o que aconteceu, com o ônibus ou o motorista e o link para a ficha, quem avisou, quem cuida e
- * o prazo, "Trocar responsável", "Assumir" e o histórico, carregado à parte: se ele falhar, o resto do
- * painel continua. O endereço abre direto numa aba nova. Fecha com "Fechar", Esc ou clique fora.
+ * O painel da pendência (016b, RN-9), aberto como gaveta sobre a tela de origem (058: {@link GavetaDoAviso}, que
+ * cuida do endereço `/pendencias/:id`, do véu e do Esc), no padrão das outras gavetas: o que aconteceu, com o
+ * ônibus ou o motorista e o link para a ficha, quem reportou, quem cuida e o prazo, "Trocar responsável",
+ * "Assumir" e o histórico, carregado à parte: se ele falhar, o resto do painel continua. Montado numa rota (nos
+ * testes), lê o id do endereço.
  *
  * 016c: "Ver solução sugerida", "Dar como resolvido" e "Cancelar aviso" no aviso aberto; no resolvido ou
  * cancelado, quem encerrou, quando e o texto, sem botões (RN-10); a ocorrência e o conserto ligados, com
@@ -45,16 +51,16 @@ import { DURACAO_DA_MENSAGEM_FINAL } from './textos-do-aviso';
  */
 @Component({
   selector: 'mv-painel-da-pendencia',
-  imports: [RouterLink, A11yModule],
+  imports: [RouterLink],
   templateUrl: './painel-da-pendencia.html',
-  styleUrls: ['../viagens/painel-da-viagem.scss', './painel-da-pendencia.scss'],
-  host: { '(document:keydown.escape)': 'fechar()' },
+  styleUrl: './painel-da-pendencia.scss',
 })
 export class PainelDaPendencia implements OnInit {
   private readonly servico = inject(PendenciasService);
   private readonly dialogo = inject(Dialog);
-  private readonly rota = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute, { optional: true });
+  private readonly gaveta = inject(GavetaDoAviso);
+  private readonly dadosDaGaveta = inject<DadosDaGaveta | null>(DIALOG_DATA, { optional: true });
   private readonly relogio = inject(Relogio);
   private readonly destroy = inject(DestroyRef);
   private readonly avisos = inject(AvisosService);
@@ -70,6 +76,15 @@ export class PainelDaPendencia implements OnInit {
 
   protected readonly rotuloDoStatus = ROTULO_DO_STATUS;
   protected readonly dataEHora = dataEHora;
+
+  /** "Problema reportado" ou "Prazo" no alto da gaveta (058 RN-1 e RN-6); "Aviso" enquanto não carrega. */
+  protected readonly rotuloDaGaveta = computed(() => {
+    const p = this.pendencia();
+    if (this.estado() !== 'pronto' || !p) {
+      return 'Aviso';
+    }
+    return p.tipo === 'prazo' ? 'Prazo' : 'Problema reportado';
+  });
 
   /** A pendência de prazo (017b), aberta e encerrada pela conferência. */
   protected readonly ehPrazo = computed(() => this.pendencia()?.tipo === 'prazo');
@@ -133,7 +148,7 @@ export class PainelDaPendencia implements OnInit {
     }
     return p.alvo.tipo === 'veiculo'
       ? { texto: 'Ver veículo', rota: ['/onibus', p.alvo.id], query: { aba: 'documentos' } }
-      : { texto: 'Ver motorista', rota: ['/motoristas', p.alvo.id], query: { aba: 'documentos' } };
+      : { texto: 'Ver motorista', rota: ['/operadores', p.alvo.id], query: { aba: 'documentos' } };
   });
 
   /** "vence em 9 dias · 15/10/2026" ou "vencida há 1.200 km · por km", como a linha de Alertas (RN-13). */
@@ -155,13 +170,18 @@ export class PainelDaPendencia implements OnInit {
     }
     return p.alvo.tipo === 'veiculo'
       ? ['/onibus', p.alvo.id]
-      : ['/motoristas', p.alvo.id];
+      : ['/operadores', p.alvo.id];
   });
 
   private id = '';
 
   ngOnInit(): void {
-    this.rota.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((p) => {
+    if (this.dadosDaGaveta) {
+      this.id = this.dadosDaGaveta.id;
+      this.carregar();
+      return;
+    }
+    this.rota?.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((p) => {
       this.id = p.get('id') ?? '';
       this.mensagem.set(null);
       this.carregar();
@@ -329,15 +349,12 @@ export class PainelDaPendencia implements OnInit {
     }
   }
 
-  protected fechar(): void {
+  /** "×", Esc ou o véu (058 RN-2): volta à tela de baixo; não fecha no meio de uma ação. */
+  fechar(): void {
     if (this.mudando()) {
       return;
     }
-    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
-      history.back();
-      return;
-    }
-    void this.router.navigate(['/inicio']);
+    this.gaveta.fechar();
   }
 
   /** Lê o aviso de novo, depois de uma ação fora do painel. */

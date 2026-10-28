@@ -189,7 +189,8 @@ function sessao(codigo: string) {
   };
 }
 
-const linhasDaEntrada = (e: Element) => Array.from(e.children).map((c) => limpo(c));
+// 058: o histórico é uma linha do tempo; as linhas ficam no texto ao lado do ponto.
+const linhasDaEntrada = (e: Element) => Array.from((e.querySelector('.texto') ?? e).children).map((c) => limpo(c));
 const limpo = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 describe('Textos da pendência (016b)', () => {
@@ -197,7 +198,7 @@ describe('Textos da pendência (016b)', () => {
 
   it('RN-16 e CA-6: a entrada do aviso numa linha só', () => {
     expect(linhasDoHistorico(AVISO, 'veiculo', agora)).toEqual([
-      'Problema avisado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15',
+      'Problema reportado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15',
     ]);
   });
 
@@ -247,7 +248,7 @@ describe('Textos da pendência (016b)', () => {
 // 041: o modal ficou igual ao design. Mudaram só a estrutura e os textos listados na CA-13 da 041 (lista única
 // por horário no passo 2, "Nada encontrado…", a mensagem final, "Eu" no acidente) e o caminho até a solução: o
 // passo 3 aparece também no "Motorista faltou" e a solução abre por "Ver solução sugerida".
-describe('"Avisar um problema" (016b, com a solução da 016c)', () => {
+describe('"Reportar um problema" (016b, com a solução da 016c)', () => {
   let fixture: ComponentFixture<ModalAvisar>;
   let http: HttpTestingController;
   let tela: HTMLElement;
@@ -657,14 +658,14 @@ describe('Painel da pendência (016b)', () => {
     expect(texto()).toContain('Aberta');
     expect(texto()).toContain('Não roda');
     expect(tela.querySelector('a[href="/onibus/v1014"]')).not.toBeNull();
-    expect(limpo(tela.querySelector('.avisado'))).toBe('Avisado por Sr. Lessa · 06/10/2026, 06:40');
+    expect(limpo(tela.querySelector('.avisado'))).toBe('Reportado por Sr. Lessa · 06/10/2026, 06:40');
     expect(limpo(tela.querySelector('.responsavel'))).toBe('Oficina');
     expect(limpo(tela.querySelector('.prazo'))).toBe('até hoje, 12:15');
     const entradas = Array.from(tela.querySelectorAll('.entrada'));
     expect(entradas).toHaveLength(1);
     expect(linhasDaEntrada(entradas[0])).toEqual([
       'Sr. Lessa · 06/10/2026, 06:40',
-      'Problema avisado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15',
+      'Problema reportado: pneu furado · não roda · quem cuida: Oficina · prazo: hoje, 12:15',
     ]);
   });
 
@@ -761,7 +762,8 @@ describe('Painel da pendência (016b)', () => {
     expect(limpo(tela.querySelector('.responsavel'))).toBe('Tráfego · Júlio Ramos');
     expect(limpo(tela.querySelector('.prazo'))).toBe('até hoje, 06:55');
     expect(texto()).toContain('Não vai dirigir');
-    expect(tela.querySelector('a[href="/motoristas/m-thiago"]')).not.toBeNull();
+    // 051a: a ficha do operador fica em /operadores/:id.
+    expect(tela.querySelector('a[href="/operadores/m-thiago"]')).not.toBeNull();
   });
 
   it('CA-9: alterado por outra pessoa, a mensagem e o painel recarregado', async () => {

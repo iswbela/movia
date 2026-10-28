@@ -69,7 +69,7 @@ export class FichaDoMotorista implements OnInit {
   protected readonly permitido = computed(() => podeVerMotoristas(this.sessao()?.perfil?.codigo));
   protected readonly podeAdministrar = this.sessaoService.podeAdministrar;
   private readonly avisarUmProblema = inject(AvisarUmProblema);
-  /** "Avisar um problema" (016b, RN-18), fora da manutenção. */
+  /** "Reportar um problema" (016b, RN-18; 058), fora da manutenção. */
   protected readonly podeAvisar = computed(() => {
     const perfil = this.sessaoService.sessao()?.perfil?.codigo;
     return podeAvisar(perfil) && perfil !== 'manutencao';
@@ -275,7 +275,7 @@ export class FichaDoMotorista implements OnInit {
     }
   }
 
-  /** "Avisar um problema" com o motorista já escolhido (016b, RN-6 e RN-18). */
+  /** "Reportar um problema" (058) com o motorista já escolhido (016b, RN-6 e RN-18). */
   protected async avisar(): Promise<void> {
     const m = this.motorista();
     if (m) {

@@ -117,13 +117,13 @@ describe('Ficha do ônibus com o problema avisado (016b)', () => {
     );
   });
 
-  it('CA-3 e RN-18: "Avisar um problema" na ficha, mesmo para quem não edita, e o modal com o ônibus', async () => {
+  it('CA-3 e RN-18: "Reportar um problema" na ficha, mesmo para quem não edita, e o modal com o ônibus', async () => {
     await montar('trafego', O1014);
     const abrir = vi
       .spyOn(TestBed.inject(Dialog), 'open')
       .mockReturnValue({ closed: of(undefined) } as unknown as ReturnType<Dialog['open']>);
     const botao = tela.querySelector<HTMLButtonElement>('button.avisar')!;
-    expect(botao.textContent).toContain('Avisar um problema');
+    expect(botao.textContent).toContain('Reportar um problema');
     expect(tela.querySelector('button.editar')).toBeNull();
     botao.click();
     await atualizar();

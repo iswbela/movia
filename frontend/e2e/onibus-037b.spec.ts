@@ -85,7 +85,7 @@ test('037b CA-1 e CA-5 (042 CA-7): a admin no 1009 vê as abas, as ações e o q
   ]);
   await expect(page.locator('.acoes').getByRole('button', { name: 'Editar' })).toBeVisible();
   await expect(page.locator('.acoes').getByRole('button', { name: 'Abrir conserto' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Avisar um problema' }).last()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reportar um problema' }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Mais ações' }).click();
   await expect(page.getByRole('menuitem')).toHaveText(['Editar', 'Desativar']);
   await page.keyboard.press('Escape');

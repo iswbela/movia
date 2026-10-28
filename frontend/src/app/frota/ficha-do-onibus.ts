@@ -412,7 +412,7 @@ export class FichaDoOnibus implements OnInit {
     }
   }
 
-  /** "Avisar um problema" com o ônibus já escolhido (016b, RN-6 e RN-18). */
+  /** "Reportar um problema" (058) com o ônibus já escolhido (016b, RN-6 e RN-18). */
   protected async avisar(): Promise<void> {
     const o = this.onibus();
     if (!o) {

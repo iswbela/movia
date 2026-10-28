@@ -94,7 +94,7 @@ function tituloDoProblema(p: ProblemaDoOnibus): string {
   if (p.origem === 'ocorrencia') {
     return p.tipo ? rotuloDoTipo(p.tipo) : 'Ocorrência';
   }
-  return p.categoria ?? 'Problema avisado';
+  return p.categoria ?? 'Problema reportado';
 }
 
 function rotaDoProblema(p: ProblemaDoOnibus): string[] {

@@ -95,8 +95,9 @@ describe('Ficha de um operador que não é Motorista (demanda 051b)', () => {
     expect(tela.textContent).not.toContain('Pode dirigir');
     expect(tela.querySelector('.identidade .rotulo')!.textContent).toBe('Mecânico');
     expect(botoes()).toContain('Documentos');
-    // 051b (RN-1): o aviso de problema escolhe só motoristas, e a ficha não oferece o do mecânico.
     expect(botoes()).not.toContain('Avisar um problema');
+    // 051b (RN-1): o aviso de problema escolhe só motoristas, e a ficha não oferece o do mecânico.
+    expect(botoes()).not.toContain('Reportar um problema');
   });
 
   it('RN-3: mesmo com documento vencido, o mecânico não fica "Não pode dirigir"; o Motorista fica', async () => {
