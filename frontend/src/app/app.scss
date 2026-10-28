@@ -1,0 +1,55 @@
+// Espera da primeira tela, no visual do carregamento da empresa (design 2a). Aparece aos poucos: numa
+// abertura rápida, some antes de ser vista.
+.abrindo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--mv-cor-branco);
+  text-align: center;
+  animation: mv-surgir 0.3s ease-out 0.6s both;
+}
+
+.icone {
+  height: 48px;
+  width: auto;
+  margin-bottom: 16px;
+  animation: mv-pulso 1.4s ease-in-out infinite;
+}
+
+.titulo {
+  margin: 0;
+  font: 600 16px/1.4 var(--mv-fonte);
+  color: var(--mv-texto);
+}
+
+.texto {
+  max-width: 360px;
+  margin: 0;
+  font: 500 14px/1.4 var(--mv-fonte);
+  color: var(--mv-texto-secundario);
+}
+
+@keyframes mv-surgir {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mv-pulso {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}

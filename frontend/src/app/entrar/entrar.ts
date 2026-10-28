@@ -36,6 +36,18 @@ export const MENSAGENS_DA_SENHA = {
 const SEM_CONEXAO_AO_SALVAR =
   'Não foi possível salvar agora. Verifique sua conexão e tente de novo.';
 
+/**
+ * Na hospedagem gratuita, o backend dorme sem uso e leva uns 4 minutos para voltar. A entrada espera por
+ * ele (o nginx aguarda até 300 s); passado este tempo, a tela avisa que o servidor está iniciando.
+ */
+export const AVISO_DE_SERVIDOR_INICIANDO_MS = 8_000;
+
+const SERVIDOR_INICIANDO: Alerta = {
+  tipo: 'aviso',
+  titulo: 'O Movia está iniciando.',
+  detalhe: 'Depois de um tempo sem uso, o servidor leva alguns minutos para voltar. Aguarde nesta tela.',
+};
+
 /** A primeira regra que a nova senha e a repetição não cumprem, e em qual campo; null se cumprem. */
 export function recusaDaSenha(
   nova: string,
@@ -134,12 +146,16 @@ export class Entrar implements OnInit {
     this.senhaIncorreta.set(false);
     this.etapa.set('enviando');
     this.form.disable();
+    const aviso = setTimeout(() => this.alerta.set(SERVIDOR_INICIANDO), AVISO_DE_SERVIDOR_INICIANDO_MS);
     this.sessao.entrar(email.trim(), senha, lembrar).subscribe({
       next: (s) => {
+        clearTimeout(aviso);
+        this.alerta.set(null);
         this.form.enable();
         this.seguir(s);
       },
       error: (erro: HttpErrorResponse) => {
+        clearTimeout(aviso);
         this.form.enable();
         this.etapa.set('formulario');
         this.mostrarErroDeEntrada(erro);
@@ -259,6 +275,15 @@ export class Entrar implements OnInit {
     if (erro.status === 401 || erro.status === 403 || erro.status === 429) {
       this.senhaIncorreta.set(erro.status === 401);
       this.alerta.set({ tipo: 'erro', titulo: problema?.title ?? '', detalhe: problema?.detail });
+      return;
+    }
+    // 502, 503 e 504: a hospedagem respondeu, mas o backend ainda não subiu.
+    if (erro.status >= 502 && erro.status <= 504) {
+      this.alerta.set({
+        tipo: 'erro',
+        titulo: 'O Movia ainda está iniciando.',
+        detalhe: 'Aguarde um minuto e tente de novo.',
+      });
       return;
     }
     this.alerta.set({

@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { Sessao, SessaoService } from '../nucleo/sessao';
-import { Entrar } from './entrar';
+import { AVISO_DE_SERVIDOR_INICIANDO_MS, Entrar } from './entrar';
 import { acessoDeTeste } from '../nucleo/permissoes-de-teste';
 
 const DIRETOR: Sessao = {
@@ -174,6 +174,40 @@ describe('Entrar (login 1a)', () => {
     expect(texto()).toContain('Verifique sua conexão e tente novamente.');
     expect(tela.querySelector<HTMLInputElement>('#mv-email')!.disabled).toBe(false);
     expect(tela.querySelector<HTMLInputElement>('#mv-senha')!.value).toBe('segredo');
+  });
+
+  it('com o servidor acordando, avisa que o Movia está iniciando e tira o aviso ao entrar', async () => {
+    await montar();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      digitar('mv-email', 'diretor.lessa@exemplo.com.br');
+      digitar('mv-senha', 'segredo');
+      await enviar();
+      expect(texto()).not.toContain('O Movia está iniciando.');
+      vi.advanceTimersByTime(AVISO_DE_SERVIDOR_INICIANDO_MS);
+      await atualizar();
+      expect(tela.querySelector('[role=status]')!.textContent).toContain('O Movia está iniciando.');
+
+      http.expectOne('/api/sessao/entrar').flush({ ...DIRETOR, empresa: null, empresas: [] });
+      await atualizar();
+      expect(texto()).not.toContain('O Movia está iniciando.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('504 da hospedagem: diz que o Movia ainda está iniciando', async () => {
+    await montar();
+    digitar('mv-email', 'diretor.lessa@exemplo.com.br');
+    digitar('mv-senha', 'segredo');
+    await enviar();
+    http.expectOne('/api/sessao/entrar').flush('', { status: 504, statusText: 'Gateway Time-out' });
+    await atualizar();
+    expect(tela.querySelector('[role=alert]')!.textContent).toContain(
+      'O Movia ainda está iniciando.Aguarde um minuto e tente de novo.',
+    );
+    expect(texto()).not.toContain('Verifique sua conexão');
+    expect(tela.querySelector<HTMLInputElement>('#mv-email')!.disabled).toBe(false);
   });
 
   it('021 CA-16 e 021b CA-14: bloqueio por tentativas mostra o alerta da API, sem marcar a senha, e ele fica ao digitar', async () => {

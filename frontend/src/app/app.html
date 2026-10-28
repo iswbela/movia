@@ -1,1 +1,12 @@
+@if (abrindo()) {
+  <div class="abrindo" role="status" aria-live="polite">
+    <img class="icone" src="imagens/movia-icone.png" alt="Movia" />
+    @if (demorando()) {
+      <p class="titulo">O Movia está iniciando.</p>
+      <p class="texto">
+        Depois de um tempo sem uso, o servidor leva alguns minutos para voltar. Aguarde nesta tela.
+      </p>
+    }
+  </div>
+}
 <router-outlet />
