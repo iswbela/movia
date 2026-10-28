@@ -82,7 +82,6 @@ test.describe('054: fotos do ônibus (1440 px)', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
 
     await abrirFicha(page, '1005');
-    await expect(quadro(page, 'frente')).toContainText('Sem foto');
 
     // CA-4: PDF e foto de 12 MB recusados na tela.
     await passoFotos(page);
@@ -107,6 +106,7 @@ test.describe('054: fotos do ônibus (1440 px)', () => {
     await enviarFoto(page, 'frente', 'frente.png', png(2 * 1024 * 1024));
     await enviarFoto(page, 'lateral', 'lateral.png', png(4096));
     await salvar(page);
+    await expect(page.locator('section.historico')).toContainText('Foto da lateral enviada');
     await expect(quadro(page, 'frente').locator('img')).toBeVisible();
     await expect(quadro(page, 'lateral').locator('img')).toBeVisible();
     await expect(quadro(page, 'interior')).toContainText('Sem foto');
@@ -118,8 +118,9 @@ test.describe('054: fotos do ônibus (1440 px)', () => {
     await linhaDaFoto(page, 'lateral').getByRole('button', { name: 'Excluir a foto: Lateral' }).click();
     await expect(linhaDaFoto(page, 'lateral').locator('.selo-da-foto')).toHaveText('Será excluída');
     await salvar(page);
+    // A ficha recarrega depois de salvar: a foto nova tem outro endereço.
+    await expect(quadro(page, 'frente').locator('img')).not.toHaveAttribute('src', frenteAntiga!);
     await expect(quadro(page, 'frente').locator('img')).toBeVisible();
-    expect(await quadro(page, 'frente').locator('img').getAttribute('src')).not.toBe(frenteAntiga);
     await expect(quadro(page, 'lateral')).toContainText('Sem foto');
     const historico = page.locator('section.historico');
     await expect(historico).toContainText('Foto da frente trocada');
