@@ -90,7 +90,7 @@ test('042 CA-1, CA-3 e CA-5: menu sem "Cadastros", item marcado e nenhum link pa
     'Alertas',
     'Ônibus',
     'Manutenção',
-    'Motoristas',
+    'Operadores',
     'Ponto',
     'Clientes e linhas',
     'Financeiro',

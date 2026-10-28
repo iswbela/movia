@@ -231,7 +231,7 @@ test('038 CA-6 (042 CA-2): tráfego e manutenção com os itens do perfil; o cli
     'Alertas',
     'Ônibus',
     'Manutenção',
-    'Motoristas',
+    'Operadores',
     'Clientes e linhas',
     'Relatórios',
   ]);

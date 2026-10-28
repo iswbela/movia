@@ -1,6 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 
@@ -10,6 +10,7 @@ import { Relogio } from '../compartilhado/relogio';
 import { DocumentosService, LinhaDeDocumento, donoMotorista } from '../documentos/documento';
 import { PassoDocumentos } from '../documentos/passo-documentos';
 import {
+  CargoDaLista,
   CategoriaDaCnh,
   DadosDaFicha,
   DadosDoMotorista,
@@ -22,7 +23,7 @@ import {
 } from './motorista';
 
 export interface DadosDoPainel {
-  /** Motorista em edição; ausente no "Novo motorista". */
+  /** Operador em edição; ausente no "Novo operador". */
   motorista?: DadosDaFicha;
 }
 
@@ -30,13 +31,14 @@ export type ResultadoDoPainel =
   | { tipo: 'cadastrado'; motorista: DadosDaFicha }
   | { tipo: 'editado'; mudancas: number; motorista: DadosDaFicha };
 
-type Campo = 'nome' | 'cpf' | 'telefone' | 'cnhNumero' | 'cnhCategoria' | 'admissao';
+type Campo = 'cargoId' | 'nome' | 'cpf' | 'telefone' | 'cnhNumero' | 'cnhCategoria' | 'admissao';
 
 const so = (texto: string) => texto.replace(/\D/g, '');
 
 /**
- * Painel lateral "Novo motorista" / "Editar o cadastro de N" (013b, RN-12), no padrão do painel do
- * ônibus, com os passos "1. Dados" e "2. Documentos" (011c, RN-12): os documentos são gravados junto
+ * Painel lateral "Novo operador" / "Editar operador" (013b, RN-12; 051a, RN-2), no padrão do painel do
+ * ônibus, com o Cargo logo depois do Nome (051a, RN-5) e a CNH obrigatória só para o cargo Motorista
+ * (RN-6), com os passos "1. Dados" e "2. Documentos" (011c, RN-12): os documentos são gravados junto
  * com o cadastro, tudo ou nada. Valida na tela com as mesmas mensagens do servidor, que valida tudo
  * de novo. CPF e CNH repetidos só aparecem depois de salvar, porque a tela não conhece os números
  * dos outros.
@@ -47,7 +49,7 @@ const so = (texto: string) => texto.replace(/\D/g, '');
   templateUrl: './painel-do-motorista.html',
   styleUrls: ['../frota/painel-do-onibus.scss', './painel-do-motorista.scss'],
 })
-export class PainelDoMotorista {
+export class PainelDoMotorista implements OnInit {
   private readonly dados = inject<DadosDoPainel>(DIALOG_DATA);
   private readonly dialogo = inject<DialogRef<ResultadoDoPainel>>(DialogRef);
   private readonly servico = inject(MotoristasService);
@@ -62,15 +64,20 @@ export class PainelDoMotorista {
   private readonly passoDocumentos = viewChild(PassoDocumentos);
 
   protected readonly edicao = this.dados.motorista;
-  protected readonly titulo = this.edicao
-    ? `Editar o cadastro de ${this.edicao.nome}`
-    : 'Novo motorista';
+  protected readonly titulo = this.edicao ? 'Editar operador' : 'Novo operador';
   protected readonly categorias: CategoriaDaCnh[] = ['D', 'E'];
-  /** No editar, CPF e CNH ficam mascarados até "Trocar" (RN-13). */
+  /** No editar, CPF e CNH ficam mascarados até "Trocar" (RN-13); sem CNH gravada, o campo já abre vazio. */
   protected readonly trocandoCpf = signal(!this.edicao);
-  protected readonly trocandoCnh = signal(!this.edicao);
+  protected readonly trocandoCnh = signal(!this.edicao || !this.edicao.cnhNumeroMascarado);
+  /** O operador em edição já tem CNH: só então há "Trocar" e "Manter o atual". */
+  protected readonly temCnhGravada = !!this.edicao?.cnhNumeroMascarado;
+
+  /** Os cargos do cliente para o seletor (051a, RN-5). */
+  protected readonly cargos = signal<CargoDaLista[]>([]);
+  protected readonly estadoDosCargos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
 
   protected readonly form = inject(NonNullableFormBuilder).group({
+    cargoId: this.edicao?.cargo?.id ?? '',
     nome: this.edicao?.nome ?? '',
     cpf: '',
     telefone: mascararTelefone(this.edicao?.telefone ?? ''),
@@ -88,9 +95,35 @@ export class PainelDoMotorista {
   protected readonly errosDoServidor = signal<Partial<Record<Campo, string>>>({});
   protected readonly falha = signal<string | null>(null);
 
+  /**
+   * O cargo escolhido é o Motorista: só então número e categoria da CNH são obrigatórios, e a marca muda
+   * na hora (051a, RN-6). Antes de os cargos chegarem, vale o cargo gravado do operador.
+   */
+  protected readonly exigeCnh = computed(() => {
+    const id = this.valores().cargoId ?? this.form.controls.cargoId.value;
+    const cargo = this.cargos().find((c) => c.id === id);
+    if (cargo) {
+      return cargo.codigoPadrao === 'motorista';
+    }
+    return this.edicao?.cargo?.id === id && this.edicao.cargo?.padrao === 'motorista';
+  });
+
+  /** A marca ao lado da CNH: "*" no Motorista, "(opcional)" nos outros cargos, nada sem cargo escolhido. */
+  protected readonly marcaDaCnh = computed<'obrigatorio' | 'opcional' | null>(() => {
+    const id = this.valores().cargoId ?? this.form.controls.cargoId.value;
+    if (!id) {
+      return null;
+    }
+    return this.exigeCnh() ? 'obrigatorio' : 'opcional';
+  });
+
   private readonly erros = computed<Partial<Record<Campo, string>>>(() => {
     const v = { ...this.form.getRawValue(), ...this.valores() };
     const erros: Partial<Record<Campo, string>> = {};
+    if (!v.cargoId || !this.cargos().some((c) => c.id === v.cargoId)) {
+      erros.cargoId = 'Escolha o cargo';
+    }
+    const exige = this.exigeCnh();
     const nome = (v.nome ?? '').trim().replace(/\s+/g, ' ');
     if (!nome) {
       erros.nome = 'Informe o nome';
@@ -114,12 +147,14 @@ export class PainelDoMotorista {
     if (this.trocandoCnh()) {
       const cnh = so(v.cnhNumero ?? '');
       if (!cnh) {
-        erros.cnhNumero = 'Informe o número da CNH';
+        if (exige) {
+          erros.cnhNumero = 'Informe o número da CNH';
+        }
       } else if (!/^\d{11}$/.test(cnh)) {
         erros.cnhNumero = 'A CNH tem 11 números';
       }
     }
-    if (!v.cnhCategoria) {
+    if (!v.cnhCategoria && exige) {
       erros.cnhCategoria = 'Escolha a categoria da CNH';
     }
     const admissao = (v.admissao ?? '').trim();
@@ -150,6 +185,21 @@ export class PainelDoMotorista {
     }
     return `${n} ${n === 1 ? 'documento' : 'documentos'} sem data — pode completar depois.`;
   });
+
+  ngOnInit(): void {
+    this.carregarCargos();
+  }
+
+  protected carregarCargos(): void {
+    this.estadoDosCargos.set('carregando');
+    this.servico.cargos().subscribe({
+      next: (cargos) => {
+        this.cargos.set(cargos);
+        this.estadoDosCargos.set('pronto');
+      },
+      error: () => this.estadoDosCargos.set('erro'),
+    });
+  }
 
   protected erroDe(campo: Campo): string | null {
     const servidor = this.errosDoServidor()[campo];
@@ -182,8 +232,10 @@ export class PainelDoMotorista {
     this.digitou('telefone');
   }
 
+  /** Fora do cargo Motorista, clicar de novo na categoria marcada a desmarca (CNH opcional, 051a RN-6). */
   protected escolherCategoria(categoria: CategoriaDaCnh): void {
-    this.form.controls.cnhCategoria.setValue(categoria);
+    const campo = this.form.controls.cnhCategoria;
+    campo.setValue(campo.value === categoria && !this.exigeCnh() ? null : categoria);
     this.digitou('cnhCategoria');
   }
 
@@ -253,6 +305,7 @@ export class PainelDoMotorista {
     }
     const v = this.form.getRawValue();
     const dados: DadosDoMotorista = {
+      cargoId: v.cargoId,
       nome: v.nome.trim().replace(/\s+/g, ' '),
       cpf: this.trocandoCpf() ? so(v.cpf) : null,
       telefone: so(v.telefone),

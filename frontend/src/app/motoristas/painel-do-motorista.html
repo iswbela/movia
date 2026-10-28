@@ -40,6 +40,40 @@
       }
     </label>
 
+    <div class="campo">
+      <label for="mv-campo-cargo">Cargo</label>
+      @switch (estadoDosCargos()) {
+        @case ('carregando') {
+          <select id="mv-campo-cargo" disabled aria-busy="true">
+            <option>Carregando os cargos…</option>
+          </select>
+        }
+        @case ('erro') {
+          <span class="erro" role="alert">
+            Não foi possível carregar os cargos.
+            <button type="button" class="trocar" (click)="carregarCargos()">Tentar de novo</button>
+          </span>
+        }
+        @default {
+          <select
+            id="mv-campo-cargo"
+            formControlName="cargoId"
+            [attr.aria-invalid]="!!erroDe('cargoId')"
+            (blur)="tocou('cargoId')"
+            (change)="digitou('cargoId')"
+          >
+            <option value="" disabled>Escolha o cargo</option>
+            @for (c of cargos(); track c.id) {
+              <option [value]="c.id">{{ c.nome }}</option>
+            }
+          </select>
+        }
+      }
+      @if (erroDe('cargoId'); as erro) {
+        <span class="erro" role="alert">{{ erro }}</span>
+      }
+    </div>
+
     <div class="grade">
       <div class="campo">
         <label for="mv-campo-cpf">CPF</label>
@@ -83,7 +117,14 @@
 
     <div class="grade">
       <div class="campo">
-        <label for="mv-campo-cnh">Número da CNH</label>
+        <label for="mv-campo-cnh"
+          >Número da CNH
+          @if (marcaDaCnh() === 'obrigatorio') {
+            <span class="obrigatorio" title="Obrigatório para o cargo Motorista">*</span>
+          } @else if (marcaDaCnh() === 'opcional') {
+            <span class="opcional">(opcional)</span>
+          }
+        </label>
         @if (trocandoCnh()) {
           <input
             id="mv-campo-cnh"
@@ -97,7 +138,7 @@
         } @else {
           <input id="mv-campo-cnh" class="so-leitura" readonly [value]="edicao?.cnhNumeroMascarado" />
         }
-        @if (edicao) {
+        @if (temCnhGravada) {
           <button type="button" class="trocar" (click)="alternarTroca('cnhNumero')">
             {{ trocandoCnh() ? 'Manter o atual' : 'Trocar' }}
           </button>
@@ -108,7 +149,14 @@
         <span class="dica">O número de registro da CNH, com 11 números.</span>
       </div>
       <fieldset class="escolha">
-        <legend>Categoria da CNH</legend>
+        <legend>
+          Categoria da CNH
+          @if (marcaDaCnh() === 'obrigatorio') {
+            <span class="obrigatorio" title="Obrigatório para o cargo Motorista">*</span>
+          } @else if (marcaDaCnh() === 'opcional') {
+            <span class="opcional">(opcional)</span>
+          }
+        </legend>
         <div class="opcoes">
           @for (c of categorias; track c) {
             <button
@@ -188,7 +236,7 @@
         @if (salvando()) {
           Salvando…
         } @else {
-          {{ edicao ? 'Salvar alterações' : 'Salvar motorista' }}
+          {{ edicao ? 'Salvar alterações' : 'Salvar operador' }}
         }
       </button>
     }

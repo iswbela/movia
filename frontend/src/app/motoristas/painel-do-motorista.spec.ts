@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SITUACAO_VAZIA } from '../documentos/documento';
 import { Relogio } from '../compartilhado/relogio';
 import { DadosDaFicha } from './motorista';
+import { CARGOS_DE_TESTE, CARGO_MOTORISTA } from './motoristas-de-teste';
 import { DadosDoPainel, PainelDoMotorista } from './painel-do-motorista';
 import { TIPOS_DE_MOTORISTA, dadosDoEnvio } from '../documentos/documentos-de-teste';
 
@@ -30,6 +31,7 @@ const HELIO: DadosDaFicha = {
   motivoDesativacao: null,
   situacaoDocumental: SITUACAO_VAZIA,
   versao: 3,
+  cargo: CARGO_MOTORISTA,
 };
 
 describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
@@ -53,6 +55,16 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PainelDoMotorista);
     tela = fixture.nativeElement as HTMLElement;
+    await atualizar();
+    // 051a: o seletor de Cargo carrega os cargos do cliente.
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
+    await atualizar();
+  }
+
+  async function escolherCargo(id: string) {
+    const seletor = tela.querySelector<HTMLSelectElement>('#mv-campo-cargo')!;
+    seletor.value = id;
+    seletor.dispatchEvent(new Event('change'));
     await atualizar();
   }
 
@@ -83,6 +95,7 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
 
   async function preencherLivia() {
     await digitar(0, 'Lívia Moreira');
+    await escolherCargo('cargo-motorista');
     await digitar(1, '12345678909');
     await digitar(2, '31 98877-6655');
     await digitar(3, '12345678900');
@@ -111,14 +124,14 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA-4: "Novo motorista" com os seis campos na ordem, vazios, sem categoria e "Salvar motorista"', async () => {
+  it('CA-4 (051a RN-5): "Novo operador" com o Cargo depois do Nome, os campos vazios, sem categoria', async () => {
     await montar();
-    expect(tela.querySelector('h2')!.textContent).toBe('Novo motorista');
+    expect(tela.querySelector('h2')!.textContent).toBe('Novo operador');
     expect(
       Array.from(tela.querySelectorAll('.corpo .campo, .corpo legend')).map((e) =>
         (e.tagName === 'LEGEND' ? e.textContent! : (e.querySelector('label')?.textContent ?? e.childNodes[0].textContent!)).trim(),
       ),
-    ).toEqual(['Nome completo', 'CPF', 'Telefone', 'Número da CNH', 'Categoria da CNH', 'Admissão']);
+    ).toEqual(['Nome completo', 'Cargo', 'CPF', 'Telefone', 'Número da CNH', 'Categoria da CNH', 'Admissão']);
     expect(campos().every((c) => c.value === '')).toBe(true);
     expect(tela.querySelectorAll('.opcao.marcada')).toHaveLength(0);
     expect(texto()).toContain('O número de registro da CNH, com 11 números.');
@@ -130,6 +143,10 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     await montar();
     botao('Continuar').click();
     await atualizar();
+    // 051a: o cargo é obrigatório; sem cargo escolhido, a CNH ainda não é.
+    expect(erros()).toEqual(['Informe o nome', 'Escolha o cargo', 'Informe o CPF', 'Informe o telefone']);
+    expect(texto()).toContain('Corrija os campos marcados para continuar.');
+    await escolherCargo('cargo-motorista');
     expect(erros()).toEqual([
       'Informe o nome',
       'Informe o CPF',
@@ -137,7 +154,6 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
       'Informe o número da CNH',
       'Escolha a categoria da CNH',
     ]);
-    expect(texto()).toContain('Corrija os campos marcados para continuar.');
     http.expectNone('/api/motoristas');
     http.expectNone('/api/motoristas/tipos-de-documento');
   });
@@ -180,11 +196,12 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     await montar();
     await preencherLivia();
     await continuar();
-    expect(botao('Salvar motorista')).toBeDefined();
+    expect(botao('Salvar operador')).toBeDefined();
     await salvar();
     const pedido = http.expectOne('/api/motoristas/cadastro');
     expect(pedido.request.method).toBe('POST');
     expect(await dadosDoEnvio(pedido.request.body)).toMatchObject({
+      cargoId: 'cargo-motorista',
       nome: 'Lívia Moreira',
       cpf: '12345678909',
       telefone: '31988776655',
@@ -231,7 +248,8 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
 
   it('CA-13: no editar, CPF e CNH mascarados e só para leitura; "Trocar" e "Manter o atual"', async () => {
     await montar({ motorista: HELIO });
-    expect(tela.querySelector('h2')!.textContent).toBe('Editar o cadastro de Hélio Correia');
+    expect(tela.querySelector('h2')!.textContent).toBe('Editar operador');
+    expect(tela.querySelector<HTMLSelectElement>('#mv-campo-cargo')!.value).toBe('cargo-motorista');
     expect(campo(1).value).toBe('***.771.910-**');
     expect(campo(1).readOnly).toBe(true);
     expect(campo(3).value).toBe('*******3824');
@@ -255,6 +273,7 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     expect(pedido.request.method).toBe('POST');
     expect(await dadosDoEnvio(pedido.request.body)).toMatchObject({
       versao: 3,
+      cargoId: 'cargo-motorista',
       nome: 'Hélio Correia Filho',
       cpf: null,
       telefone: '31900001025',
@@ -300,5 +319,88 @@ describe('Painel "Novo motorista" / "Editar" (demanda 013b)', () => {
     await atualizar();
     expect(texto()).toContain('Este cadastro foi alterado por outra pessoa enquanto você editava.');
     expect(fechar).not.toHaveBeenCalled();
+  });
+  it('051a CA-5/RN-6: Mecânico sem CNH passa; a marca da CNH muda com o cargo', async () => {
+    await montar();
+    const marcas = () =>
+      Array.from(tela.querySelectorAll('.obrigatorio, .opcional')).map((m) => m.textContent!.trim());
+    expect(marcas()).toEqual([]);
+    await escolherCargo('cargo-mecanico');
+    expect(marcas()).toEqual(['(opcional)', '(opcional)']);
+    await escolherCargo('cargo-motorista');
+    expect(marcas()).toEqual(['*', '*']);
+    await escolherCargo('cargo-mecanico');
+
+    await digitar(0, 'Rui Teixeira');
+    await digitar(1, '529.982.247-25');
+    await digitar(2, '(31) 98765-4321');
+    await continuar();
+    expect(erros()).toEqual([]);
+    await salvar();
+    const pedido = http.expectOne('/api/motoristas/cadastro');
+    expect(await dadosDoEnvio(pedido.request.body)).toMatchObject({
+      cargoId: 'cargo-mecanico',
+      nome: 'Rui Teixeira',
+      cnhNumero: '',
+      cnhCategoria: null,
+    });
+    pedido.flush({ ...HELIO, id: 'rui', nome: 'Rui Teixeira', cargo: null });
+    await atualizar();
+    expect(fechar).toHaveBeenCalled();
+  });
+
+  it('051a CA-5: com o cargo Motorista e a CNH vazia, "Informe o número da CNH"', async () => {
+    await montar();
+    await escolherCargo('cargo-motorista');
+    await digitar(0, 'Rui Teixeira');
+    await digitar(1, '529.982.247-25');
+    await digitar(2, '(31) 98765-4321');
+    botao('Continuar').click();
+    await atualizar();
+    expect(erros()).toEqual(['Informe o número da CNH', 'Escolha a categoria da CNH']);
+    http.expectNone('/api/motoristas/tipos-de-documento');
+  });
+
+  it('051a CA-9: o cargo recusado pelo servidor aparece sob o seletor', async () => {
+    await montar();
+    await preencherLivia();
+    await continuar();
+    await salvar();
+    http.expectOne('/api/motoristas/cadastro').flush(
+      { title: 'Corrija os campos marcados para continuar.', erros: { cargoId: 'Escolha o cargo' } },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
+    await atualizar();
+    expect(erros()).toEqual(['Escolha o cargo']);
+    expect(fechar).not.toHaveBeenCalled();
+  });
+
+  it('051a: sem os cargos, o painel avisa e deixa tentar de novo', async () => {
+    fechar = vi.fn();
+    await TestBed.configureTestingModule({
+      imports: [PainelDoMotorista],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: Relogio, useClass: RelogioDaDemanda },
+        { provide: DIALOG_DATA, useValue: {} },
+        { provide: DialogRef, useValue: { close: fechar } },
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(PainelDoMotorista);
+    tela = fixture.nativeElement as HTMLElement;
+    await atualizar();
+    expect(tela.querySelector<HTMLSelectElement>('#mv-campo-cargo')!.disabled).toBe(true);
+    http.expectOne('/api/motoristas/cargos').error(new ProgressEvent('error'), { status: 0 });
+    await atualizar();
+    expect(texto()).toContain('Não foi possível carregar os cargos.');
+    botao('Tentar de novo').click();
+    await atualizar();
+    http.expectOne('/api/motoristas/cargos').flush(CARGOS_DE_TESTE);
+    await atualizar();
+    expect(
+      Array.from(tela.querySelectorAll('#mv-campo-cargo option')).map((o) => o.textContent!.trim()),
+    ).toEqual(['Escolha o cargo', 'Motorista', 'Mecânico']);
   });
 });

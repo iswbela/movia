@@ -77,14 +77,15 @@ export const MENU: readonly ItemDoMenu[] = [
   // nível, com endereços próprios (os antigos /cadastros/... redirecionam, RN-4 e RN-5).
   { rotulo: 'Ônibus', icone: 'onibus', rota: '/onibus' },
   { rotulo: 'Manutenção', icone: 'manutencao', rota: '/manutencao' },
-  // Manutenção não vê motoristas (PROMPT-DESIGN §3; demanda 013a, RN-11).
+  // Manutenção não vê motoristas (PROMPT-DESIGN §3; demanda 013a, RN-11). Operadores (051a, RN-1): o mesmo
+  // cadastro, com motoristas, mecânicos e outros cargos; mesmo ícone e posição.
   {
-    rotulo: 'Motoristas',
+    rotulo: 'Operadores',
     icone: 'motoristas',
-    rota: '/motoristas',
+    rota: '/operadores',
     perfis: ['administrador', 'diretor', 'administrativo', 'trafego'],
   },
-  // Ponto dos motoristas (047a, RN-8): logo abaixo de Motoristas; o tráfego e a manutenção não veem.
+  // Ponto dos motoristas (047a, RN-8): logo abaixo de Operadores; o tráfego e a manutenção não veem.
   {
     rotulo: 'Ponto',
     icone: 'ponto',

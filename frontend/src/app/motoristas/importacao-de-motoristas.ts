@@ -24,5 +24,5 @@ export const TEXTOS_DA_IMPORTACAO_DE_MOTORISTAS: TextosDaImportacao = {
       atencao: true,
     },
   },
-  rotaDaFicha: (id) => ['/motoristas', id],
+  rotaDaFicha: (id) => ['/operadores', id],
 };

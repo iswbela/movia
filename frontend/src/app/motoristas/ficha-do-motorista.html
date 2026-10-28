@@ -4,7 +4,7 @@
   <div class="pagina">
     @switch (estado()) {
       @case ('carregando') {
-        <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando o motorista">
+        <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando o operador">
           <span class="barra curta"></span>
           <span class="barra grande"></span>
           <span class="barra"></span>
@@ -14,15 +14,15 @@
 
       @case ('nao-encontrado') {
         <section class="cartao estado" role="alert">
-          <p class="estado-titulo">Motorista não encontrado.</p>
-          <button type="button" class="botao" (click)="voltar()">Voltar para motoristas</button>
+          <p class="estado-titulo">Operador não encontrado.</p>
+          <button type="button" class="botao" (click)="voltar()">Voltar para operadores</button>
         </section>
       }
 
       @case ('erro') {
         <section class="cartao estado" role="alert">
           <p class="estado-titulo">
-            Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.
+            Não foi possível carregar o operador. Verifique sua conexão e tente de novo.
           </p>
           <button type="button" class="botao" (click)="carregar()">Tentar de novo</button>
         </section>
@@ -48,7 +48,7 @@
               Voltar
             </button>
             <nav class="caminho" aria-label="Caminho">
-              <button type="button" class="link" (click)="voltar()">Motoristas</button
+              <button type="button" class="link" (click)="voltar()">Operadores</button
               ><span aria-hidden="true">›</span>
               <b aria-current="page">{{ m.nome }}</b>
             </nav>
@@ -153,7 +153,7 @@
           } @else {
           <section class="cartao principal">
             <div class="identidade">
-              <span class="rotulo">Motorista</span>
+              <span class="rotulo">{{ m.cargo?.nome ?? 'Motorista' }}</span>
               <h1>{{ m.nome }}</h1>
               <span class="linha">{{ resumo()?.linha }}</span>
               @if (resumo(); as r) {
@@ -195,9 +195,15 @@
                   </div>
                 }
               }
+              @if (!m.cnhNumeroMascarado) {
+                <div>
+                  <dt>Número da CNH</dt>
+                  <dd>—</dd>
+                </div>
+              }
               <div>
                 <dt>Categoria da CNH</dt>
-                <dd>{{ m.cnhCategoria }}</dd>
+                <dd>{{ m.cnhCategoria ?? '—' }}</dd>
               </div>
               <div>
                 <dt>Admissão</dt>

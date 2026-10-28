@@ -128,7 +128,7 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     await montar();
     const caminho = Array.from(tela.querySelector('.caminho')!.children).map((e) => e.textContent!.trim());
     // 042 CA-6: a migalha sem "Cadastros".
-    expect(caminho.join(' ')).toBe('Motoristas › Rogério Campos');
+    expect(caminho.join(' ')).toBe('Operadores › Rogério Campos');
     expect(tela.querySelector('.caminho b')!.getAttribute('aria-current')).toBe('page');
     expect(tela.querySelector('.identidade .rotulo')!.textContent).toBe('Motorista');
     expect(tela.querySelector('h1')!.textContent).toBe('Rogério Campos');
@@ -166,9 +166,9 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
 
   it('CA-14: id inexistente mostra "Motorista não encontrado." com "Voltar para motoristas"', async () => {
     await montar('diretor', 404);
-    expect(texto()).toContain('Motorista não encontrado.');
-    botao('Voltar para motoristas').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/motoristas']);
+    expect(texto()).toContain('Operador não encontrado.');
+    botao('Voltar para operadores').click();
+    expect(router.navigate).toHaveBeenCalledWith(['/operadores']);
   });
 
   it('CA-15: esqueleto enquanto carrega; erro com "Tentar de novo", que repete a carga', async () => {
@@ -177,7 +177,7 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
     pedido.error(new ProgressEvent('error'), { status: 0 });
     await atualizar();
     expect(texto()).toContain(
-      'Não foi possível carregar o motorista. Verifique sua conexão e tente de novo.',
+      'Não foi possível carregar o operador. Verifique sua conexão e tente de novo.',
     );
     botao('Tentar de novo').click();
     await atualizar();
@@ -268,7 +268,7 @@ describe('Ficha do motorista (demandas 013a e 013b)', () => {
   it('RN-19: "Voltar" e o caminho voltam para a lista', async () => {
     await montar();
     botao('Voltar').click();
-    expect(router.navigate).toHaveBeenCalledWith(['/motoristas']);
+    expect(router.navigate).toHaveBeenCalledWith(['/operadores']);
   });
 
   // ===== Demanda 013b =====

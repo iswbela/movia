@@ -170,7 +170,7 @@ test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo
     'Alertas',
     'Ônibus',
     'Manutenção',
-    'Motoristas',
+    'Operadores',
     'Ponto',
     'Clientes e linhas',
     'Financeiro',
