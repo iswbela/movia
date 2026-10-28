@@ -808,7 +808,7 @@ class ServicoDePendencias implements ProblemasQueImpedemRodar, AvisosDeProblema,
 		if (pessoaId.equals(quem.usuarioId()) && codigo.equals(papelDaSessao(quem).codigo)) {
 			return new Responsavel(codigo, quem.usuarioId(), quem.nome(), Papel.rotulo(codigo, quem.nome()));
 		}
-		Optional<String> nome = jdbc.sql("select nome from movia.equipe_da_empresa() where id = ? and perfil = ?")
+		Optional<String> nome = jdbc.sql("select nome from movia.equipe_da_empresa() where id = ? and ? = any(string_to_array(perfis, ','))")
 			.param(pessoaId)
 			.param(codigo)
 			.query(String.class)

@@ -195,6 +195,7 @@ Dados: seed local (HML com a massa, IML vazia, as outras 6 empresas fictícias; 
 - Nova permissão `excluir_viagens_realizadas` (Viagens), só do Diretor (e do Administrador): o código só deixava o diretor e o administrador excluírem a viagem que já aconteceu, e o Tráfego tem `alterar_viagens`.
 - `mostrar_dados_sensiveis` ficou com Diretor, Administrativo, Tráfego e Manutenção (a manutenção mostra RENAVAM e chassi do ônibus); o "Mostrar" do motorista pede também `acessar_operadores`.
 - Ver o histórico e os turnos em uso do contrato pede `editar_contratos` (era só de quem altera).
+- Os valores de cobrança, glosa e reajuste do contrato (que o tráfego não via, 014a RN-3) aparecem para quem tem `acessar_financeiro`.
 - Rotas de apoio das ações pedem a permissão da ação: prévia da Escala (`alterar_escala`), opções e programadas da linha (`editar_linhas`), opções da nova viagem, sugestões e aviso de medição (`alterar_viagens`), tipos de documento do motorista e do ônibus (`editar_operadores`, `editar_onibus`), viagens da ausência (`registrar_ausencias`).
 - A importação de planilha continua aberta à gestão na rota; o serviço confere `importar_planilhas` e devolve 403 (como antes com o perfil).
 - O logo da empresa (`GET /api/configuracoes/logo`) e o Início continuam para toda a gestão, sem permissão.

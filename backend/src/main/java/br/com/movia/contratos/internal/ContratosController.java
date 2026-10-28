@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.Pode;
 import br.com.movia.auditoria.HistoricoDeRegistros;
 import br.com.movia.contratos.ContratosDaEmpresa;
@@ -180,8 +181,9 @@ class ContratosController {
 		return new PaginaDoHistorico(itens, p.pagina(), p.total(), (long) (p.pagina() + 1) * p.tamanho() < p.total());
 	}
 
+	/** Os valores de cobrança, glosa e reajuste são financeiro: só quem tem {@code acessar_financeiro} (050a). */
 	private static boolean veFinanceiro(Authentication sessao) {
-		return sessao.getAuthorities().stream().noneMatch(a -> "ROLE_TRAFEGO".equals(a.getAuthority()));
+		return sessao.getAuthorities().stream().anyMatch(a -> Permissao.ACESSAR_FINANCEIRO.codigo().equals(a.getAuthority()));
 	}
 
 }
