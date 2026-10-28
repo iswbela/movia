@@ -15,3 +15,6 @@ dados-reais/
 # contexto local de ferramentas (fora do repositório)
 .claude/
 CLAUDE.md
+
+# Variáveis do backend no Cloud Run (059): têm senhas, ficam fora do git
+infra/cloud-run/backend.env.yaml

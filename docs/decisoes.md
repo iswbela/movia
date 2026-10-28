@@ -575,3 +575,23 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - a migração encerrou as sessões abertas (o retrato da sessão mudou);
   - a fotografia do resumo diário passou a ser por conjunto de permissões, não por perfil;
   - a 050b monta perfis pela tela; a 050e limita as permissões pelo plano (plano ∩ perfis).
+
+## ADR-041 — Banco no Neon, com o Render para o backend e o frontend, e a cópia dos dados sem contornar o RLS
+- **Contexto:** no Render gratuito, o backend leva uns 4 minutos para acordar, e o banco gratuito expira em 30 dias (por volta de 26/11/2026). O Railway não volta. A Isabela quer seguir sem pagar nada e manter os dados que já estão no banco (demanda 059).
+- **Decisão (28/10/2026, demanda 059):**
+  - **Banco no Neon** (plano grátis): Postgres 17 com PostGIS, sem prazo de validade. O administrador do Neon pode criar papéis, então o `papeis.sql` da ADR-039 serve sem mudança. O banco dorme sem uso; para ele poder dormir, o pool do backend não segura conexões paradas (`MOVIA_DB_CONEXOES_OCIOSAS=0`, `MOVIA_DB_OCIOSA_MS=60000`). Sem as variáveis, o pool fica como antes.
+  - **Backend e frontend continuam no Render**, agora apontados para o Neon por `MOVIA_DB_URL`. A primeira escolha foi o Google Cloud Run (cota grátis, 1 vCPU na subida), mas, ao ligar o faturamento, o Google pediu um pré-pagamento de R$ 200, e a Isabela não quis. O `scripts/movia/implantar-cloud-run.ps1` fica pronto para quando valer a pena. Ele sobe o backend com 1 vCPU, CPU extra na subida e uma instância só, e aproveita que os endereços do Cloud Run são fixos por projeto e região: cada serviço já sobe sabendo o do outro.
+  - **Scripts SQL sem `psql` na máquina:** o `scripts/movia/rodar-sql.ps1` usa o `psql` de uma imagem do Postgres e pede as senhas sem eco.
+  - **Cópia dos dados pelo `scripts/copiar_banco.py`, sem desligar o RLS:**
+    - lê e grava empresa por empresa, com o contexto de cada uma (`app.empresa_id`), conectado como `movia_owner`;
+    - lê a origem num retrato só e grava o destino numa transação só, conferida antes do commit;
+    - recusa migrações diferentes e linhas que só existam no destino;
+    - desliga os gatilhos do destino só durante a carga, porque os dados já vêm prontos e o gatilho de empresa nova criaria de novo os cargos e perfis padrão.
+
+    Desligar o `FORCE ROW LEVEL SECURITY` para um `pg_dump` foi descartado: as regras não deixam desligar o isolamento, nem temporariamente.
+  - **Arquivos:** continuam no mesmo bucket do Backblaze B2; nada a copiar.
+- **Consequências:**
+  - o backend continua lento para acordar no Render (uns 4 minutos); a subida do Spring pode ser atacada à parte;
+  - a cota grátis do Neon é de 0,5 GB e 100 CU-horas por mês; se acabar, o banco para até o mês seguinte;
+  - os serviços continuam dormindo sem uso, e a conferência de prazos das 04:30 segue sem garantia;
+  - revê a consequência da ADR-039 que dizia que levar dados entre bancos exige `BYPASSRLS`.

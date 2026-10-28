@@ -2,6 +2,14 @@
 
 Como subir o Movia numa hospedagem com contêineres (demandas 048 e 049, ADR-039). Sem nenhum dado fictício do seed: o banco começa vazio, o primeiro acesso sai de um script, e o resto entra pela tela. Tudo é configurado por variável de ambiente, com as mesmas chaves em qualquer hospedagem. O `render.yaml` só adianta a criação no Render.
 
+Desde a 059 (ADR-041), o banco fica no **Neon**, e o backend e o frontend continuam no Render: veja [Render com o banco no Neon](#render-com-o-banco-no-neon). O caminho pelo Google Cloud Run também está pronto, mas parado, porque o Google pediu um pré-pagamento: veja [Google Cloud Run e Neon](#google-cloud-run-e-neon). Para levar os dados de um banco para outro, veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
+
+Sem `psql` na máquina, o `scripts\movia\rodar-sql.ps1` roda os scripts SQL com o `psql` de uma imagem do Postgres (precisa do Docker). Ele pede as senhas sem eco:
+
+```powershell
+scripts\movia\rodar-sql.ps1 -Conexao "host=<host> dbname=movia user=<usuário> sslmode=require" -Arquivo infra\postgres\papeis.sql -Senhas owner_pw,app_pw
+```
+
 ## O que sobe
 
 | Peça | De onde vem | Observação |
@@ -29,6 +37,7 @@ O navegador só fala com o frontend: o nginx dele leva o `/api` até o backend, 
 | `TZ` | `America/Sao_Paulo` |
 | `SPRING_PROFILES_ACTIVE` | nenhum: o perfil `local` é só da máquina e cria a massa fictícia do seed |
 | `JAVA_TOOL_OPTIONS` | `-XX:MaxRAMPercentage=75`, para a JVM usar a memória pequena dos planos gratuitos |
+| `MOVIA_DB_CONEXOES_OCIOSAS` e `MOVIA_DB_OCIOSA_MS` | com um banco que dorme sem uso (Neon), `0` e `60000`: o pool fecha as conexões paradas depois de 1 minuto e deixa o banco dormir. Sem elas, vale o padrão do Hikari (10 conexões, 10 minutos) |
 
 ### Frontend
 
@@ -67,4 +76,64 @@ O que muda são só os endereços nas variáveis:
 3. Copie as variáveis das tabelas acima. No Railway, o `MOVIA_DB_URL` pode ser montado com as referências do banco: `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}`.
 4. O storage pode continuar o mesmo, ou virar um MinIO com volume na própria hospedagem.
 
-Levar os dados de uma hospedagem para a outra: os arquivos passam com `mc mirror` ou `rclone sync` entre os buckets, mas o banco não sai com um `pg_dump` comum, porque as tabelas têm `FORCE ROW LEVEL SECURITY` e o dump completo exige um usuário com `BYPASSRLS` ou superusuário, que o Render não entrega.
+Para levar os dados, veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
+
+## Render com o banco no Neon
+
+A hospedagem atual (demanda 059). O banco do Neon não expira e não pede cartão; o backend e o frontend continuam no Render, como no passo a passo acima.
+
+1. **Banco no Neon:** crie a conta e um projeto na região *AWS US East 1 (N. Virginia)*, perto do Render (`virginia`), com Postgres 17. Em *Databases*, crie o banco `movia`. O *Connect* do painel mostra o host (`ep-….us-east-1.aws.neon.tech`) e o administrador (`neondb_owner`), que pode criar papéis.
+2. **Papéis:** rode o `papeis.sql` no Neon com o `neondb_owner` e as mesmas senhas do backend do Render (`MOVIA_DB_OWNER_PASSWORD` e `MOVIA_DB_APP_PASSWORD`, na aba *Environment*). Assim, nenhuma senha muda no Render.
+3. **Backend do Render:** na aba *Environment*, acrescente estas três variáveis:
+   - `MOVIA_DB_URL=jdbc:postgresql://<host do Neon>/movia?sslmode=require`. Ela vence as `MOVIA_DB_HOST`, `MOVIA_DB_PORTA` e `MOVIA_DB_NOME` do banco do Render.
+   - `MOVIA_DB_CONEXOES_OCIOSAS=0`
+   - `MOVIA_DB_OCIOSA_MS=60000`
+
+   Ao salvar, o Render sobe o backend de novo, e as migrações criam as tabelas vazias no Neon.
+4. **Dados:** suspenda o backend (*Suspend*), copie os dados do banco do Render para o Neon (veja [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro)) e retome o backend (*Resume*).
+
+Limites do Neon gratuito: 0,5 GB de dados e 100 CU-horas de processamento por mês. Ele dorme depois de 5 minutos sem uso e acorda em cerca de 1 segundo. Se a cota do mês acabar, o banco para até o mês seguinte. Por isso o backend não segura conexões paradas.
+
+## Google Cloud Run e Neon
+
+Pronto, mas parado: ao ligar o faturamento, o Google pediu um pré-pagamento de R$ 200, devolvido só no fechamento da conta, e a Isabela não quis (28/10/2026). Fica aqui para quando valer a pena. O banco fica no Neon, e o backend e o frontend no Cloud Run, cada um num serviço; tudo nas cotas gratuitas. O Cloud Run dá 1 vCPU inteira na subida, então o backend acorda em segundos, e não em minutos como no Render. O banco do Neon não expira.
+
+1. **Banco no Neon:** crie a conta e um projeto na região *AWS US East 1 (N. Virginia)*, com Postgres 17. Em *Databases*, crie o banco `movia`. O *Connect* do painel mostra o host (`ep-….us-east-1.aws.neon.tech`) e o administrador (`neondb_owner`), que pode criar papéis. Rode o `papeis.sql` com ele, como no passo 3 do Render, com duas senhas novas, longas e aleatórias: o Neon recusa senha fraca em papel criado por SQL.
+2. **Projeto no Google Cloud:** crie o projeto e ligue uma conta de faturamento. O Google pede um cartão mesmo dentro da cota grátis e, no Brasil, pode pedir um pré-pagamento de R$ 200. Crie também um alerta de orçamento baixo, em *Faturamento → Orçamentos e alertas*. Instale o [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) e rode `gcloud auth login` e `gcloud config set project <id do projeto>`.
+3. **Variáveis:** copie `infra/cloud-run/backend.env.exemplo.yaml` para `infra/cloud-run/backend.env.yaml`, na mesma pasta. O arquivo fica fora do git. Preencha o banco (`MOVIA_DB_URL` com `?sslmode=require` no fim e as duas senhas do passo 1), os dois segredos e o storage. Vindo de outra hospedagem, copie os segredos e o storage de lá.
+4. **Subir:** rode `scripts\movia\implantar-cloud-run.ps1`. O script:
+   - liga as APIs;
+   - constrói as duas imagens no Cloud Build;
+   - guarda no Artifact Registry só as duas últimas de cada;
+   - sobe os serviços `movia-backend` e `movia-frontend` em `us-east1`.
+
+   Os endereços são fixos (`https://<serviço>-<número do projeto>.us-east1.run.app`), então cada serviço já sobe sabendo o endereço do outro. Na primeira subida, as migrações criam as tabelas vazias no Neon.
+5. **Dados:** num banco novo, rode o `primeiro-acesso.sql` (passo 5 do Render). Vindo de outro banco, siga [Levar os dados de um banco para outro](#levar-os-dados-de-um-banco-para-outro).
+6. **Novas versões:** rode o script de novo. Para subir só uma parte, use `-So backend` ou `-So frontend`.
+
+Limites dos planos gratuitos:
+- **Neon:** 0,5 GB de dados e 100 CU-horas de processamento por mês. Ele dorme depois de 5 minutos sem uso e acorda em cerca de 1 segundo. Se a cota do mês acabar, o banco para até o mês seguinte. Por isso o backend não segura conexões paradas (`MOVIA_DB_CONEXOES_OCIOSAS=0`; o script já põe).
+- **Cloud Run:** o backend dorme sem uso, e a primeira visita espera a subida. A conferência de prazos das 04:30 só roda se ele estiver acordado, como no Render. Fica uma instância só, para a conferência não rodar em dobro.
+- **Artifact Registry:** 0,5 GB grátis. O script apaga as imagens antigas.
+
+## Levar os dados de um banco para outro
+
+O banco não sai com um `pg_dump` comum: as tabelas têm `FORCE ROW LEVEL SECURITY`, e um dump completo exige um usuário com `BYPASSRLS` ou superusuário, que as hospedagens não entregam. O `scripts/copiar_banco.py` copia sem desligar nem contornar o isolamento:
+- **Empresa por empresa:** conecta com o `movia_owner` nos dois bancos e lê e grava cada empresa com o contexto dela (`app.empresa_id`), como a aplicação faz.
+- **Um retrato só da origem:** a origem é lida numa transação só de leitura.
+- **Conferência antes do commit:** o destino é gravado numa transação só e conferido tabela por tabela e empresa por empresa antes do commit. Se algo não bater, nada é gravado.
+- **Arquivos:** o script não copia os arquivos. Com o mesmo bucket, não há nada a fazer; para trocar de bucket, use `rclone sync` ou `mc mirror`.
+
+1. **Pare quem grava na origem:** no Render, use *Suspend* no backend.
+2. **Prepare o destino:** ele precisa estar com as mesmas migrações e sem dados próprios. Suba nele o mesmo backend uma vez, que cria as tabelas vazias. O script recusa migrações diferentes e qualquer linha que só exista no destino.
+3. **Instale o driver, uma vez:** `py -3.13 -m pip install "psycopg[binary]"`.
+4. **Compare antes:** com `--conferir`, o script só compara, sem gravar nada. A senha de cada banco é pedida sem eco.
+
+   ```bash
+   py -3.13 scripts/copiar_banco.py "host=<host da origem> dbname=movia user=movia_owner sslmode=require" "host=<host do destino> dbname=movia user=movia_owner sslmode=require" --conferir
+   ```
+
+5. **Copie:** rode o mesmo comando sem `--conferir`. Ao final, ele mostra a tabela com as linhas da origem, do destino e as copiadas. Rodado de novo, não copia nada e só confere.
+6. **Confira o destino:** abra o sistema no endereço novo e entre com a sua senha de sempre. As senhas vão junto, no mesmo hash.
+
+Os gatilhos das tabelas do destino ficam desligados só durante a carga e voltam antes do commit. Os dados já vêm prontos da origem, e o gatilho de empresa nova criaria de novo os cargos e os perfis padrão que a origem já tem.

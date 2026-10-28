@@ -13,6 +13,11 @@ spring:
     url: ${MOVIA_DB_URL:jdbc:postgresql://${MOVIA_DB_HOST:localhost}:${MOVIA_DB_PORTA:5432}/${MOVIA_DB_NOME:movia}}
     username: ${MOVIA_DB_APP_USER:movia_app}
     password: ${MOVIA_DB_APP_PASSWORD}
+    # Com um banco que dorme sem uso (Neon, 059), o pool não pode segurar conexões paradas:
+    # MOVIA_DB_CONEXOES_OCIOSAS=0 e MOVIA_DB_OCIOSA_MS curto (mínimo 10000). Sem as variáveis, vale o padrão do Hikari.
+    hikari:
+      minimum-idle: ${MOVIA_DB_CONEXOES_OCIOSAS:10}
+      idle-timeout: ${MOVIA_DB_OCIOSA_MS:600000}
 
   # As migrações rodam com o papel dono.
   flyway:
