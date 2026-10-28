@@ -1,0 +1,7 @@
+# Build de uma imagem do Movia no Cloud Build (059), pelo scripts/movia/implantar-cloud-run.ps1:
+#   gcloud builds submit <pasta> --config infra/cloud-run/imagem.cloudbuild.yaml \
+#       --substitutions _IMAGEM=<imagem>,_DOCKERFILE=<Dockerfile da pasta>
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGEM}", "-f", "${_DOCKERFILE}", "."]
+images: ["${_IMAGEM}"]

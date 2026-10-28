@@ -1,0 +1,12 @@
+[
+  {
+    "name": "manter-as-duas-ultimas",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 2 }
+  },
+  {
+    "name": "apagar-as-outras",
+    "action": { "type": "Delete" },
+    "condition": { "tagState": "any" }
+  }
+]
