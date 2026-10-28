@@ -4,7 +4,7 @@
       <header class="topo">
         <div class="linha-do-topo">
           <span class="rotulo-do-modal"
-            >Avisar um problema · cruzado com a escala de hoje às {{ horaDoCalculo() }}</span
+            >Reportar um problema · cruzado com a escala de hoje às {{ horaDoCalculo() }}</span
           >
           <button type="button" class="fechar" aria-label="Fechar" (click)="dialogo.close()">
             ×
@@ -77,7 +77,7 @@
     @case ('feito') {
       <header class="topo">
         <div class="linha-do-topo">
-          <span class="rotulo-do-modal">Avisar um problema</span>
+          <span class="rotulo-do-modal">Reportar um problema</span>
           <button type="button" class="fechar" aria-label="Fechar" (click)="terminar(false)">
             ×
           </button>
@@ -98,7 +98,7 @@
     @default {
       <header class="topo">
         <div class="linha-do-topo">
-          <span class="rotulo-do-modal">Avisar um problema · passo {{ numeroDoPasso() }} de 3</span>
+          <span class="rotulo-do-modal">Reportar um problema · passo {{ numeroDoPasso() }} de 3</span>
           <button type="button" class="fechar" aria-label="Fechar" (click)="dialogo.close()">
             ×
           </button>

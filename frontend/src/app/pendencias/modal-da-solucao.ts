@@ -56,8 +56,8 @@ export interface FimDaSolucao {
         <div class="linha-do-topo">
           <span class="rotulo-do-modal">{{
             aplicada()
-              ? 'Avisar um problema'
-              : 'Avisar um problema · cruzado com a escala de hoje às ' + horaDoCalculo()
+              ? 'Reportar um problema'
+              : 'Reportar um problema · cruzado com a escala de hoje às ' + horaDoCalculo()
           }}</span>
           <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">×</button>
         </div>

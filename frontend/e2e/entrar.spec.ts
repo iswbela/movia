@@ -176,8 +176,8 @@ test('004 CA-13: só com o teclado, alcança o menu na ordem, o usuário no topo
     'Financeiro',
     'Relatórios',
   ]);
-  // 016b: "Avisar um problema" vem primeiro no topo; 016a: depois o sino dos alertas e o usuário.
-  expect(ordem[12]).toContain('Avisar um problema');
+  // 016b: "Reportar um problema" vem primeiro no topo; 016a: depois o sino dos alertas e o usuário.
+  expect(ordem[12]).toContain('Reportar um problema');
   expect(ordem[13]).toMatch(/^\d*$/);
   expect(ordem[14]).toContain('Patrícia Moura');
 

@@ -127,7 +127,7 @@ describe('Painel da pendência de prazo (017b)', () => {
     await atualizar();
 
     expect(limpo(tela.querySelector('h2'))).toBe('Seguro APP/RC — ônibus 1003');
-    expect(limpo(tela.querySelector('.codigo'))).toBe('Prazo');
+    expect(limpo(tela.querySelector('.rotulo-da-gaveta'))).toBe('Prazo');
     expect(limpo(tela.querySelector('.selo-da-pendencia.aberta'))).toContain('Aberta');
     expect(limpo(tela.querySelector('.selo-da-pendencia.do-prazo'))).toContain('Prazo');
     expect(tela.textContent).not.toContain('Não roda');
@@ -143,7 +143,8 @@ describe('Painel da pendência de prazo (017b)', () => {
     expect(botoes()).not.toContain('Ver solução sugerida');
     expect(botoes()).not.toContain('Dar como resolvido');
     expect(botoes()).not.toContain('Cancelar aviso');
-    const entrada = tela.querySelector('.entrada')!;
+    // 058: o histórico é uma linha do tempo; o texto fica ao lado do ponto.
+    const entrada = tela.querySelector('.entrada .texto')!;
     expect(Array.from(entrada.children).map((c) => limpo(c))).toEqual([
       'Sistema · Conferência de prazos · 06/10/2026, 04:30',
       'Prazo aberto pelo sistema: seguro APP/RC vence em 15/10/2026 · quem cuida: Escritório',
