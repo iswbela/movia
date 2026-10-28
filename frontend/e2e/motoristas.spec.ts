@@ -16,7 +16,10 @@ async function entrar(page: Page, email: string) {
 }
 
 async function abrirMotoristas(page: Page) {
-  await page.getByRole('link', { name: 'Motoristas' }).click();
+  await page
+    .getByRole('navigation', { name: 'Menu principal' })
+    .getByRole('link', { name: 'Motoristas' })
+    .click();
   await expect(page).toHaveURL(/\/motoristas$/);
 }
 
@@ -31,10 +34,11 @@ test('013a CA-1, CA-4 e CA-5: pelo menu, o diretor vê os 31 motoristas da Homol
   await expect(page.locator('.subtitulo', { hasText: 'Motoristas' })).toBeVisible();
   await expect(page.getByText('Cadastros')).toHaveCount(0);
   await expect(page.getByText('dados de exemplo')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Menu principal' })
+      .getByRole('link', { name: 'Motoristas' }),
+  ).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.contadores')).toContainText('31 motoristas');
   await expect(page.locator('.contadores')).toContainText('23 com CNH D');
   await expect(page.locator('.contadores')).toContainText('8 com CNH E');
@@ -105,7 +109,11 @@ test('013a CA-2: a manutenção não vê Motoristas no menu e, pelo link, vê "s
   await entrar(page, 'edson.pires@exemplo.com.br');
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });
   await expect(page.getByRole('link', { name: 'Ônibus', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Menu principal' })
+      .getByRole('link', { name: 'Motoristas' }),
+  ).toHaveCount(0);
 
   await page.goto('/motoristas');
   await expect(
@@ -233,8 +241,6 @@ test('013b CA-21 e CA-26: o diretor só consulta, e a leitura do CPF não aparec
   await expect(page.getByText('009.339.907-31')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Histórico de alterações' })).toBeVisible();
+  // O histórico do Rogério pode ter o afastamento da 044 (que roda antes); a leitura do CPF não entra.
   await expect(page.locator('.historico')).not.toContainText('Viu o CPF');
-  await expect(page.locator('.historico')).toContainText(
-    'Nenhuma alteração registrada desde o cadastro.',
-  );
 });

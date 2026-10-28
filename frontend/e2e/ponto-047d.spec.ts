@@ -67,12 +67,16 @@ test('047d CA-1, CA-2, CA-4, CA-5 e CA-6: fechar com pendência, fechar, exporta
 
   // Completa o dia do Caio: desconsidera a última batida.
   await page.locator('tbody tr', { hasText: 'Caio Barros' }).getByRole('link').click();
+  // Espera o espelho abrir: a URL lida antes da navegação seria a da lista.
+  await expect(page).toHaveURL(/\/ponto\/[^/?]+/);
   const espelho = page.url();
   await page.locator('.dia.clicavel', { hasText: '05/09' }).click();
   const gaveta = page.getByRole('dialog', { name: /05\/09\/2026/ });
   await expect(gaveta).toContainText('Dia incompleto.');
+  // Só a lista das batidas: a das viagens realizadas também usa .lista-bt.
   await gaveta
-    .locator('.lista-bt li')
+    .getByRole('region', { name: 'Batidas' })
+    .locator('li')
     .last()
     .getByRole('button', { name: 'Desconsiderar' })
     .click();
@@ -88,7 +92,7 @@ test('047d CA-1, CA-2, CA-4, CA-5 e CA-6: fechar com pendência, fechar, exporta
   const confirmar = page.getByRole('dialog', { name: 'Fechar setembro de 2026?' });
   await confirmar.getByRole('button', { name: 'Fechar o mês' }).click();
   await expect(page.locator('.situacao-do-mes')).toHaveText(
-    /^Fechado em \d{2}\/\d{2} por Patrícia Moura$/,
+    /^\s*Fechado em \d{2}\/\d{2} por Patrícia Moura\s*$/,
   );
   await expect(page.getByRole('button', { name: 'Importar arquivo do relógio' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Fechar o mês' })).toHaveCount(0);

@@ -5,6 +5,12 @@ const ENTRADA = 30_000;
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
+/** dd/mm/aaaa em São Paulo, {dias} dias a partir de hoje: as validades do seed são relativas a hoje (D). */
+function data(dias: number): string {
+  const d = new Date(Date.now() + dias * 86_400_000);
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(d);
+}
+
 async function entrar(page: Page, email: string) {
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill(email);
@@ -50,14 +56,14 @@ test('011a CA-9, CA-11 e CA-6: o 1011 parado na lista e na ficha; a aba tem ende
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1011');
   await expect(page.locator('.topo .situacao')).toHaveText('■Parado (documento)');
   await expect(page.locator('.quadro')).toContainText(
-    'Parado por documento vencido: licença de fretamento (venceu em 30/09/2026). Não pode entrar na escala.',
+    `Parado por documento vencido: licença de fretamento (venceu em ${data(-6)}). Não pode entrar na escala.`,
   );
 
   // CA-6: o endereço da aba abre direto nela
   await page.goto(page.url() + '?aba=documentos');
   await expect(page.locator('.aba.atual')).toContainText('Documentos');
   const licenca = page.locator('tbody tr', { hasText: 'Licença de fretamento' });
-  await expect(licenca).toContainText('30/09/2026');
+  await expect(licenca).toContainText(data(-6));
   await expect(licenca).toContainText('vencido há');
   // CA-23: o diretor só consulta
   await expect(page.getByRole('button', { name: 'Anexar renovado' })).toHaveCount(0);

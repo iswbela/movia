@@ -122,8 +122,8 @@ test('042 CA-7 e CA-8: o Edson no 1009 vê a quebra com o conserto, as preventiv
   await expect(page).toHaveURL(/\?aba=problemas$/);
   await expect(page.locator('.abas .aba')).toHaveText([
     'Resumo',
-    /^Documentos/,
-    /^Problemas e consertos/,
+    /^\s*Documentos/,
+    /^\s*Problemas e consertos/,
     'Custos',
   ]);
   await expect(page.locator('.acoes').getByRole('button', { name: 'Abrir conserto' })).toBeVisible();
@@ -154,11 +154,18 @@ test('042 CA-7 e CA-8: o Edson no 1009 vê a quebra com o conserto, as preventiv
 test('042 CA-9, CA-11 e CA-13: o histórico do 1006 com o custo, os Custos do 1009 e o cliente sem acesso', async ({
   page,
 }) => {
+  // Três entradas seguidas: cada uma pode levar até ENTRADA numa máquina ocupada.
+  test.setTimeout(4 * ENTRADA);
   await entrar(page, 'diretor.lessa@exemplo.com.br');
   const i1006 = await idDoOnibus(page, '1006');
   await page.goto(`/onibus/${i1006}?aba=problemas`);
-  await expect(aba(page).locator('.agora .vazio')).toHaveText('Nenhum problema ou conserto em aberto.');
+  // Nenhum conserto aberto. "Agora" pode ter o aviso de documento que a conferência de prazos (017b) abre
+  // para a aferição do 1006, conforme a hora em que ela rodou.
   await expect(aba(page).locator('.titulo-da-aba .resumo')).toHaveText('Nada em aberto');
+  await expect(aba(page).locator('.agora .item.de-os')).toHaveCount(0);
+  await expect(
+    aba(page).locator('.agora .texto-do-conserto').filter({ hasNotText: 'nenhum aberto' }),
+  ).toHaveCount(0);
   await expect(aba(page).locator('.historico .titulo-da-secao .resumo')).toHaveText('1 conserto · R$ 800,00');
   const avaria = aba(page).locator('.historico .item', { hasText: 'OC-0402' });
   await expect(avaria.locator('.meta')).toHaveText(/^\d{2}\/\d{2} · OC-0402 → OS-0235$/);

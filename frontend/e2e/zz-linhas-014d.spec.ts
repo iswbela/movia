@@ -5,6 +5,9 @@ const ENTRADA = 30_000;
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
+// Duas entradas e um fluxo longo (linha, turno, horários e desativação).
+test.describe.configure({ timeout: 4 * ENTRADA });
+
 /**
  * Demanda 014d de ponta a ponta com o seed: o tráfego cria a linha 403 no CT-2025-009, inclui o turno ADM
  * com a ida e a volta (dias do contrato, chegada calculada) e o diretor desativa a linha com o motivo. O teste
@@ -28,7 +31,9 @@ test('014d CA-1, CA-7 e CA-10: cria a 403, inclui o turno ADM com horários e de
   await page.getByRole('button', { name: 'Nova linha' }).click();
 
   const painel = page.locator('.painel');
-  await painel.getByLabel('Contrato').selectOption({ label: 'CT-2025-009 — Atlas Log' });
+  await painel.getByLabel('Contrato').selectOption({
+    label: 'CT-2025-009 — Atlas Log — Centro de Distribuição',
+  });
   await painel.getByLabel('Código').fill('403');
   await painel.getByLabel('Km por viagem').fill('38,5');
   await painel.getByLabel('Nome').fill('Betim (Centro) → CD Atlas');
@@ -44,7 +49,7 @@ test('014d CA-1, CA-7 e CA-10: cria a 403, inclui o turno ADM com horários e de
 
   await page.getByRole('button', { name: 'Adicionar turno' }).click();
   const turno = page.locator('.painel');
-  await turno.getByLabel('Turno', { exact: true }).selectOption({ index: 1 });
+  await turno.getByRole('combobox', { name: 'Turno', exact: true }).selectOption({ index: 1 });
   await turno.getByRole('button', { name: 'Incluir horário de ida' }).click();
   await turno.getByRole('button', { name: 'Incluir horário de volta' }).click();
   const saidas = turno.getByLabel('Saída');

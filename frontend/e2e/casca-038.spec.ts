@@ -112,13 +112,13 @@ test.describe('038: casca fiel ao design (1440 px)', () => {
     expect(await estilo(operacao, 'color')).toBe(BRANCO);
     expect(await estilo(sino, 'background-color')).toBe(CINZA_DO_TOPO);
 
-    // 042 CA-3: Ônibus no primeiro nível, marcado com o fundo #fdecea e o texto #C8152A.
+    // 042 CA-3: Ônibus no primeiro nível, marcado. Menu escuro (out/2026): fundo #C8152A e texto branco.
     await page.locator('aside a.item', { hasText: 'Ônibus' }).click();
     await expect(page).toHaveURL(/\/onibus$/);
     const onibus = page.locator('aside a.item', { hasText: 'Ônibus' });
     await expect(onibus).toHaveAttribute('aria-current', 'page');
-    expect(await estilo(onibus, 'background-color')).toBe('rgb(253, 236, 234)');
-    expect(await estilo(onibus, 'color')).toBe('rgb(200, 21, 42)');
+    expect(await estilo(onibus, 'background-color')).toBe(VERMELHO_DO_TEXTO);
+    expect(await estilo(onibus, 'color')).toBe(BRANCO);
 
     // CA-2: na tela de Alertas, o sino fica vermelho-claro.
     await page.locator('aside a.item', { hasText: 'Alertas' }).click();

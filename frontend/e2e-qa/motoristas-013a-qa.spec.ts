@@ -27,7 +27,7 @@ test('013a CA-1: pelo menu, Motoristas abre com o grupo aberto e o item como pá
   await expect(page.getByRole('heading', { level: 1, name: 'Motoristas', exact: true })).toBeVisible();
   await expect(page.getByText('dados de exemplo')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Cadastros' })).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Motoristas' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: /Clientes e linhas/ })).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByRole('link', { name: 'Ônibus' })).not.toHaveAttribute('aria-current', 'page');
 });
@@ -282,7 +282,7 @@ test('013a CA-2: manutenção, cliente e motorista sem acesso (menu, link direto
   await page.getByRole('button', { name: 'Cadastros' }).click();
   await expect(page.getByRole('link', { name: 'Ônibus' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Clientes e linhas/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Motoristas' })).toHaveCount(0);
 
   await page.goto('/cadastros/motoristas');
   await expect(page.getByText('Seu perfil não tem permissão para acessar esta área.')).toBeVisible();

@@ -5,6 +5,12 @@ const ENTRADA = 30_000;
 
 const SENHA = process.env['MOVIA_SEED_SENHA'] ?? '';
 
+/** dd/mm/aaaa em São Paulo, {dias} dias a partir de hoje: as validades do seed são relativas a hoje (D). */
+function data(dias: number): string {
+  const d = new Date(Date.now() + dias * 86_400_000);
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(d);
+}
+
 async function entrar(page: Page, email: string) {
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill(email);
@@ -13,7 +19,10 @@ async function entrar(page: Page, email: string) {
 }
 
 async function abrirMotoristas(page: Page) {
-  await page.getByRole('link', { name: 'Motoristas' }).click();
+  await page
+    .getByRole('navigation', { name: 'Menu principal' })
+    .getByRole('link', { name: 'Motoristas' })
+    .click();
   await expect(page).toHaveURL(/\/motoristas$/);
 }
 
@@ -44,19 +53,19 @@ test('011b CA-4, CA-7 e CA-2: Rogério Campos não pode dirigir, na lista e na f
   const linha = page.locator('tbody tr', { hasText: 'Rogério Campos' });
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await expect(linha).toContainText('Não pode dirigir');
-  await expect(linha).toContainText('exame toxicológico venceu em 05/10');
+  await expect(linha).toContainText(`exame toxicológico venceu em ${data(-1).slice(0, 5)}`);
 
   await linha.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rogério Campos');
   await expect(page.locator('.topo .situacao')).toHaveText('■Não pode dirigir');
   await expect(page.locator('.quadro')).toContainText(
-    'Não pode dirigir por documento vencido: exame toxicológico (venceu em 05/10/2026).',
+    `Não pode dirigir por documento vencido: exame toxicológico (venceu em ${data(-1)}).`,
   );
 
   await page.goto(page.url() + '?aba=documentos');
   await expect(page.locator('.aba.atual')).toContainText('Documentos');
   const exame = page.locator('tbody tr', { hasText: 'Exame toxicológico' });
-  await expect(exame).toContainText('05/10/2026');
+  await expect(exame).toContainText(data(-1));
   await expect(exame).toContainText('vencido há');
   await expect(page.getByRole('button', { name: 'Anexar renovado' })).toHaveCount(0);
 });

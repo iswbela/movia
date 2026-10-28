@@ -55,7 +55,7 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
 
   const dados = dadosDoCliente(page);
   await expect(dados.getByLabel('Nome')).toHaveValue('Homologação');
-  await expect(dados.getByLabel('Sigla')).toHaveValue('HML');
+  await expect(dados.getByLabel('Sigla', { exact: true })).toHaveValue('HML');
   await expect(page.locator('aside .empresa .selo')).toHaveText('HML');
 
   try {
