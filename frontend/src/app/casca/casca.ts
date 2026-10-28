@@ -23,6 +23,7 @@ import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
 import { EscolhaDoResumo, ResumoDiarioService, TEXTOS_DO_RESUMO } from '../resumo/resumo-api';
 import { IconeDoMenu } from './icone-do-menu';
+import { MenuDoSino } from './menu-do-sino';
 import { ItemDoMenu, MENU, barraDoPerfil, iniciais, itemAtual, maisDoPerfil, menuDoPerfil } from './menu';
 import { SemPermissao } from './sem-permissao';
 
@@ -42,12 +43,17 @@ import { SemPermissao } from './sem-permissao';
     CdkMenuItem,
     CdkMenuItemCheckbox,
     IconeDoMenu,
+    MenuDoSino,
     SemPermissao,
     Avisos,
   ],
   templateUrl: './casca.html',
   styleUrls: ['./casca.scss', './casca-celular.scss'],
-  host: { '(document:keydown.escape)': 'fecharMais()' },
+  host: {
+    '(document:keydown.escape)': 'aoApertarEsc()',
+    '(document:click)': 'cliqueNaJanela($event)',
+    '(window:resize)': 'fecharGrupo()',
+  },
 })
 export class Casca implements OnInit {
   private readonly sessaoService = inject(SessaoService);
@@ -85,8 +91,19 @@ export class Casca implements OnInit {
   protected readonly maisAtual = signal(false);
   private readonly gavetaMais = viewChild<ElementRef<HTMLElement>>('gavetaMais');
   private readonly botaoMais = viewChild<ElementRef<HTMLButtonElement>>('botaoMais');
-  /** Grupos abertos, pelo rótulo. */
-  protected readonly abertos = signal<ReadonlySet<string>>(new Set());
+  /** O grupo com o painel flutuante aberto, pelo rótulo (057 RN-3: um por vez). */
+  protected readonly grupoAberto = signal<string | null>(null);
+  /**
+   * O grupo cujos subitens estão no painel: continua depois de fechar, para a animação de saída mostrar o
+   * mesmo conteúdo (057 RN-2).
+   */
+  protected readonly grupoNoPainel = signal<ItemDoMenu | null>(null);
+  /** Posição do painel na janela (057 RN-1): o topo do grupo, à direita do menu lateral. */
+  protected readonly topoDoPainel = signal(0);
+  protected readonly esquerdaDoPainel = signal(0);
+  private readonly painelDoGrupo = viewChild<ElementRef<HTMLElement>>('painelDoGrupo');
+  /** O botão do grupo aberto, para devolver o foco no Esc e calcular a posição. */
+  private botaoDoGrupo: HTMLElement | null = null;
   /** URL da página aberta, para o cabeçalho do grupo e o sino (038 RN-3 e RN-7). */
   private readonly urlAtual = signal('');
   /** Na tela de Alertas, o sino fica vermelho-claro (038 RN-7). */
@@ -106,7 +123,6 @@ export class Casca implements OnInit {
 
   ngOnInit(): void {
     this.urlAtual.set(this.router.url);
-    this.abrirGrupoDaPaginaAtual();
     this.marcarMais();
     if (this.router.navigated) {
       this.contarAlertas();
@@ -117,7 +133,8 @@ export class Casca implements OnInit {
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => {
         this.urlAtual.set(this.router.url);
-        this.abrirGrupoDaPaginaAtual();
+        // 057 RN-3: escolher um subitem (e navegar) fecha o painel.
+        this.fecharGrupo();
         this.marcarMais();
         this.maisAberto.set(false);
         this.contarAlertas();
@@ -140,25 +157,146 @@ export class Casca implements OnInit {
   }
 
   protected aberto(item: ItemDoMenu): boolean {
-    return this.abertos().has(item.rotulo);
+    return this.grupoAberto() === item.rotulo;
+  }
+
+  /** O grupo fica destacado quando a página aberta é de um subitem dele, com o painel aberto ou não (057 RN-5). */
+  protected comPaginaAtual(item: ItemDoMenu): boolean {
+    return contemAUrl(item, this.urlAtual());
   }
 
   /**
-   * Cabeçalho do grupo em destaque (600, escuro) só quando está aberto com a página atual dentro;
-   * fechado, ou aberto sem ela, fica como os outros itens (038 RN-3).
+   * Clique (ou Enter/Espaço) no grupo (057 RN-1 e RN-3): abre o painel ao lado, alinhado ao grupo; clicar de
+   * novo fecha; abrir outro fecha o anterior. Pelo teclado (clique sem ponteiro), o foco vai ao primeiro
+   * subitem (RN-4).
    */
-  protected comPaginaAtual(item: ItemDoMenu): boolean {
-    return this.aberto(item) && contemAUrl(item, this.urlAtual());
+  protected alternar(item: ItemDoMenu, evento: MouseEvent): void {
+    if (this.aberto(item)) {
+      this.fecharGrupo();
+      return;
+    }
+    const botao = evento.currentTarget as HTMLElement;
+    this.botaoDoGrupo = botao;
+    this.grupoNoPainel.set(item);
+    this.grupoAberto.set(item.rotulo);
+    this.posicionarPainel(botao, null);
+    const peloTeclado = evento.detail === 0;
+    afterNextRender(
+      () => {
+        const painel = this.painelDoGrupo()?.nativeElement;
+        if (!painel) {
+          return;
+        }
+        this.posicionarPainel(botao, painel.offsetHeight);
+        if (peloTeclado) {
+          this.subitens()[0]?.focus();
+        }
+      },
+      { injector: this.injetor },
+    );
   }
 
-  protected alternar(item: ItemDoMenu): void {
-    const novos = new Set(this.abertos());
-    if (novos.has(item.rotulo)) {
-      novos.delete(item.rotulo);
-    } else {
-      novos.add(item.rotulo);
+  /** Com o menu lateral rolando, o painel acompanha o grupo (057 RN-1). */
+  protected acompanharRolagem(): void {
+    if (this.grupoAberto() !== null && this.botaoDoGrupo) {
+      this.posicionarPainel(this.botaoDoGrupo, this.painelDoGrupo()?.nativeElement.offsetHeight ?? null);
     }
-    this.abertos.set(novos);
+  }
+
+  protected fecharGrupo(): void {
+    this.grupoAberto.set(null);
+  }
+
+  protected escolherSubitem(): void {
+    this.fecharGrupo();
+    this.conferirSessao();
+  }
+
+  /** Esc fecha o que estiver aberto: o painel do grupo (foco volta ao grupo, 057 RN-3) ou o "Mais". */
+  protected aoApertarEsc(): void {
+    if (this.grupoAberto() !== null) {
+      this.fecharGrupo();
+      this.botaoDoGrupo?.focus();
+      return;
+    }
+    this.fecharMais();
+  }
+
+  /** Clicar fora do painel e do grupo fecha o painel (057 RN-3). */
+  protected cliqueNaJanela(evento: MouseEvent): void {
+    if (this.grupoAberto() === null) {
+      return;
+    }
+    const alvo = evento.target as Node | null;
+    const painel = this.painelDoGrupo()?.nativeElement;
+    if (alvo && (painel?.contains(alvo) || this.botaoDoGrupo?.contains(alvo))) {
+      return;
+    }
+    this.fecharGrupo();
+  }
+
+  /**
+   * Teclado no painel (057 RN-4): setas andam entre os subitens (dão a volta); Tab sai do painel e o fecha,
+   * indo ao item do menu depois do grupo (Shift+Tab volta ao grupo).
+   */
+  protected teclaNoPainel(evento: KeyboardEvent): void {
+    const itens = this.subitens();
+    const atual = itens.indexOf(this.documento.activeElement as HTMLElement);
+    if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      const passo = evento.key === 'ArrowDown' ? 1 : -1;
+      const proximo = atual < 0 ? 0 : (atual + passo + itens.length) % itens.length;
+      itens[proximo]?.focus();
+      return;
+    }
+    if (evento.key === 'Home' || evento.key === 'End') {
+      evento.preventDefault();
+      (evento.key === 'Home' ? itens[0] : itens[itens.length - 1])?.focus();
+      return;
+    }
+    if (evento.key === 'Tab') {
+      evento.preventDefault();
+      const grupo = this.botaoDoGrupo;
+      this.fecharGrupo();
+      if (evento.shiftKey) {
+        grupo?.focus();
+      } else {
+        this.depoisDoGrupo(grupo)?.focus();
+      }
+    }
+  }
+
+  private subitens(): HTMLElement[] {
+    const painel = this.painelDoGrupo()?.nativeElement;
+    return painel ? Array.from(painel.querySelectorAll<HTMLElement>('.subitem')) : [];
+  }
+
+  /** O próximo elemento focável do menu lateral depois do grupo (ou o primeiro do topo, se for o último). */
+  private depoisDoGrupo(grupo: HTMLElement | null): HTMLElement | null {
+    if (!grupo) {
+      return null;
+    }
+    const focaveis = Array.from(
+      this.documento.querySelectorAll<HTMLElement>('aside.lateral nav [tabindex="0"], aside.lateral nav a[href], aside.lateral nav button, header.topo a[href], header.topo button'),
+    );
+    const indice = focaveis.indexOf(grupo);
+    return indice >= 0 ? (focaveis[indice + 1] ?? null) : null;
+  }
+
+  /**
+   * O topo do painel no do grupo, subindo se não couber na altura da janela (057 RN-1); à direita do menu
+   * lateral, com 8 px de folga.
+   */
+  private posicionarPainel(botao: HTMLElement, alturaDoPainel: number | null): void {
+    const caixa = botao.getBoundingClientRect();
+    const lateral = botao.closest('aside')?.getBoundingClientRect();
+    const janela = this.documento.defaultView?.innerHeight ?? 0;
+    let topo = caixa.top;
+    if (alturaDoPainel !== null && janela > 0 && topo + alturaDoPainel > janela - 8) {
+      topo = Math.max(8, janela - 8 - alturaDoPainel);
+    }
+    this.topoDoPainel.set(Math.round(topo));
+    this.esquerdaDoPainel.set(Math.round((lateral?.right ?? caixa.right) + 8));
   }
 
   /**
@@ -263,16 +401,6 @@ export class Casca implements OnInit {
   private marcarMais(): void {
     const url = this.router.url;
     this.maisAtual.set(!this.barra().some((item) => item.rota && url.startsWith(item.rota)));
-  }
-
-  /**
-   * Ao abrir uma página, fica aberto só o grupo que a contém: no Início, Operação aparece fechado,
-   * como no design (038 CA-3). Na abertura da casca, os grupos abertos pelo usuário continuam.
-   */
-  private abrirGrupoDaPaginaAtual(): void {
-    const url = this.router.url;
-    const grupo = this.menu().find((item) => contemAUrl(item, url));
-    this.abertos.set(new Set(grupo ? [grupo.rotulo] : []));
   }
 }
 
