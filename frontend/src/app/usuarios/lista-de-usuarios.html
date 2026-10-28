@@ -101,6 +101,18 @@
                 }
                 <span class="seta" aria-hidden="true">{{ filtrosAbertos() ? '▴' : '▾' }}</span>
               </button>
+              @if (adminMovia()) {
+                <!-- Chip rápido (050c, RN-5): só as linhas de admin Movia. -->
+                <button
+                  type="button"
+                  class="botao-filtros chip-rapido"
+                  [class.aberto]="soAdminsMovia()"
+                  [attr.aria-pressed]="soAdminsMovia()"
+                  (click)="alternarAdminsMovia()"
+                >
+                  Admins Movia
+                </button>
+              }
             </div>
 
             @if (filtrosAbertos()) {
@@ -116,8 +128,18 @@
               </div>
             }
 
-            @if (temBuscaOuFiltro() && filtrosAtivos().length > 0) {
+            @if (temBuscaOuFiltro() && (filtrosAtivos().length > 0 || soAdminsMovia())) {
               <div class="ativos">
+                @if (soAdminsMovia()) {
+                  <button
+                    type="button"
+                    class="filtro-ativo"
+                    aria-label="Remover filtro Admins Movia"
+                    (click)="alternarAdminsMovia()"
+                  >
+                    Admins Movia<span aria-hidden="true" class="x">×</span>
+                  </button>
+                }
                 @for (ativo of filtrosAtivos(); track ativo.chave) {
                   <button
                     type="button"
@@ -141,7 +163,12 @@
 
             @if (filtradas().length === 0) {
               <div class="sem-resultado" role="status">
-                <p>Nenhum usuário com esses filtros</p>
+                @if (clienteSemNinguem()) {
+                  <!-- 050c, RN-10: o cliente filtrado não tem ninguém. -->
+                  <p>Ninguém tem acesso a este cliente ainda.</p>
+                } @else {
+                  <p>Nenhum acesso com esses filtros</p>
+                }
                 <button type="button" class="botao" (click)="limparTudo()">Limpar filtros</button>
               </div>
             } @else {
@@ -149,7 +176,7 @@
                 <table>
                   <thead>
                     <tr>
-                      @for (coluna of colunas; track coluna.chave) {
+                      @for (coluna of colunas(); track coluna.chave) {
                         <th scope="col" [attr.aria-sort]="ariaSortDa(coluna.chave)">
                           <button
                             type="button"
@@ -168,12 +195,14 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (pessoa of pagina().itens; track pessoa.id) {
+                    @for (pessoa of pagina().itens; track chaveDaLinha(pessoa)) {
                       <tr
-                        [class.clicavel]="pessoa.ativo"
+                        [class.clicavel]="pessoa.ativo && acessoEditavel(pessoa)"
                         [class.desativado]="!pessoa.ativo"
-                        [attr.tabindex]="pessoa.ativo ? 0 : null"
-                        [attr.aria-label]="pessoa.ativo ? 'Editar ' + pessoa.nome : null"
+                        [attr.tabindex]="pessoa.ativo && acessoEditavel(pessoa) ? 0 : null"
+                        [attr.aria-label]="
+                          pessoa.ativo && acessoEditavel(pessoa) ? 'Editar ' + pessoa.nome : null
+                        "
                         (click)="abrir(pessoa)"
                         (keydown.enter)="abrir(pessoa)"
                       >
@@ -202,7 +231,26 @@
                           }
                         </td>
                         <td class="email">{{ pessoa.email }}</td>
-                        <td>{{ rotulosDe(pessoa) }}</td>
+                        @if (adminMovia()) {
+                          <td class="cliente">
+                            @if (pessoa.cliente; as cliente) {
+                              <span class="sigla">{{ cliente.codigo }}</span>
+                              <span>{{ cliente.nome }}</span>
+                              @if (!cliente.ativo) {
+                                <span class="nota">Cliente inativo</span>
+                              }
+                            } @else {
+                              <span>{{ todosOsClientes }}</span>
+                            }
+                          </td>
+                        }
+                        <td>
+                          @if (linhaDeAdminMovia(pessoa)) {
+                            <span class="selo-admin-movia">{{ rotuloAdminMovia }}</span>
+                          } @else {
+                            {{ rotulosDe(pessoa) }}
+                          }
+                        </td>
                         <td>
                           @if (pessoa.ativo) {
                             <span class="situacao frota"
@@ -218,17 +266,19 @@
                           }
                         </td>
                         <td class="acoes">
-                          <button
-                            type="button"
-                            class="mais"
-                            [attr.aria-label]="'Mais ações de ' + pessoa.nome"
-                            [cdkMenuTriggerFor]="menuDaLinha"
-                            [cdkMenuTriggerData]="{ $implicit: pessoa }"
-                            (click)="$event.stopPropagation()"
-                            (keydown.enter)="$event.stopPropagation()"
-                          >
-                            ⋯
-                          </button>
+                          @if (temAcoes(pessoa)) {
+                            <button
+                              type="button"
+                              class="mais"
+                              [attr.aria-label]="'Mais ações de ' + pessoa.nome"
+                              [cdkMenuTriggerFor]="menuDaLinha"
+                              [cdkMenuTriggerData]="{ $implicit: pessoa }"
+                              (click)="$event.stopPropagation()"
+                              (keydown.enter)="$event.stopPropagation()"
+                            >
+                              ⋯
+                            </button>
+                          }
                         </td>
                       </tr>
                     }
@@ -239,38 +289,61 @@
 
               <ng-template #menuDaLinha let-pessoa>
                 <div class="menu" cdkMenu>
-                  @if (pessoa.ativo) {
-                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editar(pessoa)">
-                      Editar
-                    </button>
+                  @if (linhaDeAdminMovia(pessoa)) {
+                    @if (pessoa.retirarAdminMovia) {
+                      <button
+                        type="button"
+                        cdkMenuItem
+                        (cdkMenuItemTriggered)="retirarAdminMovia(pessoa)"
+                      >
+                        Retirar admin Movia
+                      </button>
+                    }
                   } @else {
-                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar(pessoa)">
-                      Reativar acesso
-                    </button>
-                  }
-                  @if (pessoa.gerarSenha === 'nao') {
-                    <!-- Própria linha ou acesso desativado: sem o item da 009. -->
-                  } @else if (pessoa.gerarSenha === 'liberado') {
-                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="gerarSenha(pessoa)">
-                      Gerar nova senha provisória
-                    </button>
-                  } @else {
-                    <button
-                      type="button"
-                      cdkMenuItem
-                      class="indisponivel"
-                      [cdkMenuItemDisabled]="true"
-                      [attr.title]="dicaSoPeloSuporte"
-                      aria-describedby="mv-dica-nova-senha"
-                    >
-                      Gerar nova senha provisória
-                      <span id="mv-dica-nova-senha" class="dica">{{ dicaSoPeloSuporte }}</span>
-                    </button>
-                  }
-                  @if (pessoa.ativo && pessoa.podeDesativar) {
-                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar(pessoa)">
-                      Desativar acesso
-                    </button>
+                    @if (!acessoEditavel(pessoa)) {
+                      <!-- Cliente inativo (050c, RN-4): o acesso só aparece. -->
+                    } @else if (pessoa.ativo) {
+                      <button type="button" cdkMenuItem (cdkMenuItemTriggered)="editar(pessoa)">
+                        Editar
+                      </button>
+                    } @else {
+                      <button type="button" cdkMenuItem (cdkMenuItemTriggered)="reativar(pessoa)">
+                        Reativar acesso
+                      </button>
+                    }
+                    @if (pessoa.gerarSenha === 'nao' || !acessoEditavel(pessoa)) {
+                      <!-- Própria linha ou acesso desativado: sem o item da 009. -->
+                    } @else if (pessoa.gerarSenha === 'liberado') {
+                      <button type="button" cdkMenuItem (cdkMenuItemTriggered)="gerarSenha(pessoa)">
+                        Gerar nova senha provisória
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        cdkMenuItem
+                        class="indisponivel"
+                        [cdkMenuItemDisabled]="true"
+                        [attr.title]="dicaSoPeloSuporte"
+                        aria-describedby="mv-dica-nova-senha"
+                      >
+                        Gerar nova senha provisória
+                        <span id="mv-dica-nova-senha" class="dica">{{ dicaSoPeloSuporte }}</span>
+                      </button>
+                    }
+                    @if (pessoa.ativo && pessoa.podeDesativar && acessoEditavel(pessoa)) {
+                      <button type="button" cdkMenuItem (cdkMenuItemTriggered)="desativar(pessoa)">
+                        Desativar acesso
+                      </button>
+                    }
+                    @if (pessoa.tornarAdminMovia) {
+                      <button
+                        type="button"
+                        cdkMenuItem
+                        (cdkMenuItemTriggered)="tornarAdminMovia(pessoa)"
+                      >
+                        Tornar admin Movia
+                      </button>
+                    }
                   }
                 </div>
               </ng-template>

@@ -236,7 +236,7 @@ class PermissoesComOSeedTest {
 		for (String empresa : List.of(HML, IML)) {
 			assertThat(equipe.escolher(UUID.fromString(empresa)).getStatus()).isEqualTo(200);
 			String sessao = equipe.sessao().getContentAsString(StandardCharsets.UTF_8);
-			assertThat(JsonPath.<String>read(sessao, "$.perfil.rotulo")).as(empresa).isEqualTo("Admin do sistema");
+			assertThat(JsonPath.<String>read(sessao, "$.perfil.rotulo")).as(empresa).isEqualTo("Admin Movia");
 			assertThat(JsonPath.<Boolean>read(sessao, "$.adminDoSistema")).isTrue();
 			assertThat(JsonPath.<Boolean>read(sessao, "$.administrador")).isTrue();
 			assertThat(JsonPath.<List<String>>read(sessao, "$.permissoes"))

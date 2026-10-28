@@ -1,7 +1,7 @@
 ---
 id: 050c
 titulo: Gerenciar os admins Movia na tela Usuários e deixar o admin Movia ver os usuários de todos os clientes
-status: pronta
+status: concluida
 prioridade: MVP
 depende_de: [050a, 050b]
 telas: ["Usuários (008, 010): lista e painéis, com a visão do admin Movia", "Plataforma: sai o item 'Admins do sistema' (046)"]
@@ -97,8 +97,54 @@ O admin Movia abre Usuários e vê, numa lista só, quem acessa cada cliente e q
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Sem migração.** A lista do admin Movia lê os vínculos de cada cliente no contexto dele, pela `TrocaDeEmpresa` (ADR-029): uma leitura nova (`lerNa`) aceita também cliente inativo, só para o admin Movia; gravar continua só em cliente ativo. As linhas de admin Movia vêm de `movia.admins_do_sistema()` (V64).
+- **Backend `usuarios`:** `GET /api/usuarios` devolve, para o admin Movia, uma linha por acesso de todos os clientes (com o cliente da linha) e uma por admin Movia; para o Administrador, o mesmo de antes, só do cliente da sessão, sem nada de outro cliente e sem as ações de marca. As rotas por pessoa (painel, editar, desativar, reativar, histórico, nova senha) aceitam `?empresa=` (o cliente da linha): fora do cliente da sessão, só o admin Movia, cada gravação no contexto daquele cliente (403 para os outros). `POST /api/usuarios` aceita `adminMovia` só do admin Movia (ignorado para os outros, 007 RN-8). `POST /api/plataforma/admins/{id}/tornar` é novo; retirar a própria marca passa a 422.
+- **Backend `empresas`:** o rótulo do topo passa a "Admin Movia".
+- **Frontend `usuarios`:** coluna e chip Cliente, chip rápido "Admins Movia", total "N acessos", ações no cliente da linha, "Tornar admin Movia" e "Retirar admin Movia" com confirmação, caixa "Admin Movia" no "Novo usuário". **`plataforma`:** sai a tela Admins do sistema; `/plataforma/admins` leva a `/usuarios?filtro=admins-movia`. **`casca/menu.ts`:** sai o item.
+- **Riscos:** o Administrador receber dado de outro cliente (CA-2, CA-11): a lista e as rotas do Administrador continuam presas ao cliente da sessão, e o `?empresa=` de outro cliente é recusado pela `TrocaDeEmpresa`.
+
 ## Notas do dev
+Sem QA, por decisão da Isabela.
+
+**Como testar à mão (seed local):**
+1. Entre como Equipe Movia na IML e abra Usuários: o topo diz "Admin Movia"; a lista tem a coluna Cliente, as pessoas da HML e a linha "Equipe Movia · Todos os clientes · Admin Movia", sem "⋯".
+2. Em Filtros › Cliente, marque Caminhos do Norte Viagens: "Ninguém tem acesso a este cliente ainda.". Ligue o chip "Admins Movia": só as linhas de admin Movia.
+3. Abra `/plataforma/admins`: cai em `/usuarios?filtro=admins-movia` com o chip ligado; o grupo Plataforma tem só Clientes e Perfis.
+4. No "⋯" do Júlio, "Tornar admin Movia" e confirme: aparece a linha de admin Movia dele, e a da HML continua. Na linha de admin dele, "Retirar admin Movia".
+5. "Novo usuário" com a caixa "Admin Movia (acesso a todos os clientes)": a seção de clientes fica desabilitada com a dica, e o modal mostra a senha provisória.
+6. Dê à Patrícia acesso à Expresso Vale Sereno (Editar › marque a EVS) e, na linha da EVS, "Desativar acesso" com motivo: só a linha da EVS fica "Desativado".
+7. Entre como Marcela: a lista é a de antes (só a HML, sem coluna Cliente, sem "Admins Movia" e sem a caixa no "Novo usuário").
+
+**Testes por CA:**
+- CA-1: `UsuariosDeTodosOsClientesComOSeedTest.ca1_…` (403 para o Sr. Lessa e o Júlio, 200 para a Marcela e a Equipe Movia) e `usuarios-050c.spec.ts` ("CA-1": menu e "Acesso não autorizado").
+- CA-2: `UsuariosDeTodosOsClientesComOSeedTest.ca2_…` (6 pessoas, só a HML, nada da EVS nem de admin Movia, mesmo com a Patrícia na EVS) e `usuarios-050c.spec.ts` ("CA-2").
+- CA-3: `UsuariosDeTodosOsClientesComOSeedTest.ca3_…` e `usuarios-050c.spec.ts` ("CA-3": coluna Cliente, ordem Nome e Cliente, filtro EVS).
+- CA-4: `usuarios-050c.spec.ts` (chip, `?filtro=admins-movia` e o redirecionamento de `/plataforma/admins`), `casca.spec.ts` ("046 e 050c CA-4": o grupo Plataforma sem "Admins do sistema"), `menu-050a.spec.ts` e o e2e `plataforma.spec.ts` ("050c CA-4").
+- CA-5: `UsuariosDeTodosOsClientesComOSeedTest.ca5_…` (conta nova com a marca, sem vínculo, senha provisória e entrada com todos os clientes ativos) e `usuarios-050c.spec.ts` ("CA-5": caixa, seção desabilitada e o pedido).
+- CA-6: `UsuariosDeTodosOsClientesComOSeedTest.ca6_ca12_…` e `ca6_soOAdminMoviaTornaERetira`, e `usuarios-050c.spec.ts` ("CA-6": tornar, retirar e a própria linha sem "⋯"); `AdminsEUsuariosDoClienteTest` (retirar a própria marca: 422).
+- CA-7: `UsuariosDeTodosOsClientesComOSeedTest.ca7_…` e `usuarios-050c.spec.ts` ("CA-7").
+- CA-8: `UsuariosDeTodosOsClientesComOSeedTest.ca8_rn8_…` (desativar, histórico da EVS com "Equipe Movia", reativar e editar no cliente da linha) e `ca8_marcelaNaoAgeEmOutroCliente`, e `usuarios-050c.spec.ts` ("CA-8": `?empresa=` da EVS e o nome dela no modal).
+- CA-9: `UsuariosDeTodosOsClientesComOSeedTest.ca9_…`, `AdminDoSistemaTest`, `PermissoesComOSeedTest` e o e2e `entrar.spec.ts`.
+- CA-10: `usuarios-050c.spec.ts` ("CA-10": cliente sem ninguém, filtro sem resultado e erro com "Tentar de novo"); `ca3_…` confere que a CNV não tem linhas.
+- CA-11: `UsuariosEntreClientesIsolamentoTest.ca11_…` (lista só de B; painel, histórico, editar, desativar, reativar e nova senha de quem é de A, com e sem `?empresa=`, recebem 403 ou 404, e nada muda).
+- CA-12: `UsuariosDeTodosOsClientesComOSeedTest.ca6_ca12_…` (as duas entradas em `admin_do_sistema_registro`, com o autor e o instante).
+- A matriz do `MatrizDeAcessoTest` ganhou `POST /api/plataforma/admins/{id}/tornar`, só para o admin Movia.
+
+**Decisões:**
+- [DECISÃO] As rotas por pessoa de Usuários aceitam `?empresa=` (o cliente da linha). Sem ele, ou com o da sessão, tudo é como antes; com outro cliente, só o admin Movia, e só num cliente ativo (`TrocaDeEmpresa`), com o histórico e o fim das sessões naquele cliente. O Administrador recebe 403.
+- [DECISÃO] "Ativos e inativos" da RN-4 são os clientes: o admin Movia vê também os acessos de um cliente inativo (lidos no contexto dele, só leitura), com a nota "Cliente inativo" e sem as ações de acesso; "Tornar admin Movia" continua, porque é da conta.
+- [DECISÃO] Contas desativadas ficam fora da lista, também nas linhas de admin Movia, como na 008.
+- [DECISÃO] A linha de admin Movia só tem "Retirar admin Movia" (não na própria). Editar, desativar e gerar senha continuam nas linhas de acesso da pessoa.
+- [DECISÃO] "Tornar admin Movia" usa a rota nova `POST /api/plataforma/admins/{id}/tornar`; "Novo usuário" com a caixa usa `POST /api/usuarios` com `adminMovia: true` (o mesmo serviço da 046). As rotas antigas da 046 continuam, só para o admin Movia.
+- [DECISÃO] O total passa a "N acessos" também para o Administrador, e o chip "Perfil" passa a "Perfis" (RN-5).
+- [HIPÓTESE] Textos da confirmação ("Tornar Júlio Ramos admin Movia?", "Retirar Bruno Teles de admin Movia?") e o aviso da conta existente que ganha a marca.
+- A tela Plataforma › Admins do sistema foi removida; o endereço leva a Usuários.
+
+**Débitos técnicos:**
+- Os débitos da 050a e da 050b sobre a ficha do cliente (um perfil só) e o botão "Importar planilha" não caem nesta demanda (a seção de usuários do cadastro do cliente está fora do escopo) e continuam.
+- A lista do admin Movia lê cliente a cliente (uma consulta por cliente). Com muitos clientes, vale paginar no servidor.
 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Subida para a main a pedido dela em 28/10/2026, antes da rodada final de e2e do dev; validação completa pendente.

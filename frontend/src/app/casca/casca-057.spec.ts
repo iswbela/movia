@@ -24,7 +24,7 @@ function sessao(nome: string, codigo: string, rotulo: string, adminDoSistema = f
 }
 
 const DIRETOR = sessao('Sr. Lessa', 'diretor', 'Diretor');
-const EQUIPE_MOVIA = sessao('Equipe Movia', 'administrador', 'Admin do sistema', true);
+const EQUIPE_MOVIA = sessao('Equipe Movia', 'administrador', 'Admin Movia', true);
 
 /** Demanda 057: submenus em painel flutuante e respiro do logo. */
 describe('Casca 057: painel flutuante do grupo', () => {
@@ -155,7 +155,7 @@ describe('Casca 057: painel flutuante do grupo', () => {
     expect(grupo('Operação').getAttribute('aria-expanded')).toBe('false');
     expect(grupo('Plataforma').getAttribute('aria-expanded')).toBe('true');
     expect(painel().querySelector('.titulo-do-painel')!.textContent!.trim()).toBe('Plataforma');
-    expect(subitens().map((e) => e.textContent!.trim())).toEqual(['Clientes', 'Perfis', 'Admins do sistema']);
+    expect(subitens().map((e) => e.textContent!.trim())).toEqual(['Clientes', 'Perfis']);
     expect(tela.querySelectorAll('#painel-do-grupo').length).toBe(1);
   });
 

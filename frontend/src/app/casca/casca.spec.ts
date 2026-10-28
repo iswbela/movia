@@ -242,7 +242,7 @@ describe('Casca do sistema', () => {
     expect(menuDoAcesso(acessoDoMenu('manutencao')).some((i) => i.separadorAntes)).toBe(false);
   });
 
-  it('046: o grupo Plataforma (Clientes e Admins do sistema) só aparece para o admin do sistema', () => {
+  it('046 e 050c CA-4: o grupo Plataforma (Clientes e Perfis, sem "Admins do sistema") só aparece para o admin Movia', () => {
     const rotulos = (adminDoSistema: boolean) =>
       menuDoAcesso(acessoDoMenu('administrador', adminDoSistema), MENU).map((i) => i.rotulo);
     expect(rotulos(false)).not.toContain('Plataforma');
@@ -250,7 +250,6 @@ describe('Casca do sistema', () => {
     expect(plataforma.filhos!.map((f) => [f.rotulo, f.rota])).toEqual([
       ['Clientes', '/plataforma/clientes'],
       ['Perfis', '/plataforma/perfis'],
-      ['Admins do sistema', '/plataforma/admins'],
     ]);
     // O admin da empresa continua sem o grupo, mesmo com Configurações.
     expect(rotulos(false)).toContain('Configurações');
@@ -495,7 +494,7 @@ describe('Casca do sistema', () => {
     });
 
     it('RN-1: o admin do sistema (sem vínculo) não vê o interruptor', async () => {
-      await montar(sessao('Equipe Movia', 'administrador', 'Admin do sistema'));
+      await montar(sessao('Equipe Movia', 'administrador', 'Admin Movia'));
       await abrirMenu();
       http.expectOne(ESCOLHA).flush({ ligado: false, disponivel: false });
       await atualizar();

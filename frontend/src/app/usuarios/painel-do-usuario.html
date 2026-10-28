@@ -5,6 +5,13 @@
   </header>
 
   <div class="corpo">
+    @if (escolheEmpresas()) {
+      <!-- Só o admin Movia (050c, RN-6). -->
+      <label class="caixa-admin-movia">
+        <input type="checkbox" [checked]="adminMovia()" (change)="marcouAdminMovia($event)" />
+        Admin Movia (acesso a todos os clientes)
+      </label>
+    }
     <label class="campo">
       Nome
       <input
@@ -37,8 +44,11 @@
       }
     </label>
 
-    <fieldset class="empresas">
+    <fieldset class="empresas" [disabled]="adminMovia()" [class.desabilitada]="adminMovia()">
       <legend>Acesso às empresas</legend>
+      @if (adminMovia()) {
+        <p class="dica-admin-movia">O admin Movia acessa todos os clientes, sem vínculo.</p>
+      }
       @if (carregando()) {
         <div class="linha-esqueleto" aria-busy="true" aria-label="Carregando as empresas"></div>
       } @else if (falhaAoCarregar()) {
@@ -84,7 +94,10 @@
                   [attr.aria-invalid]="!!erroDe('acesso.' + empresa.id)"
                 >
                   @for (p of perfis(); track p.codigo) {
-                    <label class="opcao-de-perfil" [class.desabilitada]="bloqueado(perfilDe(empresa.id), p)">
+                    <label
+                      class="opcao-de-perfil"
+                      [class.desabilitada]="bloqueado(perfilDe(empresa.id), p)"
+                    >
                       <input
                         type="checkbox"
                         [attr.aria-label]="p.nome + ' em ' + empresa.nome"

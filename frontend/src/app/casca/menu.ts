@@ -112,7 +112,7 @@ export const MENU: readonly ItemDoMenu[] = [
     rota: '/configuracoes',
     soAdministrador: true,
   },
-  // Só o admin do sistema (046): os clientes do Movia e quem mais tem a marca.
+  // Só o admin Movia (046): os clientes do Movia e os perfis. Os admins Movia ficam em Usuários (050c, RN-9).
   {
     rotulo: 'Plataforma',
     icone: 'plataforma',
@@ -122,7 +122,6 @@ export const MENU: readonly ItemDoMenu[] = [
       { rotulo: 'Clientes', rota: '/plataforma/clientes' },
       // Perfis e permissões do conjunto padrão (050b, RN-1): depois de Clientes.
       { rotulo: 'Perfis', rota: '/plataforma/perfis' },
-      { rotulo: 'Admins do sistema', rota: '/plataforma/admins' },
     ],
   },
 ];

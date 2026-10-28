@@ -39,11 +39,13 @@ export interface PerfilDoCadastro {
 }
 
 /** Os perfis padrão, enquanto a resposta da API não traz a lista (ou sem ela, nos testes antigos). */
-export const PERFIS_PADRAO_DO_CADASTRO: readonly PerfilDoCadastro[] = PERFIS_DO_CADASTRO.map((codigo) => ({
-  codigo,
-  nome: ROTULO_DO_PERFIL[codigo],
-  administrador: codigo === 'administrador',
-}));
+export const PERFIS_PADRAO_DO_CADASTRO: readonly PerfilDoCadastro[] = PERFIS_DO_CADASTRO.map(
+  (codigo) => ({
+    codigo,
+    nome: ROTULO_DO_PERFIL[codigo],
+    administrador: codigo === 'administrador',
+  }),
+);
 
 /** Os perfis marcados numa empresa vão juntos, separados por vírgula ('' = nenhum). */
 export function temPerfil(marcados: string, codigo: string): boolean {
@@ -88,6 +90,49 @@ export interface PessoaDaEmpresa {
   desativadoEm: string | null;
   /** "Desativar acesso" e a troca de perfil: não na própria linha (010, RN-9). */
   podeDesativar: boolean;
+  /** Uma pessoa num cliente (`acesso`) ou um admin Movia, sem cliente (050c, RN-3 e RN-4). */
+  tipo?: 'acesso' | 'admin_movia';
+  /** O cliente da linha de acesso; nulo na linha de admin Movia ("Todos os clientes"). */
+  cliente?: ClienteDaLinha | null;
+  /** "Tornar admin Movia" no "⋯" (050c, RN-7): só para o admin Movia. */
+  tornarAdminMovia?: boolean;
+  /** "Retirar admin Movia" na linha de admin Movia, não na própria (050c, RN-7). */
+  retirarAdminMovia?: boolean;
+}
+
+/** O cliente de uma linha de acesso (050c, RN-3). */
+export interface ClienteDaLinha {
+  id: string;
+  codigo: string;
+  nome: string;
+  /** Cliente inativo: a linha só aparece, sem ações (050c, RN-4). */
+  ativo: boolean;
+}
+
+/** Rótulo da marca de admin do sistema na interface (050c, RN-2). */
+export const ADMIN_MOVIA = 'Admin Movia';
+
+/** É a linha de um admin Movia (050c, RN-4). */
+export function linhaDeAdminMovia(p: PessoaDaEmpresa): boolean {
+  return p.tipo === 'admin_movia';
+}
+
+/** Chave da linha: a mesma pessoa aparece uma vez por cliente e uma como admin Movia (050c, RN-3). */
+export function chaveDaLinha(p: PessoaDaEmpresa): string {
+  return `${p.id}:${linhaDeAdminMovia(p) ? 'admin-movia' : (p.cliente?.id ?? '')}`;
+}
+
+/**
+ * O cliente em que as ações da linha valem (050c, RN-8): o da linha quando não é o da sessão (só o admin Movia
+ * vê linhas de outro cliente); senão, nada, e a API usa o da sessão.
+ */
+export function empresaDaLinha(p: PessoaDaEmpresa, empresaDaSessao?: string | null): string | null {
+  return p.cliente && p.cliente.id !== empresaDaSessao ? p.cliente.id : null;
+}
+
+/** O cliente em que as ações da linha valem (050c, RN-8): sem cliente, o da sessão. */
+function naEmpresa(empresa?: string | null): { params?: { empresa: string } } {
+  return empresa ? { params: { empresa } } : {};
 }
 
 /** Dica do e-mail só para leitura e título do 422 da API (010, RN-5 e RN-10). */
@@ -185,6 +230,8 @@ export interface PedidoDeCadastro {
   nome: string;
   email: string;
   acessos: { empresaId: string; perfil: string; perfis?: string[] }[];
+  /** A caixa "Admin Movia" (050c, RN-6); a API só aceita do admin Movia. */
+  adminMovia?: boolean;
 }
 
 export interface ResultadoDoCadastro {
@@ -195,6 +242,8 @@ export interface ResultadoDoCadastro {
   acessos: { empresaId: string; codigo: string; nome: string; perfil: CodigoDoPerfil }[];
   /** Só para conta nova, e só nesta resposta (RN-15). */
   senhaProvisoria: string | null;
+  /** A pessoa recebeu a marca de admin Movia, sem vínculo (050c, RN-6). */
+  adminMovia?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -213,30 +262,54 @@ export class UsuariosService {
     return this.http.post<ResultadoDoCadastro>('/api/usuarios', pedido);
   }
 
-  gerarSenhaProvisoria(id: string): Observable<NovaSenhaProvisoria> {
-    return this.http.post<NovaSenhaProvisoria>(`/api/usuarios/${id}/senha-provisoria`, {});
+  // As ações por pessoa valem no cliente da linha (050c, RN-8): `empresa` vazio é o cliente da sessão.
+
+  gerarSenhaProvisoria(id: string, empresa?: string | null): Observable<NovaSenhaProvisoria> {
+    return this.http.post<NovaSenhaProvisoria>(
+      `/api/usuarios/${id}/senha-provisoria`,
+      {},
+      naEmpresa(empresa),
+    );
   }
 
-  painel(id: string): Observable<PainelDeEdicao> {
-    return this.http.get<PainelDeEdicao>(`/api/usuarios/${id}`);
+  painel(id: string, empresa?: string | null): Observable<PainelDeEdicao> {
+    return this.http.get<PainelDeEdicao>(`/api/usuarios/${id}`, naEmpresa(empresa));
   }
 
-  editar(id: string, pedido: PedidoDeEdicao): Observable<ResultadoDaEdicao> {
-    return this.http.put<ResultadoDaEdicao>(`/api/usuarios/${id}`, pedido);
+  editar(
+    id: string,
+    pedido: PedidoDeEdicao,
+    empresa?: string | null,
+  ): Observable<ResultadoDaEdicao> {
+    return this.http.put<ResultadoDaEdicao>(`/api/usuarios/${id}`, pedido, naEmpresa(empresa));
   }
 
-  desativar(id: string, motivo: string): Observable<{ nome: string }> {
-    return this.http.post<{ nome: string }>(`/api/usuarios/${id}/desativar`, { motivo });
+  desativar(id: string, motivo: string, empresa?: string | null): Observable<{ nome: string }> {
+    return this.http.post<{ nome: string }>(
+      `/api/usuarios/${id}/desativar`,
+      { motivo },
+      naEmpresa(empresa),
+    );
   }
 
-  reativar(id: string): Observable<{ nome: string }> {
-    return this.http.post<{ nome: string }>(`/api/usuarios/${id}/reativar`, {});
+  reativar(id: string, empresa?: string | null): Observable<{ nome: string }> {
+    return this.http.post<{ nome: string }>(`/api/usuarios/${id}/reativar`, {}, naEmpresa(empresa));
   }
 
-  historico(id: string, pagina: number): Observable<PaginaDoHistorico> {
+  historico(id: string, pagina: number, empresa?: string | null): Observable<PaginaDoHistorico> {
     return this.http.get<PaginaDoHistorico>(`/api/usuarios/${id}/historico`, {
-      params: { pagina },
+      params: empresa ? { pagina, empresa } : { pagina },
     });
+  }
+
+  /** "Tornar admin Movia" (050c, RN-7): só o admin Movia. */
+  tornarAdminMovia(id: string): Observable<{ nome: string }> {
+    return this.http.post<{ nome: string }>(`/api/plataforma/admins/${id}/tornar`, {});
+  }
+
+  /** "Retirar admin Movia" (050c, RN-7): nunca a própria marca. */
+  retirarAdminMovia(id: string): Observable<{ nome: string }> {
+    return this.http.post<{ nome: string }>(`/api/plataforma/admins/${id}/retirar`, {});
   }
 }
 
@@ -251,13 +324,19 @@ const EVENTOS: Record<string, string> = {
 };
 
 /** "Tráfego" ou, com vários, "Tráfego · Manutenção" (050b, RN-12); os códigos vêm separados por vírgula. */
-export function rotuloDosPerfis(codigos: string | null | undefined, perfis?: readonly PerfilDoCadastro[]): string {
+export function rotuloDosPerfis(
+  codigos: string | null | undefined,
+  perfis?: readonly PerfilDoCadastro[],
+): string {
   if (!codigos) {
     return '—';
   }
   return codigos
     .split(',')
-    .map((c) => perfis?.find((p) => p.codigo === c)?.nome ?? ROTULO_DO_PERFIL[c as CodigoDoPerfil] ?? c)
+    .map(
+      (c) =>
+        perfis?.find((p) => p.codigo === c)?.nome ?? ROTULO_DO_PERFIL[c as CodigoDoPerfil] ?? c,
+    )
     .join(' · ');
 }
 

@@ -17,6 +17,10 @@ import { ROTULO_DO_PERFIL, ResultadoDoCadastro } from './usuarios';
         <span>{{ resultado.email }}</span>
       </p>
       <ul class="acessos">
+        @if (resultado.adminMovia) {
+          <!-- 050c, RN-6: sem vínculo, com acesso a todos os clientes. -->
+          <li>Admin Movia · todos os clientes</li>
+        }
         @for (a of resultado.acessos; track a.empresaId) {
           <li>{{ a.codigo }} · {{ a.nome }} — {{ rotuloDoPerfil[a.perfil] }}</li>
         }

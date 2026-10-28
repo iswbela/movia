@@ -22,9 +22,11 @@ import br.com.movia.empresas.UsuarioLogado;
 @Service
 class ServicoDeAdmins {
 
-	static final String JA_E_ADMIN = "Este e-mail já é admin do sistema.";
+	static final String JA_E_ADMIN = "Este e-mail já é admin Movia.";
 	static final String CONTA_DESATIVADA = "Este e-mail é de uma conta desativada. Fale com o suporte Movia.";
-	static final String PROPRIA_MARCA = "Você não pode retirar a sua própria marca de admin do sistema.";
+	/** 050c, CA-6: retirar a própria marca é recusado com 422. */
+	static final String PROPRIA_MARCA = "Você não pode retirar a sua própria marca de admin Movia.";
+	static final String JA_TEM_A_MARCA = "Esta pessoa já é admin Movia.";
 
 	/** @param senhaProvisoria só para conta nova, e só nesta resposta (como a RN-15 da 008) */
 	record Resultado(boolean contaNova, String nome, String email, String senhaProvisoria) {
@@ -85,11 +87,36 @@ class ServicoDeAdmins {
 		}
 	}
 
+	/**
+	 * "Tornar admin Movia" numa linha da lista de Usuários (050c, RN-7): dá a marca a quem já tem conta ativa. Os
+	 * vínculos continuam como estavam, e as sessões abertas da pessoa terminam. Devolve o nome.
+	 */
+	String tornar(UUID id) {
+		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
+		if (id.equals(autor)) {
+			throw ProblemaDeUsuarios.invalido(JA_TEM_A_MARCA);
+		}
+		return transacao.execute(s -> {
+			if (!contas.definirAdmin(id, true, autor)) {
+				// Sem conta ativa com este id, ou já com a marca.
+				boolean jaTem = contas.admins().stream().anyMatch(a -> a.id().equals(id));
+				throw jaTem ? ProblemaDeUsuarios.conflito(JA_TEM_A_MARCA) : ProblemaDeUsuarios.usuarioNaoEncontrado();
+			}
+			acessoDasContas.encerrarSessoes(id);
+			return contas.admins()
+				.stream()
+				.filter(a -> a.id().equals(id))
+				.map(ContasJdbc.Admin::nome)
+				.findFirst()
+				.orElseThrow(ProblemaDeUsuarios::usuarioNaoEncontrado);
+		});
+	}
+
 	/** Retira a marca de outra pessoa; as sessões abertas dela terminam na hora. Devolve o nome. */
 	String retirar(UUID id) {
 		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
 		if (id.equals(autor)) {
-			throw ProblemaDeUsuarios.proibido(PROPRIA_MARCA);
+			throw ProblemaDeUsuarios.invalido(PROPRIA_MARCA);
 		}
 		return transacao.execute(s -> {
 			ContasJdbc.Admin admin = contas.admins()
@@ -98,7 +125,7 @@ class ServicoDeAdmins {
 				.findFirst()
 				.orElseThrow(ProblemaDeUsuarios::usuarioNaoEncontrado);
 			if (!contas.definirAdmin(id, false, autor)) {
-				throw ProblemaDeUsuarios.conflito("Esta pessoa já não é admin do sistema.");
+				throw ProblemaDeUsuarios.conflito("Esta pessoa já não é admin Movia.");
 			}
 			acessoDasContas.encerrarSessoes(id);
 			return admin.nome();

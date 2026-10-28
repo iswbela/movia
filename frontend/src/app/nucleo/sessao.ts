@@ -15,7 +15,7 @@ export interface Sessao {
   empresa: OpcaoDeEmpresa | null;
   /**
    * O perfil como antes da 050a: `codigo` é o do primeiro perfil (o do admin do sistema é "administrador"),
-   * `rotulo` é o do topo (os perfis separados por " · ", ou "Admin do sistema"), `acessaGestao` diz se entra na
+   * `rotulo` é o do topo (os perfis separados por " · ", ou "Admin Movia", 050c), `acessaGestao` diz se entra na
    * gestão (Motorista e Cliente não entram).
    */
   perfil: { codigo: string; rotulo: string; acessaGestao: boolean } | null;

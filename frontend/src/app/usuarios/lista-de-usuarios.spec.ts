@@ -141,7 +141,7 @@ describe('Lista de usuários (demanda 008)', () => {
     http.expectNone('/api/usuarios');
   });
 
-  it('CA-3: "6 usuários", em ordem de nome, com o perfil e o selo "você"', async () => {
+  it('CA-3 (050c RN-5): "6 acessos", em ordem de nome, com o perfil e o selo "você"', async () => {
     await montar('administrador');
     http.expectOne('/api/usuarios').flush(LESSA);
     await atualizar();
@@ -149,7 +149,7 @@ describe('Lista de usuários (demanda 008)', () => {
     expect(tela.querySelector('.subtitulo')!.textContent!.trim()).toBe('Usuários');
     expect(texto()).not.toContain('Cadastros');
     expect(tela.querySelector('h1')!.textContent).toBe('Quem acessa o Movia');
-    expect(tela.querySelector('.total')!.textContent).toBe('6 usuários');
+    expect(tela.querySelector('.total')!.textContent).toBe('6 acessos');
     expect(nomes()).toEqual([
       'Edson Pires',
       'Júlio Ramos',
@@ -174,7 +174,7 @@ describe('Lista de usuários (demanda 008)', () => {
     await digitarBusca('PATRICIA');
     expect(nomes()).toEqual(['Patrícia Moura']);
     await digitarBusca('xyz');
-    expect(texto()).toContain('Nenhum usuário com esses filtros');
+    expect(texto()).toContain('Nenhum acesso com esses filtros');
     await digitarBusca('');
 
     (fixture.componentInstance as unknown as { marcar(c: string, v: string[]): void }).marcar(
@@ -183,7 +183,7 @@ describe('Lista de usuários (demanda 008)', () => {
     );
     await atualizar();
     expect(nomes()).toEqual(['Edson Pires', 'Júlio Ramos']);
-    expect(tela.querySelector('.total')!.textContent).toBe('2 usuários de 6');
+    expect(tela.querySelector('.total')!.textContent).toBe('2 acessos de 6');
 
     (fixture.componentInstance as unknown as { limparTudo(): void }).limparTudo();
     await atualizar();
@@ -231,7 +231,7 @@ describe('Lista de usuários (demanda 008)', () => {
       .expectOne('/api/usuarios')
       .flush([...LESSA, { ...LESSA[0], id: 'u9', nome: 'Rafael Toledo', perfil: 'trafego' }]);
     await atualizar();
-    expect(tela.querySelector('.total')!.textContent).toBe('7 usuários');
+    expect(tela.querySelector('.total')!.textContent).toBe('7 acessos');
   });
 
   describe('nova senha provisória (demanda 009)', () => {

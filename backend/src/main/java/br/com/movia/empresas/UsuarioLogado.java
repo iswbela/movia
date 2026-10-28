@@ -66,7 +66,7 @@ public record UsuarioLogado(UUID usuarioId, String nome, EmpresaDaSessao empresa
 		return acesso.administrador();
 	}
 
-	/** "Admin do sistema" para quem tem a marca; senão, os perfis separados por " · " (050a, RN-11). */
+	/** "Admin Movia" para quem tem a marca (050c, RN-2); senão, os perfis separados por " · " (050a, RN-11). */
 	public String rotuloDoPerfil() {
 		return adminDoSistema ? ROTULO_ADMIN_DO_SISTEMA : acesso.rotulo();
 	}

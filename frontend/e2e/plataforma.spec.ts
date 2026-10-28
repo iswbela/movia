@@ -48,7 +48,10 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
   await entrarComoEquipeNaHml(page);
   await page.locator('aside nav').getByRole('button', { name: 'Plataforma' }).click();
   // 057: os subitens ficam no painel flutuante do grupo.
-  await page.locator('#painel-do-grupo').getByRole('link', { name: 'Clientes', exact: true }).click();
+  await page
+    .locator('#painel-do-grupo')
+    .getByRole('link', { name: 'Clientes', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/plataforma\/clientes$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clientes do Movia');
   await expect(page.locator('tbody tr')).toHaveCount(8);
@@ -68,7 +71,9 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
     await expect(page.locator('aside .empresa-nome')).toContainText('Homologação Transportes');
 
     // 035 CA-4: o logo, com prévia antes de salvar; depois, só o logo no menu.
-    await dados.locator('input[type="file"]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
+    await dados
+      .locator('input[type="file"]')
+      .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
     await expect(dados.locator('.logo-previa img')).toBeVisible();
     await salvar(page);
     await expect(page.locator('aside .empresa img.logo-da-empresa')).toBeVisible();
@@ -76,7 +81,9 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
 
     // Remover, com confirmação: volta o selo.
     await dados.getByRole('button', { name: 'Remover logo' }).click();
-    await expect(dados.getByRole('alertdialog')).toContainText('Remover o logo? O menu volta a mostrar a sigla do cliente.');
+    await expect(dados.getByRole('alertdialog')).toContainText(
+      'Remover o logo? O menu volta a mostrar a sigla do cliente.',
+    );
     await dados.getByRole('button', { name: 'Remover', exact: true }).click();
     await salvar(page);
     await expect(page.locator('aside .empresa .selo')).toHaveText('HML');
@@ -84,7 +91,9 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
     // A administradora da HML vê a mudança no histórico das Configurações, feita pela equipe Movia.
     // 056: o histórico é uma seção, com endereço próprio.
     await page.goto('/configuracoes?secao=historico');
-    const historico = page.locator('section.secao', { has: page.getByRole('heading', { name: 'Histórico de alterações' }) });
+    const historico = page.locator('section.secao', {
+      has: page.getByRole('heading', { name: 'Histórico de alterações' }),
+    });
     await expect(historico.locator('.entrada').first()).toContainText('Equipe Movia');
     await expect(historico.locator('.entrada').first()).toContainText('Logo: removido');
   } finally {
@@ -104,13 +113,22 @@ test('046: a equipe Movia muda nome, telefone e logo da HML no cadastro do clien
   }
 });
 
-test('046: a lista de admins do sistema mostra a equipe, sem "Retirar" na própria linha', async ({ page }) => {
+test('050c CA-4: /plataforma/admins abre Usuários com o chip "Admins Movia", e a própria linha não tem "⋯"', async ({
+  page,
+}) => {
   await entrarComoEquipeNaHml(page);
   await page.goto('/plataforma/admins');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Admins do sistema');
+  await expect(page).toHaveURL(/\/usuarios\?filtro=admins-movia$/);
+  await expect(page.getByRole('button', { name: 'Admins Movia', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   const minhaLinha = page.getByRole('row', { name: /Equipe Movia/ });
   await expect(minhaLinha).toContainText('você');
+  await expect(minhaLinha).toContainText('Todos os clientes');
+  await expect(minhaLinha).toContainText('Admin Movia');
   await expect(minhaLinha.getByRole('button')).toHaveCount(0);
+  await expect(page.locator('aside nav')).not.toContainText('Admins do sistema');
 });
 
 test('046: a administradora da empresa não vê a Plataforma, e o endereço mostra "Acesso não autorizado"', async ({
