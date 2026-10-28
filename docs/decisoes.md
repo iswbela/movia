@@ -595,3 +595,4 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - a cota grátis do Neon é de 0,5 GB e 100 CU-horas por mês; se acabar, o banco para até o mês seguinte;
   - os serviços continuam dormindo sem uso, e a conferência de prazos das 04:30 segue sem garantia;
   - revê a consequência da ADR-039 que dizia que levar dados entre bancos exige `BYPASSRLS`.
+- **Atualização (28/10/2026, 059b):** o frontend vai para a Vercel, que nunca dorme. As 750 horas mensais gratuitas do Render ficam só para o backend. O `frontend/vercel.json` encaminha o `/api` ao backend do Render, então o site continua numa origem só. A tela passa a repetir também as respostas da própria hospedagem que não são JSON: o 429 do Render enquanto acorda e o erro da Vercel depois de 30 segundos. Depois de um tempo esgotado, só as leituras se repetem. O plano gratuito da Vercel é para uso não comercial: serve para a demonstração.
