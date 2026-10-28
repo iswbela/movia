@@ -1,7 +1,7 @@
 ---
 id: 051a
 titulo: Transformar a tela Motoristas em Operadores, com cargos cadastráveis e os padrões Motorista e Mecânico
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [013a, 013b, 011b]
 telas: ["Cadastros-Motoristas.dc.html (lista e ficha), que passa a se chamar Operadores", "Painel Novo/Editar do motorista (013b)", "Sem design: modal 'Cargos' no padrão dos modais da 013b"]
@@ -128,3 +128,4 @@ O cliente cadastra mecânicos e outros cargos no mesmo cadastro dos motoristas, 
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+Sem QA, por decisão da Isabela. Verificado pelo dev: `./mvnw verify` completo, lint, testes e build do front, e os e2e das telas tocadas (motoristas, documentos-motorista, casca-038, entrar, inicio, onibus-042, usuarios e celular) na branch atualizada com a `main`; `onibus-042` e `entrar` 004 CA-13 passaram na repetição (instáveis, como na `main`).

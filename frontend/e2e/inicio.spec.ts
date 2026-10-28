@@ -39,7 +39,7 @@ test('o diretor vê o painel completo, e os últimos alertas levam à ação', a
     'Últimos alertas',
     'Viagens de hoje',
     'Frota',
-    'Operadores',
+    'Motoristas',
     'Alertas e ocorrências',
     'Financeiro',
     'O que precisa de atenção',

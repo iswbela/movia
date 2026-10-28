@@ -295,7 +295,7 @@ test('051a CA-2, CA-3, CA-4 e CA-6: a coluna Cargo, e a Marcela cria e exclui um
   await novo.getByRole('button', { name: 'Excluir' }).click();
   await novo.locator('.confirmar').getByRole('button', { name: 'Excluir' }).click();
   await expect(modal.locator('li.cargo', { hasText: nome })).toHaveCount(0);
-  await modal.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await modal.locator('.rodape').getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(modal).toHaveCount(0);
 });
 
