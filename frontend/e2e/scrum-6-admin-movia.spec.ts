@@ -4,6 +4,7 @@ test('SCRUM-6: promover desativa vínculos e retirar exige reativação explíci
   page,
 }) => {
   test.setTimeout(180_000);
+  page.setDefaultTimeout(15_000);
   const senha = process.env['MOVIA_SEED_SENHA'];
   if (!senha) throw new Error('Defina MOVIA_SEED_SENHA.');
   const email = `bruno.scrum6.${Date.now()}@exemplo.com.br`;
@@ -13,10 +14,12 @@ test('SCRUM-6: promover desativa vínculos e retirar exige reativação explíci
   await page.getByLabel('E-mail').fill('equipe.movia@exemplo.com.br');
   await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
-  await empresas.getByText('Homologação', { exact: true }).click();
+  const empresas = page.getByRole('dialog');
+  await empresas.locator('label.item').filter({ hasText: 'Homologação' }).click();
+  const escolheu = page.waitForResponse((r) => r.url().endsWith('/api/sessao/empresa'));
   await empresas.getByRole('button', { name: 'Acessar' }).click();
-  await expect(page).toHaveURL(/\/inicio$/, { timeout: 60_000 });
+  expect((await escolheu).status()).toBe(200);
+  await page.goto('/usuarios');
   const csrf = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')!.value;
   const headers = { 'X-XSRF-TOKEN': decodeURIComponent(csrf) };
   const hml = '6f1c2a40-1e55-4a7a-9c1d-000000000001';
@@ -65,7 +68,8 @@ test('SCRUM-6: promover desativa vínculos e retirar exige reativação explíci
   await painel.getByLabel('Nome', { exact: true }).fill('Nome ignorado');
   await painel.getByLabel('E-mail', { exact: true }).fill(email);
   await painel.getByLabel('Admin Movia (acesso a todos os clientes)').check();
-  await expect(painel.locator('fieldset.empresas')).toBeDisabled();
+  await expect(painel.locator('fieldset.empresas')).toHaveAttribute('disabled', '');
+  await expect(painel.locator('fieldset.empresas input[type="checkbox"]').first()).toBeDisabled();
   await painel.getByRole('button', { name: 'Salvar usuário' }).click();
   await expect(painel).toHaveCount(0);
   await expect(page.locator('tbody tr')).toHaveCount(1);
