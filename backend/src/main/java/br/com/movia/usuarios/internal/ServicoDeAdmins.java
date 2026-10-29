@@ -1,5 +1,6 @@
 package br.com.movia.usuarios.internal;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -10,6 +11,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.movia.auditoria.Operacao;
+import br.com.movia.auditoria.RegistroDeHistorico;
 import br.com.movia.empresas.AcessoDasContas;
 import br.com.movia.empresas.UsuarioLogado;
 
@@ -27,6 +30,7 @@ class ServicoDeAdmins {
 	/** 050c, CA-6: retirar a própria marca é recusado com 422. */
 	static final String PROPRIA_MARCA = "Você não pode retirar a sua própria marca de admin Movia.";
 	static final String JA_TEM_A_MARCA = "Esta pessoa já é admin Movia.";
+	static final String MOTIVO_DOS_VINCULOS = "Usuário tornou-se admin Movia, com acesso a todos os clientes.";
 
 	/** @param senhaProvisoria só para conta nova, e só nesta resposta (como a RN-15 da 008) */
 	record Resultado(boolean contaNova, String nome, String email, String senhaProvisoria) {
@@ -36,13 +40,20 @@ class ServicoDeAdmins {
 	private final PasswordEncoder senhas;
 	private final TransactionTemplate transacao;
 	private final AcessoDasContas acessoDasContas;
+	private final TrocaDeEmpresa outraEmpresa;
+	private final Vinculos vinculos;
+	private final RegistroDeHistorico historico;
 
 	ServicoDeAdmins(ContasJdbc contas, PasswordEncoder senhas, TransactionTemplate transacao,
-			AcessoDasContas acessoDasContas) {
+			AcessoDasContas acessoDasContas, TrocaDeEmpresa outraEmpresa, Vinculos vinculos,
+			RegistroDeHistorico historico) {
 		this.contas = contas;
 		this.senhas = senhas;
 		this.transacao = transacao;
 		this.acessoDasContas = acessoDasContas;
+		this.outraEmpresa = outraEmpresa;
+		this.vinculos = vinculos;
+		this.historico = historico;
 	}
 
 	List<ContasJdbc.Admin> listar() {
@@ -76,6 +87,7 @@ class ServicoDeAdmins {
 				if (!contas.definirAdmin(id, true, autor)) {
 					throw ProblemaDeUsuarios.camposInvalidos(Map.of("email", JA_E_ADMIN));
 				}
+				desativarVinculos(id);
 				acessoDasContas.encerrarSessoes(id);
 				return new Resultado(existente == null, existente == null ? nome : existente.nome(), email, senha);
 			});
@@ -89,7 +101,7 @@ class ServicoDeAdmins {
 
 	/**
 	 * "Tornar admin Movia" numa linha da lista de Usuários (050c, RN-7): dá a marca a quem já tem conta ativa. Os
-	 * vínculos continuam como estavam, e as sessões abertas da pessoa terminam. Devolve o nome.
+	 * vínculos ativos são desativados, e as sessões abertas da pessoa terminam. Devolve o nome.
 	 */
 	String tornar(UUID id) {
 		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
@@ -102,6 +114,7 @@ class ServicoDeAdmins {
 				boolean jaTem = contas.admins().stream().anyMatch(a -> a.id().equals(id));
 				throw jaTem ? ProblemaDeUsuarios.conflito(JA_TEM_A_MARCA) : ProblemaDeUsuarios.usuarioNaoEncontrado();
 			}
+			desativarVinculos(id);
 			acessoDasContas.encerrarSessoes(id);
 			return contas.admins()
 				.stream()
@@ -112,7 +125,18 @@ class ServicoDeAdmins {
 		});
 	}
 
-	/** Retira a marca de outra pessoa; as sessões abertas dela terminam na hora. Devolve o nome. */
+	private void desativarVinculos(UUID id) {
+		outraEmpresa.executarNosVinculosParaAdmin(id, () -> {
+			vinculos.findByUsuarioId(id).filter(Vinculo::isAtivo).ifPresent(v -> {
+				v.desativar(MOTIVO_DOS_VINCULOS, Instant.now());
+				vinculos.flush();
+				historico.registrar(ServicoDeUsuarios.ENTIDADE, id, Operacao.DESATIVACAO, List.of(),
+						Map.of("evento", "tornou_admin_movia"), MOTIVO_DOS_VINCULOS);
+			});
+		});
+	}
+
+	/** Retira a marca sem reativar vínculos; as sessões abertas terminam na hora. Devolve o nome. */
 	String retirar(UUID id) {
 		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
 		if (id.equals(autor)) {

@@ -320,7 +320,11 @@ export class ListaDeUsuarios implements OnInit {
 
   /** As ações de acesso valem num cliente ativo (050c, RN-4 e RN-8). */
   protected acessoEditavel(p: PessoaDaEmpresa): boolean {
-    return !linhaDeAdminMovia(p) && p.cliente?.ativo !== false;
+    return (
+      !linhaDeAdminMovia(p) &&
+      p.cliente?.ativo !== false &&
+      !this.pessoas().some((outra) => outra.id === p.id && linhaDeAdminMovia(outra))
+    );
   }
 
   /** O "⋯" só aparece se a linha tem alguma ação (050c, RN-7). */

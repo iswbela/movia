@@ -28,10 +28,11 @@ export interface DadosDoModalAdminMovia {
       <p class="sub">
         @if (dados.acao === 'tornar') {
           A pessoa passa a acessar todos os clientes, com as permissões do Administrador, e sai do
-          Movia em todos os aparelhos. Os acessos que ela já tem continuam como estão.
+          Movia em todos os aparelhos. Os vínculos ativos com clientes serão desativados.
         } @else {
-          A pessoa deixa de acessar todos os clientes e sai do Movia em todos os aparelhos. Os
-          acessos que ela tem a clientes continuam como estão.
+          A pessoa deixa de acessar todos os clientes e sai do Movia em todos os aparelhos.
+          Os vínculos anteriores continuam desativados. Para acessar um cliente, será preciso reativar
+          o vínculo ou conceder um novo acesso.
         }
       </p>
       @if (falha(); as mensagem) {

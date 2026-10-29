@@ -126,6 +126,14 @@ class ContasJdbc {
 			.single();
 	}
 
+	/** Serializa alterações de vínculos com a promoção da conta (SCRUM-6). */
+	void exigirContaSemMarca(UUID id) {
+		boolean permite = jdbc.sql("select movia.conta_aceita_vinculos(?)").param(id).query(Boolean.class).single();
+		if (!permite) {
+			throw ProblemaDeUsuarios.invalido("Esta conta não aceita vínculos com clientes. Fale com o suporte Movia.");
+		}
+	}
+
 	/** "trafego,manutencao" (V74) vira a lista dos códigos. */
 	private static List<String> codigos(String perfis) {
 		return perfis == null || perfis.isBlank() ? List.of() : List.of(perfis.split(","));

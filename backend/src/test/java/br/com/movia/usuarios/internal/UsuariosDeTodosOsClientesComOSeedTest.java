@@ -79,6 +79,8 @@ class UsuariosDeTodosOsClientesComOSeedTest {
 	@AfterEach
 	void tirarPatriciaDaEvs() throws SQLException {
 		executarComoDono(EVS, "delete from movia.vinculo where usuario_id = '" + PATRICIA + "'");
+		executarComoDono(HML, "update movia.usuario set admin_sistema = false where id = '" + JULIO + "'");
+		executarComoDono(HML, "update movia.vinculo set ativo = true, desativado_em = null, motivo_desativacao = null where usuario_id = '" + JULIO + "'");
 	}
 
 	@Test
@@ -163,7 +165,7 @@ class UsuariosDeTodosOsClientesComOSeedTest {
 	}
 
 	@Test
-	void ca6_ca12_tornarERetirarAdminMovia_encerramAsSessoes_mantemOVinculo_eFicamNoRegistro() throws Exception {
+	void ca6_ca12_tornarERetirarAdminMovia_encerramAsSessoes_desativamOVinculo_eFicamNoRegistro() throws Exception {
 		ClienteDaApi equipe = equipe(IML);
 		ClienteDaApi julio = entrar("julio.ramos@exemplo.com.br", HML);
 		long antes = contarComoDono("select count(*) from movia.admin_do_sistema_registro where usuario_id = '" + JULIO + "'");
@@ -176,12 +178,15 @@ class UsuariosDeTodosOsClientesComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(lista, "$[?(@.tipo == 'admin_movia')].nome")).contains("Júlio Ramos");
 		assertThat(JsonPath.<List<Boolean>>read(lista,
 				"$[?(@.tipo == 'admin_movia' && @.nome == 'Júlio Ramos')].retirarAdminMovia")).containsExactly(true);
-		// Continua com o vínculo da HML, e a linha da HML não oferece mais "Tornar".
+		// SCRUM-6: o vínculo desativado fica guardado; enquanto admin, só aparece a linha global.
 		assertThat(JsonPath.<List<Boolean>>read(lista,
-				"$[?(@.tipo == 'acesso' && @.nome == 'Júlio Ramos')].tornarAdminMovia")).containsExactly(false);
+				"$[?(@.tipo == 'acesso' && @.nome == 'Júlio Ramos')].tornarAdminMovia")).isEmpty();
 		assertThat(JsonPath.<List<Boolean>>read(lista, "$[?(@.tipo == 'acesso' && @.nome == 'Júlio Ramos')].ativo"))
-			.containsExactly(true);
+			.isEmpty();
 		assertThat(enviar(equipe, post("/api/plataforma/admins/" + JULIO + "/tornar"), "{}").getStatus()).isEqualTo(409);
+		assertThat(contarNo(HML, "select count(*) from movia.historico where registro_id = '" + JULIO
+				+ "' and operacao = 'desativacao' and motivo = '" + ServicoDeAdmins.MOTIVO_DOS_VINCULOS + "'"))
+			.isEqualTo(1);
 
 		ClienteDaApi julioAdmin = entrar("julio.ramos@exemplo.com.br", HML);
 		MockHttpServletResponse retirou = enviar(equipe, post("/api/plataforma/admins/" + JULIO + "/retirar"), "{}");
@@ -191,6 +196,8 @@ class UsuariosDeTodosOsClientesComOSeedTest {
 		assertThat(JsonPath.<List<String>>read(depois, "$[?(@.tipo == 'admin_movia')].nome")).doesNotContain("Júlio Ramos");
 		assertThat(JsonPath.<List<String>>read(depois, "$[?(@.tipo == 'acesso' && @.nome == 'Júlio Ramos')].cliente.id"))
 			.containsExactly(HML);
+		assertThat(JsonPath.<List<Boolean>>read(depois, "$[?(@.tipo == 'acesso' && @.nome == 'Júlio Ramos')].ativo"))
+			.containsExactly(false);
 
 		// A própria marca: 422.
 		MockHttpServletResponse propria = enviar(equipe, post("/api/plataforma/admins/" + EQUIPE + "/retirar"), "{}");

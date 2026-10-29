@@ -266,6 +266,7 @@ describe('Usuários de todos os clientes e admins Movia (demanda 050c)', () => {
     await estabilizar(fixture);
     const modal = document.querySelector<HTMLElement>('mv-modal-admin-movia')!;
     expect(texto(modal)).toContain('Tornar Júlio Ramos admin Movia?');
+    expect(texto(modal)).toContain('Os vínculos ativos com clientes serão desativados.');
     botao(modal, 'Tornar admin Movia')!.click();
     await estabilizar(fixture);
     http
@@ -288,6 +289,7 @@ describe('Usuários de todos os clientes e admins Movia (demanda 050c)', () => {
     await estabilizar(fixture);
     const modal = document.querySelector<HTMLElement>('mv-modal-admin-movia')!;
     expect(texto(modal)).toContain('Retirar Bruno Teles de admin Movia?');
+    expect(texto(modal)).toContain('Os vínculos anteriores continuam desativados.');
     botao(modal, 'Retirar admin Movia')!.click();
     await estabilizar(fixture);
     http
@@ -297,6 +299,22 @@ describe('Usuários de todos os clientes e admins Movia (demanda 050c)', () => {
     await new Promise((r) => setTimeout(r));
     http.expectOne('/api/usuarios').flush(TODOS.filter((p) => p.id !== 'u9'));
     await estabilizar(fixture);
+  });
+
+  it('SCRUM-6: o vínculo anterior de um admin Movia não oferece edição nem reativação', async () => {
+    await montar('equipe');
+    await responder([
+      ...TODOS,
+      acesso('u9', 'Bruno Teles', 'trafego', HML, {
+        ativo: false,
+        tornarAdminMovia: false,
+        desativadoEm: '2026-10-29T12:00:00Z',
+      }),
+    ]);
+    await marcar('situacao', ['desativado']);
+    const linha = linhaDe('Bruno Teles', 'Homologação');
+    expect(linha.querySelector('button.mais')).toBeNull();
+    expect(linha.hasAttribute('tabindex')).toBe(false);
   });
 
   it('CA-8: desativar a Patrícia na EVS vale no cliente da linha', async () => {

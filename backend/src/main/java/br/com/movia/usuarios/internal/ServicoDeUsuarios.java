@@ -301,6 +301,7 @@ class ServicoDeUsuarios {
 				.camposInvalidos(Map.of("email", "Este e-mail é de uma conta desativada. Fale com o suporte Movia."));
 		}
 		if (existente != null) {
+			contas.exigirContaSemMarca(existente.id());
 			// Só olha as empresas marcadas, que quem cadastra administra: nada revela as outras (RN-14).
 			Map<String, String> erros = new LinkedHashMap<>();
 			for (Acesso acesso : acessos) {
