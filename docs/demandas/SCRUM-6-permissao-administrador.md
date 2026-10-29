@@ -1,7 +1,7 @@
 ---
 id: SCRUM-6
 titulo: Desativar vínculos anteriores ao tornar admin Movia
-status: em_revisao
+status: concluida
 criada_em: 2026-10-29
 ---
 

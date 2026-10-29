@@ -25,8 +25,10 @@ Data: 29/10/2026. Branch: `codex/scrum-6-admin-movia`.
 
 ## Verificação completa do backend
 
-Em andamento: 52 classes concluídas com sucesso no primeiro grupo; as 131 restantes divididas em três contêineres isolados. O manifesto e os relatórios locais conferem a cobertura de todas as 183 classes, sem exclusões.
+Concluída: **1.161 testes de todas as 183 classes**, sem falhas, erros ou testes ignorados. As primeiras 52 classes foram preservadas do primeiro grupo; as 131 restantes passaram em três contêineres isolados. A conferência dos relatórios XML contra o manifesto de todas as classes confirmou ausência de classes faltantes, inesperadas ou duplicadas. Os três grupos terminaram com `BUILD SUCCESS`, incluindo o empacotamento do backend.
+
+O isolamento entre empresas, a auditoria e as fronteiras entre módulos passaram. A prévia da Vercel também foi implantada com sucesso. Nenhum workflow do GitHub Actions foi executado.
 
 ## Resultado
 
-Critérios da SCRUM-6 aprovados. Aguardando o encerramento da verificação completa antes do merge.
+**Aprovada.** Critérios da SCRUM-6 e verificações completas aprovados. PR: https://github.com/iswbela/movia/pull/125. O pedido da tarefa autoriza o merge em `main`, que aciona a implantação automática.
