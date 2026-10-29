@@ -191,6 +191,7 @@ class EdicaoDeUsuarios {
 
 	private ResultadoDaEdicao gravar(UsuarioLogado quem, UUID id, Edicao edicao) {
 		ContasJdbc.Pessoa pessoa = pessoaDaEmpresa(id);
+		contas.exigirContaSemMarca(id);
 		if (!pessoa.vinculoAtivo()) {
 			throw ProblemaDeUsuarios.conflito(REATIVE_ANTES);
 		}
@@ -365,6 +366,7 @@ class EdicaoDeUsuarios {
 	String reativar(UUID id, UUID empresa) {
 		return transacao.execute(s -> outraEmpresa.naEmpresaDaLinha(empresa, () -> {
 			ContasJdbc.Pessoa pessoa = contas.daEmpresa(id).orElseThrow(ProblemaDeUsuarios::usuarioNaoEncontrado);
+			contas.exigirContaSemMarca(id);
 			if (!pessoa.contaAtiva()) {
 				throw ProblemaDeUsuarios.invalido(CONTA_DESATIVADA);
 			}

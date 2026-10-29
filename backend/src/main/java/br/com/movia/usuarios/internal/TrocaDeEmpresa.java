@@ -131,6 +131,19 @@ class TrocaDeEmpresa {
 		}
 	}
 
+	/** SCRUM-6: desativação administrativa também nos clientes inativos, sempre com RLS. */
+	void executarNosVinculosParaAdmin(UUID conta, Runnable acao) {
+		exigirTransacao();
+		UsuarioLogado.atual().filter(UsuarioLogado::adminDoSistema)
+			.orElseThrow(() -> new AccessDeniedException("Só o admin Movia altera estes vínculos"));
+		for (UUID empresa : contas.empresasComVinculo(conta)) {
+			trocar(empresa, () -> {
+				acao.run();
+				return null;
+			});
+		}
+	}
+
 	private <T> T trocar(UUID empresa, Supplier<T> acao) {
 		UUID anterior = EmpresaContexto.atual().orElse(null);
 		em.flush();

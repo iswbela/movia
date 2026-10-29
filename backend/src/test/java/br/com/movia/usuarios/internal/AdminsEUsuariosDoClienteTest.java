@@ -124,10 +124,41 @@ class AdminsEUsuariosDoClienteTest extends TesteIntegrado {
 		assertThat(comMarca.sessao().getStatus()).isEqualTo(401);
 		assertThat(chamar(equipe, post("/api/plataforma/admins/" + marcela + "/retirar"), null).getStatus())
 			.isEqualTo(404);
-		// Sem a marca, ela volta ao perfil do vínculo.
+		// SCRUM-6: sem a marca, os vínculos anteriores continuam desativados.
 		ClienteDaApi semMarca = new ClienteDaApi(mvc);
-		assertThat(semMarca.entrar(email("marcela"), SENHA, false).getStatus()).isEqualTo(200);
-		assertThat(json(semMarca.sessao(), "$.perfil.rotulo")).isEqualTo("Diretor");
+		assertThat(semMarca.entrar(email("marcela"), SENHA, false).getStatus()).isEqualTo(403);
+		assertThat(BancoComoDono.vinculosDe(marcela)).containsExactly(empresa + ":diretor:false");
+	}
+
+	@Test
+	void scrum6_checkboxDesativaTodosOsVinculos_eImpedeNovosAcessosEnquantoAdmin() throws Exception {
+		UUID outra = BancoComoDono.criarEmpresa(true);
+		UUID inativa = BancoComoDono.criarEmpresa(false);
+		UUID pessoa = BancoComoDono.criarUsuario("Pessoa dos clientes", email("pessoa"), SENHA, true);
+		BancoComoDono.vincular(empresa, pessoa, "trafego", true);
+		BancoComoDono.vincular(outra, pessoa, "diretor", true);
+		BancoComoDono.vincular(inativa, pessoa, "manutencao", true);
+		String hash = BancoComoDono.hashDaSenha(pessoa);
+		MockHttpServletResponse promoveu = chamar(equipe, post("/api/usuarios"), """
+				{"nome":"Outro nome", "email":"%s", "adminMovia":true, "acessos":[]}
+				""".formatted(email("pessoa")));
+		assertThat(promoveu.getStatus()).as(json(promoveu, "$")).isEqualTo(201);
+		assertThat(BancoComoDono.vinculosDe(pessoa)).containsExactlyInAnyOrder(
+				empresa + ":trafego:false", outra + ":diretor:false", inativa + ":manutencao:false");
+		assertThat(BancoComoDono.hashDaSenha(pessoa)).isEqualTo(hash);
+		assertThat(json(promoveu, "$.nome")).isEqualTo("Pessoa dos clientes");
+		ClienteDaApi admin = entrarNa(outra, "pessoa", SENHA);
+		assertThat(json(admin.sessao(), "$.perfil.rotulo")).isEqualTo("Admin Movia");
+		assertThat(chamar(equipe, post("/api/usuarios/" + pessoa + "/reativar"), null).getStatus()).isEqualTo(404);
+		UUID novoCliente = BancoComoDono.criarEmpresa(true);
+		assertThat(chamar(equipe, post("/api/plataforma/clientes/" + novoCliente + "/usuarios"),
+				"{\"nome\":\"Pessoa\",\"email\":\"%s\",\"perfil\":\"diretor\"}".formatted(email("pessoa")))
+			.getStatus()).isEqualTo(422);
+		assertThat(chamar(equipe, post("/api/plataforma/admins/" + pessoa + "/retirar"), null).getStatus()).isEqualTo(200);
+		assertThat(admin.sessao().getStatus()).isEqualTo(401);
+		assertThat(BancoComoDono.vinculosDe(pessoa)).allMatch(v -> v.endsWith(":false"));
+		assertThat(chamar(equipe, post("/api/usuarios/" + pessoa + "/reativar"), null).getStatus()).isEqualTo(200);
+		assertThat(json(entrarNa(empresa, "pessoa", SENHA).sessao(), "$.perfil.rotulo")).isEqualTo("Tráfego");
 	}
 
 	@Test
