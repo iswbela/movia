@@ -18,6 +18,7 @@ Data: 29/10/2026. Branch: `codex/scrum-6-admin-movia`.
 - Frontend: lint, 1.412 testes e build de produção aprovados; após acrescentar a regressão, os 14 testes da tela Usuários passaram.
 - Backend: 47 testes das cinco classes de usuários aprovados, sem falhas, erros ou testes ignorados. Inclui edição/desativação/reativação, API, marca de admin, auditoria, sessões e isolamento entre clientes.
 - Chrome: `scrum-6-admin-movia.spec.ts` aprovado contra a aplicação local, com banco e armazenamento descartáveis.
+- Reprodução do fluxo: com o ambiente local do README no ar, executar `npm run e2e -- e2e/scrum-6-admin-movia.spec.ts` em `frontend/`, definindo `MOVIA_SEED_SENHA`.
 - Migração V79 aplicada em PostgreSQL real, com RLS ativo e a aplicação sem privilégios de dono.
 - Nenhum teste desabilitado encontrado; `git diff --check` aprovado.
 - GitHub Actions não foi utilizado.
