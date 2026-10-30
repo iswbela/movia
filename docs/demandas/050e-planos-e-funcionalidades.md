@@ -1,7 +1,7 @@
 ---
 id: 050e
 titulo: Cadastrar os planos com as funcionalidades liberadas e limitar o acesso de cada cliente ao plano dele
-status: pronta
+status: em_desenvolvimento
 prioridade: MVP
 depende_de: [050a, 050b, 050d]
 telas: ["Sem design: Plataforma › Planos (lista e painel no padrão de Plataforma › Perfis, 050b)", "Plataforma › Clientes (046, 050d): coluna e filtro Plano; campo Plano no cadastro"]
@@ -122,6 +122,12 @@ O admin Movia cadastra os planos (preço de referência, mínimo de ônibus, fun
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (V80, migração nova):** tabelas da plataforma, sem `empresa_id` (como `usuario` e `admin_do_sistema_registro`): `funcionalidade` (código fixo, nome exibido, descrição, ordem), `plano` (nome, preço por ônibus `numeric(14,2)`, mínimo de ônibus, principal, situação, observações, versão), `plano_funcionalidade` e `plataforma_registro` (quem, quando, antes → depois dos planos e das funcionalidades). A aplicação só lê as três primeiras; gravar passa por funções privilegiadas que conferem de novo que o autor é admin do sistema (`gravar_plano`, `gravar_funcionalidade`, `definir_plano_da_empresa`) e gravam o registro. `empresa.plano_id` obrigatório: carga da RN-9, clientes existentes no Completo (RN-11), gatilho que dá o plano principal à empresa criada sem plano. `clientes_por_plano()` conta os clientes de cada plano sem abrir o RLS da empresa.
+- **Backend `empresas`:** `Funcionalidade` ganha Início e o código; `PlanosDoMovia` (API pública: ler e gravar planos e funcionalidades, plano da empresa do contexto). O acesso efetivo passa a ser plano ∩ perfis em `AcessosJdbc` (o catálogo do Administrador e do admin Movia fica limitado ao plano), e o `Acesso` e a sessão trazem as funcionalidades do plano. O 403 de uma rota cuja permissão está fora do plano sai com o título "Esta funcionalidade não faz parte do plano do seu cliente." (`RespostasDeSeguranca`, pela expressão do `@PreAuthorize`).
+- **Backend `plataforma`:** `PlanosController` (`/api/plataforma/planos`, só admin Movia) e `ServicoDePlanos` (validações da RN-5, versão, principal único, quem perde o quê). Clientes: campo `plano` no cadastro e na edição, histórico "Plano: antes → depois" no cliente. Perfis: o catálogo usa o nome exibido das funcionalidades.
+- **Backend `fadiga`:** a integração recusa com 403 "Funcionalidade fora do plano." a chave de cliente sem Fadiga.
+- **Frontend:** Plataforma › Planos (lista, painel do plano e seção Funcionalidades com edição do nome e da descrição), item no menu depois de Perfis; Clientes com coluna e chip Plano e o campo Plano no cadastro, com a confirmação de quem perde; o item "Medições" no menu sem Financeiro (RN-15); o estado "sem permissão" mostra a frase do plano quando a tela é de funcionalidade fora dele.
+- **Riscos:** consulta a mais por requisição (o plano junto dos perfis, numa consulta só); a matriz de acesso (050a) precisa continuar igual com todos no Completo; telas que abrem outra funcionalidade por link (gaveta do contrato → Rentabilidade) seguem as permissões, que já vêm cortadas pelo plano.
 ## Notas do dev
 
 <!-- ===== Seções do QA ===== -->
