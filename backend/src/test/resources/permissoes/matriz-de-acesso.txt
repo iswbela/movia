@@ -158,6 +158,12 @@ GET     /api/plataforma/perfis/catalogo                                        N
 DELETE  /api/plataforma/perfis/{codigo}                                        N N N N N N S
 GET     /api/plataforma/perfis/{codigo}                                        N N N N N N S
 PUT     /api/plataforma/perfis/{codigo}                                        N N N N N N S
+GET     /api/plataforma/planos                                                 N N N N N N S
+POST    /api/plataforma/planos                                                 N N N N N N S
+GET     /api/plataforma/planos/funcionalidades                                 N N N N N N S
+PUT     /api/plataforma/planos/funcionalidades/{codigo}                        N N N N N N S
+GET     /api/plataforma/planos/{id}                                            N N N N N N S
+PUT     /api/plataforma/planos/{id}                                            N N N N N N S
 GET     /api/ponto                                                             S S S N N N S
 POST    /api/ponto/importacoes                                                 S N S N N N S
 POST    /api/ponto/importacoes/previa                                          S N S N N N S

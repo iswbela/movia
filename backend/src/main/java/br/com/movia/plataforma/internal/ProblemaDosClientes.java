@@ -67,6 +67,21 @@ class ProblemaDosClientes extends RuntimeException {
 		return new ProblemaDosClientes(HttpStatus.NOT_FOUND, "Perfil não encontrado.", Map.of());
 	}
 
+	/** 409 com a mensagem dada: o plano ou a funcionalidade mudou enquanto a tela estava aberta (050e, RN-7). */
+	static ProblemaDosClientes conflitoCom(String mensagem) {
+		return new ProblemaDosClientes(HttpStatus.CONFLICT, mensagem, Map.of());
+	}
+
+	/** 404: nenhum plano com este id (050e). */
+	static ProblemaDosClientes planoNaoEncontrado() {
+		return new ProblemaDosClientes(HttpStatus.NOT_FOUND, "Plano não encontrado.", Map.of());
+	}
+
+	/** 404: nenhuma funcionalidade com este código (050e). */
+	static ProblemaDosClientes funcionalidadeNaoEncontrada() {
+		return new ProblemaDosClientes(HttpStatus.NOT_FOUND, "Funcionalidade não encontrada.", Map.of());
+	}
+
 	HttpStatus status() {
 		return status;
 	}

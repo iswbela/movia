@@ -40,8 +40,10 @@ class ClientesController {
 	 * @param logo na edição: {@code manter} (padrão), {@code trocar} (com a parte {@code arquivo}) ou
 	 * {@code remover}. No cadastro, o logo vai se vier a parte {@code arquivo}.
 	 * @param versao na edição, a versão lida; o cadastro não manda
+	 * @param plano o plano do cliente (050e, RN-8 e RN-12); no cadastro, sem plano vai o principal; na edição, sem
+	 * plano o atual fica
 	 */
-	record PedidoDoCliente(String nome, String sigla, String telefone, String logo, Integer versao) {
+	record PedidoDoCliente(String nome, String sigla, String telefone, String logo, Integer versao, UUID plano) {
 	}
 
 	/** Inativar um cliente (050d, RN-4): o motivo é obrigatório, até 200 caracteres. */
@@ -68,7 +70,7 @@ class ClientesController {
 	@ResponseStatus(HttpStatus.CREATED)
 	Cliente cadastrar(@RequestPart("dados") PedidoDoCliente pedido,
 			@RequestPart(name = "arquivo", required = false) MultipartFile arquivo) {
-		return servico.cadastrar(pedido.nome(), pedido.sigla(), pedido.telefone(), bytes(arquivo));
+		return servico.cadastrar(pedido.nome(), pedido.sigla(), pedido.telefone(), bytes(arquivo), pedido.plano());
 	}
 
 	@PostMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -80,7 +82,7 @@ class ClientesController {
 			default -> AcaoDoLogo.MANTER;
 		};
 		return servico.salvar(id, pedido.nome(), pedido.sigla(), pedido.telefone(), acao, bytes(arquivo),
-				pedido.versao() == null ? 0 : pedido.versao());
+				pedido.versao() == null ? 0 : pedido.versao(), pedido.plano());
 	}
 
 	/** Inativa o cliente (050d). Não há rota de exclusão: o cliente só é inativado (RN-1). */

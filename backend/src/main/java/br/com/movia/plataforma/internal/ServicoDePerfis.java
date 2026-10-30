@@ -25,6 +25,7 @@ import br.com.movia.empresas.ListagemPrivilegiadaDeEmpresas;
 import br.com.movia.empresas.Permissao;
 import br.com.movia.empresas.PerfisDaEmpresa;
 import br.com.movia.empresas.PerfisDaEmpresa.PerfilDaEmpresa;
+import br.com.movia.empresas.PlanosDoMovia;
 import br.com.movia.empresas.UsuarioLogado;
 
 /**
@@ -74,9 +75,11 @@ class ServicoDePerfis {
 	private final RegistroDeHistorico historico;
 	private final TransactionTemplate transacao;
 	private final JdbcClient jdbc;
+	private final PlanosDoMovia planos;
 
 	ServicoDePerfis(PerfisDaEmpresa perfis, ListagemPrivilegiadaDeEmpresas empresas, RegistroDeHistorico historico,
-			TransactionTemplate transacao, JdbcClient jdbc) {
+			TransactionTemplate transacao, JdbcClient jdbc, PlanosDoMovia planos) {
+		this.planos = planos;
 		this.perfis = perfis;
 		this.empresas = empresas;
 		this.historico = historico;
@@ -103,8 +106,13 @@ class ServicoDePerfis {
 			.orElseThrow(ProblemaDosClientes::perfilNaoEncontrado);
 	}
 
-	/** O catálogo da 050a, por funcionalidade (RN-4). */
-	static List<Funcionalidade> catalogo() {
+	/**
+	 * O catálogo da 050a, por funcionalidade (RN-4), com o nome exibido de cada funcionalidade, que o admin Movia edita
+	 * em Plataforma › Planos (050e, RN-1 e CA-12).
+	 */
+	List<Funcionalidade> catalogo() {
+		Map<String, String> nomes = new LinkedHashMap<>();
+		transacao.executeWithoutResult(s -> planos.funcionalidades().forEach(f -> nomes.put(f.codigo(), f.nome())));
 		Map<br.com.movia.empresas.Funcionalidade, List<PermissaoDoCatalogo>> porFuncionalidade = new LinkedHashMap<>();
 		for (Permissao p : Permissao.values()) {
 			porFuncionalidade.computeIfAbsent(p.funcionalidade(), f -> new ArrayList<>())
@@ -112,8 +120,8 @@ class ServicoDePerfis {
 						p.exige().map(Permissao::codigo).orElse(null)));
 		}
 		List<Funcionalidade> lista = new ArrayList<>();
-		porFuncionalidade.forEach((f, ps) -> lista.add(new Funcionalidade(f.name().toLowerCase(Locale.ROOT),
-				f.rotulo(), List.copyOf(ps))));
+		porFuncionalidade.forEach((f, ps) -> lista.add(new Funcionalidade(f.codigo(),
+				nomes.getOrDefault(f.codigo(), f.rotulo()), List.copyOf(ps))));
 		return lista;
 	}
 
