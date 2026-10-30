@@ -19,19 +19,29 @@ import java.util.stream.Collectors;
  * @param administrador tem o perfil Administrador, ou é admin Movia
  * @param adminMovia tem a marca de admin do sistema (046)
  * @param gestao entra na gestão (Motorista e Cliente, da fase 2, não entram)
+ * @param funcionalidades os códigos das funcionalidades do plano do cliente (050e): as permissões já vêm cortadas por
+ * elas (plano ∩ perfis, RN-13)
  */
 public record Acesso(List<PerfilDoAcesso> perfis, Set<String> permissoes, boolean administrador, boolean adminMovia,
-		boolean gestao) implements Serializable {
+		boolean gestao, Set<String> funcionalidades) implements Serializable {
 
 	/** Rótulo do topo para o admin Movia (007, RN-9; o termo da 050c, RN-2). */
 	public static final String ROTULO_ADMIN_MOVIA = "Admin Movia";
 
 	/** Sem vínculo ativo: nada liberado. */
-	public static final Acesso NENHUM = new Acesso(List.of(), Set.of(), false, false, false);
+	public static final Acesso NENHUM = new Acesso(List.of(), Set.of(), false, false, false, Set.of());
 
 	public Acesso {
 		perfis = List.copyOf(perfis);
 		permissoes = Set.copyOf(permissoes);
+		// Uma sessão gravada antes da 050e não tem as funcionalidades: o filtro de cada requisição as lê de novo.
+		funcionalidades = funcionalidades == null ? Set.of() : Set.copyOf(funcionalidades);
+	}
+
+	/** Com todas as funcionalidades do catálogo (fora de um plano: os cálculos da empresa e os testes). */
+	public Acesso(List<PerfilDoAcesso> perfis, Set<String> permissoes, boolean administrador, boolean adminMovia,
+			boolean gestao) {
+		this(perfis, permissoes, administrador, adminMovia, gestao, todasAsFuncionalidades());
 	}
 
 	/** Um perfil da pessoa: o código e o nome que aparece na tela. */
@@ -49,23 +59,66 @@ public record Acesso(List<PerfilDoAcesso> perfis, Set<String> permissoes, boolea
 	 * catálogo não valem nada.
 	 */
 	public static Acesso dosPerfis(Collection<PerfilGravado> perfis, Collection<String> catalogo) {
+		return dosPerfis(perfis, catalogo, todasAsFuncionalidades());
+	}
+
+	/**
+	 * Plano ∩ perfis (050e, RN-13): como {@link #dosPerfis(Collection, Collection)}, com o catálogo cortado pelas
+	 * funcionalidades do plano. O Administrador tem tudo o que o plano libera; os perfis guardam as permissões de
+	 * fora do plano, que voltam a valer se a funcionalidade voltar.
+	 */
+	public static Acesso dosPerfis(Collection<PerfilGravado> perfis, Collection<String> catalogo,
+			Set<String> funcionalidades) {
+		List<String> doPlano = doPlano(catalogo, funcionalidades);
 		boolean administrador = perfis.stream().anyMatch(PerfilGravado::administrador);
 		Set<String> permissoes = new LinkedHashSet<>();
 		if (administrador) {
-			permissoes.addAll(catalogo);
+			permissoes.addAll(doPlano);
 		}
 		else {
-			perfis.forEach(p -> p.permissoes().stream().filter(catalogo::contains).forEach(permissoes::add));
+			perfis.forEach(p -> p.permissoes().stream().filter(doPlano::contains).forEach(permissoes::add));
 		}
 		List<PerfilDoAcesso> lista = new ArrayList<>();
 		perfis.forEach(p -> lista.add(new PerfilDoAcesso(p.codigo(), p.nome())));
 		boolean gestao = perfis.stream().anyMatch(PerfilGravado::acessaGestao);
-		return new Acesso(lista, permissoes, administrador, false, gestao);
+		return new Acesso(lista, permissoes, administrador, false, gestao, funcionalidades);
 	}
 
 	/** Admin Movia (RN-7): as permissões do Administrador em qualquer cliente ativo, sem precisar de vínculo. */
 	public static Acesso adminMovia(Collection<String> catalogo) {
-		return new Acesso(List.of(), new LinkedHashSet<>(catalogo), true, true, true);
+		return adminMovia(catalogo, todasAsFuncionalidades());
+	}
+
+	/** Admin Movia num cliente: o mesmo do Administrador, também limitado ao plano do cliente (050e, RN-13). */
+	public static Acesso adminMovia(Collection<String> catalogo, Set<String> funcionalidades) {
+		return new Acesso(List.of(), new LinkedHashSet<>(doPlano(catalogo, funcionalidades)), true, true, true,
+				funcionalidades);
+	}
+
+	/**
+	 * As permissões do catálogo cujas funcionalidades estão no plano (050e, RN-13). Um código fora do catálogo de
+	 * {@link Permissao} (o teste do CA-7 da 050a) não tem funcionalidade conhecida e fica.
+	 */
+	static List<String> doPlano(Collection<String> catalogo, Set<String> funcionalidades) {
+		return catalogo.stream()
+			.filter(c -> Permissao.doCodigo(c)
+				.map(p -> funcionalidades.contains(p.funcionalidade().codigo()))
+				.orElse(true))
+			.toList();
+	}
+
+	/** Os códigos de todas as funcionalidades do catálogo. */
+	public static Set<String> todasAsFuncionalidades() {
+		Set<String> todas = new LinkedHashSet<>();
+		for (Funcionalidade f : Funcionalidade.values()) {
+			todas.add(f.codigo());
+		}
+		return todas;
+	}
+
+	/** Se a funcionalidade faz parte do plano do cliente (050e). */
+	public boolean noPlano(Funcionalidade funcionalidade) {
+		return funcionalidades.contains(funcionalidade.codigo());
 	}
 
 	/**

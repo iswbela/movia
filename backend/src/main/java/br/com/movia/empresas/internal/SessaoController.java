@@ -88,14 +88,16 @@ class SessaoController {
 	 * @param perfis os perfis da pessoa na empresa (050a, RN-9); vazio para o admin Movia sem vínculo
 	 * @param permissoes as permissões efetivas na empresa (050a, RN-9): o menu e os botões seguem elas
 	 * @param administrador tem o perfil Administrador, ou é admin Movia: vê Usuários e Configurações (050a, RN-3)
+	 * @param funcionalidades as funcionalidades do plano do cliente (050e, RN-14): a tela de uma funcionalidade de
+	 * fora do plano diz que ela não faz parte do plano
 	 */
 	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 			boolean criarSenha, UUID logo, boolean adminDoSistema, List<PerfilDaPessoa> perfis, List<String> permissoes,
-			boolean administrador) {
+			boolean administrador, List<String> funcionalidades) {
 
 		Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 				boolean criarSenha) {
-			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false);
+			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false, List.of());
 		}
 
 	}
@@ -307,6 +309,14 @@ class SessaoController {
 				perfis, usuario.adminDoSistema(), Instant.now()));
 	}
 
+	/** As funcionalidades do plano, na ordem do catálogo (050e). */
+	private static List<String> funcionalidadesNaOrdem(Acesso acesso) {
+		return java.util.Arrays.stream(br.com.movia.empresas.Funcionalidade.values())
+			.map(br.com.movia.empresas.Funcionalidade::codigo)
+			.filter(acesso.funcionalidades()::contains)
+			.toList();
+	}
+
 	/** "diretor.lessa@exemplo.com.br" vira "di***@exemplo.com.br": o log não guarda o e-mail inteiro. */
 	static String mascarar(String email) {
 		String limpo = email == null ? "" : email.trim().toLowerCase();
@@ -348,7 +358,7 @@ class SessaoController {
 		return new Sessao(quem, new Opcao(empresa.id(), atuais.codigo(), atuais.nome()),
 				new PerfilDaSessao(codigo, usuario.rotuloDoPerfil(), acesso.gestao()), List.of(), false,
 				atuais.logo() == null ? null : atuais.logo().id(), usuario.adminDoSistema(), perfis,
-				acesso.permissoes().stream().sorted().toList(), acesso.administrador());
+				acesso.permissoes().stream().sorted().toList(), acesso.administrador(), funcionalidadesNaOrdem(acesso));
 	}
 
 }

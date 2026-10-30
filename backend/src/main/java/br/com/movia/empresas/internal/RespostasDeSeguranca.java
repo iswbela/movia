@@ -1,6 +1,10 @@
 package br.com.movia.empresas.internal;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -8,6 +12,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorityAuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.authorization.AuthorizationResult;
+import org.springframework.security.authorization.ExpressionAuthorizationDecision;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,9 +24,20 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.stereotype.Component;
 
+import br.com.movia.empresas.Acesso;
+import br.com.movia.empresas.Permissao;
+import br.com.movia.empresas.UsuarioLogado;
+
 /** 401 e 403 da camada de segurança em {@code ProblemDetail}, com mensagens em pt-BR. */
 @Component
 class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHandler {
+
+	/** Título do 403 de uma rota de funcionalidade fora do plano do cliente (050e, RN-14). */
+	static final String FORA_DO_PLANO = "Esta funcionalidade não faz parte do plano do seu cliente.";
+	static final String MUDAR_DE_PLANO = "Fale com a equipe Movia para mudar de plano.";
+
+	/** Os códigos citados numa regra de autorização: {@code hasAuthority('acessar_ponto')}. */
+	private static final Pattern CODIGO = Pattern.compile("'([a-z_]+)'");
 
 	@Override
 	public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
@@ -39,7 +58,45 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 			escrever(response, HttpStatus.FORBIDDEN, "Crie sua senha para continuar.", null, request, true);
 			return;
 		}
+		if (foraDoPlano(e)) {
+			escrever(response, HttpStatus.FORBIDDEN, FORA_DO_PLANO, MUDAR_DE_PLANO, request);
+			return;
+		}
 		escrever(response, HttpStatus.FORBIDDEN, "Seu perfil não tem acesso a esta área.", null, request);
+	}
+
+	/**
+	 * A rota recusada pede permissões de funcionalidades que o plano do cliente não libera (050e, RN-14): todas as
+	 * permissões citadas na regra (o {@code @PreAuthorize} ou a regra da URL) são de funcionalidades fora do plano.
+	 */
+	static boolean foraDoPlano(AccessDeniedException e) {
+		if (!(e instanceof AuthorizationDeniedException negada)) {
+			return false;
+		}
+		Acesso acesso = UsuarioLogado.acessoAtual();
+		if (!acesso.gestao()) {
+			return false;
+		}
+		List<Permissao> pedidas = permissoesDa(negada.getAuthorizationResult());
+		return !pedidas.isEmpty() && pedidas.stream().noneMatch(p -> acesso.noPlano(p.funcionalidade()));
+	}
+
+	private static List<Permissao> permissoesDa(AuthorizationResult resultado) {
+		List<String> codigos = new ArrayList<>();
+		if (resultado instanceof ExpressionAuthorizationDecision expressao) {
+			Matcher m = CODIGO.matcher(expressao.getExpression().getExpressionString());
+			while (m.find()) {
+				codigos.add(m.group(1));
+			}
+		}
+		else if (resultado instanceof AuthorityAuthorizationDecision autoridades) {
+			autoridades.getAuthorities().forEach(a -> codigos.add(a.getAuthority()));
+		}
+		List<Permissao> permissoes = new ArrayList<>();
+		for (String codigo : codigos) {
+			Permissao.doCodigo(codigo).ifPresent(permissoes::add);
+		}
+		return permissoes;
 	}
 
 	private static boolean comSenhaProvisoria() {
