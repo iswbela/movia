@@ -131,6 +131,43 @@
               escala.
             </p>
 
+            <!-- Plano do cliente (050e, RN-8 e RN-12): planos ativos, mais o atual se ele estiver inativo. -->
+            <div class="campos plano-do-cadastro">
+              <label class="campo">
+                <span class="rotulo">Plano</span>
+                <select formControlName="plano" aria-describedby="ajuda-plano" [attr.aria-invalid]="!!gravacao().erros['plano']">
+                  @if (!dados.controls.plano.value) {
+                    <option value="" disabled>{{ estadoDosPlanos() === 'erro' ? 'Não foi possível carregar os planos' : 'Carregando os planos…' }}</option>
+                  }
+                  @for (p of planosOferecidos(); track p.id) {
+                    <option [value]="p.id">{{ p.nome }}{{ p.ativo ? '' : ' (inativo)' }}</option>
+                  }
+                </select>
+                @if (gravacao().erros['plano']; as erro) {
+                  <span class="erro-do-campo">{{ erro }}</span>
+                } @else {
+                  <span id="ajuda-plano" class="ajuda">O plano define as funcionalidades que as pessoas do cliente usam.</span>
+                }
+              </label>
+            </div>
+            @if (avisoDoPlano(); as aviso) {
+              @if (confirmandoPlano()) {
+                <div class="confirmacao" role="alertdialog" aria-labelledby="pergunta-plano">
+                  <p id="pergunta-plano">{{ aviso }}</p>
+                  <div class="acoes">
+                    <button type="button" class="botao secundario pequeno" (click)="confirmandoPlano.set(false)">
+                      Voltar
+                    </button>
+                    <button type="button" class="botao pequeno" [disabled]="gravacao().salvando" (click)="confirmarPlano()">
+                      Mudar o plano
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <p class="aviso-do-plano" role="status">{{ aviso }}</p>
+              }
+            }
+
             <div class="logo" role="group" aria-labelledby="rotulo-logo">
               <span class="rotulo" id="rotulo-logo">Logo</span>
               <div class="logo-linha">

@@ -64,7 +64,11 @@ describe('Plataforma (046)', () => {
     await atualizar();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // Os planos e o catálogo da 050e (chip e campo Plano), que estes testes não conferem.
+    http.match((r) => r.url.startsWith('/api/plataforma/planos')).forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   it('o admin da empresa, sem a marca, vê "Acesso não autorizado" e nada é pedido à API', async () => {
     await abrir('/plataforma/clientes', false);

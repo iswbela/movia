@@ -18,16 +18,18 @@ import { Paginacao } from '../compartilhado/lista/paginacao';
 import { data } from '../frota/onibus';
 import { textoDoTelefone } from '../motoristas/motorista';
 import { SessaoService } from '../nucleo/sessao';
+import { Plano, PlanosService } from './planos-api';
 import { Cliente, PlataformaService, enderecoDoLogoDoCliente } from './plataforma-api';
 
 const POR_PAGINA = 12;
 
-type Coluna = 'nome' | 'sigla' | 'situacao';
+type Coluna = 'nome' | 'sigla' | 'plano' | 'situacao';
 
 /**
  * Plataforma › Clientes (046): as empresas que usam o Movia, com logo, nome, sigla, telefone para dúvidas e
  * situação. Só o admin do sistema; os outros perfis veem "Acesso não autorizado". A linha abre o cadastro. A busca,
- * o chip Situação, a ordenação e a paginação são da 050d, nas peças do padrão de listas (005, 008).
+ * o chip Situação, a ordenação e a paginação são da 050d, nas peças do padrão de listas (005, 008); a coluna e o chip
+ * Plano, da 050e (RN-8).
  */
 @Component({
   selector: 'mv-lista-de-clientes',
@@ -168,6 +170,7 @@ type Coluna = 'nome' | 'sigla' | 'situacao';
                           </td>
                           <td class="sigla">{{ c.sigla }}</td>
                           <td class="secundario-texto esconde-no-celular">{{ c.telefone ? telefone(c.telefone) : '—' }}</td>
+                          <td class="plano-do-cliente">{{ c.plano?.nome ?? '—' }}</td>
                           <td>
                             <span class="situacao" [class.ativo]="c.ativo" [class.inativo]="!c.ativo">
                               {{ c.ativo ? 'Ativo' : 'Inativo' }}
@@ -194,12 +197,15 @@ type Coluna = 'nome' | 'sigla' | 'situacao';
 })
 export class ListaDeClientes implements OnInit {
   private readonly servico = inject(PlataformaService);
+  private readonly planosService = inject(PlanosService);
   private readonly sessaoService = inject(SessaoService);
   private readonly router = inject(Router);
 
   protected readonly adminDoSistema = this.sessaoService.adminDoSistema;
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly clientes = signal<Cliente[]>([]);
+  /** Os planos do Movia, para as opções do chip Plano (050e); sem eles, os planos dos clientes. */
+  private readonly planos = signal<Plano[]>([]);
   protected readonly logoQueFalhou = signal<string | null>(null);
   protected readonly enderecoDoLogo = enderecoDoLogoDoCliente;
   protected readonly telefone = textoDoTelefone;
@@ -213,11 +219,18 @@ export class ListaDeClientes implements OnInit {
     { chave: 'nome', rotulo: 'Nome', ordena: true },
     { chave: 'sigla', rotulo: 'Sigla', ordena: true },
     { chave: 'telefone', rotulo: 'Telefone para dúvidas', ordena: false },
+    { chave: 'plano', rotulo: 'Plano', ordena: true },
     { chave: 'situacao', rotulo: 'Situação', ordena: true },
   ];
 
-  /** Chip Situação (RN-2); o chip Plano entra na 050e. */
-  private readonly filtros: DefinicaoDeFiltro<Cliente>[] = [
+  /** Chips Plano (050e, RN-8) e Situação (050d, RN-2), com seleção múltipla e a contagem. */
+  private readonly filtros = computed<DefinicaoDeFiltro<Cliente>[]>(() => [
+    {
+      chave: 'plano',
+      rotulo: 'Plano',
+      opcoes: this.opcoesDePlano(),
+      valoresDo: (c) => (c.plano?.id ? [c.plano.id] : []),
+    },
     {
       chave: 'situacao',
       rotulo: 'Situação',
@@ -227,28 +240,43 @@ export class ListaDeClientes implements OnInit {
       ],
       valoresDo: (c) => [c.ativo ? 'ativo' : 'inativo'],
     },
-  ];
+  ]);
+
+  /** Os planos do Movia na ordem da tela de Planos; sem eles, os que os clientes têm. */
+  private opcoesDePlano(): { valor: string; rotulo: string }[] {
+    const planos = this.planos();
+    if (planos.length > 0) {
+      return planos.map((p) => ({ valor: p.id, rotulo: p.nome }));
+    }
+    const vistos = new Map<string, string>();
+    this.clientes().forEach((c) => {
+      if (c.plano?.id) {
+        vistos.set(c.plano.id, c.plano.nome ?? '—');
+      }
+    });
+    return [...vistos].map(([valor, rotulo]) => ({ valor, rotulo }));
+  }
 
   /** Nome ou sigla por trecho, sem diferenciar maiúsculas, minúsculas e acentos (RN-2). */
   private readonly buscados = computed(() => buscar(this.clientes(), this.busca(), (c) => [c.nome, c.sigla]));
-  protected readonly filtrados = computed(() => filtrar(this.buscados(), this.filtros, this.selecao()));
+  protected readonly filtrados = computed(() => filtrar(this.buscados(), this.filtros(), this.selecao()));
 
   protected readonly chips = computed(() =>
-    this.filtros.map((f) => ({
+    this.filtros().map((f) => ({
       chave: f.chave,
       rotulo: f.rotulo,
       selecionados: this.selecao()[f.chave] ?? [],
       opcoes: f.opcoes.map(
         (o): OpcaoComContagem => ({
           ...o,
-          quantidade: contarOpcao(this.buscados(), this.filtros, this.selecao(), f.chave, o.valor),
+          quantidade: contarOpcao(this.buscados(), this.filtros(), this.selecao(), f.chave, o.valor),
         }),
       ),
     })),
   );
 
   protected readonly filtrosAtivos = computed(() =>
-    this.filtros
+    this.filtros()
       .filter((f) => (this.selecao()[f.chave] ?? []).length > 0)
       .map((f) => ({
         chave: f.chave,
@@ -288,6 +316,8 @@ export class ListaDeClientes implements OnInit {
 
   protected carregar(): void {
     this.estado.set('carregando');
+    // As opções do chip Plano; se a lista de planos falhar, o chip usa os planos dos clientes.
+    this.planosService.listar().subscribe({ next: (p) => this.planos.set(p), error: () => this.planos.set([]) });
     this.servico.clientes().subscribe({
       next: (lista) => {
         this.clientes.set(lista);
@@ -352,6 +382,8 @@ function valorDaColuna(c: Cliente, coluna: Coluna): string {
       return c.nome;
     case 'sigla':
       return c.sigla;
+    case 'plano':
+      return c.plano?.nome ?? '';
     case 'situacao':
       // Ativo antes de Inativo.
       return c.ativo ? '0' : '1';

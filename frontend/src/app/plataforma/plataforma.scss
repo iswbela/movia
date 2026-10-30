@@ -548,3 +548,22 @@ tr.inativo td:not(:last-child) {
   border: 0;
   min-width: 0;
 }
+
+/* Plano do cliente (050e): o campo no cadastro e o aviso de quem perde funcionalidades ao trocar. */
+.plano-do-cadastro {
+  margin-top: 12px;
+
+  select {
+    max-width: 320px;
+  }
+}
+
+.aviso-do-plano {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--mv-alerta-atencao);
+  border-radius: var(--mv-raio);
+  background: var(--mv-alerta-atencao-fundo);
+  color: var(--mv-alerta-atencao-texto);
+  font: 500 14px/1.4 var(--mv-fonte);
+}

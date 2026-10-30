@@ -24,6 +24,8 @@ export interface Cliente {
   motivo?: string | null;
   /** Por que não pode ser inativado agora (050d, RN-5); null se pode. */
   recusaDaInativacao?: string | null;
+  /** O plano do cliente (050e, RN-8). */
+  plano?: { id: string; nome: string | null } | null;
 }
 
 /** Limite do motivo da inativação (050d, RN-4), o mesmo do servidor. */
@@ -33,6 +35,8 @@ export interface DadosDoCliente {
   nome: string;
   sigla: string;
   telefone: string;
+  /** Id do plano (050e, RN-8 e RN-12); vazio ou ausente, o principal no cadastro e o atual na edição. */
+  plano?: string;
 }
 
 /** Quem acessa um cliente, no cadastro do cliente (046). */

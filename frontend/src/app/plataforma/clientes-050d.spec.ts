@@ -89,7 +89,11 @@ describe('Clientes do Movia: filtros, inativar e reativar (050d)', () => {
     await atualizar();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // Os planos e o catálogo da 050e (chip e campo Plano), que estes testes não conferem.
+    http.match((r) => r.url.startsWith('/api/plataforma/planos')).forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   it('CA-1: quem não é admin Movia vê "Acesso não autorizado" e nada é pedido', async () => {
     await abrir('/plataforma/clientes/e3', false);
@@ -113,7 +117,9 @@ describe('Clientes do Movia: filtros, inativar e reativar (050d)', () => {
     expect(nomes()).toEqual(['Irmãos Lessa']);
     await buscar('');
 
-    const chip = tela().querySelector('mv-chip-de-filtro')!;
+    const chip = Array.from(tela().querySelectorAll('mv-chip-de-filtro')).find((c) =>
+      c.textContent!.includes('Situação'),
+    )!;
     expect(chip.textContent).toContain('Situação');
     chip.querySelector<HTMLButtonElement>('button.chip')!.click();
     await atualizar();
