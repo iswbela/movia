@@ -250,6 +250,7 @@ describe('Casca do sistema', () => {
     expect(plataforma.filhos!.map((f) => [f.rotulo, f.rota])).toEqual([
       ['Clientes', '/plataforma/clientes'],
       ['Perfis', '/plataforma/perfis'],
+      ['Planos', '/plataforma/planos'],
     ]);
     // O admin da empresa continua sem o grupo, mesmo com Configurações.
     expect(rotulos(false)).toContain('Configurações');
