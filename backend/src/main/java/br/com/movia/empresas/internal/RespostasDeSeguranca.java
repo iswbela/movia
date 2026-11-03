@@ -53,9 +53,15 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 					request);
 			return;
 		}
-		if (comSenhaProvisoria()) {
+		if (comPapel(SegurancaConfig.PAPEL_SENHA_PROVISORIA)) {
 			// RN-4 da 009: a sessão aberta com a senha provisória só cria a senha e sai.
 			escrever(response, HttpStatus.FORBIDDEN, "Crie sua senha para continuar.", null, request, "criarSenha");
+			return;
+		}
+		if (comPapel(SegurancaConfig.PAPEL_CODIGO_PENDENTE)) {
+			// SCRUM-7: a sessão que espera o código do aplicativo só informa o código e sai.
+			escrever(response, HttpStatus.FORBIDDEN, "Informe o código do aplicativo para continuar.", null, request,
+					"informarCodigo");
 			return;
 		}
 		if (foraDoPlano(e)) {
@@ -99,11 +105,9 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 		return permissoes;
 	}
 
-	private static boolean comSenhaProvisoria() {
+	private static boolean comPapel(String papel) {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		return auth != null && auth.getAuthorities()
-			.stream()
-			.anyMatch(a -> SegurancaConfig.PAPEL_SENHA_PROVISORIA.equals(a.getAuthority()));
+		return auth != null && auth.getAuthorities().stream().anyMatch(a -> papel.equals(a.getAuthority()));
 	}
 
 	static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
@@ -112,8 +116,9 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 	}
 
 	/**
-	 * @param marca campo marcado como {@code true} na resposta, ou nulo: {@code criarSenha} leva a tela à "Crie sua
-	 * senha" (009); {@code outraAba}, ao aviso da troca de cliente em outra aba (050f)
+	 * @param marca campo marcado {@code true}, para a tela levar ao passo que falta: {@code criarSenha} ("Crie sua
+	 * senha"), {@code informarCodigo} (código do aplicativo, SCRUM-7) ou {@code outraAba} (aviso da troca de cliente
+	 * em outra aba, 050f); nulo sem marca
 	 */
 	static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
 			HttpServletRequest request, String marca) throws IOException {
@@ -128,7 +133,7 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 		}
 		json.append(",\"instance\":").append(texto(request.getRequestURI()));
 		if (marca != null) {
-			json.append(",").append(texto(marca)).append(":true");
+			json.append(",\"").append(marca).append("\":true");
 		}
 		json.append('}');
 		response.getWriter().write(json.toString());

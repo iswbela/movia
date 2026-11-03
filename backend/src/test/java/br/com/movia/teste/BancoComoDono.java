@@ -24,7 +24,7 @@ public final class BancoComoDono {
 	}
 
 	/**
-	 * O plano Completo da carga da 050e (V80): as empresas de teste nascem nele, com todas as funcionalidades, para
+	 * O plano Completo da carga da 050e (V81): as empresas de teste nascem nele, com todas as funcionalidades, para
 	 * os testes de cada módulo não dependerem do plano. Os testes da 050e trocam o plano quando precisam.
 	 */
 	public static final UUID PLANO_COMPLETO = UUID.fromString("5a0e0050-0e00-4e50-8000-000000000003");

@@ -4,7 +4,13 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import { OpcaoDeEmpresa, Problema, Sessao, SessaoService } from '../nucleo/sessao';
+import {
+  CadastroDeDoisFatores,
+  OpcaoDeEmpresa,
+  Problema,
+  Sessao,
+  SessaoService,
+} from '../nucleo/sessao';
 import { Carregamento } from './carregamento';
 import { SelecaoDeEmpresa } from './selecao-de-empresa';
 
@@ -13,6 +19,11 @@ type Etapa =
   | 'enviando'
   | 'criando-senha'
   | 'salvando-senha'
+  | 'informando-codigo'
+  | 'conferindo-codigo'
+  | 'sugerindo-dois-fatores'
+  | 'cadastrando-dois-fatores'
+  | 'ativando-dois-fatores'
   | 'selecionando'
   | 'carregando'
   | 'falha-carregamento';
@@ -35,6 +46,26 @@ export const MENSAGENS_DA_SENHA = {
 
 const SEM_CONEXAO_AO_SALVAR =
   'Não foi possível salvar agora. Verifique sua conexão e tente de novo.';
+
+/** Mensagens do código do aplicativo autenticador (SCRUM-7). */
+export const MENSAGENS_DO_CODIGO = {
+  vazio: 'Informe o código.',
+  invalido: 'O código tem 6 dígitos.',
+} as const;
+
+/** A recusa do código digitado, antes de enviar; null se ele tem 6 dígitos (espaços não contam). */
+export function recusaDoCodigo(codigo: string): string | null {
+  const digitos = codigo.replace(/\s/g, '');
+  if (!digitos) {
+    return MENSAGENS_DO_CODIGO.vazio;
+  }
+  return /^\d{6}$/.test(digitos) ? null : MENSAGENS_DO_CODIGO.invalido;
+}
+
+/** A chave em grupos de 4, mais fácil de digitar no aplicativo. */
+export function chaveEmGrupos(chave: string): string {
+  return chave.replace(/(.{4})(?=.)/g, '$1 ');
+}
 
 /**
  * Na hospedagem gratuita, o backend dorme sem uso e leva uns 4 minutos para voltar. A entrada espera por
@@ -69,8 +100,8 @@ export function recusaDaSenha(
 }
 
 /**
- * Login (design 1a) e o caminho até a empresa: "Crie sua senha" no primeiro acesso (009), seleção (3a)
- * e carregamento (2a).
+ * Login (design 1a) e o caminho até a empresa: código do aplicativo e sugestão da verificação em duas etapas
+ * (SCRUM-7), "Crie sua senha" no primeiro acesso (009), seleção (3a) e carregamento (2a).
  */
 @Component({
   selector: 'mv-entrar',
@@ -100,6 +131,18 @@ export class Entrar implements OnInit {
   protected readonly criandoSenha = computed(
     () => this.etapa() === 'criando-senha' || this.etapa() === 'salvando-senha',
   );
+  protected readonly informandoCodigo = computed(
+    () => this.etapa() === 'informando-codigo' || this.etapa() === 'conferindo-codigo',
+  );
+  protected readonly cadastrandoDoisFatores = computed(
+    () => this.etapa() === 'cadastrando-dois-fatores' || this.etapa() === 'ativando-dois-fatores',
+  );
+  protected readonly erroCodigo = signal<string | null>(null);
+  protected readonly cadastro = signal<CadastroDeDoisFatores | null>(null);
+  protected readonly preparandoCadastro = signal(false);
+  protected readonly chaveEmGrupos = chaveEmGrupos;
+  /** A sessão da entrada, guardada enquanto a tela sugere a verificação em duas etapas (SCRUM-7). */
+  private depoisDaSugestao: Sessao | null = null;
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: '',
@@ -108,6 +151,8 @@ export class Entrar implements OnInit {
   });
 
   protected readonly formSenha = inject(NonNullableFormBuilder).group({ nova: '', repeticao: '' });
+
+  protected readonly formCodigo = inject(NonNullableFormBuilder).group({ codigo: '' });
 
   ngOnInit(): void {
     if (this.rota.snapshot.queryParamMap.get('sessao') === 'terminou') {
@@ -191,6 +236,103 @@ export class Entrar implements OnInit {
     });
   }
 
+  /** "Confirmar" do código do aplicativo depois da senha (SCRUM-7). */
+  protected confirmarCodigo(): void {
+    if (this.etapa() === 'conferindo-codigo') {
+      return;
+    }
+    const codigo = this.formCodigo.getRawValue().codigo;
+    const recusa = recusaDoCodigo(codigo);
+    this.erroCodigo.set(recusa);
+    if (recusa) {
+      return;
+    }
+    this.alerta.set(null);
+    this.etapa.set('conferindo-codigo');
+    this.formCodigo.disable();
+    this.sessao.informarCodigo(codigo.replace(/\s/g, '')).subscribe({
+      next: (s) => {
+        this.formCodigo.enable();
+        this.formCodigo.reset({ codigo: '' });
+        this.seguir(s);
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.formCodigo.enable();
+        this.formCodigo.reset({ codigo: '' });
+        this.mostrarErroDoCodigo(erro, 'informando-codigo');
+      },
+    });
+  }
+
+  /** "Ativar agora" da sugestão: pede a chave e o QR code (SCRUM-7). */
+  protected ativarDoisFatores(): void {
+    if (this.preparandoCadastro()) {
+      return;
+    }
+    this.alerta.set(null);
+    this.preparandoCadastro.set(true);
+    this.sessao.iniciarDoisFatores().subscribe({
+      next: (c) => {
+        this.preparandoCadastro.set(false);
+        this.cadastro.set(c);
+        this.formCodigo.reset({ codigo: '' });
+        this.erroCodigo.set(null);
+        this.etapa.set('cadastrando-dois-fatores');
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.preparandoCadastro.set(false);
+        this.mostrarErroDoCadastro(erro);
+      },
+    });
+  }
+
+  /** "Ativar e entrar": confirma o cadastro com o primeiro código e segue para a empresa (SCRUM-7). */
+  protected confirmarCadastro(): void {
+    if (this.etapa() === 'ativando-dois-fatores') {
+      return;
+    }
+    const codigo = this.formCodigo.getRawValue().codigo;
+    const recusa = recusaDoCodigo(codigo);
+    this.erroCodigo.set(recusa);
+    if (recusa) {
+      return;
+    }
+    this.alerta.set(null);
+    this.etapa.set('ativando-dois-fatores');
+    this.formCodigo.disable();
+    this.sessao.confirmarDoisFatores(codigo.replace(/\s/g, '')).subscribe({
+      next: () => {
+        this.formCodigo.enable();
+        this.formCodigo.reset({ codigo: '' });
+        this.cadastro.set(null);
+        this.seguirDepoisDaSugestao();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.formCodigo.enable();
+        this.formCodigo.reset({ codigo: '' });
+        if (erro.status === 409) {
+          // Já ativa (por outra aba) ou o cadastro se perdeu: segue sem insistir.
+          this.cadastro.set(null);
+          this.seguirDepoisDaSugestao();
+          return;
+        }
+        this.mostrarErroDoCodigo(erro, 'cadastrando-dois-fatores');
+      },
+    });
+  }
+
+  /** "Agora não": segue sem a verificação; a sugestão volta no próximo login (SCRUM-7). */
+  protected agoraNao(evento: Event): void {
+    evento.preventDefault();
+    this.alerta.set(null);
+    this.cadastro.set(null);
+    this.seguirDepoisDaSugestao();
+  }
+
+  protected digitouCodigo(): void {
+    this.erroCodigo.set(null);
+  }
+
   /** "Sair" da tela "Crie sua senha": encerra a sessão e volta ao login. */
   protected sairDaTroca(evento: Event): void {
     evento.preventDefault();
@@ -253,13 +395,25 @@ export class Entrar implements OnInit {
       this.senhaIncorreta.set(false);
       this.form.reset({ email: '', senha: '', lembrar: true });
       this.limparTroca();
+      this.limparCodigo();
     });
   }
 
   private seguir(sessao: Sessao): void {
+    if (sessao.informarCodigo) {
+      this.limparCodigo();
+      this.etapa.set('informando-codigo');
+      return;
+    }
     if (sessao.criarSenha) {
       this.limparTroca();
       this.etapa.set('criando-senha');
+      return;
+    }
+    if (sessao.sugerirDoisFatores) {
+      this.depoisDaSugestao = { ...sessao, sugerirDoisFatores: false };
+      this.limparCodigo();
+      this.etapa.set('sugerindo-dois-fatores');
       return;
     }
     if (sessao.empresa) {
@@ -301,6 +455,64 @@ export class Entrar implements OnInit {
       tipo: 'erro',
       titulo: 'Não foi possível entrar agora.',
       detalhe: 'Verifique sua conexão e tente novamente.',
+    });
+  }
+
+  private seguirDepoisDaSugestao(): void {
+    const sessao = this.depoisDaSugestao;
+    this.depoisDaSugestao = null;
+    if (sessao) {
+      this.seguir(sessao);
+    }
+  }
+
+  private limparCodigo(): void {
+    this.formCodigo.reset({ codigo: '' });
+    this.erroCodigo.set(null);
+    this.cadastro.set(null);
+  }
+
+  /** Erro do código, na tela do login ou na do cadastro (SCRUM-7). */
+  private mostrarErroDoCodigo(erro: HttpErrorResponse, volta: Etapa): void {
+    const problema = erro.error as Problema | null;
+    if (erro.status === 401 || erro.status === 429) {
+      // A sessão terminou, ou os códigos errados bloquearam a entrada: volta ao login com o aviso.
+      this.sessao.terminou();
+      this.limparCodigo();
+      this.form.reset({ email: '', senha: '', lembrar: true });
+      this.etapa.set('formulario');
+      this.alerta.set(
+        erro.status === 429 && problema?.title
+          ? { tipo: 'erro', titulo: problema.title, detalhe: problema.detail }
+          : { tipo: 'aviso', titulo: 'Sua sessão terminou. Entre novamente.' },
+      );
+      return;
+    }
+    this.etapa.set(volta);
+    if (erro.status === 422 && problema?.title) {
+      this.erroCodigo.set(problema.title);
+      return;
+    }
+    this.alerta.set({
+      tipo: 'erro',
+      titulo: problema?.title ?? 'Não foi possível conferir o código agora.',
+      detalhe: problema?.title ? problema.detail : 'Verifique sua conexão e tente de novo.',
+    });
+  }
+
+  private mostrarErroDoCadastro(erro: HttpErrorResponse): void {
+    if (erro.status === 409) {
+      this.seguirDepoisDaSugestao();
+      return;
+    }
+    if (erro.status === 401) {
+      this.mostrarErroDoCodigo(erro, 'sugerindo-dois-fatores');
+      return;
+    }
+    this.alerta.set({
+      tipo: 'erro',
+      titulo: 'Não foi possível começar a ativação agora.',
+      detalhe: 'Verifique sua conexão e tente de novo.',
     });
   }
 

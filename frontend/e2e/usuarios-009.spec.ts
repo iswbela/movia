@@ -1,4 +1,4 @@
-import { Browser, Page, expect, test } from '@playwright/test';
+import { Browser, Page, expect, semSugestaoDeDoisFatores, test } from './fixtures';
 
 // A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
 const ENTRADA = 30_000;
@@ -61,6 +61,7 @@ async function novaPagina(browser: Browser) {
     locale: 'pt-BR',
     viewport: { width: 1920, height: 1080 },
   });
+  await semSugestaoDeDoisFatores(contexto);
   return contexto.newPage();
 }
 

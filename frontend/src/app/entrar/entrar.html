@@ -22,7 +22,181 @@
   </section>
 
   <main class="painel">
-    @if (criandoSenha()) {
+    @if (informandoCodigo()) {
+      <!-- Código do aplicativo depois da senha (SCRUM-7): o mesmo layout do login 1a. -->
+      <form class="formulario" [formGroup]="formCodigo" (ngSubmit)="confirmarCodigo()" novalidate>
+        <img class="logo" src="imagens/movia-logo.png" alt="Movia" />
+        <h2>Verificação em duas etapas</h2>
+        <p class="apoio">Digite o código de 6 dígitos que aparece no aplicativo autenticador do seu celular.</p>
+
+        @if (alerta(); as a) {
+          <div class="alerta" role="alert">
+            <span class="alerta-icone" aria-hidden="true">!</span>
+            <div class="alerta-texto">
+              <span class="alerta-titulo">{{ a.titulo }}</span>
+              @if (a.detalhe) {
+                <span class="alerta-detalhe">{{ a.detalhe }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="campos">
+          <div class="campo">
+            <label for="mv-codigo">Código</label>
+            <input
+              id="mv-codigo"
+              class="codigo"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="7"
+              placeholder="000000"
+              formControlName="codigo"
+              [class.com-erro]="erroCodigo()"
+              [attr.aria-invalid]="!!erroCodigo()"
+              [attr.aria-describedby]="erroCodigo() ? 'mv-codigo-erro' : null"
+              (input)="digitouCodigo()"
+            />
+            @if (erroCodigo(); as erro) {
+              <span id="mv-codigo-erro" class="erro-campo" role="alert">
+                <span class="erro-icone" aria-hidden="true">!</span>{{ erro }}
+              </span>
+            }
+          </div>
+        </div>
+        <p class="regra">O código muda a cada 30 segundos.</p>
+
+        <button
+          type="submit"
+          class="entrar"
+          [class.enviando]="etapa() === 'conferindo-codigo'"
+          [disabled]="etapa() === 'conferindo-codigo'"
+          [attr.aria-busy]="etapa() === 'conferindo-codigo'"
+        >
+          @if (etapa() === 'conferindo-codigo') {
+            <span class="spinner" aria-hidden="true"></span>
+            Conferindo…
+          } @else {
+            Confirmar
+          }
+        </button>
+        <a href="#" class="sair" (click)="sairDaTroca($event)">Sair</a>
+      </form>
+    } @else if (etapa() === 'sugerindo-dois-fatores') {
+      <!-- Sugestão a cada login de quem não cadastrou a verificação (SCRUM-7). -->
+      <div class="formulario">
+        <img class="logo" src="imagens/movia-logo.png" alt="Movia" />
+        <h2>Proteja sua conta</h2>
+        <p class="apoio">
+          Ative a verificação em duas etapas: além da senha, o Movia vai pedir um código do aplicativo
+          autenticador do seu celular a cada login.
+        </p>
+
+        @if (alerta(); as a) {
+          <div class="alerta" role="alert">
+            <span class="alerta-icone" aria-hidden="true">!</span>
+            <div class="alerta-texto">
+              <span class="alerta-titulo">{{ a.titulo }}</span>
+              @if (a.detalhe) {
+                <span class="alerta-detalhe">{{ a.detalhe }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        <button
+          type="button"
+          class="entrar"
+          [class.enviando]="preparandoCadastro()"
+          [disabled]="preparandoCadastro()"
+          [attr.aria-busy]="preparandoCadastro()"
+          (click)="ativarDoisFatores()"
+        >
+          @if (preparandoCadastro()) {
+            <span class="spinner" aria-hidden="true"></span>
+            Preparando…
+          } @else {
+            Ativar agora
+          }
+        </button>
+        <a href="#" class="sair" (click)="agoraNao($event)">Agora não</a>
+      </div>
+    } @else if (cadastrandoDoisFatores()) {
+      <!-- Cadastro da verificação pelo QR code ou pela chave, confirmado pelo primeiro código (SCRUM-7). -->
+      <form class="formulario" [formGroup]="formCodigo" (ngSubmit)="confirmarCadastro()" novalidate>
+        <img class="logo" src="imagens/movia-logo.png" alt="Movia" />
+        <h2>Ative a verificação</h2>
+        <ol class="passos">
+          <li>Instale um aplicativo autenticador, como Google Authenticator ou Microsoft Authenticator.</li>
+          <li>No aplicativo, leia o QR code abaixo ou digite a chave.</li>
+          <li>Digite o código de 6 dígitos que o aplicativo mostrar.</li>
+        </ol>
+
+        @if (cadastro(); as c) {
+          <div class="qr">
+            <img [src]="c.qrCode" alt="QR code para o aplicativo autenticador" width="168" height="168" />
+            <div class="chave">
+              <span class="chave-rotulo">Chave</span>
+              <code>{{ chaveEmGrupos(c.chave) }}</code>
+            </div>
+          </div>
+        }
+
+        @if (alerta(); as a) {
+          <div class="alerta" role="alert">
+            <span class="alerta-icone" aria-hidden="true">!</span>
+            <div class="alerta-texto">
+              <span class="alerta-titulo">{{ a.titulo }}</span>
+              @if (a.detalhe) {
+                <span class="alerta-detalhe">{{ a.detalhe }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="campos">
+          <div class="campo">
+            <label for="mv-codigo-cadastro">Código do aplicativo</label>
+            <input
+              id="mv-codigo-cadastro"
+              class="codigo"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="7"
+              placeholder="000000"
+              formControlName="codigo"
+              [class.com-erro]="erroCodigo()"
+              [attr.aria-invalid]="!!erroCodigo()"
+              [attr.aria-describedby]="erroCodigo() ? 'mv-codigo-cadastro-erro' : null"
+              (input)="digitouCodigo()"
+            />
+            @if (erroCodigo(); as erro) {
+              <span id="mv-codigo-cadastro-erro" class="erro-campo" role="alert">
+                <span class="erro-icone" aria-hidden="true">!</span>{{ erro }}
+              </span>
+            }
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="entrar com-respiro"
+          [class.enviando]="etapa() === 'ativando-dois-fatores'"
+          [disabled]="etapa() === 'ativando-dois-fatores'"
+          [attr.aria-busy]="etapa() === 'ativando-dois-fatores'"
+        >
+          @if (etapa() === 'ativando-dois-fatores') {
+            <span class="spinner" aria-hidden="true"></span>
+            Ativando…
+          } @else {
+            Ativar e entrar
+          }
+        </button>
+        <a href="#" class="sair" (click)="agoraNao($event)">Agora não</a>
+      </form>
+    } @else if (criandoSenha()) {
       <!-- "Crie sua senha" (009, RN-2): o mesmo layout do login 1a, sem design próprio. -->
       <form class="formulario" [formGroup]="formSenha" (ngSubmit)="salvarSenha()" novalidate>
         <img class="logo" src="imagens/movia-logo.png" alt="Movia" />

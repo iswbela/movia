@@ -597,3 +597,16 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - os serviços continuam dormindo sem uso, e a conferência de prazos das 04:30 segue sem garantia;
   - revê a consequência da ADR-039 que dizia que levar dados entre bancos exige `BYPASSRLS`.
 - **Atualização (28/10/2026, 059b):** o frontend vai para a Vercel, que nunca dorme. As 750 horas mensais gratuitas do Render ficam só para o backend. O `frontend/vercel.json` encaminha o `/api` ao backend do Render, então o site continua numa origem só. A tela passa a repetir também as respostas da própria hospedagem que não são JSON: o 429 do Render enquanto acorda e o erro da Vercel depois de 30 segundos. Depois de um tempo esgotado, só as leituras se repetem. O plano gratuito da Vercel é para uso não comercial: serve para a demonstração.
+
+## ADR-042 — Verificação em duas etapas por aplicativo autenticador (TOTP)
+- **Contexto:** a SCRUM-7 pede um segundo fator no login: sugerir o cadastro a quem não tem e pedir o código a quem tem, em todo login.
+- **Decisão (03/11/2026, SCRUM-7):**
+  - **Código de aplicativo autenticador** (TOTP da RFC 6238: HMAC-SHA1, 6 dígitos, 30 s), cadastrado por QR code ou chave. SMS custa e não há provedor; o código por e-mail dependeria do servidor de e-mail estar no ar e é mais fraco.
+  - **O código é mais um degrau da entrada**, como a senha provisória (009): a senha certa abre uma sessão restrita que só informa o código e sai. Código errado conta no mesmo bloqueio por tentativas do e-mail (021), sem um limite à parte.
+  - **Um código não vale duas vezes:** a conta guarda o último passo aceito, e o banco só aceita um passo mais novo, numa operação só.
+  - **Segredo na tabela global `movia.dois_fatores`**, fechada para a aplicação como `movia.usuario` (só funções privilegiadas), sem cifrar: quem lê essa tabela já tem o banco inteiro. O segredo do cadastro em andamento fica só na sessão HTTP.
+  - **Celular perdido é caso do suporte**, pelo banco (`docs/suporte.md`), até existir a tela do perfil e os códigos de recuperação.
+- **Consequências:**
+  - a verificação é opcional, por pessoa; exigir por empresa ou perfil é outra demanda;
+  - o QR code sai do backend em SVG (`io.nayuki:qrcodegen`, MIT, sem dependências), e o frontend não ganha biblioteca;
+  - quem perde o celular depende do suporte para entrar.

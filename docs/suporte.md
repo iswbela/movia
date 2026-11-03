@@ -80,6 +80,31 @@ O procedimento pelo banco **não deixa histórico no Movia**. Registre no regist
 - quem executou, e a data e a hora;
 - o resultado ("falhas e bloqueio encerrados" ou "não havia falhas nem bloqueio").
 
+## Remover a verificação em duas etapas de uma conta (SCRUM-7)
+
+### Quando usar
+
+A pessoa perdeu ou trocou o celular e não tem mais o aplicativo autenticador com o código do Movia. Sem o código, ela não entra.
+
+### Passos
+
+1. Confirme a identidade como no passo 1 de "Encerrar o bloqueio de um e-mail". Nunca remova a verificação só porque alguém pediu: é ela que protege a conta de quem já sabe a senha.
+2. Com o papel dono, remova o cadastro pelo e-mail:
+
+```bash
+export MOVIA_EMAIL='julio.ramos@exemplo.com.br'   # o e-mail da pessoa, sem espaços
+docker compose exec -T -e MOVIA_EMAIL postgres psql -U movia_owner -d movia -v ON_ERROR_STOP=1 <<'SQL'
+\getenv email MOVIA_EMAIL
+DELETE FROM movia.dois_fatores d USING movia.usuario u
+ WHERE d.usuario_id = u.id AND u.email = lower(btrim(:'email'))
+RETURNING u.email AS verificacao_removida;
+SQL
+```
+
+3. Sem linha no resultado, a conta não tinha a verificação (ou o e-mail está diferente).
+4. No próximo login, a pessoa vê de novo "Proteja sua conta" e pode cadastrar o celular novo. Se ela também errou o código 5 vezes, encerre o bloqueio do e-mail (seção acima).
+5. Registre o atendimento como no passo 5 de "Encerrar o bloqueio de um e-mail".
+
 ## Trocar o segredo do login
 
 Troque o segredo quando houver suspeita de que ele vazou (por exemplo, junto com uma cópia do banco ou do arquivo de variáveis do servidor). [HIPÓTESE]

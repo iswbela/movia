@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('SCRUM-6: promover desativa vínculos e retirar exige reativação explícita', async ({
   page,
