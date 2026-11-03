@@ -21,8 +21,17 @@ test('030c CA-1, CA-2, CA-6 e CA-8: o endereço antigo abre a seção; a premiss
   page,
 }) => {
   await entrar(page, 'diretor.lessa@exemplo.com.br');
+  // O mês das premissas é a competência que a API devolve (a última com custos do seed), não um mês fixo.
+  const resposta = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === '/api/rentabilidade' && r.request().method() === 'GET',
+  );
   await page.goto('/financeiro/rentabilidade');
   await expect(page).toHaveURL(/\/financeiro\?ver=rentabilidade$/);
+  const { competencia } = (await (await resposta).json()) as { competencia: string };
+  const mes = new Date(`${competencia.slice(0, 7)}-01T12:00:00Z`).toLocaleString('pt-BR', {
+    month: 'long',
+    timeZone: 'UTC',
+  });
 
   const secao = page.locator('#fin-rent');
   await expect(
@@ -35,8 +44,8 @@ test('030c CA-1, CA-2, CA-6 e CA-8: o endereço antigo abre a seção; a premiss
 
   await secao.getByLabel('Motoristas: Por motorista').fill('6.000');
   await expect(vidaPlena).toContainText('≈ −R$ 6.923');
-  await expect(secao.locator('.linha.total')).toContainText('com as premissas de setembro: ≈ 7,4%');
-  await secao.getByRole('button', { name: 'Voltar às premissas de setembro' }).click();
+  await expect(secao.locator('.linha.total')).toContainText(`com as premissas de ${mes}: ≈ 7,4%`);
+  await secao.getByRole('button', { name: `Voltar às premissas de ${mes}` }).click();
   await expect(vidaPlena).toContainText('≈ −R$ 4.123');
 
   await vidaPlena.click();
