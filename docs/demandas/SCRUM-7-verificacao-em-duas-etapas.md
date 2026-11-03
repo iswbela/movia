@@ -1,7 +1,7 @@
 ---
 id: SCRUM-7
 titulo: Pedir o código do aplicativo autenticador no login, e sugerir o cadastro a quem não tem
-status: em_desenvolvimento
+status: concluida
 prioridade: MVP
 depende_de: [002, 009, 021]
 telas: [1a]
