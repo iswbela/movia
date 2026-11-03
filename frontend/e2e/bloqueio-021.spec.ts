@@ -1,4 +1,4 @@
-import { Page, Response, expect, test } from '@playwright/test';
+import { Page, Response, expect, test } from './fixtures';
 
 /** Hora HH:MM em Brasília do instante dado mais 15 minutos, arredondada para cima (RN-7 da 021). */
 function horaDoDesbloqueio(instante: number): string {

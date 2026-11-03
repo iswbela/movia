@@ -34,29 +34,36 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 					request);
 			return;
 		}
-		if (comSenhaProvisoria()) {
+		if (comPapel(SegurancaConfig.PAPEL_SENHA_PROVISORIA)) {
 			// RN-4 da 009: a sessão aberta com a senha provisória só cria a senha e sai.
-			escrever(response, HttpStatus.FORBIDDEN, "Crie sua senha para continuar.", null, request, true);
+			escrever(response, HttpStatus.FORBIDDEN, "Crie sua senha para continuar.", null, request, "criarSenha");
+			return;
+		}
+		if (comPapel(SegurancaConfig.PAPEL_CODIGO_PENDENTE)) {
+			// SCRUM-7: a sessão que espera o código do aplicativo só informa o código e sai.
+			escrever(response, HttpStatus.FORBIDDEN, "Informe o código do aplicativo para continuar.", null, request,
+					"informarCodigo");
 			return;
 		}
 		escrever(response, HttpStatus.FORBIDDEN, "Seu perfil não tem acesso a esta área.", null, request);
 	}
 
-	private static boolean comSenhaProvisoria() {
+	private static boolean comPapel(String papel) {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		return auth != null && auth.getAuthorities()
-			.stream()
-			.anyMatch(a -> SegurancaConfig.PAPEL_SENHA_PROVISORIA.equals(a.getAuthority()));
+		return auth != null && auth.getAuthorities().stream().anyMatch(a -> papel.equals(a.getAuthority()));
 	}
 
 	static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
 			HttpServletRequest request) throws IOException {
-		escrever(response, status, titulo, detalhe, request, false);
+		escrever(response, status, titulo, detalhe, request, null);
 	}
 
-	/** @param criarSenha marca {@code criarSenha: true}, para a tela levar à "Crie sua senha" */
+	/**
+	 * @param marca campo marcado {@code true}, para a tela levar ao passo que falta: {@code criarSenha} ("Crie sua
+	 * senha") ou {@code informarCodigo} (código do aplicativo, SCRUM-7); nulo sem marca
+	 */
 	private static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
-			HttpServletRequest request, boolean criarSenha) throws IOException {
+			HttpServletRequest request, String marca) throws IOException {
 		response.setStatus(status.value());
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
 		response.setCharacterEncoding("UTF-8");
@@ -67,8 +74,8 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 			json.append(",\"detail\":").append(texto(detalhe));
 		}
 		json.append(",\"instance\":").append(texto(request.getRequestURI()));
-		if (criarSenha) {
-			json.append(",\"criarSenha\":true");
+		if (marca != null) {
+			json.append(",\"").append(marca).append("\":true");
 		}
 		json.append('}');
 		response.getWriter().write(json.toString());

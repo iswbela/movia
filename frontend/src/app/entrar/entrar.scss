@@ -277,6 +277,66 @@ h2 {
   text-align: center;
 }
 
+/* Verificação em duas etapas (SCRUM-7): o código, os passos do cadastro, o QR code e a chave. */
+.campo input.codigo {
+  font: 600 22px/1 var(--mv-fonte);
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.passos {
+  margin: 0 0 24px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 400 14px/1.5 var(--mv-fonte);
+  color: var(--mv-texto-apoio);
+}
+
+.qr {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+
+  img {
+    flex: none;
+    border: 1px solid var(--mv-borda);
+    border-radius: var(--mv-raio);
+  }
+}
+
+.chave {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  code {
+    font: 500 14px/1.5 ui-monospace, monospace;
+    color: var(--mv-texto);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}
+
+.chave-rotulo {
+  font: 500 13px/1 var(--mv-fonte);
+  color: var(--mv-texto-rotulo);
+}
+
+.entrar.com-respiro {
+  margin-top: 32px;
+}
+
+@media (max-width: 420px) {
+  .qr {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /* "Crie sua senha" (009): a regra abaixo dos campos e o link "Sair". */
 .regra {
   margin: 14px 0 32px;

@@ -1,4 +1,4 @@
-import { Page, expect, test } from '@playwright/test';
+import { Page, expect, test } from './fixtures';
 import { join } from 'node:path';
 
 const ENTRADA = 30_000;

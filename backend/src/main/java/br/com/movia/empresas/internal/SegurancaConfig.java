@@ -46,6 +46,12 @@ class SegurancaConfig {
 	static final String PAPEL_SENHA_PROVISORIA = "ROLE_SENHA_PROVISORIA";
 
 	/**
+	 * Único papel da sessão aberta com a senha de quem cadastrou a verificação em duas etapas (SCRUM-7): só informa o
+	 * código do aplicativo e sai.
+	 */
+	static final String PAPEL_CODIGO_PENDENTE = "ROLE_CODIGO_PENDENTE";
+
+	/**
 	 * Papel da sessão de um admin do sistema dentro de uma empresa (demanda 046): só ele abre os clientes e os
 	 * admins do sistema. Vem junto das permissões do perfil Administrador, que ele tem em toda empresa (050a, RN-7).
 	 */
@@ -73,6 +79,7 @@ class SegurancaConfig {
 				// O link público do resumo diário (020, RN-9): sem login; a empresa vem só do código assinado.
 				.requestMatchers(HttpMethod.GET, "/api/publico/resumos/*").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/sessao/senha").hasRole("SENHA_PROVISORIA")
+				.requestMatchers(HttpMethod.POST, "/api/sessao/codigo").hasRole("CODIGO_PENDENTE")
 				.requestMatchers("/api/sessao", "/api/sessao/**").hasRole("AUTENTICADO")
 				// A gestão: quem tem um perfil que entra nela (Motorista e Cliente, da fase 2, não entram). Cada rota
 				// pede, além disso, a permissão dela no @PreAuthorize (050a).

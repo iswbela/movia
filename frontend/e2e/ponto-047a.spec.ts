@@ -1,4 +1,4 @@
-import { Page, expect, test } from '@playwright/test';
+import { Page, expect, test } from './fixtures';
 import { join } from 'node:path';
 
 // A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.

@@ -75,6 +75,22 @@ class ErroDeAcesso extends RuntimeException {
 		return new ErroDeAcesso(HttpStatus.FORBIDDEN, "Você não tem acesso a esta empresa.", null);
 	}
 
+	/** O código do aplicativo não confere, ou já foi usado (SCRUM-7). */
+	static ErroDeAcesso codigoIncorreto() {
+		return new ErroDeAcesso(HttpStatus.UNPROCESSABLE_CONTENT, "Código incorreto.",
+				"Confira o código de 6 dígitos no aplicativo e tente de novo.");
+	}
+
+	static ErroDeAcesso doisFatoresJaAtivos() {
+		return new ErroDeAcesso(HttpStatus.CONFLICT, "A verificação em duas etapas já está ativa nesta conta.", null);
+	}
+
+	/** Confirmação sem o cadastro começado nesta sessão (SCRUM-7). */
+	static ErroDeAcesso doisFatoresSemCadastro() {
+		return new ErroDeAcesso(HttpStatus.CONFLICT, "O cadastro da verificação não foi começado.",
+				"Comece o cadastro de novo.");
+	}
+
 	HttpStatus status() {
 		return status;
 	}
