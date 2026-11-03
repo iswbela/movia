@@ -22,6 +22,7 @@
 		<fastexcel.version>0.20.2</fastexcel.version>
 		<commons-compress.version>1.28.0</commons-compress.version>
 		<greenmail.version>2.1.14</greenmail.version>
+		<qrcodegen.version>1.8.0</qrcodegen.version>
 	</properties>
 
 	<dependencies>
@@ -88,6 +89,12 @@
 			<groupId>org.dhatim</groupId>
 			<artifactId>fastexcel</artifactId>
 			<version>${fastexcel.version}</version>
+		</dependency>
+		<!-- QR code do cadastro da verificação em duas etapas (SCRUM-7), sem outras dependências, MIT. -->
+		<dependency>
+			<groupId>io.nayuki</groupId>
+			<artifactId>qrcodegen</artifactId>
+			<version>${qrcodegen.version}</version>
 		</dependency>
 		<!-- Já vem com o fastexcel-reader; usada direto para conferir o .xlsx antes de abrir (ADR-031). -->
 		<dependency>

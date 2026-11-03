@@ -3,6 +3,7 @@ package br.com.movia.empresas.internal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,8 +40,8 @@ import br.com.movia.empresas.UsuarioLogado;
 import br.com.movia.empresas.UsuarioLogado.EmpresaDaSessao;
 
 /**
- * Entrada, escolha da empresa, dados da sessão e saída (demanda 002), e a troca da senha provisória
- * no primeiro acesso (demanda 009).
+ * Entrada, escolha da empresa, dados da sessão e saída (demanda 002), a troca da senha provisória
+ * no primeiro acesso (demanda 009) e a verificação em duas etapas (SCRUM-7).
  */
 @RestController
 @RequestMapping("/api/sessao")
@@ -51,6 +52,12 @@ class SessaoController {
 	/** Atributo da sessão que lembra que o usuário marcou "Lembrar de mim". */
 	private static final String SESSAO_LEMBRAR = SessaoController.class.getName() + ".LEMBRAR";
 
+	/** E-mail com que a pessoa entrou: conta as falhas do código (SCRUM-7) e rotula a conta no aplicativo. */
+	private static final String SESSAO_EMAIL = SessaoController.class.getName() + ".EMAIL";
+
+	/** Segredo gerado no cadastro da verificação, até o primeiro código confirmá-lo (SCRUM-7). */
+	private static final String SESSAO_SEGREDO_PENDENTE = SessaoController.class.getName() + ".SEGREDO_PENDENTE";
+
 	record Entrada(@NotBlank String email, @NotBlank String senha, boolean lembrar) {
 	}
 
@@ -59,6 +66,17 @@ class SessaoController {
 
 	/** Campos da tela "Crie sua senha" (RN-2 da 009). */
 	record NovaSenha(String novaSenha, String repeticao) {
+	}
+
+	/** O código de 6 dígitos do aplicativo autenticador (SCRUM-7). */
+	record Codigo(String codigo) {
+	}
+
+	/**
+	 * Cadastro da verificação em andamento (SCRUM-7): a chave para digitar no aplicativo, o endereço
+	 * {@code otpauth://} e o QR code dele como imagem.
+	 */
+	record CadastroDeDoisFatores(String chave, String endereco, String qrCode) {
 	}
 
 	record Opcao(UUID id, String codigo, String nome) {
@@ -88,14 +106,28 @@ class SessaoController {
 	 * @param perfis os perfis da pessoa na empresa (050a, RN-9); vazio para o admin Movia sem vínculo
 	 * @param permissoes as permissões efetivas na empresa (050a, RN-9): o menu e os botões seguem elas
 	 * @param administrador tem o perfil Administrador, ou é admin Movia: vê Usuários e Configurações (050a, RN-3)
+	 * @param informarCodigo a senha conferiu e falta o código do aplicativo (SCRUM-7): a sessão só informa o
+	 * código e sai, sem empresa e sem opções
+	 * @param sugerirDoisFatores só na resposta da entrada: a conta não cadastrou a verificação em duas etapas, e a
+	 * tela sugere o cadastro antes de seguir (SCRUM-7)
 	 */
 	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 			boolean criarSenha, UUID logo, boolean adminDoSistema, List<PerfilDaPessoa> perfis, List<String> permissoes,
-			boolean administrador) {
+			boolean administrador, boolean informarCodigo, boolean sugerirDoisFatores) {
 
 		Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 				boolean criarSenha) {
-			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false);
+			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false, false, false);
+		}
+
+		static Sessao deInformarCodigo(String nome) {
+			return new Sessao(new UsuarioDaSessao(nome), null, null, List.of(), false, null, false, List.of(),
+					List.of(), false, true, false);
+		}
+
+		Sessao comSugestaoDeDoisFatores() {
+			return new Sessao(usuario, empresa, perfil, empresas, criarSenha, logo, adminDoSistema, perfis, permissoes,
+					administrador, informarCodigo, true);
 		}
 
 	}
@@ -110,10 +142,13 @@ class SessaoController {
 	private final TransactionTemplate transacao;
 	private final DadosDaEmpresa dadosDaEmpresa;
 	private final AcessosDaEmpresa acessos;
+	private final VerificacaoEmDuasEtapas duasEtapas;
 
 	SessaoController(AcessoJdbc acesso, PasswordEncoder senhas, SecurityContextRepository contextos,
 			ConfiguracaoDeSessao config, ApplicationEventPublisher eventos, TentativasDeLogin tentativas,
-			TransactionTemplate transacao, DadosDaEmpresa dadosDaEmpresa, AcessosDaEmpresa acessos) {
+			TransactionTemplate transacao, DadosDaEmpresa dadosDaEmpresa, AcessosDaEmpresa acessos,
+			VerificacaoEmDuasEtapas duasEtapas) {
+		this.duasEtapas = duasEtapas;
 		this.dadosDaEmpresa = dadosDaEmpresa;
 		this.acessos = acessos;
 		this.eventos = eventos;
@@ -177,16 +212,118 @@ class SessaoController {
 			sessao.setAttribute(SESSAO_LEMBRAR, Boolean.TRUE);
 			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
 		}
+		sessao.setAttribute(SESSAO_EMAIL, entrada.email().trim().toLowerCase());
 
 		UsuarioLogado usuario = new UsuarioLogado(credencial.id(), credencial.nome(), null, credencial.adminSistema(),
 				Acesso.NENHUM);
-		if (credencial.senhaProvisoria()) {
-			// RN-1 e RN-4 da 009: antes da empresa, só criar a senha e sair.
-			guardar(usuario, List.of(new SimpleGrantedAuthority(SegurancaConfig.PAPEL_SENHA_PROVISORIA)), request,
+		if (duasEtapas.segredo(credencial.id()).isPresent()) {
+			// SCRUM-7: com a verificação cadastrada, a senha só abre a sessão que informa o código e sai.
+			guardar(usuario, List.of(new SimpleGrantedAuthority(SegurancaConfig.PAPEL_CODIGO_PENDENTE)), request,
 					response);
-			return new Sessao(new UsuarioDaSessao(usuario.nome()), null, null, List.of(), true);
+			return Sessao.deInformarCodigo(usuario.nome());
+		}
+		if (credencial.senhaProvisoria()) {
+			return comSenhaProvisoria(usuario, request, response);
+		}
+		return entrarNaEmpresa(usuario, empresas, request, response).comSugestaoDeDoisFatores();
+	}
+
+	/** RN-1 e RN-4 da 009: antes da empresa, só criar a senha e sair. */
+	private Sessao comSenhaProvisoria(UsuarioLogado usuario, HttpServletRequest request, HttpServletResponse response) {
+		guardar(usuario, List.of(new SimpleGrantedAuthority(SegurancaConfig.PAPEL_SENHA_PROVISORIA)), request,
+				response);
+		return new Sessao(new UsuarioDaSessao(usuario.nome()), null, null, List.of(), true);
+	}
+
+	/**
+	 * O código do aplicativo depois da senha (SCRUM-7). Código errado conta como tentativa errada de login no
+	 * e-mail (021): no limite, a entrada fica bloqueada e a sessão termina. Um código já usado não vale de novo.
+	 * Certo, segue como a senha seguiria: senha provisória, empresa única ou seleção. Só a sessão que espera o
+	 * código chega aqui (SegurancaConfig).
+	 */
+	@PostMapping("/codigo")
+	Sessao informarCodigo(@RequestBody Codigo pedido, HttpServletRequest request, HttpServletResponse response) {
+		UsuarioLogado usuario = UsuarioLogado.atual().orElseThrow();
+		HttpSession sessao = request.getSession(false);
+		String email = sessao == null ? null : (String) sessao.getAttribute(SESSAO_EMAIL);
+		String segredo = duasEtapas.segredo(usuario.usuarioId()).orElse(null);
+		if (email == null || segredo == null) {
+			// A conta foi desativada ou o suporte removeu a verificação: entra de novo, com a senha.
+			encerrar(request);
+			throw ErroDeAcesso.sessaoTerminou();
+		}
+		Instant agora = tentativas.agora();
+		Optional<Instant> bloqueio = tentativas.fimDoBloqueio(email, agora);
+		if (bloqueio.isPresent()) {
+			encerrar(request);
+			throw ErroDeAcesso.bloqueado(bloqueio.get(), agora);
+		}
+		OptionalLong passo = VerificacaoEmDuasEtapas.conferir(segredo, pedido.codigo(), agora);
+		if (passo.isEmpty() || !duasEtapas.usarPasso(usuario.usuarioId(), passo.getAsLong())) {
+			TentativasDeLogin.Falha falha = tentativas.registrarFalha(email, agora);
+			log.warn("Código da verificação em duas etapas recusado para {}", mascarar(email));
+			if (falha.fimDoBloqueio() != null) {
+				log.warn("Login bloqueado por tentativas para {}", mascarar(email));
+				encerrar(request);
+				throw ErroDeAcesso.bloqueado(falha.fimDoBloqueio(), agora);
+			}
+			throw ErroDeAcesso.codigoIncorreto();
+		}
+		Optional<Instant> bloqueioEmParalelo = tentativas.confirmarSenhaCerta(email, agora);
+		if (bloqueioEmParalelo.isPresent()) {
+			encerrar(request);
+			throw ErroDeAcesso.bloqueado(bloqueioEmParalelo.get(), agora);
+		}
+
+		List<AcessoJdbc.EmpresaDoUsuario> empresas = acesso.empresasDoUsuario(usuario.usuarioId());
+		if (empresas.isEmpty()) {
+			encerrar(request);
+			throw ErroDeAcesso.semEmpresa();
+		}
+		renovarId(request);
+		if (acesso.hashDaSenhaProvisoria(usuario.usuarioId()).isPresent()) {
+			return comSenhaProvisoria(usuario, request, response);
 		}
 		return entrarNaEmpresa(usuario, empresas, request, response);
+	}
+
+	/**
+	 * Começa o cadastro da verificação (SCRUM-7): gera o segredo, que fica só nesta sessão até o primeiro código
+	 * confirmá-lo. Pedir de novo troca o segredo pendente.
+	 */
+	@PostMapping("/dois-fatores/inicio")
+	CadastroDeDoisFatores iniciarDoisFatores(HttpServletRequest request) {
+		UsuarioLogado usuario = UsuarioLogado.atual().orElseThrow();
+		if (duasEtapas.segredo(usuario.usuarioId()).isPresent()) {
+			throw ErroDeAcesso.doisFatoresJaAtivos();
+		}
+		HttpSession sessao = request.getSession(false);
+		String segredo = duasEtapas.novoSegredo();
+		sessao.setAttribute(SESSAO_SEGREDO_PENDENTE, segredo);
+		Object email = sessao.getAttribute(SESSAO_EMAIL);
+		String endereco = VerificacaoEmDuasEtapas.endereco(segredo, email != null ? email.toString() : usuario.nome());
+		return new CadastroDeDoisFatores(segredo, endereco, VerificacaoEmDuasEtapas.qrCode(endereco));
+	}
+
+	/** Confirma o cadastro com o primeiro código do aplicativo e grava (SCRUM-7). */
+	@PostMapping("/dois-fatores")
+	ResponseEntity<Void> confirmarDoisFatores(@RequestBody Codigo pedido, HttpServletRequest request) {
+		UsuarioLogado usuario = UsuarioLogado.atual().orElseThrow();
+		HttpSession sessao = request.getSession(false);
+		String segredo = (String) sessao.getAttribute(SESSAO_SEGREDO_PENDENTE);
+		if (segredo == null) {
+			throw ErroDeAcesso.doisFatoresSemCadastro();
+		}
+		OptionalLong passo = VerificacaoEmDuasEtapas.conferir(segredo, pedido.codigo(), tentativas.agora());
+		if (passo.isEmpty()) {
+			throw ErroDeAcesso.codigoIncorreto();
+		}
+		if (!duasEtapas.cadastrar(usuario.usuarioId(), segredo, passo.getAsLong())) {
+			throw ErroDeAcesso.doisFatoresJaAtivos();
+		}
+		sessao.removeAttribute(SESSAO_SEGREDO_PENDENTE);
+		log.info("Verificação em duas etapas cadastrada pela conta {}", usuario.usuarioId());
+		return ResponseEntity.noContent().build();
 	}
 
 	/**
@@ -226,12 +363,19 @@ class SessaoController {
 			encerrar(request);
 			throw ErroDeAcesso.semEmpresa();
 		}
+		renovarId(request);
+		Sessao seguinte = entrarNaEmpresa(usuario, empresas, request, response);
+		// Quem já tem a verificação informou o código antes de criar a senha (SCRUM-7).
+		return duasEtapas.segredo(usuario.usuarioId()).isPresent() ? seguinte : seguinte.comSugestaoDeDoisFatores();
+	}
+
+	/** Novo id de sessão a cada degrau da entrada, mantendo o "Lembrar de mim". */
+	private static void renovarId(HttpServletRequest request) {
 		request.changeSessionId();
 		HttpSession sessao = request.getSession(false);
 		if (sessao != null && sessao.getAttribute(SESSAO_LEMBRAR) != null) {
 			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
 		}
-		return entrarNaEmpresa(usuario, empresas, request, response);
 	}
 
 	private Sessao entrarNaEmpresa(UsuarioLogado usuario, List<AcessoJdbc.EmpresaDoUsuario> empresas,
@@ -266,11 +410,7 @@ class SessaoController {
 			.findFirst()
 			.orElseThrow(ErroDeAcesso::empresaSemVinculo);
 
-		request.changeSessionId();
-		HttpSession sessao = request.getSession(false);
-		if (sessao != null && sessao.getAttribute(SESSAO_LEMBRAR) != null) {
-			request.setAttribute(CookieDeSessao.LEMBRAR, Boolean.TRUE);
-		}
+		renovarId(request);
 		UsuarioLogado naEmpresa = naEmpresa(usuario, new EmpresaDaSessao(empresa.id(), empresa.codigo(), empresa.nome()));
 		guardar(naEmpresa, request, response);
 		publicar(AcessoNaEmpresa.Tipo.ESCOLHA_DE_EMPRESA, naEmpresa);
@@ -348,7 +488,7 @@ class SessaoController {
 		return new Sessao(quem, new Opcao(empresa.id(), atuais.codigo(), atuais.nome()),
 				new PerfilDaSessao(codigo, usuario.rotuloDoPerfil(), acesso.gestao()), List.of(), false,
 				atuais.logo() == null ? null : atuais.logo().id(), usuario.adminDoSistema(), perfis,
-				acesso.permissoes().stream().sorted().toList(), acesso.administrador());
+				acesso.permissoes().stream().sorted().toList(), acesso.administrador(), false, false);
 	}
 
 }

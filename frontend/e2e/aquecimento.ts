@@ -1,5 +1,7 @@
 import { FullConfig, chromium } from '@playwright/test';
 
+import { semSugestaoDeDoisFatores } from './fixtures';
+
 /**
  * Antes do primeiro teste: entra uma vez e espera o Início abrir. O servidor de desenvolvimento
  * compila cada tela na primeira visita e o backend aquece a JVM; sem isso, o primeiro teste da
@@ -13,7 +15,9 @@ export default async function aquecer(config: FullConfig): Promise<void> {
   }
   const navegador = await chromium.launch({ channel: process.env['CI'] ? undefined : 'chrome' });
   try {
-    const pagina = await navegador.newPage();
+    const contexto = await navegador.newContext();
+    await semSugestaoDeDoisFatores(contexto);
+    const pagina = await contexto.newPage();
     await pagina.goto(`${baseURL}/entrar`, { timeout: 120_000 });
     await pagina.getByLabel('E-mail').fill('diretor.lessa@exemplo.com.br');
     await pagina.getByLabel('Senha', { exact: true }).fill(senha);

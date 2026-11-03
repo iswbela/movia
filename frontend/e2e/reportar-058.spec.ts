@@ -1,4 +1,4 @@
-import { Locator, Page, expect, test } from '@playwright/test';
+import { Locator, Page, expect, test } from './fixtures';
 
 // A entrada carrega o Início, que junta todos os módulos: numa máquina ocupada passa de 10 s.
 const ENTRADA = 30_000;

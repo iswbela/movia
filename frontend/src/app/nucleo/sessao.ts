@@ -36,6 +36,26 @@ export interface Sessao {
    * nas sessões comuns.
    */
   criarSenha?: boolean;
+  /**
+   * A senha conferiu e falta o código do aplicativo autenticador (SCRUM-7): a sessão só informa o código e sai,
+   * sem empresa.
+   */
+  informarCodigo?: boolean;
+  /**
+   * Só na resposta da entrada: a conta não cadastrou a verificação em duas etapas, e a tela sugere o cadastro antes
+   * de seguir (SCRUM-7).
+   */
+  sugerirDoisFatores?: boolean;
+}
+
+/** Cadastro da verificação em duas etapas em andamento (SCRUM-7). */
+export interface CadastroDeDoisFatores {
+  /** A chave em Base32, para digitar no aplicativo. */
+  chave: string;
+  /** O endereço `otpauth://` do QR code. */
+  endereco: string;
+  /** O QR code como imagem `data:`. */
+  qrCode: string;
 }
 
 export interface DadosDoInicio {
@@ -49,17 +69,22 @@ export interface Problema {
   status?: number;
   /** 403 da sessão aberta com a senha provisória: "Crie sua senha para continuar." (009, RN-4). */
   criarSenha?: boolean;
+  /** 403 da sessão que espera o código do aplicativo (SCRUM-7). */
+  informarCodigo?: boolean;
 }
 
-/** Sessão aberta com a senha provisória, reconhecida por um 403 da API (009, RN-4). */
-function sessaoDeCriarSenha(): Sessao {
+/**
+ * Sessão restrita reconhecida por um 403 da API: aberta com a senha provisória (009, RN-4) ou à espera do código do
+ * aplicativo (SCRUM-7).
+ */
+function sessaoRestrita(marca: 'criarSenha' | 'informarCodigo'): Sessao {
   return {
     usuario: { nome: '' },
     empresa: null,
     perfil: null,
     empresas: [],
     contato: null,
-    criarSenha: true,
+    [marca]: true,
   };
 }
 
@@ -98,7 +123,8 @@ export class SessaoService {
 
   /**
    * Lê a sessão atual. Devolve null se não houver sessão (401). A sessão aberta com a senha provisória
-   * recebe 403 (009, RN-4) e volta como `criarSenha`.
+   * recebe 403 (009, RN-4) e volta como `criarSenha`; a que espera o código do aplicativo, como
+   * `informarCodigo` (SCRUM-7).
    */
   carregar(): Observable<Sessao | null> {
     return this.http.get<Sessao>('/api/sessao').pipe(
@@ -108,14 +134,32 @@ export class SessaoService {
           this.estado.set(null);
           return of(null);
         }
-        if (erro.status === 403 && (erro.error as Problema | null)?.criarSenha) {
-          const restrita = sessaoDeCriarSenha();
+        const problema = erro.error as Problema | null;
+        if (erro.status === 403 && (problema?.criarSenha || problema?.informarCodigo)) {
+          const restrita = sessaoRestrita(problema.criarSenha ? 'criarSenha' : 'informarCodigo');
           this.definir(restrita);
           return of(restrita);
         }
         throw erro;
       }),
     );
+  }
+
+  /** O código do aplicativo depois da senha (SCRUM-7); certo, segue para a empresa. */
+  informarCodigo(codigo: string): Observable<Sessao> {
+    return this.http
+      .post<Sessao>('/api/sessao/codigo', { codigo })
+      .pipe(tap((s) => this.definir(s)));
+  }
+
+  /** Começa o cadastro da verificação em duas etapas: a chave e o QR code (SCRUM-7). */
+  iniciarDoisFatores(): Observable<CadastroDeDoisFatores> {
+    return this.http.post<CadastroDeDoisFatores>('/api/sessao/dois-fatores/inicio', {});
+  }
+
+  /** Confirma o cadastro com o primeiro código do aplicativo (SCRUM-7). */
+  confirmarDoisFatores(codigo: string): Observable<void> {
+    return this.http.post<void>('/api/sessao/dois-fatores', { codigo });
   }
 
   /** Troca a senha provisória pela própria no primeiro acesso e segue para a empresa (009, RN-5). */
