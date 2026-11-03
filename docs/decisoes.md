@@ -79,6 +79,7 @@ Formato curto: contexto → decisão → consequências. Novas decisões no fim,
   - **Perfil da equipe Movia (07/10/2026):** "Administrador", com acesso total a cada empresa. Provisório: a regra será revista.
   - **Revisto em 08/10/2026 (demanda 007, ADR-021):** a equipe Movia entra pela marca de admin do sistema, sem vínculo em cada empresa, e o perfil `administrador` por vínculo passa a se chamar "Admin da empresa".
   - Textos do modal: "Selecione a empresa", porque no Movia "cliente" é quem contrata o transporte.
+  - **Revisto em 03/11/2026 (demanda 050f):** o modal passa a "Selecione o cliente", com a busca "Buscar cliente por nome ou sigla", como a Plataforma já chama a empresa que usa o Movia ("Clientes do Movia", 046). O mesmo modal troca de cliente pelo menu do nome, sem sair: o cliente atual vem marcado "Atual", e a sessão muda de identificador. Cada requisição da tela informa no cabeçalho `X-Movia-Cliente` o cliente que mostra; se outra aba trocou, o servidor responde 409 "Você trocou de cliente em outra aba." sem gravar. O cabeçalho só confere: o cliente continua vindo da sessão.
 - **Dados:** a Irmãos Lessa é a única empresa real; o nome e o logo dela podem ser usados (autorização da Isabela). As demais empresas da lista são **fictícias**, só para visualizar o modal, sem ambiente nem dados próprios. E-mails de exemplo usam o domínio `exemplo.com.br`.
 
 ## ADR-013 — Mapa da frota com dados de exemplo

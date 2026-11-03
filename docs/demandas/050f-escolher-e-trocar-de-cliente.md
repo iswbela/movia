@@ -1,7 +1,7 @@
 ---
 id: 050f
 titulo: Escolher o cliente ao entrar e trocar de cliente pelo menu do nome, sem sair do Movia
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [050a, 050d]
 telas: ["Login: modal de seleção (projeto Login do editor de design, ADR-011; 002)", "Topo: menu do nome do usuário (038), com o bloco do cliente atual e 'Trocar de cliente'"]
@@ -76,7 +76,15 @@ Quem acessa mais de um cliente escolhe o cliente ao entrar e troca de cliente pe
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Backend (`empresas`):** `POST /api/sessao/empresa` passa a valer também dentro de um cliente: grava a saída no histórico do anterior, muda o identificador da sessão e grava a escolha no novo (RN-5, RN-9); o cliente atual escolhido de novo não grava nada. `GET /api/sessao/empresas` lista as opções do modal (RN-8), e `GET /api/sessao` traz `trocarCliente`. O `ClienteDaTelaFilter` compara o cabeçalho `X-Movia-Cliente` com o cliente da sessão e responde 409 com `outraAba: true` (RN-7), fora das chamadas `/api/sessao`.
+- **Frontend:** o modal `selecao-de-empresa` ganha os textos de "cliente" (RN-2) e o modo de troca (cliente "Atual" sem ação, "Cancelar" e Esc, recusa no modal). A casca mostra o bloco "Cliente" e "Trocar de cliente" no menu do nome, abre o modal, troca, mostra o `mv-carregamento` e abre o Início do novo cliente numa página nova. O interceptor `cliente-da-tela` manda o cabeçalho e mostra o aviso com "Recarregar".
+
 ## Notas do dev
+- **Branch:** `demanda/050f-escolher-e-trocar-de-cliente`, criada a partir da branch da 050e (PR 126 ainda aberto), porque o CA-5 usa os planos. Entra na `main` depois da 050e.
+- **[DECISÃO] Início numa página nova.** Depois da troca, o Início abre com `location.assign('/inicio')`, e não por navegação interna: vários serviços guardam estado fora da tela (filtros e seleções das listas, totais do sino), e assim nada do cliente anterior fica na memória (RN-5). A tela de carregamento aparece até o Início do novo cliente responder.
+- **[DECISÃO] O cabeçalho vale para leituras também (RN-7).** Uma aba antiga que só lê também recebe o 409, para não mostrar dados de um cliente misturados com o menu de outro. Um 409 de uma requisição que saiu antes da troca feita na própria aba não mostra o aviso.
+- **Login (RN-6):** quando o modal do login recebe "Você não tem acesso a esta empresa.", a lista é relida.
+- **CA-3, CA-7 e CA-10** ficam cobertos no `TrocaDeClienteTest` (cliente inativo fora da lista do admin Movia, recusa no meio do caminho e histórico dos dois clientes); CA-1, CA-4, CA-6, CA-8 e CA-9 também no ponta a ponta `trocar-cliente-050f.spec.ts`. CA-2 (Patrícia com dois vínculos) fica no teste do backend. O CA-5 vem da 050e: o menu segue as permissões e o plano da sessão, e a sessão nova vem do cliente novo; não há teste próprio da troca HML → EVS com planos diferentes.
 
 <!-- ===== Seções do QA ===== -->
 
