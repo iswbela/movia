@@ -125,7 +125,7 @@ test('013a CA-11 e CA-14: a Expresso Vale Sereno não tem motoristas; id inexist
   page,
 }) => {
   await entrar(page, 'equipe.movia@exemplo.com.br');
-  const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
+  const modal = page.getByRole('dialog', { name: 'Selecione o cliente' });
   await modal.getByText('Expresso Vale Sereno').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });

@@ -80,6 +80,7 @@ class SegurancaConfig {
 				.anyRequest().denyAll())
 			.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
 			.addFilterBefore(new AcessoDaRequisicaoFilter(acessos), AuthorizationFilter.class)
+			.addFilterBefore(new ClienteDaTelaFilter(), AuthorizationFilter.class)
 			.addFilterAfter(new ContextoDaEmpresaFilter(), AuthorizationFilter.class);
 		return http.build();
 	}
@@ -105,7 +106,7 @@ class SegurancaConfig {
 		CorsConfiguration cors = new CorsConfiguration();
 		cors.setAllowedOrigins(config.origens());
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-		cors.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
+		cors.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN", ClienteDaTelaFilter.CABECALHO));
 		cors.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource fonte = new UrlBasedCorsConfigurationSource();
 		fonte.registerCorsConfiguration("/api/**", cors);

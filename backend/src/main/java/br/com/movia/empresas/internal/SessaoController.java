@@ -90,14 +90,17 @@ class SessaoController {
 	 * @param administrador tem o perfil Administrador, ou é admin Movia: vê Usuários e Configurações (050a, RN-3)
 	 * @param funcionalidades as funcionalidades do plano do cliente (050e, RN-14): a tela de uma funcionalidade de
 	 * fora do plano diz que ela não faz parte do plano
+	 * @param trocarCliente há outro cliente disponível além do atual: o menu do nome mostra "Trocar de cliente" (050f,
+	 * RN-3 e RN-8)
 	 */
 	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 			boolean criarSenha, UUID logo, boolean adminDoSistema, List<PerfilDaPessoa> perfis, List<String> permissoes,
-			boolean administrador, List<String> funcionalidades) {
+			boolean administrador, List<String> funcionalidades, boolean trocarCliente) {
 
 		Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 				boolean criarSenha) {
-			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false, List.of());
+			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false, List.of(),
+					false);
 		}
 
 	}
@@ -258,6 +261,12 @@ class SessaoController {
 		SecurityContextHolder.clearContext();
 	}
 
+	/**
+	 * Escolhe o cliente no modal do login (002) ou troca de cliente pelo menu do nome (050f, RN-5): a sessão passa ao
+	 * novo cliente com outro identificador, e a troca grava a saída no histórico do cliente anterior e a escolha no do
+	 * novo (RN-9). Um cliente inativo ou um vínculo desativado no meio do caminho recusam, e a sessão continua onde
+	 * estava (RN-6).
+	 */
 	@PostMapping("/empresa")
 	Sessao escolherEmpresa(@Valid @RequestBody EscolhaDeEmpresa escolha, HttpServletRequest request,
 			HttpServletResponse response) {
@@ -267,7 +276,14 @@ class SessaoController {
 			.filter(e -> e.id().equals(escolha.empresaId()))
 			.findFirst()
 			.orElseThrow(ErroDeAcesso::empresaSemVinculo);
+		if (usuario.temEmpresa() && usuario.empresa().id().equals(empresa.id())) {
+			// Já está neste cliente (outra aba trocou antes): nada muda.
+			return descrever(usuario);
+		}
 
+		if (usuario.temEmpresa()) {
+			publicar(AcessoNaEmpresa.Tipo.SAIDA, usuario);
+		}
 		request.changeSessionId();
 		HttpSession sessao = request.getSession(false);
 		if (sessao != null && sessao.getAttribute(SESSAO_LEMBRAR) != null) {
@@ -277,6 +293,16 @@ class SessaoController {
 		guardar(naEmpresa, request, response);
 		publicar(AcessoNaEmpresa.Tipo.ESCOLHA_DE_EMPRESA, naEmpresa);
 		return descrever(naEmpresa);
+	}
+
+	/** Os clientes que a pessoa pode escolher, para o modal de troca (050f, RN-4 e RN-8), na ordem do login. */
+	@GetMapping("/empresas")
+	List<Opcao> empresas() {
+		UsuarioLogado usuario = UsuarioLogado.atual().orElseThrow();
+		return acesso.empresasDoUsuario(usuario.usuarioId())
+			.stream()
+			.map(e -> new Opcao(e.id(), e.codigo(), e.nome()))
+			.toList();
 	}
 
 	@GetMapping
@@ -355,10 +381,14 @@ class SessaoController {
 		String codigo = usuario.adminDoSistema() ? "administrador"
 				: acesso.perfis().stream().map(Acesso.PerfilDoAcesso::codigo).findFirst().orElse(null);
 		List<PerfilDaPessoa> perfis = acesso.perfis().stream().map(p -> new PerfilDaPessoa(p.codigo(), p.nome())).toList();
+		boolean trocarCliente = this.acesso.empresasDoUsuario(usuario.usuarioId())
+			.stream()
+			.anyMatch(e -> !e.id().equals(empresa.id()));
 		return new Sessao(quem, new Opcao(empresa.id(), atuais.codigo(), atuais.nome()),
 				new PerfilDaSessao(codigo, usuario.rotuloDoPerfil(), acesso.gestao()), List.of(), false,
 				atuais.logo() == null ? null : atuais.logo().id(), usuario.adminDoSistema(), perfis,
-				acesso.permissoes().stream().sorted().toList(), acesso.administrador(), funcionalidadesNaOrdem(acesso));
+				acesso.permissoes().stream().sorted().toList(), acesso.administrador(), funcionalidadesNaOrdem(acesso),
+				trocarCliente);
 	}
 
 }

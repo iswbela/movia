@@ -41,6 +41,8 @@ export interface Sessao {
    * nas sessões comuns.
    */
   criarSenha?: boolean;
+  /** Há outro cliente disponível além do atual: o menu do nome mostra "Trocar de cliente" (050f, RN-3 e RN-8). */
+  trocarCliente?: boolean;
 }
 
 export interface DadosDoInicio {
@@ -54,6 +56,8 @@ export interface Problema {
   status?: number;
   /** 403 da sessão aberta com a senha provisória: "Crie sua senha para continuar." (009, RN-4). */
   criarSenha?: boolean;
+  /** 409 de uma aba que ainda mostra o cliente anterior: "Você trocou de cliente em outra aba." (050f, RN-7). */
+  outraAba?: boolean;
 }
 
 /** Sessão aberta com a senha provisória, reconhecida por um 403 da API (009, RN-4). */
@@ -146,6 +150,12 @@ export class SessaoService {
     );
   }
 
+  /** Os clientes que a pessoa pode escolher, para o modal de troca (050f, RN-4 e RN-8). */
+  clientes(): Observable<OpcaoDeEmpresa[]> {
+    return this.http.get<OpcaoDeEmpresa[]>('/api/sessao/empresas');
+  }
+
+  /** Escolhe o cliente no login (002) ou troca de cliente pelo menu do nome (050f, RN-5). */
   escolherEmpresa(empresaId: string): Observable<Sessao> {
     return this.http
       .post<Sessao>('/api/sessao/empresa', { empresaId })

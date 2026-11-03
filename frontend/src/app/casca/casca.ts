@@ -12,13 +12,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, finalize } from 'rxjs';
 
 import { AlertasService } from '../alertas/alertas-api';
 import { Avisos, AvisosService } from '../compartilhado/avisos';
 import { enderecoDoLogo } from '../configuracoes/configuracoes-api';
-import { SessaoService } from '../nucleo/sessao';
+import { Carregamento } from '../entrar/carregamento';
+import { SelecaoDeEmpresa } from '../entrar/selecao-de-empresa';
+import { OpcaoDeEmpresa, Problema, SessaoService } from '../nucleo/sessao';
 import { AvisarUmProblema } from '../pendencias/avisar-um-problema';
 import { podeAvisar } from '../pendencias/pendencia';
 import { EscolhaDoResumo, ResumoDiarioService, TEXTOS_DO_RESUMO } from '../resumo/resumo-api';
@@ -46,6 +49,8 @@ import { SemPermissao } from './sem-permissao';
     MenuDoSino,
     SemPermissao,
     Avisos,
+    SelecaoDeEmpresa,
+    Carregamento,
   ],
   templateUrl: './casca.html',
   styleUrls: ['./casca.scss', './casca-celular.scss'],
@@ -119,6 +124,14 @@ export class Casca implements OnInit {
   protected readonly estadoDoResumo = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly salvandoResumo = signal(false);
   protected readonly textosDoResumo = TEXTOS_DO_RESUMO;
+  /** "Trocar de cliente" (050f, RN-4): o modal aberto, com a lista lida ao abrir. */
+  protected readonly trocando = signal(false);
+  protected readonly clientesDaTroca = signal<OpcaoDeEmpresa[]>([]);
+  protected readonly ocupadoNaTroca = signal(false);
+  protected readonly erroDaTroca = signal<string | null>(null);
+  /** O cliente novo sendo carregado depois da troca (050f, RN-5), com a tela de carregamento do login. */
+  protected readonly carregandoCliente = signal<string | null>(null);
+  protected readonly falhaAoCarregar = signal(false);
   /** Uma contagem do sino por vez: o clique no menu e a navegação que ele causa pedem juntos. */
   private contando = false;
 
@@ -381,7 +394,81 @@ export class Casca implements OnInit {
       });
   }
 
+  /** "Trocar de cliente" no menu do nome (050f, RN-4): abre o modal do login e lê a lista. */
+  protected abrirTroca(): void {
+    this.fecharGrupo();
+    this.maisAberto.set(false);
+    this.erroDaTroca.set(null);
+    this.ocupadoNaTroca.set(false);
+    this.clientesDaTroca.set([]);
+    this.trocando.set(true);
+    this.lerClientesDaTroca();
+  }
+
+  /** "Cancelar" ou Esc: continua na mesma tela e no mesmo cliente (050f, CA-6). */
+  protected fecharTroca(): void {
+    this.trocando.set(false);
+  }
+
+  /**
+   * Passa a sessão para o cliente escolhido (050f, RN-5) e mostra "Carregando <cliente>…". Recusado (cliente
+   * inativado ou vínculo desativado no meio do caminho), avisa no modal, relê a lista e continua no cliente atual
+   * (RN-6).
+   */
+  protected trocarPara(cliente: OpcaoDeEmpresa): void {
+    if (this.ocupadoNaTroca()) {
+      return;
+    }
+    this.ocupadoNaTroca.set(true);
+    this.erroDaTroca.set(null);
+    this.sessaoService.escolherEmpresa(cliente.id).subscribe({
+      next: (s) => {
+        this.trocando.set(false);
+        this.ocupadoNaTroca.set(false);
+        this.carregarNovoCliente(s.empresa?.nome ?? cliente.nome);
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.ocupadoNaTroca.set(false);
+        const problema = erro.error as Problema | null;
+        this.erroDaTroca.set(
+          erro.status === 403 && problema?.title ? problema.title : 'Não foi possível trocar de cliente agora.',
+        );
+        if (erro.status === 403) {
+          this.lerClientesDaTroca();
+          this.sessaoService.carregar().subscribe({ error: () => undefined });
+        }
+      },
+    });
+  }
+
+  /**
+   * Carrega o Início do novo cliente e abre a página de novo nele (050f, RN-5): painéis, modais, listas guardadas e
+   * tudo o que era do cliente anterior saem da tela.
+   */
+  protected carregarNovoCliente(nome: string): void {
+    this.falhaAoCarregar.set(false);
+    this.carregandoCliente.set(nome);
+    this.sessaoService.carregarInicio().subscribe({
+      next: () => this.abrirOInicio(),
+      error: () => this.falhaAoCarregar.set(true),
+    });
+  }
+
+  /** Abre o Início numa página nova; separado para os testes. */
+  protected abrirOInicio(): void {
+    this.documento.location.assign('/inicio');
+  }
+
+  private lerClientesDaTroca(): void {
+    this.sessaoService.clientes().subscribe({
+      next: (lista) => this.clientesDaTroca.set(lista),
+      error: () => this.erroDaTroca.set('Não foi possível carregar os clientes agora.'),
+    });
+  }
+
   protected sair(): void {
+    this.carregandoCliente.set(null);
+    this.trocando.set(false);
     this.sessaoService.sair().subscribe(() => void this.router.navigate(['/entrar']));
   }
 

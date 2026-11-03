@@ -55,7 +55,7 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 		}
 		if (comSenhaProvisoria()) {
 			// RN-4 da 009: a sessão aberta com a senha provisória só cria a senha e sai.
-			escrever(response, HttpStatus.FORBIDDEN, "Crie sua senha para continuar.", null, request, true);
+			escrever(response, HttpStatus.FORBIDDEN, "Crie sua senha para continuar.", null, request, "criarSenha");
 			return;
 		}
 		if (foraDoPlano(e)) {
@@ -108,12 +108,15 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 
 	static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
 			HttpServletRequest request) throws IOException {
-		escrever(response, status, titulo, detalhe, request, false);
+		escrever(response, status, titulo, detalhe, request, null);
 	}
 
-	/** @param criarSenha marca {@code criarSenha: true}, para a tela levar à "Crie sua senha" */
-	private static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
-			HttpServletRequest request, boolean criarSenha) throws IOException {
+	/**
+	 * @param marca campo marcado como {@code true} na resposta, ou nulo: {@code criarSenha} leva a tela à "Crie sua
+	 * senha" (009); {@code outraAba}, ao aviso da troca de cliente em outra aba (050f)
+	 */
+	static void escrever(HttpServletResponse response, HttpStatus status, String titulo, String detalhe,
+			HttpServletRequest request, String marca) throws IOException {
 		response.setStatus(status.value());
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
 		response.setCharacterEncoding("UTF-8");
@@ -124,8 +127,8 @@ class RespostasDeSeguranca implements AuthenticationEntryPoint, AccessDeniedHand
 			json.append(",\"detail\":").append(texto(detalhe));
 		}
 		json.append(",\"instance\":").append(texto(request.getRequestURI()));
-		if (criarSenha) {
-			json.append(",\"criarSenha\":true");
+		if (marca != null) {
+			json.append(",").append(texto(marca)).append(":true");
 		}
 		json.append('}');
 		response.getWriter().write(json.toString());

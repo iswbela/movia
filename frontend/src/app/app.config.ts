@@ -3,6 +3,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
+import { clienteDaTela } from './nucleo/cliente-da-tela';
 import { servidorIniciando } from './nucleo/servidor-iniciando';
 import { sessaoExpirada } from './nucleo/sessao-expirada';
 
@@ -13,7 +14,7 @@ export const appConfig: ApplicationConfig = {
     // O backend devolve o token CSRF no cookie XSRF-TOKEN; o Angular o reenvia em X-XSRF-TOKEN.
     provideHttpClient(
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
-      withInterceptors([servidorIniciando, sessaoExpirada]),
+      withInterceptors([servidorIniciando, sessaoExpirada, clienteDaTela]),
     ),
   ],
 };

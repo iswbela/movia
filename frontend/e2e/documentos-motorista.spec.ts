@@ -74,7 +74,7 @@ test('011b CA-5, CA-11 e CA-12: motorista novo sem documentos; informar com data
   page,
 }) => {
   await entrar(page, 'equipe.movia@exemplo.com.br');
-  const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
+  const empresas = page.getByRole('dialog', { name: 'Selecione o cliente' });
   await empresas.getByText('Viação Ipê Dourado').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });

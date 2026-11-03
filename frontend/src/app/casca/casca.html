@@ -207,10 +207,29 @@
     <ng-template #menuDoUsuario>
       <div class="menu-usuario" cdkMenu>
         @if (s.empresa; as empresa) {
+          <!-- 050f, RN-3: o cliente atual em destaque, com o logo (ou o selo da sigla) e o nome. -->
           <div class="menu-empresa">
-            <span class="menu-rotulo">Empresa</span>
-            <span>{{ empresa.codigo }} · {{ empresa.nome }}</span>
+            <span class="menu-rotulo">Cliente</span>
+            <span class="menu-cliente">
+              @if (s.logo && s.logo !== logoQueFalhou()) {
+                <img class="menu-cliente-logo" [src]="enderecoDoLogo(s.logo)" alt="" (error)="logoQueFalhou.set(s.logo)" />
+              } @else {
+                <span class="menu-cliente-selo" aria-hidden="true">{{ empresa.codigo }}</span>
+              }
+              <span class="menu-cliente-nome"><span class="mv-somente-leitor">{{ empresa.codigo }} · </span>{{ empresa.nome }}</span>
+            </span>
           </div>
+        }
+        @if (s.trocarCliente) {
+          <button type="button" class="menu-trocar" cdkMenuItem (cdkMenuItemTriggered)="abrirTroca()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 3l4 4-4 4" />
+              <path d="M21 7H9" />
+              <path d="M7 21l-4-4 4-4" />
+              <path d="M3 17h12" />
+            </svg>
+            Trocar de cliente
+          </button>
         }
         <!-- Resumo diário por e-mail (020, RN-3): a escolha da própria pessoa, na empresa da sessão. -->
         @if (estadoDoResumo() === 'carregando') {
@@ -248,5 +267,26 @@
         <button type="button" class="menu-sair" cdkMenuItem (cdkMenuItemTriggered)="sair()">Sair</button>
       </div>
     </ng-template>
+
+    @if (trocando()) {
+      <!-- 050f, RN-4: o mesmo modal do login, com o cliente atual marcado "Atual". -->
+      <mv-selecao-de-empresa
+        [empresas]="clientesDaTroca()"
+        [atual]="s.empresa?.id ?? null"
+        [ocupado]="ocupadoNaTroca()"
+        [erro]="erroDaTroca()"
+        (acessar)="trocarPara($event)"
+        (cancelar)="fecharTroca()"
+      />
+    }
+    @if (carregandoCliente(); as nome) {
+      <!-- 050f, RN-5: a tela de carregamento do login, até cair no Início do novo cliente. -->
+      <mv-carregamento
+        [empresa]="nome"
+        [falhou]="falhaAoCarregar()"
+        (tentarDeNovo)="carregarNovoCliente(nome)"
+        (sair)="sair()"
+      />
+    }
   }
 }

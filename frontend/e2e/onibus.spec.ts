@@ -36,7 +36,7 @@ test('005 CA-1 e CA-3: pelo menu, o diretor vê a frota da Homologação', async
 
 test('005 CA-18: a Expresso Vale Sereno não tem ônibus', async ({ page }) => {
   await entrar(page, 'equipe.movia@exemplo.com.br');
-  const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
+  const modal = page.getByRole('dialog', { name: 'Selecione o cliente' });
   await modal.getByText('Expresso Vale Sereno').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });

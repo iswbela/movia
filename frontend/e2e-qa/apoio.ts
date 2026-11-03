@@ -58,7 +58,7 @@ export async function entrar(page: Page, email: string, empresa?: string): Promi
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
   if (empresa) {
-    const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
+    const modal = page.getByRole('dialog', { name: 'Selecione o cliente' });
     await modal.getByText(empresa).click();
     await modal.getByRole('button', { name: 'Acessar' }).click();
   }
