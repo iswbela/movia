@@ -71,7 +71,7 @@ test('006 CA-9, 16, 21, 24 e 25: cadastrar, editar, desativar e reativar, com hi
 }) => {
   const { prefixo, placa } = identidadeNova();
   await entrar(page, 'equipe.movia@exemplo.com.br');
-  const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
+  const modal = page.getByRole('dialog', { name: 'Selecione o cliente' });
   await modal.getByText('Viação Ipê Dourado').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });

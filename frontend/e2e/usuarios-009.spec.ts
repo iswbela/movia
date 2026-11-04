@@ -232,7 +232,7 @@ test('009 CA-11: conta de mais de uma empresa, item desabilitado com a dica', as
   await page.getByLabel('E-mail').fill('equipe.movia@exemplo.com.br');
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
+  const empresas = page.getByRole('dialog', { name: 'Selecione o cliente' });
   await empresas.getByText('Homologação').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });

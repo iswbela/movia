@@ -48,10 +48,10 @@ describe('SelecaoDeEmpresa (modal 3a)', () => {
   }
 
   it('CA-14: textos, 7 empresas com selo e "Acessar" desabilitado', () => {
-    expect(tela.textContent).toContain('Selecione a empresa');
-    expect(tela.textContent).toContain('Escolha a empresa que deseja acessar.');
+    expect(tela.textContent).toContain('Selecione o cliente');
+    expect(tela.textContent).toContain('Escolha o cliente que deseja acessar.');
     expect(tela.querySelector('input[type=search]')!.getAttribute('placeholder')).toBe(
-      'Buscar empresa por nome ou código',
+      'Buscar cliente por nome ou sigla',
     );
     expect(tela.querySelectorAll('.item')).toHaveLength(7);
     expect(tela.querySelector('.item .selo')!.textContent).toBe('CNV');
@@ -65,7 +65,7 @@ describe('SelecaoDeEmpresa (modal 3a)', () => {
     await buscar('cnv');
     expect(nomes()).toEqual(['CNV · Caminhos do Norte Viagens']);
     await buscar('xyz');
-    expect(tela.textContent).toContain('Nenhuma empresa encontrada.');
+    expect(tela.textContent).toContain('Nenhum cliente encontrado.');
   });
 
   it('CA-16: marcar uma empresa habilita "Acessar" e confirma a escolhida', async () => {
@@ -96,5 +96,41 @@ describe('SelecaoDeEmpresa (modal 3a)', () => {
     radio.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await atualizar();
     expect(acessadas.map((e) => e.codigo)).toEqual(['VIP']);
+  });
+
+  describe('050f: na troca de cliente pelo menu do nome', () => {
+    let cancelados: number;
+
+    beforeEach(async () => {
+      cancelados = 0;
+      fixture.componentInstance.cancelar.subscribe(() => cancelados++);
+      fixture.componentRef.setInput('atual', '4');
+      await atualizar();
+    });
+
+    it('RN-4: o cliente atual vem marcado "Atual", sem ação, e o rodapé tem "Cancelar"', async () => {
+      const atual = tela.querySelector('.item.atual')!;
+      expect(atual.textContent).toContain('Irmãos Lessa');
+      expect(atual.querySelector('.selo-atual')!.textContent).toBe('Atual');
+      expect(atual.querySelector('input')).toBeNull();
+      atual.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await atualizar();
+      expect(acessadas).toHaveLength(0);
+      expect(tela.querySelector('.sair')!.textContent).toBe('Cancelar');
+    });
+
+    it('CA-6: Esc e "Cancelar" fecham sem escolher', async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      tela.querySelector<HTMLButtonElement>('.sair')!.click();
+      expect(cancelados).toBe(2);
+      expect(saidas).toBe(0);
+      expect(acessadas).toHaveLength(0);
+    });
+
+    it('RN-6: a recusa aparece no modal', async () => {
+      fixture.componentRef.setInput('erro', 'Você não tem acesso a esta empresa.');
+      await atualizar();
+      expect(tela.querySelector('[role="alert"]')!.textContent).toBe('Você não tem acesso a esta empresa.');
+    });
   });
 });

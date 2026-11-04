@@ -723,8 +723,8 @@ class ResumoDiarioComOSeedTest {
 		UUID id = UUID.randomUUID();
 		int n = EMPRESAS.getAndIncrement();
 		String codigo = "R" + (char) ('A' + n / 26 % 26) + (char) ('A' + n % 26);
-		executar(id.toString(), "insert into movia.empresa (id, codigo, nome, ativa) values (?, ?, ?, ?)", id, codigo,
-				nome, ativa);
+		executar(id.toString(), "insert into movia.empresa (id, codigo, nome, ativa, plano_id) values (?, ?, ?, ?, ?)", id,
+				codigo, nome, ativa, br.com.movia.teste.BancoComoDono.PLANO_COMPLETO);
 		return id;
 	}
 

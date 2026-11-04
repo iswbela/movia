@@ -218,3 +218,31 @@
     cursor: not-allowed;
   }
 }
+
+/* 050f, RN-4: o cliente atual, na troca de cliente, sem ação. */
+.item.atual {
+  cursor: default;
+
+  &:hover {
+    background: var(--mv-cor-branco);
+  }
+}
+
+.selo-atual {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mv-cor-marca-suave);
+  color: var(--mv-cor-marca);
+  font: 600 12px/1.2 var(--mv-fonte);
+}
+
+/* 050f, RN-6: a recusa da escolha, acima da busca. */
+.erro {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--mv-raio);
+  background: var(--mv-erro-fundo);
+  color: var(--mv-erro-texto);
+  font: 500 14px/1.4 var(--mv-fonte);
+}

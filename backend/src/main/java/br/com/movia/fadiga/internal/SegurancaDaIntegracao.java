@@ -29,6 +29,8 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import br.com.movia.empresas.EmpresaContexto;
+import br.com.movia.empresas.Funcionalidade;
+import br.com.movia.empresas.PlanosDoMovia;
 
 /**
  * Cadeia própria da API do fornecedor (demanda 045, RN-10), antes da cadeia da gestão: sem sessão, sem CSRF (não
@@ -42,7 +44,7 @@ class SegurancaDaIntegracao {
 
 	@Bean
 	@Order(1)
-	SecurityFilterChain integracaoDaFadiga(HttpSecurity http, JdbcClient jdbc) throws Exception {
+	SecurityFilterChain integracaoDaFadiga(HttpSecurity http, JdbcClient jdbc, PlanosDoMovia planos) throws Exception {
 		http.securityMatcher("/api/integracao/**")
 			.csrf(AbstractHttpConfigurer::disable)
 			.cors(AbstractHttpConfigurer::disable)
@@ -53,7 +55,7 @@ class SegurancaDaIntegracao {
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(a -> a.requestMatchers("/api/integracao/fadiga/**").hasRole(PAPEL)
 				.anyRequest().denyAll())
-			.addFilterBefore(new FiltroDaChave(jdbc), AuthorizationFilter.class);
+			.addFilterBefore(new FiltroDaChave(jdbc, planos), AuthorizationFilter.class);
 		return http.build();
 	}
 
@@ -67,13 +69,20 @@ class SegurancaDaIntegracao {
 		}
 	}
 
-	/** Confere a chave e roda o resto da cadeia na empresa dela; sem chave válida, 401 sem detalhe. */
+	/**
+	 * Confere a chave e roda o resto da cadeia na empresa dela; sem chave válida, 401 sem detalhe. Cliente sem a
+	 * funcionalidade Fadiga no plano: 403 "Funcionalidade fora do plano." e nada é gravado (050e, RN-16).
+	 */
 	static final class FiltroDaChave extends OncePerRequestFilter {
 
-		private final JdbcClient jdbc;
+		static final String FORA_DO_PLANO = "Funcionalidade fora do plano.";
 
-		FiltroDaChave(JdbcClient jdbc) {
+		private final JdbcClient jdbc;
+		private final PlanosDoMovia planos;
+
+		FiltroDaChave(JdbcClient jdbc, PlanosDoMovia planos) {
 			this.jdbc = jdbc;
+			this.planos = planos;
 		}
 
 		@Override
@@ -93,6 +102,14 @@ class SegurancaDaIntegracao {
 				response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
 				response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
 				response.getWriter().write("{\"status\":401,\"title\":\"Chave de integração inválida.\"}");
+				return;
+			}
+			if (!EmpresaContexto.executarComo(empresa, planos::funcionalidadesDaEmpresa)
+				.contains(Funcionalidade.FADIGA.codigo())) {
+				response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+				response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+				response.setCharacterEncoding("UTF-8");
+				response.getWriter().write("{\"status\":403,\"title\":\"" + FORA_DO_PLANO + "\"}");
 				return;
 			}
 			SecurityContextHolder.getContext()

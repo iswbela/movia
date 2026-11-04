@@ -155,7 +155,7 @@ describe('Casca 057: painel flutuante do grupo', () => {
     expect(grupo('Operação').getAttribute('aria-expanded')).toBe('false');
     expect(grupo('Plataforma').getAttribute('aria-expanded')).toBe('true');
     expect(painel().querySelector('.titulo-do-painel')!.textContent!.trim()).toBe('Plataforma');
-    expect(subitens().map((e) => e.textContent!.trim())).toEqual(['Clientes', 'Perfis']);
+    expect(subitens().map((e) => e.textContent!.trim())).toEqual(['Clientes', 'Perfis', 'Planos']);
     expect(tela.querySelectorAll('#painel-do-grupo').length).toBe(1);
   });
 

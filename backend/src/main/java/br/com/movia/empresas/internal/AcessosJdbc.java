@@ -16,8 +16,9 @@ import br.com.movia.empresas.AcessosDaEmpresa;
 import br.com.movia.empresas.Permissao;
 
 /**
- * Lê os perfis do vínculo ativo da pessoa na empresa do contexto, com as permissões de cada um (demanda 050a). As
- * tabelas de perfis e vínculos têm RLS: a leitura só vê a empresa do contexto, e sem contexto ninguém tem acesso.
+ * Lê os perfis do vínculo ativo da pessoa na empresa do contexto, com as permissões de cada um (demanda 050a), e as
+ * funcionalidades do plano da empresa (demanda 050e). As tabelas de perfis, vínculos e a empresa têm RLS: a leitura
+ * só vê a empresa do contexto, e sem contexto ninguém tem acesso.
  */
 @Component
 class AcessosJdbc implements AcessosDaEmpresa {
@@ -41,11 +42,21 @@ class AcessosJdbc implements AcessosDaEmpresa {
 
 	@Override
 	public Acesso daPessoa(UUID usuarioId, boolean adminMovia) {
-		if (adminMovia) {
-			return Acesso.adminMovia(catalogo);
+		Lidos lidos = leitura.execute(s -> new Lidos(PlanosJdbc.lerFuncionalidadesDaEmpresa(jdbc),
+				adminMovia ? List.of() : perfisDoVinculo(usuarioId)));
+		if (lidos == null) {
+			return Acesso.NENHUM;
 		}
-		List<Acesso.PerfilGravado> perfis = leitura.execute(s -> perfisDoVinculo(usuarioId));
-		return perfis == null || perfis.isEmpty() ? Acesso.NENHUM : Acesso.dosPerfis(perfis, catalogo);
+		// Plano ∩ perfis (050e, RN-13): o catálogo de cada um fica limitado às funcionalidades do plano do cliente.
+		if (adminMovia) {
+			return Acesso.adminMovia(catalogo, lidos.funcionalidades());
+		}
+		return lidos.perfis().isEmpty() ? Acesso.NENHUM
+				: Acesso.dosPerfis(lidos.perfis(), catalogo, lidos.funcionalidades());
+	}
+
+	/** O que a leitura traz numa transação só: as funcionalidades do plano e os perfis do vínculo. */
+	private record Lidos(Set<String> funcionalidades, List<Acesso.PerfilGravado> perfis) {
 	}
 
 	private List<Acesso.PerfilGravado> perfisDoVinculo(UUID usuarioId) {

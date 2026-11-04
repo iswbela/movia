@@ -13,6 +13,13 @@ import { mascararTelefone, textoDoTelefone } from '../motoristas/motorista';
 import { SessaoService } from '../nucleo/sessao';
 import { ModalUsuarioCadastrado } from '../usuarios/modal-usuario-cadastrado';
 import { ModalInativarCliente } from './modal-inativar-cliente';
+import {
+  FuncionalidadeDoPlano,
+  Plano,
+  PlanosService,
+  avisoDaTrocaDePlano,
+  funcionalidadesQueSaem,
+} from './planos-api';
 import { PERFIS_DO_CADASTRO, ROTULO_DO_PERFIL } from '../usuarios/usuarios';
 import {
   Cliente,
@@ -38,7 +45,8 @@ const SEM_CONEXAO = 'Não foi possível salvar. Verifique sua conexão e tente d
  * Cadastro de um cliente do Movia (046): nome, sigla, telefone para dúvidas e logo (os "Dados da empresa" que
  * eram das Configurações, 035) e, depois de cadastrado, os usuários do cliente, com o vínculo de uma pessoa a
  * ele. `/plataforma/clientes/novo` cadastra; `/plataforma/clientes/:id` edita. Só o admin do sistema. "Inativar
- * cliente" e "Reativar cliente" são da 050d: o cliente inativo abre só para ver.
+ * cliente" e "Reativar cliente" são da 050d: o cliente inativo abre só para ver. O plano do cliente é da 050e: o
+ * cliente novo vem com o plano principal, e mudar para um plano com menos funcionalidades pede confirmação.
  */
 @Component({
   selector: 'mv-ficha-do-cliente',
@@ -48,6 +56,7 @@ const SEM_CONEXAO = 'Não foi possível salvar. Verifique sua conexão e tente d
 })
 export class FichaDoCliente implements OnInit, OnDestroy {
   private readonly servico = inject(PlataformaService);
+  private readonly planosService = inject(PlanosService);
   private readonly sessaoService = inject(SessaoService);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -66,7 +75,15 @@ export class FichaDoCliente implements OnInit, OnDestroy {
   protected readonly confirmandoReativacao = signal(false);
   protected readonly reativando = signal(false);
 
-  protected readonly dados = this.fb.group({ nome: '', sigla: '', telefone: '' });
+  protected readonly dados = this.fb.group({ nome: '', sigla: '', telefone: '', plano: '' });
+
+  /** Os planos do Movia e o catálogo de funcionalidades, para a escolha do plano (050e). */
+  protected readonly planos = signal<Plano[]>([]);
+  private readonly catalogo = signal<FuncionalidadeDoPlano[]>([]);
+  protected readonly estadoDosPlanos = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  /** A confirmação da troca para um plano com menos funcionalidades (RN-12). */
+  protected readonly confirmandoPlano = signal(false);
+  private planoConfirmado = false;
   private readonly valor = toSignal(this.dados.valueChanges, { initialValue: this.dados.value });
   protected readonly gravacao = signal<Gravacao>(LIVRE);
 
@@ -92,8 +109,33 @@ export class FichaDoCliente implements OnInit, OnDestroy {
       (v.nome ?? '') !== c.nome ||
       (v.sigla ?? '').toUpperCase() !== c.sigla ||
       (v.telefone ?? '').replace(/\D/g, '') !== (c.telefone ?? '') ||
+      (!!v.plano && v.plano !== (c.plano?.id ?? '')) ||
       this.acaoDoLogo() !== 'manter'
     );
+  });
+
+  /** Planos ativos, mais o atual do cliente se ele estiver inativo (RN-5 e RN-8). */
+  protected readonly planosOferecidos = computed(() => {
+    const atual = this.cliente()?.plano?.id;
+    return this.planos().filter((p) => p.ativo || p.id === atual);
+  });
+
+  /**
+   * "Viação Ipê Dourado perde: Financeiro, Rentabilidade, Fadiga, Ponto. Os dados ficam guardados…" ao escolher um
+   * plano com menos funcionalidades que o atual (RN-12); null no cadastro ou sem perda.
+   */
+  protected readonly avisoDoPlano = computed(() => {
+    const c = this.cliente();
+    const escolhido = this.valor().plano;
+    if (!c?.plano?.id || !escolhido || escolhido === c.plano.id) {
+      return null;
+    }
+    const antes = this.planos().find((p) => p.id === c.plano!.id);
+    const depois = this.planos().find((p) => p.id === escolhido);
+    if (!antes || !depois) {
+      return null;
+    }
+    return avisoDaTrocaDePlano(c.nome, funcionalidadesQueSaem(this.catalogo(), antes.funcionalidades, depois.funcionalidades));
   });
 
   /** O logo que a tela mostra: o escolhido (prévia), o atual, ou nenhum (selo com a sigla). */
@@ -115,6 +157,7 @@ export class FichaDoCliente implements OnInit, OnDestroy {
     if (!this.adminDoSistema()) {
       return;
     }
+    this.carregarPlanos();
     const sub = this.rota.paramMap.subscribe((p) => {
       const id = p.get('id');
       if (!id || id === 'novo') {
@@ -253,12 +296,49 @@ export class FichaDoCliente implements OnInit, OnDestroy {
     this.acaoDoLogo.set(this.cliente()?.logo ? 'remover' : 'manter');
   }
 
+  /** Os planos e o catálogo (050e); o cliente novo vem com o plano principal (RN-8). */
+  private carregarPlanos(): void {
+    this.estadoDosPlanos.set('carregando');
+    this.planosService.funcionalidades().subscribe({
+      next: (catalogo) => this.catalogo.set(catalogo),
+      error: () => this.catalogo.set([]),
+    });
+    this.planosService.listar().subscribe({
+      next: (planos) => {
+        this.planos.set(planos);
+        this.estadoDosPlanos.set('pronto');
+        if (!this.dados.controls.plano.value) {
+          this.dados.controls.plano.setValue(this.planoInicial());
+        }
+      },
+      error: () => this.estadoDosPlanos.set('erro'),
+    });
+  }
+
+  /** O plano atual do cliente, ou o principal no cadastro (RN-8). */
+  private planoInicial(): string {
+    const c = this.cliente();
+    if (c) {
+      return c.plano?.id ?? '';
+    }
+    return this.planos().find((p) => p.principal && p.ativo)?.id ?? '';
+  }
+
+  protected confirmarPlano(): void {
+    this.planoConfirmado = true;
+    this.confirmandoPlano.set(false);
+    this.salvar();
+  }
+
   protected descartar(): void {
     const c = this.cliente();
+    this.confirmandoPlano.set(false);
+    this.planoConfirmado = false;
     this.dados.setValue({
       nome: c?.nome ?? '',
       sigla: c?.sigla ?? '',
       telefone: c?.telefone ? textoDoTelefone(c.telefone) : '',
+      plano: this.planoInicial(),
     });
     this.acaoDoLogo.set('manter');
     this.arquivoDoLogo.set(null);
@@ -277,9 +357,20 @@ export class FichaDoCliente implements OnInit, OnDestroy {
       this.gravacao.set({ salvando: false, mensagem: null, erros });
       return;
     }
-    this.gravacao.set({ ...LIVRE, salvando: true });
     const c = this.cliente();
-    const pedido = { nome: v.nome, sigla: v.sigla.toUpperCase(), telefone: v.telefone };
+    // RN-12: trocar para um plano com menos funcionalidades pede confirmação.
+    if (this.avisoDoPlano() && !this.planoConfirmado) {
+      this.confirmandoPlano.set(true);
+      return;
+    }
+    this.planoConfirmado = false;
+    this.gravacao.set({ ...LIVRE, salvando: true });
+    const pedido = {
+      nome: v.nome,
+      sigla: v.sigla.toUpperCase(),
+      telefone: v.telefone,
+      ...(v.plano ? { plano: v.plano } : {}),
+    };
     const resposta = c
       ? this.servico.salvar(c.id, { ...pedido, logo: this.acaoDoLogo(), versao: c.versao }, this.arquivoDoLogo())
       : this.servico.cadastrar(pedido, this.acaoDoLogo() === 'trocar' ? this.arquivoDoLogo() : null);

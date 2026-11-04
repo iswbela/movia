@@ -107,7 +107,16 @@ class ClientesApiTest extends TesteIntegrado {
 		br.com.movia.empresas.Acesso acesso = br.com.movia.empresas.EmpresaContexto.executarComo(id,
 				() -> acessos.daPessoa(pessoa, false));
 		assertThat(acesso.administrador()).isTrue();
-		assertThat(acesso.permissoes()).containsExactlyInAnyOrderElementsOf(br.com.movia.empresas.Permissao.catalogo());
+		// 050e (RN-8 e RN-13): o cliente novo nasce no plano principal (Profissional), e o Administrador tem todas as
+		// permissões que o plano libera.
+		var foraDoProfissional = java.util.Set.of(br.com.movia.empresas.Funcionalidade.FINANCEIRO,
+				br.com.movia.empresas.Funcionalidade.RENTABILIDADE, br.com.movia.empresas.Funcionalidade.FADIGA,
+				br.com.movia.empresas.Funcionalidade.PONTO);
+		assertThat(acesso.permissoes()).containsExactlyInAnyOrderElementsOf(
+				java.util.Arrays.stream(br.com.movia.empresas.Permissao.values())
+					.filter(p -> !foraDoProfissional.contains(p.funcionalidade()))
+					.map(br.com.movia.empresas.Permissao::codigo)
+					.toList());
 	}
 
 

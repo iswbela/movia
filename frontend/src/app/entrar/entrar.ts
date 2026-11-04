@@ -368,6 +368,17 @@ export class Entrar implements OnInit {
           titulo: problema?.title ?? 'Não foi possível acessar a empresa.',
           detalhe: problema?.detail,
         });
+        // 050f, RN-6: o cliente inativado ou o vínculo desativado no meio do caminho some da lista.
+        if (erro.status === 403) {
+          this.sessao.carregar().subscribe({
+            next: (s) => {
+              if (s && !s.empresa && !s.criarSenha) {
+                this.empresas.set(s.empresas);
+              }
+            },
+            error: () => undefined,
+          });
+        }
       },
     });
   }

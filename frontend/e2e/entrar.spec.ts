@@ -80,7 +80,7 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
 
-  const modal = page.getByRole('dialog', { name: 'Selecione a empresa' });
+  const modal = page.getByRole('dialog', { name: 'Selecione o cliente' });
   await expect(modal).toBeVisible();
   await expect(modal.getByRole('radio')).toHaveCount(8);
   // 007 CA-1: admin do sistema, sem vínculo, vê as 8 empresas ativas em ordem alfabética.
@@ -96,7 +96,7 @@ test('CA-36b: a equipe Movia busca e escolhe a Expresso Vale Sereno', async ({ p
   ]);
   await expect(modal.getByRole('button', { name: 'Acessar' })).toBeDisabled();
 
-  await modal.getByLabel('Buscar empresa por nome ou código').fill('vale');
+  await modal.getByLabel('Buscar cliente por nome ou sigla').fill('vale');
   await modal.getByText('Expresso Vale Sereno').click();
   await modal.getByRole('button', { name: 'Acessar' }).click();
 

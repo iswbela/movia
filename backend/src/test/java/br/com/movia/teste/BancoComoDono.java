@@ -23,6 +23,12 @@ public final class BancoComoDono {
 	private BancoComoDono() {
 	}
 
+	/**
+	 * O plano Completo da carga da 050e (V81): as empresas de teste nascem nele, com todas as funcionalidades, para
+	 * os testes de cada módulo não dependerem do plano. Os testes da 050e trocam o plano quando precisam.
+	 */
+	public static final UUID PLANO_COMPLETO = UUID.fromString("5a0e0050-0e00-4e50-8000-000000000003");
+
 	public static UUID criarEmpresa(boolean ativa) {
 		return criarEmpresa(null, ativa);
 	}
@@ -32,8 +38,8 @@ public final class BancoComoDono {
 		UUID id = UUID.randomUUID();
 		int n = SEQUENCIA.getAndIncrement();
 		String codigo = "T" + (char) ('A' + n / 26 % 26) + (char) ('A' + n % 26);
-		executarNoContexto(id, "insert into movia.empresa (id, codigo, nome, ativa) values (?, ?, ?, ?)", id, codigo,
-				nome != null ? nome : "Empresa de teste " + codigo, ativa);
+		executarNoContexto(id, "insert into movia.empresa (id, codigo, nome, ativa, plano_id) values (?, ?, ?, ?, ?)", id,
+				codigo, nome != null ? nome : "Empresa de teste " + codigo, ativa, PLANO_COMPLETO);
 		return id;
 	}
 

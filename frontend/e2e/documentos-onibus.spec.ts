@@ -78,7 +78,7 @@ test('011a CA-7, CA-15 e CA-21: ônibus novo sem documentos; informar com arquiv
 }) => {
   const { prefixo, placa } = identidadeNova();
   await entrar(page, 'equipe.movia@exemplo.com.br');
-  const empresas = page.getByRole('dialog', { name: 'Selecione a empresa' });
+  const empresas = page.getByRole('dialog', { name: 'Selecione o cliente' });
   await empresas.getByText('Viação Ipê Dourado').click();
   await empresas.getByRole('button', { name: 'Acessar' }).click();
   await expect(page).toHaveURL(/\/inicio$/, { timeout: ENTRADA });

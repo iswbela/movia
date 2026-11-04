@@ -25,6 +25,11 @@ export interface Sessao {
   permissoes?: string[];
   /** Tem o perfil Administrador, ou é admin do sistema: vê Usuários e Configurações (050a, RN-3). */
   administrador?: boolean;
+  /**
+   * As funcionalidades do plano do cliente (050e, RN-14): as permissões já vêm cortadas por elas, e a tela de uma
+   * funcionalidade de fora do plano diz que ela não faz parte do plano.
+   */
+  funcionalidades?: string[];
   empresas: OpcaoDeEmpresa[];
   contato: string | null;
   /** Id do logo atual da empresa (035, RN-6); null ou ausente sem logo: o menu mostra o selo com o código. */
@@ -36,6 +41,8 @@ export interface Sessao {
    * nas sessões comuns.
    */
   criarSenha?: boolean;
+  /** Há outro cliente disponível além do atual: o menu do nome mostra "Trocar de cliente" (050f, RN-3 e RN-8). */
+  trocarCliente?: boolean;
   /**
    * A senha conferiu e falta o código do aplicativo autenticador (SCRUM-7): a sessão só informa o código e sai,
    * sem empresa.
@@ -71,6 +78,8 @@ export interface Problema {
   criarSenha?: boolean;
   /** 403 da sessão que espera o código do aplicativo (SCRUM-7). */
   informarCodigo?: boolean;
+  /** 409 de uma aba que ainda mostra o cliente anterior: "Você trocou de cliente em outra aba." (050f, RN-7). */
+  outraAba?: boolean;
 }
 
 /**
@@ -112,6 +121,15 @@ export class SessaoService {
 
   /** As permissões efetivas da sessão na empresa (050a, RN-9); vazio antes de escolher a empresa. */
   readonly permissoes = computed(() => this.estado()?.permissoes ?? []);
+
+  /**
+   * Se a funcionalidade faz parte do plano do cliente (050e). Sem a lista (sessão antiga ou antes da empresa), não
+   * diz que está fora.
+   */
+  noPlano(funcionalidade: string): boolean {
+    const lista = this.estado()?.funcionalidades;
+    return !lista || lista.includes(funcionalidade);
+  }
 
   /** Admin do sistema (046): cadastra os clientes do Movia e os outros admins do sistema. */
   readonly adminDoSistema = computed(() => !!this.estado()?.adminDoSistema);
@@ -176,6 +194,12 @@ export class SessaoService {
     );
   }
 
+  /** Os clientes que a pessoa pode escolher, para o modal de troca (050f, RN-4 e RN-8). */
+  clientes(): Observable<OpcaoDeEmpresa[]> {
+    return this.http.get<OpcaoDeEmpresa[]>('/api/sessao/empresas');
+  }
+
+  /** Escolhe o cliente no login (002) ou troca de cliente pelo menu do nome (050f, RN-5). */
   escolherEmpresa(empresaId: string): Observable<Sessao> {
     return this.http
       .post<Sessao>('/api/sessao/empresa', { empresaId })

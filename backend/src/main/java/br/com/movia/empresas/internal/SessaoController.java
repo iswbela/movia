@@ -106,6 +106,10 @@ class SessaoController {
 	 * @param perfis os perfis da pessoa na empresa (050a, RN-9); vazio para o admin Movia sem vínculo
 	 * @param permissoes as permissões efetivas na empresa (050a, RN-9): o menu e os botões seguem elas
 	 * @param administrador tem o perfil Administrador, ou é admin Movia: vê Usuários e Configurações (050a, RN-3)
+	 * @param funcionalidades as funcionalidades do plano do cliente (050e, RN-14): a tela de uma funcionalidade de
+	 * fora do plano diz que ela não faz parte do plano
+	 * @param trocarCliente há outro cliente disponível além do atual: o menu do nome mostra "Trocar de cliente" (050f,
+	 * RN-3 e RN-8)
 	 * @param informarCodigo a senha conferiu e falta o código do aplicativo (SCRUM-7): a sessão só informa o
 	 * código e sai, sem empresa e sem opções
 	 * @param sugerirDoisFatores só na resposta da entrada: a conta não cadastrou a verificação em duas etapas, e a
@@ -113,21 +117,23 @@ class SessaoController {
 	 */
 	record Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 			boolean criarSenha, UUID logo, boolean adminDoSistema, List<PerfilDaPessoa> perfis, List<String> permissoes,
-			boolean administrador, boolean informarCodigo, boolean sugerirDoisFatores) {
+			boolean administrador, List<String> funcionalidades, boolean trocarCliente, boolean informarCodigo,
+			boolean sugerirDoisFatores) {
 
 		Sessao(UsuarioDaSessao usuario, Opcao empresa, PerfilDaSessao perfil, List<Opcao> empresas,
 				boolean criarSenha) {
-			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false, false, false);
+			this(usuario, empresa, perfil, empresas, criarSenha, null, false, List.of(), List.of(), false, List.of(),
+					false, false, false);
 		}
 
 		static Sessao deInformarCodigo(String nome) {
 			return new Sessao(new UsuarioDaSessao(nome), null, null, List.of(), false, null, false, List.of(),
-					List.of(), false, true, false);
+					List.of(), false, List.of(), false, true, false);
 		}
 
 		Sessao comSugestaoDeDoisFatores() {
 			return new Sessao(usuario, empresa, perfil, empresas, criarSenha, logo, adminDoSistema, perfis, permissoes,
-					administrador, informarCodigo, true);
+					administrador, funcionalidades, trocarCliente, informarCodigo, true);
 		}
 
 	}
@@ -400,6 +406,12 @@ class SessaoController {
 		SecurityContextHolder.clearContext();
 	}
 
+	/**
+	 * Escolhe o cliente no modal do login (002) ou troca de cliente pelo menu do nome (050f, RN-5): a sessão passa ao
+	 * novo cliente com outro identificador, e a troca grava a saída no histórico do cliente anterior e a escolha no do
+	 * novo (RN-9). Um cliente inativo ou um vínculo desativado no meio do caminho recusam, e a sessão continua onde
+	 * estava (RN-6).
+	 */
 	@PostMapping("/empresa")
 	Sessao escolherEmpresa(@Valid @RequestBody EscolhaDeEmpresa escolha, HttpServletRequest request,
 			HttpServletResponse response) {
@@ -409,12 +421,29 @@ class SessaoController {
 			.filter(e -> e.id().equals(escolha.empresaId()))
 			.findFirst()
 			.orElseThrow(ErroDeAcesso::empresaSemVinculo);
+		if (usuario.temEmpresa() && usuario.empresa().id().equals(empresa.id())) {
+			// Já está neste cliente (outra aba trocou antes): nada muda.
+			return descrever(usuario);
+		}
 
+		if (usuario.temEmpresa()) {
+			publicar(AcessoNaEmpresa.Tipo.SAIDA, usuario);
+		}
 		renovarId(request);
 		UsuarioLogado naEmpresa = naEmpresa(usuario, new EmpresaDaSessao(empresa.id(), empresa.codigo(), empresa.nome()));
 		guardar(naEmpresa, request, response);
 		publicar(AcessoNaEmpresa.Tipo.ESCOLHA_DE_EMPRESA, naEmpresa);
 		return descrever(naEmpresa);
+	}
+
+	/** Os clientes que a pessoa pode escolher, para o modal de troca (050f, RN-4 e RN-8), na ordem do login. */
+	@GetMapping("/empresas")
+	List<Opcao> empresas() {
+		UsuarioLogado usuario = UsuarioLogado.atual().orElseThrow();
+		return acesso.empresasDoUsuario(usuario.usuarioId())
+			.stream()
+			.map(e -> new Opcao(e.id(), e.codigo(), e.nome()))
+			.toList();
 	}
 
 	@GetMapping
@@ -445,6 +474,14 @@ class SessaoController {
 				: usuario.acesso().perfis().stream().map(Acesso.PerfilDoAcesso::codigo).toList();
 		eventos.publishEvent(new AcessoNaEmpresa(tipo, usuario.empresa().id(), usuario.usuarioId(), usuario.nome(),
 				perfis, usuario.adminDoSistema(), Instant.now()));
+	}
+
+	/** As funcionalidades do plano, na ordem do catálogo (050e). */
+	private static List<String> funcionalidadesNaOrdem(Acesso acesso) {
+		return java.util.Arrays.stream(br.com.movia.empresas.Funcionalidade.values())
+			.map(br.com.movia.empresas.Funcionalidade::codigo)
+			.filter(acesso.funcionalidades()::contains)
+			.toList();
 	}
 
 	/** "diretor.lessa@exemplo.com.br" vira "di***@exemplo.com.br": o log não guarda o e-mail inteiro. */
@@ -485,10 +522,14 @@ class SessaoController {
 		String codigo = usuario.adminDoSistema() ? "administrador"
 				: acesso.perfis().stream().map(Acesso.PerfilDoAcesso::codigo).findFirst().orElse(null);
 		List<PerfilDaPessoa> perfis = acesso.perfis().stream().map(p -> new PerfilDaPessoa(p.codigo(), p.nome())).toList();
+		boolean trocarCliente = this.acesso.empresasDoUsuario(usuario.usuarioId())
+			.stream()
+			.anyMatch(e -> !e.id().equals(empresa.id()));
 		return new Sessao(quem, new Opcao(empresa.id(), atuais.codigo(), atuais.nome()),
 				new PerfilDaSessao(codigo, usuario.rotuloDoPerfil(), acesso.gestao()), List.of(), false,
 				atuais.logo() == null ? null : atuais.logo().id(), usuario.adminDoSistema(), perfis,
-				acesso.permissoes().stream().sorted().toList(), acesso.administrador(), false, false);
+				acesso.permissoes().stream().sorted().toList(), acesso.administrador(), funcionalidadesNaOrdem(acesso),
+				trocarCliente, false, false);
 	}
 
 }

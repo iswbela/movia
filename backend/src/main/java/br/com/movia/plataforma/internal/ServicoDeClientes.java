@@ -24,6 +24,7 @@ import br.com.movia.empresas.DadosDaEmpresa;
 import br.com.movia.empresas.EmpresaContexto;
 import br.com.movia.empresas.EmpresaResumo;
 import br.com.movia.empresas.ListagemPrivilegiadaDeEmpresas;
+import br.com.movia.empresas.PlanosDoMovia;
 import br.com.movia.empresas.UsuarioLogado;
 
 /**
@@ -56,6 +57,8 @@ class ServicoDeClientes {
 	static final String REATIVE_PARA_EDITAR = "Reative o cliente para editar.";
 	static final String INATIVOU = "inativou o cliente";
 	static final String REATIVOU = "reativou o cliente";
+	static final String ESCOLHA_UM_PLANO_ATIVO = "Escolha um plano ativo.";
+	static final String MUDOU_O_PLANO = "mudou o plano";
 
 	enum AcaoDoLogo {
 		MANTER, TROCAR, REMOVER
@@ -69,9 +72,14 @@ class ServicoDeClientes {
 	 * @param inativadoPor nome de quem inativou; nulo no ativo
 	 * @param motivo o motivo da inativação; nulo no ativo
 	 * @param recusaDaInativacao por que este cliente não pode ser inativado agora (050d, RN-5); nulo se pode
+	 * @param plano o plano do cliente (050e, RN-8)
 	 */
 	record Cliente(UUID id, String sigla, String nome, String telefone, UUID logo, boolean ativo, int versao,
-			Instant inativoDesde, String inativadoPor, String motivo, String recusaDaInativacao) {
+			Instant inativoDesde, String inativadoPor, String motivo, String recusaDaInativacao, PlanoDoCliente plano) {
+	}
+
+	/** O plano de um cliente: o id e o nome (050e). */
+	record PlanoDoCliente(UUID id, String nome) {
 	}
 
 	record ArquivoDoLogo(byte[] conteudo, String tipo) {
@@ -88,10 +96,12 @@ class ServicoDeClientes {
 	private final RegistroDeHistorico registro;
 	private final TransactionTemplate transacao;
 	private final AcessoDasContas acessoDasContas;
+	private final PlanosDoMovia planos;
 
 	ServicoDeClientes(ListagemPrivilegiadaDeEmpresas empresas, CadastroDeEmpresas cadastro, DadosDaEmpresa dados,
 			ArquivosDaEmpresa arquivos, RegistroDeHistorico registro, TransactionTemplate transacao,
-			AcessoDasContas acessoDasContas) {
+			AcessoDasContas acessoDasContas, PlanosDoMovia planos) {
+		this.planos = planos;
 		this.empresas = empresas;
 		this.cadastro = cadastro;
 		this.dados = dados;
@@ -104,15 +114,16 @@ class ServicoDeClientes {
 	/** Todos os clientes, ativos ou não, em ordem de nome. */
 	List<Cliente> listar() {
 		List<EmpresaResumo> todas = empresas.listarTodas();
+		Map<UUID, PlanosDoMovia.Plano> doMovia = planosPorId();
 		return todas.stream()
 			.sorted(Comparator.comparing(EmpresaResumo::nome, String.CASE_INSENSITIVE_ORDER))
-			.map(e -> lerNa(e, todas))
+			.map(e -> lerNa(e, todas, doMovia))
 			.toList();
 	}
 
 	Cliente ler(UUID id) {
 		List<EmpresaResumo> todas = empresas.listarTodas();
-		return lerNa(resumo(id, todas), todas);
+		return lerNa(resumo(id, todas), todas, planosPorId());
 	}
 
 	/**
@@ -131,7 +142,7 @@ class ServicoDeClientes {
 		List<EmpresaResumo> todas = empresas.listarTodas();
 		EmpresaResumo empresa = resumo(id, todas);
 		if (!empresa.ativa()) {
-			return lerNa(empresa, todas);
+			return lerNa(empresa, todas, planosPorId());
 		}
 		String recusa = recusaDaInativacao(empresa, todas);
 		if (recusa != null) {
@@ -176,13 +187,23 @@ class ServicoDeClientes {
 	 * da empresa nova: ou entra tudo, ou nada.
 	 */
 	Cliente cadastrar(String nome, String sigla, String telefone, byte[] logo) {
+		return cadastrar(nome, sigla, telefone, logo, null);
+	}
+
+	/**
+	 * Como {@link #cadastrar(String, String, String, byte[])}, no plano dado (050e, RN-8); sem plano, no plano
+	 * principal.
+	 */
+	Cliente cadastrar(String nome, String sigla, String telefone, byte[] logo, UUID planoPedido) {
 		Campos campos = conferir(null, nome, sigla, telefone, logo == null ? AcaoDoLogo.MANTER : AcaoDoLogo.TROCAR,
 				logo);
+		PlanosDoMovia.Plano plano = planoParaCliente(planoPedido, null);
 		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
 		UUID id = UUID.randomUUID();
 		try {
 			EmpresaContexto.executarComo(id, () -> transacao.executeWithoutResult(s -> {
 				cadastro.criar(id, campos.sigla(), campos.nome(), autor);
+				planos.definirPlanoDaEmpresa(id, plano.id(), autor);
 				DadosDaEmpresa.LogoNovo logoNovo = guardarLogo(campos.tipoDoLogo(), logo);
 				if (campos.telefone() != null || logoNovo != null) {
 					dados.gravar(0, new DadosDaEmpresa.Mudanca(null, campos.nome(), campos.telefone(), logoNovo, false));
@@ -196,6 +217,7 @@ class ServicoDeClientes {
 				if (logoNovo != null) {
 					alteracoes.add(alteracao("logo", null, "enviado"));
 				}
+				alteracoes.add(alteracao("plano", null, plano.nome()));
 				registro.registrar(ENTIDADE, id, Operacao.CRIACAO, alteracoes, Map.of("evento", "cadastrou o cliente"));
 			}));
 		}
@@ -211,13 +233,24 @@ class ServicoDeClientes {
 	 */
 	Cliente salvar(UUID id, String nome, String sigla, String telefone, AcaoDoLogo acao, byte[] arquivo,
 			int versao) {
+		return salvar(id, nome, sigla, telefone, acao, arquivo, versao, null);
+	}
+
+	/**
+	 * Como {@link #salvar(UUID, String, String, String, AcaoDoLogo, byte[], int)}, mudando também o plano (050e,
+	 * RN-12) se vier um diferente do atual: vale na próxima requisição de cada pessoa do cliente, e nada é apagado.
+	 */
+	Cliente salvar(UUID id, String nome, String sigla, String telefone, AcaoDoLogo acao, byte[] arquivo,
+			int versao, UUID planoPedido) {
 		if (!resumo(id, empresas.listarTodas()).ativa()) {
 			throw ProblemaDosClientes.recusado(REATIVE_PARA_EDITAR);
 		}
 		AcaoDoLogo logo = acao == null ? AcaoDoLogo.MANTER : acao;
 		Campos campos = conferir(id, nome, sigla, telefone, logo, arquivo);
+		UUID autor = UsuarioLogado.atual().orElseThrow().usuarioId();
 		try {
 			EmpresaContexto.executarComo(id, () -> transacao.executeWithoutResult(s -> {
+				mudarPlano(id, planoPedido, autor);
 				DadosDaEmpresa.Dados atual = dados.ler();
 				List<Alteracao> alteracoes = new ArrayList<>();
 				if (!atual.nome().equals(campos.nome())) {
@@ -275,17 +308,65 @@ class ServicoDeClientes {
 		});
 	}
 
-	private record Leitura(DadosDaEmpresa.Dados dados, CadastroDeEmpresas.Situacao situacao) {
+	private record Leitura(DadosDaEmpresa.Dados dados, CadastroDeEmpresas.Situacao situacao, UUID plano) {
 	}
 
-	private Cliente lerNa(EmpresaResumo empresa, List<EmpresaResumo> todas) {
+	private Cliente lerNa(EmpresaResumo empresa, List<EmpresaResumo> todas, Map<UUID, PlanosDoMovia.Plano> doMovia) {
 		Leitura l = EmpresaContexto.executarComo(empresa.id(),
-				() -> transacao.execute(s -> new Leitura(dados.ler(), cadastro.situacao())));
+				() -> transacao.execute(s -> new Leitura(dados.ler(), cadastro.situacao(), planos.planoDaEmpresa())));
+		PlanosDoMovia.Plano plano = doMovia.get(l.plano());
 		DadosDaEmpresa.Dados d = l.dados();
 		CadastroDeEmpresas.Situacao situacao = l.situacao();
 		return new Cliente(empresa.id(), d.codigo(), d.nome(), d.telefone(), d.logo() == null ? null : d.logo().id(),
 				situacao.ativa(), d.versao(), situacao.inativaDesde(), situacao.inativadaPor(), situacao.motivo(),
-				situacao.ativa() ? recusaDaInativacao(empresa, todas) : null);
+				situacao.ativa() ? recusaDaInativacao(empresa, todas) : null,
+				new PlanoDoCliente(l.plano(), plano == null ? null : plano.nome()));
+	}
+
+	// --- plano do cliente (050e) ---
+
+	private Map<UUID, PlanosDoMovia.Plano> planosPorId() {
+		Map<UUID, PlanosDoMovia.Plano> porId = new LinkedHashMap<>();
+		transacao.executeWithoutResult(s -> planos.planos().forEach(p -> porId.put(p.id(), p)));
+		return porId;
+	}
+
+	/**
+	 * O plano escolhido para o cliente: um plano ativo (RN-5), ou o atual dele; sem escolha no cadastro, o principal
+	 * (RN-8).
+	 */
+	private PlanosDoMovia.Plano planoParaCliente(UUID pedido, UUID atual) {
+		Map<UUID, PlanosDoMovia.Plano> porId = planosPorId();
+		PlanosDoMovia.Plano plano = pedido != null ? porId.get(pedido)
+				: porId.values().stream().filter(p -> p.principal() && p.ativo()).findFirst().orElse(null);
+		if (plano == null || !plano.ativo() && !plano.id().equals(atual)) {
+			throw ProblemaDosClientes.camposInvalidos(Map.of("plano", ESCOLHA_UM_PLANO_ATIVO));
+		}
+		return plano;
+	}
+
+	/** Muda o plano do cliente do contexto, se vier um diferente, com "Plano: antes → depois" no histórico (RN-17). */
+	private void mudarPlano(UUID id, UUID pedido, UUID autor) {
+		if (pedido == null) {
+			return;
+		}
+		UUID atual = planos.planoDaEmpresa();
+		if (pedido.equals(atual)) {
+			return;
+		}
+		PlanosDoMovia.Plano novo = planoParaCliente(pedido, atual);
+		Map<UUID, PlanosDoMovia.Plano> porId = planosPorId();
+		String antes = porId.containsKey(atual) ? porId.get(atual).nome() : null;
+		try {
+			if (!planos.definirPlanoDaEmpresa(id, novo.id(), autor)) {
+				return;
+			}
+		}
+		catch (PlanosDoMovia.PlanoInativo corrida) {
+			throw ProblemaDosClientes.camposInvalidos(Map.of("plano", ESCOLHA_UM_PLANO_ATIVO));
+		}
+		registro.registrar(ENTIDADE, id, Operacao.ALTERACAO, List.of(alteracao("plano", antes, novo.nome())),
+				Map.of("evento", MUDOU_O_PLANO));
 	}
 
 	/** RN-5: o cliente em que o admin está e o último cliente ativo não são inativados. */

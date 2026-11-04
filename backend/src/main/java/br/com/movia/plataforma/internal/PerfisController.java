@@ -40,7 +40,7 @@ class PerfisController {
 	/** O catálogo de permissões por funcionalidade, para o painel (RN-4). */
 	@GetMapping("/catalogo")
 	List<ServicoDePerfis.Funcionalidade> catalogo() {
-		return ServicoDePerfis.catalogo();
+		return servico.catalogo();
 	}
 
 	@GetMapping("/{codigo}")

@@ -27,6 +27,8 @@ export interface ItemDoMenu {
   tambemEm?: readonly string[];
   /** A permissão que libera o item (050a). Sem permissão, toda a gestão vê (o Início). */
   permissao?: Permissao;
+  /** Com esta permissão, o item some: outro item já leva à tela (050e, RN-15: Medições some com o Financeiro). */
+  someCom?: Permissao;
   /** Só o perfil Administrador e o admin do sistema veem o item: Usuários e Configurações (050a, RN-3). */
   soAdministrador?: boolean;
   /** Só quem tem a marca de admin do sistema vê o item, em qualquer empresa (046). */
@@ -94,6 +96,14 @@ export const MENU: readonly ItemDoMenu[] = [
     rota: '/financeiro',
     permissao: 'acessar_financeiro',
   },
+  // Plano com medição e sem Financeiro (050e, RN-15): as medições ganham o item próprio, com o ícone do Financeiro.
+  {
+    rotulo: 'Medições',
+    icone: 'financeiro',
+    rota: '/financeiro/medicoes',
+    permissao: 'acessar_medicoes',
+    someCom: 'acessar_financeiro',
+  },
   // Relatório do mês por cliente (029): operação, sem valores; a manutenção não vê (RN-4).
   {
     rotulo: 'Relatórios',
@@ -122,6 +132,8 @@ export const MENU: readonly ItemDoMenu[] = [
       { rotulo: 'Clientes', rota: '/plataforma/clientes' },
       // Perfis e permissões do conjunto padrão (050b, RN-1): depois de Clientes.
       { rotulo: 'Perfis', rota: '/plataforma/perfis' },
+      // Planos e funcionalidades (050e, RN-3): depois de Perfis.
+      { rotulo: 'Planos', rota: '/plataforma/planos' },
     ],
   },
 ];
@@ -138,6 +150,9 @@ function ve(item: ItemDoMenu, acesso: AcessoDoMenu): boolean {
     return false;
   }
   if (item.soAdministrador && !acesso.administrador) {
+    return false;
+  }
+  if (item.someCom && tem(acesso.permissoes, item.someCom)) {
     return false;
   }
   return !item.permissao || tem(acesso.permissoes, item.permissao);

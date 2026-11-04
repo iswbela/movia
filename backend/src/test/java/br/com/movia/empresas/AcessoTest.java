@@ -46,6 +46,33 @@ class AcessoTest {
 		assertThat(admin.rotulo()).isEqualTo("Admin Movia");
 	}
 
+	/** 050e, RN-13 (CA-5 e CA-6): plano ∩ perfis, para o Administrador, um perfil comum e o admin Movia. */
+	@Test
+	void rn13_050e_oPlanoCortaAsPermissoes_eOPerfilGuardaAsDeFora() {
+		Set<String> profissional = new java.util.LinkedHashSet<>(Acesso.todasAsFuncionalidades());
+		profissional.removeAll(Set.of("financeiro", "rentabilidade", "fadiga", "ponto"));
+		Acesso.PerfilGravado administrador = new Acesso.PerfilGravado("administrador", "Administrador", true, true,
+				Set.of());
+		Acesso.PerfilGravado trafego = new Acesso.PerfilGravado("trafego", "Tráfego", false, true,
+				AcessosDeTeste.PERMISSOES_PADRAO.get("trafego"));
+
+		Acesso marcela = Acesso.dosPerfis(List.of(administrador), Permissao.catalogo(), profissional);
+		assertThat(marcela.pode(Permissao.ACESSAR_MEDICOES)).isTrue();
+		assertThat(marcela.pode(Permissao.ACESSAR_FADIGA)).isFalse();
+		assertThat(marcela.pode(Permissao.ACESSAR_PONTO)).isFalse();
+		assertThat(marcela.pode(Permissao.ACESSAR_FINANCEIRO)).isFalse();
+		assertThat(marcela.pode(Permissao.ACESSAR_RENTABILIDADE)).isFalse();
+		assertThat(marcela.noPlano(Funcionalidade.MEDICAO)).isTrue();
+		assertThat(marcela.noPlano(Funcionalidade.PONTO)).isFalse();
+
+		assertThat(trafego.permissoes()).contains("acessar_fadiga");
+		assertThat(Acesso.dosPerfis(List.of(trafego), Permissao.catalogo(), profissional).pode(Permissao.ACESSAR_FADIGA))
+			.isFalse();
+		assertThat(Acesso.dosPerfis(List.of(trafego), Permissao.catalogo(), Acesso.todasAsFuncionalidades())
+			.pode(Permissao.ACESSAR_FADIGA)).isTrue();
+		assertThat(Acesso.adminMovia(Permissao.catalogo(), profissional).permissoes()).isEqualTo(marcela.permissoes());
+	}
+
 	@Test
 	void codigosForaDoCatalogoNaoValem_eClienteNaoEntraNaGestao() {
 		Acesso.PerfilGravado estranho = new Acesso.PerfilGravado("x", "X", false, true, Set.of("nao_existe", "gerar_os"));

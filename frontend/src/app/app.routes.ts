@@ -240,6 +240,13 @@ export const routes: Routes = [
           import('./plataforma/perfis-da-plataforma').then((m) => m.PerfisDaPlataforma),
       },
       {
+        // Planos e funcionalidades (050e); só para o admin do sistema.
+        path: 'plataforma/planos',
+        title: 'Planos · Movia',
+        loadComponent: () =>
+          import('./plataforma/planos-da-plataforma').then((m) => m.PlanosDaPlataforma),
+      },
+      {
         // Os admins Movia saíram da Plataforma (050c, RN-9): o endereço antigo abre Usuários com o chip ligado.
         path: 'plataforma/admins',
         redirectTo: () =>

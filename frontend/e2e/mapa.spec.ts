@@ -116,7 +116,7 @@ test('025 CA-1 e 040 CA-1 a CA-3: do Início ao Mapa pelo menu, com a frota, os 
 
   // CA-3: o chip filtra a lista e o mapa.
   await page.locator('.chips .chip', { hasText: 'na oficina' }).click();
-  expect(await prefixos(page)).toEqual(['1009', '1015']);
+  await expect.poll(() => prefixos(page)).toEqual(['1009', '1015']);
   await expect(page.locator('.chips .chip.marcado')).toHaveText('2 na oficina');
   await expect.poll(() => noMapa(page)).toBe(2);
   await expect(page.locator('.mv-pilula-do-onibus.em-viagem')).toHaveCount(0);

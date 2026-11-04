@@ -1,7 +1,7 @@
 ---
 id: 050e
 titulo: Cadastrar os planos com as funcionalidades liberadas e limitar o acesso de cada cliente ao plano dele
-status: pronta
+status: em_revisao
 prioridade: MVP
 depende_de: [050a, 050b, 050d]
 telas: ["Sem design: Plataforma › Planos (lista e painel no padrão de Plataforma › Perfis, 050b)", "Plataforma › Clientes (046, 050d): coluna e filtro Plano; campo Plano no cadastro"]
@@ -122,7 +122,55 @@ O admin Movia cadastra os planos (preço de referência, mínimo de ônibus, fun
 <!-- ===== Seções do DEV ===== -->
 
 ## Plano técnico
+- **Banco (V80, migração nova):** tabelas da plataforma, sem `empresa_id` (como `usuario` e `admin_do_sistema_registro`): `funcionalidade` (código fixo, nome exibido, descrição, ordem), `plano` (nome, preço por ônibus `numeric(14,2)`, mínimo de ônibus, principal, situação, observações, versão), `plano_funcionalidade` e `plataforma_registro` (quem, quando, antes → depois dos planos e das funcionalidades). A aplicação só lê as três primeiras; gravar passa por funções privilegiadas que conferem de novo que o autor é admin do sistema (`gravar_plano`, `gravar_funcionalidade`, `definir_plano_da_empresa`) e gravam o registro. `empresa.plano_id` obrigatório: carga da RN-9, clientes existentes no Completo (RN-11), gatilho que dá o plano principal à empresa criada sem plano. `clientes_por_plano()` conta os clientes de cada plano sem abrir o RLS da empresa.
+- **Backend `empresas`:** `Funcionalidade` ganha Início e o código; `PlanosDoMovia` (API pública: ler e gravar planos e funcionalidades, plano da empresa do contexto). O acesso efetivo passa a ser plano ∩ perfis em `AcessosJdbc` (o catálogo do Administrador e do admin Movia fica limitado ao plano), e o `Acesso` e a sessão trazem as funcionalidades do plano. O 403 de uma rota cuja permissão está fora do plano sai com o título "Esta funcionalidade não faz parte do plano do seu cliente." (`RespostasDeSeguranca`, pela expressão do `@PreAuthorize`).
+- **Backend `plataforma`:** `PlanosController` (`/api/plataforma/planos`, só admin Movia) e `ServicoDePlanos` (validações da RN-5, versão, principal único, quem perde o quê). Clientes: campo `plano` no cadastro e na edição, histórico "Plano: antes → depois" no cliente. Perfis: o catálogo usa o nome exibido das funcionalidades.
+- **Backend `fadiga`:** a integração recusa com 403 "Funcionalidade fora do plano." a chave de cliente sem Fadiga.
+- **Frontend:** Plataforma › Planos (lista, painel do plano e seção Funcionalidades com edição do nome e da descrição), item no menu depois de Perfis; Clientes com coluna e chip Plano e o campo Plano no cadastro, com a confirmação de quem perde; o item "Medições" no menu sem Financeiro (RN-15); o estado "sem permissão" mostra a frase do plano quando a tela é de funcionalidade fora dele.
+- **Riscos:** consulta a mais por requisição (o plano junto dos perfis, numa consulta só); a matriz de acesso (050a) precisa continuar igual com todos no Completo; telas que abrem outra funcionalidade por link (gaveta do contrato → Rentabilidade) seguem as permissões, que já vêm cortadas pelo plano.
 ## Notas do dev
+**Como testar à mão (seed local):**
+1. Entre como Equipe Movia na HML e abra Plataforma › Planos (depois de Perfis): Essencial (R$ 25,00 por ônibus/mês, 10 ônibus, 10 de 18), Profissional ("Principal", R$ 45,00, 14 de 18), Completo (R$ 65,00, 18 de 18, 8 clientes) e Grupo ("Sob consulta", "—"). Abaixo, as 18 funcionalidades com os planos que as incluem e "Editar".
+2. "Novo plano": salvar vazio mostra "Informe o nome" e "Escolha pelo menos uma funcionalidade além do Início."; "essencial" dá "Já existe um plano com este nome."; preço "0" dá "Informe um preço maior que zero."; o Início fica marcado e travado. Marcar "Plano principal" avisa "O Profissional deixa de ser o principal.".
+3. Abra o Completo, desmarque Fadiga e salve: aparece "8 clientes usam este plano. Eles perdem: Fadiga."; "Confirmar" grava, e ninguém dos 8 clientes vê Fadiga na próxima tela. Marque de novo para voltar.
+4. Em Plataforma › Clientes, a coluna e o chip Plano; abra a Viação Ipê Dourado, escolha Profissional: aparece "Viação Ipê Dourado perde: Financeiro, Rentabilidade, Fadiga, Ponto. Os dados ficam guardados e voltam se o plano mudar de novo."; "Salvar" pede confirmação ("Mudar o plano"). Filtre Plano = Profissional: só a VIP, "1 cliente de 8". "Novo cliente" vem com o Profissional; planos inativos não aparecem.
+5. Mude a HML para o Profissional e entre como Patrícia: o menu mostra "Medições" (ícone do Financeiro) no lugar de "Financeiro", sem Ponto e sem Fadiga; `/ponto` mostra "Esta funcionalidade não faz parte do plano do seu cliente." e "Fale com a equipe Movia para mudar de plano.". Volte a HML para o Completo.
+
+**Testes por CA:**
+- CA-1: `PlanosComOSeedTest.ca1_soOAdminMoviaUsaPlanos`; `MatrizDeAcessoTest` com as 6 rotas novas só para o admin Movia; `planos-050e.spec.ts` "CA-1"; e2e `planos-050e.spec.ts` "050e CA-1".
+- CA-2: `PlanosComOSeedTest.ca2_cargaInicial_…` (preços, mínimos, principal, funcionalidades da RN-9, 8 clientes no Completo, nomes do catálogo); `planos-050e.spec.ts` "CA-2 e RN-4" e "RN-4"; e2e "050e CA-2".
+- CA-3: `PlanosComOSeedTest.ca3_aMigracaoPoeTodosNoCompleto_…` (os 8 no Completo; o admin Movia com o catálogo inteiro em cada cliente) e `MatrizDeAcessoTest` (a matriz da 050a igual, só com as rotas novas acrescentadas).
+- CA-4: `PlanosComOSeedTest.ca4_patriciaNoProfissional_…` (403 com "Esta funcionalidade não faz parte do plano do seu cliente." em `/api/ponto` e `/api/financeiro`; `/api/medicoes` 200); `planos-050e.spec.ts` "CA-4 e RN-14" e "CA-4, CA-5 e RN-15"; e2e "050e CA-4".
+- CA-5: `PlanosComOSeedTest.ca5_administradorAcompanhaOPlano_eOsDadosVoltam` (permissões, 403 do plano, Usuários e Configurações continuam; contagens de fadiga, ponto, perfis e contas iguais depois); `AcessoTest.rn13_050e_…`; `planos-050e.spec.ts` "CA-4, CA-5 e RN-15".
+- CA-6: `PlanosComOSeedTest.ca6_oPerfilGuardaAPermissaoForaDoPlano`; `AcessoTest.rn13_050e_…`.
+- CA-7: `PlanosComOSeedTest.ca7_ca10_…` (lista com Profissional e histórico "plano: Completo → Profissional" com "Equipe Movia"); `planos-050e.spec.ts` "CA-7 e RN-12"; e2e "050e CA-7 e CA-10".
+- CA-8: `PlanosComOSeedTest.ca8_ca14_…` (as quatro recusas sem gravar nada; o Início entra sempre; o principal novo desmarca o Profissional); `planos-050e.spec.ts` "CA-8".
+- CA-9: `PlanosComOSeedTest.ca9_rn7_…` (8 clientes; Júlio e a IML sem Fadiga na próxima requisição; 409 da versão velha); `planos-050e.spec.ts` "CA-9 e RN-6".
+- CA-10: `planos-050e.spec.ts` "CA-10 e RN-8"; `PlanosComOSeedTest.ca7_ca10_…` (o plano na lista); e2e "050e CA-7 e CA-10".
+- CA-11: `PlanosComOSeedTest.ultimo_ca11_…` (sem plano: Profissional; plano inativo recusado no cadastro e na edição; o plano no histórico da criação); `ClientesApiTest.ca9_050a_…` (o Administrador do cliente novo tem as permissões do Profissional); `planos-050e.spec.ts` "CA-11" e "CA-7 e RN-12" (inativo fora da escolha).
+- CA-12: `PlanosComOSeedTest.ca12_ca14_…` (o nome novo no catálogo dos perfis e dos planos; código e permissões iguais); `planos-050e.spec.ts` "CA-12".
+- CA-13: `PlanosComOSeedTest.ca13_integracaoDaFadigaDeClienteSemFadigaRecebe403ENadaEGravado`.
+- CA-14: `PlanosComOSeedTest.ca8_ca14_…` e `ca12_ca14_…` (`movia.plataforma_registro` com autor, instante e antes → depois); `PlanosComOSeedTest.soAsFuncoesGravamPlanos_eSoOAdminDoSistema` (a aplicação não grava as tabelas nem lê o registro direto; a função recusa quem não é admin do sistema).
+
+**Decisões:**
+- [DECISÃO] Plano ∩ perfis é calculado na leitura do acesso de cada requisição (a mesma consulta da 050a, mais as funcionalidades do plano, numa transação só): o catálogo do Administrador e do admin Movia fica limitado ao plano, e as permissões dos perfis de fora do plano não valem, mas continuam gravadas. Todas as regras por permissão (menu, botões, cartões do Início, resumo diário, links para a Rentabilidade) seguem sozinhas.
+- [DECISÃO] O 403 de funcionalidade fora do plano sai da camada de segurança: quando todas as permissões citadas na regra recusada (o `@PreAuthorize`) são de funcionalidades fora do plano, o título é "Esta funcionalidade não faz parte do plano do seu cliente." e o detalhe "Fale com a equipe Movia para mudar de plano."; senão, o 403 de sempre.
+- [DECISÃO] Na tela, o estado "sem permissão" de cada tela (o componente que todas usam) diz a frase do plano quando o endereço é de uma funcionalidade fora dele (`nucleo/funcionalidades.ts`); a sessão passa a trazer `funcionalidades`.
+- [DECISÃO] As tabelas de planos e funcionalidades são da plataforma, sem `empresa_id` (como `usuario`): a aplicação só lê; gravar passa por funções que conferem de novo o admin do sistema e gravam `movia.plataforma_registro` (RN-17). Os ids dos 4 planos da carga são fixos (o seed usa o do Completo).
+- [DECISÃO] Empresa criada sem plano (primeiro acesso, seed, direto no banco) nasce no plano principal, por gatilho; pela tela, o plano escolhido. As empresas de teste (`BancoComoDono`) nascem no Completo, para os testes de cada módulo não dependerem do plano.
+- [DECISÃO] Mudar o plano do cliente vai no mesmo "Salvar" dos dados do cliente (campo `plano` no pedido); sem plano no pedido, o atual fica. A confirmação de quem perde é da tela.
+- [DECISÃO] Ordem da lista de planos: por preço, "Sob consulta" por último, e nome.
+- [DECISÃO] (nova, conservadora) O plano principal precisa estar ativo ("O plano principal precisa estar ativo."), para o cliente novo nunca vir com um plano que não é oferecido.
+- [DECISÃO] (nova, conservadora) A coluna Clientes conta os clientes ativos e inativos (CA-2 conta 8 no Completo).
+- [DECISÃO] A integração da fadiga confere o plano depois da chave: chave válida de cliente sem Fadiga recebe 403 "Funcionalidade fora do plano." antes de qualquer gravação.
+
+**Débitos técnicos:**
+- Sem design próprio para Plataforma › Planos: lista e painel no padrão de Perfis (050b); vale revisar com o editor de design.
+- As seções de Jornada (Ponto) e Preventiva (Manutenção) das Configurações continuam visíveis fora do plano (fora do escopo, ver Notas do analista).
+- `Acesso.completo()` (cálculos da empresa, como a conferência de prazos) não olha o plano: os alertas que dele saem são filtrados depois pelas permissões de cada pessoa.
+- `gaveta-do-aviso.spec.ts` ("CA-2/RN-2 e RN-4: um link dentro do Movia abre a gaveta…") falhou uma vez por tempo na rodada completa dos testes do frontend e passou sozinho; não é desta demanda.
+
+**Verificação (30/10/2026):** `scripts/verificar.sh` completo, com portas próprias: backend `./mvnw verify` verde; frontend lint, 1.424 testes e build verdes; ponta a ponta com 171 de 173 na primeira tentativa e as 2 restantes (`inicio.spec.ts` "em 375 px…" e `motoristas.spec.ts` "051a CA-2…") verdes na nova tentativa (flaky, telas que esta demanda não toca); os 4 e2e da 050e passaram.
 
 <!-- ===== Seções do QA ===== -->
 
