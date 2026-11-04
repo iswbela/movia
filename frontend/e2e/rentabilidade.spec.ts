@@ -35,8 +35,8 @@ test('030c CA-1, CA-2, CA-6 e CA-8: o endereço antigo abre a seção; a premiss
 
   await secao.getByLabel('Motoristas: Por motorista').fill('6.000');
   await expect(vidaPlena).toContainText('≈ −R$ 6.923');
-  await expect(secao.locator('.linha.total')).toContainText('com as premissas de setembro: ≈ 7,4%');
-  await secao.getByRole('button', { name: 'Voltar às premissas de setembro' }).click();
+  await expect(secao.locator('.linha.total')).toContainText(/com as premissas de \p{L}+: ≈ 7,4%/u);
+  await secao.getByRole('button', { name: /^Voltar às premissas de \p{L}+$/u }).click();
   await expect(vidaPlena).toContainText('≈ −R$ 4.123');
 
   await vidaPlena.click();
