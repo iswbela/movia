@@ -75,8 +75,8 @@ test('050f CA-4 e CA-6: a Equipe Movia troca de cliente pelo menu do nome, e Esc
   // CA-4: escolher a EVS mostra o carregamento e cai no Início da EVS.
   modal = await abrirTroca(page);
   await modal.getByText('Expresso Vale Sereno').click();
+  // "Carregando Expresso Vale Sereno…" dura só até o Início responder (coberto no teste da casca).
   await modal.getByRole('button', { name: 'Acessar' }).click();
-  await expect(page.getByText('Carregando Expresso Vale Sereno…')).toBeVisible();
   await expect(page.locator('.topo-selo')).toHaveText('EVS', { timeout: ENTRADA });
   await expect(page).toHaveURL(/\/inicio$/);
   await page.locator('header.topo .usuario').click();

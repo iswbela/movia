@@ -35,10 +35,13 @@ async function mudarPlano(page: Page, cliente: string, plano: string) {
   await campo.selectOption({ label: plano });
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   const confirmar = page.getByRole('button', { name: 'Mudar o plano' });
-  if (await confirmar.isVisible().catch(() => false)) {
+  const salvos = page.getByText('Dados do cliente salvos.');
+  // O aviso de quem perde funcionalidades chega depois do clique: espera ele ou a gravação.
+  await expect(confirmar.or(salvos)).toBeVisible();
+  if (await confirmar.isVisible()) {
     await confirmar.click();
   }
-  await expect(page.getByText('Dados do cliente salvos.')).toBeVisible();
+  await expect(salvos).toBeVisible();
 }
 
 test.describe.configure({ timeout: 180_000 });
