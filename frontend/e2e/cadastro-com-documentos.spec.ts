@@ -23,7 +23,10 @@ function identidadeNova() {
   const letras = 'ABCDEFGHJKLMNPRSTUVWXYZ';
   const letra = () => letras[Math.floor(Math.random() * letras.length)];
   const digito = () => String(Math.floor(Math.random() * 10));
-  const dez = Array.from({ length: 10 }, (_, i) => (i < 2 ? '0' : digito())).join('');
+  // Dois zeros à esquerda e o terceiro dígito nunca zero: sem os zeros, o RENAVAM digitado fica com 9 dígitos.
+  const dez = Array.from({ length: 10 }, (_, i) =>
+    i < 2 ? '0' : i === 2 ? String(1 + Math.floor(Math.random() * 9)) : digito(),
+  ).join('');
   const soma = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2].reduce((t, p, i) => t + Number(dez[i]) * p, 0);
   const resto = (soma * 10) % 11;
   const renavam = dez + String(resto === 10 ? 0 : resto);
