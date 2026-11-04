@@ -1,7 +1,7 @@
 ---
 id: 050e
 titulo: Cadastrar os planos com as funcionalidades liberadas e limitar o acesso de cada cliente ao plano dele
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [050a, 050b, 050d]
 telas: ["Sem design: Plataforma › Planos (lista e painel no padrão de Plataforma › Perfis, 050b)", "Plataforma › Clientes (046, 050d): coluna e filtro Plano; campo Plano no cadastro"]
@@ -175,3 +175,5 @@ O admin Movia cadastra os planos (preço de referência, mínimo de ônibus, fun
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela (09/10/2026): merge na main em 04/11/2026 (#126, junto com o #128) com o CI manual verde (backend, frontend e ponta a ponta).

@@ -1,7 +1,7 @@
 ---
 id: 050f
 titulo: Escolher o cliente ao entrar e trocar de cliente pelo menu do nome, sem sair do Movia
-status: em_revisao
+status: concluida
 prioridade: MVP
 depende_de: [050a, 050d]
 telas: ["Login: modal de seleção (projeto Login do editor de design, ADR-011; 002)", "Topo: menu do nome do usuário (038), com o bloco do cliente atual e 'Trocar de cliente'"]
@@ -89,3 +89,5 @@ Quem acessa mais de um cliente escolhe o cliente ao entrar e troca de cliente pe
 <!-- ===== Seções do QA ===== -->
 
 ## Resultado do QA
+
+Sem QA, por decisão da Isabela (09/10/2026): merge na main em 04/11/2026 (#128) com o CI manual verde (backend, frontend e ponta a ponta).
