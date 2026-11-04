@@ -46,6 +46,19 @@ public interface ImportadorDePlanilha {
 	}
 
 	/**
+	 * Como preencher o campo, na aba "Instruções" do modelo da planilha (060a), com um exemplo fictício que a
+	 * conferência aceita (RN-5). Por padrão, sem explicação nem exemplo.
+	 */
+	default Preenchimento preenchimento(Campo campo) {
+		return Preenchimento.NENHUM;
+	}
+
+	/** Nome do modelo da planilha (060a, RN-7), ex.: {@code modelo-onibus.xlsx}. */
+	default String nomeDoModelo() {
+		return "modelo-" + oQue() + ".xlsx";
+	}
+
+	/**
 	 * Se o registro da importação guarda a identificação das linhas com erro (ex.: prefixo e placa). Os
 	 * motoristas guardam só o nº da linha e as mensagens (012b, RN-12).
 	 */
@@ -79,6 +92,16 @@ public interface ImportadorDePlanilha {
 	 * @param titulos títulos de coluna que sugerem este campo, já sem acento, em minúsculas
 	 */
 	record Campo(String chave, String rotulo, String grupo, boolean obrigatorio, List<String> titulos) {
+	}
+
+	/**
+	 * @param comoPreencher ex.: "Ano de fabricação, com 4 dígitos."
+	 * @param exemplo um valor fictício aceito pela conferência, ex.: {@code 2019}
+	 */
+	record Preenchimento(String comoPreencher, String exemplo) {
+
+		public static final Preenchimento NENHUM = new Preenchimento("", "");
+
 	}
 
 	/** @param valor o valor inicial, um dos valores de {@code opcoes} */

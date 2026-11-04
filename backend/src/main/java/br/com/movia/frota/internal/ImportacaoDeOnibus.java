@@ -129,6 +129,34 @@ class ImportacaoDeOnibus implements ImportadorDePlanilha {
 				new Padrao("acessibilidade", "Acessibilidade", comOuSem, "sem"));
 	}
 
+	/** As instruções do modelo da planilha (060a); os exemplos são fictícios e a conferência os aceita (RN-5). */
+	@Override
+	public Preenchimento preenchimento(Campo campo) {
+		if (campo.chave().startsWith(VALIDADE)) {
+			return new Preenchimento("Data de vencimento no formato dd/mm/aaaa. Em branco, o documento fica sem data "
+					+ "para completar depois.", "31/12/2027");
+		}
+		return switch (campo.chave()) {
+			case "prefixo" -> new Preenchimento("O número do carro na empresa: letras, números ou hífen, até 10.",
+					"1019");
+			case "placa" -> new Preenchimento("No formato antigo (ABC1234) ou Mercosul (ABC1D23).", "ABC1D23");
+			case "modelo" -> new Preenchimento("Marca e modelo do chassi, até 80 caracteres.", "Volkswagen 17.230 OD");
+			case "ano" -> new Preenchimento("Ano de fabricação, com 4 dígitos, a partir de 1995.", "2019");
+			case "lugares" -> new Preenchimento("Quantidade de lugares para passageiros, entre 8 e 60.", "44");
+			case "tipo" -> new Preenchimento("Ônibus, Micro ou Van. Em branco, vale o padrão escolhido na importação.",
+					"Ônibus");
+			case "carroceria" -> new Preenchimento("Fabricante e modelo da carroceria, até 80 caracteres.",
+					"Marcopolo Torino");
+			case "kmAtual" -> new Preenchimento("Quilometragem do hodômetro, só números.", "152340");
+			case "arCondicionado", "acessibilidade" -> new Preenchimento(
+					"Sim ou Não. Em branco, vale o padrão escolhido na importação.", "Sim");
+			case "renavam" -> new Preenchimento("O RENAVAM do CRLV, com 9 a 11 números.", "01234567897");
+			case "chassi" -> new Preenchimento("O chassi do CRLV: 17 letras e números, sem I, O e Q.",
+					"9BWZZZ377VT004251");
+			default -> Preenchimento.NENHUM;
+		};
+	}
+
 	// ===== Conferência =====
 
 	/** O que se sabe de uma linha depois de lida e conferida. */

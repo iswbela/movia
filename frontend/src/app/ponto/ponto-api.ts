@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Permissoes, tem } from '../nucleo/permissoes';
 
+// A planilha do mês (047d) e o modelo da importação (060a) baixam do mesmo jeito.
+export { nomeDoAnexo, salvarArquivo } from '../compartilhado/arquivos';
+
 /** Um CPF fora do cadastro na importação: só mascarado (047a, RN-2 e RN-9). */
 export interface NaoReconhecido {
   cpf: string;
@@ -366,30 +369,9 @@ export function nomeDaPlanilha(mes: string, fechado: boolean): string {
   return `ponto-${mes}${fechado ? '' : '-PREVIA'}.xlsx`;
 }
 
-/** O nome do arquivo de `attachment; filename="ponto-2026-09.xlsx"`, ou null. */
-export function nomeDoAnexo(cabecalho: string | null): string | null {
-  const achado = cabecalho?.match(/filename="?([^";]+)"?/i);
-  return achado ? achado[1] : null;
-}
-
 /** "Ainda há 3 dias incompletos. Complete ou desconsidere antes de fechar." (047d, RN-1). */
 export function incompletosNaFrase(n: number): string {
   return `Ainda há ${n} ${n === 1 ? 'dia incompleto' : 'dias incompletos'}. Complete ou desconsidere antes de fechar.`;
-}
-
-/** Salva o arquivo baixado com o nome dado, por um link temporário. */
-export function salvarArquivo(conteudo: Blob, nome: string): void {
-  if (typeof URL.createObjectURL !== 'function') {
-    return;
-  }
-  const url = URL.createObjectURL(conteudo);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = nome;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** 400 vira "6:40"; 0 vira "0:00". */

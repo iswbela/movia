@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -141,6 +141,7 @@ export interface ConfiguracaoDaImportacao {
 export const LIMITE_DE_BYTES = 5 * 1024 * 1024;
 export const FORMATO_NAO_ACEITO =
   'Envie uma planilha do Excel (.xlsx) ou um arquivo CSV. Se a sua é .xls, abra no Excel e use “Salvar como” › Pasta de Trabalho do Excel (.xlsx).';
+export const FALHA_AO_BAIXAR_O_MODELO = 'Não foi possível baixar o modelo agora. Tente de novo.';
 export const FALHA_AO_IMPORTAR =
   'Não foi possível importar agora. Verifique sua conexão e tente de novo.';
 
@@ -163,6 +164,11 @@ export class ImportacaoService {
 
   importar(oQue: string, arquivo: File, ligacao: Ligacao): Observable<Importada> {
     return this.http.post<Importada>(`/api/importacoes/${oQue}`, envio(arquivo, ligacao));
+  }
+
+  /** O modelo da planilha (060a): `modelo-onibus.xlsx`, com as abas Dados e Instruções. */
+  modelo(oQue: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`/api/importacoes/${oQue}/modelo`, { observe: 'response', responseType: 'blob' });
   }
 
   ultimas(oQue: string): Observable<ResumoDaImportacao[]> {

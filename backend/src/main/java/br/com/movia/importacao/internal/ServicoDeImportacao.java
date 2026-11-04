@@ -75,6 +75,9 @@ class ServicoDeImportacao {
 	record Importada(UUID id, String arquivo, int cadastrados, int jaCadastrados, int comErro) {
 	}
 
+	record Modelo(String nome, byte[] conteudo) {
+	}
+
 	private final Map<String, ImportadorDePlanilha> importadores;
 	private final TransactionTemplate transacao;
 	private final RegistroDasImportacoes registro;
@@ -175,6 +178,13 @@ class ServicoDeImportacao {
 				.execute(s -> resultado(importador, p, importador.conferir(p.linhas(), p.padroes())));
 			throw ProblemaDaImportacao.mudou(importador.textos().mudou(), agora);
 		}
+	}
+
+	/** O modelo da planilha (060a), com os campos da empresa da sessão (ex.: os documentos do catálogo dela). */
+	Modelo modelo(String oQue) {
+		ImportadorDePlanilha importador = importador(oQue);
+		List<Campo> campos = transacao.execute(s -> importador.campos());
+		return new Modelo(importador.nomeDoModelo(), ModeloDaPlanilha.escrever(campos, importador::preenchimento));
 	}
 
 	List<RegistroDasImportacoes.Resumo> ultimas(String oQue) {
@@ -293,7 +303,8 @@ class ServicoDeImportacao {
 
 	/**
 	 * O campo sugerido para cada coluna (RN-10): o título, sem diferenciar maiúsculas, acentos e espaços
-	 * nas pontas, é um dos títulos reconhecidos do campo. Um campo só vai para a primeira coluna.
+	 * nas pontas, é um dos títulos reconhecidos do campo ou o rótulo dele, como no modelo da planilha (060a,
+	 * RN-4). Um campo só vai para a primeira coluna.
 	 */
 	static List<String> sugerir(List<String> titulos, List<Campo> campos) {
 		Set<String> usados = new HashSet<>();
@@ -302,7 +313,8 @@ class ServicoDeImportacao {
 			String normalizado = ValoresDaPlanilha.normalizar(titulo);
 			String sugestao = campos.stream()
 				.filter(c -> !usados.contains(c.chave()))
-				.filter(c -> c.titulos().stream().map(ValoresDaPlanilha::normalizar).anyMatch(normalizado::equals))
+				.filter(c -> ValoresDaPlanilha.normalizar(c.rotulo()).equals(normalizado)
+						|| c.titulos().stream().map(ValoresDaPlanilha::normalizar).anyMatch(normalizado::equals))
 				.map(Campo::chave)
 				.findFirst()
 				.orElse(null);
