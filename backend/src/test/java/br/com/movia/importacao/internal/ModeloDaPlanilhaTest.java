@@ -42,8 +42,8 @@ class ModeloDaPlanilhaTest extends TesteIntegrado {
 	static final String SENHA = "Senha-de-teste-1";
 	static final JsonMapper JSON = JsonMapper.builder().build();
 
-	/** A primeira linha da tabela da aba Instruções, depois do texto e dos títulos. */
-	static final int PRIMEIRA_INSTRUCAO = 4;
+	/** A linha da tabela da aba Instruções, contada a partir de 1 como no Excel, com os títulos dela. */
+	static final int TITULOS_DAS_INSTRUCOES = 4;
 
 	@Autowired
 	MockMvc mvc;
@@ -96,8 +96,11 @@ class ModeloDaPlanilhaTest extends TesteIntegrado {
 			}
 			Map<String, String> exemplos = new LinkedHashMap<>();
 			List<Row> instrucoes = livro.findSheet(ModeloDaPlanilha.INSTRUCOES).orElseThrow().read();
-			for (Row r : instrucoes.subList(PRIMEIRA_INSTRUCAO, instrucoes.size())) {
-				exemplos.put(r.getCellText(0), r.getCellText(3));
+			// O leitor pula as linhas vazias: a tabela é achada pelo número da linha, não pela posição na lista.
+			for (Row r : instrucoes) {
+				if (r.getRowNum() > TITULOS_DAS_INSTRUCOES) {
+					exemplos.put(r.getCellText(0), r.getCellText(3));
+				}
 			}
 			return new Modelo(abas, titulos, dados.size() - 1, exemplos);
 		}
