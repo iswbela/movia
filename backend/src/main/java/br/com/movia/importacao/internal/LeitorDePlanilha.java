@@ -132,6 +132,11 @@ final class LeitorDePlanilha {
 			}
 			Planilha primeira = null;
 			for (Sheet aba : abas) {
+				// A aba de instruções do modelo da planilha (060a) só é lida se escolhida: com a aba Dados ainda
+				// vazia, a planilha não tem linhas, em vez de importar as instruções.
+				if (aba.getName().equals(ModeloDaPlanilha.INSTRUCOES)) {
+					continue;
+				}
 				Planilha lida = lerAba(aba, nomes);
 				if (!lida.linhas().isEmpty()) {
 					return lida;

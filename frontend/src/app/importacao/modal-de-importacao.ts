@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { nomeDoAnexo, salvarArquivo } from '../compartilhado/arquivos';
 import { paginar } from '../compartilhado/lista/lista';
 import { Paginacao } from '../compartilhado/lista/paginacao';
 import {
@@ -10,6 +11,7 @@ import {
   ConfiguracaoDaImportacao,
   Conferencia,
   DetalheDaImportacao,
+  FALHA_AO_BAIXAR_O_MODELO,
   FALHA_AO_IMPORTAR,
   Importada,
   ImportacaoService,
@@ -73,6 +75,8 @@ export class ModalDeImportacao implements OnInit {
   protected readonly aberta = signal<string | null>(null);
   protected readonly detalhe = signal<DetalheDaImportacao | null>(null);
   protected readonly estadoDoDetalhe = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  protected readonly baixandoOModelo = signal(false);
+  protected readonly erroDoModelo = signal<string | null>(null);
 
   // Passo 2
   protected readonly leitura = signal<Leitura | null>(null);
@@ -166,6 +170,24 @@ export class ModalDeImportacao implements OnInit {
         }
       },
       error: () => this.estadoDasUltimas.set('erro'),
+    });
+  }
+
+  /** "Baixar modelo da planilha" (060a, RN-1): o .xlsx com os títulos e as instruções; falhar não sai do passo. */
+  protected baixarModelo(): void {
+    this.baixandoOModelo.set(true);
+    this.erroDoModelo.set(null);
+    this.servico.modelo(this.config.oQue).subscribe({
+      next: (r) => {
+        this.baixandoOModelo.set(false);
+        if (r.body) {
+          salvarArquivo(r.body, nomeDoAnexo(r.headers.get('Content-Disposition')) ?? `modelo-${this.config.oQue}.xlsx`);
+        }
+      },
+      error: () => {
+        this.baixandoOModelo.set(false);
+        this.erroDoModelo.set(FALHA_AO_BAIXAR_O_MODELO);
+      },
     });
   }
 

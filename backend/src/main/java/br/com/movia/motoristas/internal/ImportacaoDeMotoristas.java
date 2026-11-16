@@ -112,6 +112,24 @@ class ImportacaoDeMotoristas implements ImportadorDePlanilha {
 	}
 
 	/** Sem bloco "Para as linhas sem essa informação": a categoria não tem valor padrão (RN-4). */
+	/** As instruções do modelo da planilha (060a); os exemplos são fictícios e a conferência os aceita (RN-5). */
+	@Override
+	public Preenchimento preenchimento(Campo campo) {
+		if (campo.chave().startsWith(VALIDADE)) {
+			return new Preenchimento("Data de vencimento no formato dd/mm/aaaa. Em branco, o documento fica sem data "
+					+ "para completar depois.", "31/12/2027");
+		}
+		return switch (campo.chave()) {
+			case "nome" -> new Preenchimento("Nome completo, até 120 caracteres.", "João Exemplo da Silva");
+			case "cpf" -> new Preenchimento("Os 11 números do CPF, com ou sem pontos e traço.", "123.456.789-09");
+			case "telefone" -> new Preenchimento("Celular ou fixo com DDD.", "(31) 91234-5678");
+			case "cnhNumero" -> new Preenchimento("O número de registro da CNH, com 11 números.", "04512398761");
+			case "cnhCategoria" -> new Preenchimento("D ou E.", "D");
+			case "admissao" -> new Preenchimento("Data de admissão no formato dd/mm/aaaa, até hoje.", "01/03/2024");
+			default -> Preenchimento.NENHUM;
+		};
+	}
+
 	@Override
 	public List<Padrao> padroes() {
 		return List.of();

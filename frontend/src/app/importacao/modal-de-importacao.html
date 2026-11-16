@@ -39,6 +39,15 @@
       <p class="erro" role="alert">{{ erro }}</p>
     }
     <p class="dica">Excel (.xlsx) ou CSV, até 5 MB e 500 linhas.</p>
+    <p class="modelo">
+      Não tem a planilha pronta?
+      <button type="button" class="link" [disabled]="baixandoOModelo()" (click)="baixarModelo()">
+        Baixar modelo da planilha
+      </button>
+    </p>
+    @if (erroDoModelo(); as erro) {
+      <p class="erro" role="alert">{{ erro }}</p>
+    }
 
     <section class="ultimas" aria-labelledby="mv-titulo-ultimas">
       <h3 id="mv-titulo-ultimas">Últimas importações</h3>

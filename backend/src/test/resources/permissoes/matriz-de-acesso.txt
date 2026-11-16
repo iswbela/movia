@@ -47,6 +47,7 @@ GET     /api/importacoes/{oQue}                                                S
 POST    /api/importacoes/{oQue}                                                S S S S S N S
 POST    /api/importacoes/{oQue}/conferencia                                    S S S S S N S
 POST    /api/importacoes/{oQue}/leitura                                        S S S S S N S
+GET     /api/importacoes/{oQue}/modelo                                         S S S S S N S
 GET     /api/importacoes/{oQue}/{id}                                           S S S S S N S
 GET     /api/inicio                                                            S S S S S N S
 GET     /api/linhas                                                            S S S S N N S

@@ -5,8 +5,11 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,6 +64,18 @@ class ImportacoesController {
 			@RequestPart(name = "ligacao", required = false) ServicoDeImportacao.Ligacao ligacao) {
 		servico.importador(oQue);
 		return servico.importar(oQue, nome(arquivo), conteudo(arquivo), ligacao);
+	}
+
+	/** O modelo da planilha para baixar (060a): {@code modelo-onibus.xlsx}. */
+	@GetMapping("/modelo")
+	ResponseEntity<byte[]> modelo(@PathVariable String oQue) {
+		ServicoDeImportacao.Modelo modelo = servico.modelo(oQue);
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(ModeloDaPlanilha.TIPO))
+			.header(HttpHeaders.CONTENT_DISPOSITION,
+					ContentDisposition.attachment().filename(modelo.nome()).build().toString())
+			.header(HttpHeaders.CACHE_CONTROL, "no-store")
+			.body(modelo.conteudo());
 	}
 
 	/** "Últimas importações": as 5 mais recentes da empresa. */

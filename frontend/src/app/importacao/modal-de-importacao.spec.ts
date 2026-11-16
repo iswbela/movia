@@ -210,6 +210,38 @@ describe('Modal "Importar planilha" (demanda 012)', () => {
     expect(passoAtual()).toBe('2');
   });
 
+  it('060a CA-1 e CA-5: "Baixar modelo da planilha" salva o modelo com o nome da API; a falha avisa e fica no arquivo', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:modelo');
+    URL.revokeObjectURL = vi.fn();
+    const baixados: string[] = [];
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      baixados.push(this.download);
+    });
+    await montar();
+    expect(textoVisivel()).toContain('Não tem a planilha pronta? Baixar modelo da planilha');
+
+    botao('Baixar modelo da planilha')!.click();
+    await atualizar();
+    expect(botao('Baixar modelo da planilha')!.disabled).toBe(true);
+    http
+      .expectOne((r) => r.method === 'GET' && r.url === '/api/importacoes/onibus/modelo')
+      .flush(new Blob(['xlsx']), { headers: { 'Content-Disposition': 'attachment; filename="modelo-onibus.xlsx"' } });
+    await atualizar();
+    expect(baixados).toEqual(['modelo-onibus.xlsx']);
+    expect(botao('Baixar modelo da planilha')!.disabled).toBe(false);
+
+    botao('Baixar modelo da planilha')!.click();
+    await atualizar();
+    http.expectOne('/api/importacoes/onibus/modelo').flush(null, { status: 500, statusText: 'Erro' });
+    await atualizar();
+    expect(textoVisivel()).toContain('Não foi possível baixar o modelo agora. Tente de novo.');
+    expect(passoAtual()).toBe('1');
+    expect(baixados).toHaveLength(1);
+    clique.mockRestore();
+  });
+
   it('CA-3: arrastar o arquivo para a área também lê', async () => {
     await montar();
     const area = tela.querySelector('.area')!;
